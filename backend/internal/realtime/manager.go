@@ -284,14 +284,20 @@ func (m *Manager) handlerSnapshot() Handler {
 }
 
 func (m *Manager) addSubscription(client *Client, campaignID string, member Member) {
+	client.subsMu.Lock()
+	client.subs[campaignID] = member
+	client.subsMu.Unlock()
+
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
+		m.removeLocalSubscription(client, campaignID)
 		return
 	}
 	select {
 	case <-client.done:
 		m.mu.Unlock()
+		m.removeLocalSubscription(client, campaignID)
 		return
 	default:
 	}
@@ -300,9 +306,11 @@ func (m *Manager) addSubscription(client *Client, campaignID string, member Memb
 	}
 	m.byCampaign[campaignID][client] = struct{}{}
 	m.mu.Unlock()
+}
 
+func (m *Manager) removeLocalSubscription(client *Client, campaignID string) {
 	client.subsMu.Lock()
-	client.subs[campaignID] = member
+	delete(client.subs, campaignID)
 	client.subsMu.Unlock()
 }
 

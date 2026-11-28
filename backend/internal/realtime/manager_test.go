@@ -127,15 +127,24 @@ func startTestServer(t *testing.T, membership Membership, opts ...Option) testSe
 
 func dialTest(t *testing.T, server *httptest.Server, userID string) *websocket.Conn {
 	t.Helper()
+	return dialTestWithOptions(t, server, userID, nil)
+}
+
+func dialTestWithOptions(t *testing.T, server *httptest.Server, userID string, mutate func(*websocket.DialOptions)) *websocket.Conn {
+	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
 	defer cancel()
-	conn, response, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/?user="+userID, &websocket.DialOptions{
+	options := &websocket.DialOptions{
 		HTTPHeader: http.Header{"Origin": []string{"http://localhost"}},
 		Subprotocols: []string{
 			"legnaris.realtime",
 			"legnaris.ticket.test",
 		},
-	})
+	}
+	if mutate != nil {
+		mutate(options)
+	}
+	conn, response, err := websocket.Dial(ctx, "ws"+strings.TrimPrefix(server.URL, "http")+"/?user="+userID, options)
 	if response != nil && response.Body != nil {
 		_ = response.Body.Close()
 	}
@@ -241,6 +250,31 @@ func TestManager_ConnectionLimit(t *testing.T) {
 	writeJSON(t, first, ClientEnvelope{Type: ClientPing})
 	pong := readJSON[PongEvent](t, first, 2*time.Second)
 	assert.Equal(t, EventPong, pong.Type)
+}
+
+func TestManager_HeartbeatTimeout(t *testing.T) {
+	stack := startTestServer(t, testMembership{}, WithHeartbeat(20*time.Millisecond, 30*time.Millisecond))
+	conn := dialTestWithOptions(t, stack.server, "user-1", func(options *websocket.DialOptions) {
+		options.OnPingReceived = func(context.Context, []byte) bool { return false }
+	})
+	_ = readJSON[ReadyEvent](t, conn, 2*time.Second)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+	defer cancel()
+	_, _, err := conn.Read(ctx)
+	require.Error(t, err)
+	assert.Equal(t, CloseHeartbeatTimeout, websocket.CloseStatus(err))
+}
+
+func TestManager_NotImplemented(t *testing.T) {
+	stack := startTestServer(t, testMembership{})
+	conn := dialTest(t, stack.server, "user-1")
+	_ = readJSON[ReadyEvent](t, conn, 2*time.Second)
+
+	writeJSON(t, conn, ClientEnvelope{Type: ClientSend, CampaignID: "campaign-1", ClientID: "client-1", Text: "hello"})
+	failure := readJSON[ErrorEvent](t, conn, 2*time.Second)
+	assert.Equal(t, CodeNotImplemented, failure.Code)
+	assert.Equal(t, "client-1", failure.ClientID)
 }
 
 func TestManager_HeartbeatKeepsConnectionOpen(t *testing.T) {
