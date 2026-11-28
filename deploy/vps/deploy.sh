@@ -40,10 +40,6 @@ release() {
   # Repair files written by an earlier run under a restrictive umask; only
   # tracked files, so deploy/.env keeps its mode 600.
   git ls-files -z deploy | xargs -0 -r chmod a+rX || return 1
-  # Production's Traefik and Prometheus join the network staging shares with
-  # them (docker-compose.yml, staging-edge); it is external, so create it once.
-  docker network inspect legnaris-staging-edge >/dev/null 2>&1 ||
-    docker network create legnaris-staging-edge >/dev/null || return 1
   compose "$sha" pull || return 1
   local services
   services="$(compose "$sha" config --services | grep -vx "$NO_WAIT_SERVICE")" || return 1

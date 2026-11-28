@@ -24,12 +24,12 @@ networks:
   internal:
   # Shared with the staging project (docker-compose.staging.yml). Only Traefik
   # and Prometheus join it here, so staging reaches no production database.
-  # deploy.sh creates it before `up`. Because staging services answer to the
-  # same short names (app, web, ...) on it, production routes and scrape
+  # Production owns it (compose creates it on `up`, so no deploy script has to
+  # run first); staging declares it external. Because staging services answer
+  # to the same short names (app, web, ...) on it, production routes and scrape
   # targets name containers in full (legnaris-prod-app-1).
   staging-edge:
     name: legnaris-staging-edge
-    external: true
 
 volumes:
   mongo_data:

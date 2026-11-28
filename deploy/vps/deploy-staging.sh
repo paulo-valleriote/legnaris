@@ -50,8 +50,12 @@ if [[ ! -f deploy/docker-compose.staging.yml ]]; then
   exit 66
 fi
 
-docker network inspect legnaris-staging-edge >/dev/null 2>&1 ||
-  docker network create legnaris-staging-edge >/dev/null
+# The production project creates the shared network; creating it here would
+# leave it without compose's labels and break the next production deploy.
+if ! docker network inspect legnaris-staging-edge >/dev/null 2>&1; then
+  echo "network legnaris-staging-edge is missing: deploy production first" >&2
+  exit 67
+fi
 
 compose pull
 if ! compose up -d --remove-orphans --wait --wait-timeout 180; then

@@ -19,6 +19,12 @@
 #   GitHub OAuth App, CORS origin and API URL. Never a production secret.
 # =============================================================================
 
+networks:
+  # Created by the production project; staging only attaches to it.
+  staging-edge:
+    name: legnaris-staging-edge
+    external: true
+
 services:
   traefik:
     profiles: [production-only]
