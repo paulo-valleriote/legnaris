@@ -9,7 +9,7 @@ import security from 'eslint-plugin-security';
 import prettier from 'eslint-config-prettier';
 
 const STORAGE_MESSAGE =
-  'Credentials are memory-only; storage is allowed only in the theme/view-state seams';
+  'Credentials are memory-only; storage is allowed only in the theme, view-state and chat-read seams';
 const FETCH_MESSAGE = 'Network calls go through the injected transport (src/api/transport.ts).';
 const XHR_MESSAGE =
   'XMLHttpRequest is forbidden; use the injected transport (src/api/transport.ts).';
@@ -118,7 +118,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/theme/use_theme.ts', 'src/sheet/view_store.ts', 'public/theme-init.js'],
+    files: [
+      'src/theme/use_theme.ts',
+      'src/sheet/view_store.ts',
+      'src/chat/chat_read_store.ts',
+      'public/theme-init.js',
+    ],
     rules: {
       'no-restricted-globals': ['error', ...networkGlobals],
       'no-restricted-properties': 'off',

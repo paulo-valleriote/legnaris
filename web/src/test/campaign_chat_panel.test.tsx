@@ -4,6 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../api/models/chat';
 import { CampaignChat } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
+import type { ChatReadStore } from '../chat/chat_read_store';
+import { createChatReadStore } from '../chat/chat_read_store';
 import { setViewportWidth } from './match_media';
 
 let chatState: CampaignChatHandle;
@@ -51,9 +53,38 @@ function handle(overrides: Partial<CampaignChatHandle> = {}): CampaignChatHandle
   };
 }
 
-function renderChat(overrides: Partial<CampaignChatHandle> = {}) {
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+}
+
+function seedUnread(store: ChatReadStore, unread: number, lastReadId: string) {
+  store.markRead(CAMPAIGN_ID, {
+    id: lastReadId,
+    createdAt: '2026-11-28T10:00:00Z',
+  });
+  store.setUnread(CAMPAIGN_ID, unread);
+}
+
+function renderChat(
+  overrides: Partial<CampaignChatHandle> = {},
+  readStore: ChatReadStore = createChatReadStore(memoryStorage()),
+) {
   chatState = handle(overrides);
-  return render(<CampaignChat campaignId={CAMPAIGN_ID} />);
+  return {
+    ...render(<CampaignChat campaignId={CAMPAIGN_ID} readStore={readStore} />),
+    readStore,
+  };
+}
+
+function rerenderChat(view: ReturnType<typeof renderChat>, overrides: Partial<CampaignChatHandle>) {
+  chatState = { ...chatState, ...overrides };
+  view.rerender(<CampaignChat campaignId={CAMPAIGN_ID} readStore={view.readStore} />);
 }
 
 beforeEach(() => {
@@ -190,6 +221,58 @@ describe('CampaignChat', () => {
 
     expect(screen.getByRole('heading', { name: 'Campaign chat' })).toBeInTheDocument();
     expect(document.body).not.toHaveClass('lg-chat-collapsed');
+  });
+
+  it('Happy path: the phone shows the stored unread count and clears it on open', async () => {
+    setViewportWidth(390);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 3, 'm0');
+    const user = userEvent.setup();
+    renderChat({ messages: [chatMessage('m1', 'Phone message')] }, readStore);
+
+    const button = screen.getByRole('button', {
+      name: 'Open campaign chat, 3 unread messages',
+    });
+    expect(within(button).getByText('3')).toBeInTheDocument();
+
+    await user.click(button);
+
+    expect(await screen.findByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+    expect(screen.queryByText('3')).not.toBeInTheDocument();
+  });
+
+  it('Happy path: a message arriving while the phone sheet is closed raises the badge', async () => {
+    setViewportWidth(390);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 0, 'm1');
+    const user = userEvent.setup();
+    const view = renderChat({ messages: [chatMessage('m1', 'First')] }, readStore);
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    await user.keyboard('{Escape}');
+
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'First'), chatMessage('m2', 'Second')],
+    });
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Open campaign chat, 1 unread message',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('Happy path: the collapsed desktop rail carries the unread count', async () => {
+    const user = userEvent.setup();
+    const view = renderChat({ messages: [chatMessage('m1', 'Read')] });
+    await user.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'Read'), chatMessage('m2', 'New')],
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Open campaign chat, 1 unread message' }),
+    ).toBeInTheDocument();
   });
 
   it('Happy path: the phone uses a bottom sheet', async () => {

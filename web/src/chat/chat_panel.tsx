@@ -3,6 +3,7 @@ import type { FormEvent, KeyboardEvent } from 'react';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatError } from '../realtime/campaign_chat';
+import type { ChatReadStore } from './chat_read_store';
 import type { ChatMessage } from '../api/models/chat';
 import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message, messageWith } from '../l10n/strings';
@@ -10,6 +11,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { ChatIcon, ChevronRightIcon } from '../ui/icons';
 import { useCompactChat } from './use_compact_chat';
+import { useChatUnread } from './use_chat_unread';
 import './chat.css';
 
 function timeText(iso: string): string {
@@ -312,16 +314,39 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
   );
 }
 
+function UnreadBadge({ count }: { readonly count: number }) {
+  if (count <= 0) {
+    return null;
+  }
+  return (
+    <span className="lg-chat__unread" aria-hidden="true">
+      {count > 99 ? '99+' : count}
+    </span>
+  );
+}
+
+function openChatLabel(unread: number): string {
+  if (unread === 1) {
+    return message('chat.openUnreadOne');
+  }
+  if (unread > 1) {
+    return messageWith('chat.openUnread', { count: unread });
+  }
+  return message('chat.open');
+}
+
 function DesktopPanel({
   open,
   onOpen,
   onCollapse,
   chat,
+  unread,
 }: {
   readonly open: boolean;
   readonly onOpen: () => void;
   readonly onCollapse: () => void;
   readonly chat: CampaignChatHandle;
+  readonly unread: number;
 }) {
   const headingId = useId();
 
@@ -331,12 +356,13 @@ function DesktopPanel({
         <button
           type="button"
           className="lg-chat__rail"
-          aria-label={message('chat.open')}
+          aria-label={openChatLabel(unread)}
           aria-expanded={false}
           onClick={onOpen}
         >
           <ChatIcon size="20" />
           <span className="lg-chat__rail-label">{message('chat.title')}</span>
+          <UnreadBadge count={unread} />
         </button>
       </aside>
     );
@@ -364,11 +390,18 @@ function DesktopPanel({
   );
 }
 
-export function CampaignChat({ campaignId }: { readonly campaignId: string }) {
+export function CampaignChat({
+  campaignId,
+  readStore,
+}: {
+  readonly campaignId: string;
+  readonly readStore?: ChatReadStore;
+}) {
   const chat = useCampaignChat(campaignId);
   const compact = useCompactChat();
   const [open, setOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const { unread } = useChatUnread(campaignId, chat, compact ? sheetOpen : open, readStore);
 
   useEffect(() => {
     const body = document.body;
@@ -392,12 +425,13 @@ export function CampaignChat({ campaignId }: { readonly campaignId: string }) {
         <button
           type="button"
           className="lg-chat-fab"
-          aria-label={message('chat.open')}
+          aria-label={openChatLabel(unread)}
           aria-haspopup="dialog"
           aria-expanded={sheetOpen}
           onClick={() => setSheetOpen(true)}
         >
           <ChatIcon size="20" />
+          <UnreadBadge count={unread} />
         </button>
         <Dialog
           open={sheetOpen}
@@ -419,6 +453,7 @@ export function CampaignChat({ campaignId }: { readonly campaignId: string }) {
       onOpen={() => setOpen(true)}
       onCollapse={() => setOpen(false)}
       chat={chat}
+      unread={unread}
     />
   );
 }
