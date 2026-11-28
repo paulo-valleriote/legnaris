@@ -21,6 +21,8 @@ import {
   parseCreatedGenerationId,
   parseGeneration,
 } from './models/generation';
+import type { ChatPage, RealtimeTicket } from './models/chat';
+import { parseChatPage, parseRealtimeTicket } from './models/chat';
 import { BILLING_PATHS, parseRedirectUrl } from './models/billing';
 
 import type { DiceBlock } from './models/dice';
@@ -121,6 +123,8 @@ export interface ApiClient {
   setCampaignPassword(campaignId: string, password: string): Promise<Campaign>;
   clearCampaignPassword(campaignId: string): Promise<Campaign>;
   listOwnedSheets(kind: SheetKind): Promise<Sheet[]>;
+  createRealtimeTicket(): Promise<RealtimeTicket>;
+  listChatMessages(campaignId: string, before?: string): Promise<ChatPage>;
 }
 
 export type CreateCampaignInput =
@@ -387,6 +391,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         `/campaigns/invite/${encodeURIComponent(code)}/preview`,
         JSON.stringify({ password }),
         parseCampaignInvite,
+      ),
+    createRealtimeTicket: () =>
+      caller.call('POST', '/realtime/ticket', undefined, parseRealtimeTicket),
+    listChatMessages: (campaignId, before) =>
+      caller.call(
+        'GET',
+        `/campaigns/${encodeURIComponent(campaignId)}/chat/messages${
+          before === undefined ? '' : `?before=${encodeURIComponent(before)}`
+        }`,
+        undefined,
+        parseChatPage,
       ),
   };
 }
