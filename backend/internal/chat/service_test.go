@@ -194,6 +194,12 @@ func TestService_Send(t *testing.T) {
 		assert.Error(t, err)
 	})
 
+	t.Run("Error: a deleting author cannot send", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{err: chat.ErrAuthorNotFound}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		require.ErrorIs(t, err, chat.ErrForbidden)
+	})
+
 	t.Run("Error: an author lookup failure is returned", func(t *testing.T) {
 		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{err: errors.New("db down")}, now)
 		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
@@ -267,6 +273,17 @@ func TestService_Delete(t *testing.T) {
 
 		require.ErrorIs(t, err, chat.ErrMessageNotFound)
 		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Edge: a deleted author is Ex-member in the live tombstone", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}, deleteMessage: tombstone}
+		service := newService(store, member(joinedAt), fakeUsers{err: chat.ErrAuthorNotFound}, now)
+
+		view, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "Ex-member", view.Author.Username)
+		assert.True(t, view.Author.Deleted)
 	})
 
 	t.Run("Error: a player cannot delete another member's message", func(t *testing.T) {

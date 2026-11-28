@@ -80,6 +80,9 @@ func (s *Service) Send(ctx context.Context, command SendCommand) (MessageView, e
 		}
 	}
 	username, err := s.users.Username(ctx, command.UserID)
+	if errors.Is(err, ErrAuthorNotFound) {
+		return MessageView{}, ErrForbidden
+	}
 	if err != nil {
 		return MessageView{}, fmt.Errorf("chat: author lookup: %w", err)
 	}
@@ -132,13 +135,21 @@ func (s *Service) Delete(ctx context.Context, command DeleteCommand) (MessageVie
 		return MessageView{}, ErrForbidden
 	}
 	if message.Deleted {
-		return toView(message), nil
+		return s.view(ctx, message), nil
 	}
 	deleted, err := s.store.Delete(ctx, command.CampaignID, command.MessageID, s.now().UTC(), command.UserID)
 	if err != nil {
 		return MessageView{}, err
 	}
-	return toView(deleted), nil
+	return s.view(ctx, deleted), nil
+}
+
+func (s *Service) view(ctx context.Context, message Message) MessageView {
+	page, err := s.messagePage(ctx, []Message{message}, false)
+	if err == nil && len(page.Messages) == 1 {
+		return page.Messages[0]
+	}
+	return toView(message)
 }
 
 func (s *Service) History(ctx context.Context, query HistoryQuery) (MessagePage, error) {
