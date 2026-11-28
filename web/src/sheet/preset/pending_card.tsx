@@ -27,6 +27,7 @@ export const PENDING_ANNOUNCE_MS = 600;
 
 export const PENDING_CARD_SPACE_CLASS = 'lg-preset--pending-card';
 export const PENDING_CARD_SPACE_PROPERTY = '--lg-pending-card-space';
+export const PENDING_CARD_FLOOR_PROPERTY = '--lg-pending-card-floor';
 
 export const PENDING_CARD_SLACK = 12;
 
@@ -39,10 +40,14 @@ const PendingCardOverrideContext = createContext<PendingCardOverride | undefined
 
 export const PendingCardOverrideProvider = PendingCardOverrideContext.Provider;
 
-export function reservedBottomSpace(height: number, inset: number): number {
+export function pendingCardFloor(height: number, inset: number): number {
   const card = Number.isFinite(height) ? Math.max(0, height) : 0;
   const floor = Number.isFinite(inset) ? Math.max(0, inset) : 0;
-  return card + floor + PENDING_CARD_SLACK;
+  return card + floor;
+}
+
+export function reservedBottomSpace(height: number, inset: number): number {
+  return pendingCardFloor(height, inset) + PENDING_CARD_SLACK;
 }
 
 function useDebouncedAnnouncement(summary: string): string {
@@ -73,10 +78,15 @@ function useReservedBottomSpace(card: RefObject<HTMLElement | null>, active: boo
         PENDING_CARD_SPACE_PROPERTY,
         `${reservedBottomSpace(height, inset)}px`,
       );
+      document.body.style.setProperty(
+        PENDING_CARD_FLOOR_PROPERTY,
+        `${pendingCardFloor(height, inset)}px`,
+      );
     };
     const release = () => {
       preset.classList.remove(PENDING_CARD_SPACE_CLASS);
       preset.style.removeProperty(PENDING_CARD_SPACE_PROPERTY);
+      document.body.style.removeProperty(PENDING_CARD_FLOOR_PROPERTY);
     };
     preset.classList.add(PENDING_CARD_SPACE_CLASS);
     apply();
@@ -225,6 +235,11 @@ export function PendingChangesCard() {
         )}
       </ul>
       <div className="lg-pending-card__row">
+        <span
+          className="lg-pending-card__chat"
+          data-pending-card-chat=""
+          data-testid="sheet-pending-chat"
+        />
         <button
           type="button"
           className="lg-pending-card__toggle"

@@ -31,9 +31,9 @@ describe('the shared apperr code artifact (LGN-284)', () => {
     }
   });
 
-  it('Edge: the CONNECTION_LIMIT handshake code maps to the rate-limit copy', () => {
-    expect(apperrKind('CONNECTION_LIMIT')).toBe('rateLimited');
-    expect(failureMessage('rateLimited')).not.toBe(messages['api.error.unknown']);
+  it('Edge: the CONNECTION_LIMIT handshake code maps to its own connection copy', () => {
+    expect(apperrKind('CONNECTION_LIMIT')).toBe('connectionLimit');
+    expect(failureMessage('connectionLimit')).not.toBe(messages['api.error.unknown']);
   });
 
   it('Edge: the artifact is versioned, non-empty and each entry carries a code and an HTTP status', () => {

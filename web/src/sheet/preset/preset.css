@@ -182,8 +182,16 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--lg-space-4) var(--lg-space-16);
+}
+
+.lg-pending-card__chat {
+  display: flex;
+  flex: none;
+}
+
+.lg-pending-card__chat:empty {
+  display: none;
 }
 
 .lg-pending-card__toggle {

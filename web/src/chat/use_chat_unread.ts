@@ -5,6 +5,23 @@ import { createBrowserChatReadStore } from './chat_read_store';
 
 export interface ChatUnread {
   readonly unread: number;
+  readonly capped: boolean;
+}
+
+export function unreadCapped(
+  unread: number,
+  hasMore: boolean,
+  lastReadId: string | null,
+  oldestId: string | undefined,
+  loaded: number,
+): boolean {
+  if (unread <= 0 || !hasMore || oldestId === undefined) {
+    return false;
+  }
+  if (lastReadId === null) {
+    return loaded > 0 && unread >= loaded;
+  }
+  return lastReadId < oldestId;
 }
 
 export function useChatUnread(
@@ -48,8 +65,15 @@ export function useChatUnread(
             source.author.userId !== chat.member?.userId &&
             !source.deleted,
         ).length;
-        if (unseen > state.unread) {
-          store.setUnread(campaignId, unseen);
+        const oldest = chat.messages[0];
+        const beyondPage =
+          chat.hasMore &&
+          oldest !== undefined &&
+          lastReadId < oldest.id &&
+          chat.messages.length > 0;
+        const count = beyondPage ? Math.max(unseen, chat.messages.length) : unseen;
+        if (count > state.unread) {
+          store.setUnread(campaignId, count);
         }
       }
       return;
@@ -73,7 +97,16 @@ export function useChatUnread(
     if (count > 0) {
       store.setUnread(campaignId, state.unread + count);
     }
-  }, [campaignId, chat.member, chat.messages, open, state, store]);
+  }, [campaignId, chat.hasMore, chat.member, chat.messages, open, state, store]);
 
-  return { unread: state.unread };
+  const oldest = chat.messages[0];
+  const capped = unreadCapped(
+    state.unread,
+    chat.hasMore,
+    state.lastReadId,
+    oldest?.id,
+    chat.messages.length,
+  );
+
+  return { unread: state.unread, capped };
 }

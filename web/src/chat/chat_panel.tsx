@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatError } from '../realtime/campaign_chat';
@@ -9,9 +10,10 @@ import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { ChatIcon, ChevronRightIcon } from '../ui/icons';
+import { ChatIcon, ChevronRightIcon, TrashIcon } from '../ui/icons';
 import { useCompactChat } from './use_compact_chat';
 import { useChatUnread } from './use_chat_unread';
+import { usePageVisible } from './use_page_visible';
 import './chat.css';
 
 function timeText(iso: string): string {
@@ -29,9 +31,7 @@ function authorName(source: ChatMessage): string {
 function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
   switch (error.code) {
     case 'RATE_LIMITED':
-      return waitSeconds > 0
-        ? messageWith('chat.rateLimited', { seconds: waitSeconds })
-        : undefined;
+      return waitSeconds > 0 ? message('chat.rateLimitedNotice') : undefined;
     case 'MESSAGE_TOO_LONG':
       return messageWith('chat.tooLong', { count: CHAT_MAX_TEXT_LENGTH });
     case 'MESSAGE_EMPTY':
@@ -69,6 +69,7 @@ function MessageRow({
   readonly onDelete: (source: ChatMessage) => void;
 }) {
   const name = authorName(source);
+  const deleteLabel = messageWith('chat.deleteLabel', { name });
   return (
     <li className="lg-chat__message" data-message-id={source.id}>
       <div className="lg-chat__meta">
@@ -84,9 +85,12 @@ function MessageRow({
             variant="ghost"
             size="sm"
             className="lg-chat__delete"
-            label={messageWith('chat.deleteLabel', { name })}
+            label={deleteLabel}
+            icon={<TrashIcon />}
             onClick={() => onDelete(source)}
-          />
+          >
+            <span className="lg-chat__visually-hidden">{deleteLabel}</span>
+          </Button>
         ) : null}
       </div>
       {source.deleted ? (
@@ -147,6 +151,7 @@ function ChatConversation({
   readonly active: boolean;
 }) {
   const [draft, setDraft] = useState('');
+  const [lastSent, setLastSent] = useState<{ clientId: string; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const retryUntil =
@@ -162,6 +167,9 @@ function ChatConversation({
   const announcedId = useRef<string | undefined>(undefined);
 
   const waitSeconds = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
+  const restoreText =
+    lastSent !== null && chat.error?.clientId === lastSent.clientId ? lastSent.text : '';
+  const text = draft === '' ? restoreText : draft;
 
   useEffect(() => {
     if (retryUntil <= Date.now()) {
@@ -215,10 +223,12 @@ function ChatConversation({
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (draft.trim() === '' || waitSeconds > 0) {
+    if (text.trim() === '' || waitSeconds > 0) {
       return;
     }
-    if (chat.send(draft)) {
+    const clientId = chat.send(text);
+    if (clientId !== null) {
+      setLastSent({ clientId, text });
       setDraft('');
       stickToBottom.current = true;
     }
@@ -249,19 +259,6 @@ function ChatConversation({
   return (
     <div className="lg-chat__body">
       <ConnectionNotice chat={chat} />
-      {visibleError === undefined ? null : (
-        <p className="lg-chat__error" role="alert">
-          {visibleError}{' '}
-          {chat.error?.code === 'HISTORY_FAILED' ? (
-            <Button
-              variant="ghost"
-              size="sm"
-              label={message('chat.retry')}
-              onClick={() => void chat.loadHistory()}
-            />
-          ) : null}
-        </p>
-      )}
       <p className="lg-chat__visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
@@ -304,6 +301,24 @@ function ChatConversation({
           </li>
         ))}
       </ol>
+      {visibleError === undefined ? null : (
+        <p className="lg-chat__error" role="alert">
+          {visibleError}{' '}
+          {chat.error?.code === 'RATE_LIMITED' && waitSeconds > 0 ? (
+            <span aria-hidden="true">
+              {messageWith('chat.rateLimitedCountdown', { seconds: waitSeconds })}
+            </span>
+          ) : null}
+          {chat.error?.code === 'HISTORY_FAILED' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              label={message('chat.retry')}
+              onClick={() => void chat.loadHistory()}
+            />
+          ) : null}
+        </p>
+      )}
       <form ref={formRef} className="lg-chat__composer" onSubmit={send}>
         <label className="lg-chat__visually-hidden" htmlFor={messageLabelId}>
           {message('chat.messageLabel')}
@@ -313,11 +328,14 @@ function ChatConversation({
           id={messageLabelId}
           className="lg-chat__input"
           rows={2}
-          value={draft}
+          value={text}
           placeholder={message('chat.placeholder')}
           aria-describedby={`${messageLabelId}-hint`}
           disabled={!canWrite}
-          onChange={(event) => setDraft(event.target.value)}
+          onChange={(event) => {
+            setDraft(event.target.value);
+            setLastSent(null);
+          }}
           onKeyDown={onComposerKeyDown}
         />
         <span className="lg-chat__visually-hidden" id={`${messageLabelId}-hint`}>
@@ -325,13 +343,13 @@ function ChatConversation({
         </span>
         <div className="lg-chat__composer-actions">
           <span className="lg-chat__count" aria-hidden="true">
-            {[...draft].length}/{CHAT_MAX_TEXT_LENGTH}
+            {[...text].length}/{CHAT_MAX_TEXT_LENGTH}
           </span>
           <Button
             type="submit"
             size="sm"
             label={message('chat.send')}
-            disabled={!canWrite || waitSeconds > 0 || draft.trim() === ''}
+            disabled={!canWrite || waitSeconds > 0 || text.trim() === ''}
           />
         </div>
       </form>
@@ -372,23 +390,51 @@ function ChatConversation({
   );
 }
 
-function UnreadBadge({ count }: { readonly count: number }) {
+const CHAT_SLOT_SELECTOR = '[data-pending-card-chat]';
+
+function chatSlotSnapshot(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(CHAT_SLOT_SELECTOR);
+}
+
+function subscribeChatSlot(onChange: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') {
+    return () => undefined;
+  }
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+function useChatLauncherSlot(enabled: boolean): HTMLElement | null {
+  const slot = useSyncExternalStore(subscribeChatSlot, chatSlotSnapshot, () => null);
+  return enabled ? slot : null;
+}
+
+export function unreadBadgeLabel(count: number, capped: boolean): string | null {
   if (count <= 0) {
+    return null;
+  }
+  return count > 99 ? '99+' : capped ? `${count}+` : `${count}`;
+}
+
+function UnreadBadge({ count, capped }: { readonly count: number; readonly capped: boolean }) {
+  const label = unreadBadgeLabel(count, capped);
+  if (label === null) {
     return null;
   }
   return (
     <span className="lg-chat__unread" aria-hidden="true">
-      {count > 99 ? '99+' : count}
+      {label}
     </span>
   );
 }
 
-function openChatLabel(unread: number): string {
-  if (unread === 1) {
+function openChatLabel(unread: number, capped: boolean): string {
+  if (unread === 1 && !capped) {
     return message('chat.openUnreadOne');
   }
-  if (unread > 1) {
-    return messageWith('chat.openUnread', { count: unread });
+  if (unread > 1 || capped) {
+    return messageWith('chat.openUnread', { count: capped ? `${unread}+` : unread });
   }
   return message('chat.open');
 }
@@ -399,6 +445,7 @@ function DesktopPanel({
   onCollapse,
   chat,
   unread,
+  capped,
   railRef,
   headingRef,
 }: {
@@ -407,6 +454,7 @@ function DesktopPanel({
   readonly onCollapse: () => void;
   readonly chat: CampaignChatHandle;
   readonly unread: number;
+  readonly capped: boolean;
   readonly railRef: RefObject<HTMLButtonElement | null>;
   readonly headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
@@ -419,13 +467,13 @@ function DesktopPanel({
           ref={railRef}
           type="button"
           className="lg-chat__rail"
-          aria-label={openChatLabel(unread)}
+          aria-label={openChatLabel(unread, capped)}
           aria-expanded={false}
           onClick={onOpen}
         >
           <ChatIcon size="20" />
           <span className="lg-chat__rail-label">{message('chat.title')}</span>
-          <UnreadBadge count={unread} />
+          <UnreadBadge count={unread} capped={capped} />
         </button>
       </aside>
     );
@@ -462,12 +510,18 @@ export function CampaignChat({
 }) {
   const chat = useCampaignChat(campaignId);
   const compact = useCompactChat();
+  const visible = usePageVisible();
   const [open, setOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
   const railRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const wasCollapsed = useRef(false);
-  const { unread } = useChatUnread(campaignId, chat, compact ? sheetOpen : open, readStore);
+  const { unread, capped } = useChatUnread(
+    campaignId,
+    chat,
+    (compact ? sheetOpen : open) && visible,
+    readStore,
+  );
 
   useEffect(() => {
     if (compact) {
@@ -496,24 +550,43 @@ export function CampaignChat({
     return () => body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
   }, [compact, open, chat.ended]);
 
+  const cardSlot = useChatLauncherSlot(compact && !chat.ended);
+
   if (chat.ended) {
     return null;
   }
 
   if (compact) {
+    const launcher = (
+      <button
+        type="button"
+        className="lg-chat-launcher"
+        aria-label={openChatLabel(unread, capped)}
+        aria-haspopup="dialog"
+        aria-expanded={sheetOpen}
+        onClick={() => setSheetOpen(true)}
+      >
+        <ChatIcon size="20" />
+        <UnreadBadge count={unread} capped={capped} />
+      </button>
+    );
     return (
       <>
-        <button
-          type="button"
-          className="lg-chat-fab"
-          aria-label={openChatLabel(unread)}
-          aria-haspopup="dialog"
-          aria-expanded={sheetOpen}
-          onClick={() => setSheetOpen(true)}
-        >
-          <ChatIcon size="20" />
-          <UnreadBadge count={unread} />
-        </button>
+        {cardSlot === null ? (
+          <button
+            type="button"
+            className="lg-chat-fab"
+            aria-label={openChatLabel(unread, capped)}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            onClick={() => setSheetOpen(true)}
+          >
+            <ChatIcon size="20" />
+            <UnreadBadge count={unread} capped={capped} />
+          </button>
+        ) : (
+          createPortal(launcher, cardSlot)
+        )}
         <Dialog
           open={sheetOpen}
           title={message('chat.title')}
@@ -535,6 +608,7 @@ export function CampaignChat({
       onCollapse={() => setOpen(false)}
       chat={chat}
       unread={unread}
+      capped={capped}
       railRef={railRef}
       headingRef={headingRef}
     />

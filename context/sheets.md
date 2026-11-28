@@ -983,7 +983,11 @@ Preview and Save wired to the same edit store; opening the toggle lists each cha
 (`viewport-fit=cover` plus `env(safe-area-inset-bottom)`); while it is shown it marks the Play root
 with `lg-preset--pending-card` and publishes `--lg-pending-card-space` (its measured height plus its
 distance from the viewport bottom), which the root turns into bottom padding, so the last content
-scrolls fully above it; hiding the bar removes both. On `/demo` the phone card also stacks above
+scrolls fully above it; it also publishes `--lg-pending-card-floor` (height plus distance) on the
+body and renders an empty chat slot in its action row. On a phone the Campaign chat entry moves into
+that slot with its unread badge instead of floating over the sheet, so the bar covers no action and
+the entry keeps its label, focus ring and dialog trigger; hiding the bar releases the reserved space
+and returns the floating button, whose height follows the floor for a saved-only bar. On `/demo` the phone card also stacks above
 the sticky sign-up bar instead of covering it. Its actions
 are `--lg-size-control` tall on a phone, it slides in unless `prefers-reduced-motion` asks it not
 to, and one polite, debounced live region announces the change summary once typing settles instead
