@@ -8,6 +8,22 @@ export interface ChatUnread {
   readonly capped: boolean;
 }
 
+export function unreadCapped(
+  unread: number,
+  hasMore: boolean,
+  lastReadId: string | null,
+  oldestId: string | undefined,
+  loaded: number,
+): boolean {
+  if (unread <= 0 || !hasMore || oldestId === undefined) {
+    return false;
+  }
+  if (lastReadId === null) {
+    return loaded > 0 && unread >= loaded;
+  }
+  return lastReadId < oldestId;
+}
+
 export function useChatUnread(
   campaignId: string,
   chat: CampaignChatHandle,
@@ -84,12 +100,13 @@ export function useChatUnread(
   }, [campaignId, chat.hasMore, chat.member, chat.messages, open, state, store]);
 
   const oldest = chat.messages[0];
-  const capped =
-    state.unread > 0 &&
-    chat.hasMore &&
-    state.lastReadId !== null &&
-    oldest !== undefined &&
-    state.lastReadId < oldest.id;
+  const capped = unreadCapped(
+    state.unread,
+    chat.hasMore,
+    state.lastReadId,
+    oldest?.id,
+    chat.messages.length,
+  );
 
   return { unread: state.unread, capped };
 }

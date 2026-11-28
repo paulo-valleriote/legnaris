@@ -333,9 +333,7 @@ function ChatConversation({
           disabled={!canWrite}
           onChange={(event) => {
             setDraft(event.target.value);
-            if (event.target.value !== '') {
-              setLastSent(null);
-            }
+            setLastSent(null);
           }}
           onKeyDown={onComposerKeyDown}
         />
@@ -391,11 +389,18 @@ function ChatConversation({
   );
 }
 
-function UnreadBadge({ count, capped }: { readonly count: number; readonly capped: boolean }) {
+export function unreadBadgeLabel(count: number, capped: boolean): string | null {
   if (count <= 0) {
     return null;
   }
-  const label = count > 99 ? '99+' : capped ? `${count}+` : count;
+  return count > 99 ? '99+' : capped ? `${count}+` : `${count}`;
+}
+
+function UnreadBadge({ count, capped }: { readonly count: number; readonly capped: boolean }) {
+  const label = unreadBadgeLabel(count, capped);
+  if (label === null) {
+    return null;
+  }
   return (
     <span className="lg-chat__unread" aria-hidden="true">
       {label}

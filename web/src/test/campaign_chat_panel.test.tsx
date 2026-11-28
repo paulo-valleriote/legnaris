@@ -177,7 +177,7 @@ describe('CampaignChat', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
   });
 
-  it('Edge: an asynchronous send error restores the typed text', async () => {
+  it('Edge: an asynchronous send error restores the typed text and clearing it sticks', async () => {
     const user = userEvent.setup();
     const send = vi.fn(() => 'client-1');
     const view = renderChat({ send });
@@ -200,6 +200,10 @@ describe('CampaignChat', () => {
 
     expect(field).toHaveValue('Keep me');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+
+    await user.clear(field);
+
+    expect(field).toHaveValue('');
   });
 
   it('Edge: 1024 px uses the phone sheet, not the desktop column', () => {
