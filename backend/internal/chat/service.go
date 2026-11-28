@@ -112,6 +112,31 @@ func (e *RateLimitedError) Error() string {
 	return "chat: too many messages"
 }
 
+func (s *Service) Delete(ctx context.Context, command DeleteCommand) (MessageView, error) {
+	member, ok, err := s.member(ctx, command.CampaignID, command.UserID)
+	if err != nil {
+		return MessageView{}, err
+	}
+	if !ok {
+		return MessageView{}, ErrCampaignNotFound
+	}
+	message, err := s.store.Fetch(ctx, command.CampaignID, command.MessageID)
+	if err != nil {
+		return MessageView{}, err
+	}
+	if message.AuthorID != command.UserID && member.Role != RoleGM {
+		return MessageView{}, ErrForbidden
+	}
+	if message.Deleted {
+		return toView(message), nil
+	}
+	deleted, err := s.store.Delete(ctx, command.CampaignID, command.MessageID, s.now().UTC(), command.UserID)
+	if err != nil {
+		return MessageView{}, err
+	}
+	return toView(deleted), nil
+}
+
 func (s *Service) History(ctx context.Context, query HistoryQuery) (MessagePage, error) {
 	member, ok, err := s.member(ctx, query.CampaignID, query.UserID)
 	if err != nil {

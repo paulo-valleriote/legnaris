@@ -11,6 +11,7 @@ import (
 type HandlerService interface {
 	Send(ctx context.Context, command SendCommand) (MessageView, error)
 	Resume(ctx context.Context, query ResumeQuery) (MessagePage, error)
+	Delete(ctx context.Context, command DeleteCommand) (MessageView, error)
 }
 
 type Broadcaster interface {
@@ -72,7 +73,23 @@ func (h *Handler) Handle(ctx context.Context, client realtime.Connection, envelo
 			HasMore:    page.HasMore,
 		})
 	case realtime.ClientDelete:
-		return realtime.NewClientError(realtime.CodeNotImplemented, "message deletion is not available")
+		if _, ok := client.Member(campaignID); !ok {
+			return realtime.NewClientError(realtime.CodeNotSubscribed, "subscribe to the campaign before deleting")
+		}
+		message, err := h.service.Delete(ctx, DeleteCommand{
+			CampaignID: campaignID,
+			UserID:     client.UserID(),
+			MessageID:  envelope.MessageID,
+		})
+		if err != nil {
+			return chatError(err)
+		}
+		h.broadcaster.Broadcast(campaignID, DeletedEvent{
+			Type:       realtime.EventDeleted,
+			CampaignID: campaignID,
+			Message:    message,
+		})
+		return nil
 	default:
 		return realtime.NewClientError(realtime.CodeInvalidMessage, "unknown chat message type")
 	}
@@ -96,6 +113,8 @@ func chatError(err error) error {
 		return realtime.NewClientError(realtime.CodeMessageTooLong, "message is too long")
 	case errors.Is(err, ErrMessageNotFound):
 		return realtime.NewClientError(realtime.CodeMessageNotFound, "message not found")
+	case errors.Is(err, ErrForbidden):
+		return realtime.NewClientError(realtime.CodeForbidden, "only the author or a GM can delete this message")
 	case errors.Is(err, ErrInvalidLimit), errors.Is(err, ErrInvalidCursor):
 		return realtime.NewClientError(realtime.CodeInvalidMessage, "invalid pagination cursor or limit")
 	default:

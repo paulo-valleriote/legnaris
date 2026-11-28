@@ -53,6 +53,22 @@ func TestMongoStore_HistoryAndResume(t *testing.T) {
 		assert.False(t, more)
 	})
 
+	t.Run("Happy path: delete clears the text and marks the tombstone", func(t *testing.T) {
+		message := third
+		message.ID = "m5"
+		message.CreatedAt = base.Add(4 * time.Minute)
+		require.NoError(t, store.Insert(ctx, message))
+
+		deletedAt := base.Add(5 * time.Minute)
+		deleted, err := store.Delete(ctx, "campaign-1", message.ID, deletedAt, "user-1")
+		require.NoError(t, err)
+		assert.True(t, deleted.Deleted)
+		assert.Empty(t, deleted.Text)
+		assert.Equal(t, "user-1", deleted.DeletedBy)
+		require.NotNil(t, deleted.DeletedAt)
+		assert.Equal(t, deletedAt, *deleted.DeletedAt)
+	})
+
 	t.Run("Edge: a deleted message remains fetchable as a tombstone", func(t *testing.T) {
 		deleted := third
 		deleted.ID = "m4"
