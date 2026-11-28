@@ -22,6 +22,14 @@ name: legnaris-prod
 networks:
   edge:
   internal:
+  # Shared with the staging project (docker-compose.staging.yml). Only Traefik
+  # and Prometheus join it here, so staging reaches no production database.
+  # deploy.sh creates it before `up`. Because staging services answer to the
+  # same short names (app, web, ...) on it, production routes and scrape
+  # targets name containers in full (legnaris-prod-app-1).
+  staging-edge:
+    name: legnaris-staging-edge
+    external: true
 
 volumes:
   mongo_data:
@@ -33,10 +41,17 @@ volumes:
   letsencrypt:
 
 services:
+  # Resource ceilings (mem_limit/cpus) are sized from the observed peaks (30
+  # days of process_resident_memory_bytes, rabbitmq_process_resident_memory)
+  # with headroom for load spikes; the VPS has 2 vCPU and 8 GB and also hosts
+  # the staging stack (docker-compose.staging.yml), so no service may take it all.
+
   # ---- Edge router + TLS ----------------------------------------------------
   traefik:
     image: traefik:v3.3
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 1.0
     # Traefik reads ONE static source: a --configFile makes it ignore every CLI
     # flag, which silently dropped the `websecure` entrypoint and the ACME
     # resolver. Everything is therefore configured by flags (so ${ACME_EMAIL}
@@ -67,6 +82,8 @@ services:
       WEB_DOMAIN: ${WEB_DOMAIN}
       OPS_DOMAIN: ${OPS_DOMAIN}
       ROOT_DOMAIN: ${ROOT_DOMAIN}
+      STAGING_WEB_DOMAIN: ${STAGING_WEB_DOMAIN:-staging-legnaris.paulovalleriote.io}
+      STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-staging-api-legnaris.paulovalleriote.io}
     ports:
       - "80:80"
       - "443:443"
@@ -76,6 +93,7 @@ services:
     networks:
       - edge
       - internal
+      - staging-edge
     depends_on:
       - oauth2-proxy
 
@@ -83,6 +101,8 @@ services:
   oauth2-proxy:
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.0
     restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
     # Note: email-domain doesn't work via env var in v7.8.0 (array flag parsing bug),
     # so we pass it via command. The rest use env vars so the local override can
     # flip a single flag (OAUTH2_PROXY_COOKIE_SECURE) without duplicating the list.
@@ -114,6 +134,8 @@ services:
       dockerfile: Dockerfile
     image: legnaris-app:local
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
     # Must exceed the sum of the shutdown budgets the app spends in sequence:
     # SHUTDOWN_TIMEOUT for HTTP (5s), DATABASE_CLOSE_TIMEOUT for MongoDB (5s)
     # and the event publisher drain (5s). A shorter grace makes Docker
@@ -233,6 +255,8 @@ services:
       ADSENSE_SLOT_CAMPAIGNS: ${ADSENSE_SLOT_CAMPAIGNS:-}
       ADSENSE_SLOT_LANDING: ${ADSENSE_SLOT_LANDING:-}
     restart: unless-stopped
+    mem_limit: 64m
+    cpus: 0.25
     # Only Traefik needs to reach it, so it never joins the internal network the
     # database and the observability stack live on.
     networks:
@@ -251,7 +275,11 @@ services:
   mongodb:
     image: mongo:7.0
     restart: unless-stopped
-    command: ["--replSet", "rs0", "--keyFile", "/etc/mongo-keyfile/keyfile"]
+    mem_limit: 1536m
+    cpus: 1.0
+    # The WiredTiger cache is pinned below mem_limit: mongod sizes it from the
+    # host RAM otherwise, and the container would be OOM-killed under load.
+    command: ["--replSet", "rs0", "--keyFile", "/etc/mongo-keyfile/keyfile", "--wiredTigerCacheSizeGB", "0.5"]
     volumes:
       - mongo_data:/data/db
       - mongo_keyfile:/etc/mongo-keyfile:ro
@@ -276,6 +304,8 @@ services:
   mongodb-bootstrap:
     image: mongo:7.0
     restart: "no"
+    mem_limit: 256m
+    cpus: 0.5
     network_mode: "service:mongodb"
     command: ["sh", "/provision/bootstrap.sh", "/provision/init/00-replset.js", "/provision/init/01-create-users.js"]
     environment:
@@ -298,6 +328,8 @@ services:
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
+    mem_limit: 128m
+    cpus: 0.25
     command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "noeviction"]
     networks:
       - internal
@@ -316,6 +348,8 @@ services:
       context: ./rabbitmq
     image: legnaris-rabbitmq:local
     restart: unless-stopped
+    mem_limit: 640m
+    cpus: 0.5
     environment:
       RABBITMQ_DEFAULT_USER: legnaris
       # Required: the broker must never start with an empty password, and the
@@ -354,6 +388,8 @@ services:
       dockerfile: Dockerfile
     image: legnaris-app:local
     restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
     # The shared image carries /relay beside /app; the relay is a separate
     # process with its own lifecycle (O2, EML-16).
     entrypoint: ["/relay"]
@@ -394,6 +430,8 @@ services:
       dockerfile: Dockerfile
     image: legnaris-app:local
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: 1.0
     # The shared image carries /worker beside /app and /relay. Nothing depends
     # on the worker: a broker or provider outage delays codes and generations
     # and never reaches the site (O2, BRK-01, BRK-03, BRK-20). Email delivery
@@ -443,6 +481,8 @@ services:
   mongodb-keyfile:
     image: mongo:7.0
     restart: "no"
+    mem_limit: 64m
+    cpus: 0.25
     entrypoint: ["sh", "/provision/keyfile.sh", "/etc/mongo-keyfile"]
     volumes:
       - ./mongodb/keyfile.sh:/provision/keyfile.sh:ro
@@ -453,6 +493,8 @@ services:
   mongodb-exporter:
     image: percona/mongodb_exporter:0.40.0
     restart: unless-stopped
+    mem_limit: 96m
+    cpus: 0.25
     command:
       - --mongodb.uri=mongodb://legnaris_exporter:${MONGO_EXPORTER_PASSWORD}@mongodb:27017/admin?replicaSet=rs0&retryWrites=true&authSource=admin
     networks:
@@ -467,6 +509,8 @@ services:
   prometheus:
     image: prom/prometheus:v3.1.0
     restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.path=/prometheus
@@ -482,10 +526,13 @@ services:
       - prometheus_data:/prometheus
     networks:
       - internal
+      - staging-edge
 
   loki:
     image: grafana/loki:3.3.2
     restart: unless-stopped
+    mem_limit: 512m
+    cpus: 0.5
     command:
       - -config.file=/etc/loki/loki-config.yml
     volumes:
@@ -497,6 +544,8 @@ services:
   alloy:
     image: grafana/alloy:v1.17.1
     restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
     command:
       - run
       - /etc/alloy/config.alloy
@@ -511,6 +560,8 @@ services:
   grafana:
     image: grafana/grafana:11.4.0
     restart: unless-stopped
+    mem_limit: 384m
+    cpus: 0.5
     environment:
       GF_SERVER_ROOT_URL: https://${OPS_DOMAIN}/grafana
       GF_SERVER_SERVE_FROM_SUB_PATH: "true"
@@ -531,6 +582,8 @@ services:
   mongo-express:
     image: mongo-express:1.0.2
     restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.25
     environment:
       ME_CONFIG_MONGODB_URL: mongodb://legnaris_view:${MONGO_VIEW_PASSWORD}@mongodb:27017/legnaris?replicaSet=rs0&retryWrites=true&authSource=legnaris
       ME_CONFIG_SITE_BASEURL: /mongo

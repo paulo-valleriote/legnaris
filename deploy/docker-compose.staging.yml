@@ -1,0 +1,92 @@
+# =============================================================================
+# Staging override: the application stack again, on the same VPS, as the
+# project `legnaris-staging` (its own volumes, networks and checkout).
+#
+#   docker compose -p legnaris-staging --project-directory deploy \
+#     -f deploy/docker-compose.yml -f deploy/docker-compose.vps.yml \
+#     -f deploy/docker-compose.staging.yml up -d
+#
+# - Edge, sign-in gate for ops and observability come from production: the
+#   production Traefik routes the staging domains and the production
+#   Prometheus scrapes staging, both over the shared `legnaris-staging-edge`
+#   network. Those services sit in the never-enabled `production-only` profile
+#   here, so staging does not start them.
+# - Only app, web, relay, worker and the staging oauth2-proxy join the shared
+#   network; MongoDB, Redis and RabbitMQ stay on staging's internal network.
+# - Resource ceilings are lower than production's: staging must never starve
+#   the production stack on the shared host.
+# - Staging has its own deploy/.env (in its own checkout): its own passwords,
+#   GitHub OAuth App, CORS origin and API URL. Never a production secret.
+# =============================================================================
+
+services:
+  traefik:
+    profiles: [production-only]
+  prometheus:
+    profiles: [production-only]
+  loki:
+    profiles: [production-only]
+  alloy:
+    profiles: [production-only]
+  grafana:
+    profiles: [production-only]
+  mongo-express:
+    profiles: [production-only]
+  mongodb-exporter:
+    profiles: [production-only]
+
+  oauth2-proxy:
+    mem_limit: 64m
+    cpus: 0.25
+    environment:
+      OAUTH2_PROXY_REDIRECT_URL: https://${STAGING_WEB_DOMAIN:-staging-legnaris.paulovalleriote.io}/oauth2/callback
+      OAUTH2_PROXY_WHITELIST_DOMAIN: ${STAGING_WEB_DOMAIN:-staging-legnaris.paulovalleriote.io}
+    networks:
+      - staging-edge
+
+  app:
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - staging-edge
+
+  web:
+    mem_limit: 64m
+    cpus: 0.25
+    networks:
+      - staging-edge
+
+  relay:
+    mem_limit: 128m
+    cpus: 0.25
+    networks:
+      - staging-edge
+
+  worker:
+    mem_limit: 256m
+    cpus: 0.5
+    networks:
+      - staging-edge
+
+  mongodb:
+    mem_limit: 768m
+    cpus: 0.5
+    command: ["--replSet", "rs0", "--keyFile", "/etc/mongo-keyfile/keyfile", "--wiredTigerCacheSizeGB", "0.25"]
+
+  mongodb-bootstrap:
+    mem_limit: 256m
+    cpus: 0.25
+
+  mongodb-keyfile:
+    mem_limit: 64m
+    cpus: 0.25
+
+  redis:
+    mem_limit: 96m
+    cpus: 0.25
+
+  rabbitmq:
+    mem_limit: 384m
+    cpus: 0.25
+    volumes:
+      - ./rabbitmq/staging.conf:/etc/rabbitmq/conf.d/30-staging.conf:ro

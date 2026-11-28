@@ -9,23 +9,25 @@ rule_files:
   - /etc/prometheus/rules-f1a.yml
 
 scrape_configs:
+  # Production targets are full container names: the staging services answer
+  # to the same short names on the shared legnaris-staging-edge network.
   - job_name: legnaris-app
     metrics_path: /metrics
     static_configs:
       - targets:
-          - app:8080
+          - legnaris-prod-app-1:8080
 
   - job_name: legnaris-relay
     metrics_path: /metrics
     static_configs:
       - targets:
-          - relay:9100
+          - legnaris-prod-relay-1:9100
 
   - job_name: legnaris-worker
     metrics_path: /metrics
     static_configs:
       - targets:
-          - worker:9101
+          - legnaris-prod-worker-1:9101
 
   - job_name: legnaris-rabbitmq
     metrics_path: /metrics
@@ -44,3 +46,21 @@ scrape_configs:
     static_configs:
       - targets:
           - mongodb-exporter:9216
+
+  # Staging (docker-compose.staging.yml) on the shared network. Every series
+  # carries env="staging"; a stopped staging stack only shows up=0 here.
+  - job_name: staging-app
+    metrics_path: /metrics
+    static_configs:
+      - targets: [legnaris-staging-app-1:8080]
+        labels: {env: staging}
+  - job_name: staging-relay
+    metrics_path: /metrics
+    static_configs:
+      - targets: [legnaris-staging-relay-1:9100]
+        labels: {env: staging}
+  - job_name: staging-worker
+    metrics_path: /metrics
+    static_configs:
+      - targets: [legnaris-staging-worker-1:9101]
+        labels: {env: staging}
