@@ -1,0 +1,424 @@
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { FormEvent, KeyboardEvent } from 'react';
+import { useCampaignChat } from '../realtime/use_campaign_chat';
+import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
+import type { ChatError } from '../realtime/campaign_chat';
+import type { ChatMessage } from '../api/models/chat';
+import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
+import { message, messageWith } from '../l10n/strings';
+import { Button } from '../ui/button';
+import { Dialog } from '../ui/dialog';
+import { ChatIcon, ChevronRightIcon } from '../ui/icons';
+import { useCompactChat } from './use_compact_chat';
+import './chat.css';
+
+function timeText(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return '';
+  }
+  return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(date);
+}
+
+function authorName(source: ChatMessage): string {
+  return source.author.deleted ? message('chat.exMember') : source.author.username;
+}
+
+function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
+  switch (error.code) {
+    case 'RATE_LIMITED':
+      return waitSeconds > 0
+        ? messageWith('chat.rateLimited', { seconds: waitSeconds })
+        : undefined;
+    case 'MESSAGE_TOO_LONG':
+      return messageWith('chat.tooLong', { count: CHAT_MAX_TEXT_LENGTH });
+    case 'MESSAGE_EMPTY':
+      return message('chat.emptyText');
+    case 'NOT_CONNECTED':
+      return message('chat.notConnected');
+    case 'FORBIDDEN':
+      return message('chat.forbidden');
+    case 'MESSAGE_NOT_FOUND':
+      return message('chat.messageNotFound');
+    case 'CAMPAIGN_NOT_FOUND':
+    case 'NOT_SUBSCRIBED':
+      return message('chat.campaignNotFound');
+    case 'HISTORY_FAILED':
+      return message('chat.historyFailed');
+    default:
+      return message('chat.genericError');
+  }
+}
+
+function canDelete(source: ChatMessage, chat: CampaignChatHandle): boolean {
+  if (source.deleted || chat.member === null) {
+    return false;
+  }
+  return chat.member.role === 'gm' || chat.member.userId === source.author.userId;
+}
+
+function MessageRow({
+  source,
+  chat,
+  onDelete,
+}: {
+  readonly source: ChatMessage;
+  readonly chat: CampaignChatHandle;
+  readonly onDelete: (source: ChatMessage) => void;
+}) {
+  const name = authorName(source);
+  return (
+    <li className="lg-chat__message" data-message-id={source.id}>
+      <div className="lg-chat__meta">
+        <span className="lg-chat__author">{name}</span>
+        {source.author.role === 'gm' && !source.author.deleted ? (
+          <span className="lg-chat__badge">{message('chat.gmBadge')}</span>
+        ) : null}
+        <time className="lg-chat__time" dateTime={source.createdAt}>
+          {timeText(source.createdAt)}
+        </time>
+        {canDelete(source, chat) ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="lg-chat__delete"
+            label={messageWith('chat.deleteLabel', { name })}
+            onClick={() => onDelete(source)}
+          />
+        ) : null}
+      </div>
+      {source.deleted ? (
+        <p className="lg-chat__text lg-chat__text--removed">{message('chat.removed')}</p>
+      ) : (
+        <p className="lg-chat__text">{source.text}</p>
+      )}
+    </li>
+  );
+}
+
+function ConnectionNotice({ chat }: { readonly chat: CampaignChatHandle }) {
+  if (chat.connection === 'connection-limit') {
+    return (
+      <p className="lg-chat__notice" aria-live="polite">
+        {message('chat.connectionLimit')}{' '}
+        <Button variant="ghost" size="sm" label={message('chat.retry')} onClick={chat.retry} />
+      </p>
+    );
+  }
+  if (chat.connection === 'session-expired') {
+    return (
+      <p className="lg-chat__notice" aria-live="polite">
+        {message('chat.sessionExpired')}
+      </p>
+    );
+  }
+  if (chat.connection === 'offline') {
+    return (
+      <p className="lg-chat__notice" aria-live="polite">
+        {message('chat.offline')}{' '}
+        <Button variant="ghost" size="sm" label={message('chat.retry')} onClick={chat.retry} />
+      </p>
+    );
+  }
+  if (chat.connection === 'reconnecting') {
+    return (
+      <p className="lg-chat__notice" aria-live="polite">
+        {message('chat.reconnecting')}
+      </p>
+    );
+  }
+  if (chat.connection === 'connecting' && chat.member === null) {
+    return (
+      <p className="lg-chat__notice" aria-live="polite">
+        {message('chat.connecting')}
+      </p>
+    );
+  }
+  return null;
+}
+
+function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
+  const [draft, setDraft] = useState('');
+  const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
+  const [now, setNow] = useState(() => Date.now());
+  const retryUntil =
+    chat.error?.code === 'RATE_LIMITED' && chat.error.retryAfterSeconds !== undefined
+      ? chat.error.receivedAt + chat.error.retryAfterSeconds * 1000
+      : 0;
+  const listRef = useRef<HTMLOListElement>(null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const stickToBottom = useRef(true);
+  const messageLabelId = useId();
+
+  const waitSeconds = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
+
+  useEffect(() => {
+    if (retryUntil <= Date.now()) {
+      return undefined;
+    }
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [retryUntil]);
+
+  const totalMessages = chat.messages.length + chat.pending.length;
+
+  useLayoutEffect(() => {
+    const list = listRef.current;
+    if (list !== null && stickToBottom.current) {
+      list.scrollTop = list.scrollHeight;
+    }
+  }, [totalMessages, chat.loadingHistory]);
+
+  const send = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (draft.trim() === '' || waitSeconds > 0) {
+      return;
+    }
+    if (chat.send(draft)) {
+      setDraft('');
+      stickToBottom.current = true;
+    }
+  };
+
+  const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+      event.preventDefault();
+      formRef.current?.requestSubmit();
+    }
+  };
+
+  const onScroll = () => {
+    const list = listRef.current;
+    if (list === null) {
+      return;
+    }
+    stickToBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+    if (list.scrollTop <= 0 && chat.hasMore && !chat.loadingOlder) {
+      stickToBottom.current = false;
+      void chat.loadOlder();
+    }
+  };
+
+  const visibleError = chat.error === null ? undefined : errorCopy(chat.error, waitSeconds);
+  const canWrite = chat.member !== null && chat.connection === 'ready' && !chat.loadingHistory;
+
+  return (
+    <div className="lg-chat__body">
+      <ConnectionNotice chat={chat} />
+      {visibleError === undefined ? null : (
+        <p className="lg-chat__error" role="alert">
+          {visibleError}{' '}
+          {chat.error?.code === 'HISTORY_FAILED' ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              label={message('chat.retry')}
+              onClick={() => void chat.loadHistory()}
+            />
+          ) : null}
+        </p>
+      )}
+      <ol
+        ref={listRef}
+        className="lg-chat__messages"
+        aria-label={message('chat.messagesLabel')}
+        onScroll={onScroll}
+      >
+        {chat.hasMore ? (
+          <li className="lg-chat__older">
+            <Button
+              variant="ghost"
+              size="sm"
+              label={
+                chat.loadingOlder ? message('chat.loadingEarlier') : message('chat.loadEarlier')
+              }
+              loading={chat.loadingOlder}
+              onClick={() => void chat.loadOlder()}
+            />
+          </li>
+        ) : null}
+        {chat.loadingHistory && chat.messages.length === 0 ? (
+          <li className="lg-chat__empty">{message('chat.loading')}</li>
+        ) : null}
+        {!chat.loadingHistory && totalMessages === 0 && chat.member !== null ? (
+          <li className="lg-chat__empty">{message('chat.empty')}</li>
+        ) : null}
+        {chat.messages.map((source) => (
+          <MessageRow key={source.id} source={source} chat={chat} onDelete={setPendingDelete} />
+        ))}
+        {chat.pending.map((pending) => (
+          <li className="lg-chat__message lg-chat__message--pending" key={pending.clientId}>
+            <div className="lg-chat__meta">
+              <span className="lg-chat__author">{message('chat.you')}</span>
+            </div>
+            <p className="lg-chat__text">{pending.text}</p>
+          </li>
+        ))}
+      </ol>
+      <form ref={formRef} className="lg-chat__composer" onSubmit={send}>
+        <label className="lg-chat__visually-hidden" htmlFor={messageLabelId}>
+          {message('chat.messageLabel')}
+        </label>
+        <textarea
+          id={messageLabelId}
+          className="lg-chat__input"
+          rows={2}
+          value={draft}
+          placeholder={message('chat.placeholder')}
+          disabled={!canWrite}
+          onChange={(event) => setDraft(event.target.value)}
+          onKeyDown={onComposerKeyDown}
+        />
+        <div className="lg-chat__composer-actions">
+          <span className="lg-chat__count" aria-hidden="true">
+            {[...draft].length}/{CHAT_MAX_TEXT_LENGTH}
+          </span>
+          <Button
+            type="submit"
+            size="sm"
+            label={message('chat.send')}
+            disabled={!canWrite || waitSeconds > 0 || draft.trim() === ''}
+          />
+        </div>
+      </form>
+      <Dialog
+        open={pendingDelete !== null}
+        title={message('chat.deleteTitle')}
+        description={message('chat.deleteBody')}
+        closeLabel={message('common.close')}
+        onClose={() => setPendingDelete(null)}
+        tone="danger"
+        actions={
+          <>
+            <Button
+              variant="outline"
+              label={message('chat.keep')}
+              onClick={() => setPendingDelete(null)}
+            />
+            <Button
+              variant="danger"
+              label={message('chat.deleteConfirm')}
+              onClick={() => {
+                if (pendingDelete !== null) {
+                  chat.deleteMessage(pendingDelete.id);
+                }
+                setPendingDelete(null);
+              }}
+            />
+          </>
+        }
+      />
+    </div>
+  );
+}
+
+function DesktopPanel({
+  open,
+  onOpen,
+  onCollapse,
+  chat,
+}: {
+  readonly open: boolean;
+  readonly onOpen: () => void;
+  readonly onCollapse: () => void;
+  readonly chat: CampaignChatHandle;
+}) {
+  const headingId = useId();
+
+  if (!open) {
+    return (
+      <aside className="lg-chat lg-chat--collapsed" aria-label={message('chat.title')}>
+        <button
+          type="button"
+          className="lg-chat__rail"
+          aria-label={message('chat.open')}
+          aria-expanded={false}
+          onClick={onOpen}
+        >
+          <ChatIcon size="20" />
+          <span className="lg-chat__rail-label">{message('chat.title')}</span>
+        </button>
+      </aside>
+    );
+  }
+
+  return (
+    <aside className="lg-chat" aria-labelledby={headingId}>
+      <header className="lg-chat__header">
+        <h2 className="lg-chat__title" id={headingId}>
+          {message('chat.title')}
+        </h2>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="lg-chat__icon-button"
+          label={message('chat.collapse')}
+          icon={<ChevronRightIcon />}
+          onClick={onCollapse}
+        >
+          <span className="lg-chat__visually-hidden">{message('chat.collapse')}</span>
+        </Button>
+      </header>
+      <ChatConversation chat={chat} />
+    </aside>
+  );
+}
+
+export function CampaignChat({ campaignId }: { readonly campaignId: string }) {
+  const chat = useCampaignChat(campaignId);
+  const compact = useCompactChat();
+  const [open, setOpen] = useState(true);
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    const body = document.body;
+    body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
+    if (!compact && !chat.ended) {
+      body.classList.add('lg-chat-open');
+      if (!open) {
+        body.classList.add('lg-chat-collapsed');
+      }
+    }
+    return () => body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
+  }, [compact, open, chat.ended]);
+
+  if (chat.ended) {
+    return null;
+  }
+
+  if (compact) {
+    return (
+      <>
+        <button
+          type="button"
+          className="lg-chat-fab"
+          aria-label={message('chat.open')}
+          aria-haspopup="dialog"
+          aria-expanded={sheetOpen}
+          onClick={() => setSheetOpen(true)}
+        >
+          <ChatIcon size="20" />
+        </button>
+        <Dialog
+          open={sheetOpen}
+          title={message('chat.title')}
+          closeLabel={message('common.close')}
+          onClose={() => setSheetOpen(false)}
+          className="lg-chat-sheet"
+          placement="bottom"
+        >
+          <ChatConversation chat={chat} />
+        </Dialog>
+      </>
+    );
+  }
+
+  return (
+    <DesktopPanel
+      open={open}
+      onOpen={() => setOpen(true)}
+      onCollapse={() => setOpen(false)}
+      chat={chat}
+    />
+  );
+}

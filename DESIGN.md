@@ -125,8 +125,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 
 - **Space scale:** `2 / 4 / 8 / 12 / 16 / 24 / 32 / 48` px (`--lg-space-*`). Every gap, pad and
   margin is a step of this scale.
-- **The shell is two regions: navigation then content.** There is no contextual panel. On every
-  route the shell exposes exactly a named `nav` and a `main`, in that order.
+- **The shell is two regions: navigation then content.** The Campaign chat is the one contextual panel, docked beside the content rather than made a shell region. On every other route the shell exposes exactly a named `nav` and a `main`, in that order.
 - **Navigation is persistent from 640 px:** at 640 px (`40rem`) and wider it is a left column fixed
   between `--lg-size-nav-min` and `--lg-size-nav-max` (200–240 px). The desktop column never becomes
   a drawer or an overlay. Its surface and trailing hairline paint the full page height, while a
@@ -400,6 +399,10 @@ route, dialog, portaled panel or control carries its own colour for this world.
   stage ground and the stage band.
 - **Contrast.** The remap uses only stage pairs already asserted in `tokens.ts`, plus
   `--lg-color-border-strong`, which carries no text.
+
+### Campaign chat
+
+The chat is the one contextual panel: a fixed column on the trailing edge, `22rem` wide, from 1280 px, beside the Campaign screen and every sheet opened from it. It is not a shell region; the content reserves its width, and the panel collapses to a `--lg-size-control` rail that keeps the open action. On a phone the same conversation opens in a bottom sheet over the sheet (85dvh cap) from one floating accent button. Messages are hairline-divided rows, never bubbles: author at `--lg-type-13` semibold, an outlined accent `GM` pill, a tabular time at `--lg-type-11`, and the text at `--lg-type-15` with `pre-wrap`. The composer is one raised, bordered textarea over a quiet count and one accent `Send`; the accent is not used on messages. A removed message is muted italic, a pending send is muted, and the delete control joins the row's trailing edge (always on touch, on hover or focus otherwise). The panel paints `--lg-color-surface` with the stage remap, the header keeps the title at `--lg-type-18` semibold, and reduced motion removes no information.
 
 ### Sheet surface
 

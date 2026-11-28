@@ -46,6 +46,7 @@ import {
 } from './campaign_view';
 import { roleText, updatedText } from './campaigns_screen';
 import { useApiClient } from '../app/providers';
+import { CampaignChat } from '../chat/chat_panel';
 import './campaign.css';
 
 type Pending =
@@ -1008,8 +1009,11 @@ export function CampaignScreen() {
   }
 
   return (
-    <div className="lg-campaign">
-      <CampaignBody campaign={campaign.data} />
-    </div>
+    <>
+      <div className="lg-campaign">
+        <CampaignBody campaign={campaign.data} />
+      </div>
+      <CampaignChat campaignId={campaign.data.id} />
+    </>
   );
 }

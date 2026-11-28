@@ -96,6 +96,7 @@ import { HelpPanel, HelpToggle } from './sheet_help';
 import type { SheetOpenResult } from './sheet_open';
 import { useSheetOpen } from './sheet_open';
 import { ResetActions, newResetRequestID } from './reset_actions';
+import { CampaignChat } from '../chat/chat_panel';
 import './sheet.css';
 
 function errorClass(kind: FailureKind | undefined): string {
@@ -1131,14 +1132,18 @@ function SheetBody({ result }: { readonly result: SheetOpenResult }) {
 export function SheetScreen() {
   const params = useParams<{ id: string }>();
   const result = useSheetOpen(params.id ?? '');
+  const campaignId = result.kind === 'loaded' ? result.sheet.campaignId : undefined;
 
   return (
-    <section
-      className="lg-sheet lg-sheet--editor"
-      aria-label={message('sheet.headerTitle')}
-      data-testid="sheet-screen"
-    >
-      <SheetBody result={result} />
-    </section>
+    <>
+      <section
+        className="lg-sheet lg-sheet--editor"
+        aria-label={message('sheet.headerTitle')}
+        data-testid="sheet-screen"
+      >
+        <SheetBody result={result} />
+      </section>
+      {campaignId === undefined ? null : <CampaignChat campaignId={campaignId} />}
+    </>
   );
 }
