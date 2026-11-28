@@ -120,6 +120,16 @@ func TestChatController_History(t *testing.T) {
 		assert.Equal(t, "VALIDATION", body.Error.Code)
 	})
 
+	t.Run("Error: an explicit zero limit is a validation error", func(t *testing.T) {
+		e := newChatRouter(&fakeChatHistory{})
+
+		request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/campaigns/campaign-1/chat/messages?limit=0", nil)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, request)
+
+		assert.Equal(t, http.StatusBadRequest, rec.Code)
+	})
+
 	t.Run("Error: a non-numeric limit is a validation error", func(t *testing.T) {
 		e := newChatRouter(&fakeChatHistory{})
 

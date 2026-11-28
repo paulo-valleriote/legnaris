@@ -35,6 +35,9 @@ func (cc *ChatController) History(c *echo.Context) error {
 		if err != nil {
 			return apperr.NewError(apperr.CodeValidation, "limit must be an integer", err)
 		}
+		if parsed < 1 {
+			return apperr.NewError(apperr.CodeValidation, "limit must be at least 1", nil)
+		}
 		limit = parsed
 	}
 	page, err := cc.history.History(c.Request().Context(), chat.HistoryQuery{
