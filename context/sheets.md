@@ -1070,7 +1070,8 @@ Web:
   `reset_actions.tsx` — the declared Reset action bar of the generic form (per-tap request id,
   refresh-and-retry, cascade merged into the cached Sheet).
 - `web/src/sheet/sheet_screen.tsx` — mounted screen, the template line (name plus notice), the
-  generic-form footer and the guards;
+  generic-form footer, the guards and, when the Sheet carries a `campaign_id`, the Campaign chat
+  dock;
   `layout_store.ts` — committed/staged layout, commit and backup.
 - `web/src/sheet/preset/` — template-id registry, `play_view.tsx` (ordered section slots, column
   and narrow layouts, optional section nav), `rollable_value.tsx` (the reusable roll target),
