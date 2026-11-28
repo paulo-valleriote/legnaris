@@ -51,6 +51,15 @@ the Sheet during play and never calculates a modifier by hand.
 - Read-only Campaign access for Game Masters over shared editing because concurrent
   writes and unclear ownership would corrupt a Player's Sheet; cost: the GM view can be
   a minute behind.
+- **One in-process WebSocket channel for the Campaign chat over polling** because a
+  conversation needs messages pushed as they are sent, while the Sheet values that
+  motivated sixty-second polling still change only a few times per scene. The scope stays
+  small: one text-only channel per Campaign, no private messages, presence, typing or
+  dice, at most thirteen members, ten messages per thirty seconds per user and five
+  connections per user; the connection manager lives in the existing API process, so
+  there is no new service, and the fan-out stays in process until Redis pub/sub (LGN-519)
+  is needed for more than one instance. Cost: a WebSocket upgrade through Traefik, a
+  `wss:` CSP entry, and a connection manager to operate.
 - AI generation as an asynchronous draft the player accepts over creating a Sheet
   directly because a generation takes tens of seconds and a discarded concept should not
   take a Sheet slot; cost: versioned consent, polling, a quota, and 24-hour retention.
@@ -93,8 +102,10 @@ flowchart LR
   P[Player] --> Q[Join by invite code, optional password]
   Q --> R[Link one character]
   R --> S[GM reads it read-only, polled every minute]
+  R --> X[Campaign chat, one text channel]
   T[GM] --> U[Create Campaign, share invite]
   T --> W[Link and reveal NPCs and enemies]
+  T --> X
   Y[Free] -->|Subscribe| Z[Paid]
   Z -->|Cancel| Y
 ```
@@ -110,6 +121,34 @@ flowchart LR
 - **`/srd` and the 5E demo (LGN-385).** `/srd` is a public page (`web/src/legal/srd_screen.tsx`) carrying only the SRD 5.2.1 CC-BY-4.0 attribution and the modification note; the landing FAQ and footer link to it. The demo (`web/src/landing/fifth_demo_character.ts`, `fifth_demo_sheet.tsx`) is an invented level 3 Cleric on `fifth_character_template.json`, a copy of the `fifth_character_v1` golden kept inside `web/` so the web image, built with `web/` as its Docker context, can bundle it; it is rendered through the composable preset with `template_derivation.ts` recomputing formulas on edit; `DemoProvider` and the demo store require their template, sheet and derive inputs, which `moment_demo.ts` supplies. `demo_screen.tsx` mounts it at `/demo`; `demo_v1` and its Fantasy demo are gone. Its edit store implements the same state shape as the real store, including the `justSaved` confirmation flag, but never sets it because the demo replaces Save with its sign-up action.
 - **Demo as funnel.** `/demo` always draws its end-of-sheet sign-up block (`demo.endIdle` before any interaction, `landing.demoCtaText` after) and a header `Create your character sheet` link beside `Back to home`; the mobile sticky CTA still waits for the first interaction.
 - **The home sign-up starts a 5E Character Sheet (LGN-350, LGN-430).** Every sign-up CTA on the landing links to `/sign-up?start=fifth` through `signUpCtaPath` in `web/src/landing/start_intent.ts`, and the intent survives the credential and email-code steps; `start=fantasy` is an accepted alias for the same Template. After authentication the client creates one normal persisted `character` Sheet from `fifth_character_v1` through `POST /sheets`, seeds it into the cache and opens it, ready to fill in. The sheet is not special: it counts toward the plan's character limit and the first-sheet metric. Sign-up entry points without the intent and any failed creation keep the catalog flow; the intent is ignored on the sign-in path.
+- **Campaign chat (LGN-506).** Each Campaign has one channel shared by its members, with
+  no private messages. A message is plain text of at most 1000 characters, with no
+  Markdown, images or link previews, and shows the author's name, a `GM` badge when
+  applicable and the time; there is no editing. The author deletes their own message and
+  any GM deletes any message, which becomes `Message removed` for everyone at once. A
+  member sees only messages sent after their own entry; leaving or removal ends the
+  subscription at once, and a re-entry starts a new milestone. Messages live while the
+  Campaign exists and are deleted with it; account deletion keeps them with `Ex-member`
+  as the author. Opening loads the last 50, scrolling up paginates and never reads before
+  the milestone, and a reconnect carrying the last received id returns only the missing
+  messages. The shared rate limiter allows 10 messages per 30 seconds per user per
+  Campaign: an excess message is refused only for its sender, keeps the typed text and
+  states the wait, without closing the connection. A user holds at most 5 connections.
+  Free and Paid both have the chat, with no ads. Desktop shows a fixed, collapsible side
+  panel; mobile shows a floating unread counter that opens a bottom sheet over the Sheet.
+  Unread counts stay per device, with no sound, push or read receipt. New messages are
+  announced in a live region and the whole surface is keyboard-reachable under the
+  `DESIGN.md` rules. The chat
+  appears on `/campaigns/:id` and on every Sheet opened from a Campaign; a Sheet outside
+  a Campaign has none.
+- **Campaign chat transport (LGN-506).** `POST /realtime/ticket` issues a single-use
+  ticket valid for 30 seconds for the WebSocket upgrade; the upgrade checks the Origin,
+  and the access token never appears in the URL. One connection manager in the existing
+  API process authenticates, binds each connection to the user's Campaigns, heartbeats,
+  expires it with the session and fans messages out in process; `backend/internal/chat`
+  speaks only to that manager, never to the socket. Traefik allows the upgrade and the
+  CSP `connect-src` includes `wss:`. Redis pub/sub is deferred to LGN-519: until there is
+  more than one API instance, the in-process fan-out is enough.
 
 Every user has exactly one Plan, Free by default.
 
@@ -167,6 +206,9 @@ Every user has exactly one Plan, Free by default.
   caches the shell, never authenticated responses.
 - A Go REST API stores users, Sheets, Campaigns and billing state in MongoDB; RabbitMQ
   carries generation and email work.
+- The Campaign chat adds a WebSocket upgraded by Traefik on the same origin, behind a
+  single-use `POST /realtime/ticket`; the API process fans out in memory and MongoDB
+  stores the messages, with Redis pub/sub deferred to LGN-519.
 - Stripe hosts card payment, the customer portal and refunds (with no keys its endpoints
   answer unavailable and the app stays Free); OpenRouter routes AI generation to the
   pinned paid model after versioned consent.
@@ -185,10 +227,14 @@ Every user has exactly one Plan, Free by default.
   Campaign link.
 - The interface is English only (the privacy policy is also Portuguese); broader
   localisation and accessibility beyond the `DESIGN.md` baseline are undecided.
-- There is no offline editing or synchronisation, and no real-time collaboration except
-  the Campaign chat. Drafts are per device and cover only pending edits; Sheet values
-  poll once a minute and are labelled as possibly stale, and GMs never edit a Player's
-  Sheet.
+- There is no offline editing or synchronisation, and no real-time collaboration on
+  Sheets beyond the Campaign chat. Drafts are per device and cover only pending edits; a
+  GM's view polls once a minute and is labelled as possibly stale, and GMs never edit a
+  Player's Sheet.
+- The Campaign chat is v1: one text channel per Campaign, with no private messages,
+  presence, typing indicator, dice rolls, edits, message expiry, sound, push or read
+  receipt; unread counts are per device and history never reaches back before the
+  reader's entry. A single API instance carries the fan-out until LGN-519.
 - Campaigns are the only sharing mechanism: Players cannot read each other's Sheets, an
   NPC or enemy is revealed whole, and a Player has at most one character per Campaign.
 - A character belongs to only one Campaign at a time, and only NPC and enemy Sheets can
