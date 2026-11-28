@@ -59,7 +59,7 @@ describe('buildSecurityHeaders', () => {
     const headers = buildSecurityHeaders();
 
     expect(headers['Content-Security-Policy']).toContain(
-      `connect-src 'self' ${PRODUCTION_API_ORIGIN} https://pagead2.googlesyndication.com`,
+      `connect-src 'self' ${PRODUCTION_API_ORIGIN} wss://api-legnaris.paulovalleriote.io https://pagead2.googlesyndication.com`,
     );
     expect(headers['Content-Security-Policy']).toContain(
       `report-uri ${PRODUCTION_API_ORIGIN}/csp-report`,
@@ -76,7 +76,7 @@ describe('buildSecurityHeaders', () => {
     const headers = buildSecurityHeaders('http://localhost:8080', true);
 
     expect(headers['Content-Security-Policy']).toContain(
-      "connect-src 'self' http://localhost:8080 https://pagead2.googlesyndication.com",
+      "connect-src 'self' http://localhost:8080 ws://localhost:8080 https://pagead2.googlesyndication.com",
     );
     expect(headers['Content-Security-Policy']).toContain(
       'report-uri http://localhost:8080/csp-report',

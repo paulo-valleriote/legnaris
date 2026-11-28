@@ -165,6 +165,9 @@ paths:
   - target: web/src/pwa
     kind: directory
     context: web-client
+  - target: web/src/realtime
+    kind: directory
+    context: web-client
   - target: web/src/sheet
     kind: directory
     context: sheets
