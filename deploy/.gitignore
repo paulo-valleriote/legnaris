@@ -1,6 +1,8 @@
 # Local secrets — never commit real credentials. Copy the .example files and
 # fill them in on the host instead.
 .env
+.env.staging
+.env.staging.*
 
 # Written on the VPS by vps/deploy.sh (last deployed commit).
 .deployed_sha

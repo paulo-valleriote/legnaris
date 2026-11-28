@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Forced command for the CI key. The authorized_keys line runs this script with
 # `restrict`, so the key can do nothing but the two requests below:
-#   deploy <40-hex sha>          deploy that commit
-#   deploy <40-hex sha> env      replace deploy/.env with stdin, then deploy
+#   deploy <40-hex sha>                  deploy that commit to production
+#   deploy <40-hex sha> env              replace deploy/.env with stdin, then deploy
+#   deploy-staging <40-hex sha>          deploy that commit to staging
+#   deploy-staging <40-hex sha> env      replace deploy/.env.staging, then deploy it
 # SSH_ORIGINAL_COMMAND is only split into words and compared, never evaluated.
 set -euo pipefail
 
@@ -11,7 +13,7 @@ DEPLOY_DIR="$ROOT/deploy"
 SHA_PATTERN='^[0-9a-f]{40}$'
 
 usage() {
-  echo "usage: deploy <40-hex sha> [env]" >&2
+  echo "usage: deploy|deploy-staging <40-hex sha> [env]" >&2
   exit 64
 }
 
@@ -21,7 +23,7 @@ parse_request() {
   [[ "$command" != *$'\n'* ]] || usage
   read -r -a words <<<"$command"
   (( ${#words[@]} == 2 || ${#words[@]} == 3 )) || usage
-  [[ "${words[0]}" == "deploy" ]] || usage
+  [[ "${words[0]}" == "deploy" || "${words[0]}" == "deploy-staging" ]] || usage
   [[ "${words[1]}" =~ $SHA_PATTERN ]] || usage
   if (( ${#words[@]} == 3 )); then
     [[ "${words[2]}" == "env" ]] || usage
@@ -34,10 +36,10 @@ parse_request() {
 # The umask is restored before returning: deploy.sh runs in this process, and a
 # 077 umask there makes the checked-out configs unreadable by the containers.
 write_env() {
-  local tmp old_umask
+  local target="$1" tmp old_umask
   old_umask="$(umask)"
   umask 077
-  tmp="$(mktemp "$DEPLOY_DIR/.env.XXXXXX")"
+  tmp="$(mktemp "$target.XXXXXX")"
   trap 'rm -f "$tmp"' EXIT
   cat >"$tmp"
   if ! grep -q '[^[:space:]]' "$tmp"; then
@@ -45,13 +47,20 @@ write_env() {
     exit 65
   fi
   chmod 600 "$tmp"
-  mv -f "$tmp" "$DEPLOY_DIR/.env"
+  mv -f "$tmp" "$target"
   trap - EXIT
   umask "$old_umask"
 }
 
 parse_request
-if (( ${#words[@]} == 3 )); then
-  write_env
+if [[ "${words[0]}" == "deploy-staging" ]]; then
+  env_file="$DEPLOY_DIR/.env.staging"
+  script="$DEPLOY_DIR/vps/deploy-staging.sh"
+else
+  env_file="$DEPLOY_DIR/.env"
+  script="$DEPLOY_DIR/vps/deploy.sh"
 fi
-exec "$DEPLOY_DIR/vps/deploy.sh" "${words[1]}"
+if (( ${#words[@]} == 3 )); then
+  write_env "$env_file"
+fi
+exec "$script" "${words[1]}"
