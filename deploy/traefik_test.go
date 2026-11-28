@@ -186,6 +186,7 @@ func TestWebSecurityHeadersAllowAdSense(t *testing.T) {
 		for _, origin := range connectOrigins {
 			assert.Contains(t, directives["connect-src"], origin)
 		}
+		assert.Contains(t, directives["connect-src"], "wss://api-legnaris.paulovalleriote.io")
 	})
 
 	t.Run("Edge: framing and object protections stay closed", func(t *testing.T) {

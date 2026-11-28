@@ -50,6 +50,65 @@ func (s *MongoStore) Fetch(ctx context.Context, campaignID, messageID string) (M
 	return message, nil
 }
 
+func (s *MongoStore) Delete(ctx context.Context, campaignID, messageID string, at time.Time, by string) (Message, error) {
+	update := bson.D{{Key: "$set", Value: bson.D{
+		{Key: "text", Value: ""},
+		{Key: "deleted", Value: true},
+		{Key: "deleted_at", Value: at},
+		{Key: "deleted_by", Value: by},
+	}}}
+	var message Message
+	err := s.collection.FindOneAndUpdate(ctx, bson.D{
+		{Key: fieldID, Value: messageID},
+		{Key: fieldCampaignID, Value: campaignID},
+		{Key: "deleted", Value: false},
+	}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&message)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return s.Fetch(ctx, campaignID, messageID)
+	}
+	if err != nil {
+		return Message{}, fmt.Errorf("chat: delete message: %w", err)
+	}
+	return message, nil
+}
+
+func (s *MongoStore) DeleteByCampaignBatch(ctx context.Context, campaignID string, limit int) (int, error) {
+	if limit <= 0 {
+		return 0, nil
+	}
+	cursor, err := s.collection.Find(ctx, bson.D{{Key: fieldCampaignID, Value: campaignID}},
+		options.Find().SetProjection(bson.D{{Key: fieldID, Value: 1}}).SetLimit(int64(limit)))
+	if err != nil {
+		return 0, fmt.Errorf("chat: find campaign messages: %w", err)
+	}
+	defer func() { _ = cursor.Close(ctx) }()
+
+	ids := make([]string, 0, limit)
+	for cursor.Next(ctx) {
+		var stored struct {
+			ID string `bson:"_id"`
+		}
+		if err := cursor.Decode(&stored); err != nil {
+			return 0, fmt.Errorf("chat: decode campaign message id: %w", err)
+		}
+		ids = append(ids, stored.ID)
+	}
+	if err := cursor.Err(); err != nil {
+		return 0, fmt.Errorf("chat: read campaign messages: %w", err)
+	}
+	if len(ids) == 0 {
+		return 0, nil
+	}
+	result, err := s.collection.DeleteMany(ctx, bson.D{
+		{Key: fieldID, Value: bson.D{{Key: "$in", Value: ids}}},
+		{Key: fieldCampaignID, Value: campaignID},
+	})
+	if err != nil {
+		return 0, fmt.Errorf("chat: delete campaign messages: %w", err)
+	}
+	return int(result.DeletedCount), nil
+}
+
 func (s *MongoStore) History(ctx context.Context, campaignID string, joinedAt time.Time, before *Cursor, limit int) ([]Message, bool, error) {
 	filter := bson.D{
 		{Key: fieldCampaignID, Value: campaignID},

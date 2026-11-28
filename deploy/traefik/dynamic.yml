@@ -46,6 +46,9 @@ http:
       headers:
         # Enforce (not Report-Only): the policy is delivered with every document
         # and a violation is reported to the collector (csp-enforce.contract.md).
+        # The Campaign chat pings every 30 s and allows 10 s for the pong; keep
+        # any proxy idle/read timeout above the heartbeat. Traefik v3.3 forwards
+        # the WebSocket upgrade.
         contentSecurityPolicy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://*.adtrafficquality.google https://www.googletagservices.com; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://api-legnaris.paulovalleriote.io wss://api-legnaris.paulovalleriote.io https://pagead2.googlesyndication.com https://*.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://fundingchoicesmessages.google.com https://www.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; report-to csp-endpoint; report-uri https://api-legnaris.paulovalleriote.io/csp-report"
         customResponseHeaders:
           Reporting-Endpoints: 'csp-endpoint="https://api-legnaris.paulovalleriote.io/csp-report"'
