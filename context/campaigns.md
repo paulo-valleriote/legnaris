@@ -149,7 +149,7 @@ within 10 seconds; shutdown closes with 1001. A client subscribes with a Campaig
 the server checks active membership and replies `subscribed` with the role and
 `joined_at`; `unsubscribe` removes it and only subscribed connections receive that
 Campaign's events. The sixth simultaneous connection per user is refused by LGN-510.
-The chat message and history events are the LGN-509 contract.
+The chat message and history events are the LGN-509 contract. On the web the chat appears on the Campaign screen, the GM and NPC sheet routes and any own character sheet linked to a Campaign; a sheet outside a Campaign has none. The desktop panel is fixed and collapsible, the phone uses a floating unread button that opens a bottom sheet, and unread counts stay per device in `lg.chat-read.<campaignId>`.
 
 ### Deletion states
 
@@ -239,7 +239,7 @@ All routes are under `/campaigns` behind authentication, an active account and t
 - `backend/internal/sheet/repository.go` — conditional character link and batch unlink; `backend/internal/sheet/service.go` — Sheet writes remain owner-only.
 - `web/src/campaign/campaigns_screen.tsx` — list, create dialog and its scope picker, owned limit and ordering (Owner, GM, Player).
 - `web/src/campaign/campaign_screen.tsx`, `campaign_view.ts`, `campaign_queries.ts` — detail, the scope option and sheet-eligibility helpers, role-aware actions, character and NPC sections, the per-Template create buttons (`allowedKindsFor`, `hasLinkedCharacter`) and their create-and-link flow, polling keys; the mounted `CampaignChat` dock.
-- `web/src/chat/chat_panel.tsx`, `use_compact_chat.ts` — the Campaign chat surface: the fixed, collapsible desktop panel and the phone floating button with a bottom sheet, message rows, composer, history paging, rate-limit and connection states, and the delete confirmation.
+- `web/src/chat/chat_panel.tsx`, `use_compact_chat.ts`, `chat_read_store.ts`, `use_chat_unread.ts` — the Campaign chat surface: the fixed, collapsible desktop panel and the phone floating button with a bottom sheet, message rows, composer, history paging, rate-limit and connection states, the delete confirmation and the per-device unread record (`lg.chat-read.<campaignId>` with `lastReadId`, `lastReadAt` and `unread`; opening the panel marks the newest message read).
 - `web/src/catalog/create_sheet_dialog.tsx` — the creation surface shared with the catalog: optional `campaignId`, `allowedKinds`, `replaceWarning` and `onCreated` switch it to the Campaign create-and-link flow, drop the generation entry and keep the created Sheet when the link fails.
 - `web/src/campaign/campaign_settings.tsx`, `invite_panel.tsx` — password, delete and invite rotation panels.
 - `web/src/campaign/gm_sheet_screen.tsx` — GM and NPC Sheet views with the caption, manual refresh, the Template name with its notice link (`web/src/catalog/template_name.tsx`), the shared read-only renderer `web/src/sheet/read_only_sheet.tsx` and the Campaign chat dock.

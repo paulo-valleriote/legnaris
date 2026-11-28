@@ -844,6 +844,8 @@ export const messages = {
   'gm.templatePrefix': 'Template: ',
   'chat.title': 'Campaign chat',
   'chat.open': 'Open campaign chat',
+  'chat.openUnreadOne': 'Open campaign chat, 1 unread message',
+  'chat.openUnread': 'Open campaign chat, {count} unread messages',
   'chat.collapse': 'Collapse campaign chat',
   'chat.expand': 'Expand campaign chat',
   'chat.messagesLabel': 'Campaign messages',
