@@ -241,6 +241,39 @@ automatic security updates are turned on.
 - Set owner-only permissions (`chmod 600`) on every local `.env` file.
 - Rotate other secrets only if a value was pasted into chat, a ticket or a log.
 
+## 7.2 Staging (same VPS)
+
+Staging runs a pull request before it merges, as the compose project
+`legnaris-staging` beside production (`docker-compose.staging.yml`). The
+production Traefik serves it and the production Prometheus scrapes it.
+
+| Domain | Service | Access |
+|---|---|---|
+| `staging-legnaris.paulovalleriote.io` | web | GitHub sign-in (staging OAuth App), `noindex` |
+| `staging-api-legnaris.paulovalleriote.io` | API | public, `noindex` |
+
+One-time setup:
+
+1. DNS A records for both domains point at the VPS.
+2. A second GitHub OAuth App, `Legnaris Staging`: homepage
+   `https://staging-legnaris.paulovalleriote.io`, callback
+   `https://staging-legnaris.paulovalleriote.io/oauth2/callback`.
+3. A GitHub Environment `staging` with `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS`,
+   `VPS_USER`, `VPS_HOST` (the same values as `production`) and `STAGING_ENV`:
+   a full `.env` with its **own** passwords and secrets, the staging OAuth App's
+   `GITHUB_CLIENT_ID`/`GITHUB_CLIENT_SECRET`,
+   `CORS_ALLOWED_ORIGINS=https://staging-legnaris.paulovalleriote.io`,
+   `WEB_API_BASE_URL=https://staging-api-legnaris.paulovalleriote.io`,
+   `EMAIL_PROVIDER=log`, no live billing keys, AdSense empty, and a low
+   `GENERATION_DAILY_CAP` with its own LLM key. Never reuse a production secret.
+4. A repository label `deploy-staging`.
+
+To try a pull request, add the `deploy-staging` label; every push to it
+redeploys. Staging holds one pull request at a time. The label lets that
+branch's compose files run on the host, so add it only to trusted pull requests.
+Stop staging with
+`docker compose -p legnaris-staging down` (add `-v` to drop its data).
+
 ## 8. Run locally
 
 Use `make dev` (MongoDB + API + web, no TLS or edge proxy). The Compose stack

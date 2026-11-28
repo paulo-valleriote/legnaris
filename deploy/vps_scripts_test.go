@@ -30,6 +30,8 @@ func stageEntryTree(t *testing.T) (entry, deployDir, stubOut string) {
 
 	stub := "#!/usr/bin/env bash\nprintf '%s\\n' \"$@\" >\"$STUB_OUT\"\n"
 	require.NoError(t, os.WriteFile(filepath.Join(vps, "deploy.sh"), []byte(stub), 0o755))
+	staging := "#!/usr/bin/env bash\nprintf 'staging %s\\n' \"$@\" >\"$STUB_OUT\"\n"
+	require.NoError(t, os.WriteFile(filepath.Join(vps, "deploy-staging.sh"), []byte(staging), 0o755))
 
 	return entry, filepath.Join(root, "deploy"), filepath.Join(root, "stub-args")
 }
@@ -807,4 +809,63 @@ func TestDeployChecksAncestryBeforeRelease(t *testing.T) {
 	assert.Contains(t, log, "git fetch --quiet origin main")
 	assert.Contains(t, log, "git merge-base --is-ancestor "+newSHA+" origin/main")
 	assert.Equal(t, []string{"sha-" + newSHA + " pull", "sha-" + newSHA + " up", "sha-" + newSHA + " up-nowait prometheus"}, composeActions(log))
+}
+
+func TestSSHEntryRoutesStagingRequests(t *testing.T) {
+	t.Run("Happy path: deploy-staging runs the staging script, not production's", func(t *testing.T) {
+		entry, deployDir, stubOut := stageEntryTree(t)
+		res := runScript(t, entry, entryEnv("deploy-staging "+validSHA, stubOut), "")
+
+		require.Equal(t, 0, res.code, res.output)
+		raw, err := os.ReadFile(stubOut)
+		require.NoError(t, err)
+		assert.Equal(t, "staging "+validSHA, strings.TrimSpace(string(raw)))
+		assert.NoFileExists(t, filepath.Join(deployDir, ".env.staging"))
+	})
+
+	t.Run("Happy path: the staging env request writes .env.staging at 600 and leaves .env alone", func(t *testing.T) {
+		entry, deployDir, stubOut := stageEntryTree(t)
+		require.NoError(t, os.WriteFile(filepath.Join(deployDir, ".env"), []byte("PROD=1\n"), 0o600))
+		res := runScript(t, entry, entryEnv("deploy-staging "+validSHA+" env", stubOut), "STAGING=1\n")
+
+		require.Equal(t, 0, res.code, res.output)
+		got, err := os.ReadFile(filepath.Join(deployDir, ".env.staging"))
+		require.NoError(t, err)
+		assert.Equal(t, "STAGING=1\n", string(got))
+		info, err := os.Stat(filepath.Join(deployDir, ".env.staging"))
+		require.NoError(t, err)
+		assert.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+		prod, err := os.ReadFile(filepath.Join(deployDir, ".env"))
+		require.NoError(t, err)
+		assert.Equal(t, "PROD=1\n", string(prod))
+	})
+
+	t.Run("Error: a malformed SHA never reaches the staging script", func(t *testing.T) {
+		entry, _, stubOut := stageEntryTree(t)
+		res := runScript(t, entry, entryEnv("deploy-staging nothex", stubOut), "")
+
+		assert.Equal(t, usageExit, res.code)
+		assert.NoFileExists(t, stubOut)
+	})
+}
+
+func TestDeployStagingRefusesBadInput(t *testing.T) {
+	t.Run("Error: a malformed SHA is refused before any git or docker call", func(t *testing.T) {
+		res := runScript(t, "vps/deploy-staging.sh", []string{"PATH=" + os.Getenv("PATH")}, "", "nothex")
+		assert.Equal(t, usageExit, res.code)
+	})
+
+	t.Run("Error: no staging env file stops the deploy", func(t *testing.T) {
+		root := t.TempDir()
+		vps := filepath.Join(root, "deploy", "vps")
+		require.NoError(t, os.MkdirAll(vps, 0o755))
+		src, err := os.ReadFile("vps/deploy-staging.sh")
+		require.NoError(t, err)
+		script := filepath.Join(vps, "deploy-staging.sh")
+		require.NoError(t, os.WriteFile(script, src, 0o755))
+
+		res := runScript(t, script, []string{"PATH=" + os.Getenv("PATH")}, "", validSHA)
+		assert.Equal(t, 65, res.code, res.output)
+		assert.Contains(t, res.output, ".env.staging")
+	})
 }
