@@ -286,6 +286,7 @@ describe('CampaignChat', () => {
       message: 'slow down',
       clientId: 'client-fixed',
       retryAfterSeconds: 7,
+      receivedAt: expect.any(Number),
     });
   });
 

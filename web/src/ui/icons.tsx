@@ -110,6 +110,14 @@ export function DiceIcon({ className, size }: IconProps) {
   );
 }
 
+export function ChatIcon({ className, size }: IconProps) {
+  return (
+    <svg className={className} {...BASE} {...dimensions(size)}>
+      <path d="M4 5h16v10H9l-5 4v-4H4V5Z" />
+    </svg>
+  );
+}
+
 export function MenuIcon({ className, size }: IconProps) {
   return (
     <svg className={className} {...BASE} {...dimensions(size)}>

@@ -98,9 +98,12 @@ describe('player read-only NPC and Enemy view (LGN-205)', () => {
     expect(await screen.findByRole('heading', { name: 'Goblin', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(message('gm.caption'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: message('gm.refresh') })).toBeEnabled();
-    expect(screen.queryAllByRole('textbox').every((input) => input.hasAttribute('readonly'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .queryAllByRole('textbox')
+        .filter((input) => !input.closest('.lg-chat'))
+        .every((input) => input.hasAttribute('readonly')),
+    ).toBe(true);
     expect(script.calls('GET', NPC)).toHaveLength(1);
   });
 
@@ -213,9 +216,12 @@ describe('player read-only NPC and Enemy view (LGN-205)', () => {
     );
 
     expect(await screen.findByRole('heading', { name: 'Goblin', level: 1 })).toBeInTheDocument();
-    expect(screen.queryAllByRole('textbox').every((input) => input.hasAttribute('readonly'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .queryAllByRole('textbox')
+        .filter((input) => !input.closest('.lg-chat'))
+        .every((input) => input.hasAttribute('readonly')),
+    ).toBe(true);
 
     links = [];
     sheetAnswer = () => fail('NOT_FOUND', 404);

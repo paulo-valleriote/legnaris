@@ -238,10 +238,11 @@ All routes are under `/campaigns` behind authentication, an active account and t
 - `backend/cmd/relay/main.go` — registers `campaigns_deleting`, `campaigns_orphan_links` and `users_deleting`; `backend/shared/db/indexes.go` — Campaign and link indexes; `backend/shared/apperr/err.go` — error-to-status mapping.
 - `backend/internal/sheet/repository.go` — conditional character link and batch unlink; `backend/internal/sheet/service.go` — Sheet writes remain owner-only.
 - `web/src/campaign/campaigns_screen.tsx` — list, create dialog and its scope picker, owned limit and ordering (Owner, GM, Player).
-- `web/src/campaign/campaign_screen.tsx`, `campaign_view.ts`, `campaign_queries.ts` — detail, the scope option and sheet-eligibility helpers, role-aware actions, character and NPC sections, the per-Template create buttons (`allowedKindsFor`, `hasLinkedCharacter`) and their create-and-link flow, polling keys.
+- `web/src/campaign/campaign_screen.tsx`, `campaign_view.ts`, `campaign_queries.ts` — detail, the scope option and sheet-eligibility helpers, role-aware actions, character and NPC sections, the per-Template create buttons (`allowedKindsFor`, `hasLinkedCharacter`) and their create-and-link flow, polling keys; the mounted `CampaignChat` dock.
+- `web/src/chat/chat_panel.tsx`, `use_compact_chat.ts` — the Campaign chat surface: the fixed, collapsible desktop panel and the phone floating button with a bottom sheet, message rows, composer, history paging, rate-limit and connection states, and the delete confirmation.
 - `web/src/catalog/create_sheet_dialog.tsx` — the creation surface shared with the catalog: optional `campaignId`, `allowedKinds`, `replaceWarning` and `onCreated` switch it to the Campaign create-and-link flow, drop the generation entry and keep the created Sheet when the link fails.
 - `web/src/campaign/campaign_settings.tsx`, `invite_panel.tsx` — password, delete and invite rotation panels.
-- `web/src/campaign/gm_sheet_screen.tsx` — GM and NPC Sheet views with the caption, manual refresh, the Template name with its notice link (`web/src/catalog/template_name.tsx`) and the shared read-only renderer `web/src/sheet/read_only_sheet.tsx`.
+- `web/src/campaign/gm_sheet_screen.tsx` — GM and NPC Sheet views with the caption, manual refresh, the Template name with its notice link (`web/src/catalog/template_name.tsx`), the shared read-only renderer `web/src/sheet/read_only_sheet.tsx` and the Campaign chat dock.
 - `web/src/join/join_screen.tsx`, `web/src/app/router.tsx`, `web/src/app/routes.ts` — `/join/:code` and the Campaign routes.
 - `web/src/api/client.ts`, `web/src/api/models/campaign.ts`, `web/src/api/error_mapper.ts` — request paths, payload validation and error copy.
 

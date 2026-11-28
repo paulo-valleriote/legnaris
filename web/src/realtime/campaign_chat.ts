@@ -29,6 +29,7 @@ export interface ChatError {
   readonly message: string;
   readonly clientId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
+  readonly receivedAt: number;
 }
 
 export interface CampaignChatSnapshot {
@@ -238,6 +239,7 @@ export class CampaignChat {
           message: '',
           clientId: undefined,
           retryAfterSeconds: undefined,
+          receivedAt: Date.now(),
         },
       });
       return false;
@@ -249,6 +251,7 @@ export class CampaignChat {
           message: '',
           clientId: undefined,
           retryAfterSeconds: undefined,
+          receivedAt: Date.now(),
         },
       });
       return false;
@@ -260,6 +263,7 @@ export class CampaignChat {
           message: '',
           clientId: undefined,
           retryAfterSeconds: undefined,
+          receivedAt: Date.now(),
         },
       });
       return false;
@@ -319,6 +323,7 @@ export class CampaignChat {
           message: '',
           clientId: undefined,
           retryAfterSeconds: undefined,
+          receivedAt: Date.now(),
         },
       });
     }
@@ -357,6 +362,7 @@ export class CampaignChat {
           message: '',
           clientId: undefined,
           retryAfterSeconds: undefined,
+          receivedAt: Date.now(),
         },
       });
     }
@@ -518,6 +524,7 @@ export class CampaignChat {
         message: event.message,
         clientId: event.clientId,
         retryAfterSeconds: event.retryAfterSeconds,
+        receivedAt: Date.now(),
       },
     });
   }

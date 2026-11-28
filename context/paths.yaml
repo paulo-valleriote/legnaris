@@ -132,6 +132,9 @@ paths:
   - target: web/src/campaign
     kind: directory
     context: campaigns
+  - target: web/src/chat
+    kind: directory
+    context: campaigns
   - target: web/src/catalog
     kind: directory
     context: sheets
