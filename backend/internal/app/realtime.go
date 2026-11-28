@@ -22,7 +22,6 @@ const (
 	realtimeProtocol       = "legnaris.realtime"
 	realtimeTicketProtocol = "legnaris.ticket."
 	MsgTicketInvalid       = "realtime ticket is invalid or expired"
-	MsgConnectionLimit     = "too many realtime connections"
 )
 
 type RealtimeController struct {
@@ -58,9 +57,6 @@ func (rc *RealtimeController) Connect(c *echo.Context) error {
 	userID, sessionExpiresAt, ok := rc.tickets.Consume(ticketFromRequest(c.Request()))
 	if !ok {
 		return apperr.NewError(apperr.CodeUnauthorized, MsgTicketInvalid, nil)
-	}
-	if !rc.manager.ConnectionAllowed(userID) {
-		return apperr.NewError(apperr.CodeConnectionLimit, MsgConnectionLimit, nil)
 	}
 
 	conn, err := websocket.Accept(c.Response(), c.Request(), &websocket.AcceptOptions{

@@ -120,12 +120,6 @@ func (m *Manager) ConnectionCount(userID string) int {
 	return len(m.byUser[userID])
 }
 
-func (m *Manager) ConnectionAllowed(userID string) bool {
-	m.mu.Lock()
-	defer m.mu.Unlock()
-	return m.maxPerUser <= 0 || len(m.byUser[userID]) < m.maxPerUser
-}
-
 func (m *Manager) Serve(_ context.Context, conn *websocket.Conn, userID string, sessionExpiresAt time.Time) error {
 	if conn == nil || userID == "" {
 		if conn != nil {
@@ -160,7 +154,7 @@ func (m *Manager) Serve(_ context.Context, conn *websocket.Conn, userID string, 
 	if m.maxPerUser > 0 && len(m.byUser[userID]) >= m.maxPerUser {
 		m.mu.Unlock()
 		cancel()
-		_ = conn.Close(CloseConnectionLimit, "connection limit reached")
+		_ = conn.Close(CloseConnectionLimit, CodeConnectionLimit)
 		return nil
 	}
 	m.wg.Add(1)

@@ -94,7 +94,7 @@ func TestRealtimeTicketAndWebSocket(t *testing.T) {
 		assert.WithinDuration(t, time.Now().Add(15*time.Minute), ready.SessionExpiresAt, 3*time.Second)
 	})
 
-	t.Run("Error: the sixth connection is refused without closing the first five", func(t *testing.T) {
+	t.Run("Error: the sixth connection is accepted and closed with 4002 without closing the first five", func(t *testing.T) {
 		router, modules := newWiringEcho(t, nil)
 		t.Cleanup(func() { _ = modules.Close() })
 		server := httptest.NewServer(router)
@@ -115,9 +115,19 @@ func TestRealtimeTicketAndWebSocket(t *testing.T) {
 
 		ticket := issueRealtimeTicket(t, server.URL, access.Value)
 		conn, status, err := dialRealtime(t, server.URL, ticket.Value, "http://localhost:5173")
-		require.Error(t, err)
-		require.Nil(t, conn)
-		assert.Equal(t, http.StatusTooManyRequests, status)
+		require.NoError(t, err)
+		require.NotNil(t, conn)
+		assert.Equal(t, http.StatusSwitchingProtocols, status)
+		t.Cleanup(func() { _ = conn.CloseNow() })
+
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		defer cancel()
+		_, _, readErr := conn.Read(ctx)
+		require.Error(t, readErr)
+		assert.Equal(t, realtime.CloseConnectionLimit, websocket.CloseStatus(readErr))
+		var closeErr websocket.CloseError
+		require.ErrorAs(t, readErr, &closeErr)
+		assert.Equal(t, "CONNECTION_LIMIT", closeErr.Reason)
 
 		writeRealtime(t, connections[0], realtime.ClientEnvelope{Type: realtime.ClientPing})
 		pong := readRealtime[realtime.PongEvent](t, connections[0])
