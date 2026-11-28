@@ -22,6 +22,7 @@ var (
 	ErrInvalidCursor     = errors.New("chat: invalid cursor")
 	ErrAuthorUnavailable = errors.New("chat: author is unavailable")
 	ErrForbidden         = errors.New("chat: action is forbidden")
+	ErrAuthorNotFound    = errors.New("chat: author not found")
 )
 
 type Member struct {

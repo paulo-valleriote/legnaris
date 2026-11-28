@@ -101,8 +101,14 @@ type chatUserLookup struct {
 
 func (l chatUserLookup) Username(ctx context.Context, userID string) (string, error) {
 	stored, err := l.users.FetchByID(ctx, userID)
+	if errors.Is(err, user.ErrUserNotFound) {
+		return "", chat.ErrAuthorNotFound
+	}
 	if err != nil {
 		return "", err
+	}
+	if stored.IsDeleting() {
+		return "", chat.ErrAuthorNotFound
 	}
 	return stored.Username, nil
 }

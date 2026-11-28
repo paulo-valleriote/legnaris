@@ -11,6 +11,7 @@ import (
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"legnaris/backend/internal/campaign"
 	"legnaris/backend/internal/campaign/campaigntest"
+	"legnaris/backend/internal/chat"
 	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/shared/db"
@@ -63,6 +64,23 @@ func (f deletionFixture) insertSheet(t *testing.T, campaignID string) string {
 	t.Helper()
 	id := campaigntest.NewID(t)
 	_, err := f.sheets.InsertOne(f.ctx, bson.D{{Key: "_id", Value: id}, {Key: "campaign_id", Value: campaignID}})
+	require.NoError(t, err)
+	return id
+}
+
+func (f deletionFixture) insertChatMessage(t *testing.T, campaignID string) string {
+	t.Helper()
+	id := campaigntest.NewID(t)
+	_, err := f.db.Collection("campaign_chat_messages").InsertOne(f.ctx, bson.D{
+		{Key: "_id", Value: id},
+		{Key: "campaign_id", Value: campaignID},
+		{Key: "author_id", Value: campaigntest.NewID(t)},
+		{Key: "author_username", Value: "Player"},
+		{Key: "author_role", Value: "player"},
+		{Key: "text", Value: "hello"},
+		{Key: "created_at", Value: campaigntest.Now()},
+		{Key: "deleted", Value: false},
+	})
 	require.NoError(t, err)
 	return id
 }
@@ -300,17 +318,20 @@ func TestDeletionDeps_EndToEndRemovesCampaignAndUnlinksSheets(t *testing.T) {
 	sheetB := f.insertSheet(t, c.ID)
 	npcSheet := campaigntest.NewID(t)
 	f.insertLink(t, c.ID, npcSheet, campaigntest.NewID(t))
+	messageID := f.insertChatMessage(t, c.ID)
 	foreignCampaign := campaigntest.NewID(t)
 	foreignLink := f.insertLink(t, foreignCampaign, campaigntest.NewID(t), campaigntest.NewID(t))
+	foreignMessage := f.insertChatMessage(t, foreignCampaign)
 	pub := &recordingPublisher{}
 
 	deps := campaign.DeletionDeps{
-		Store:     f.store,
-		Links:     f.links,
-		NpcLinks:  f.npcLinks,
-		Tx:        f.tx,
-		Publisher: pub,
-		Now:       campaigntest.Now,
+		Store:        f.store,
+		Links:        f.links,
+		NpcLinks:     f.npcLinks,
+		ChatMessages: chat.NewMongoStore(f.db),
+		Tx:           f.tx,
+		Publisher:    pub,
+		Now:          campaigntest.Now,
 	}
 	require.NoError(t, deps.Handle(f.ctx, c))
 
@@ -328,6 +349,12 @@ func TestDeletionDeps_EndToEndRemovesCampaignAndUnlinksSheets(t *testing.T) {
 	assert.Equal(t, foreignCampaign, surviving["campaign_id"])
 	require.Len(t, pub.events, 1)
 	assert.Equal(t, campaign.EventDeleted, pub.events[0].Type)
+	count, err = f.db.Collection("campaign_chat_messages").CountDocuments(f.ctx, bson.D{{Key: "_id", Value: messageID}})
+	require.NoError(t, err)
+	assert.Zero(t, count, "the Campaign chat messages are removed")
+	count, err = f.db.Collection("campaign_chat_messages").CountDocuments(f.ctx, bson.D{{Key: "_id", Value: foreignMessage}})
+	require.NoError(t, err)
+	assert.Equal(t, int64(1), count, "another Campaign chat is untouched")
 
 	require.NoError(t, deps.Handle(f.ctx, c), "a redelivered handle after removal is a no-op")
 	assert.Len(t, pub.events, 1, "campaign.deleted is announced once")
@@ -340,13 +367,15 @@ func TestDeletionDeps_DeletingLinksEmitsNoUnlinkEvent(t *testing.T) {
 	f.insertSheet(t, c.ID)
 	f.insertLink(t, c.ID, campaigntest.NewID(t), campaigntest.NewID(t))
 	pub := &recordingPublisher{}
+	f.insertChatMessage(t, c.ID)
 	deps := campaign.DeletionDeps{
-		Store:     f.store,
-		Links:     f.links,
-		NpcLinks:  f.npcLinks,
-		Tx:        f.tx,
-		Publisher: pub,
-		Now:       campaigntest.Now,
+		Store:        f.store,
+		Links:        f.links,
+		NpcLinks:     f.npcLinks,
+		ChatMessages: chat.NewMongoStore(f.db),
+		Tx:           f.tx,
+		Publisher:    pub,
+		Now:          campaigntest.Now,
 	}
 
 	require.NoError(t, deps.Handle(f.ctx, c))
