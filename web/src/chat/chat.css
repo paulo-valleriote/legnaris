@@ -161,7 +161,7 @@
   padding: var(--lg-size-hairline) var(--lg-space-4);
   border: var(--lg-size-hairline) solid var(--lg-color-accent);
   border-radius: var(--lg-radius-pill);
-  color: var(--lg-color-accent);
+  color: var(--lg-color-text);
   font-size: var(--lg-type-11);
   font-weight: var(--lg-font-weight-semibold);
   line-height: var(--lg-line-tight);
