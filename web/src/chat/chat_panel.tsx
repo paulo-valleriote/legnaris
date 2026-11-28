@@ -405,8 +405,16 @@ function subscribeChatSlot(onChange: () => void): () => void {
   return () => observer.disconnect();
 }
 
+function noopSubscribe(): () => void {
+  return () => undefined;
+}
+
 function useChatLauncherSlot(enabled: boolean): HTMLElement | null {
-  const slot = useSyncExternalStore(subscribeChatSlot, chatSlotSnapshot, () => null);
+  const slot = useSyncExternalStore(
+    enabled ? subscribeChatSlot : noopSubscribe,
+    chatSlotSnapshot,
+    () => null,
+  );
   return enabled ? slot : null;
 }
 

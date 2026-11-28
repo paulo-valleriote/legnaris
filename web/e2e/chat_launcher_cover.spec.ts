@@ -36,6 +36,12 @@ async function openPendingSheet(page: Page): Promise<void> {
   await page.route('**/campaigns/*/chat/messages*', (route) =>
     route.fulfill({ json: { data: { messages: [], has_more: false } } }),
   );
+  await page.addInitScript((campaignId) => {
+    localStorage.setItem(
+      `lg.chat-read.${campaignId}`,
+      JSON.stringify({ v: 1, lastReadId: '0', lastReadAt: null, unread: 3 }),
+    );
+  }, CAMPAIGN_ID);
 
   await page.goto(`/sheets/${FIFTH_SHEET_ID}`);
   await page.getByRole('button', { name: 'Edit sheet' }).click();
@@ -45,7 +51,15 @@ async function openPendingSheet(page: Page): Promise<void> {
 
 async function expectEntryClear(card: Locator, launcher: Locator): Promise<void> {
   const cardBox = (await card.boundingBox()) as Box;
-  const entryBox = (await launcher.boundingBox()) as Box;
+  const entryBox = await launcher.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    const badge = button.querySelector('.lg-chat__unread')?.getBoundingClientRect();
+    const left = Math.min(rect.left, badge?.left ?? rect.left);
+    const top = Math.min(rect.top, badge?.top ?? rect.top);
+    const right = Math.max(rect.right, badge?.right ?? rect.right);
+    const bottom = Math.max(rect.bottom, badge?.bottom ?? rect.bottom);
+    return { x: left, y: top, width: right - left, height: bottom - top };
+  });
   expect(entryBox.x).toBeGreaterThanOrEqual(cardBox.x - 0.5);
   expect(entryBox.y).toBeGreaterThanOrEqual(cardBox.y - 0.5);
   expect(entryBox.x + entryBox.width).toBeLessThanOrEqual(cardBox.x + cardBox.width + 0.5);
@@ -68,6 +82,7 @@ test.describe('the phone chat entry beside the pending card', () => {
       const card = page.getByTestId('sheet-pending-card');
       const launcher = card.locator('.lg-chat-launcher');
       await expect(launcher).toBeVisible();
+      await expect(launcher.getByText('3', { exact: true })).toBeVisible();
       await expect(page.locator('.lg-chat-fab')).toHaveCount(0);
 
       await expectEntryClear(card, launcher);
