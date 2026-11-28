@@ -247,6 +247,28 @@ func TestService_Delete(t *testing.T) {
 		assert.Equal(t, 1, store.deleteCalls)
 	})
 
+	t.Run("Edge: a GM cannot delete a message before their entry milestone", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
+		late := fakeMembership{member: chat.Member{UserID: "gm-1", Role: "gm", JoinedAt: now.Add(-30 * time.Second)}, ok: true}
+		service := newService(store, late, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "gm-1", MessageID: "m1"})
+
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
+		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Edge: a re-entered author cannot delete a message from before the new milestone", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
+		rejoined := fakeMembership{member: chat.Member{UserID: "user-1", Role: "player", JoinedAt: now.Add(-30 * time.Second)}, ok: true}
+		service := newService(store, rejoined, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
+		assert.Zero(t, store.deleteCalls)
+	})
+
 	t.Run("Error: a player cannot delete another member's message", func(t *testing.T) {
 		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
 		player := fakeMembership{member: chat.Member{UserID: "player-2", Role: "player", JoinedAt: joinedAt}, ok: true}

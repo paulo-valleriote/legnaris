@@ -215,6 +215,26 @@ func (m *Manager) Broadcast(campaignID string, event any) {
 	m.BroadcastRaw(campaignID, payload)
 }
 
+func (m *Manager) BroadcastSince(campaignID string, event any, since time.Time) {
+	payload, err := json.Marshal(event)
+	if err != nil {
+		return
+	}
+	m.mu.Lock()
+	subscribers := make([]*Client, 0, len(m.byCampaign[campaignID]))
+	for client := range m.byCampaign[campaignID] {
+		member, ok := client.Member(campaignID)
+		if ok && !member.JoinedAt.After(since) {
+			subscribers = append(subscribers, client)
+		}
+	}
+	m.mu.Unlock()
+
+	for _, client := range subscribers {
+		_ = client.enqueue(payload)
+	}
+}
+
 func (m *Manager) BroadcastRaw(campaignID string, payload []byte) {
 	if campaignID == "" || len(payload) == 0 {
 		return

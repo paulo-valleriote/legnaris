@@ -69,6 +69,22 @@ func TestMongoStore_HistoryAndResume(t *testing.T) {
 		assert.Equal(t, deletedAt, *deleted.DeletedAt)
 	})
 
+	t.Run("Edge: a concurrent second delete keeps the first tombstone", func(t *testing.T) {
+		message := third
+		message.ID = "m6"
+		message.CreatedAt = base.Add(6 * time.Minute)
+		require.NoError(t, store.Insert(ctx, message))
+
+		firstDeletedAt := base.Add(7 * time.Minute)
+		_, err := store.Delete(ctx, "campaign-1", message.ID, firstDeletedAt, "user-1")
+		require.NoError(t, err)
+		deleted, err := store.Delete(ctx, "campaign-1", message.ID, base.Add(8*time.Minute), "user-2")
+		require.NoError(t, err)
+		assert.Equal(t, "user-1", deleted.DeletedBy)
+		require.NotNil(t, deleted.DeletedAt)
+		assert.Equal(t, firstDeletedAt, *deleted.DeletedAt)
+	})
+
 	t.Run("Edge: a deleted message remains fetchable as a tombstone", func(t *testing.T) {
 		deleted := third
 		deleted.ID = "m4"

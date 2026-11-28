@@ -61,9 +61,10 @@ func (s *MongoStore) Delete(ctx context.Context, campaignID, messageID string, a
 	err := s.collection.FindOneAndUpdate(ctx, bson.D{
 		{Key: fieldID, Value: messageID},
 		{Key: fieldCampaignID, Value: campaignID},
+		{Key: "deleted", Value: false},
 	}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&message)
 	if errors.Is(err, mongo.ErrNoDocuments) {
-		return Message{}, ErrMessageNotFound
+		return s.Fetch(ctx, campaignID, messageID)
 	}
 	if err != nil {
 		return Message{}, fmt.Errorf("chat: delete message: %w", err)

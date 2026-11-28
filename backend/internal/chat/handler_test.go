@@ -62,11 +62,20 @@ func (s *fakeHandlerService) Delete(_ context.Context, command chat.DeleteComman
 type fakeBroadcaster struct {
 	campaignID string
 	event      any
+	since      time.Time
+	sinceCalls int
 }
 
 func (b *fakeBroadcaster) Broadcast(campaignID string, event any) {
 	b.campaignID = campaignID
 	b.event = event
+}
+
+func (b *fakeBroadcaster) BroadcastSince(campaignID string, event any, since time.Time) {
+	b.campaignID = campaignID
+	b.event = event
+	b.since = since
+	b.sinceCalls++
 }
 
 func newHandlerConnection(campaignID string) *fakeConnection {
@@ -201,7 +210,8 @@ func TestHandler_Resume(t *testing.T) {
 
 func TestHandler_Delete(t *testing.T) {
 	t.Run("Happy path: a delete is broadcast as a tombstone", func(t *testing.T) {
-		service := &fakeHandlerService{deleteView: chat.MessageView{ID: "m1", CampaignID: "campaign-1", Deleted: true}}
+		createdAt := time.Unix(100, 0)
+		service := &fakeHandlerService{deleteView: chat.MessageView{ID: "m1", CampaignID: "campaign-1", CreatedAt: createdAt, Deleted: true}}
 		broadcaster := &fakeBroadcaster{}
 		handler := chat.NewHandler(service, broadcaster)
 		conn := newHandlerConnection("campaign-1")
@@ -218,6 +228,9 @@ func TestHandler_Delete(t *testing.T) {
 		require.True(t, ok)
 		assert.Equal(t, realtime.EventDeleted, event.Type)
 		assert.True(t, event.Message.Deleted)
+		assert.Equal(t, createdAt, broadcaster.since)
+		assert.Equal(t, 1, broadcaster.sinceCalls)
+		assert.Empty(t, conn.sent)
 	})
 
 	t.Run("Error: a forbidden delete maps to the protocol code", func(t *testing.T) {

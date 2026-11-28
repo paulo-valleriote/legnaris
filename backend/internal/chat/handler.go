@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"strings"
+	"time"
 
 	"legnaris/backend/internal/realtime"
 )
@@ -16,6 +17,7 @@ type HandlerService interface {
 
 type Broadcaster interface {
 	Broadcast(campaignID string, event any)
+	BroadcastSince(campaignID string, event any, since time.Time)
 }
 
 type Handler struct {
@@ -84,11 +86,11 @@ func (h *Handler) Handle(ctx context.Context, client realtime.Connection, envelo
 		if err != nil {
 			return chatError(err)
 		}
-		h.broadcaster.Broadcast(campaignID, DeletedEvent{
+		h.broadcaster.BroadcastSince(campaignID, DeletedEvent{
 			Type:       realtime.EventDeleted,
 			CampaignID: campaignID,
 			Message:    message,
-		})
+		}, message.CreatedAt)
 		return nil
 	default:
 		return realtime.NewClientError(realtime.CodeInvalidMessage, "unknown chat message type")

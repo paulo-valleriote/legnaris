@@ -124,6 +124,9 @@ func (s *Service) Delete(ctx context.Context, command DeleteCommand) (MessageVie
 	if err != nil {
 		return MessageView{}, err
 	}
+	if message.CreatedAt.Before(member.JoinedAt) {
+		return MessageView{}, ErrMessageNotFound
+	}
 	if message.AuthorID != command.UserID && member.Role != RoleGM {
 		return MessageView{}, ErrForbidden
 	}
