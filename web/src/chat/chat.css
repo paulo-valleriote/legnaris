@@ -344,11 +344,38 @@ body.lg-chat-open .lg-pending-card {
   inset-inline-end: calc(var(--lg-chat-reserve) + var(--lg-space-16));
 }
 
-@media (max-width: 79.99rem) {
-  body:has(.lg-chat-fab) {
-    --lg-chat-fab-space: calc(var(--lg-size-control) + var(--lg-space-12) + var(--lg-space-16));
-  }
+.lg-chat-launcher {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--lg-size-control);
+  block-size: var(--lg-size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lg-radius-md);
+  background: transparent;
+  color: var(--lg-color-text-muted);
+  cursor: pointer;
+}
 
+.lg-chat-launcher:hover {
+  background: var(--lg-color-surface-hover);
+  color: var(--lg-color-text);
+}
+
+.lg-chat-launcher:focus-visible {
+  outline: var(--lg-focus-width) solid var(--lg-color-focus);
+  outline-offset: var(--lg-focus-offset);
+}
+
+.lg-chat-launcher .lg-chat__unread {
+  inset-block-start: calc(-1 * var(--lg-space-4));
+  inset-inline-end: calc(-1 * var(--lg-space-4));
+}
+
+@media (max-width: 79.99rem) {
   body:has(.lg-sheet__footer) .lg-chat-fab {
     inset-block-end: calc(var(--lg-space-24) + 5.5rem + env(safe-area-inset-bottom, 0px));
   }

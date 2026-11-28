@@ -386,17 +386,24 @@ describe('the preset save surface', () => {
       /\.lg-pending-card\s*\{[^}]*bottom:\s*calc\([^;]*env\(safe-area-inset-bottom/,
     );
     expect(presetCss).toMatch(
-      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*calc\([^;]*var\(--lg-pending-card-space/,
+      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*var\(--lg-pending-card-space/,
     );
   });
 
-  it('Edge: the phone chat button follows the card height and the sheet reserves its footprint', () => {
+  it('Edge: the phone chat entry moves into the pending card instead of floating over it', async () => {
+    const { user } = await openFifth();
+    await setLevel(user, '6');
+
+    const slot = screen.getByTestId('sheet-pending-chat');
+    expect(slot).toBeInTheDocument();
+    expect(slot).toBeEmptyDOMElement();
+    expect(chatCss).toMatch(/\.lg-chat-launcher\s*\{/);
+    expect(presetCss).toMatch(/\.lg-pending-card__chat:empty\s*\{[^}]*display:\s*none/);
+  });
+
+  it('Edge: a saved-only card keeps the phone chat button above its measured height', () => {
     expect(chatCss).toMatch(
       /body:has\(\.lg-pending-card\) \.lg-chat-fab\s*\{[^}]*inset-block-end:\s*calc\(var\(--lg-pending-card-floor/,
-    );
-    expect(chatCss).toMatch(/--lg-chat-fab-space:\s*calc\(/);
-    expect(presetCss).toMatch(
-      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*calc\([^;]*var\(--lg-chat-fab-space/,
     );
   });
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../api/models/chat';
@@ -211,6 +211,25 @@ describe('CampaignChat', () => {
     renderChat();
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+    expect(document.querySelector('.lg-chat-fab')).not.toBeNull();
+  });
+
+  it('Edge: the phone chat entry moves into the pending card slot', async () => {
+    setViewportWidth(390);
+    const slot = document.createElement('span');
+    slot.setAttribute('data-pending-card-chat', '');
+    document.body.append(slot);
+
+    renderChat();
+
+    await waitFor(() => {
+      expect(within(slot).getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+    });
+    expect(document.querySelector('.lg-chat-fab')).toBeNull();
+
+    act(() => {
+      slot.remove();
+    });
   });
 
   it('Happy path: load earlier messages appears and calls the history page', async () => {

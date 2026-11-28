@@ -1,5 +1,6 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
+import { createPortal } from 'react-dom';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatError } from '../realtime/campaign_chat';
@@ -389,6 +390,26 @@ function ChatConversation({
   );
 }
 
+const CHAT_SLOT_SELECTOR = '[data-pending-card-chat]';
+
+function chatSlotSnapshot(): HTMLElement | null {
+  return document.querySelector<HTMLElement>(CHAT_SLOT_SELECTOR);
+}
+
+function subscribeChatSlot(onChange: () => void): () => void {
+  if (typeof MutationObserver === 'undefined') {
+    return () => undefined;
+  }
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.body, { childList: true, subtree: true });
+  return () => observer.disconnect();
+}
+
+function useChatLauncherSlot(enabled: boolean): HTMLElement | null {
+  const slot = useSyncExternalStore(subscribeChatSlot, chatSlotSnapshot, () => null);
+  return enabled ? slot : null;
+}
+
 export function unreadBadgeLabel(count: number, capped: boolean): string | null {
   if (count <= 0) {
     return null;
@@ -529,24 +550,43 @@ export function CampaignChat({
     return () => body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
   }, [compact, open, chat.ended]);
 
+  const cardSlot = useChatLauncherSlot(compact && !chat.ended);
+
   if (chat.ended) {
     return null;
   }
 
   if (compact) {
+    const launcher = (
+      <button
+        type="button"
+        className="lg-chat-launcher"
+        aria-label={openChatLabel(unread, capped)}
+        aria-haspopup="dialog"
+        aria-expanded={sheetOpen}
+        onClick={() => setSheetOpen(true)}
+      >
+        <ChatIcon size="20" />
+        <UnreadBadge count={unread} capped={capped} />
+      </button>
+    );
     return (
       <>
-        <button
-          type="button"
-          className="lg-chat-fab"
-          aria-label={openChatLabel(unread, capped)}
-          aria-haspopup="dialog"
-          aria-expanded={sheetOpen}
-          onClick={() => setSheetOpen(true)}
-        >
-          <ChatIcon size="20" />
-          <UnreadBadge count={unread} capped={capped} />
-        </button>
+        {cardSlot === null ? (
+          <button
+            type="button"
+            className="lg-chat-fab"
+            aria-label={openChatLabel(unread, capped)}
+            aria-haspopup="dialog"
+            aria-expanded={sheetOpen}
+            onClick={() => setSheetOpen(true)}
+          >
+            <ChatIcon size="20" />
+            <UnreadBadge count={unread} capped={capped} />
+          </button>
+        ) : (
+          createPortal(launcher, cardSlot)
+        )}
         <Dialog
           open={sheetOpen}
           title={message('chat.title')}

@@ -235,6 +235,11 @@ export function PendingChangesCard() {
         )}
       </ul>
       <div className="lg-pending-card__row">
+        <span
+          className="lg-pending-card__chat"
+          data-pending-card-chat=""
+          data-testid="sheet-pending-chat"
+        />
         <button
           type="button"
           className="lg-pending-card__toggle"
