@@ -943,13 +943,22 @@ func scrapeTargets(t *testing.T) map[string][]string {
 	return jobs
 }
 
+func stackService(host string) string {
+	for _, project := range []string{"legnaris-prod-", "legnaris-staging-"} {
+		if rest, ok := strings.CutPrefix(host, project); ok {
+			return strings.TrimSuffix(rest, "-1")
+		}
+	}
+	return host
+}
+
 func TestMonitoringScrapesTheBrokerAndTheWorker(t *testing.T) {
 	jobs := scrapeTargets(t)
 	doc := readCompose(t)
 
 	t.Run("Happy path: the broker and the worker are scraped", func(t *testing.T) {
 		assert.Equal(t, []string{"rabbitmq:15692"}, jobs["legnaris-rabbitmq"])
-		assert.Equal(t, []string{"worker:9101"}, jobs["legnaris-worker"])
+		assert.Equal(t, []string{"legnaris-prod-worker-1:9101"}, jobs["legnaris-worker"])
 	})
 
 	t.Run("Edge: the four existing targets are still scraped", func(t *testing.T) {
@@ -963,6 +972,7 @@ func TestMonitoringScrapesTheBrokerAndTheWorker(t *testing.T) {
 			for _, target := range targets {
 				host, _, found := strings.Cut(target, ":")
 				require.Truef(t, found, "job %s target %q must carry a port", job, target)
+				host = stackService(host)
 				service, present := doc.Services[host]
 				require.Truef(t, present, "job %s target %q must name a stack service", job, target)
 				if host != "traefik" {

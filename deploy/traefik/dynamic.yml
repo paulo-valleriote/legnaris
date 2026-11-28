@@ -15,6 +15,22 @@ http:
         replacement: 'https://{{ env "WEB_DOMAIN" }}/${1}'
         permanent: true
 
+    # Staging sign-in: its own oauth2-proxy and GitHub OAuth App, so the
+    # production cookie and callback are never shared with staging.
+    oauth-staging:
+      forwardAuth:
+        address: "http://legnaris-staging-oauth2-proxy-1:4180"
+        trustForwardHeader: true
+        authResponseHeaders:
+          - "X-Auth-Request-User"
+          - "X-Auth-Request-Email"
+
+    # Staging is never indexed.
+    staging-noindex:
+      headers:
+        customResponseHeaders:
+          X-Robots-Tag: "noindex, nofollow"
+
     oauth:
       forwardAuth:
         address: "http://oauth2-proxy:4180"
@@ -61,11 +77,46 @@ http:
         referrerPolicy: "strict-origin-when-cross-origin"
         permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)"
 
+    # The same policy for the staging client, pointed at the staging API.
+    staging-web-security-headers:
+      headers:
+        # Enforce (not Report-Only): the policy is delivered with every document
+        # and a violation is reported to the collector (csp-enforce.contract.md).
+        contentSecurityPolicy: "default-src 'self'; script-src 'self' https://pagead2.googlesyndication.com https://fundingchoicesmessages.google.com https://*.adtrafficquality.google https://www.googletagservices.com; style-src 'self'; img-src 'self' data: https:; font-src 'self'; connect-src 'self' https://staging-api-legnaris.paulovalleriote.io wss://api-legnaris.paulovalleriote.io https://pagead2.googlesyndication.com https://*.google.com https://*.adtrafficquality.google https://fundingchoicesmessages.google.com; frame-src https://googleads.g.doubleclick.net https://tpc.googlesyndication.com https://*.googlesyndication.com https://fundingchoicesmessages.google.com https://www.google.com https://*.adtrafficquality.google; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; require-trusted-types-for 'script'; report-to csp-endpoint; report-uri https://staging-api-legnaris.paulovalleriote.io/csp-report"
+        customResponseHeaders:
+          Reporting-Endpoints: 'csp-endpoint="https://staging-api-legnaris.paulovalleriote.io/csp-report"'
+          # Traefik v3.3 has no dedicated COOP/CORP options; customResponseHeaders
+          # is the supported way to set them (headers.contract.md).
+          Cross-Origin-Opener-Policy: "same-origin"
+          Cross-Origin-Resource-Policy: "same-origin"
+        stsSeconds: 63072000
+        stsIncludeSubdomains: true
+        stsPreload: true
+        frameDeny: true
+        contentTypeNosniff: true
+        referrerPolicy: "strict-origin-when-cross-origin"
+        permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)"
+
   services:
+    staging-app:
+      loadBalancer:
+        servers:
+          - url: "http://legnaris-staging-app-1:8080"
+
+    staging-web:
+      loadBalancer:
+        servers:
+          - url: "http://legnaris-staging-web-1:80"
+
+    staging-oauth2-proxy:
+      loadBalancer:
+        servers:
+          - url: "http://legnaris-staging-oauth2-proxy-1:4180"
+
     app:
       loadBalancer:
         servers:
-          - url: "http://app:8080"
+          - url: "http://legnaris-prod-app-1:8080"
         healthCheck:
           path: /health
           interval: 10s
@@ -79,7 +130,7 @@ http:
     web:
       loadBalancer:
         servers:
-          - url: "http://web:80"
+          - url: "http://legnaris-prod-web-1:80"
 
     prometheus:
       loadBalancer:
@@ -102,6 +153,27 @@ http:
           - url: "http://rabbitmq:15672"
 
   routers:
+    # ---- Staging (docker-compose.staging.yml) ----------------------------
+    # The web client sits behind the staging sign-in; the API stays open like
+    # production, because the client calls it cross-origin without cookies.
+    staging-oauth2-proxy:
+      rule: 'Host(`{{ env "STAGING_WEB_DOMAIN" }}`) && PathPrefix(`/oauth2`)'
+      entryPoints: ['websecure']
+      service: staging-oauth2-proxy
+      middlewares: ["staging-noindex"]
+
+    staging-web:
+      rule: 'Host(`{{ env "STAGING_WEB_DOMAIN" }}`)'
+      entryPoints: ['websecure']
+      service: staging-web
+      middlewares: ["oauth-staging", "staging-noindex", "staging-web-security-headers"]
+
+    staging-app:
+      rule: 'Host(`{{ env "STAGING_API_DOMAIN" }}`) && !PathPrefix(`/metrics`) && !PathPrefix(`/ready`)'
+      entryPoints: ['websecure']
+      service: staging-app
+      middlewares: ["staging-noindex"]
+
     # AdSense only accepts the apex domain and reads its ads.txt from there.
     root-ads-txt:
       rule: 'Host(`{{ env "ROOT_DOMAIN" }}`) && Path(`/ads.txt`)'

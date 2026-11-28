@@ -358,7 +358,7 @@ func TestPublicProbeExposure(t *testing.T) {
 
 	t.Run("Edge: no router other than the api catch-all matches /ready", func(t *testing.T) {
 		for name, router := range routes.HTTP.Routers {
-			if name == "app" || !strings.Contains(router.Rule, "API_DOMAIN") {
+			if name == "app" || name == "staging-app" || !strings.Contains(router.Rule, "API_DOMAIN") {
 				continue
 			}
 			assert.NotContainsf(t, router.Rule, "/ready", "router %s must not expose /ready", name)

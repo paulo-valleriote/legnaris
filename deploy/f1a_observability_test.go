@@ -282,7 +282,7 @@ func TestF1aScrapeCarriesTheSweeperAndTheBroker(t *testing.T) {
 	jobs := scrapeTargets(t)
 
 	t.Run("Happy path: the legnaris-relay job scrapes the relay metrics listener", func(t *testing.T) {
-		assert.Equal(t, []string{"relay:9100"}, jobs["legnaris-relay"])
+		assert.Equal(t, []string{"legnaris-prod-relay-1:9100"}, jobs["legnaris-relay"])
 	})
 
 	t.Run("Edge: the relay's metrics listener defaults to the port the scrape reads", func(t *testing.T) {
