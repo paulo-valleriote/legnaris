@@ -246,6 +246,9 @@ func TestManager_ConnectionLimit(t *testing.T) {
 	_, _, err := second.Read(ctx)
 	require.Error(t, err)
 	assert.Equal(t, CloseConnectionLimit, websocket.CloseStatus(err))
+	var closeErr websocket.CloseError
+	require.ErrorAs(t, err, &closeErr)
+	assert.Equal(t, "CONNECTION_LIMIT", closeErr.Reason)
 
 	writeJSON(t, first, ClientEnvelope{Type: ClientPing})
 	pong := readJSON[PongEvent](t, first, 2*time.Second)

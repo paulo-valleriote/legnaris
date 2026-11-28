@@ -227,7 +227,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/platform/clientip` | Resolves the real client address through trusted proxy ranges. |
 | `backend/internal/platform/breaker` | Provider circuit breaker used by generation and email delivery. |
 | `backend/internal/sweeper/sweeper.go` | Queue contract, lease-based claim loop, attempt cap and `dead` transition. |
-| `backend/shared/apperr` | Typed error codes, status mapping and retry metadata, including the Campaign chat `CONNECTION_LIMIT` 429. |
+| `backend/shared/apperr` | Typed error codes, status mapping and retry metadata. |
 | `backend/shared/idgen` | UUID v7 generation and canonical validation. |
 | `backend/shared/json` | Bounded, strict request decoding and internal byte decoding. |
 | `backend/shared/logger` | Structured logger, attributes, redaction and truncation. |
