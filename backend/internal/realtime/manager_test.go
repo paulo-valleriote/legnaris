@@ -202,6 +202,36 @@ func TestManager_SubscribeAndBroadcast(t *testing.T) {
 	assert.Equal(t, "membership_ended", unsubscribed.Reason)
 }
 
+func TestManager_BroadcastSinceVisibility(t *testing.T) {
+	joinedOld := time.Unix(100, 0)
+	joinedNew := joinedOld.Add(time.Hour)
+	membership := testMembership{
+		"campaign-1/user-old": {UserID: "user-old", Role: "player", JoinedAt: joinedOld},
+		"campaign-1/user-new": {UserID: "user-new", Role: "player", JoinedAt: joinedNew},
+	}
+	stack := startTestServer(t, membership, WithHeartbeat(time.Hour, time.Hour))
+	oldConn := dialTest(t, stack.server, "user-old")
+	newConn := dialTest(t, stack.server, "user-new")
+	for _, conn := range []*websocket.Conn{oldConn, newConn} {
+		_ = readJSON[ReadyEvent](t, conn, 2*time.Second)
+		writeJSON(t, conn, ClientEnvelope{Type: ClientSubscribe, CampaignID: "campaign-1"})
+		_ = readJSON[SubscribedEvent](t, conn, 2*time.Second)
+	}
+
+	stack.manager.BroadcastSince("campaign-1", map[string]string{
+		"type":        EventDeleted,
+		"campaign_id": "campaign-1",
+	}, joinedOld.Add(30*time.Minute))
+
+	event := readJSON[map[string]any](t, oldConn, 2*time.Second)
+	assert.Equal(t, EventDeleted, event["type"])
+
+	ctx, cancel := context.WithTimeout(context.Background(), 150*time.Millisecond)
+	defer cancel()
+	_, _, err := newConn.Read(ctx)
+	require.Error(t, err)
+}
+
 func TestManager_SubscribeRequiresMembership(t *testing.T) {
 	stack := startTestServer(t, testMembership{})
 	conn := dialTest(t, stack.server, "user-1")

@@ -6,7 +6,7 @@ const webRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../.
 const eslint = new ESLint({ cwd: webRoot });
 
 export const STORAGE_MESSAGE =
-  'Credentials are memory-only; storage is allowed only in the theme/view-state seams';
+  'Credentials are memory-only; storage is allowed only in the theme, view-state and chat-read seams';
 
 export const DIALOG_MESSAGE =
   'Use the accessible overlay (role="dialog", aria-modal) instead of a native <dialog>.';

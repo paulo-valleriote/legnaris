@@ -2,10 +2,6 @@ export const PRODUCTION_API_ORIGIN = 'https://api-legnaris.paulovalleriote.io';
 
 export const DEV_API_ORIGIN = 'http://localhost:8080';
 
-export function webSocketOrigin(apiOrigin: string): string {
-  return apiOrigin.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:');
-}
-
 export function resolveDevApiOrigin(raw: string | undefined): string {
   try {
     const url = new URL((raw ?? '').trim());
@@ -17,6 +13,16 @@ export function resolveDevApiOrigin(raw: string | undefined): string {
 }
 
 export const REACT_REFRESH_PREAMBLE_HASH = "'sha256-Z2/iFzh9VMlVkEOar1f/oSHWwQk3ve1qk/C2WdsC4Xk='";
+
+function websocketOrigin(apiOrigin: string): string {
+  try {
+    const url = new URL(apiOrigin);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+    return url.origin;
+  } catch {
+    return '';
+  }
+}
 
 const ADSENSE_SCRIPT_ORIGINS = [
   'https://pagead2.googlesyndication.com',
@@ -46,13 +52,18 @@ export function buildSecurityHeaders(apiOrigin: string = PRODUCTION_API_ORIGIN, 
     ? `script-src 'self' ${REACT_REFRESH_PREAMBLE_HASH} ${ADSENSE_SCRIPT_ORIGINS}`
     : `script-src 'self' ${ADSENSE_SCRIPT_ORIGINS}`;
   const styleSrc = dev ? "style-src 'self' 'unsafe-inline'" : "style-src 'self'";
+  const socketOrigin = websocketOrigin(apiOrigin);
+  const connectSrc =
+    socketOrigin === ''
+      ? `connect-src 'self' ${apiOrigin} ${ADSENSE_CONNECT_ORIGINS}`
+      : `connect-src 'self' ${apiOrigin} ${socketOrigin} ${ADSENSE_CONNECT_ORIGINS}`;
   const contentSecurityPolicy = [
     "default-src 'self'",
     scriptSrc,
     styleSrc,
     "img-src 'self' data: https:",
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin} ${ADSENSE_CONNECT_ORIGINS} ${webSocketOrigin(apiOrigin)}`,
+    connectSrc,
     `frame-src ${ADSENSE_FRAME_ORIGINS}`,
     "object-src 'none'",
     "base-uri 'self'",

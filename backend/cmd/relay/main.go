@@ -17,6 +17,7 @@ import (
 	"legnaris/backend/internal/billing"
 	billingstripe "legnaris/backend/internal/billing/stripe"
 	"legnaris/backend/internal/campaign"
+	"legnaris/backend/internal/chat"
 	"legnaris/backend/internal/email"
 	"legnaris/backend/internal/email/amqp"
 	"legnaris/backend/internal/email/outbox"
@@ -393,13 +394,14 @@ func defaultDependencies() dependencies {
 			}
 			mdb := mongo.Client.Database(cfg.Variables.DatabaseName)
 			return campaign.DeletionDeps{
-				Store:     campaign.NewDeletionStore(mdb),
-				Links:     sheet.NewRepository(mdb, cfg.Logger),
-				NpcLinks:  campaign.NewLinkStore(mdb),
-				Orphans:   campaign.NewOrphanLinks(mdb),
-				Tx:        db.NewTransactor(mongo.Client, nil),
-				Publisher: publisher,
-				Now:       time.Now,
+				Store:        campaign.NewDeletionStore(mdb),
+				Links:        sheet.NewRepository(mdb, cfg.Logger),
+				NpcLinks:     campaign.NewLinkStore(mdb),
+				ChatMessages: chat.NewMongoStore(mdb),
+				Orphans:      campaign.NewOrphanLinks(mdb),
+				Tx:           db.NewTransactor(mongo.Client, nil),
+				Publisher:    publisher,
+				Now:          time.Now,
 			}, nil
 		},
 		newAccountDeletion: func(cfg env.Env, database databaseHandle, outboxRepo eventsoutbox.Repository, publisher events.Publisher) (accountdeletion.Deps, error) {

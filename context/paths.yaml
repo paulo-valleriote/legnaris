@@ -30,6 +30,9 @@ paths:
   - target: backend/internal/campaign
     kind: directory
     context: campaigns
+  - target: backend/internal/chat
+    kind: directory
+    context: campaigns
   - target: backend/internal/contextdocs
     kind: directory
     context: architecture
@@ -132,6 +135,9 @@ paths:
   - target: web/src/campaign
     kind: directory
     context: campaigns
+  - target: web/src/chat
+    kind: directory
+    context: campaigns
   - target: web/src/catalog
     kind: directory
     context: sheets
@@ -163,6 +169,9 @@ paths:
     kind: directory
     context: billing
   - target: web/src/pwa
+    kind: directory
+    context: web-client
+  - target: web/src/realtime
     kind: directory
     context: web-client
   - target: web/src/sheet

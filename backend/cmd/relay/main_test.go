@@ -19,12 +19,15 @@ import (
 	eventsoutbox "legnaris/backend/internal/events/outbox"
 	eventsoutboxmocks "legnaris/backend/internal/events/outbox/mocks"
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/shared/db"
 	"legnaris/backend/shared/env"
 	"legnaris/backend/shared/logger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
 	"github.com/stretchr/testify/require"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 type fakeBroker struct {
@@ -201,4 +204,25 @@ func TestRun_CancelledContextDrainsAndReturns(t *testing.T) {
 	assert.True(t, broker.closed, "the broker must be closed on shutdown")
 	assert.True(t, eventBroker.closed, "the event broker must be closed on shutdown")
 	assert.True(t, database.closed, "the database must be closed on shutdown")
+}
+
+func TestDefaultDependencies_CampaignDeletionCarriesChatMessages(t *testing.T) {
+	client, err := mongo.Connect(options.Client().ApplyURI("mongodb://127.0.0.1:1/?serverSelectionTimeoutMS=10"))
+	require.NoError(t, err)
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Second)
+		defer cancel()
+		_ = client.Disconnect(ctx)
+	})
+
+	deps, err := defaultDependencies().newCampaignDeletion(testEnv(), &db.Database{Client: client}, events.NoOp{})
+	require.NoError(t, err)
+
+	t.Run("Happy path: the Campaign deletion carries the chat message store", func(t *testing.T) {
+		assert.NotNil(t, deps.ChatMessages)
+		assert.NotNil(t, deps.Store)
+		assert.NotNil(t, deps.Links)
+		assert.NotNil(t, deps.NpcLinks)
+		assert.NotNil(t, deps.Tx)
+	})
 }

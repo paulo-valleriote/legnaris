@@ -13,6 +13,7 @@ const KIND_BY_CODE: Readonly<Record<string, FailureKind>> = {
   UNAUTHORIZED: 'unauthorized',
   FORBIDDEN: 'forbidden',
   RATE_LIMITED: 'rateLimited',
+  CONNECTION_LIMIT: 'rateLimited',
   OTP_INVALID: 'invalidCode',
   EMAIL_UNAVAILABLE: 'emailUnavailable',
   NOT_READY: 'serverError',

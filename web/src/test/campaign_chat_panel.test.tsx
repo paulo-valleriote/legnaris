@@ -1,0 +1,313 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ChatMessage } from '../api/models/chat';
+import { CampaignChat } from '../chat/chat_panel';
+import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
+import type { ChatReadStore } from '../chat/chat_read_store';
+import { createChatReadStore } from '../chat/chat_read_store';
+import { setViewportWidth } from './match_media';
+
+let chatState: CampaignChatHandle;
+
+vi.mock('../realtime/use_campaign_chat', () => ({
+  useCampaignChat: () => chatState,
+}));
+
+const CAMPAIGN_ID = '0190c5a0-0000-7000-8000-00000000c001';
+
+function chatMessage(id: string, text: string, overrides: Partial<ChatMessage> = {}): ChatMessage {
+  return {
+    id,
+    campaignId: CAMPAIGN_ID,
+    author: {
+      userId: 'u2',
+      username: 'tomas',
+      role: 'player',
+      deleted: false,
+    },
+    text,
+    createdAt: '2026-11-28T10:00:00Z',
+    deleted: false,
+    ...overrides,
+  };
+}
+
+function handle(overrides: Partial<CampaignChatHandle> = {}): CampaignChatHandle {
+  return {
+    connection: 'ready',
+    member: { userId: 'u1', role: 'player', joinedAt: '2026-11-28T09:00:00Z' },
+    messages: [],
+    pending: [],
+    hasMore: false,
+    loadingOlder: false,
+    loadingHistory: false,
+    error: null,
+    ended: false,
+    send: vi.fn(() => true),
+    deleteMessage: vi.fn(() => true),
+    loadOlder: vi.fn(() => Promise.resolve()),
+    loadHistory: vi.fn(() => Promise.resolve()),
+    retry: vi.fn(),
+    ...overrides,
+  };
+}
+
+function memoryStorage() {
+  const values = new Map<string, string>();
+  return {
+    getItem: (key: string) => values.get(key) ?? null,
+    setItem: (key: string, value: string) => {
+      values.set(key, value);
+    },
+  };
+}
+
+function seedUnread(store: ChatReadStore, unread: number, lastReadId: string) {
+  store.markRead(CAMPAIGN_ID, {
+    id: lastReadId,
+    createdAt: '2026-11-28T10:00:00Z',
+  });
+  store.setUnread(CAMPAIGN_ID, unread);
+}
+
+function renderChat(
+  overrides: Partial<CampaignChatHandle> = {},
+  readStore: ChatReadStore = createChatReadStore(memoryStorage()),
+) {
+  chatState = handle(overrides);
+  return {
+    ...render(<CampaignChat campaignId={CAMPAIGN_ID} readStore={readStore} />),
+    readStore,
+  };
+}
+
+function rerenderChat(view: ReturnType<typeof renderChat>, overrides: Partial<CampaignChatHandle>) {
+  chatState = { ...chatState, ...overrides };
+  view.rerender(<CampaignChat campaignId={CAMPAIGN_ID} readStore={view.readStore} />);
+}
+
+beforeEach(() => {
+  setViewportWidth(1280);
+});
+
+afterEach(() => {
+  document.body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
+});
+
+describe('CampaignChat', () => {
+  it('Happy path: draws the conversation and the message metadata', () => {
+    renderChat({
+      messages: [
+        chatMessage('1', 'The door opens.', {
+          author: { userId: 'u2', username: 'mara', role: 'gm', deleted: false },
+        }),
+        chatMessage('2', 'Acknowledged.'),
+        chatMessage('3', '', { deleted: true }),
+        chatMessage('4', 'Old words', {
+          author: { userId: 'u3', username: 'gone', role: 'player', deleted: true },
+        }),
+      ],
+    });
+
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toBeInTheDocument();
+    expect(screen.getByText('The door opens.')).toBeInTheDocument();
+    expect(screen.getByText('GM')).toBeInTheDocument();
+    expect(screen.getByText('Message removed')).toBeInTheDocument();
+    expect(screen.getByText('Ex-member')).toBeInTheDocument();
+    expect(document.body).toHaveClass('lg-chat-open');
+  });
+
+  it('Happy path: sends on Enter and clears the field', async () => {
+    const user = userEvent.setup();
+    const send = vi.fn(() => true);
+    renderChat({ send });
+    const field = screen.getByRole('textbox', { name: 'Message' });
+
+    await user.type(field, 'Ready when you are.');
+    await user.keyboard('{Enter}');
+
+    expect(send).toHaveBeenCalledWith('Ready when you are.');
+    expect(field).toHaveValue('');
+  });
+
+  it('Edge: Shift+Enter keeps the newline and does not send', async () => {
+    const user = userEvent.setup();
+    const send = vi.fn(() => true);
+    renderChat({ send });
+    const field = screen.getByRole('textbox', { name: 'Message' });
+
+    await user.type(field, 'First');
+    await user.keyboard('{Shift>}{Enter}{/Shift}');
+
+    expect(send).not.toHaveBeenCalled();
+    expect(field).toHaveValue('First\n');
+  });
+
+  it('Edge: a refused send keeps the typed text', async () => {
+    const user = userEvent.setup();
+    renderChat({ send: vi.fn(() => false) });
+    const field = screen.getByRole('textbox', { name: 'Message' });
+
+    await user.type(field, 'Keep me');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(field).toHaveValue('Keep me');
+  });
+
+  it('Edge: RATE_LIMITED shows the wait and disables Send', async () => {
+    renderChat({
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'slow down',
+        clientId: 'c1',
+        retryAfterSeconds: 7,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Wait 7s before sending again.');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('Happy path: load earlier messages appears and calls the history page', async () => {
+    const user = userEvent.setup();
+    const loadOlder = vi.fn(() => Promise.resolve());
+    renderChat({ hasMore: true, messages: [chatMessage('1', 'Newest')], loadOlder });
+
+    await user.click(screen.getByRole('button', { name: 'Load earlier messages' }));
+
+    expect(loadOlder).toHaveBeenCalledTimes(1);
+  });
+
+  it('Edge: the empty conversation explains itself', () => {
+    renderChat();
+    expect(screen.getByText('No messages yet. Say hello.')).toBeInTheDocument();
+  });
+
+  it('Happy path: a GM can delete another author and confirms first', async () => {
+    const user = userEvent.setup();
+    const deleteMessage = vi.fn(() => true);
+    renderChat({
+      member: { userId: 'u1', role: 'gm', joinedAt: '2026-11-28T09:00:00Z' },
+      messages: [chatMessage('m1', 'Something')],
+      deleteMessage,
+    });
+
+    await user.click(screen.getByRole('button', { name: 'Delete message from tomas' }));
+    expect(screen.getByRole('dialog', { name: 'Delete this message?' })).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Delete message' }));
+
+    expect(deleteMessage).toHaveBeenCalledWith('m1');
+  });
+
+  it('Edge: a player cannot delete another author', () => {
+    renderChat({ messages: [chatMessage('m1', 'Something')] });
+    expect(
+      screen.queryByRole('button', { name: 'Delete message from tomas' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Happy path: the desktop panel collapses and reopens with focus kept', async () => {
+    const user = userEvent.setup();
+    renderChat();
+
+    await user.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+
+    expect(screen.queryByRole('heading', { name: 'Campaign chat' })).not.toBeInTheDocument();
+    expect(document.body).toHaveClass('lg-chat-collapsed');
+    expect(screen.getByRole('button', { name: 'Open campaign chat' })).toHaveFocus();
+
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toHaveFocus();
+    expect(document.body).not.toHaveClass('lg-chat-collapsed');
+  });
+
+  it('Happy path: a new message is announced in a polite live region', () => {
+    const view = renderChat({ messages: [chatMessage('m1', 'First')] });
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'First'), chatMessage('m2', 'Second')],
+    });
+
+    expect(screen.getByText('New message from tomas: Second')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+  });
+
+  it('Edge: the composer names the 1000-character limit', () => {
+    renderChat();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveAccessibleDescription(
+      'Up to 1000 characters.',
+    );
+  });
+
+  it('Happy path: the phone shows the stored unread count and clears it on open', async () => {
+    setViewportWidth(390);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 3, 'm0');
+    const user = userEvent.setup();
+    renderChat({ messages: [chatMessage('m1', 'Phone message')] }, readStore);
+
+    const button = screen.getByRole('button', {
+      name: 'Open campaign chat, 3 unread messages',
+    });
+    expect(within(button).getByText('3')).toBeInTheDocument();
+
+    await user.click(button);
+
+    expect(await screen.findByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+    expect(screen.queryByText('3')).not.toBeInTheDocument();
+  });
+
+  it('Happy path: a message arriving while the phone sheet is closed raises the badge', async () => {
+    setViewportWidth(390);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 0, 'm1');
+    const user = userEvent.setup();
+    const view = renderChat({ messages: [chatMessage('m1', 'First')] }, readStore);
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    await user.keyboard('{Escape}');
+
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'First'), chatMessage('m2', 'Second')],
+    });
+
+    expect(
+      await screen.findByRole('button', {
+        name: 'Open campaign chat, 1 unread message',
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('Happy path: the collapsed desktop rail carries the unread count', async () => {
+    const user = userEvent.setup();
+    const view = renderChat({ messages: [chatMessage('m1', 'Read')] });
+    await user.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'Read'), chatMessage('m2', 'New')],
+    });
+
+    expect(
+      await screen.findByRole('button', { name: 'Open campaign chat, 1 unread message' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Happy path: the phone uses a bottom sheet', async () => {
+    setViewportWidth(390);
+    const user = userEvent.setup();
+    renderChat({ messages: [chatMessage('1', 'Phone message')] });
+
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+
+    const dialog = screen.getByRole('dialog', { name: 'Campaign chat' });
+    expect(within(dialog).getByText('Phone message')).toBeInTheDocument();
+    expect(dialog).toHaveFocus();
+
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('dialog', { name: 'Campaign chat' })).not.toBeInTheDocument();
+  });
+});

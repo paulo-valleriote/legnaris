@@ -94,6 +94,36 @@ func TestRealtimeTicketAndWebSocket(t *testing.T) {
 		assert.WithinDuration(t, time.Now().Add(15*time.Minute), ready.SessionExpiresAt, 3*time.Second)
 	})
 
+	t.Run("Error: the sixth connection is refused without closing the first five", func(t *testing.T) {
+		router, modules := newWiringEcho(t, nil)
+		t.Cleanup(func() { _ = modules.Close() })
+		server := httptest.NewServer(router)
+		t.Cleanup(server.Close)
+
+		access, err := modules.Auth.TokenManager.Issue("user-1")
+		require.NoError(t, err)
+		connections := make([]*websocket.Conn, 0, 5)
+		for i := 0; i < 5; i++ {
+			ticket := issueRealtimeTicket(t, server.URL, access.Value)
+			conn, status, err := dialRealtime(t, server.URL, ticket.Value, "http://localhost:5173")
+			require.NoError(t, err)
+			require.Equal(t, http.StatusSwitchingProtocols, status)
+			t.Cleanup(func() { _ = conn.CloseNow() })
+			_ = readRealtime[realtime.ReadyEvent](t, conn)
+			connections = append(connections, conn)
+		}
+
+		ticket := issueRealtimeTicket(t, server.URL, access.Value)
+		conn, status, err := dialRealtime(t, server.URL, ticket.Value, "http://localhost:5173")
+		require.Error(t, err)
+		require.Nil(t, conn)
+		assert.Equal(t, http.StatusTooManyRequests, status)
+
+		writeRealtime(t, connections[0], realtime.ClientEnvelope{Type: realtime.ClientPing})
+		pong := readRealtime[realtime.PongEvent](t, connections[0])
+		assert.Equal(t, realtime.EventPong, pong.Type)
+	})
+
 	t.Run("Error: a ticket is single use", func(t *testing.T) {
 		router, modules := newWiringEcho(t, nil)
 		t.Cleanup(func() { _ = modules.Close() })

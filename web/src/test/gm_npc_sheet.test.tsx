@@ -63,9 +63,12 @@ describe('GM read-only NPC and Enemy view (LGN-219)', () => {
     expect(await screen.findByRole('heading', { name: 'Goblin', level: 1 })).toBeInTheDocument();
     expect(await screen.findByRole('heading', { name: 'Goblin', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(message('gm.caption'))).toBeInTheDocument();
-    expect(screen.queryAllByRole('textbox').every((input) => input.hasAttribute('readonly'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .queryAllByRole('textbox')
+        .filter((input) => !input.closest('.lg-chat'))
+        .every((input) => input.hasAttribute('readonly')),
+    ).toBe(true);
     expect(script.calls('GET', NPC)).toHaveLength(1);
   });
 

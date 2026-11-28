@@ -128,12 +128,18 @@ func NewClientError(code, message string) *ClientError {
 	return &ClientError{Code: code, Message: message}
 }
 
-type Handler interface {
-	Handle(ctx context.Context, client *Client, message ClientEnvelope) error
+type Connection interface {
+	UserID() string
+	Member(campaignID string) (Member, bool)
+	Send(event any) error
 }
 
-type HandlerFunc func(ctx context.Context, client *Client, message ClientEnvelope) error
+type Handler interface {
+	Handle(ctx context.Context, client Connection, message ClientEnvelope) error
+}
 
-func (f HandlerFunc) Handle(ctx context.Context, client *Client, message ClientEnvelope) error {
+type HandlerFunc func(ctx context.Context, client Connection, message ClientEnvelope) error
+
+func (f HandlerFunc) Handle(ctx context.Context, client Connection, message ClientEnvelope) error {
 	return f(ctx, client, message)
 }

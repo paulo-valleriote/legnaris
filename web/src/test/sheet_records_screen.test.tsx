@@ -372,9 +372,12 @@ describe('record list in the read-only campaign view', () => {
       await screen.findByRole('heading', { name: 'Quartermaster', level: 1 }),
     ).toBeInTheDocument();
     await waitFor(() => expect(recordRows()).toHaveLength(2));
-    expect(screen.queryAllByRole('textbox').every((input) => input.hasAttribute('readonly'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .queryAllByRole('textbox')
+        .filter((input) => !input.closest('.lg-chat'))
+        .every((input) => input.hasAttribute('readonly')),
+    ).toBe(true);
     expect(document.querySelectorAll('select:not([disabled])')).toHaveLength(0);
     expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
@@ -407,8 +410,11 @@ describe('record list in the read-only campaign view', () => {
     await waitFor(() => expect(screen.getByText(message('record.empty'))).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
-    expect(screen.queryAllByRole('textbox').every((input) => input.hasAttribute('readonly'))).toBe(
-      true,
-    );
+    expect(
+      screen
+        .queryAllByRole('textbox')
+        .filter((input) => !input.closest('.lg-chat'))
+        .every((input) => input.hasAttribute('readonly')),
+    ).toBe(true);
   });
 });

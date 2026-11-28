@@ -125,7 +125,10 @@ so Drafts stay hidden.
   the environment file from standard input atomically at mode 600 before handing
   over to `deploy/vps/deploy.sh`. The key cannot open a shell.
 - **Host deploy.** `deploy.sh` refuses a SHA that is not on `origin/main`, checks
-  it out detached, pulls the images, runs
+  it out detached under `umask 022` and makes the tracked `deploy/` files
+  world-readable, because the containers (Prometheus runs as `nobody`) read the
+  mounted configs as non-root users; `ssh-entry.sh` keeps its 077 umask to the
+  environment file only. It then pulls the images, runs
   `docker compose up -d --remove-orphans --wait --wait-timeout 180`, and records
   the SHA in `deploy/.deployed_sha` only on success; on failure it redeploys the
   previous SHA.
@@ -150,7 +153,7 @@ so Drafts stay hidden.
   memory-only with `noeviction` and the limiters fall back to per-process
   counting when it is unreachable. `backend/shared/db` ensures the indexes at
   boot, including the sparse `generations {sheet_id, created_at}` index used by
-  the internal per-sheet/per-period generation query.
+  the internal per-sheet/per-period generation query, and the `campaign_chat_messages {campaign_id, created_at, _id}` chat history/resume index.
 - **Runtime configuration.** Processes read the environment through
   `backend/shared/env`; keys and defaults are in `.env.example`,
   `deploy/.env.example` and the owning context files. Production receives the

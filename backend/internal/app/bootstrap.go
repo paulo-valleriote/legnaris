@@ -12,6 +12,7 @@ import (
 	"legnaris/backend/internal/billing"
 	billingstripe "legnaris/backend/internal/billing/stripe"
 	"legnaris/backend/internal/campaign"
+	"legnaris/backend/internal/chat"
 	"legnaris/backend/internal/email/disposable"
 	"legnaris/backend/internal/email/outbox"
 	"legnaris/backend/internal/events"
@@ -102,6 +103,11 @@ type RealtimeModule struct {
 	Manager    *realtime.Manager
 }
 
+type ChatModule struct {
+	Controller *ChatController
+	Service    *chat.Service
+}
+
 type Modules struct {
 	Template       TemplateModule
 	Sheet          SheetModule
@@ -111,6 +117,7 @@ type Modules struct {
 	Generation     GenerationModule
 	Billing        BillingModule
 	Realtime       RealtimeModule
+	Chat           ChatModule
 	Plan           *PlanController
 	ClientIP       func(*http.Request) string
 	ActiveAccounts auth.ActiveAccountChecker
@@ -313,8 +320,19 @@ func NewModules(
 	realtimeManager := realtime.NewManager(
 		campaignMembership{repository: campaign.NewRepository(mdb)},
 		realtime.WithConnectionTTL(cfg.Variables.JWTAccessTTL),
+		realtime.WithMaxConnectionsPerUser(5),
 	)
 	realtimeController := NewRealtimeController(realtime.NewTicketStore(realtime.TicketTTL, time.Now), realtimeManager, cfg.Variables.CORSOrigins, log)
+	campaignController.WithRealtimeDisconnect(realtimeManager.DisconnectMember)
+	chatMessageLimiter := limiter("chat_message", 10, 30*time.Second)
+	chatService := chat.NewService(
+		chat.NewMongoStore(mdb),
+		chatMembership{repository: campaign.NewRepository(mdb)},
+		chatUserLookup{users: userRepository},
+		chat.WithRateLimiter(chatMessageLimiter),
+	)
+	realtimeManager.SetHandler(chat.NewHandler(chatService, realtimeManager))
+	chatController := NewChatController(chatService)
 
 	return &Modules{
 		Template: TemplateModule{
@@ -359,6 +377,10 @@ func NewModules(
 		Realtime: RealtimeModule{
 			Controller: realtimeController,
 			Manager:    realtimeManager,
+		},
+		Chat: ChatModule{
+			Controller: chatController,
+			Service:    chatService,
 		},
 		Plan:          planController,
 		ClientIP:      clientIPPolicy.Resolve,

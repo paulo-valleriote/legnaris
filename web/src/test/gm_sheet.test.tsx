@@ -78,7 +78,12 @@ describe('GM read-only sheet view (LGN-218)', () => {
     expect(await screen.findByRole('heading', { name: 'Brenna', level: 1 })).toBeInTheDocument();
     expect(screen.getByText(message('gm.caption'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: message('gm.refresh') })).toBeEnabled();
-    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    const readOnly = await screen.findByTestId('readonly-generic');
+    expect(
+      readOnly.querySelector(
+        'input:not([readonly]):not([disabled]), textarea:not([readonly]):not([disabled])',
+      ),
+    ).toBeNull();
     expect(script.calls('GET', GM)[0]?.request.headers).toEqual({});
   });
 

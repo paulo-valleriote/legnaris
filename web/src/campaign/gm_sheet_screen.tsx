@@ -13,6 +13,7 @@ import { PageHeader } from '../ui/page_header';
 import { TemplateName } from '../catalog/template_name';
 import { ReadOnlySheet } from '../sheet/read_only_sheet';
 import { ErrorState, LoadingState } from '../ui/state';
+import { CampaignChat } from '../chat/chat_panel';
 import type { GmSheetSnapshot } from './campaign_queries';
 import { npcLinksKey, useNpcSheet, useGmSheet } from './campaign_queries';
 import './campaign.css';
@@ -96,34 +97,37 @@ function GmSheetPage({ campaignId, heading, sheet, unavailable }: GmSheetPagePro
     );
 
   return (
-    <div className="lg-campaign">
-      <PageHeader
-        title={unavailable === undefined ? (sheet.data?.sheet.name ?? heading) : heading}
-        backTo={`/campaigns/${campaignId}`}
-        backLabel={message('campaign.back')}
-        meta={templateLabel === undefined ? undefined : <span>{templateLabel}</span>}
-        actions={
-          <Button
-            variant="outline"
-            size="sm"
-            label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
-            loading={sheet.isFetching}
-            onClick={() => void sheet.refetch()}
-          />
-        }
-      />
-      {sheet.isPending ? <LoadingState label={message('gm.loading')} /> : null}
-      {unavailable ? (
-        <ErrorState message={unavailable} />
-      ) : sheet.isError ? (
-        <ErrorState message={failureCopy(sheet.error)} />
-      ) : null}
-      {sheet.data === undefined || unavailable ? null : (
-        <>
-          <p className="lg-campaign__caption">{message('gm.caption')}</p>
-          <SheetBody template={template} sheet={sheet.data.sheet} />
-        </>
-      )}
-    </div>
+    <>
+      <div className="lg-campaign">
+        <PageHeader
+          title={unavailable === undefined ? (sheet.data?.sheet.name ?? heading) : heading}
+          backTo={`/campaigns/${campaignId}`}
+          backLabel={message('campaign.back')}
+          meta={templateLabel === undefined ? undefined : <span>{templateLabel}</span>}
+          actions={
+            <Button
+              variant="outline"
+              size="sm"
+              label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
+              loading={sheet.isFetching}
+              onClick={() => void sheet.refetch()}
+            />
+          }
+        />
+        {sheet.isPending ? <LoadingState label={message('gm.loading')} /> : null}
+        {unavailable ? (
+          <ErrorState message={unavailable} />
+        ) : sheet.isError ? (
+          <ErrorState message={failureCopy(sheet.error)} />
+        ) : null}
+        {sheet.data === undefined || unavailable ? null : (
+          <>
+            <p className="lg-campaign__caption">{message('gm.caption')}</p>
+            <SheetBody template={template} sheet={sheet.data.sheet} />
+          </>
+        )}
+      </div>
+      <CampaignChat campaignId={campaignId} />
+    </>
   );
 }
