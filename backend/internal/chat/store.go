@@ -1,0 +1,115 @@
+package chat
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"time"
+
+	"go.mongodb.org/mongo-driver/v2/bson"
+	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
+)
+
+const CollectionName = "campaign_chat_messages"
+
+const (
+	fieldID         = "_id"
+	fieldCampaignID = "campaign_id"
+	fieldCreatedAt  = "created_at"
+)
+
+type MongoStore struct {
+	collection *mongo.Collection
+}
+
+func NewMongoStore(database *mongo.Database) *MongoStore {
+	return &MongoStore{collection: database.Collection(CollectionName)}
+}
+
+func (s *MongoStore) Insert(ctx context.Context, message Message) error {
+	if _, err := s.collection.InsertOne(ctx, message); err != nil {
+		return fmt.Errorf("chat: insert message: %w", err)
+	}
+	return nil
+}
+
+func (s *MongoStore) Fetch(ctx context.Context, campaignID, messageID string) (Message, error) {
+	var message Message
+	err := s.collection.FindOne(ctx, bson.D{
+		{Key: fieldID, Value: messageID},
+		{Key: fieldCampaignID, Value: campaignID},
+	}).Decode(&message)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return Message{}, ErrMessageNotFound
+	}
+	if err != nil {
+		return Message{}, fmt.Errorf("chat: fetch message: %w", err)
+	}
+	return message, nil
+}
+
+func (s *MongoStore) History(ctx context.Context, campaignID string, joinedAt time.Time, before *Cursor, limit int) ([]Message, bool, error) {
+	filter := bson.D{
+		{Key: fieldCampaignID, Value: campaignID},
+		{Key: fieldCreatedAt, Value: bson.D{{Key: "$gte", Value: joinedAt}}},
+	}
+	if before != nil {
+		filter = append(filter, bson.E{Key: "$or", Value: bson.A{
+			bson.D{{Key: fieldCreatedAt, Value: bson.D{{Key: "$lt", Value: before.CreatedAt}}}},
+			bson.D{
+				{Key: fieldCreatedAt, Value: before.CreatedAt},
+				{Key: fieldID, Value: bson.D{{Key: "$lt", Value: before.ID}}},
+			},
+		}})
+	}
+
+	messages, more, err := s.find(ctx, filter, limit, bson.D{
+		{Key: fieldCreatedAt, Value: -1},
+		{Key: fieldID, Value: -1},
+	})
+	if err != nil {
+		return nil, false, err
+	}
+	slices.Reverse(messages)
+	return messages, more, nil
+}
+
+func (s *MongoStore) After(ctx context.Context, campaignID string, joinedAt time.Time, after Cursor, limit int) ([]Message, bool, error) {
+	filter := bson.D{
+		{Key: fieldCampaignID, Value: campaignID},
+		{Key: fieldCreatedAt, Value: bson.D{{Key: "$gte", Value: joinedAt}}},
+		{Key: "$or", Value: bson.A{
+			bson.D{{Key: fieldCreatedAt, Value: bson.D{{Key: "$gt", Value: after.CreatedAt}}}},
+			bson.D{
+				{Key: fieldCreatedAt, Value: after.CreatedAt},
+				{Key: fieldID, Value: bson.D{{Key: "$gt", Value: after.ID}}},
+			},
+		}},
+	}
+	return s.find(ctx, filter, limit, bson.D{
+		{Key: fieldCreatedAt, Value: 1},
+		{Key: fieldID, Value: 1},
+	})
+}
+
+func (s *MongoStore) find(ctx context.Context, filter bson.D, limit int, sort bson.D) ([]Message, bool, error) {
+	cursor, err := s.collection.Find(ctx, filter, options.Find().
+		SetSort(sort).
+		SetLimit(int64(limit+1)))
+	if err != nil {
+		return nil, false, fmt.Errorf("chat: find messages: %w", err)
+	}
+	defer func() { _ = cursor.Close(ctx) }()
+
+	messages := make([]Message, 0, limit+1)
+	if err := cursor.All(ctx, &messages); err != nil {
+		return nil, false, fmt.Errorf("chat: decode messages: %w", err)
+	}
+	more := len(messages) > limit
+	if more {
+		messages = messages[:limit]
+	}
+	return messages, more, nil
+}

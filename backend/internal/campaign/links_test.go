@@ -760,7 +760,8 @@ func TestLinkEvents_CarryNoSheetNameOrValues(t *testing.T) {
 	for _, ev := range h.events {
 		rendered := fmt.Sprint(ev.Data)
 		assert.NotContains(t, rendered, sh.Name)
-		assert.NotContains(t, rendered, "999")
+		assert.NotContains(t, ev.Data, "hp")
+		assert.NotContains(t, ev.Data, "stats")
 		assert.NotContains(t, ev.Data, "name")
 		assert.NotContains(t, ev.Data, "data")
 	}

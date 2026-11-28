@@ -23,11 +23,17 @@ type CampaignModule struct {
 }
 
 type CampaignController struct {
-	service campaign.Service
+	service    campaign.Service
+	disconnect func(campaignID, userID string)
 }
 
 func NewCampaignController(service campaign.Service) *CampaignController {
 	return &CampaignController{service: service}
+}
+
+func (cc *CampaignController) WithRealtimeDisconnect(disconnect func(campaignID, userID string)) *CampaignController {
+	cc.disconnect = disconnect
+	return cc
 }
 
 func (cc *CampaignController) RegisterRoutes(group *echo.Group, joinIPLimit echo.MiddlewareFunc) {
@@ -183,6 +189,9 @@ func (cc *CampaignController) Leave(c *echo.Context) error {
 	if err != nil {
 		return err
 	}
+	if cc.disconnect != nil {
+		cc.disconnect(c.Param("id"), userID)
+	}
 	return c.NoContent(http.StatusNoContent)
 }
 
@@ -336,7 +345,13 @@ func (cc *CampaignController) Demote(c *echo.Context) error {
 }
 
 func (cc *CampaignController) Remove(c *echo.Context) error {
-	return cc.changeRole(c, cc.service.Remove)
+	if err := cc.changeRole(c, cc.service.Remove); err != nil {
+		return err
+	}
+	if cc.disconnect != nil {
+		cc.disconnect(c.Param("id"), c.Param("userId"))
+	}
+	return nil
 }
 
 func (cc *CampaignController) changeRole(c *echo.Context, apply func(context.Context, campaign.RoleCommand) (campaign.View, error)) error {
