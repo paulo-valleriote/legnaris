@@ -17,7 +17,7 @@ A Campaign is a shared table for one game system: it fixes a Game system or a Te
 - **Asynchronous deletion through a `deleting` state over a synchronous cascade** because unlinking an unbounded number of Sheets in one request would time out and a crash halfway would leave dangling links; cost is a Campaign that still exists while invisible, a sweeper queue and a dead-letter state.
 - **A deterministic successor over any willing GM** because a retried account deletion must choose the same person; cost is that the longest-standing GM receives ownership even if a newer GM is more active.
 - **A version bump on every Campaign-scoped write, including link changes, over last-write-wins** because concurrent joins, role changes, links and deletion must serialize and every event carries a monotonic aggregate version; cost is a `CONFLICT` for the loser.
-- **Sixty-second polling over a live connection** because values change a few times per scene and a persistent socket per GM is not worth the operational load; cost is up to a minute of stale values and an explicit "Values may not reflect real time" caption.
+- **Sixty-second polling for Sheet values, with the Campaign chat as the one live exception,** because values change a few times per scene while chat must arrive at once; cost is up to a minute of stale Sheet values, an explicit "Values may not reflect real time" caption, and the connection manager, ticket and heartbeat the chat needs.
 
 ## Flows
 
@@ -136,6 +136,21 @@ sequenceDiagram
 
 Each Campaign is settled in its own transaction and every step re-reads it, so a retry after a crash finds only what is still left to do. The account deletion job runs every minute and removes the account only after billing and Campaign settlement succeed. The cascade that follows deletes the user's own Sheets and every remaining NPC link they owned.
 
+### Realtime chat transport
+
+`POST /realtime/ticket` is authenticated by the access token and returns a one-time
+ticket valid for 30 seconds. The socket is `GET /realtime/ws`; the browser offers the
+subprotocols `legnaris.realtime` and `legnaris.ticket.<ticket>`, so neither the access
+token nor the ticket appears in the URL. The handshake requires an allowed Origin. On
+open the server sends `ready` with the user id and `session_expires_at`; the connection
+closes with 4001 when the access-token lifetime ends, and the client refreshes and opens
+a new ticket. The server pings every 30 seconds and closes with 4000 when no pong arrives
+within 10 seconds; shutdown closes with 1001. A client subscribes with a Campaign id,
+the server checks active membership and replies `subscribed` with the role and
+`joined_at`; `unsubscribe` removes it and only subscribed connections receive that
+Campaign's events. The sixth simultaneous connection per user is refused by LGN-510.
+The chat message and history events are the LGN-509 contract.
+
 ### Deletion states
 
 ```mermaid
@@ -206,6 +221,8 @@ All routes are under `/campaigns` behind authentication, an active account and t
 
 ## Code map
 
+- `backend/internal/realtime` — in-memory one-time tickets, the connection manager, the protocol envelopes, subscription routing, heartbeat and session expiry.
+- `backend/internal/app/realtime.go` — `POST /realtime/ticket`, `GET /realtime/ws`, the Origin/subprotocol handshake and the campaign membership adapter.
 - `backend/internal/campaign/campaign.go`, `service.go`, `repository.go`, `tx.go` — model, service contract, Mongo repository and the versioned transaction helper.
 - `backend/internal/campaign/scope.go` — the `ScopeResolver` port, the stored-scope fallback and the creation-scope refusals.
 - `backend/internal/campaign/members.go`, `rules.go` — leave, promote, demote, remove and the role matrix.
@@ -230,7 +247,7 @@ All routes are under `/campaigns` behind authentication, an active account and t
 
 ## Tools & dependencies
 
-MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes.
+MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. `github.com/coder/websocket` for the API-side WebSocket upgrade and control frames. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes.
 
 ## Known limits
 
@@ -240,7 +257,7 @@ MongoDB through the shared replica-set transactor (Campaign settlement and every
 - Orphan cleanup is daily and eventual: a Sheet may briefly point at a missing Campaign, and a link left by an out-of-band deletion may briefly outlive its Sheet; reads already treat both as gone.
 - Removal is not a ban: a removed Player can rejoin with a valid code and password, and rotating the code or password is the only way to keep them out.
 - GMs cannot edit a Player's Sheet, and layout, Pins and dice choices stay with the owner. There is no per-Field reveal for NPCs and Enemies, only whole-Sheet reveal.
-- There is no public Campaign directory, no email or push invitation, and no real-time update; the GM view can be up to a minute behind.
+- There is no public Campaign directory, no email or push invitation, and no real-time update except the Campaign chat; Sheet values can be up to a minute behind. The realtime hub is per API process, so multiple instances need the LGN-519 Redis pub/sub.
 - The Campaign scope is fixed at creation; changing game system means creating a new Campaign and relinking Sheets.
 - A Retired Template is creatable only through an active Campaign that includes it; the creation request stores no link, so a client that stops before linking leaves an unlinked Sheet. The Campaign screen retries a failed link in the dialog, but closing it leaves the Sheet unlinked for a later link from the character form.
 - **Rollback after the 5E cutover.** Once a Campaign stores `game_system`, builds older than LGN-381 cannot read it: roll back by reverting the cutover commit, never to a build older than LGN-381.

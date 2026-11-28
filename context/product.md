@@ -185,9 +185,10 @@ Every user has exactly one Plan, Free by default.
   Campaign link.
 - The interface is English only (the privacy policy is also Portuguese); broader
   localisation and accessibility beyond the `DESIGN.md` baseline are undecided.
-- There is no offline editing or synchronisation, and no real-time collaboration. Drafts
-  are per device and cover only pending edits; a GM's view polls once a minute and is
-  labelled as possibly stale, and GMs never edit a Player's Sheet.
+- There is no offline editing or synchronisation, and no real-time collaboration except
+  the Campaign chat. Drafts are per device and cover only pending edits; Sheet values
+  poll once a minute and are labelled as possibly stale, and GMs never edit a Player's
+  Sheet.
 - Campaigns are the only sharing mechanism: Players cannot read each other's Sheets, an
   NPC or enemy is revealed whole, and a Player has at most one character per Campaign.
 - A character belongs to only one Campaign at a time, and only NPC and enemy Sheets can

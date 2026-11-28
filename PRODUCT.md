@@ -35,7 +35,7 @@ A generic, code-defined Template engine (typed Fields, declarative formulas, a c
 - Plans: Free (1/2/2 Sheets, 1 Campaign, no AI, ads on passive screens only) and Paid (USD 6.79/month, 10/50/50 Sheets, 5 Campaigns, 30 generations/day, no ads).
 - Ads never appear on a sheet, dice, play session, generation, plans or checkout; no Auto ads or interstitials.
 - Self-hosted, no third-party scripts, styles or fonts (except the Free-plan AdSense units); strict same-origin policy.
-- English-only interface; no offline editing, no real-time collaboration, no export/import, no user-authored Templates.
+- English-only interface; no offline editing, no real-time collaboration except the Campaign chat, no export/import, no user-authored Templates.
 
 ## Brand Commitments
 

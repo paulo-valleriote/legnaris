@@ -216,6 +216,8 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/errors.go` | Decode and template errors mapped to typed application errors. |
 | `backend/internal/app/campaign_scope.go` | Campaign scope resolution over the Template registry: creation refusals, Game system `template_ids` and the tolerant stored-scope read. |
 | `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards. |
+| `backend/internal/app/realtime.go` | One-time ticket endpoint, WebSocket upgrade with Origin/subprotocol checks and the Campaign membership adapter. |
+| `backend/internal/realtime` | Ticket store, connection manager, protocol envelopes, subscription routing, heartbeat and session expiry. |
 | `backend/internal/platform/cors` | Origin allowlist, credentials, allowed methods and exposed headers. |
 | `backend/internal/platform/health` | `/health`, `/ready` and the container probe helper. |
 | `backend/internal/platform/metrics` | Prometheus registry, HTTP middleware and domain observer implementations. |
@@ -240,6 +242,7 @@ and `failed_total`, labelled by queue, are the operational contract.
   request binding, and `log/slog` for JSON logging.
 - MongoDB driver v2 for persistence, transactions and TTL indexes.
 - `go-redis/v9` for the optional shared rate-limit store.
+- `github.com/coder/websocket` for the API-side WebSocket upgrade and control frames.
 - `prometheus/client_golang` for the per-process registries and HTTP metrics.
 - `google/uuid` for UUID v7, wrapped by `shared/idgen`.
 - `rabbitmq/amqp091-go` for confirmed publishing and consumption; Resend for
@@ -248,6 +251,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 
 ## Known limits
 
+- The realtime hub is in the API process; multiple API instances need the LGN-519 Redis pub/sub for cross-instance delivery. One-time tickets are process-local.
 - MongoDB is a single-node replica set on one host. Transactions give
   multi-document atomicity, not high availability; losing the host loses the
   primary, the oplog and the data.

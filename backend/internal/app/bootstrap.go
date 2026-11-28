@@ -21,6 +21,7 @@ import (
 	"legnaris/backend/internal/platform/health"
 	"legnaris/backend/internal/platform/ratelimit"
 	"legnaris/backend/internal/quota"
+	"legnaris/backend/internal/realtime"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/internal/user"
@@ -96,6 +97,11 @@ type AuthModule struct {
 	RegisterEmailLimiter ratelimit.Allower
 }
 
+type RealtimeModule struct {
+	Controller *RealtimeController
+	Manager    *realtime.Manager
+}
+
 type Modules struct {
 	Template       TemplateModule
 	Sheet          SheetModule
@@ -104,6 +110,7 @@ type Modules struct {
 	Auth           AuthModule
 	Generation     GenerationModule
 	Billing        BillingModule
+	Realtime       RealtimeModule
 	Plan           *PlanController
 	ClientIP       func(*http.Request) string
 	ActiveAccounts auth.ActiveAccountChecker
@@ -115,6 +122,9 @@ type Modules struct {
 
 func (m *Modules) Close() error {
 	var errs []error
+	if m.Realtime.Manager != nil {
+		errs = append(errs, m.Realtime.Manager.Close())
+	}
 	for _, closer := range m.closers {
 		errs = append(errs, closer.Close())
 	}
@@ -300,6 +310,11 @@ func NewModules(
 	)
 	scopeGate.bind(campaignService)
 	campaignController := NewCampaignController(campaignService)
+	realtimeManager := realtime.NewManager(
+		campaignMembership{repository: campaign.NewRepository(mdb)},
+		realtime.WithConnectionTTL(cfg.Variables.JWTAccessTTL),
+	)
+	realtimeController := NewRealtimeController(realtime.NewTicketStore(realtime.TicketTTL, time.Now), realtimeManager, cfg.Variables.CORSOrigins, log)
 
 	return &Modules{
 		Template: TemplateModule{
@@ -340,6 +355,10 @@ func NewModules(
 			Controller: NewBillingController(billingService),
 			Service:    billingService,
 			Webhook:    NewBillingWebhookController(billingInbox),
+		},
+		Realtime: RealtimeModule{
+			Controller: realtimeController,
+			Manager:    realtimeManager,
 		},
 		Plan:          planController,
 		ClientIP:      clientIPPolicy.Resolve,
