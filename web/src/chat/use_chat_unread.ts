@@ -5,6 +5,7 @@ import { createBrowserChatReadStore } from './chat_read_store';
 
 export interface ChatUnread {
   readonly unread: number;
+  readonly capped: boolean;
 }
 
 export function useChatUnread(
@@ -48,8 +49,15 @@ export function useChatUnread(
             source.author.userId !== chat.member?.userId &&
             !source.deleted,
         ).length;
-        if (unseen > state.unread) {
-          store.setUnread(campaignId, unseen);
+        const oldest = chat.messages[0];
+        const beyondPage =
+          chat.hasMore &&
+          oldest !== undefined &&
+          lastReadId < oldest.id &&
+          chat.messages.length > 0;
+        const count = beyondPage ? Math.max(unseen, chat.messages.length) : unseen;
+        if (count > state.unread) {
+          store.setUnread(campaignId, count);
         }
       }
       return;
@@ -73,7 +81,15 @@ export function useChatUnread(
     if (count > 0) {
       store.setUnread(campaignId, state.unread + count);
     }
-  }, [campaignId, chat.member, chat.messages, open, state, store]);
+  }, [campaignId, chat.hasMore, chat.member, chat.messages, open, state, store]);
 
-  return { unread: state.unread };
+  const oldest = chat.messages[0];
+  const capped =
+    state.unread > 0 &&
+    chat.hasMore &&
+    state.lastReadId !== null &&
+    oldest !== undefined &&
+    state.lastReadId < oldest.id;
+
+  return { unread: state.unread, capped };
 }

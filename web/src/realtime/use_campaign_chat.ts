@@ -4,7 +4,7 @@ import { CampaignChat } from './campaign_chat';
 import type { CampaignChatSnapshot } from './campaign_chat';
 
 export interface CampaignChatHandle extends CampaignChatSnapshot {
-  readonly send: (text: string) => boolean;
+  readonly send: (text: string) => string | null;
   readonly deleteMessage: (messageId: string) => boolean;
   readonly loadOlder: () => Promise<void>;
   readonly loadHistory: () => Promise<void>;

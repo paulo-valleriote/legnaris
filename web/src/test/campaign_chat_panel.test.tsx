@@ -44,7 +44,7 @@ function handle(overrides: Partial<CampaignChatHandle> = {}): CampaignChatHandle
     loadingHistory: false,
     error: null,
     ended: false,
-    send: vi.fn(() => true),
+    send: vi.fn(() => 'client-1'),
     deleteMessage: vi.fn(() => true),
     loadOlder: vi.fn(() => Promise.resolve()),
     loadHistory: vi.fn(() => Promise.resolve()),
@@ -93,6 +93,10 @@ beforeEach(() => {
 
 afterEach(() => {
   document.body.classList.remove('lg-chat-open', 'lg-chat-collapsed');
+  Object.defineProperty(document, 'visibilityState', {
+    configurable: true,
+    get: () => 'visible',
+  });
 });
 
 describe('CampaignChat', () => {
@@ -120,7 +124,7 @@ describe('CampaignChat', () => {
 
   it('Happy path: sends on Enter and clears the field', async () => {
     const user = userEvent.setup();
-    const send = vi.fn(() => true);
+    const send = vi.fn(() => 'client-1');
     renderChat({ send });
     const field = screen.getByRole('textbox', { name: 'Message' });
 
@@ -133,7 +137,7 @@ describe('CampaignChat', () => {
 
   it('Edge: Shift+Enter keeps the newline and does not send', async () => {
     const user = userEvent.setup();
-    const send = vi.fn(() => true);
+    const send = vi.fn(() => 'client-1');
     renderChat({ send });
     const field = screen.getByRole('textbox', { name: 'Message' });
 
@@ -146,7 +150,7 @@ describe('CampaignChat', () => {
 
   it('Edge: a refused send keeps the typed text', async () => {
     const user = userEvent.setup();
-    renderChat({ send: vi.fn(() => false) });
+    renderChat({ send: vi.fn(() => null) });
     const field = screen.getByRole('textbox', { name: 'Message' });
 
     await user.type(field, 'Keep me');
@@ -166,8 +170,43 @@ describe('CampaignChat', () => {
       },
     });
 
-    expect(screen.getByRole('alert')).toHaveTextContent('Wait 7s before sending again.');
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Too many messages. Wait a moment before sending again.',
+    );
+    expect(screen.getByText('7s')).toHaveAttribute('aria-hidden', 'true');
     expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('Edge: an asynchronous send error restores the typed text', async () => {
+    const user = userEvent.setup();
+    const send = vi.fn(() => 'client-1');
+    const view = renderChat({ send });
+    const field = screen.getByRole('textbox', { name: 'Message' });
+
+    await user.type(field, 'Keep me');
+    await user.keyboard('{Enter}');
+    expect(field).toHaveValue('');
+
+    rerenderChat(view, {
+      send,
+      error: {
+        code: 'RATE_LIMITED',
+        message: 'slow down',
+        clientId: 'client-1',
+        retryAfterSeconds: 7,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(field).toHaveValue('Keep me');
+    expect(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  it('Edge: 1024 px uses the phone sheet, not the desktop column', () => {
+    setViewportWidth(1024);
+    renderChat();
+    expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
   });
 
   it('Happy path: load earlier messages appears and calls the history page', async () => {
@@ -278,6 +317,23 @@ describe('CampaignChat', () => {
       await screen.findByRole('button', {
         name: 'Open campaign chat, 1 unread message',
       }),
+    ).toBeInTheDocument();
+  });
+
+  it('Edge: a hidden tab does not mark the chat read', async () => {
+    Object.defineProperty(document, 'visibilityState', {
+      configurable: true,
+      get: () => 'hidden',
+    });
+    const user = userEvent.setup();
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 2, 'm0');
+    renderChat({ messages: [chatMessage('m1', 'While away')] }, readStore);
+
+    await user.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Open campaign chat, 2 unread messages' }),
     ).toBeInTheDocument();
   });
 

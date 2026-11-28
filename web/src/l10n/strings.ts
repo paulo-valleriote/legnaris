@@ -28,6 +28,7 @@ export const messages = {
   'api.error.unauthorized': 'Your session has ended. Sign in again.',
   'api.error.forbidden': 'That action was refused. Reload the app and try again.',
   'api.error.rateLimited': 'Too many attempts. Wait a moment and try again.',
+  'api.error.connectionLimit': 'Too many live chat connections. Close one and try again.',
   'api.error.invalidCode':
     'That code is not valid or has expired. Check the newest email, or send a new code.',
   'api.error.emailUnavailable': 'We could not send the code right now. Try again in a moment.',
@@ -878,6 +879,8 @@ export const messages = {
   'chat.announceGm': 'New message from game master {name}: {text}',
   'chat.lengthHint': 'Up to {count} characters.',
   'chat.rateLimited': 'Wait {seconds}s before sending again.',
+  'chat.rateLimitedNotice': 'Too many messages. Wait a moment before sending again.',
+  'chat.rateLimitedCountdown': '{seconds}s',
   'chat.tooLong': 'Messages can be up to {count} characters.',
   'chat.emptyText': 'Write a message first.',
   'chat.notConnected': 'The chat is not connected. Try again in a moment.',

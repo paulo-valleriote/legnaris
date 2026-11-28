@@ -23,7 +23,7 @@ const chat: CampaignChatHandle = {
   loadingHistory: false,
   error: null,
   ended: false,
-  send: () => true,
+  send: () => 'client-1',
   deleteMessage: () => true,
   loadOlder: () => Promise.resolve(),
   loadHistory: () => Promise.resolve(),

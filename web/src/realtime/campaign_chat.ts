@@ -228,9 +228,9 @@ export class CampaignChat {
     void this.open();
   }
 
-  send(text: string): boolean {
+  send(text: string): string | null {
     if (this.snapshot.ended) {
-      return false;
+      return null;
     }
     if (text.trim().length === 0) {
       this.update({
@@ -242,7 +242,7 @@ export class CampaignChat {
           receivedAt: Date.now(),
         },
       });
-      return false;
+      return null;
     }
     if (textLength(text) > CHAT_MAX_TEXT_LENGTH) {
       this.update({
@@ -254,7 +254,7 @@ export class CampaignChat {
           receivedAt: Date.now(),
         },
       });
-      return false;
+      return null;
     }
     if (!this.canSend()) {
       this.update({
@@ -266,13 +266,13 @@ export class CampaignChat {
           receivedAt: Date.now(),
         },
       });
-      return false;
+      return null;
     }
 
     const clientId = this.newClientId();
     this.update({ pending: [...this.snapshot.pending, { clientId, text }], error: null });
     this.sendEnvelope({ type: 'send', campaign_id: this.campaignId, client_id: clientId, text });
-    return true;
+    return clientId;
   }
 
   deleteMessage(messageId: string): boolean {
@@ -534,7 +534,7 @@ export class CampaignChat {
       return;
     }
     if (error instanceof DomainFailure) {
-      if (error.kind === 'rateLimited') {
+      if (error.kind === 'rateLimited' || error.kind === 'connectionLimit') {
         this.update({ connection: 'connection-limit', error: null });
         return;
       }

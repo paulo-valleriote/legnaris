@@ -8,6 +8,7 @@ export type FailureKind =
   | 'unauthorized'
   | 'forbidden'
   | 'rateLimited'
+  | 'connectionLimit'
   | 'unknown'
   | 'invalidCode'
   | 'emailUnavailable'

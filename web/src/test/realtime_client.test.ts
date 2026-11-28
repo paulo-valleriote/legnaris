@@ -245,7 +245,7 @@ describe('CampaignChat', () => {
     expect(h.chat.getSnapshot().messages).toEqual([older]);
     expect(h.chat.getSnapshot().hasMore).toBe(true);
 
-    expect(h.chat.send('hi there')).toBe(true);
+    expect(h.chat.send('hi there')).toBe('client-fixed');
     expect(socket.frames()).toContainEqual({
       type: 'send',
       campaign_id: CAMPAIGN_ID,
@@ -294,8 +294,8 @@ describe('CampaignChat', () => {
     const h = harness();
     const socket = await connected(h);
 
-    expect(h.chat.send('   ')).toBe(false);
-    expect(h.chat.send('x'.repeat(1001))).toBe(false);
+    expect(h.chat.send('   ')).toBeNull();
+    expect(h.chat.send('x'.repeat(1001))).toBeNull();
     expect(socket.frames().filter((frame) => frame['type'] === 'send')).toHaveLength(0);
   });
 
@@ -407,7 +407,7 @@ describe('CampaignChat', () => {
     });
 
     expect(h.chat.getSnapshot().ended).toBe(true);
-    expect(h.chat.send('still there?')).toBe(false);
+    expect(h.chat.send('still there?')).toBeNull();
   });
 
   it('Edge: the client stops after the reconnect attempt cap and retry restarts it', async () => {
