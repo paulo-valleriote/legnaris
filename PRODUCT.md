@@ -9,7 +9,7 @@ web
 ## Users
 
 - **Primary: the player at a live session.** A fifth-edition player, often holding a phone in one hand at the table, who needs to read, roll, and change their character mid-play without doing arithmetic.
-- **Secondary: the Game Master.** Runs a Campaign, reads Players' Sheets read-only (polled every minute, labelled as possibly stale), and links and reveals NPC and enemy Sheets.
+- **Secondary: the Game Master.** Runs a Campaign, reads Players' Sheets read-only (polled every minute, labelled as possibly stale), links and reveals NPC and enemy Sheets, and talks to the table in the Campaign chat.
 - **Visitor.** Arrives at the home, tries the public `/demo` live sheet, and decides whether to sign up.
 
 ## Product Purpose
@@ -25,6 +25,7 @@ A generic, code-defined Template engine (typed Fields, declarative formulas, a c
 - Live play at the table: phone-first, one-handed, quick glances between turns; desktop also served.
 - Edits go through preview and save; the stored Sheet is server-owned with a local draft per device so a crash never costs the evening.
 - Campaigns are the only sharing mechanism: join by invite code (optional password), link one character; GMs never edit a Player's Sheet.
+- The Campaign chat is the one real-time surface: one text-only channel per Campaign, beside the Sheet, while Sheet values are still polled every minute.
 - AI generation (Paid only) is an asynchronous draft the player reviews and accepts.
 - Full product detail, flows and contracts: `context/product.md` (the authoritative narrative; this file summarizes it for design work).
 
@@ -34,8 +35,9 @@ A generic, code-defined Template engine (typed Fields, declarative formulas, a c
 - Sheet kinds: character, NPC, enemy; kind is fixed at creation.
 - Plans: Free (1/2/2 Sheets, 1 Campaign, no AI, ads on passive screens only) and Paid (USD 6.79/month, 10/50/50 Sheets, 5 Campaigns, 30 generations/day, no ads).
 - Ads never appear on a sheet, dice, play session, generation, plans or checkout; no Auto ads or interstitials.
+- Campaign chat: one text channel per Campaign for its members, up to 1000 characters, plain text, no private messages, no ads on Free or Paid.
 - Self-hosted, no third-party scripts, styles or fonts (except the Free-plan AdSense units); strict same-origin policy.
-- English-only interface; no offline editing, no real-time collaboration, no export/import, no user-authored Templates.
+- English-only interface; no offline editing, no real-time collaboration on Sheets beyond the Campaign chat, no export/import, no user-authored Templates.
 
 ## Brand Commitments
 

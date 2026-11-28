@@ -2,7 +2,7 @@
 
 ## Purpose
 
-A Campaign is a shared table for one game system: it fixes a Game system or a Template that has none, groups one Owner, up to two other Game Masters and up to ten Players, and lets a Player link one character Sheet while GMs read every linked character and share NPC and Enemy Sheets with the table. A member can also create a Sheet from a Retired Template the Campaign includes, and the Campaign screen offers a Player a new character and a GM a new NPC or Enemy from each Template in scope that accepts the kind, linking the created Sheet afterwards. The area also owns the invite code and optional password, the asynchronous deletion of a Campaign, and the account-deletion settlement that passes ownership on.
+A Campaign is a shared table for one game system: it fixes a Game system or a Template that has none, groups one Owner, up to two other Game Masters and up to ten Players, and lets a Player link one character Sheet while GMs read every linked character and share NPC and Enemy Sheets with the table. A member can also create a Sheet from a Retired Template the Campaign includes, and the Campaign screen offers a Player a new character and a GM a new NPC or Enemy from each Template in scope that accepts the kind, linking the created Sheet afterwards. The area also owns the invite code and optional password, the one real-time text channel its members share, the asynchronous deletion of a Campaign, and the account-deletion settlement that passes ownership on.
 
 ## Why
 
@@ -17,7 +17,7 @@ A Campaign is a shared table for one game system: it fixes a Game system or a Te
 - **Asynchronous deletion through a `deleting` state over a synchronous cascade** because unlinking an unbounded number of Sheets in one request would time out and a crash halfway would leave dangling links; cost is a Campaign that still exists while invisible, a sweeper queue and a dead-letter state.
 - **A deterministic successor over any willing GM** because a retried account deletion must choose the same person; cost is that the longest-standing GM receives ownership even if a newer GM is more active.
 - **A version bump on every Campaign-scoped write, including link changes, over last-write-wins** because concurrent joins, role changes, links and deletion must serialize and every event carries a monotonic aggregate version; cost is a `CONFLICT` for the loser.
-- **Sixty-second polling over a live connection** because values change a few times per scene and a persistent socket per GM is not worth the operational load; cost is up to a minute of stale values and an explicit "Values may not reflect real time" caption.
+- **Sixty-second polling for Sheet values and one in-process WebSocket channel for the Campaign chat** because the two move differently: values change a few times per scene, while a conversation has to arrive as it is sent, and a short poll per Campaign would multiply requests without giving push. The chat keeps the load bounded and the design small: one text-only channel per Campaign, no private messages, presence, typing or rolls, at most thirteen members, ten messages per thirty seconds per user and five connections per user; the connection manager lives in the existing API process, with the fan-out in process and Redis pub/sub deferred to LGN-519 until there is more than one instance. Cost is a WebSocket upgrade through Traefik, a `wss:` CSP entry, a connection manager to operate, and the unchanged "Values may not reflect real time" caption on Sheet values.
 
 ## Flows
 
@@ -105,6 +105,35 @@ sequenceDiagram
 
 Any GM can reveal or hide any link; only the Sheet owner can link or unlink it. Hiding takes effect on the Player's next read or poll.
 
+### Campaign chat
+
+Every member of an active Campaign shares one text channel; leaving or being removed closes the connection at once, and a re-entry starts a new visibility milestone.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  actor M as Member
+  participant W as Web client
+  participant A as API
+  participant C as Connection manager
+  participant S as Chat store
+  M->>W: opens the Campaign or a Sheet from it
+  W->>A: POST /realtime/ticket
+  A-->>W: single-use ticket, 30 s
+  W->>C: WebSocket upgrade with the ticket and Origin
+  C->>C: authenticate, bind the connection to the user's Campaigns
+  M->>W: sends a message
+  W->>C: message frame
+  C->>A: deliver to the chat module
+  A->>A: check membership, milestone and the 10-in-30-s rate limit
+  A->>S: store the message
+  A-->>C: deliver for fan-out
+  C-->>W: message to every member of the Campaign
+  Note over W,C: after a drop the client reconnects with backoff and sends the last received id; the server returns only the missing messages.
+```
+
+The channel carries plain text up to 1000 characters. History opens on the last 50 and paginates backwards, never before the reader's milestone. Sheets keep the one-minute poll; the chat is the only real-time surface.
+
 ### Account deletion settles Campaigns
 
 ```mermaid
@@ -157,7 +186,7 @@ The web list at `/campaigns` orders owned Campaigns first, then GM roles, then P
 
 - **Ad slot on the campaign list.** The campaign list (`campaigns_screen.tsx`) ends with an `AdSlot` (`campaigns` surface) shown only to Free accounts; the campaign detail, play session and shared sheets never show ads (see web-client Ads).
 
-All routes are under `/campaigns` behind authentication, an active account and the per-user rate limit. `POST /campaigns/join`, `GET /campaigns/invite/:code` and `POST /campaigns/invite/:code/preview` also have an IP limiter middleware and share the per-Campaign join budget.
+All Campaign routes are under `/campaigns` behind authentication, an active account and the per-user rate limit. `POST /campaigns/join`, `GET /campaigns/invite/:code` and `POST /campaigns/invite/:code/preview` also have an IP limiter middleware and share the per-Campaign join budget.
 
 | Method and path | Caller | Result |
 | --- | --- | --- |
@@ -200,6 +229,10 @@ All routes are under `/campaigns` behind authentication, an active account and t
 - **Concurrency:** every Campaign mutation through the transaction helper writes with the expected `version` and increments it, including a link or unlink; deletion batches touch the version atomically. A stale write returns `CONFLICT`.
 - **Errors:** `INVALID_INVITE` 404; `PASSWORD_REQUIRED` 403; `CAMPAIGN_NOT_FOUND` 404; `CAMPAIGN_FULL` 409; `CAMPAIGN_FORBIDDEN` 403; `CONFLICT` 409 for a stale version; `TEMPLATE_MISMATCH` 422; `SHEET_ALREADY_LINKED` 409; `SHEET_KIND_MISMATCH` 422 for a `character` sent to the NPC route; `NOT_FOUND` 404 for a Sheet the caller does not own or a hidden or unlinked NPC; `PLAN_LIMIT_REACHED` 403; `RATE_LIMITED` 429; `INVALID_REQUEST` 400 for a malformed id, an invalid name, a missing invite code, a malformed `sheet_id`, a password length outside the range, a creation scope that is missing, doubled or refused, and a `template_id` that is not a slug.
 - **Events:** `campaign.created`, `campaign.member_joined`, `campaign.member_left` (`left` or `removed`), `campaign.role_changed`, `campaign.ownership_transferred`, `campaign.deleted`, `campaign.sheet_linked`, `campaign.sheet_unlinked` (`unlinked`, `owner_left` or `sheet_deleted`), `campaign.sheet_revealed` and `campaign.sheet_hidden`. Payloads carry ids, roles, kinds and the stored scope (`game_system` or `template_id`); never a name, password, invite code or Sheet value. Unlinking during Campaign deletion emits nothing because `campaign.deleted` covers it.
+- **Campaign chat:** every active Campaign has one text channel shared by its members, with no private messages. A message is plain text of at most 1000 characters with no Markdown, images or link previews, and carries the author's name, a GM badge when applicable and the time; no message is editable. The author deletes their own, any GM deletes any, and the message becomes `Message removed` for every member at once. A member sees only messages sent after their entry; leaving or removal ends the subscription at once, and a re-entry starts a new milestone. Messages persist while the Campaign exists and the asynchronous Campaign deletion removes them; account deletion keeps them with `Ex-member` as the author. The last 50 load on open, scrolling up paginates and never reads before the milestone, and a reconnect carrying the last received id returns only the missing messages.
+- **Campaign chat limits:** the shared sliding-window rate limiter allows 10 messages per 30 seconds per user per Campaign, and a user holds at most 5 simultaneous connections. An excess message is refused only for its sender, keeps the text in the field and states the wait, without closing the connection. The chat is available on Free and Paid, with no ads.
+- **Campaign chat transport:** `POST /realtime/ticket` issues a single-use ticket valid for 30 seconds for the WebSocket upgrade. The upgrade checks the Origin, and the access token never appears in the URL. One connection manager in the API process authenticates, binds each connection to the user's Campaigns, heartbeats, expires it with the session and fans out in process; `backend/internal/chat` speaks only to that manager, never to the socket. Traefik allows the upgrade and the CSP `connect-src` includes `wss:`. Redis pub/sub is deferred to LGN-519; until there is more than one API instance, the in-process fan-out is enough.
+- **Campaign chat surface:** `/campaigns/:id` and every Sheet opened from a Campaign show the chat: a fixed, collapsible side panel on desktop, and a floating unread counter that opens a bottom sheet on mobile. A Sheet outside a Campaign has no chat. Unread counts stay per device, with no sound, push or read receipt; new messages are announced in a live region and the whole surface is keyboard-reachable.
 - **Campaign view:** every member sees the name, `scope_name`, `template_ids`, `game_system` `{id, name}` when set, `template_id` only when stored, status, `version`, counters, their own role and owner flag, and the member list with username and character name. Only a GM also receives `invite_code` and `password_set`. A list summary carries the id, name, `scope_name`, `template_ids`, `game_system` when set, `template_id` only when stored, version, the viewer's role and owner flag, and `updated_at`, with neither code nor members. The web decoder accepts both the legacy `template_id`-only shape and the scoped shape, falling back to `template_id` for a missing `scope_name` and `[template_id]` for missing `template_ids`.
 - **Persisted shapes:** `campaigns` stores `_id`, `name`, exactly one of `game_system` or `template_id`, `status`, `invite_code`, `password_hash`, `version`, counters, `members[]`, timestamps and deletion bookkeeping (`deleting_at`, attempts, next attempt, lock, last error). `campaign_sheet_links` stores `_id`, `campaign_id`, `sheet_id`, `owner_id`, `revealed`, `linked_at`.
 - **Env keys:** `CAMPAIGN_JOIN_IP_RATE_LIMIT_ATTEMPTS` and `CAMPAIGN_JOIN_IP_RATE_LIMIT_WINDOW` default to 20 attempts per 10 minutes per IP; `CAMPAIGN_JOIN_RATE_LIMIT_ATTEMPTS` and `CAMPAIGN_JOIN_RATE_LIMIT_WINDOW` default to 10 attempts per 10 minutes per Campaign.
@@ -230,7 +263,7 @@ All routes are under `/campaigns` behind authentication, an active account and t
 
 ## Tools & dependencies
 
-MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes.
+MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes. The Campaign chat adds the API's WebSocket connection manager and MongoDB-stored messages; Traefik upgrades the connection on the same origin, and Redis pub/sub is deferred to LGN-519.
 
 ## Known limits
 
@@ -240,7 +273,8 @@ MongoDB through the shared replica-set transactor (Campaign settlement and every
 - Orphan cleanup is daily and eventual: a Sheet may briefly point at a missing Campaign, and a link left by an out-of-band deletion may briefly outlive its Sheet; reads already treat both as gone.
 - Removal is not a ban: a removed Player can rejoin with a valid code and password, and rotating the code or password is the only way to keep them out.
 - GMs cannot edit a Player's Sheet, and layout, Pins and dice choices stay with the owner. There is no per-Field reveal for NPCs and Enemies, only whole-Sheet reveal.
-- There is no public Campaign directory, no email or push invitation, and no real-time update; the GM view can be up to a minute behind.
+- There is no public Campaign directory, no email or push invitation, and no real-time Sheet update: the GM view can be up to a minute behind. The Campaign chat is the one real-time surface.
+- The Campaign chat is v1: one text channel per Campaign, with no private messages, presence, typing indicator, dice rolls, edits, message expiry, sound, push or read receipt; unread counts are per device and history never reaches back before the reader's entry. A single API instance carries the fan-out until LGN-519.
 - The Campaign scope is fixed at creation; changing game system means creating a new Campaign and relinking Sheets.
 - A Retired Template is creatable only through an active Campaign that includes it; the creation request stores no link, so a client that stops before linking leaves an unlinked Sheet. The Campaign screen retries a failed link in the dialog, but closing it leaves the Sheet unlinked for a later link from the character form.
 - **Rollback after the 5E cutover.** Once a Campaign stores `game_system`, builds older than LGN-381 cannot read it: roll back by reverting the cutover commit, never to a build older than LGN-381.
