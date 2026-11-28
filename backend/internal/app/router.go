@@ -51,6 +51,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 
 	campaignsGroup := router.Group("/campaigns", requireAuth, requireActive, limitUser)
 	modules.Campaign.Controller.RegisterRoutes(campaignsGroup, rateLimit(modules.Campaign.JoinIPLimiter, nil, httpMetrics))
+	campaignsGroup.GET("/:id/chat/messages", modules.Chat.Controller.History)
 
 	realtimeGroup := router.Group("/realtime", requireAuth, requireActive, limitUser)
 	realtimeGroup.POST("/ticket", modules.Realtime.Controller.IssueTicket)

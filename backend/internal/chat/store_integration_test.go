@@ -1,0 +1,72 @@
+package chat_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"legnaris/backend/internal/chat"
+	"legnaris/backend/shared/db"
+	"legnaris/backend/shared/db/dbtest"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestMongoStore_HistoryAndResume(t *testing.T) {
+	ctx := context.Background()
+	client := dbtest.Client(t)
+	mdb := dbtest.Adopt(t, client, dbtest.NewDatabaseName(t))
+	require.NoError(t, db.EnsureIndexes(ctx, mdb))
+	store := chat.NewMongoStore(mdb)
+
+	base := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	first := chat.Message{ID: "m1", CampaignID: "campaign-1", AuthorID: "user-1", AuthorUsername: "A", AuthorRole: "gm", Text: "before", CreatedAt: base}
+	second := chat.Message{ID: "m2", CampaignID: "campaign-1", AuthorID: "user-2", AuthorUsername: "B", AuthorRole: "player", Text: "second", CreatedAt: base.Add(time.Minute)}
+	third := chat.Message{ID: "m3", CampaignID: "campaign-1", AuthorID: "user-2", AuthorUsername: "B", AuthorRole: "player", Text: "third", CreatedAt: base.Add(2 * time.Minute)}
+	for _, message := range []chat.Message{first, second, third} {
+		require.NoError(t, store.Insert(ctx, message))
+	}
+
+	joinedAt := second.CreatedAt
+
+	t.Run("Happy path: history starts at the entry milestone and pages backwards", func(t *testing.T) {
+		latest, more, err := store.History(ctx, "campaign-1", joinedAt, nil, 1)
+		require.NoError(t, err)
+		require.Len(t, latest, 1)
+		assert.Equal(t, "m3", latest[0].ID)
+		assert.True(t, more)
+
+		before := &chat.Cursor{CreatedAt: latest[0].CreatedAt, ID: latest[0].ID}
+		older, more, err := store.History(ctx, "campaign-1", joinedAt, before, 1)
+		require.NoError(t, err)
+		require.Len(t, older, 1)
+		assert.Equal(t, "m2", older[0].ID)
+		assert.False(t, more)
+	})
+
+	t.Run("Happy path: resume returns only messages after the cursor", func(t *testing.T) {
+		messages, more, err := store.After(ctx, "campaign-1", joinedAt, chat.Cursor{CreatedAt: second.CreatedAt, ID: second.ID}, 10)
+		require.NoError(t, err)
+		require.Len(t, messages, 1)
+		assert.Equal(t, "m3", messages[0].ID)
+		assert.False(t, more)
+	})
+
+	t.Run("Edge: a deleted message remains fetchable as a tombstone", func(t *testing.T) {
+		deleted := third
+		deleted.ID = "m4"
+		deleted.CreatedAt = base.Add(3 * time.Minute)
+		deleted.Deleted = true
+		require.NoError(t, store.Insert(ctx, deleted))
+
+		stored, err := store.Fetch(ctx, "campaign-1", deleted.ID)
+		require.NoError(t, err)
+		assert.True(t, stored.Deleted)
+	})
+
+	t.Run("Error: an unknown message is not found", func(t *testing.T) {
+		_, err := store.Fetch(ctx, "campaign-1", "missing")
+		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+	})
+}

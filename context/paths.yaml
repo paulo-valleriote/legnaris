@@ -30,6 +30,9 @@ paths:
   - target: backend/internal/campaign
     kind: directory
     context: campaigns
+  - target: backend/internal/chat
+    kind: directory
+    context: campaigns
   - target: backend/internal/contextdocs
     kind: directory
     context: architecture

@@ -1,0 +1,320 @@
+package chat_test
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	"legnaris/backend/internal/chat"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+type fakeStore struct {
+	inserted  []chat.Message
+	insertErr error
+
+	fetched  map[string]chat.Message
+	fetchErr error
+
+	history         []chat.Message
+	historyMore     bool
+	historyErr      error
+	historyCampaign string
+	historyJoinedAt time.Time
+	historyBefore   *chat.Cursor
+	historyLimit    int
+
+	after         []chat.Message
+	afterMore     bool
+	afterErr      error
+	afterCampaign string
+	afterJoinedAt time.Time
+	afterCursor   chat.Cursor
+	afterLimit    int
+}
+
+func (s *fakeStore) Insert(_ context.Context, message chat.Message) error {
+	if s.insertErr != nil {
+		return s.insertErr
+	}
+	s.inserted = append(s.inserted, message)
+	return nil
+}
+
+func (s *fakeStore) Fetch(_ context.Context, campaignID, messageID string) (chat.Message, error) {
+	if s.fetchErr != nil {
+		return chat.Message{}, s.fetchErr
+	}
+	message, ok := s.fetched[messageID]
+	if !ok || message.CampaignID != campaignID {
+		return chat.Message{}, chat.ErrMessageNotFound
+	}
+	return message, nil
+}
+
+func (s *fakeStore) History(_ context.Context, campaignID string, joinedAt time.Time, before *chat.Cursor, limit int) ([]chat.Message, bool, error) {
+	s.historyCampaign = campaignID
+	s.historyJoinedAt = joinedAt
+	s.historyBefore = before
+	s.historyLimit = limit
+	return s.history, s.historyMore, s.historyErr
+}
+
+func (s *fakeStore) After(_ context.Context, campaignID string, joinedAt time.Time, after chat.Cursor, limit int) ([]chat.Message, bool, error) {
+	s.afterCampaign = campaignID
+	s.afterJoinedAt = joinedAt
+	s.afterCursor = after
+	s.afterLimit = limit
+	return s.after, s.afterMore, s.afterErr
+}
+
+type fakeMembership struct {
+	member chat.Member
+	ok     bool
+	err    error
+}
+
+func (m fakeMembership) Lookup(_ context.Context, _, _ string) (chat.Member, bool, error) {
+	return m.member, m.ok, m.err
+}
+
+type fakeUsers struct {
+	username string
+	err      error
+}
+
+func (u fakeUsers) Username(_ context.Context, _ string) (string, error) {
+	return u.username, u.err
+}
+
+func newService(store chat.Store, membership chat.Membership, users chat.UserLookup, now time.Time) *chat.Service {
+	return chat.NewService(store, membership, users,
+		chat.WithNow(func() time.Time { return now }),
+		chat.WithIDGenerator(func() (string, error) { return "message-1", nil }),
+	)
+}
+
+func member(joinedAt time.Time) fakeMembership {
+	return fakeMembership{
+		member: chat.Member{UserID: "user-1", Role: "gm", JoinedAt: joinedAt},
+		ok:     true,
+	}
+}
+
+func TestService_Send(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+
+	t.Run("Happy path: a member message is stored with the author snapshot", func(t *testing.T) {
+		store := &fakeStore{}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		view, err := service.Send(context.Background(), chat.SendCommand{
+			CampaignID: "campaign-1",
+			UserID:     "user-1",
+			ClientID:   "client-1",
+			Text:       "hello",
+		})
+
+		require.NoError(t, err)
+		require.Len(t, store.inserted, 1)
+		assert.Equal(t, "message-1", store.inserted[0].ID)
+		assert.Equal(t, "campaign-1", store.inserted[0].CampaignID)
+		assert.Equal(t, "user-1", store.inserted[0].AuthorID)
+		assert.Equal(t, "Aria", store.inserted[0].AuthorUsername)
+		assert.Equal(t, "gm", store.inserted[0].AuthorRole)
+		assert.Equal(t, "hello", store.inserted[0].Text)
+		assert.Equal(t, now, store.inserted[0].CreatedAt)
+		assert.Equal(t, "message-1", view.ID)
+		assert.Equal(t, "Aria", view.Author.Username)
+		assert.False(t, view.Deleted)
+	})
+
+	t.Run("Edge: a thousand runes are accepted", func(t *testing.T) {
+		store := &fakeStore{}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{
+			CampaignID: "campaign-1",
+			UserID:     "user-1",
+			Text:       strings.Repeat("a", chat.MaxTextRunes),
+		})
+		assert.NoError(t, err)
+	})
+
+	t.Run("Error: a thousand and one runes are refused", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{username: "Aria"}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{
+			CampaignID: "campaign-1",
+			UserID:     "user-1",
+			Text:       strings.Repeat("a", chat.MaxTextRunes+1),
+		})
+		assert.ErrorIs(t, err, chat.ErrMessageTooLong)
+	})
+
+	t.Run("Error: an empty or whitespace-only message is refused", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{username: "Aria"}, now)
+		for _, text := range []string{"", "   ", "\n\t"} {
+			_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: text})
+			assert.ErrorIs(t, err, chat.ErrMessageEmpty, "text %q", text)
+		}
+	})
+
+	t.Run("Error: a non-member cannot send", func(t *testing.T) {
+		service := newService(&fakeStore{}, fakeMembership{}, fakeUsers{username: "Aria"}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		assert.ErrorIs(t, err, chat.ErrCampaignNotFound)
+	})
+
+	t.Run("Error: a membership lookup failure is returned", func(t *testing.T) {
+		service := newService(&fakeStore{}, fakeMembership{err: errors.New("db down")}, fakeUsers{username: "Aria"}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		assert.Error(t, err)
+	})
+
+	t.Run("Error: an author lookup failure is returned", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{err: errors.New("db down")}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		assert.Error(t, err)
+	})
+
+	t.Run("Error: an empty author is refused", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{username: "  "}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		assert.ErrorIs(t, err, chat.ErrAuthorUnavailable)
+	})
+
+	t.Run("Error: a store insert failure is returned", func(t *testing.T) {
+		service := newService(&fakeStore{insertErr: errors.New("db down")}, member(joinedAt), fakeUsers{username: "Aria"}, now)
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		assert.Error(t, err)
+	})
+}
+
+func TestService_History(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+	first := chat.Message{ID: "m1", CampaignID: "campaign-1", AuthorID: "user-2", AuthorUsername: "Borin", AuthorRole: "player", Text: "first", CreatedAt: joinedAt.Add(time.Minute)}
+
+	t.Run("Happy path: the latest fifty after the entry milestone", func(t *testing.T) {
+		store := &fakeStore{history: []chat.Message{first}, historyMore: true}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		page, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "campaign-1", store.historyCampaign)
+		assert.Equal(t, joinedAt, store.historyJoinedAt)
+		assert.Nil(t, store.historyBefore)
+		assert.Equal(t, chat.HistoryLimit, store.historyLimit)
+		require.Len(t, page.Messages, 1)
+		assert.Equal(t, "first", page.Messages[0].Text)
+		assert.True(t, page.HasMore)
+	})
+
+	t.Run("Edge: a before cursor is resolved from the store", func(t *testing.T) {
+		cursor := chat.Message{ID: "m2", CampaignID: "campaign-1", CreatedAt: now.Add(-time.Minute)}
+		store := &fakeStore{fetched: map[string]chat.Message{"m2": cursor}, history: []chat.Message{first}}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Before: "m2", Limit: 10})
+
+		require.NoError(t, err)
+		require.NotNil(t, store.historyBefore)
+		assert.Equal(t, cursor.CreatedAt, store.historyBefore.CreatedAt)
+		assert.Equal(t, "m2", store.historyBefore.ID)
+		assert.Equal(t, 10, store.historyLimit)
+	})
+
+	t.Run("Edge: a deleted message is returned as a tombstone", func(t *testing.T) {
+		deleted := first
+		deleted.Deleted = true
+		service := newService(&fakeStore{history: []chat.Message{deleted}}, member(joinedAt), fakeUsers{}, now)
+
+		page, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1"})
+
+		require.NoError(t, err)
+		require.Len(t, page.Messages, 1)
+		assert.True(t, page.Messages[0].Deleted)
+		assert.Empty(t, page.Messages[0].Text)
+	})
+
+	t.Run("Error: a cursor before the entry milestone is not found", func(t *testing.T) {
+		cursor := chat.Message{ID: "m0", CampaignID: "campaign-1", CreatedAt: joinedAt.Add(-time.Minute)}
+		store := &fakeStore{fetched: map[string]chat.Message{"m0": cursor}}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Before: "m0"})
+		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+	})
+
+	t.Run("Error: a missing before cursor is not found", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{}, now)
+		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Before: "missing"})
+		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+	})
+
+	t.Run("Error: a limit outside one to fifty is refused", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{}, now)
+		for _, limit := range []int{-1, chat.HistoryLimit + 1} {
+			_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Limit: limit})
+			assert.ErrorIs(t, err, chat.ErrInvalidLimit)
+		}
+	})
+
+	t.Run("Error: a non-member sees no history", func(t *testing.T) {
+		service := newService(&fakeStore{}, fakeMembership{}, fakeUsers{}, now)
+		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1"})
+		assert.ErrorIs(t, err, chat.ErrCampaignNotFound)
+	})
+}
+
+func TestService_Resume(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+	cursor := chat.Message{ID: "m1", CampaignID: "campaign-1", CreatedAt: now.Add(-time.Minute)}
+	next := chat.Message{ID: "m2", CampaignID: "campaign-1", Text: "next", CreatedAt: now}
+
+	t.Run("Happy path: messages after the last received id", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": cursor}, after: []chat.Message{next}, afterMore: true}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		page, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1", After: "m1"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "campaign-1", store.afterCampaign)
+		assert.Equal(t, joinedAt, store.afterJoinedAt)
+		assert.Equal(t, cursor.CreatedAt, store.afterCursor.CreatedAt)
+		assert.Equal(t, "m1", store.afterCursor.ID)
+		assert.Equal(t, chat.ResumeLimit, store.afterLimit)
+		require.Len(t, page.Messages, 1)
+		assert.Equal(t, "next", page.Messages[0].Text)
+		assert.True(t, page.HasMore)
+	})
+
+	t.Run("Error: an empty cursor is refused", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{}, now)
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1"})
+		assert.ErrorIs(t, err, chat.ErrInvalidCursor)
+	})
+
+	t.Run("Edge: a cursor before the entry milestone is not found", func(t *testing.T) {
+		old := chat.Message{ID: "m0", CampaignID: "campaign-1", CreatedAt: joinedAt.Add(-time.Minute)}
+		store := &fakeStore{fetched: map[string]chat.Message{"m0": old}}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1", After: "m0"})
+		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+	})
+
+	t.Run("Error: a limit above one hundred is refused", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": cursor}}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1", After: "m1", Limit: chat.ResumeLimit + 1})
+		assert.ErrorIs(t, err, chat.ErrInvalidLimit)
+	})
+}
