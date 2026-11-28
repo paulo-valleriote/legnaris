@@ -60,7 +60,7 @@ func (rc *RealtimeController) Connect(c *echo.Context) error {
 		return apperr.NewError(apperr.CodeUnauthorized, MsgTicketInvalid, nil)
 	}
 	if !rc.manager.ConnectionAllowed(userID) {
-		return apperr.NewError(apperr.CodeRateLimited, MsgConnectionLimit, nil)
+		return apperr.NewError(apperr.CodeConnectionLimit, MsgConnectionLimit, nil)
 	}
 
 	conn, err := websocket.Accept(c.Response(), c.Request(), &websocket.AcceptOptions{

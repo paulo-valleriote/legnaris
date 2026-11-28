@@ -212,7 +212,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/router.go` | Process-wide middleware, route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |
 | `backend/internal/app/funnel.go` | Public home funnel handler: validates the `visit` or `cta_click` event and increments the aggregated counter, with no cookie, identifier or stored record. |
 | `backend/internal/app/ratelimit.go` | Per-route guard middleware: address, account and user keys, refusal and metric hook. |
-| `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning. |
+| `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning; the Campaign chat uses the `chat_message` 10-per-30-seconds bucket. |
 | `backend/internal/app/errors.go` | Decode and template errors mapped to typed application errors. |
 | `backend/internal/app/campaign_scope.go` | Campaign scope resolution over the Template registry: creation refusals, Game system `template_ids` and the tolerant stored-scope read. |
 | `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards; leave and removal disconnect the member's realtime subscription. |
@@ -227,7 +227,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/platform/clientip` | Resolves the real client address through trusted proxy ranges. |
 | `backend/internal/platform/breaker` | Provider circuit breaker used by generation and email delivery. |
 | `backend/internal/sweeper/sweeper.go` | Queue contract, lease-based claim loop, attempt cap and `dead` transition. |
-| `backend/shared/apperr` | Typed error codes, status mapping and retry metadata. |
+| `backend/shared/apperr` | Typed error codes, status mapping and retry metadata, including the Campaign chat `CONNECTION_LIMIT` 429. |
 | `backend/shared/idgen` | UUID v7 generation and canonical validation. |
 | `backend/shared/json` | Bounded, strict request decoding and internal byte decoding. |
 | `backend/shared/logger` | Structured logger, attributes, redaction and truncation. |

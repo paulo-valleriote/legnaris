@@ -320,13 +320,16 @@ func NewModules(
 	realtimeManager := realtime.NewManager(
 		campaignMembership{repository: campaign.NewRepository(mdb)},
 		realtime.WithConnectionTTL(cfg.Variables.JWTAccessTTL),
+		realtime.WithMaxConnectionsPerUser(5),
 	)
 	realtimeController := NewRealtimeController(realtime.NewTicketStore(realtime.TicketTTL, time.Now), realtimeManager, cfg.Variables.CORSOrigins, log)
 	campaignController.WithRealtimeDisconnect(realtimeManager.DisconnectMember)
+	chatMessageLimiter := limiter("chat_message", 10, 30*time.Second)
 	chatService := chat.NewService(
 		chat.NewMongoStore(mdb),
 		chatMembership{repository: campaign.NewRepository(mdb)},
 		chatUserLookup{users: userRepository},
+		chat.WithRateLimiter(chatMessageLimiter),
 	)
 	realtimeManager.SetHandler(chat.NewHandler(chatService, realtimeManager))
 	chatController := NewChatController(chatService)

@@ -115,6 +115,23 @@ func TestHandler_Send(t *testing.T) {
 		assert.Empty(t, service.sendCmd.CampaignID)
 	})
 
+	t.Run("Error: a rate-limited send carries the retry delay", func(t *testing.T) {
+		service := &fakeHandlerService{sendErr: &chat.RateLimitedError{RetryAfter: 7 * time.Second}}
+		handler := chat.NewHandler(service, &fakeBroadcaster{})
+		conn := newHandlerConnection("campaign-1")
+
+		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
+			Type:       realtime.ClientSend,
+			CampaignID: "campaign-1",
+			Text:       "hello",
+		})
+
+		var clientErr *realtime.ClientError
+		require.ErrorAs(t, err, &clientErr)
+		assert.Equal(t, realtime.CodeRateLimited, clientErr.Code)
+		assert.Equal(t, 7*time.Second, clientErr.RetryAfter)
+	})
+
 	t.Run("Error: a chat error maps to the protocol code", func(t *testing.T) {
 		service := &fakeHandlerService{sendErr: chat.ErrMessageTooLong}
 		handler := chat.NewHandler(service, &fakeBroadcaster{})

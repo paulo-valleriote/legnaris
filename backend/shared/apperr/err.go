@@ -18,6 +18,7 @@ const (
 	CodeConflict             Code = "CONFLICT"
 	CodeSheetLimitReached    Code = "SHEET_LIMIT_REACHED"
 	CodeRateLimited          Code = "RATE_LIMITED"
+	CodeConnectionLimit      Code = "CONNECTION_LIMIT"
 	CodeInternal             Code = "INTERNAL_ERROR"
 	CodeCycleDetected        Code = "CYCLE_DETECTED"
 	CodeInvalidDependency    Code = "INVALID_DEPENDENCY"
@@ -90,7 +91,7 @@ func NewError(code Code, message string, err error) *Error {
 		httpStatus = 409
 	case CodeTemplateMismatch, CodeSheetKindMismatch, CodeSheetNameInvalid, CodeSheetNameTooLong:
 		httpStatus = 422
-	case CodeRateLimited, CodeQuotaExceeded:
+	case CodeRateLimited, CodeQuotaExceeded, CodeConnectionLimit:
 		httpStatus = 429
 	case CodeEmailUnavailable, CodeNotReady, CodeProviderUnavailable, CodeGenerationCapReached, CodeBillingUnavailable:
 		httpStatus = 503
