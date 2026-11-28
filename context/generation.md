@@ -230,9 +230,9 @@ unknown as zero. The gate requires 90% of the cases to pass the JSON, structural
 per-case adherence assertions; the dataset states the expected class, species and background
 wherever the concept does, and always an expected level, defaulting to 1 when the concept names
 none. An execution with no cases fails. It runs only from
-`.github/workflows/prompt-evals.yml`, which is manual and nightly and never triggered by a pull
+`.github/workflows/prompt-evals.yml`, which is manual and monthly and never triggered by a pull
 request; the job summary shows the prompt version, model, counts, pass rate and cost. At the US$
-1.00 cap, a nightly run costs at most US$ 1 per day. Locally, export `LLM_API_KEY` (or put it in
+1.00 cap, a monthly run costs at most US$ 1 per month. Locally, export `LLM_API_KEY` (or put it in
 `.env`) and run `./evals/generation/run.sh`; `LLM_MODEL` overrides the model and
 `EVAL_MAX_COST_USD` the cap. The workflow reads the `OPENROUTER_API_KEY` secret and fails with a
 clear message when it is absent.
@@ -267,7 +267,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 ## Tools & dependencies
 
 - **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge adds temperature 0; production leaves it unset.
-- **promptfoo** 0.126.0 via `npx`, only in the manual/nightly eval workflow and the local wrapper.
+- **promptfoo** 0.126.0 via `npx`, only in the manual/monthly eval workflow and the local wrapper.
 - **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash`), the pinned paid model.
 - **RabbitMQ** topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`, publisher confirms and unroutable detection.
 - **MongoDB** transactions for cap, quota and insert and for terminal failure plus refund; sparse unique and TTL indexes.

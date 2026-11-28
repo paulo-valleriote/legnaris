@@ -405,12 +405,14 @@ func TestHarnessConfig(t *testing.T) {
 		assert.Contains(t, text, "OPENROUTER_API_KEY")
 	})
 
-	t.Run("Edge: the workflow runs only manually and nightly, never on a pull request", func(t *testing.T) {
+	t.Run("Edge: the workflow runs only manually and monthly, never on a pull request", func(t *testing.T) {
 		data, err := os.ReadFile(filepath.Join(root, ".github", "workflows", "prompt-evals.yml"))
 		require.NoError(t, err)
 		text := string(data)
 		assert.Contains(t, text, "workflow_dispatch:")
 		assert.Contains(t, text, "schedule:")
+		assert.Contains(t, text, "0 6 1 * *")
+		assert.NotContains(t, text, "0 6 * * *")
 		assert.NotContains(t, text, "pull_request")
 		assert.Contains(t, text, "OPENROUTER_API_KEY")
 	})
