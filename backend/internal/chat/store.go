@@ -50,6 +50,28 @@ func (s *MongoStore) Fetch(ctx context.Context, campaignID, messageID string) (M
 	return message, nil
 }
 
+func (s *MongoStore) Delete(ctx context.Context, campaignID, messageID string, at time.Time, by string) (Message, error) {
+	update := bson.D{{Key: "$set", Value: bson.D{
+		{Key: "text", Value: ""},
+		{Key: "deleted", Value: true},
+		{Key: "deleted_at", Value: at},
+		{Key: "deleted_by", Value: by},
+	}}}
+	var message Message
+	err := s.collection.FindOneAndUpdate(ctx, bson.D{
+		{Key: fieldID, Value: messageID},
+		{Key: fieldCampaignID, Value: campaignID},
+		{Key: "deleted", Value: false},
+	}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&message)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return s.Fetch(ctx, campaignID, messageID)
+	}
+	if err != nil {
+		return Message{}, fmt.Errorf("chat: delete message: %w", err)
+	}
+	return message, nil
+}
+
 func (s *MongoStore) History(ctx context.Context, campaignID string, joinedAt time.Time, before *Cursor, limit int) ([]Message, bool, error) {
 	filter := bson.D{
 		{Key: fieldCampaignID, Value: campaignID},

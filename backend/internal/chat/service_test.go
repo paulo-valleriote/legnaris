@@ -21,6 +21,13 @@ type fakeStore struct {
 	fetched  map[string]chat.Message
 	fetchErr error
 
+	deleteMessage chat.Message
+	deleteErr     error
+	deletedID     string
+	deletedBy     string
+	deletedAt     time.Time
+	deleteCalls   int
+
 	history         []chat.Message
 	historyMore     bool
 	historyErr      error
@@ -55,6 +62,17 @@ func (s *fakeStore) Fetch(_ context.Context, campaignID, messageID string) (chat
 		return chat.Message{}, chat.ErrMessageNotFound
 	}
 	return message, nil
+}
+
+func (s *fakeStore) Delete(_ context.Context, campaignID, messageID string, at time.Time, by string) (chat.Message, error) {
+	s.deleteCalls++
+	s.deletedID = campaignID + "/" + messageID
+	s.deletedAt = at
+	s.deletedBy = by
+	if s.deleteErr != nil {
+		return chat.Message{}, s.deleteErr
+	}
+	return s.deleteMessage, nil
 }
 
 func (s *fakeStore) History(_ context.Context, campaignID string, joinedAt time.Time, before *chat.Cursor, limit int) ([]chat.Message, bool, error) {
@@ -167,7 +185,7 @@ func TestService_Send(t *testing.T) {
 	t.Run("Error: a non-member cannot send", func(t *testing.T) {
 		service := newService(&fakeStore{}, fakeMembership{}, fakeUsers{username: "Aria"}, now)
 		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
-		assert.ErrorIs(t, err, chat.ErrCampaignNotFound)
+		require.ErrorIs(t, err, chat.ErrCampaignNotFound)
 	})
 
 	t.Run("Error: a membership lookup failure is returned", func(t *testing.T) {
@@ -192,6 +210,98 @@ func TestService_Send(t *testing.T) {
 		service := newService(&fakeStore{insertErr: errors.New("db down")}, member(joinedAt), fakeUsers{username: "Aria"}, now)
 		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
 		assert.Error(t, err)
+	})
+}
+
+func TestService_Delete(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+	author := chat.Message{ID: "m1", CampaignID: "campaign-1", AuthorID: "user-1", AuthorUsername: "Aria", AuthorRole: "player", Text: "hello", CreatedAt: now.Add(-time.Minute)}
+	tombstone := author
+	tombstone.Text = ""
+	tombstone.Deleted = true
+	tombstone.DeletedBy = "user-1"
+
+	t.Run("Happy path: the author deletes their own message", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}, deleteMessage: tombstone}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		view, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+
+		require.NoError(t, err)
+		assert.True(t, view.Deleted)
+		assert.Empty(t, view.Text)
+		assert.Equal(t, "campaign-1/m1", store.deletedID)
+		assert.Equal(t, "user-1", store.deletedBy)
+		assert.Equal(t, now, store.deletedAt)
+	})
+
+	t.Run("Happy path: a GM deletes another member's message", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}, deleteMessage: tombstone}
+		gm := fakeMembership{member: chat.Member{UserID: "gm-1", Role: "gm", JoinedAt: joinedAt}, ok: true}
+		service := newService(store, gm, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "gm-1", MessageID: "m1"})
+
+		require.NoError(t, err)
+		assert.Equal(t, 1, store.deleteCalls)
+	})
+
+	t.Run("Edge: a GM cannot delete a message before their entry milestone", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
+		late := fakeMembership{member: chat.Member{UserID: "gm-1", Role: "gm", JoinedAt: now.Add(-30 * time.Second)}, ok: true}
+		service := newService(store, late, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "gm-1", MessageID: "m1"})
+
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
+		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Edge: a re-entered author cannot delete a message from before the new milestone", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
+		rejoined := fakeMembership{member: chat.Member{UserID: "user-1", Role: "player", JoinedAt: now.Add(-30 * time.Second)}, ok: true}
+		service := newService(store, rejoined, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
+		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Error: a player cannot delete another member's message", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": author}}
+		player := fakeMembership{member: chat.Member{UserID: "player-2", Role: "player", JoinedAt: joinedAt}, ok: true}
+		service := newService(store, player, fakeUsers{}, now)
+
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "player-2", MessageID: "m1"})
+
+		require.ErrorIs(t, err, chat.ErrForbidden)
+		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Edge: an already deleted message is returned without another write", func(t *testing.T) {
+		deleted := tombstone
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": deleted}}
+		service := newService(store, member(joinedAt), fakeUsers{}, now)
+
+		view, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+
+		require.NoError(t, err)
+		assert.True(t, view.Deleted)
+		assert.Zero(t, store.deleteCalls)
+	})
+
+	t.Run("Error: a non-member cannot delete", func(t *testing.T) {
+		service := newService(&fakeStore{}, fakeMembership{}, fakeUsers{}, now)
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "m1"})
+		require.ErrorIs(t, err, chat.ErrCampaignNotFound)
+	})
+
+	t.Run("Error: an unknown message is not found", func(t *testing.T) {
+		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{}, now)
+		_, err := service.Delete(context.Background(), chat.DeleteCommand{CampaignID: "campaign-1", UserID: "user-1", MessageID: "missing"})
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
 	})
 }
 
@@ -249,13 +359,13 @@ func TestService_History(t *testing.T) {
 		service := newService(store, member(joinedAt), fakeUsers{}, now)
 
 		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Before: "m0"})
-		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
 	})
 
 	t.Run("Error: a missing before cursor is not found", func(t *testing.T) {
 		service := newService(&fakeStore{}, member(joinedAt), fakeUsers{}, now)
 		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1", Before: "missing"})
-		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
 	})
 
 	t.Run("Error: a limit outside one to fifty is refused", func(t *testing.T) {
@@ -269,7 +379,7 @@ func TestService_History(t *testing.T) {
 	t.Run("Error: a non-member sees no history", func(t *testing.T) {
 		service := newService(&fakeStore{}, fakeMembership{}, fakeUsers{}, now)
 		_, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1"})
-		assert.ErrorIs(t, err, chat.ErrCampaignNotFound)
+		require.ErrorIs(t, err, chat.ErrCampaignNotFound)
 	})
 }
 
@@ -308,7 +418,7 @@ func TestService_Resume(t *testing.T) {
 		service := newService(store, member(joinedAt), fakeUsers{}, now)
 
 		_, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1", After: "m0"})
-		assert.ErrorIs(t, err, chat.ErrMessageNotFound)
+		require.ErrorIs(t, err, chat.ErrMessageNotFound)
 	})
 
 	t.Run("Error: a limit above one hundred is refused", func(t *testing.T) {
