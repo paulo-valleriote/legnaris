@@ -2,6 +2,10 @@ export const PRODUCTION_API_ORIGIN = 'https://api-legnaris.paulovalleriote.io';
 
 export const DEV_API_ORIGIN = 'http://localhost:8080';
 
+export function webSocketOrigin(apiOrigin: string): string {
+  return apiOrigin.replace(/^https:/, 'wss:').replace(/^http:/, 'ws:');
+}
+
 export function resolveDevApiOrigin(raw: string | undefined): string {
   try {
     const url = new URL((raw ?? '').trim());
@@ -48,7 +52,7 @@ export function buildSecurityHeaders(apiOrigin: string = PRODUCTION_API_ORIGIN, 
     styleSrc,
     "img-src 'self' data: https:",
     "font-src 'self'",
-    `connect-src 'self' ${apiOrigin} ${ADSENSE_CONNECT_ORIGINS}`,
+    `connect-src 'self' ${apiOrigin} ${ADSENSE_CONNECT_ORIGINS} ${webSocketOrigin(apiOrigin)}`,
     `frame-src ${ADSENSE_FRAME_ORIGINS}`,
     "object-src 'none'",
     "base-uri 'self'",

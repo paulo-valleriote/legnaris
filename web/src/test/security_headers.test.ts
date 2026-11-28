@@ -8,6 +8,7 @@ import {
   REACT_REFRESH_PREAMBLE_HASH,
   buildSecurityHeaders,
   resolveDevApiOrigin,
+  webSocketOrigin,
 } from '../../config/security_headers';
 
 const ADSENSE_SCRIPT_ORIGINS = [
@@ -38,6 +39,16 @@ function directive(csp: string, name: string): string {
   return match ? match[1] : '';
 }
 
+describe('webSocketOrigin', () => {
+  it('Happy path: production maps to wss', () => {
+    expect(webSocketOrigin(PRODUCTION_API_ORIGIN)).toBe('wss://api-legnaris.paulovalleriote.io');
+  });
+
+  it('Happy path: development maps to ws', () => {
+    expect(webSocketOrigin(DEV_API_ORIGIN)).toBe('ws://localhost:8080');
+  });
+});
+
 describe('resolveDevApiOrigin', () => {
   it.each([
     ['Happy path: keeps a local origin', 'http://localhost:8080', 'http://localhost:8080'],
@@ -61,6 +72,7 @@ describe('buildSecurityHeaders', () => {
     expect(headers['Content-Security-Policy']).toContain(
       `connect-src 'self' ${PRODUCTION_API_ORIGIN} https://pagead2.googlesyndication.com`,
     );
+    expect(headers['Content-Security-Policy']).toContain('wss://api-legnaris.paulovalleriote.io');
     expect(headers['Content-Security-Policy']).toContain(
       `report-uri ${PRODUCTION_API_ORIGIN}/csp-report`,
     );
@@ -78,6 +90,7 @@ describe('buildSecurityHeaders', () => {
     expect(headers['Content-Security-Policy']).toContain(
       "connect-src 'self' http://localhost:8080 https://pagead2.googlesyndication.com",
     );
+    expect(headers['Content-Security-Policy']).toContain('ws://localhost:8080');
     expect(headers['Content-Security-Policy']).toContain(
       'report-uri http://localhost:8080/csp-report',
     );
