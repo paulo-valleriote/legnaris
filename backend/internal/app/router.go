@@ -52,6 +52,10 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	campaignsGroup := router.Group("/campaigns", requireAuth, requireActive, limitUser)
 	modules.Campaign.Controller.RegisterRoutes(campaignsGroup, rateLimit(modules.Campaign.JoinIPLimiter, nil, httpMetrics))
 
+	realtimeGroup := router.Group("/realtime", requireAuth, requireActive, limitUser)
+	realtimeGroup.POST("/ticket", modules.Realtime.Controller.IssueTicket)
+	router.GET("/realtime/ws", modules.Realtime.Controller.Connect, requireAllowedOrigin(deps.Variables.CORSOrigins))
+
 	generationGroup := router.Group("/generations", requireAuth, requireActive)
 	modules.Generation.Controller.RegisterRoutes(generationGroup, modules.Generation.CreateLimiter, modules.Generation.ReadLimiter)
 

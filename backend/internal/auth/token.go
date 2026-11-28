@@ -20,6 +20,10 @@ type TokenManager interface {
 	Parse(token string) (userID string, err error)
 }
 
+type ExpiryParser interface {
+	ParseExpiry(token string) (userID string, expiresAt time.Time, err error)
+}
+
 type jwtTokenManager struct {
 	secret []byte
 	ttl    time.Duration
@@ -57,6 +61,25 @@ func (m *jwtTokenManager) Issue(userID string) (AccessToken, error) {
 }
 
 func (m *jwtTokenManager) Parse(token string) (string, error) {
+	claims, err := m.parseClaims(token)
+	if err != nil {
+		return "", err
+	}
+	return claims.Subject, nil
+}
+
+func (m *jwtTokenManager) ParseExpiry(token string) (string, time.Time, error) {
+	claims, err := m.parseClaims(token)
+	if err != nil {
+		return "", time.Time{}, err
+	}
+	if claims.ExpiresAt == nil {
+		return "", time.Time{}, ErrInvalidToken
+	}
+	return claims.Subject, claims.ExpiresAt.Time, nil
+}
+
+func (m *jwtTokenManager) parseClaims(token string) (*jwt.RegisteredClaims, error) {
 	claims := &jwt.RegisteredClaims{}
 
 	parsed, err := jwt.ParseWithClaims(
@@ -68,14 +91,14 @@ func (m *jwtTokenManager) Parse(token string) (string, error) {
 	)
 	if err != nil {
 		if errors.Is(err, jwt.ErrTokenExpired) {
-			return "", ErrExpiredToken
+			return nil, ErrExpiredToken
 		}
-		return "", fmt.Errorf("%w: %w", ErrInvalidToken, err)
+		return nil, fmt.Errorf("%w: %w", ErrInvalidToken, err)
 	}
 
 	if !parsed.Valid || claims.Subject == "" {
-		return "", ErrInvalidToken
+		return nil, ErrInvalidToken
 	}
 
-	return claims.Subject, nil
+	return claims, nil
 }

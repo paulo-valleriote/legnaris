@@ -16,6 +16,8 @@ func TestTokenManager(t *testing.T) {
 
 	manager, err := auth.NewTokenManager(secret, 15*time.Minute, nil)
 	require.NoError(t, err)
+	parser, ok := manager.(auth.ExpiryParser)
+	require.True(t, ok)
 
 	t.Run("Happy path: issue and parse round-trips the user id", func(t *testing.T) {
 		token, err := manager.Issue("user-1")
@@ -27,6 +29,16 @@ func TestTokenManager(t *testing.T) {
 		userID, err := manager.Parse(token.Value)
 		require.NoError(t, err)
 		assert.Equal(t, "user-1", userID)
+	})
+
+	t.Run("Happy path: the expiry parser returns the token expiration", func(t *testing.T) {
+		token, err := manager.Issue("user-1")
+		require.NoError(t, err)
+
+		userID, expiresAt, err := parser.ParseExpiry(token.Value)
+		require.NoError(t, err)
+		assert.Equal(t, "user-1", userID)
+		assert.WithinDuration(t, time.Now().Add(15*time.Minute), expiresAt, 2*time.Second)
 	})
 
 	t.Run("Error: empty secret is rejected at construction", func(t *testing.T) {
@@ -42,6 +54,9 @@ func TestTokenManager(t *testing.T) {
 		require.NoError(t, err)
 
 		_, err = manager.Parse(token.Value)
+		require.ErrorIs(t, err, auth.ErrExpiredToken)
+
+		_, _, err = parser.ParseExpiry(token.Value)
 		require.ErrorIs(t, err, auth.ErrExpiredToken)
 	})
 
@@ -80,6 +95,8 @@ func TestTokenManager_Clock(t *testing.T) {
 
 	manager, err := auth.NewTokenManager(secret, ttl, func() time.Time { return now })
 	require.NoError(t, err)
+	parser, ok := manager.(auth.ExpiryParser)
+	require.True(t, ok)
 
 	t.Run("Happy path: issuance stamps iat and exp from the injected clock", func(t *testing.T) {
 		token, err := manager.Issue("user-1")
@@ -112,6 +129,9 @@ func TestTokenManager_Clock(t *testing.T) {
 
 		now = frozen.Add(ttl)
 		_, err = manager.Parse(token.Value)
+		require.ErrorIs(t, err, auth.ErrExpiredToken)
+
+		_, _, err = parser.ParseExpiry(token.Value)
 		require.ErrorIs(t, err, auth.ErrExpiredToken)
 	})
 

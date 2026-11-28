@@ -165,6 +165,21 @@ sequenceDiagram
 
 Each Campaign is settled in its own transaction and every step re-reads it, so a retry after a crash finds only what is still left to do. The account deletion job runs every minute and removes the account only after billing and Campaign settlement succeed. The cascade that follows deletes the user's own Sheets and every remaining NPC link they owned.
 
+### Realtime chat transport
+
+`POST /realtime/ticket` is authenticated by the access token and returns a one-time
+ticket valid for 30 seconds. The socket is `GET /realtime/ws`; the browser offers the
+subprotocols `legnaris.realtime` and `legnaris.ticket.<ticket>`, so neither the access
+token nor the ticket appears in the URL. The handshake requires an allowed Origin. On
+open the server sends `ready` with the user id and `session_expires_at`; the connection
+closes with 4001 when the access-token lifetime ends, and the client refreshes and opens
+a new ticket. The server pings every 30 seconds and closes with 4000 when no pong arrives
+within 10 seconds; shutdown closes with 1001. A client subscribes with a Campaign id,
+the server checks active membership and replies `subscribed` with the role and
+`joined_at`; `unsubscribe` removes it and only subscribed connections receive that
+Campaign's events. The sixth simultaneous connection per user is refused by LGN-510.
+The chat message and history events are the LGN-509 contract.
+
 ### Deletion states
 
 ```mermaid
@@ -239,6 +254,8 @@ All Campaign routes are under `/campaigns` behind authentication, an active acco
 
 ## Code map
 
+- `backend/internal/realtime` — in-memory one-time tickets, the connection manager, the protocol envelopes, subscription routing, heartbeat and session expiry.
+- `backend/internal/app/realtime.go` — `POST /realtime/ticket`, `GET /realtime/ws`, the Origin/subprotocol handshake and the campaign membership adapter.
 - `backend/internal/campaign/campaign.go`, `service.go`, `repository.go`, `tx.go` — model, service contract, Mongo repository and the versioned transaction helper.
 - `backend/internal/campaign/scope.go` — the `ScopeResolver` port, the stored-scope fallback and the creation-scope refusals.
 - `backend/internal/campaign/members.go`, `rules.go` — leave, promote, demote, remove and the role matrix.
@@ -263,7 +280,7 @@ All Campaign routes are under `/campaigns` behind authentication, an active acco
 
 ## Tools & dependencies
 
-MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes. The Campaign chat adds the API's WebSocket connection manager and MongoDB-stored messages; Traefik upgrades the connection on the same origin, and Redis pub/sub is deferred to LGN-519.
+MongoDB through the shared replica-set transactor (Campaign settlement and every versioned mutation are transactions), with indexes from `backend/shared/db`. The shared rate limiter for joins. `golang.org/x/crypto/argon2` for the Campaign password. `github.com/coder/websocket` for the API-side WebSocket upgrade and control frames. The shared event publisher (RabbitMQ in the API and the relay) for Campaign events, and the sweeper framework run by `backend/cmd/relay` for deletion and orphan reconciliation. The web side uses React Query for caching, the one-minute poll and `If-None-Match`, and the typed API client for all routes. The Campaign chat adds the API's WebSocket connection manager and MongoDB-stored messages; Traefik upgrades the connection on the same origin, and Redis pub/sub is deferred to LGN-519.
 
 ## Known limits
 

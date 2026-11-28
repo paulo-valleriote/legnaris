@@ -66,6 +66,9 @@ paths:
   - target: backend/internal/quota
     kind: directory
     context: generation
+  - target: backend/internal/realtime
+    kind: directory
+    context: campaigns
   - target: backend/internal/sheet
     kind: directory
     context: sheets

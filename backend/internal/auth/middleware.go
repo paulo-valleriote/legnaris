@@ -3,6 +3,7 @@ package auth
 import (
 	"context"
 	"strings"
+	"time"
 
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/requestcache"
@@ -11,6 +12,8 @@ import (
 )
 
 const UserIDContextKey = "user_id"
+
+const ExpiresAtContextKey = "token_expires_at"
 
 const (
 	MsgAuthorizationRequired = "authorization bearer token is required"
@@ -25,12 +28,24 @@ func Middleware(tokens TokenManager) echo.MiddlewareFunc {
 				return apperr.NewError(apperr.CodeUnauthorized, MsgAuthorizationRequired, nil)
 			}
 
-			userID, err := tokens.Parse(raw)
+			var (
+				userID    string
+				expiresAt time.Time
+				err       error
+			)
+			if parser, ok := tokens.(ExpiryParser); ok {
+				userID, expiresAt, err = parser.ParseExpiry(raw)
+			} else {
+				userID, err = tokens.Parse(raw)
+			}
 			if err != nil {
 				return apperr.NewError(apperr.CodeUnauthorized, MsgAuthorizationInvalid, err)
 			}
 
 			c.Set(UserIDContextKey, userID)
+			if !expiresAt.IsZero() {
+				c.Set(ExpiresAtContextKey, expiresAt)
+			}
 			return next(c)
 		}
 	}
@@ -59,6 +74,11 @@ func RejectDeleting(checker ActiveAccountChecker) echo.MiddlewareFunc {
 func UserID(c *echo.Context) (string, bool) {
 	userID, ok := c.Get(UserIDContextKey).(string)
 	return userID, ok
+}
+
+func Expiry(c *echo.Context) (time.Time, bool) {
+	expiresAt, ok := c.Get(ExpiresAtContextKey).(time.Time)
+	return expiresAt, ok && !expiresAt.IsZero()
 }
 
 func bearerToken(header string) (string, bool) {

@@ -213,6 +213,8 @@ so Drafts stay hidden.
 
 - **Go 1.26.10** (`go.mod`, also the image builder) and **Node 24**
   (`web/.nvmrc`). Both are pinned so a local run and CI compile the same code.
+- **github.com/coder/websocket v1.8.15** for the API-side WebSocket upgrade and
+  control frames; the only runtime dependency added for the Campaign chat.
 - **golangci-lint v2.13** with the error, vet, static analysis, unused code,
   complexity (15), duplication (150 tokens) and repeated-literal linters, plus
   **gofmt** and **`go mod tidy -diff`**. Tests are exempt from the size linters

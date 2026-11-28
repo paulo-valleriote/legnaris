@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"legnaris/backend/internal/app"
 	"legnaris/backend/internal/auth"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/labstack/echo/v5"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestMiddleware(t *testing.T) {
@@ -97,4 +99,34 @@ func TestMiddleware(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMiddleware_Expiry(t *testing.T) {
+	t.Run("Happy path: the verified token expiry is exposed to the handler", func(t *testing.T) {
+		tokens, err := auth.NewTokenManager("test-secret", time.Minute, nil)
+		require.NoError(t, err)
+		access, err := tokens.Issue("user-1")
+		require.NoError(t, err)
+
+		var (
+			expiresAt time.Time
+			found     bool
+		)
+		e := echo.New()
+		e.HTTPErrorHandler = app.HTTPErrorHandler
+		e.Use(auth.Middleware(tokens))
+		e.GET("/protected", func(c *echo.Context) error {
+			expiresAt, found = auth.Expiry(c)
+			return c.NoContent(http.StatusOK)
+		})
+
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/protected", nil)
+		req.Header.Set("Authorization", "Bearer "+access.Value)
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		assert.Equal(t, http.StatusOK, rec.Code)
+		assert.True(t, found)
+		assert.WithinDuration(t, time.Now().Add(time.Minute), expiresAt, 2*time.Second)
+	})
 }
