@@ -28,6 +28,13 @@ func newStore(t *testing.T) (*generation.MongoStore, *mongo.Database) {
 	return generation.NewMongoStore(mdb), mdb
 }
 
+func newStoreWithClient(t *testing.T, client *mongo.Client) (*generation.MongoStore, *mongo.Database) {
+	t.Helper()
+	mdb := dbtest.Adopt(t, client, dbtest.NewDatabaseName(t))
+	require.NoError(t, db.EnsureIndexes(context.Background(), mdb))
+	return generation.NewMongoStore(mdb), mdb
+}
+
 func queuedDoc(id, user string, created time.Time) generation.Document {
 	return generation.Document{
 		ID: id, UserID: user, TemplateID: templateID, Kind: "character", Concept: validText,
@@ -190,10 +197,13 @@ func TestMongoStore_ClaimUnpublished(t *testing.T) {
 		{name: "Happy path: an older queued job is claimed", created: now.Add(-time.Minute), limit: 25, wantCount: 1},
 		{name: "Edge: the batch limit caps the claim", created: now.Add(-time.Minute), limit: 0, wantCount: 0},
 	}
+	client := dbtest.Client(t)
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			s, _ := newStore(t)
-			require.NoError(t, s.Insert(context.Background(), queuedDoc(jobA, userID, tc.created)))
+			s, _ := newStoreWithClient(t, client)
+			doc := queuedDoc(jobA, userID, tc.created)
+			doc.ExpiresAt = time.Now().Add(generation.Retention)
+			require.NoError(t, s.Insert(context.Background(), doc))
 
 			claimed, err := s.ClaimUnpublished(context.Background(), "relay-1", now, time.Minute, tc.limit)
 			require.NoError(t, err)
