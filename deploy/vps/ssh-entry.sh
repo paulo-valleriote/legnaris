@@ -31,8 +31,11 @@ parse_request() {
 # write_env replaces deploy/.env atomically: the new content goes to a temporary
 # file in the same directory at mode 600 and is renamed over the old one, so a
 # dropped connection never leaves a partial or world-readable file.
+# The umask is restored before returning: deploy.sh runs in this process, and a
+# 077 umask there makes the checked-out configs unreadable by the containers.
 write_env() {
-  local tmp
+  local tmp old_umask
+  old_umask="$(umask)"
   umask 077
   tmp="$(mktemp "$DEPLOY_DIR/.env.XXXXXX")"
   trap 'rm -f "$tmp"' EXIT
@@ -44,6 +47,7 @@ write_env() {
   chmod 600 "$tmp"
   mv -f "$tmp" "$DEPLOY_DIR/.env"
   trap - EXIT
+  umask "$old_umask"
 }
 
 parse_request
