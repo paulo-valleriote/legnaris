@@ -345,8 +345,15 @@ body.lg-chat-open .lg-pending-card {
 }
 
 @media (max-width: 79.99rem) {
-  body:has(.lg-sheet__footer) .lg-chat-fab,
-  body:has(.lg-pending-card) .lg-chat-fab {
+  body:has(.lg-chat-fab) {
+    --lg-chat-fab-space: calc(var(--lg-size-control) + var(--lg-space-12) + var(--lg-space-16));
+  }
+
+  body:has(.lg-sheet__footer) .lg-chat-fab {
     inset-block-end: calc(var(--lg-space-24) + 5.5rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  body:has(.lg-pending-card) .lg-chat-fab {
+    inset-block-end: calc(var(--lg-pending-card-floor, 5.5rem) + var(--lg-space-16));
   }
 }

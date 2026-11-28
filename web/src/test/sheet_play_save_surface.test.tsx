@@ -10,6 +10,7 @@ import { createApiClient } from '../api/client';
 import { message, messageWith } from '../l10n/strings';
 import {
   PENDING_ANNOUNCE_MS,
+  PENDING_CARD_FLOOR_PROPERTY,
   PENDING_CARD_SPACE_CLASS,
   PENDING_CARD_SPACE_PROPERTY,
 } from '../sheet/preset/pending_card';
@@ -29,6 +30,7 @@ const BASE_URL = 'http://api.test';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const indexHtml = readFileSync(path.resolve(here, '../../index.html'), 'utf8');
 const presetCss = readFileSync(path.resolve(here, '../sheet/preset/preset.css'), 'utf8');
+const chatCss = readFileSync(path.resolve(here, '../chat/chat.css'), 'utf8');
 const demoCss = readFileSync(path.resolve(here, '../landing/demo_page.css'), 'utf8');
 
 interface OpenOptions {
@@ -225,6 +227,12 @@ describe('the preset save surface', () => {
     const space = Number.parseFloat(root.style.getPropertyValue(PENDING_CARD_SPACE_PROPERTY));
     expect(Number.isFinite(space)).toBe(true);
     expect(space).toBeGreaterThanOrEqual(120);
+
+    const floor = Number.parseFloat(
+      document.body.style.getPropertyValue(PENDING_CARD_FLOOR_PROPERTY),
+    );
+    expect(Number.isFinite(floor)).toBe(true);
+    expect(floor).toBeGreaterThanOrEqual(120);
   });
 
   it('Edge: hiding the card releases the reserved bottom space', async () => {
@@ -378,7 +386,17 @@ describe('the preset save surface', () => {
       /\.lg-pending-card\s*\{[^}]*bottom:\s*calc\([^;]*env\(safe-area-inset-bottom/,
     );
     expect(presetCss).toMatch(
-      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*var\(--lg-pending-card-space/,
+      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*calc\([^;]*var\(--lg-pending-card-space/,
+    );
+  });
+
+  it('Edge: the phone chat button follows the card height and the sheet reserves its footprint', () => {
+    expect(chatCss).toMatch(
+      /body:has\(\.lg-pending-card\) \.lg-chat-fab\s*\{[^}]*inset-block-end:\s*calc\(var\(--lg-pending-card-floor/,
+    );
+    expect(chatCss).toMatch(/--lg-chat-fab-space:\s*calc\(/);
+    expect(presetCss).toMatch(
+      /\.lg-preset--pending-card\s*\{[^}]*padding-block-end:\s*calc\([^;]*var\(--lg-chat-fab-space/,
     );
   });
 

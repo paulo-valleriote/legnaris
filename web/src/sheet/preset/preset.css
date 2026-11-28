@@ -7,7 +7,7 @@
 }
 
 .lg-preset--pending-card {
-  padding-block-end: var(--lg-pending-card-space, 0px);
+  padding-block-end: calc(var(--lg-pending-card-space, 0px) + var(--lg-chat-fab-space, 0px));
 }
 
 .lg-preset__body,
