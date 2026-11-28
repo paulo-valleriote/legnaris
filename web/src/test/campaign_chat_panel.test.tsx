@@ -208,7 +208,7 @@ describe('CampaignChat', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('Happy path: the desktop panel collapses and reopens', async () => {
+  it('Happy path: the desktop panel collapses and reopens with focus kept', async () => {
     const user = userEvent.setup();
     renderChat();
 
@@ -216,11 +216,31 @@ describe('CampaignChat', () => {
 
     expect(screen.queryByRole('heading', { name: 'Campaign chat' })).not.toBeInTheDocument();
     expect(document.body).toHaveClass('lg-chat-collapsed');
+    expect(screen.getByRole('button', { name: 'Open campaign chat' })).toHaveFocus();
 
     await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
 
-    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toHaveFocus();
     expect(document.body).not.toHaveClass('lg-chat-collapsed');
+  });
+
+  it('Happy path: a new message is announced in a polite live region', () => {
+    const view = renderChat({ messages: [chatMessage('m1', 'First')] });
+    rerenderChat(view, {
+      messages: [chatMessage('m1', 'First'), chatMessage('m2', 'Second')],
+    });
+
+    expect(screen.getByText('New message from tomas: Second')).toHaveAttribute(
+      'aria-live',
+      'polite',
+    );
+  });
+
+  it('Edge: the composer names the 1000-character limit', () => {
+    renderChat();
+    expect(screen.getByRole('textbox', { name: 'Message' })).toHaveAccessibleDescription(
+      'Up to 1000 characters.',
+    );
   });
 
   it('Happy path: the phone shows the stored unread count and clears it on open', async () => {
@@ -285,6 +305,7 @@ describe('CampaignChat', () => {
 
     const dialog = screen.getByRole('dialog', { name: 'Campaign chat' });
     expect(within(dialog).getByText('Phone message')).toBeInTheDocument();
+    expect(dialog).toHaveFocus();
 
     await user.keyboard('{Escape}');
     expect(screen.queryByRole('dialog', { name: 'Campaign chat' })).not.toBeInTheDocument();

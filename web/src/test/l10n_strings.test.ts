@@ -204,6 +204,7 @@ describe('the parameterized copy resolution', () => {
           minimum: 10,
           max: 6,
           name: 'Aragorn',
+          text: 'Hello',
           total: 17,
           used: 1,
           limit: 2,

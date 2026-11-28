@@ -149,7 +149,7 @@ within 10 seconds; shutdown closes with 1001. A client subscribes with a Campaig
 the server checks active membership and replies `subscribed` with the role and
 `joined_at`; `unsubscribe` removes it and only subscribed connections receive that
 Campaign's events. The sixth simultaneous connection per user is refused by LGN-510.
-The chat message and history events are the LGN-509 contract. On the web the chat appears on the Campaign screen, the GM and NPC sheet routes and any own character sheet linked to a Campaign; a sheet outside a Campaign has none. The desktop panel is fixed and collapsible, the phone uses a floating unread button that opens a bottom sheet, and unread counts stay per device in `lg.chat-read.<campaignId>`.
+The chat message and history events are the LGN-509 contract. On the web the chat appears on the Campaign screen, the GM and NPC sheet routes and any own character sheet linked to a Campaign; a sheet outside a Campaign has none. The desktop panel is fixed and collapsible, the phone uses a floating unread button that opens a bottom sheet, and unread counts stay per device in `lg.chat-read.<campaignId>`. New messages are announced through a polite live region; the collapsed rail keeps focus on itself and expanding moves focus to the panel title; the mobile sheet is a modal dialog with a focus trap and Escape; the delete confirmation returns focus to the composer.
 
 ### Deletion states
 

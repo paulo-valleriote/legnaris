@@ -63,6 +63,7 @@ export default tseslint.config(
     settings: { react: { version: 'detect' } },
     rules: {
       // Anti-XSS sinks (contracts/ci-gates.contract.md).
+      'jsx-a11y/no-noninteractive-tabindex': ['error', { tags: ['ol'] }],
       'react/no-danger': 'error',
       'no-eval': 'error',
       'no-new-func': 'error',

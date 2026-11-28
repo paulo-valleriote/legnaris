@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatError } from '../realtime/campaign_chat';
@@ -139,7 +139,13 @@ function ConnectionNotice({ chat }: { readonly chat: CampaignChatHandle }) {
   return null;
 }
 
-function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
+function ChatConversation({
+  chat,
+  active,
+}: {
+  readonly chat: CampaignChatHandle;
+  readonly active: boolean;
+}) {
   const [draft, setDraft] = useState('');
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
@@ -149,8 +155,11 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
       : 0;
   const listRef = useRef<HTMLOListElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const composerRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
   const messageLabelId = useId();
+  const [announcement, setAnnouncement] = useState('');
+  const announcedId = useRef<string | undefined>(undefined);
 
   const waitSeconds = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
 
@@ -161,6 +170,39 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [retryUntil]);
+
+  useEffect(() => {
+    const latest = chat.messages[chat.messages.length - 1];
+    if (latest === undefined) {
+      return;
+    }
+    if (!active) {
+      announcedId.current = latest.id;
+      return;
+    }
+    if (announcedId.current === undefined) {
+      announcedId.current = latest.id;
+      return;
+    }
+    if (announcedId.current === latest.id) {
+      return;
+    }
+    const previous = announcedId.current;
+    announcedId.current = latest.id;
+    const index = chat.messages.findIndex((source) => source.id === previous);
+    const fresh = index === -1 ? [] : chat.messages.slice(index + 1);
+    const last = fresh[fresh.length - 1];
+    if (last === undefined || last.author.userId === chat.member?.userId || last.deleted) {
+      setAnnouncement('');
+      return;
+    }
+    setAnnouncement(
+      messageWith(last.author.role === 'gm' ? 'chat.announceGm' : 'chat.announce', {
+        name: last.author.deleted ? message('chat.exMember') : last.author.username,
+        text: last.text,
+      }),
+    );
+  }, [active, chat.member, chat.messages]);
 
   const totalMessages = chat.messages.length + chat.pending.length;
 
@@ -220,10 +262,15 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
           ) : null}
         </p>
       )}
+      <p className="lg-chat__visually-hidden" aria-live="polite" aria-atomic="true">
+        {announcement}
+      </p>
       <ol
         ref={listRef}
         className="lg-chat__messages"
         aria-label={message('chat.messagesLabel')}
+        aria-busy={chat.loadingHistory || chat.loadingOlder}
+        tabIndex={0}
         onScroll={onScroll}
       >
         {chat.hasMore ? (
@@ -262,15 +309,20 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
           {message('chat.messageLabel')}
         </label>
         <textarea
+          ref={composerRef}
           id={messageLabelId}
           className="lg-chat__input"
           rows={2}
           value={draft}
           placeholder={message('chat.placeholder')}
+          aria-describedby={`${messageLabelId}-hint`}
           disabled={!canWrite}
           onChange={(event) => setDraft(event.target.value)}
           onKeyDown={onComposerKeyDown}
         />
+        <span className="lg-chat__visually-hidden" id={`${messageLabelId}-hint`}>
+          {messageWith('chat.lengthHint', { count: CHAT_MAX_TEXT_LENGTH })}
+        </span>
         <div className="lg-chat__composer-actions">
           <span className="lg-chat__count" aria-hidden="true">
             {[...draft].length}/{CHAT_MAX_TEXT_LENGTH}
@@ -305,6 +357,12 @@ function ChatConversation({ chat }: { readonly chat: CampaignChatHandle }) {
                   chat.deleteMessage(pendingDelete.id);
                 }
                 setPendingDelete(null);
+                window.requestAnimationFrame(() => {
+                  const target = composerRef.current?.disabled
+                    ? listRef.current
+                    : composerRef.current;
+                  target?.focus();
+                });
               }}
             />
           </>
@@ -341,12 +399,16 @@ function DesktopPanel({
   onCollapse,
   chat,
   unread,
+  railRef,
+  headingRef,
 }: {
   readonly open: boolean;
   readonly onOpen: () => void;
   readonly onCollapse: () => void;
   readonly chat: CampaignChatHandle;
   readonly unread: number;
+  readonly railRef: RefObject<HTMLButtonElement | null>;
+  readonly headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const headingId = useId();
 
@@ -354,6 +416,7 @@ function DesktopPanel({
     return (
       <aside className="lg-chat lg-chat--collapsed" aria-label={message('chat.title')}>
         <button
+          ref={railRef}
           type="button"
           className="lg-chat__rail"
           aria-label={openChatLabel(unread)}
@@ -371,7 +434,7 @@ function DesktopPanel({
   return (
     <aside className="lg-chat" aria-labelledby={headingId}>
       <header className="lg-chat__header">
-        <h2 className="lg-chat__title" id={headingId}>
+        <h2 ref={headingRef} className="lg-chat__title" id={headingId} tabIndex={-1}>
           {message('chat.title')}
         </h2>
         <Button
@@ -385,7 +448,7 @@ function DesktopPanel({
           <span className="lg-chat__visually-hidden">{message('chat.collapse')}</span>
         </Button>
       </header>
-      <ChatConversation chat={chat} />
+      <ChatConversation chat={chat} active />
     </aside>
   );
 }
@@ -401,7 +464,25 @@ export function CampaignChat({
   const compact = useCompactChat();
   const [open, setOpen] = useState(true);
   const [sheetOpen, setSheetOpen] = useState(false);
+  const railRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const wasCollapsed = useRef(false);
   const { unread } = useChatUnread(campaignId, chat, compact ? sheetOpen : open, readStore);
+
+  useEffect(() => {
+    if (compact) {
+      return;
+    }
+    if (open) {
+      if (wasCollapsed.current) {
+        wasCollapsed.current = false;
+        headingRef.current?.focus();
+      }
+      return;
+    }
+    wasCollapsed.current = true;
+    railRef.current?.focus();
+  }, [compact, open]);
 
   useEffect(() => {
     const body = document.body;
@@ -441,7 +522,7 @@ export function CampaignChat({
           className="lg-chat-sheet"
           placement="bottom"
         >
-          <ChatConversation chat={chat} />
+          <ChatConversation chat={chat} active />
         </Dialog>
       </>
     );
@@ -454,6 +535,8 @@ export function CampaignChat({
       onCollapse={() => setOpen(false)}
       chat={chat}
       unread={unread}
+      railRef={railRef}
+      headingRef={headingRef}
     />
   );
 }
