@@ -39,6 +39,9 @@ type fakeHandlerService struct {
 	resumePage  chat.MessagePage
 	resumeErr   error
 	resumeQuery chat.ResumeQuery
+	deleteView  chat.MessageView
+	deleteErr   error
+	deleteCmd   chat.DeleteCommand
 }
 
 func (s *fakeHandlerService) Send(_ context.Context, command chat.SendCommand) (chat.MessageView, error) {
@@ -51,14 +54,28 @@ func (s *fakeHandlerService) Resume(_ context.Context, query chat.ResumeQuery) (
 	return s.resumePage, s.resumeErr
 }
 
+func (s *fakeHandlerService) Delete(_ context.Context, command chat.DeleteCommand) (chat.MessageView, error) {
+	s.deleteCmd = command
+	return s.deleteView, s.deleteErr
+}
+
 type fakeBroadcaster struct {
 	campaignID string
 	event      any
+	since      time.Time
+	sinceCalls int
 }
 
 func (b *fakeBroadcaster) Broadcast(campaignID string, event any) {
 	b.campaignID = campaignID
 	b.event = event
+}
+
+func (b *fakeBroadcaster) BroadcastSince(campaignID string, event any, since time.Time) {
+	b.campaignID = campaignID
+	b.event = event
+	b.since = since
+	b.sinceCalls++
 }
 
 func newHandlerConnection(campaignID string) *fakeConnection {
@@ -191,19 +208,61 @@ func TestHandler_Resume(t *testing.T) {
 	})
 }
 
-func TestHandler_DeleteIsNotAvailable(t *testing.T) {
-	handler := chat.NewHandler(&fakeHandlerService{}, &fakeBroadcaster{})
-	conn := newHandlerConnection("campaign-1")
+func TestHandler_Delete(t *testing.T) {
+	t.Run("Happy path: a delete is broadcast as a tombstone", func(t *testing.T) {
+		createdAt := time.Unix(100, 0)
+		service := &fakeHandlerService{deleteView: chat.MessageView{ID: "m1", CampaignID: "campaign-1", CreatedAt: createdAt, Deleted: true}}
+		broadcaster := &fakeBroadcaster{}
+		handler := chat.NewHandler(service, broadcaster)
+		conn := newHandlerConnection("campaign-1")
 
-	err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
-		Type:       realtime.ClientDelete,
-		CampaignID: "campaign-1",
-		MessageID:  "m1",
+		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
+			Type:       realtime.ClientDelete,
+			CampaignID: "campaign-1",
+			MessageID:  "m1",
+		})
+
+		require.NoError(t, err)
+		assert.Equal(t, "m1", service.deleteCmd.MessageID)
+		event, ok := broadcaster.event.(chat.DeletedEvent)
+		require.True(t, ok)
+		assert.Equal(t, realtime.EventDeleted, event.Type)
+		assert.True(t, event.Message.Deleted)
+		assert.Equal(t, createdAt, broadcaster.since)
+		assert.Equal(t, 1, broadcaster.sinceCalls)
+		assert.Empty(t, conn.sent)
 	})
 
-	var clientErr *realtime.ClientError
-	require.ErrorAs(t, err, &clientErr)
-	assert.Equal(t, realtime.CodeNotImplemented, clientErr.Code)
+	t.Run("Error: a forbidden delete maps to the protocol code", func(t *testing.T) {
+		service := &fakeHandlerService{deleteErr: chat.ErrForbidden}
+		handler := chat.NewHandler(service, &fakeBroadcaster{})
+		conn := newHandlerConnection("campaign-1")
+
+		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
+			Type:       realtime.ClientDelete,
+			CampaignID: "campaign-1",
+			MessageID:  "m1",
+		})
+
+		var clientErr *realtime.ClientError
+		require.ErrorAs(t, err, &clientErr)
+		assert.Equal(t, realtime.CodeForbidden, clientErr.Code)
+	})
+
+	t.Run("Error: an unsubscribed connection cannot delete", func(t *testing.T) {
+		handler := chat.NewHandler(&fakeHandlerService{}, &fakeBroadcaster{})
+		conn := &fakeConnection{userID: "user-1", members: map[string]realtime.Member{}}
+
+		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
+			Type:       realtime.ClientDelete,
+			CampaignID: "campaign-1",
+			MessageID:  "m1",
+		})
+
+		var clientErr *realtime.ClientError
+		require.ErrorAs(t, err, &clientErr)
+		assert.Equal(t, realtime.CodeNotSubscribed, clientErr.Code)
+	})
 }
 
 func TestHandler_InvalidType(t *testing.T) {

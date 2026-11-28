@@ -15,6 +15,9 @@ fi
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 STATE="$ROOT/deploy/.deployed_sha"
 cd "$ROOT"
+# Containers read the mounted configs as their own non-root users, so the
+# checkout must be world-readable whatever umask the caller left behind.
+umask 022
 
 PREVIOUS="$(cat "$STATE" 2>/dev/null || true)"
 
@@ -34,6 +37,9 @@ release() {
   local sha="$1"
   git fetch --depth 1 origin "$sha" || return 1
   git checkout --detach "$sha" || return 1
+  # Repair files written by an earlier run under a restrictive umask; only
+  # tracked files, so deploy/.env keeps its mode 600.
+  git ls-files -z deploy | xargs -0 -r chmod a+rX || return 1
   compose "$sha" pull || return 1
   local services
   services="$(compose "$sha" config --services | grep -vx "$NO_WAIT_SERVICE")" || return 1

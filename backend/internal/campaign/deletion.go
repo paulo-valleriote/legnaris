@@ -27,14 +27,19 @@ type OwnershipReleaser interface {
 	ReleaseOwnership(ctx context.Context, userID string) error
 }
 
+type ChatMessageStore interface {
+	DeleteByCampaignBatch(ctx context.Context, campaignID string, limit int) (int, error)
+}
+
 type DeletionDeps struct {
-	Store     DeletionStore
-	Links     SheetLinks
-	NpcLinks  NpcSheetLinks
-	Orphans   OrphanLinks
-	Tx        TransactionRunner
-	Publisher events.Publisher
-	Now       func() time.Time
+	Store        DeletionStore
+	Links        SheetLinks
+	NpcLinks     NpcSheetLinks
+	ChatMessages ChatMessageStore
+	Orphans      OrphanLinks
+	Tx           TransactionRunner
+	Publisher    events.Publisher
+	Now          func() time.Time
 }
 
 type batchOutcome int
@@ -179,6 +184,16 @@ func (d DeletionDeps) runBatch(ctx context.Context, campaignID string) (batchOut
 		if deleted > 0 {
 			outcome = outcomeUnlinked
 			return nil
+		}
+		if d.ChatMessages != nil {
+			removedMessages, err := d.ChatMessages.DeleteByCampaignBatch(txCtx, campaignID, DeletionUnlinkCampaignBatch)
+			if err != nil {
+				return err
+			}
+			if removedMessages > 0 {
+				outcome = outcomeUnlinked
+				return nil
+			}
 		}
 		removed, err := d.Store.RemoveDeleting(txCtx, campaignID)
 		if err != nil {

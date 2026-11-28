@@ -121,10 +121,23 @@ func TestIntegration_ChatSendHistoryAndResume(t *testing.T) {
 	assert.Equal(t, "two", resumed.Messages[0].Text)
 	assert.False(t, resumed.HasMore)
 
+	writeRealtime(t, gmConn, realtime.ClientEnvelope{
+		Type:       realtime.ClientDelete,
+		CampaignID: campaignID,
+		MessageID:  oneForGM.Message.ID,
+	})
+	deletedForGM := readRealtime[chat.DeletedEvent](t, gmConn)
+	deletedForPlayer := readRealtime[chat.DeletedEvent](t, playerConn)
+	assert.True(t, deletedForGM.Message.Deleted)
+	assert.Empty(t, deletedForGM.Message.Text)
+	assert.True(t, deletedForPlayer.Message.Deleted)
+
 	rec = doAuthRequest(t, h, gmToken, http.MethodGet, "/campaigns/"+campaignID+"/chat/messages", "")
 	require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
 	var gmHistory response.Success[chat.HistoryView]
 	require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &gmHistory))
 	require.Len(t, gmHistory.Data.Messages, 3)
 	assert.Equal(t, "before the player joined", gmHistory.Data.Messages[0].Text)
+	assert.True(t, gmHistory.Data.Messages[1].Deleted)
+	assert.Empty(t, gmHistory.Data.Messages[1].Text)
 }
