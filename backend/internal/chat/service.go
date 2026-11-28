@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"legnaris/backend/internal/platform/ratelimit"
 	"legnaris/backend/shared/idgen"
 )
 
@@ -17,6 +18,12 @@ func WithNow(now func() time.Time) Option {
 		if now != nil {
 			s.now = now
 		}
+	}
+}
+
+func WithRateLimiter(limiter ratelimit.Allower) Option {
+	return func(s *Service) {
+		s.limiter = limiter
 	}
 }
 
@@ -32,6 +39,7 @@ type Service struct {
 	store      Store
 	membership Membership
 	users      UserLookup
+	limiter    ratelimit.Allower
 	now        func() time.Time
 	newID      func() (string, error)
 }
@@ -64,6 +72,12 @@ func (s *Service) Send(ctx context.Context, command SendCommand) (MessageView, e
 	if !ok {
 		return MessageView{}, ErrCampaignNotFound
 	}
+	if s.limiter != nil {
+		allowed, retryAfter := s.limiter.Allow(command.CampaignID+":"+command.UserID, s.limiter.Now())
+		if !allowed {
+			return MessageView{}, &RateLimitedError{RetryAfter: retryAfter}
+		}
+	}
 	username, err := s.users.Username(ctx, command.UserID)
 	if err != nil {
 		return MessageView{}, fmt.Errorf("chat: author lookup: %w", err)
@@ -88,6 +102,14 @@ func (s *Service) Send(ctx context.Context, command SendCommand) (MessageView, e
 		return MessageView{}, err
 	}
 	return toView(message), nil
+}
+
+type RateLimitedError struct {
+	RetryAfter time.Duration
+}
+
+func (e *RateLimitedError) Error() string {
+	return "chat: too many messages"
 }
 
 func (s *Service) History(ctx context.Context, query HistoryQuery) (MessagePage, error) {

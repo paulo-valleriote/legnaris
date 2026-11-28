@@ -79,6 +79,14 @@ func (h *Handler) Handle(ctx context.Context, client realtime.Connection, envelo
 }
 
 func chatError(err error) error {
+	var rateErr *RateLimitedError
+	if errors.As(err, &rateErr) {
+		return &realtime.ClientError{
+			Code:       realtime.CodeRateLimited,
+			Message:    "too many messages; wait before sending again",
+			RetryAfter: rateErr.RetryAfter,
+		}
+	}
 	switch {
 	case errors.Is(err, ErrCampaignNotFound):
 		return realtime.NewClientError(realtime.CodeCampaignNotFound, "campaign not found")

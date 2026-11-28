@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"legnaris/backend/internal/chat"
+	"legnaris/backend/internal/platform/ratelimit"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -317,4 +318,88 @@ func TestService_Resume(t *testing.T) {
 		_, err := service.Resume(context.Background(), chat.ResumeQuery{CampaignID: "campaign-1", UserID: "user-1", After: "m1", Limit: chat.ResumeLimit + 1})
 		assert.ErrorIs(t, err, chat.ErrInvalidLimit)
 	})
+}
+
+type fakeLimiter struct {
+	allowed    bool
+	retryAfter time.Duration
+	now        time.Time
+	key        string
+	calls      int
+}
+
+func (l *fakeLimiter) Now() time.Time {
+	return l.now
+}
+
+func (l *fakeLimiter) Allow(key string, _ time.Time) (bool, time.Duration) {
+	l.calls++
+	l.key = key
+	return l.allowed, l.retryAfter
+}
+
+func newLimitedService(store chat.Store, membership chat.Membership, users chat.UserLookup, now time.Time, limiter ratelimit.Allower) *chat.Service {
+	return chat.NewService(store, membership, users,
+		chat.WithNow(func() time.Time { return now }),
+		chat.WithIDGenerator(func() (string, error) { return "message-1", nil }),
+		chat.WithRateLimiter(limiter),
+	)
+}
+
+func TestService_SendRateLimit(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+
+	t.Run("Happy path: the limiter key is the campaign and user", func(t *testing.T) {
+		store := &fakeStore{}
+		limiter := &fakeLimiter{allowed: true, now: now}
+		service := newLimitedService(store, member(joinedAt), fakeUsers{username: "Aria"}, now, limiter)
+
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "campaign-1:user-1", limiter.key)
+		assert.Equal(t, 1, limiter.calls)
+		require.Len(t, store.inserted, 1)
+	})
+
+	t.Run("Error: a refused send keeps the message out of the store", func(t *testing.T) {
+		store := &fakeStore{}
+		limiter := &fakeLimiter{allowed: false, retryAfter: 7 * time.Second, now: now}
+		service := newLimitedService(store, member(joinedAt), fakeUsers{username: "Aria"}, now, limiter)
+
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+
+		var rateErr *chat.RateLimitedError
+		require.ErrorAs(t, err, &rateErr)
+		assert.Equal(t, 7*time.Second, rateErr.RetryAfter)
+		assert.Empty(t, store.inserted)
+	})
+
+	t.Run("Edge: an invalid text does not consume a limiter slot", func(t *testing.T) {
+		limiter := &fakeLimiter{allowed: true, now: now}
+		service := newLimitedService(&fakeStore{}, member(joinedAt), fakeUsers{username: "Aria"}, now, limiter)
+
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: " "})
+
+		require.ErrorIs(t, err, chat.ErrMessageEmpty)
+		assert.Zero(t, limiter.calls)
+	})
+}
+
+func TestService_RateLimitTenPerThirtySeconds(t *testing.T) {
+	now := time.Date(2026, 11, 28, 18, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+	limiter := ratelimit.New(10, 30*time.Second, func() time.Time { return now })
+	service := newLimitedService(&fakeStore{}, member(joinedAt), fakeUsers{username: "Aria"}, now, limiter)
+
+	for i := 0; i < 10; i++ {
+		_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+		require.NoError(t, err, "message %d", i+1)
+	}
+
+	_, err := service.Send(context.Background(), chat.SendCommand{CampaignID: "campaign-1", UserID: "user-1", Text: "hello"})
+	var rateErr *chat.RateLimitedError
+	require.ErrorAs(t, err, &rateErr)
+	assert.Equal(t, 30*time.Second, rateErr.RetryAfter)
 }
