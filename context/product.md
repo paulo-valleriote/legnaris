@@ -137,7 +137,8 @@ flowchart LR
   Free and Paid both have the chat, with no ads. Desktop shows a fixed, collapsible side
   panel; mobile shows a floating unread counter that opens a bottom sheet over the Sheet.
   Unread counts stay per device, with no sound, push or read receipt. New messages are
-  announced in a live region and the whole surface is keyboard-reachable. The chat
+  announced in a live region and the whole surface is keyboard-reachable under the
+  `DESIGN.md` rules. The chat
   appears on `/campaigns/:id` and on every Sheet opened from a Campaign; a Sheet outside
   a Campaign has none.
 - **Campaign chat transport (LGN-506).** `POST /realtime/ticket` issues a single-use
