@@ -353,6 +353,20 @@ func TestService_History(t *testing.T) {
 		assert.Empty(t, page.Messages[0].Text)
 	})
 
+	t.Run("Edge: a deleted author is shown as Ex-member", func(t *testing.T) {
+		gone := first
+		gone.AuthorID = "gone"
+		gone.AuthorUsername = "Old Name"
+		service := newService(&fakeStore{history: []chat.Message{gone}}, member(joinedAt), fakeUsers{err: chat.ErrAuthorNotFound}, now)
+
+		page, err := service.History(context.Background(), chat.HistoryQuery{CampaignID: "campaign-1", UserID: "user-1"})
+
+		require.NoError(t, err)
+		require.Len(t, page.Messages, 1)
+		assert.Equal(t, "Ex-member", page.Messages[0].Author.Username)
+		assert.True(t, page.Messages[0].Author.Deleted)
+	})
+
 	t.Run("Error: a cursor before the entry milestone is not found", func(t *testing.T) {
 		cursor := chat.Message{ID: "m0", CampaignID: "campaign-1", CreatedAt: joinedAt.Add(-time.Minute)}
 		store := &fakeStore{fetched: map[string]chat.Message{"m0": cursor}}

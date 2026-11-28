@@ -2,6 +2,7 @@ package chat
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -167,7 +168,7 @@ func (s *Service) History(ctx context.Context, query HistoryQuery) (MessagePage,
 	if err != nil {
 		return MessagePage{}, err
 	}
-	return messagePage(messages, hasMore), nil
+	return s.messagePage(ctx, messages, hasMore)
 }
 
 func (s *Service) Resume(ctx context.Context, query ResumeQuery) (MessagePage, error) {
@@ -199,7 +200,7 @@ func (s *Service) Resume(ctx context.Context, query ResumeQuery) (MessagePage, e
 	if err != nil {
 		return MessagePage{}, err
 	}
-	return messagePage(messages, hasMore), nil
+	return s.messagePage(ctx, messages, hasMore)
 }
 
 func (s *Service) member(ctx context.Context, campaignID, userID string) (Member, bool, error) {
@@ -233,15 +234,51 @@ func resumeLimit(limit int) (int, error) {
 	return limit, nil
 }
 
-func messagePage(messages []Message, hasMore bool) MessagePage {
+func (s *Service) messagePage(ctx context.Context, messages []Message, hasMore bool) (MessagePage, error) {
+	authors, err := s.resolveAuthors(ctx, messages)
+	if err != nil {
+		return MessagePage{}, err
+	}
 	views := make([]MessageView, len(messages))
 	for i, message := range messages {
-		views[i] = toView(message)
+		views[i] = toViewWithAuthor(message, authors[message.AuthorID])
 	}
-	return MessagePage{Messages: views, HasMore: hasMore}
+	return MessagePage{Messages: views, HasMore: hasMore}, nil
+}
+
+func (s *Service) resolveAuthors(ctx context.Context, messages []Message) (map[string]AuthorView, error) {
+	authors := make(map[string]AuthorView, len(messages))
+	for _, message := range messages {
+		if _, ok := authors[message.AuthorID]; ok {
+			continue
+		}
+		author := AuthorView{UserID: message.AuthorID, Role: message.AuthorRole}
+		username, err := s.users.Username(ctx, message.AuthorID)
+		switch {
+		case errors.Is(err, ErrAuthorNotFound):
+			author.Username = "Ex-member"
+			author.Deleted = true
+		case err != nil:
+			return nil, fmt.Errorf("chat: author lookup: %w", err)
+		case username == "":
+			author.Username = message.AuthorUsername
+		default:
+			author.Username = username
+		}
+		authors[message.AuthorID] = author
+	}
+	return authors, nil
 }
 
 func toView(message Message) MessageView {
+	return toViewWithAuthor(message, AuthorView{
+		UserID:   message.AuthorID,
+		Username: message.AuthorUsername,
+		Role:     message.AuthorRole,
+	})
+}
+
+func toViewWithAuthor(message Message, author AuthorView) MessageView {
 	text := message.Text
 	if message.Deleted {
 		text = ""
@@ -249,13 +286,9 @@ func toView(message Message) MessageView {
 	return MessageView{
 		ID:         message.ID,
 		CampaignID: message.CampaignID,
-		Author: AuthorView{
-			UserID:   message.AuthorID,
-			Username: message.AuthorUsername,
-			Role:     message.AuthorRole,
-		},
-		Text:      text,
-		CreatedAt: message.CreatedAt,
-		Deleted:   message.Deleted,
+		Author:     author,
+		Text:       text,
+		CreatedAt:  message.CreatedAt,
+		Deleted:    message.Deleted,
 	}
 }
