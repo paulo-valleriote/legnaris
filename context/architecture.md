@@ -186,7 +186,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   route, and refuse with 429 `RATE_LIMITED` plus `Retry-After`. With
   `REDIS_URL` set the allower uses an atomic Lua sliding window and the Redis
   clock; without it, or on a store error, it falls back to the per-process
-  limiter. Liveness, readiness and metrics never take a limiter.
+  limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by
+  canonical email beside the auth IP bucket, and `/auth/password/reset` uses the
+  auth IP bucket; liveness, readiness and metrics never take a limiter.
 - **Observability** — domain logs go through one structured JSON logger with
   secret-key redaction, and HTTP access lines carry the request id. Each
   process has its own Prometheus registry: the API serves `/metrics`, and the

@@ -404,6 +404,55 @@ func (_c *MockRepository_ReplaceUnverifiedCredentials_Call) RunAndReturn(run fun
 	return _c
 }
 
+// UpdatePasswordHash provides a mock function with given fields: ctx, id, passwordHash, at
+func (_m *MockRepository) UpdatePasswordHash(ctx context.Context, id string, passwordHash string, at time.Time) error {
+	ret := _m.Called(ctx, id, passwordHash, at)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdatePasswordHash")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, time.Time) error); ok {
+		r0 = rf(ctx, id, passwordHash, at)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockRepository_UpdatePasswordHash_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdatePasswordHash'
+type MockRepository_UpdatePasswordHash_Call struct {
+	*mock.Call
+}
+
+// UpdatePasswordHash is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - passwordHash string
+//   - at time.Time
+func (_e *MockRepository_Expecter) UpdatePasswordHash(ctx interface{}, id interface{}, passwordHash interface{}, at interface{}) *MockRepository_UpdatePasswordHash_Call {
+	return &MockRepository_UpdatePasswordHash_Call{Call: _e.mock.On("UpdatePasswordHash", ctx, id, passwordHash, at)}
+}
+
+func (_c *MockRepository_UpdatePasswordHash_Call) Run(run func(ctx context.Context, id string, passwordHash string, at time.Time)) *MockRepository_UpdatePasswordHash_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(time.Time))
+	})
+	return _c
+}
+
+func (_c *MockRepository_UpdatePasswordHash_Call) Return(_a0 error) *MockRepository_UpdatePasswordHash_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockRepository_UpdatePasswordHash_Call) RunAndReturn(run func(context.Context, string, string, time.Time) error) *MockRepository_UpdatePasswordHash_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NewMockRepository creates a new instance of MockRepository. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewMockRepository(t interface {

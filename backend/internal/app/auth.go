@@ -2,6 +2,7 @@ package app
 
 import (
 	"net/http"
+	"strings"
 
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/user"
@@ -46,6 +47,47 @@ func (ac *AuthController) Register(c *echo.Context) error {
 		return response.JSON(c, http.StatusCreated, registrationDeferredBody{Delivery: auth.DeliveryDeferred})
 	}
 	return response.JSON(c, http.StatusCreated, issued)
+}
+
+type forgotPasswordRequest struct {
+	Email string `json:"email"`
+}
+
+func (ac *AuthController) ForgotPassword(c *echo.Context) error {
+	var body forgotPasswordRequest
+	if err := json.Decode(c, &body); err != nil {
+		return decodeError(err)
+	}
+	if strings.TrimSpace(body.Email) == "" {
+		return apperr.NewError(apperr.CodeInvalidRequest, auth.MsgInvalidEmail, nil)
+	}
+	if err := ac.service.RequestPasswordReset(c.Request().Context(), auth.RequestPasswordResetCommand{Email: body.Email}); err != nil {
+		return err
+	}
+	return response.JSON(c, http.StatusAccepted, map[string]string{"delivery": "email"})
+}
+
+type resetPasswordRequest struct {
+	Email       string `json:"email"`
+	Code        string `json:"code"`
+	NewPassword string `json:"new_password"`
+}
+
+func (ac *AuthController) ResetPassword(c *echo.Context) error {
+	var body resetPasswordRequest
+	if err := json.Decode(c, &body); err != nil {
+		return decodeError(err)
+	}
+	session, err := ac.service.ResetPassword(c.Request().Context(), auth.ResetPasswordCommand{
+		Email:       body.Email,
+		Code:        body.Code,
+		NewPassword: body.NewPassword,
+	})
+	if err != nil {
+		return err
+	}
+	setSessionCookies(c, session)
+	return response.OK(c, sessionResponse(session))
 }
 
 func (ac *AuthController) Login(c *echo.Context) error {
