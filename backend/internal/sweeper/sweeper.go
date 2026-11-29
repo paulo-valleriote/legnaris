@@ -42,6 +42,7 @@ type QueueSpec[T any] struct {
 	Batch      int
 	Store      Store[T]
 	Handle     Handler[T]
+	RetryDelay func(attempt int) time.Duration
 }
 
 type Queue struct {
@@ -196,7 +197,11 @@ func handleJob[T any](ctx context.Context, spec QueueSpec[T], job Job[T], now ti
 		}
 		return
 	}
-	if rescheduleErr := spec.Store.Reschedule(ctx, job.ID, now, now, reason); rescheduleErr != nil {
+	nextAt := now
+	if spec.RetryDelay != nil {
+		nextAt = now.Add(spec.RetryDelay(job.Attempts + 1))
+	}
+	if rescheduleErr := spec.Store.Reschedule(ctx, job.ID, now, nextAt, reason); rescheduleErr != nil {
 		logTransitionFailure(ctx, log, spec.Name, job.ID, "reschedule", rescheduleErr)
 	}
 }
