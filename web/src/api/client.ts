@@ -24,6 +24,13 @@ import {
 import type { ChatPage, RealtimeTicket } from './models/chat';
 import { parseChatPage, parseRealtimeTicket } from './models/chat';
 import { BILLING_PATHS, parseRedirectUrl } from './models/billing';
+import type { StepUpAction, StepUpChallenge, StepUpGrant } from './models/step_up';
+import {
+  parseStepUpChallenge,
+  parseStepUpGrant,
+  STEP_UP_HEADER,
+  STEP_UP_PATHS,
+} from './models/step_up';
 
 import type { DiceBlock } from './models/dice';
 import { diceBlockToWire } from './models/dice';
@@ -31,6 +38,7 @@ import type { Layout } from './models/layout';
 import { layoutToWire, parseLayoutResponse } from './models/layout';
 import type { PlanUsage, SheetKind } from './models/plan';
 import { parsePlanUsage } from './models/plan';
+import { exportFileNameFromDisposition } from './models/sheet_export';
 import type { Sheet } from './models/sheet';
 import { parseSheet, parseSheetList } from './models/sheet';
 import type { SheetCampaign } from './models/sheet_campaign';
@@ -61,6 +69,11 @@ export interface JoinCampaignInput {
   readonly sheetId?: string | undefined;
 }
 
+export interface VerifyStepUpInput {
+  readonly challengeId: string;
+  readonly code: string;
+}
+
 export type ApiClientOptions = CallerOptions;
 
 export interface ApiClient {
@@ -72,9 +85,14 @@ export interface ApiClient {
   getMyPlan(): Promise<PlanUsage>;
   createCheckout(): Promise<string>;
   openPortal(): Promise<string>;
-  requestRefund(): Promise<void>;
+  requestRefund(stepUpToken?: string): Promise<void>;
+  requestStepUp(action: StepUpAction): Promise<StepUpChallenge>;
+  verifyStepUp(input: VerifyStepUpInput): Promise<StepUpGrant>;
   getSheet(id: string): Promise<Sheet>;
   getMySheet(): Promise<Sheet>;
+  exportSheet(
+    id: string,
+  ): Promise<{ readonly body: string; readonly fileName: string | undefined }>;
   deleteSheet(id: string): Promise<void>;
   duplicateSheet(id: string): Promise<Sheet>;
   patchSheet(
@@ -215,9 +233,31 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     getMyPlan: () => caller.call('GET', '/me/plan', undefined, parsePlanUsage),
     createCheckout: () => caller.call('POST', BILLING_PATHS.checkout, undefined, parseRedirectUrl),
     openPortal: () => caller.call('POST', BILLING_PATHS.portal, undefined, parseRedirectUrl),
-    requestRefund: () => caller.callNoContent('POST', BILLING_PATHS.refund, undefined),
+    requestRefund: (stepUpToken) =>
+      caller.callNoContent(
+        'POST',
+        BILLING_PATHS.refund,
+        undefined,
+        stepUpToken === undefined ? undefined : { headers: { [STEP_UP_HEADER]: stepUpToken } },
+      ),
+    requestStepUp: (action) =>
+      caller.call('POST', STEP_UP_PATHS.issue, JSON.stringify({ action }), parseStepUpChallenge),
+    verifyStepUp: (input) =>
+      caller.call(
+        'POST',
+        STEP_UP_PATHS.verify,
+        JSON.stringify({ challenge_id: input.challengeId, code: input.code }),
+        parseStepUpGrant,
+      ),
     getSheet: (id) =>
       caller.call('GET', `/sheets/${encodeURIComponent(id)}`, undefined, parseSheet),
+    exportSheet: async (id) => {
+      const raw = await caller.callRaw('GET', `/sheets/${encodeURIComponent(id)}/export`);
+      return {
+        body: raw.body,
+        fileName: exportFileNameFromDisposition(raw.contentDisposition),
+      };
+    },
     getMySheet: () => caller.call('GET', '/sheets', undefined, parseSheet),
     deleteSheet: (id) =>
       caller.callNoContent('DELETE', `/sheets/${encodeURIComponent(id)}`, undefined),

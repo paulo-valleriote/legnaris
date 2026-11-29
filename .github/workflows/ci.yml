@@ -152,6 +152,9 @@ jobs:
       # The VPS deploy script runs as root-equivalent on the host and the dev
       # scripts and hooks gate local work; shellcheck catches quoting and
       # word-splitting bugs before they reach the VPS.
+      - name: Coverage gate script
+        run: scripts/coverage_test.sh
+
       - name: shellcheck
         run: shellcheck deploy/vps/*.sh deploy/cd/*.sh scripts/*.sh scripts/hooks/*.sh .githooks/pre-commit
 
@@ -211,7 +214,9 @@ jobs:
       - name: go test -race
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
-        run: go test -race ./...
+        run: go test -race -coverprofile=coverage.out ./...
+      - name: Backend coverage above 80%
+        run: scripts/coverage-gate.sh coverage.out 80
 
   # The race job mounts a replica set, so a suite that needs no service and one
   # that silently skips without it look identical there. This job runs the whole

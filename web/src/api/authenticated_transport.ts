@@ -14,6 +14,7 @@ export interface AuthenticatedTransportInput {
 
 const HEALTH_PATH = '/health';
 const AUTH_PREFIX = '/auth/';
+const STEP_UP_PREFIX = '/auth/step-up';
 
 function isPublicPath(url: string): boolean {
   let pathname: string;
@@ -24,7 +25,11 @@ function isPublicPath(url: string): boolean {
     pathname = url;
   }
 
-  return pathname === HEALTH_PATH || pathname.startsWith(AUTH_PREFIX);
+  if (pathname === HEALTH_PATH) {
+    return true;
+  }
+
+  return pathname.startsWith(AUTH_PREFIX) && !pathname.startsWith(STEP_UP_PREFIX);
 }
 
 function withBearer(request: HttpRequest, token: string): HttpRequest {

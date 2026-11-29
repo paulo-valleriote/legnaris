@@ -51,6 +51,15 @@ function persistentQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
 }
 
+async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: message('sheet.more') }));
+}
+
+async function chooseDuplicate(user: ReturnType<typeof userEvent.setup>) {
+  await openMenu(user);
+  await user.click(screen.getByRole('menuitem', { name: message('sheet.duplicate') }));
+}
+
 describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
   it('Happy path: duplicates an NPC and opens the copy without a second sheet fetch', async () => {
     const script = scripted(sheetRoutes('npc'));
@@ -58,7 +67,7 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     renderApp(SHEET, { client: clientFor(script.transport), queryClient: persistentQueryClient() });
 
     expect(await screen.findByTestId('sheet-name')).toHaveTextContent('Aragorn');
-    await user.click(screen.getByRole('button', { name: message('sheet.duplicate') }));
+    await chooseDuplicate(user);
 
     await waitFor(() =>
       expect(screen.getByTestId('sheet-name')).toHaveTextContent('Aragorn (copy)'),
@@ -71,9 +80,11 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     const script = scripted(sheetRoutes('character'));
     renderApp(SHEET, { client: clientFor(script.transport) });
 
+    const user = userEvent.setup();
     await screen.findByTestId('sheet-name');
+    await openMenu(user);
     expect(
-      screen.queryByRole('button', { name: message('sheet.duplicate') }),
+      screen.queryByRole('menuitem', { name: message('sheet.duplicate') }),
     ).not.toBeInTheDocument();
   });
 
@@ -83,12 +94,13 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     renderApp(SHEET, { client: clientFor(script.transport) });
 
     await screen.findByTestId('sheet-name');
-    await user.click(screen.getByRole('button', { name: message('sheet.duplicate') }));
+    await chooseDuplicate(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message('sheet.limitReached'));
     expect(screen.getByTestId('sheet-name')).toHaveTextContent('Aragorn');
     expect(script.calls('POST', DUPLICATE)).toHaveLength(1);
-    expect(screen.getByRole('button', { name: message('sheet.duplicate') })).toBeEnabled();
+    await openMenu(user);
+    expect(screen.getByRole('menuitem', { name: message('sheet.duplicate') })).toBeEnabled();
   });
 
   it('Error: SHEET_NAME_INVALID shows the name-required copy and keeps the sheet open', async () => {
@@ -97,11 +109,12 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     renderApp(SHEET, { client: clientFor(script.transport) });
 
     await screen.findByTestId('sheet-name');
-    await user.click(screen.getByRole('button', { name: message('sheet.duplicate') }));
+    await chooseDuplicate(user);
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message('sheet.nameRequired'));
     expect(screen.getByTestId('sheet-name')).toHaveTextContent('Aragorn');
-    expect(screen.getByRole('button', { name: message('sheet.duplicate') })).toBeEnabled();
+    await openMenu(user);
+    expect(screen.getByRole('menuitem', { name: message('sheet.duplicate') })).toBeEnabled();
   });
 
   it('Edge: unsaved edits ask before duplicating, and keeping them sends nothing', async () => {
@@ -112,7 +125,7 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     const level = await screen.findByRole('textbox', { name: 'Level' });
     await user.clear(level);
     await user.type(level, '4');
-    await user.click(screen.getByRole('button', { name: message('sheet.duplicate') }));
+    await chooseDuplicate(user);
 
     const dialog = await screen.findByRole('dialog', { name: message('sheet.leaveTitle') });
     await user.click(within(dialog).getByRole('button', { name: message('sheet.cancel') }));
@@ -129,7 +142,7 @@ describe('sheet actions: Duplicate an NPC or Enemy (LGN-219)', () => {
     const level = await screen.findByRole('textbox', { name: 'Level' });
     await user.clear(level);
     await user.type(level, '4');
-    await user.click(screen.getByRole('button', { name: message('sheet.duplicate') }));
+    await chooseDuplicate(user);
 
     const dialog = await screen.findByRole('dialog', { name: message('sheet.leaveTitle') });
     await user.click(within(dialog).getByRole('button', { name: message('sheet.leaveConfirm') }));

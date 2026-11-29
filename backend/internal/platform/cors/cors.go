@@ -8,6 +8,8 @@ import (
 	"github.com/labstack/echo/v5/middleware"
 )
 
+const stepUpHeader = "X-Step-Up-Token"
+
 const csrfHeader = "X-CSRF-Token"
 
 func Middleware(origins []string) echo.MiddlewareFunc {
@@ -28,6 +30,7 @@ func Middleware(origins []string) echo.MiddlewareFunc {
 			echo.HeaderXRequestID,
 			"If-None-Match",
 			csrfHeader,
+			stepUpHeader,
 		},
 		ExposeHeaders: []string{echo.HeaderXRequestID, "ETag", "Content-Disposition"},
 	})

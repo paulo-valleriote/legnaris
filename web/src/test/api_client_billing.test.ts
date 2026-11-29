@@ -130,3 +130,92 @@ describe('billing refund client (LGN-215, LGN-213 contract)', () => {
     expect(fake.attempts).toBe(1);
   });
 });
+
+describe('billing step-up client (LGN-446 contract)', () => {
+  it('Happy path: requestStepUp posts the action and decodes the challenge', async () => {
+    const fake = createFakeTransport(
+      successOutcome(
+        {
+          challenge_id: 'challenge-1',
+          expires_in: 600,
+          resend_after: 60,
+          email_masked: 'a***@b.test',
+        },
+        202,
+      ),
+    );
+
+    await expect(clientWith(fake).requestStepUp('billing_refund')).resolves.toEqual({
+      challengeId: 'challenge-1',
+      expiresIn: 600,
+      resendAfter: 60,
+      emailMasked: 'a***@b.test',
+    });
+
+    expect(fake.lastRequest).toMatchObject({
+      method: 'POST',
+      url: `${baseUrl}/auth/step-up`,
+      body: JSON.stringify({ action: 'billing_refund' }),
+    });
+  });
+
+  it('Happy path: verifyStepUp sends the challenge and code and decodes the grant', async () => {
+    const fake = createFakeTransport(successOutcome({ step_up_token: 'grant-1', expires_in: 600 }));
+
+    await expect(
+      clientWith(fake).verifyStepUp({ challengeId: 'challenge-1', code: '123456' }),
+    ).resolves.toEqual({ token: 'grant-1', expiresIn: 600 });
+
+    expect(fake.lastRequest).toMatchObject({
+      method: 'POST',
+      url: `${baseUrl}/auth/step-up/verify`,
+      body: JSON.stringify({ challenge_id: 'challenge-1', code: '123456' }),
+    });
+  });
+
+  it('Edge: a challenge without the masked email is an unreadable answer', async () => {
+    const fake = createFakeTransport(
+      successOutcome({ challenge_id: 'challenge-1', expires_in: 600, resend_after: 60 }, 202),
+    );
+
+    await expect(clientWith(fake).requestStepUp('billing_cancel')).rejects.toBeInstanceOf(
+      DefensiveParseFailure,
+    );
+  });
+
+  it('Error: STEP_UP_REQUIRED takes the step-up kind and is not repeated', async () => {
+    const fake = createFakeTransport(errorOutcome('STEP_UP_REQUIRED', 'confirm', 403));
+
+    await expect(clientWith(fake).requestRefund()).rejects.toMatchObject({
+      kind: 'stepUpRequired',
+      status: 403,
+      code: 'STEP_UP_REQUIRED',
+    });
+    expect(fake.attempts).toBe(1);
+  });
+
+  it('Error: STEP_UP_INVALID takes its own kind', async () => {
+    const fake = createFakeTransport(errorOutcome('STEP_UP_INVALID', 'other action', 403));
+
+    await expect(clientWith(fake).requestRefund('grant-1')).rejects.toMatchObject({
+      kind: 'stepUpInvalid',
+      code: 'STEP_UP_INVALID',
+    });
+  });
+
+  it('Happy path: a granted refund carries the token in the step-up header', async () => {
+    const fake = createFakeTransport({ status: 202, body: '' });
+
+    await expect(clientWith(fake).requestRefund('grant-1')).resolves.toBeUndefined();
+
+    expect(fake.lastRequest?.headers).toMatchObject({ 'X-Step-Up-Token': 'grant-1' });
+  });
+
+  it('Edge: a refund without a grant carries no step-up header', async () => {
+    const fake = createFakeTransport({ status: 202, body: '' });
+
+    await clientWith(fake).requestRefund();
+
+    expect(fake.lastRequest?.headers).not.toHaveProperty('X-Step-Up-Token');
+  });
+});

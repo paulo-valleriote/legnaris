@@ -94,6 +94,8 @@ import { PresetProvider } from './preset/preset_context';
 import { presetFor } from './preset/registry';
 import { HelpPanel, HelpToggle } from './sheet_help';
 import { SheetCampaignButton } from './sheet_campaign_button';
+import { downloadJson, sheetExportName } from './export_file';
+import { SheetMoreMenu } from './sheet_more_menu';
 import type { SheetOpenResult } from './sheet_open';
 import { useSheetOpen } from './sheet_open';
 import { ResetActions, newResetRequestID } from './reset_actions';
@@ -689,6 +691,8 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   const [confirmation, setConfirmation] = useState<PendingConfirmation | null>(null);
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | undefined>(undefined);
+  const [exporting, setExporting] = useState(false);
+  const [exportError, setExportError] = useState<string | undefined>(undefined);
   const navigate = useNavigate();
   const arrangeHintRef = useRef<HTMLParagraphElement>(null);
   const focusArrangeHint = useRef(false);
@@ -836,6 +840,21 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     }
   }, [client, navigate, queryClient, sheet.id]);
 
+  const runExport = useCallback(async () => {
+    setExporting(true);
+    setExportError(undefined);
+    try {
+      const exported = await client.exportSheet(sheet.id);
+      downloadJson(exported.fileName ?? sheetExportName(sheet.name), exported.body);
+    } catch (error) {
+      setExportError(
+        failureKind(error) === 'offline' ? message('sheet.exportFailed') : failureCopy(error),
+      );
+    } finally {
+      setExporting(false);
+    }
+  }, [client, sheet.id, sheet.name]);
+
   const requestDuplicate = useCallback(() => {
     if (duplicating || isWorking()) {
       return;
@@ -939,16 +958,29 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
                   data-testid="sheet-chat-entry"
                 />
               )}
-              {isLinkableSheetKind(sheet.kind) && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  disabled={arranging}
-                  loading={duplicating}
-                  label={duplicating ? message('sheet.duplicating') : message('sheet.duplicate')}
-                  onClick={requestDuplicate}
-                />
-              )}
+              <SheetMoreMenu
+                busy={exporting || duplicating}
+                actions={[
+                  {
+                    id: 'export',
+                    label: exporting ? message('sheet.exporting') : message('sheet.export'),
+                    disabled: arranging || exporting,
+                    onSelect: () => void runExport(),
+                  },
+                  ...(isLinkableSheetKind(sheet.kind)
+                    ? [
+                        {
+                          id: 'duplicate',
+                          label: duplicating
+                            ? message('sheet.duplicating')
+                            : message('sheet.duplicate'),
+                          disabled: arranging || duplicating,
+                          onSelect: requestDuplicate,
+                        },
+                      ]
+                    : []),
+                ]}
+              />
               {!generic && (
                 <Button
                   id="sheet-edit-toggle"
@@ -1003,6 +1035,11 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       {duplicateError !== undefined ? (
         <div data-testid="sheet-duplicate-error">
           <ErrorState message={duplicateError} />
+        </div>
+      ) : null}
+      {exportError !== undefined ? (
+        <div data-testid="sheet-export-error">
+          <ErrorState message={exportError} onRetry={() => void runExport()} />
         </div>
       ) : null}
       {hasRecordLists && (
