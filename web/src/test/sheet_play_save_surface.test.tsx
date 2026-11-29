@@ -410,7 +410,9 @@ describe('the preset save surface', () => {
     expect(presetCss).toMatch(
       /\.lg-sheet--editor \.lg-pending-card:not\(\.lg-pending-card--saved\)\s*\{[^}]*position:\s*sticky/,
     );
-    expect(presetCss).toMatch(/\.lg-preset--pending-card\s*\{\s*padding-block-end:\s*0;/);
+    expect(presetCss).toMatch(
+      /\.lg-preset--pending-card:not\(:has\(\.lg-pending-card--saved\)\)\s*\{\s*padding-block-end:\s*0;/,
+    );
     expect(chatCss).not.toMatch(/body:has\(\.lg-pending-card\) \.lg-chat-fab/);
   });
 

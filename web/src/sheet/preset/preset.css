@@ -11,7 +11,7 @@
 }
 
 @media (max-width: 39.99rem) {
-  .lg-preset--pending-card {
+  .lg-preset--pending-card:not(:has(.lg-pending-card--saved)) {
     padding-block-end: 0;
   }
 

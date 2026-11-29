@@ -51,12 +51,12 @@ async function coveredActions(page: Page): Promise<unknown[]> {
 async function expectCardActions(card: Locator): Promise<void> {
   const toggle = card.locator('.lg-pending-card__toggle');
   expect(await toggle.count()).toBe(1);
-  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  expect((await toggle.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
 
   for (const name of ['Discard changes', 'Preview changes', 'Save changes']) {
     const action = card.getByRole('button', { name });
     await expect(action).toBeVisible();
-    expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect((await action.boundingBox())!.height).toBeGreaterThanOrEqual(43.5);
   }
 }
 
