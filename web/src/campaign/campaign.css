@@ -93,6 +93,10 @@
   border-color: var(--lg-color-border-strong);
 }
 
+.lg-campaign__card--static {
+  min-height: auto;
+}
+
 .lg-campaign__card--static:hover {
   background-color: var(--lg-color-surface);
   border-color: var(--lg-color-border);

@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -87,6 +90,9 @@ function npcRoutes(world: World, view = campaignView()): Route[] {
     ...(world.hide === undefined ? [] : [{ method: 'DELETE', path: REVEAL, respond: world.hide }]),
   ];
 }
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const campaignCss = readFileSync(path.resolve(here, '../campaign/campaign.css'), 'utf8');
 
 function openNpc(name: string) {
   return { name: messageWith('campaign.openNpc', { name }) };
@@ -388,6 +394,10 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(message('campaign.npcLinkLabel'))).not.toBeInTheDocument();
     expect(script.calls('GET', NPCS)).toHaveLength(1);
+  });
+
+  it('Edge: the static player card drops the grid min height', () => {
+    expect(campaignCss).toMatch(/\.lg-campaign__card--static\s*\{[^}]*min-height:\s*auto/);
   });
 
   it('Edge: a player with nothing revealed sees the player empty state', async () => {
