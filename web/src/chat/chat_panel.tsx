@@ -52,6 +52,29 @@ function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
   }
 }
 
+export const CHAT_GROUP_WINDOW_MS = 5 * 60 * 1000;
+
+export function startsMessageGroup(
+  previous: ChatMessage | undefined,
+  current: ChatMessage,
+): boolean {
+  if (previous === undefined) {
+    return true;
+  }
+  if (previous.author.userId !== current.author.userId) {
+    return true;
+  }
+  if (previous.deleted || current.deleted) {
+    return true;
+  }
+  const before = Date.parse(previous.createdAt);
+  const after = Date.parse(current.createdAt);
+  if (!Number.isFinite(before) || !Number.isFinite(after)) {
+    return true;
+  }
+  return after < before || after - before > CHAT_GROUP_WINDOW_MS;
+}
+
 function canDelete(source: ChatMessage, chat: CampaignChatHandle): boolean {
   if (source.deleted || chat.member === null) {
     return false;
@@ -62,37 +85,52 @@ function canDelete(source: ChatMessage, chat: CampaignChatHandle): boolean {
 function MessageRow({
   source,
   chat,
+  grouped,
   onDelete,
 }: {
   readonly source: ChatMessage;
   readonly chat: CampaignChatHandle;
+  readonly grouped: boolean;
   readonly onDelete: (source: ChatMessage) => void;
 }) {
   const name = authorName(source);
   const deleteLabel = messageWith('chat.deleteLabel', { name });
+  const gm = source.author.role === 'gm' && !source.author.deleted;
+  const deletable = canDelete(source, chat);
+  const deleteButton = deletable ? (
+    <Button
+      variant="ghost"
+      size="sm"
+      className={grouped ? 'lg-chat__delete lg-chat__delete--floating' : 'lg-chat__delete'}
+      label={deleteLabel}
+      icon={<TrashIcon />}
+      onClick={() => onDelete(source)}
+    >
+      <span className="lg-chat__visually-hidden">{deleteLabel}</span>
+    </Button>
+  ) : null;
   return (
-    <li className="lg-chat__message" data-message-id={source.id}>
-      <div className="lg-chat__meta">
-        <span className="lg-chat__author">{name}</span>
-        {source.author.role === 'gm' && !source.author.deleted ? (
-          <span className="lg-chat__badge">{message('chat.gmBadge')}</span>
-        ) : null}
-        <time className="lg-chat__time" dateTime={source.createdAt}>
-          {timeText(source.createdAt)}
-        </time>
-        {canDelete(source, chat) ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="lg-chat__delete"
-            label={deleteLabel}
-            icon={<TrashIcon />}
-            onClick={() => onDelete(source)}
-          >
-            <span className="lg-chat__visually-hidden">{deleteLabel}</span>
-          </Button>
-        ) : null}
-      </div>
+    <li
+      className={`lg-chat__message${grouped ? ' lg-chat__message--grouped' : ''}`}
+      data-message-id={source.id}
+    >
+      {grouped ? (
+        <div className="lg-chat__visually-hidden">
+          <span>{name}</span>
+          {gm ? <span>{message('chat.gmBadge')}</span> : null}
+          <time dateTime={source.createdAt}>{timeText(source.createdAt)}</time>
+        </div>
+      ) : (
+        <div className="lg-chat__meta">
+          <span className="lg-chat__author">{name}</span>
+          {gm ? <span className="lg-chat__badge">{message('chat.gmBadge')}</span> : null}
+          <time className="lg-chat__time" dateTime={source.createdAt}>
+            {timeText(source.createdAt)}
+          </time>
+          {deleteButton}
+        </div>
+      )}
+      {grouped ? deleteButton : null}
       {source.deleted ? (
         <p className="lg-chat__text lg-chat__text--removed">{message('chat.removed')}</p>
       ) : (
@@ -289,8 +327,14 @@ function ChatConversation({
         {!chat.loadingHistory && totalMessages === 0 && chat.member !== null ? (
           <li className="lg-chat__empty">{message('chat.empty')}</li>
         ) : null}
-        {chat.messages.map((source) => (
-          <MessageRow key={source.id} source={source} chat={chat} onDelete={setPendingDelete} />
+        {chat.messages.map((source, index) => (
+          <MessageRow
+            key={source.id}
+            source={source}
+            chat={chat}
+            grouped={!startsMessageGroup(chat.messages[index - 1], source)}
+            onDelete={setPendingDelete}
+          />
         ))}
         {chat.pending.map((pending) => (
           <li className="lg-chat__message lg-chat__message--pending" key={pending.clientId}>

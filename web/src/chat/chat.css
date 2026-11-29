@@ -132,9 +132,25 @@
 }
 
 .lg-chat__message {
+  position: relative;
   padding-block: var(--lg-space-12);
   border-block-end: var(--lg-size-hairline) solid var(--lg-color-border);
   overflow-wrap: anywhere;
+}
+
+.lg-chat__message--grouped {
+  padding-block-start: var(--lg-space-4);
+}
+
+.lg-chat__message--grouped .lg-chat__text {
+  margin-block-start: 0;
+  padding-inline-end: var(--lg-size-control);
+}
+
+.lg-chat__delete--floating {
+  position: absolute;
+  inset-block-start: var(--lg-space-4);
+  inset-inline-end: 0;
 }
 
 .lg-chat__message:last-child {
