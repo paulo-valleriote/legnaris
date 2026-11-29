@@ -52,6 +52,11 @@ describe('the password reset request (LGN-445)', () => {
       'href',
       '/reset-password?email=a%40b.test',
     );
+    expect(screen.getByRole('heading', { name: message('auth.codeTitleLogin') })).toHaveFocus();
+    expect(screen.getByRole('link', { name: message('auth.codeBackLogin') })).toHaveAttribute(
+      'href',
+      '/sign-in',
+    );
     expect(fake.lastRequest?.method).toBe('POST');
     expect(fake.lastRequest?.url).toBe('http://api.test/auth/password/forgot');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ email: 'a@b.test' });

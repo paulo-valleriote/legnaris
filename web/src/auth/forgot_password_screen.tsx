@@ -18,10 +18,17 @@ export function ForgotPasswordScreen() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [wait, setWait] = useState(0);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const sentRef = useRef<HTMLHeadingElement>(null);
 
   useEffect(() => {
     fieldRef.current?.focus();
   }, []);
+
+  useEffect(() => {
+    if (sent) {
+      sentRef.current?.focus();
+    }
+  }, [sent]);
 
   useEffect(() => {
     if (wait <= 0) {
@@ -67,7 +74,7 @@ export function ForgotPasswordScreen() {
         {sent ? (
           <>
             <div className="lg-auth__intro">
-              <h1 className="lg-auth__title" id="forgot-title">
+              <h1 className="lg-auth__title" id="forgot-title" ref={sentRef} tabIndex={-1}>
                 {message('auth.codeTitleLogin')}
               </h1>
               <p className="lg-auth__subtitle">{message('auth.forgotSentBody')}</p>
@@ -90,6 +97,9 @@ export function ForgotPasswordScreen() {
             >
               {message('auth.forgotAnother')}
             </button>
+            <Link className="lg-auth__back" to={SIGN_IN_PATH}>
+              {message('auth.codeBackLogin')}
+            </Link>
           </>
         ) : (
           <>
