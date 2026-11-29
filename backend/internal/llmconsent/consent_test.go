@@ -74,7 +74,7 @@ func TestService_Grant(t *testing.T) {
 		wantErr   error
 	}{
 		{name: "Edge: a Free account is refused with PLAN_UPGRADE_REQUIRED", version: llmconsent.Version, plan: plan.Free, wantCode: apperr.CodePlanUpgradeRequired},
-		{name: "Edge: empty version is a validation error", version: "", plan: plan.Paid, wantCode: apperr.CodeValidation},
+		{name: "Edge: empty version is a bad request", version: "", plan: plan.Paid, wantCode: apperr.CodeInvalidRequest},
 		{name: "Edge: outdated version is a validation error", version: "0", plan: plan.Paid, wantCode: apperr.CodeValidation},
 		{name: "Edge: future version is a validation error", version: "4", plan: plan.Paid, wantCode: apperr.CodeValidation},
 		{name: "Edge: retired version 1 is a validation error", version: "1", plan: plan.Paid, wantCode: apperr.CodeValidation},
@@ -89,7 +89,9 @@ func TestService_Grant(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			consents := mocks.NewMockConsentStore(t)
 			plans := mocks.NewMockPlanSource(t)
-			plans.EXPECT().PlanOf(mock.Anything, "user-1").Return(tc.plan, tc.planErr).Once()
+			if tc.version != "" {
+				plans.EXPECT().PlanOf(mock.Anything, "user-1").Return(tc.plan, tc.planErr).Once()
+			}
 			if tc.wantStore {
 				consents.EXPECT().Grant(mock.Anything, "user-1", tc.version, fixedNow).Return(tc.storeErr).Once()
 			}

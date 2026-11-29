@@ -101,6 +101,7 @@ type Service interface {
 
 const (
 	MsgSheetIDNotProvided = "sheet id not provided"
+	MsgCampaignIDInvalid  = "campaign_id must be a canonical UUID v7"
 	MsgSheetKindInvalid   = "kind must be character, npc or enemy"
 	MsgSheetIDInvalid     = "sheet id must be a canonical UUID v7"
 	MsgFieldDoesNotExist  = "field does not exist: "
@@ -186,6 +187,11 @@ func NewService(repository Repository, templateService template.Service, provide
 func (s *ServiceImpl) Create(ctx context.Context, cmd CreateSheetCommand) (*Sheet, error) {
 	if cmd.OwnerID == "" {
 		return nil, apperr.NewError(apperr.CodeUnauthorized, MsgOwnerNotProvided, nil)
+	}
+	if cmd.CampaignID != "" {
+		if err := idgen.Validate(cmd.CampaignID); err != nil {
+			return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgCampaignIDInvalid, err)
+		}
 	}
 
 	kind, err := requireKind(cmd.Kind)

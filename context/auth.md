@@ -114,7 +114,7 @@ Every success body wraps its payload in `{"data": ...}`; every failure is `{"err
 | Endpoint | Credential | Answer |
 | --- | --- | --- |
 | `POST /auth/register` | none | `201` challenge `{challenge_id, expires_in, resend_after}` or `{delivery:"deferred"}`; never a cookie |
-| `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `401` uniform |
+| `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `400 INVALID_REQUEST` for a blank email or password; `401` uniform otherwise |
 | `POST /auth/challenge/verify` | none | `200` session and cookies; `401 OTP_INVALID` for every code failure |
 | `POST /auth/challenge/resend` | none | `202 {resend_after}`; indistinguishable for unknown, consumed or expired handles |
 | `POST /auth/refresh` | refresh cookie, CSRF, origin | `200` session and rotated cookies |

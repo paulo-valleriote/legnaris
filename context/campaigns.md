@@ -209,8 +209,8 @@ All Campaign routes are under `/campaigns` behind authentication, an active acco
 | `GET /campaigns` | any user | active Campaigns where the caller is a member, oldest first |
 | `GET /campaigns/:id` | member | `200` Campaign view; `404` when missing, deleting, dead or not a member |
 | `GET /campaigns/invite/:code` | any user | full invite preview when no password is set; `403 PASSWORD_REQUIRED` when a password is set |
-| `POST /campaigns/invite/:code/preview` | any user | body `{password?}`; full invite preview after the password check, or `403 PASSWORD_REQUIRED` / `404 INVALID_INVITE` |
-| `POST /campaigns/join` | any user | `200` Campaign view as Player; body `{code, password?, sheet_id?}`; with `sheet_id`, joins and links atomically; an existing member gets the current view unchanged |
+| `POST /campaigns/invite/:code/preview` | any user | body `{password?}`; full invite preview after the password check, or `403 PASSWORD_REQUIRED` / `404 INVALID_INVITE`; a blank code is `400 INVALID_REQUEST` before the lookup |
+| `POST /campaigns/join` | any user | `200` Campaign view as Player; body `{code, password?, sheet_id?}`; a blank or whitespace-only code is `400 INVALID_REQUEST`, a malformed non-blank code keeps the uniform `404 INVALID_INVITE`; with `sheet_id`, joins and links atomically; an existing member gets the current view unchanged |
 | `POST /campaigns/:id/leave` | non-owner member | `204`; unlinks the character and deletes the GM's NPC links |
 | `DELETE /campaigns/:id` | Owner | `202 {"status":"deleting"}` |
 | `POST /campaigns/:id/members/:userId/promote` | Owner | `200` Campaign view; Player becomes GM and loses the character link |
