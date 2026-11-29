@@ -114,7 +114,7 @@ describe('auth gate', () => {
     expect(screen.queryByTestId('sheet-screen')).not.toBeInTheDocument();
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     sessionTransport.resolve(successOutcome(SESSION_BODY));
     catalog.resolve(successOutcome([]));
@@ -137,7 +137,7 @@ describe('auth gate', () => {
     expect(screen.getByText(message('auth.subtitleLogin'))).toBeInTheDocument();
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     sessionTransport.resolve(successOutcome(SESSION_BODY));
     catalog.resolve(successOutcome([]));
@@ -171,7 +171,7 @@ describe('auth gate', () => {
     );
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     sessionTransport.resolve(successOutcome(SESSION_BODY));
     catalog.resolve(successOutcome([]));
@@ -216,7 +216,7 @@ describe('auth gate', () => {
     );
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     sessionTransport.resolve(successOutcome(CHALLENGE_BODY, 202));
 
@@ -250,7 +250,7 @@ describe('auth gate', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'aragorn');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
 
     await waitFor(() =>

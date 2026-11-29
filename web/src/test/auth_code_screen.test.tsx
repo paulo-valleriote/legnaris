@@ -290,7 +290,7 @@ describe('the code surface', () => {
     );
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
 
     const field = await screen.findByLabelText(message('auth.codeLabel'));

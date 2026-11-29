@@ -8,8 +8,8 @@ import {
 
 describe('password byte limit (LGN-536)', () => {
   it('Happy path: ASCII counts one byte per character', () => {
-    expect(passwordBytes('secret123')).toBe(9);
-    expect(passwordProblem('secret123')).toBeUndefined();
+    expect(passwordBytes('abcdefgh')).toBe(8);
+    expect(passwordProblem('abcdefgh')).toBeUndefined();
   });
 
   it('Happy path: an accented letter counts two bytes and an emoji four', () => {

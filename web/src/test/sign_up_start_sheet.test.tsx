@@ -92,13 +92,13 @@ function deferredSheetCreation() {
 async function submitRegister(user: UserEvent) {
   await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
   await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'aragorn');
-  await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+  await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
   await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
 }
 
 async function submitLogin(user: UserEvent) {
   await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-  await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret123');
+  await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
   await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
 }
 
