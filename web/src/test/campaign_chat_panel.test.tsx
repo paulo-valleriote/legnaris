@@ -171,6 +171,19 @@ describe('CampaignChat', () => {
     expect(screen.getByText('Ex-member')).toBeInTheDocument();
   });
 
+  it('Edge: two ex-member messages from the same author keep their own headers', () => {
+    const exMember = { userId: 'u2', username: 'gone', role: 'player' as const, deleted: true };
+    renderChat({
+      messages: [
+        chatMessage('1', 'Gone', { author: exMember }),
+        chatMessage('2', 'Still gone', { author: exMember }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(2);
+    expect(screen.getAllByText('Ex-member')).toHaveLength(2);
+  });
+
   it('Edge: grouped messages keep their own delete control for a GM', () => {
     renderChat({
       member: { userId: 'u1', role: 'gm', joinedAt: '2026-11-28T09:00:00Z' },

@@ -67,6 +67,9 @@ export function startsMessageGroup(
   if (previous.deleted || current.deleted) {
     return true;
   }
+  if (previous.author.deleted || current.author.deleted) {
+    return true;
+  }
   const before = Date.parse(previous.createdAt);
   const after = Date.parse(current.createdAt);
   if (!Number.isFinite(before) || !Number.isFinite(after)) {
