@@ -81,7 +81,6 @@ services:
       API_DOMAIN: ${API_DOMAIN}
       WEB_DOMAIN: ${WEB_DOMAIN}
       OPS_DOMAIN: ${OPS_DOMAIN}
-      ROOT_DOMAIN: ${ROOT_DOMAIN}
       STAGING_WEB_DOMAIN: ${STAGING_WEB_DOMAIN:-staging-legnaris.paulovalleriote.io}
       STAGING_API_DOMAIN: ${STAGING_API_DOMAIN:-staging-api-legnaris.paulovalleriote.io}
     ports:
