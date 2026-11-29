@@ -1,11 +1,14 @@
 package campaign_test
 
 import (
+	"encoding/json"
+	"strings"
 	"sync"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"go.mongodb.org/mongo-driver/v2/bson"
 	"legnaris/backend/internal/campaign"
 	"legnaris/backend/internal/campaign/campaigntest"
 	"legnaris/backend/internal/plan"
@@ -16,7 +19,7 @@ func (f linkMongoFixture) insertCampaignFor(t *testing.T, ownerID string) campai
 	t.Helper()
 	c := campaigntest.Build(t, 0, 1)
 	c.Members[0].UserID = ownerID
-	c.InviteCode = campaigntest.NewID(t)
+	c.InviteCode = strings.ReplaceAll(campaigntest.NewID(t), "-", "")[:24]
 	require.NoError(t, f.repo.Insert(f.ctx, &c))
 	return c
 }
@@ -278,4 +281,85 @@ func TestLinkStore_SetRevealedIsOneConditionalUpdate(t *testing.T) {
 	stored, err := f.links.Fetch(f.ctx, campaignID, sheetID)
 	require.NoError(t, err)
 	assert.True(t, stored.Revealed)
+}
+
+func TestIntegration_UnrevealedNpcNamesStayOutOfCampaignViews(t *testing.T) {
+	f := newLinkFixture(t)
+	ownerID := campaigntest.NewID(t)
+	c := f.insertCampaignFor(t, ownerID)
+	npc := f.insertSheet(t, ownerID, plan.KindNPC)
+	_, err := f.mdb.Collection("sheets").UpdateOne(f.ctx,
+		bson.D{{Key: "_id", Value: npc.ID}},
+		bson.D{{Key: "$set", Value: bson.D{{Key: "campaign_id", Value: c.ID}}}},
+	)
+	require.NoError(t, err, "simulate a non-character row that carries the campaign id")
+	_, err = f.service.LinkNpc(f.ctx, campaign.LinkNpcCommand{
+		CampaignID: c.ID, UserID: ownerID, SheetID: npc.ID,
+	})
+	require.NoError(t, err)
+
+	player := c.Members[1].UserID
+	assertNoNpcName := func(t *testing.T, payload any, label string) {
+		t.Helper()
+		raw, err := json.Marshal(payload)
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), npc.Name, "%s must not carry an unrevealed NPC name", label)
+	}
+
+	view, err := f.service.Fetch(f.ctx, c.ID, player)
+	require.NoError(t, err)
+	assertNoNpcName(t, view, "campaign view")
+	for _, m := range view.Members {
+		if m.UserID == ownerID {
+			assert.Empty(t, m.CharacterName, "an NPC is not the owner's character")
+		}
+	}
+
+	listing, err := f.service.ListMine(f.ctx, player)
+	require.NoError(t, err)
+	assertNoNpcName(t, listing, "campaign listing")
+
+	preview, err := f.service.PreviewInvite(f.ctx, campaign.PreviewInviteCommand{
+		UserID: campaigntest.NewID(t), Code: c.InviteCode,
+	})
+	require.NoError(t, err)
+	assertNoNpcName(t, preview, "invite preview")
+
+	joiner := campaigntest.NewID(t)
+	joined, err := f.service.JoinByCode(f.ctx, campaign.JoinCommand{UserID: joiner, Code: c.InviteCode})
+	require.NoError(t, err)
+	assertNoNpcName(t, joined, "join response")
+
+	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+		CampaignID: c.ID, ViewerID: player, SheetID: npc.ID,
+	})
+	requireAppErr(t, err, apperr.CodeNotFound)
+	links, err := f.service.ListNpcLinks(f.ctx, c.ID, player)
+	require.NoError(t, err)
+	assert.Empty(t, links, "an unrevealed link is hidden from players")
+
+	_, err = f.service.SetNpcRevealed(f.ctx, campaign.RevealNpcCommand{
+		CampaignID: c.ID, UserID: ownerID, SheetID: npc.ID, Revealed: true,
+	})
+	require.NoError(t, err)
+
+	links, err = f.service.ListNpcLinks(f.ctx, c.ID, player)
+	require.NoError(t, err)
+	require.Len(t, links, 1)
+	assert.Equal(t, npc.Name, links[0].Name, "the reveal surfaces the card to players")
+	read, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+		CampaignID: c.ID, ViewerID: player, SheetID: npc.ID,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, read.Sheet)
+	assert.Equal(t, npc.ID, read.Sheet.ID, "the revealed sheet opens for players")
+
+	view, err = f.service.Fetch(f.ctx, c.ID, player)
+	require.NoError(t, err)
+	assertNoNpcName(t, view, "campaign view after the reveal")
+	for _, m := range view.Members {
+		if m.UserID == ownerID {
+			assert.Empty(t, m.CharacterName, "a revealed NPC is still not a character name")
+		}
+	}
 }
