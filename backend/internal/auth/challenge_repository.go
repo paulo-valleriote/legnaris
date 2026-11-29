@@ -45,6 +45,7 @@ type ChallengeRepository interface {
 	Consume(ctx context.Context, id, codeHash string, at time.Time) (bool, error)
 	Extend(ctx context.Context, id string, now time.Time, cooldown time.Duration, newExpiry time.Time) (bool, error)
 	Fetch(ctx context.Context, id string) (*Challenge, error)
+	FetchActive(ctx context.Context, userID string, purpose Purpose) (*Challenge, error)
 	CountForUserSince(ctx context.Context, userID string, since time.Time) (int, error)
 }
 
@@ -146,6 +147,22 @@ func (r *ChallengeRepositoryImpl) Fetch(ctx context.Context, id string) (*Challe
 			return nil, ErrChallengeNotFound
 		}
 		return nil, fmt.Errorf("fetch challenge: %w", err)
+	}
+	return &challenge, nil
+}
+
+func (r *ChallengeRepositoryImpl) FetchActive(ctx context.Context, userID string, purpose Purpose) (*Challenge, error) {
+	filter := bson.D{
+		{Key: challengeFieldUserID, Value: userID},
+		{Key: challengeFieldPurpose, Value: purpose},
+		{Key: challengeFieldConsumedAt, Value: nil},
+	}
+	var challenge Challenge
+	if err := r.collection.FindOne(ctx, filter).Decode(&challenge); err != nil {
+		if errors.Is(err, mongo.ErrNoDocuments) {
+			return nil, ErrChallengeNotFound
+		}
+		return nil, fmt.Errorf("fetch active challenge: %w", err)
 	}
 	return &challenge, nil
 }

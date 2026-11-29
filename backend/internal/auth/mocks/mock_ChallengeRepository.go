@@ -370,6 +370,66 @@ func (_c *MockChallengeRepository_Fetch_Call) RunAndReturn(run func(context.Cont
 	return _c
 }
 
+// FetchActive provides a mock function with given fields: ctx, userID, purpose
+func (_m *MockChallengeRepository) FetchActive(ctx context.Context, userID string, purpose auth.Purpose) (*auth.Challenge, error) {
+	ret := _m.Called(ctx, userID, purpose)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FetchActive")
+	}
+
+	var r0 *auth.Challenge
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, auth.Purpose) (*auth.Challenge, error)); ok {
+		return rf(ctx, userID, purpose)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, auth.Purpose) *auth.Challenge); ok {
+		r0 = rf(ctx, userID, purpose)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*auth.Challenge)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, auth.Purpose) error); ok {
+		r1 = rf(ctx, userID, purpose)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockChallengeRepository_FetchActive_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FetchActive'
+type MockChallengeRepository_FetchActive_Call struct {
+	*mock.Call
+}
+
+// FetchActive is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - purpose auth.Purpose
+func (_e *MockChallengeRepository_Expecter) FetchActive(ctx interface{}, userID interface{}, purpose interface{}) *MockChallengeRepository_FetchActive_Call {
+	return &MockChallengeRepository_FetchActive_Call{Call: _e.mock.On("FetchActive", ctx, userID, purpose)}
+}
+
+func (_c *MockChallengeRepository_FetchActive_Call) Run(run func(ctx context.Context, userID string, purpose auth.Purpose)) *MockChallengeRepository_FetchActive_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(auth.Purpose))
+	})
+	return _c
+}
+
+func (_c *MockChallengeRepository_FetchActive_Call) Return(_a0 *auth.Challenge, _a1 error) *MockChallengeRepository_FetchActive_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockChallengeRepository_FetchActive_Call) RunAndReturn(run func(context.Context, string, auth.Purpose) (*auth.Challenge, error)) *MockChallengeRepository_FetchActive_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Insert provides a mock function with given fields: ctx, challenge
 func (_m *MockChallengeRepository) Insert(ctx context.Context, challenge auth.Challenge) error {
 	ret := _m.Called(ctx, challenge)

@@ -88,14 +88,15 @@ type noopCapObserver struct{}
 func (noopCapObserver) GenerationCapUsage(int, int) {}
 
 type AuthModule struct {
-	Controller           *AuthController
-	Service              auth.Service
-	TokenManager         auth.TokenManager
-	RateLimiter          ratelimit.Allower
-	SessionLimiter       ratelimit.Allower
-	AccountLimiter       ratelimit.Allower
-	RegisterIPLimiter    ratelimit.Allower
-	RegisterEmailLimiter ratelimit.Allower
+	Controller                *AuthController
+	Service                   auth.Service
+	TokenManager              auth.TokenManager
+	RateLimiter               ratelimit.Allower
+	SessionLimiter            ratelimit.Allower
+	AccountLimiter            ratelimit.Allower
+	RegisterIPLimiter         ratelimit.Allower
+	RegisterEmailLimiter      ratelimit.Allower
+	PasswordResetEmailLimiter ratelimit.Allower
 }
 
 type RealtimeModule struct {
@@ -298,6 +299,7 @@ func NewModules(
 	publicLimiter := limiter("public", cfg.Variables.CSPReportRateLimitAttempts, cfg.Variables.CSPReportRateLimitWindow)
 	registerIPLimiter := limiter("register_ip", cfg.Variables.RegisterIPRateLimitAttempts, cfg.Variables.RegisterIPRateLimitWindow)
 	registerEmailLimiter := limiter("register_email", cfg.Variables.RegisterEmailRateLimitAttempts, cfg.Variables.RegisterEmailRateLimitWindow)
+	passwordResetEmailLimiter := limiter("password_reset_email", 1, cfg.Variables.AuthOTPResendCooldown)
 	campaignHasher, err := campaign.NewArgon2Hasher()
 	if err != nil {
 		return nil, fmt.Errorf("init campaign password hasher: %w", err)
@@ -360,8 +362,9 @@ func NewModules(
 			SessionLimiter: sessionLimiter,
 			AccountLimiter: accountLimiter,
 
-			RegisterIPLimiter:    registerIPLimiter,
-			RegisterEmailLimiter: registerEmailLimiter,
+			RegisterIPLimiter:         registerIPLimiter,
+			RegisterEmailLimiter:      registerEmailLimiter,
+			PasswordResetEmailLimiter: passwordResetEmailLimiter,
 		},
 		Generation: GenerationModule{
 			Controller:    NewGenerationController(generationService),

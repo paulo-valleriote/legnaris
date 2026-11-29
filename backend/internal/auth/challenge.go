@@ -8,6 +8,7 @@ const (
 	PurposeVerifyEmail   Purpose = "verify_email"
 	PurposeAccountExists Purpose = "account_exists"
 	PurposeDeleteAccount Purpose = "delete_account"
+	PurposePasswordReset Purpose = "password_reset"
 )
 
 type Challenge struct {
