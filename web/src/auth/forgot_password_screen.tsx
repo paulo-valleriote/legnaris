@@ -138,7 +138,7 @@ export function ForgotPasswordScreen() {
                 </p>
               )}
               {wait > 0 && (
-                <p className="lg-auth__visually-hidden" role="alert">
+                <p className="lg-visually-hidden" role="alert">
                   {message('auth.forgotRateLimitedNotice')}
                 </p>
               )}
