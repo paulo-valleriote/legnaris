@@ -77,27 +77,34 @@ export function ForgotPasswordScreen() {
               <h1 className="lg-auth__title" id="forgot-title" ref={sentRef} tabIndex={-1}>
                 {message('auth.codeTitleLogin')}
               </h1>
-              <p className="lg-auth__subtitle">{message('auth.forgotSentBody')}</p>
+              <p className="lg-auth__subtitle">
+                {messageWith('auth.forgotSentBodyEmail', { email: email.trim() })}
+              </p>
             </div>
-            <div className="lg-auth__footer">
-              <Link
-                className="lg-auth__back"
+            <div className="lg-auth__actions">
+              <Button
+                variant="primary"
+                fullWidth
+                className="lg-auth__submit"
                 to={`/reset-password?email=${encodeURIComponent(email.trim())}`}
+                label={message('auth.forgotEnterCode')}
               >
                 {message('auth.forgotEnterCode')}
-              </Link>
+              </Button>
+              <Button
+                variant="outline"
+                fullWidth
+                className="lg-auth__secondary"
+                label={message('auth.forgotAnother')}
+                onClick={() => {
+                  setSent(false);
+                  setEmail('');
+                }}
+              >
+                {message('auth.forgotAnother')}
+              </Button>
             </div>
-            <button
-              type="button"
-              className="lg-auth__back"
-              onClick={() => {
-                setSent(false);
-                setEmail('');
-              }}
-            >
-              {message('auth.forgotAnother')}
-            </button>
-            <Link className="lg-auth__back" to={SIGN_IN_PATH}>
+            <Link className="lg-auth__back lg-auth__sent-back" to={SIGN_IN_PATH}>
               {message('auth.codeBackLogin')}
             </Link>
           </>

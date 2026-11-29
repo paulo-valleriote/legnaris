@@ -47,11 +47,14 @@ describe('the password reset request (LGN-445)', () => {
     await user.click(screen.getByRole('button', { name: message('auth.forgotSubmit') }));
 
     expect(await screen.findByText(message('auth.codeTitleLogin'))).toBeInTheDocument();
-    expect(screen.getByText(message('auth.forgotSentBody'))).toBeInTheDocument();
+    expect(
+      screen.getByText(messageWith('auth.forgotSentBodyEmail', { email: 'a@b.test' })),
+    ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: message('auth.forgotEnterCode') })).toHaveAttribute(
       'href',
       '/reset-password?email=a%40b.test',
     );
+    expect(screen.getByRole('button', { name: message('auth.forgotAnother') })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: message('auth.codeTitleLogin') })).toHaveFocus();
     expect(screen.getByRole('link', { name: message('auth.codeBackLogin') })).toHaveAttribute(
       'href',

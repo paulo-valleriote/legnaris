@@ -218,10 +218,10 @@ export const messages = {
     'Enter your email and we will send a 6-digit code to choose a new password.',
   'auth.forgotSubmit': 'Send reset code',
   'auth.forgotSending': 'Sending…',
-  'auth.forgotSentBody':
-    'If an account exists for that email, we sent a 6-digit code to reset the password. The code expires in 10 minutes.',
+  'auth.forgotSentBodyEmail':
+    'If an account exists for {email}, we sent a 6-digit code to reset the password. The code expires in 10 minutes.',
   'auth.forgotAnother': 'Use another email',
-  'auth.forgotEnterCode': 'I have a code',
+  'auth.forgotEnterCode': 'Enter your code',
   'auth.forgotRateLimited': 'Too many requests. Try again in {seconds}s.',
   'auth.forgotRateLimitedNotice': 'Too many requests. Wait a moment and try again.',
   'auth.resetTitle': 'Set a new password',

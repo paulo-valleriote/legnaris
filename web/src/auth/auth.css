@@ -303,6 +303,33 @@ body:has(.lg-auth) {
   display: block;
 }
 
+.lg-auth__actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+  padding-top: var(--lg-space-8);
+}
+
+.lg-auth .lg-auth__secondary {
+  inline-size: 100%;
+  min-height: calc(var(--lg-size-control) + var(--lg-space-8));
+  padding: 0 var(--lg-space-24);
+  border: var(--lg-size-hairline) solid var(--lg-color-stage-line);
+  background-color: transparent;
+  color: var(--lg-color-stage-text);
+  font-size: var(--lg-type-16);
+}
+
+.lg-auth .lg-auth__secondary:hover:not(:disabled) {
+  border-color: var(--lg-color-stage-text);
+  background-color: transparent;
+}
+
+.lg-auth__sent-back {
+  margin-top: var(--lg-space-24);
+  color: var(--lg-color-stage-text-muted);
+}
+
 .lg-auth__try-first {
   margin: 0;
   padding-top: var(--lg-space-16);
