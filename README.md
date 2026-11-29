@@ -28,7 +28,7 @@ Players at the table should not do arithmetic: change one value and the rest of 
 - **Dice:** tap a modifier to roll it, with normal, advantage or disadvantage.
 - **Drafts:** unsaved edits are kept on your device, so a crash does not cost the evening.
 - **Campaigns:** players join by invite code, the Game Master reads their sheets, and the table has a text chat.
-- **AI generation:** on the Paid plan, a prompt produces a draft character, NPC or enemy that you review before accepting.
+- **AI generation:** on the hosted Paid plan (USD 6.79 a month), a prompt produces a draft character, NPC or enemy that you review before accepting.
 - **Installable:** a web app made for a phone in one hand, which also works on desktop.
 
 ## Getting started
