@@ -7,10 +7,10 @@ import { SIGN_IN_PATH } from '../app/routes';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { AuthStage } from './auth_stage';
+import { passwordProblem } from './password';
 import './auth.css';
 
 const CODE_LENGTH = 6;
-const MIN_PASSWORD = 8;
 const MAX_PASSWORD = 72;
 const RESEND_COOLDOWN = 60;
 
@@ -64,8 +64,15 @@ export function ResetPasswordScreen() {
       setError(message('auth.resetCodeFormat'));
       return;
     }
-    if (password.length < MIN_PASSWORD) {
+    const problem = passwordProblem(password);
+
+    if (problem === 'short') {
       setError(message('auth.resetShort'));
+      return;
+    }
+
+    if (problem === 'long') {
+      setError(message('auth.passwordTooLong'));
       return;
     }
     if (password !== confirmation) {
@@ -162,7 +169,6 @@ export function ResetPasswordScreen() {
               className="lg-auth__input"
               type="password"
               autoComplete="new-password"
-              minLength={MIN_PASSWORD}
               maxLength={MAX_PASSWORD}
               value={password}
               aria-describedby={
@@ -183,7 +189,6 @@ export function ResetPasswordScreen() {
               className="lg-auth__input"
               type="password"
               autoComplete="new-password"
-              minLength={MIN_PASSWORD}
               maxLength={MAX_PASSWORD}
               value={confirmation}
               onChange={(event) => setConfirmation(event.target.value)}
