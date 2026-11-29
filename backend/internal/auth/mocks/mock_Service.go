@@ -576,6 +576,53 @@ func (_c *MockService_RequestAccountDeletion_Call) RunAndReturn(run func(context
 	return _c
 }
 
+// RequestPasswordReset provides a mock function with given fields: ctx, cmd
+func (_m *MockService) RequestPasswordReset(ctx context.Context, cmd auth.RequestPasswordResetCommand) error {
+	ret := _m.Called(ctx, cmd)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RequestPasswordReset")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, auth.RequestPasswordResetCommand) error); ok {
+		r0 = rf(ctx, cmd)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockService_RequestPasswordReset_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RequestPasswordReset'
+type MockService_RequestPasswordReset_Call struct {
+	*mock.Call
+}
+
+// RequestPasswordReset is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cmd auth.RequestPasswordResetCommand
+func (_e *MockService_Expecter) RequestPasswordReset(ctx interface{}, cmd interface{}) *MockService_RequestPasswordReset_Call {
+	return &MockService_RequestPasswordReset_Call{Call: _e.mock.On("RequestPasswordReset", ctx, cmd)}
+}
+
+func (_c *MockService_RequestPasswordReset_Call) Run(run func(ctx context.Context, cmd auth.RequestPasswordResetCommand)) *MockService_RequestPasswordReset_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(auth.RequestPasswordResetCommand))
+	})
+	return _c
+}
+
+func (_c *MockService_RequestPasswordReset_Call) Return(_a0 error) *MockService_RequestPasswordReset_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockService_RequestPasswordReset_Call) RunAndReturn(run func(context.Context, auth.RequestPasswordResetCommand) error) *MockService_RequestPasswordReset_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // ResendChallenge provides a mock function with given fields: ctx, cmd
 func (_m *MockService) ResendChallenge(ctx context.Context, cmd auth.ResendChallengeCommand) (*auth.ResendResult, error) {
 	ret := _m.Called(ctx, cmd)
@@ -631,6 +678,65 @@ func (_c *MockService_ResendChallenge_Call) Return(_a0 *auth.ResendResult, _a1 e
 }
 
 func (_c *MockService_ResendChallenge_Call) RunAndReturn(run func(context.Context, auth.ResendChallengeCommand) (*auth.ResendResult, error)) *MockService_ResendChallenge_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// ResetPassword provides a mock function with given fields: ctx, cmd
+func (_m *MockService) ResetPassword(ctx context.Context, cmd auth.ResetPasswordCommand) (*auth.Session, error) {
+	ret := _m.Called(ctx, cmd)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ResetPassword")
+	}
+
+	var r0 *auth.Session
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, auth.ResetPasswordCommand) (*auth.Session, error)); ok {
+		return rf(ctx, cmd)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, auth.ResetPasswordCommand) *auth.Session); ok {
+		r0 = rf(ctx, cmd)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*auth.Session)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, auth.ResetPasswordCommand) error); ok {
+		r1 = rf(ctx, cmd)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_ResetPassword_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ResetPassword'
+type MockService_ResetPassword_Call struct {
+	*mock.Call
+}
+
+// ResetPassword is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cmd auth.ResetPasswordCommand
+func (_e *MockService_Expecter) ResetPassword(ctx interface{}, cmd interface{}) *MockService_ResetPassword_Call {
+	return &MockService_ResetPassword_Call{Call: _e.mock.On("ResetPassword", ctx, cmd)}
+}
+
+func (_c *MockService_ResetPassword_Call) Run(run func(ctx context.Context, cmd auth.ResetPasswordCommand)) *MockService_ResetPassword_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(auth.ResetPasswordCommand))
+	})
+	return _c
+}
+
+func (_c *MockService_ResetPassword_Call) Return(_a0 *auth.Session, _a1 error) *MockService_ResetPassword_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_ResetPassword_Call) RunAndReturn(run func(context.Context, auth.ResetPasswordCommand) (*auth.Session, error)) *MockService_ResetPassword_Call {
 	_c.Call.Return(run)
 	return _c
 }

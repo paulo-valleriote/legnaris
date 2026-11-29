@@ -144,6 +144,8 @@ func TestRouterWiring_AuthRouteInventory(t *testing.T) {
 	assert.ElementsMatch(t, []string{
 		http.MethodPost + " /auth/register",
 		http.MethodPost + " /auth/login",
+		http.MethodPost + " /auth/password/forgot",
+		http.MethodPost + " /auth/password/reset",
 		http.MethodPost + " /auth/me/deletion",
 		http.MethodDelete + " /auth/me",
 		http.MethodPost + " /auth/refresh",

@@ -3,6 +3,7 @@ package campaign
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"legnaris/backend/shared/apperr"
@@ -61,7 +62,7 @@ func (s *ServiceImpl) JoinByCode(ctx context.Context, cmd JoinCommand) (View, er
 	if err := requireUser(cmd.UserID); err != nil {
 		return View{}, err
 	}
-	if cmd.Code == "" {
+	if strings.TrimSpace(cmd.Code) == "" {
 		return View{}, apperr.NewError(apperr.CodeInvalidRequest, MsgInviteCodeMissing, nil)
 	}
 	if len(cmd.Password) > maxJoinPasswordBytes {
@@ -124,7 +125,7 @@ func (s *ServiceImpl) PreviewInvite(ctx context.Context, cmd PreviewInviteComman
 	if err := requireUser(cmd.UserID); err != nil {
 		return InvitePreview{}, err
 	}
-	if cmd.Code == "" {
+	if strings.TrimSpace(cmd.Code) == "" {
 		return InvitePreview{}, apperr.NewError(apperr.CodeInvalidRequest, MsgInviteCodeMissing, nil)
 	}
 	if len(cmd.Password) > maxJoinPasswordBytes {

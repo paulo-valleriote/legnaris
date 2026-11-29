@@ -29,6 +29,7 @@ type Repository interface {
 	FetchByID(ctx context.Context, id string) (*User, error)
 	FetchByUsername(ctx context.Context, username string) (*User, error)
 	MarkEmailVerified(ctx context.Context, id string, at time.Time) error
+	UpdatePasswordHash(ctx context.Context, id, passwordHash string, at time.Time) error
 	MarkDeleting(ctx context.Context, id string, at time.Time) error
 	ReplaceUnverifiedCredentials(ctx context.Context, id, username, passwordHash string, at time.Time) (bool, error)
 }
@@ -102,6 +103,24 @@ func (r *RepositoryImpl) ReplaceUnverifiedCredentials(ctx context.Context, id, u
 		return false, fmt.Errorf("replace unverified credentials: %w", err)
 	}
 	return result.MatchedCount == 1, nil
+}
+
+func (r *RepositoryImpl) UpdatePasswordHash(ctx context.Context, id, passwordHash string, at time.Time) error {
+	result, err := r.collection.UpdateOne(
+		ctx,
+		bson.D{{Key: fieldID, Value: id}},
+		bson.D{{Key: operatorSet, Value: bson.D{
+			{Key: "password_hash", Value: passwordHash},
+			{Key: fieldUpdatedAt, Value: at},
+		}}},
+	)
+	if err != nil {
+		return fmt.Errorf("update password hash: %w", err)
+	}
+	if result.MatchedCount == 0 {
+		return ErrUserNotFound
+	}
+	return nil
 }
 
 func (r *RepositoryImpl) MarkEmailVerified(ctx context.Context, id string, at time.Time) error {

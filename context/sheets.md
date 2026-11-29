@@ -316,8 +316,11 @@ non-member, deleting, out of scope) is the same 400 `INVALID_REQUEST` with
 `campaign does not allow creating a sheet from this template`, so a foreign Campaign is
 indistinguishable from one that does not exist; an unexpected Campaign read failure is 500
 `INTERNAL_ERROR` with `campaign scope could not be checked`, so an outage is never reported as a
-refusal. For an Active Template the field is ignored and not
-even validated, and it never bypasses the Draft gate, the accepted kinds or the plan limit.
+refusal. A present `campaign_id` must be a canonical UUID v7: a malformed one is
+400 `INVALID_REQUEST` with `campaign_id must be a canonical UUID v7` before the Template lookup,
+so the create can never carry a broken reference. For an Active Template a well-formed id is
+ignored and not checked against a Campaign, and the field never bypasses the Draft gate, the
+accepted kinds or the plan limit.
 Without a `campaign_id`, a request naming a Retired Template falls back to the catalog `default`
 Template that accepts the kind (today `fifth_character_v1`, and only for `character`); when none
 accepts it, the request is the same 400 retired refusal. The fallback applies to `POST /sheets`

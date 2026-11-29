@@ -64,7 +64,7 @@ sequenceDiagram
   end
 ```
 
-### Password recovery
+### Password reset
 
 ```mermaid
 sequenceDiagram
@@ -72,18 +72,31 @@ sequenceDiagram
   participant A as API
   participant O as Email outbox
   B->>A: POST /auth/password/forgot {email}
-  A->>A: canonicalize; issues password_reset code when the account exists
-  A-->>B: 202 {"delivery":"email"} always
+  A->>A: canonicalize + bcrypt dummy work (same for known and unknown)
+  alt known, verified, active account
+    A->>O: record password_reset intent with a 6-digit code
+  end
+  A-->>B: 202 {delivery:"email"} always
   B->>A: POST /auth/password/reset {email, code, new_password}
-  alt unknown email, wrong, expired or used code
-    A-->>B: 401 OTP_INVALID with one copy
-  else valid code
-    A->>A: store the new bcrypt hash, revoke every refresh family
+  A->>A: find the active password_reset challenge and verify the code
+  alt wrong, expired, used or no active challenge
+    A-->>B: 401 OTP_INVALID with the same message
+  else valid
+    A->>A: update the hash, revoke every refresh token, sign in
     A-->>B: 200 session body + cookies
   end
 ```
 
-The forgot answer never reveals whether the address exists and is rate limited per address and per IP; a 429 carries `Retry-After`. The reset takes the email, the six-digit code and the new password (8 to 72 characters), has no challenge id in the URL, and a successful reset signs the person in and revokes the old sessions. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; resending calls the forgot endpoint again behind a 60 s cooldown.
+The forgot answer never reveals whether the address exists: a known, unverified or missing
+address all get `202 {"delivery":"email"}`, and an unknown address spends the same bcrypt work.
+An unverified or deleting account receives no email. A second request inside the resend cooldown
+is refused by the per-email limiter with `429` for known and unknown addresses alike. The reset
+finds the active `password_reset` challenge by account and purpose, so the code is never in a URL;
+it applies the same 5-attempt and 10-minute limits as any challenge, is single-use, and a deleting
+account is refused like the login (`401` invalid credentials). On success the password hash is
+replaced, every refresh token is revoked and a fresh session is issued; an old access token lives
+at most the 15-minute access TTL because there is no token version. The code never appears in a
+response, log line or URL. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown.
 
 ### Refresh rotation
 
@@ -135,9 +148,11 @@ Every success body wraps its payload in `{"data": ...}`; every failure is `{"err
 | Endpoint | Credential | Answer |
 | --- | --- | --- |
 | `POST /auth/register` | none | `201` challenge `{challenge_id, expires_in, resend_after}` or `{delivery:"deferred"}`; never a cookie |
-| `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `401` uniform |
+| `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `400 INVALID_REQUEST` for a blank email or password; `401` uniform otherwise |
 | `POST /auth/challenge/verify` | none | `200` session and cookies; `401 OTP_INVALID` for every code failure |
 | `POST /auth/challenge/resend` | none | `202 {resend_after}`; indistinguishable for unknown, consumed or expired handles |
+| `POST /auth/password/forgot` | none | `202 {delivery:"email"}` always; `400` for a blank email; `429` inside the per-email cooldown |
+| `POST /auth/password/reset` | none | `200` session and cookies; `400` for a missing field or a password outside 8..72; `401 OTP_INVALID` for a wrong, expired, used or absent code; `429` |
 | `POST /auth/refresh` | refresh cookie, CSRF, origin | `200` session and rotated cookies |
 | `GET /auth/csrf` | refresh cookie, origin | `200 {csrf_token}`, `Cache-Control: no-store` |
 | `POST /auth/logout` | refresh cookie, CSRF, origin | `204`; no cookie is a `204` no-op |
@@ -151,6 +166,7 @@ The session body is `{access_token, token_type:"Bearer", expires_in}`; the refre
 
 - `verify_email` — registration and sign-in for an unverified account; verifying it signs in and sets `email_verified_at` when absent.
 - `delete_account` — account deletion only; `/auth/challenge/verify` refuses it.
+- `password_reset` — the password reset code; `/auth/challenge/verify` refuses it.
 - `account_exists` — a code-free notice sent when registration targets a verified address; it is never redeemable.
 
 A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a version marker, user id, purpose and code, keyed by `EMAIL_CODE_SECRET` (required, at least 32 bytes). By default one active challenge exists per user and purpose, with 5 attempts, a 10-minute lifetime capped at 30 minutes total; resend reuses the code, extends the deadline up to the ceiling and respects a 60-second cooldown. A code never appears in a response, log line or error; logs identify challenge and purpose and mask the address.
@@ -184,6 +200,8 @@ Registration validates a canonical address (at most 254 bytes), a username of 1�
 | register | client IP / canonical email | 5/h / 3/h |
 | login, challenge verify and resend | client IP | 30/1m |
 | login | canonical email | 10/1m |
+| password forgot | client IP / canonical email | 30/1m / 1 per `AUTH_OTP_RESEND_COOLDOWN` |
+| password reset | client IP | 30/1m |
 | refresh, csrf, logout | client IP | 120/1m |
 | most authenticated routes (generation has its own buckets) | user id | 80/1m |
 | code issuance per account | user id | 10/h |

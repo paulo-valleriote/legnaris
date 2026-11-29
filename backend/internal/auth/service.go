@@ -23,7 +23,10 @@ const maxUsernameLength = 50
 
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
 
-const attrUserID = "user_id"
+const (
+	attrUserID = "user_id"
+	attrError  = "error"
+)
 
 type RegisterCommand struct {
 	Email    string `json:"email"`
@@ -95,6 +98,8 @@ type EmailVerifier interface {
 type Service interface {
 	Register(ctx context.Context, cmd RegisterCommand) (*ChallengeIssued, error)
 	Login(ctx context.Context, cmd LoginCommand) (*LoginResult, error)
+	RequestPasswordReset(ctx context.Context, cmd RequestPasswordResetCommand) error
+	ResetPassword(ctx context.Context, cmd ResetPasswordCommand) (*Session, error)
 	Refresh(ctx context.Context, cmd RefreshCommand) (*Session, error)
 	Logout(ctx context.Context, cmd LogoutCommand) error
 	IssueCSRF(ctx context.Context, refreshToken string) (string, error)
@@ -394,6 +399,12 @@ func (s *ServiceImpl) deferredRegistration(ctx context.Context, userID string) *
 }
 
 func (s *ServiceImpl) Login(ctx context.Context, cmd LoginCommand) (*LoginResult, error) {
+	if strings.TrimSpace(cmd.Email) == "" {
+		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgInvalidEmail, nil)
+	}
+	if cmd.Password == "" {
+		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooShort, nil)
+	}
 	email, err := user.CanonicalEmail(cmd.Email)
 	if err != nil {
 		s.spendPasswordWork(cmd.Password)
