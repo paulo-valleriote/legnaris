@@ -220,7 +220,7 @@ All Campaign routes are under `/campaigns` behind authentication, an active acco
 | `DELETE /campaigns/:id/character` | Player | `200` Campaign view; idempotent |
 | `GET /campaigns/:id/sheets` | GM | linked character summaries |
 | `GET /campaigns/:id/sheets/:sheetId` | GM, or the owning Player | Sheet plus `ETag`, or `304` |
-| `GET /sheets/:id/campaigns` | owner, or a viewer with access to the Sheet | `200` active Campaigns as `{id, name, role}`; `404` for a Sheet without a visible Campaign for the caller |
+| `GET /sheets/:id/campaigns` | owner, or a viewer with access to the Sheet | `200` active Campaigns as `{id, name, role}`; `[]` for the owner with none, `404` for a non-owner with none visible |
 | `PUT /campaigns/:id/npcs` | GM who owns the Sheet | `200` NPC link; idempotent upsert |
 | `DELETE /campaigns/:id/npcs/:sheetId` | GM who owns the Sheet | `204`; idempotent |
 | `PUT /campaigns/:id/npcs/:sheetId/reveal` | any GM | `200` NPC link, revealed |
