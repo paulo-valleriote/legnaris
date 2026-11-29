@@ -83,6 +83,9 @@ export const messages = {
   'join.sheetsLoading': 'Checking your character sheets…',
   'api.error.refundNotEligible':
     'This refund is no longer available. A refund covers your first payment, within 7 days, once per account.',
+  'api.error.stepUpRequired': 'Confirm it is you to continue.',
+  'api.error.stepUpInvalid': 'That confirmation belongs to another action. Confirm again.',
+  'api.error.sheetImportSchemaUnsupported': 'This file uses a sheet format this app cannot read.',
   'api.error.campaignNotFound': 'That campaign is no longer available. It may have been deleted.',
   'api.error.campaignForbidden': 'Your role in this campaign does not allow that action.',
   'api.error.templateMismatch':
