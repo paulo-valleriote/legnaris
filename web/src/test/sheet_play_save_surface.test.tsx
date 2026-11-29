@@ -390,15 +390,20 @@ describe('the preset save surface', () => {
     );
   });
 
-  it('Edge: the phone chat entry moves into the pending card instead of floating over it', async () => {
+  it('Edge: pending edits open a chat slot in the header and keep the card in one row', async () => {
     const { user } = await openFifth();
     await setLevel(user, '6');
 
-    const slot = screen.getByTestId('sheet-pending-chat');
+    const slot = screen.getByTestId('sheet-chat-entry');
     expect(slot).toBeInTheDocument();
     expect(slot).toBeEmptyDOMElement();
+    expect(screen.getByTestId('sheet-pending-card').querySelector('[data-sheet-chat]')).toBeNull();
     expect(chatCss).toMatch(/\.lg-chat-launcher\s*\{/);
-    expect(presetCss).toMatch(/\.lg-pending-card__chat:empty\s*\{[^}]*display:\s*none/);
+    expect(chatCss).toMatch(/\.lg-sheet__chat:empty\s*\{[^}]*display:\s*none/);
+
+    await user.click(cardButton('discard'));
+
+    expect(screen.queryByTestId('sheet-chat-entry')).not.toBeInTheDocument();
   });
 
   it('Edge: a saved-only card keeps the phone chat button above its measured height', () => {
