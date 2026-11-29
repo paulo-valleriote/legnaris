@@ -97,6 +97,13 @@ export function AuthGate() {
           onDismiss={() => session.dismissNotice()}
         />
       )}
+      {snapshot.notice === 'passwordReset' && (
+        <Toast
+          message={message('auth.passwordResetToast')}
+          variant="success"
+          onDismiss={() => session.dismissNotice()}
+        />
+      )}
       {AUTH_PATHS.has(location.pathname) ? (
         startIntent !== null && next === null ? (
           <StartSheet templateId={startTemplateId(startIntent)} />

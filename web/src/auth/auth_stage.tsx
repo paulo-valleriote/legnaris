@@ -26,7 +26,7 @@ export function AuthStage({ linked = true }: AuthStageProps) {
   );
 
   return (
-    <div className="lg-auth__stage">
+    <header className="lg-auth__stage">
       <img
         className="lg-auth__photo"
         src="/images/hero-lava-1920.webp"
@@ -46,6 +46,6 @@ export function AuthStage({ linked = true }: AuthStageProps) {
       ) : (
         <div className="lg-auth__brand">{lockup}</div>
       )}
-    </div>
+    </header>
   );
 }

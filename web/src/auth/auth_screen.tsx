@@ -73,6 +73,14 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
     setPasswordFocus((value) => value + 1);
   };
 
+  const passwordDescribedBy =
+    [
+      mode === 'register' ? 'auth-password-hint' : undefined,
+      error === undefined ? undefined : 'auth-error',
+    ]
+      .filter((value): value is string => value !== undefined)
+      .join(' ') || undefined;
+
   const onTabKeyDown = (event: KeyboardEvent<HTMLButtonElement>) => {
     if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) {
       return;
@@ -111,7 +119,7 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
   return (
     <div className="lg-auth">
       <AuthStage />
-      <section className="lg-auth__panel" aria-labelledby="auth-title">
+      <main className="lg-auth__panel" aria-labelledby="auth-title">
         <div className="lg-auth__intro">
           <h1 className="lg-auth__title" id="auth-title">
             {mode === 'login' ? message('auth.titleLogin') : message('auth.titleRegister')}
@@ -201,8 +209,10 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
+                  minLength={mode === 'register' ? 8 : undefined}
+                  maxLength={mode === 'register' ? 72 : undefined}
                   aria-invalid={error !== undefined}
-                  aria-describedby={error === undefined ? undefined : 'auth-error'}
+                  aria-describedby={passwordDescribedBy}
                   onChange={(event) => setPassword(event.target.value)}
                 />
                 <button
@@ -215,6 +225,11 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                   {message('auth.showPassword')}
                 </button>
               </div>
+              {mode === 'register' ? (
+                <p className="lg-auth__hint" id="auth-password-hint">
+                  {message('auth.passwordLimit')}
+                </p>
+              ) : null}
             </div>
 
             {error !== undefined && (
@@ -256,7 +271,7 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
             </Link>
           </p>
         )}
-      </section>
+      </main>
     </div>
   );
 }

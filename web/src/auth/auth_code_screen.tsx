@@ -57,7 +57,7 @@ export function AuthCodeScreen() {
     return (
       <div className="lg-auth">
         <AuthStage linked={false} />
-        <section className="lg-auth__panel" aria-labelledby="auth-code-missing-title">
+        <main className="lg-auth__panel" aria-labelledby="auth-code-missing-title">
           <div className="lg-auth__intro">
             <h1 className="lg-auth__title" id="auth-code-missing-title">
               {message('auth.codeMissingTitle')}
@@ -72,7 +72,7 @@ export function AuthCodeScreen() {
           >
             {message('auth.codeBackLogin')}
           </button>
-        </section>
+        </main>
       </div>
     );
   }
@@ -144,7 +144,7 @@ export function AuthCodeScreen() {
   return (
     <div className="lg-auth">
       <AuthStage linked={false} />
-      <section className="lg-auth__panel" aria-labelledby="auth-code-title">
+      <main className="lg-auth__panel" aria-labelledby="auth-code-title">
         <p className="lg-auth__origin" data-testid="code-origin">
           {messageWith('auth.codeOrigin', {
             mode:
@@ -267,7 +267,7 @@ export function AuthCodeScreen() {
             ? message('auth.codeBackRegister')
             : message('auth.codeBackLogin')}
         </button>
-      </section>
+      </main>
     </div>
   );
 }
