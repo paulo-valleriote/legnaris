@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { message } from '../src/l10n/strings';
 import { seedSession } from './auth_seed';
 
@@ -26,6 +27,43 @@ const SHEET = {
   created_at: '2026-10-01T21:38:54.635Z',
   updated_at: '2026-10-02T09:00:00.000Z',
 };
+
+function luminance(color: string): number {
+  const [r, g, b] = (color.match(/\d+/g) ?? []).slice(0, 3).map((value) => {
+    const channel = Number(value) / 255;
+    return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
+}
+
+function contrast(foreground: string, background: string): number {
+  const a = luminance(foreground);
+  const b = luminance(background);
+  const lighter = Math.max(a, b);
+  const darker = Math.min(a, b);
+  return (lighter + 0.05) / (darker + 0.05);
+}
+
+async function backLinkColors(page: Page) {
+  const link = page.locator('.lg-auth__back', { hasText: 'Back to sign-in' });
+  await expect(link).toBeVisible();
+  return link.evaluate((element) => {
+    const probe = (property: 'color' | 'backgroundColor', value: string) => {
+      const node = document.createElement('span');
+      node.style[property] = value;
+      document.body.appendChild(node);
+      const computed = getComputedStyle(node)[property];
+      node.remove();
+      return computed;
+    };
+    return {
+      color: getComputedStyle(element).color,
+      muted: probe('color', 'var(--lg-color-stage-text-muted)'),
+      accent: probe('color', 'var(--lg-color-stage-accent)'),
+      background: probe('backgroundColor', 'var(--lg-color-stage-band)'),
+    };
+  });
+}
 
 function criticalViolations(results: Awaited<ReturnType<AxeBuilder['analyze']>>) {
   return results.violations.filter((violation) => violation.impact === 'critical');
@@ -132,6 +170,23 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     }
   });
 
+  test('the back link is quiet and still AA on the auth screens', async ({ page }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'UNAUTHORIZED', message: 'no cookie' } },
+      }),
+    );
+
+    for (const path of ['/forgot-password', '/reset-password?email=a%40b.test']) {
+      await page.goto(path);
+      const colors = await backLinkColors(page);
+      expect(colors.color, path).toBe(colors.muted);
+      expect(colors.color, path).not.toBe(colors.accent);
+      expect(contrast(colors.color, colors.background), path).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
   test('the signed-in shell has no critical violations and names the session controls', async ({
     page,
   }) => {
@@ -200,6 +255,9 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     await expect(page.getByText('It expires in 10 minutes.')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Resend code' })).toBeVisible();
     await expect(page.getByText('Resend in 60s')).toBeVisible();
+    const codeBack = await backLinkColors(page);
+    expect(codeBack.color).toBe(codeBack.muted);
+    expect(contrast(codeBack.color, codeBack.background)).toBeGreaterThanOrEqual(4.5);
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
@@ -208,5 +266,10 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     await page.getByRole('button', { name: 'Verify' }).click();
 
     await expect(page.getByTestId('catalog')).toBeVisible();
+
+    const toast = page.getByRole('status').filter({ hasText: 'Email confirmed' });
+    await expect(toast).toBeVisible();
+    const toastResults = await new AxeBuilder({ page }).withRules(['aria-allowed-role']).analyze();
+    expect(toastResults.violations).toEqual([]);
   });
 });

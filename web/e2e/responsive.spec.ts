@@ -184,6 +184,38 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
   });
 });
 
+const AUTH_PATHS = ['/sign-in', '/sign-up', '/forgot-password', '/reset-password?email=a%40b.test'];
+
+test.describe('the auth screens fit a narrow phone', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'UNAUTHORIZED', message: 'no cookie' } },
+      }),
+    );
+  });
+
+  for (const viewport of [
+    { name: '320', width: 320, height: 700 },
+    { name: '360', width: 360, height: 740 },
+    { name: '390', width: 390, height: 844 },
+  ]) {
+    test(`no auth screen overflows horizontally at ${viewport.name} px`, async ({ page }) => {
+      await page.setViewportSize({ width: viewport.width, height: viewport.height });
+
+      for (const path of AUTH_PATHS) {
+        await page.goto(path);
+        await expect(page.getByRole('main')).toBeVisible();
+        const overflow = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        );
+        expect(overflow, path).toBe(0);
+      }
+    });
+  }
+});
+
 const LONG_FIELDS = Object.fromEntries(
   Array.from({ length: 30 }, (_, index) => [
     `field${index}`,

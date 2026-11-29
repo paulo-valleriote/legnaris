@@ -6,8 +6,13 @@ import { Toast } from '../ui/toast';
 
 describe('notice primitive', () => {
   it('Happy path: polite live region with message', () => {
-    render(<Toast message="Saved" />);
-    expect(screen.getByRole('status')).toHaveTextContent('Saved');
+    const { container } = render(<Toast message="Saved" />);
+    const status = screen.getByRole('status');
+
+    expect(status).toHaveTextContent('Saved');
+    expect(status.tagName).toBe('DIV');
+    expect(status).not.toHaveAttribute('aria-live');
+    expect(container.querySelector('aside')).toBeNull();
   });
   it('Happy path: the dismiss control is a named icon button that calls onDismiss', async () => {
     const onDismiss = vi.fn();
