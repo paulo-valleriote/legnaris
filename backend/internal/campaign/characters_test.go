@@ -400,6 +400,7 @@ func TestReadLinkedSheet(t *testing.T) {
 	linked.LayoutVersion = 2
 	unlinked := sheetOf(t, player, base.TemplateID, plan.KindCharacter, nil)
 	linkedToOther := sheetOf(t, player, base.TemplateID, plan.KindCharacter, strPtr(campaigntest.NewID(t)))
+	npc := sheetOf(t, campaigntest.OwnerID(base), base.TemplateID, plan.KindNPC, nil)
 	wantETag := campaign.SheetETag(4, 2, campaign.RoleGM)
 
 	tests := []struct {
@@ -421,6 +422,7 @@ func TestReadLinkedSheet(t *testing.T) {
 		{name: "Error: sheet linked to another campaign reads as not found", viewer: gm, sheet: linkedToOther, wantCode: apperr.CodeNotFound},
 		{name: "Error: missing sheet row is not found", viewer: gm, sheet: linked, missingRow: true, wantCode: apperr.CodeNotFound},
 		{name: "Edge: owner player reads their own linked sheet", viewer: player, sheet: linked, wantETag: campaign.SheetETag(4, 2, campaign.RolePlayer)},
+		{name: "Error: a player reading an NPC through the character route gets not found", viewer: otherPlayer, sheet: npc, wantCode: apperr.CodeNotFound},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

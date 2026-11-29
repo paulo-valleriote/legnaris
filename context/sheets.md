@@ -789,7 +789,10 @@ build values in place, without moving anything. A campaign read-only view uses t
 the provider's `readOnly` flag and a no-op edit store: pip, condition and hit point controls render
 as static values, the XP panel, reset and roll mode bars are absent, every roll target is a plain
 value, and no pending card is drawn; a generic Template uses `SheetForm` data mode. Values stay
-focusable and copyable. While locked, current and temporary hit points,
+focusable and copyable. The owner header and the campaign read-only header carry one `Campaign`
+button driven by `GET /sheets/:id/campaigns`: one active Campaign opens `/campaigns/:id` directly,
+two or more open a dialog listing each name and `campaigns.role*` role, and none, a hidden sheet
+(404) or a failed read draw no button. While locked, current and temporary hit points,
 Damage and Heal, every pip track, conditions, the Record columns a piece lists as `playColumns`,
 rolls and rests stay live. The lock is screen state: it is never stored or sent, and pending edits
 survive it. While locked, a text or number build value is a read-only input with `aria-readonly`
@@ -982,13 +985,15 @@ Preview and Save wired to the same edit store; opening the toggle lists each cha
 `<label> <old> → <new>`. The bar clears the phone home indicator
 (`viewport-fit=cover` plus `env(safe-area-inset-bottom)`); while it is shown it marks the Play root
 with `lg-preset--pending-card` and publishes `--lg-pending-card-space` (its measured height plus its
-distance from the viewport bottom), which the root turns into bottom padding, so the last content
-scrolls fully above it; it also publishes `--lg-pending-card-floor` (height plus distance) on the
-body. While a preset sheet has unsaved edits, its header actions carry an empty chat slot; on a
-phone the Campaign chat entry moves there with its unread badge instead of floating over the
-sheet, so the bar keeps its single row and the entry covers no action while keeping its label,
-focus ring and dialog trigger. Hiding the bar removes the slot and returns the floating button,
-whose height follows the floor for a saved-only bar. On `/demo` the phone card also stacks above
+distance from the viewport bottom), which the root turns into bottom padding where the bar is fixed,
+so the last content scrolls fully above it; it also publishes `--lg-pending-card-floor` (height plus
+distance) on the body. On a phone the bar sits at the top of the preset in normal flow and sticks to
+the top while the sheet scrolls, and the root drops the bottom padding, so the bar covers no sheet
+action at the start of the page; a saved-only bar keeps the floating placement at the bottom edge.
+While a preset sheet has unsaved edits, its header actions carry an empty chat slot; on a phone the
+Campaign chat entry moves there with its unread badge instead of floating over the sheet, so the
+entry covers no action while keeping its label, focus ring and dialog trigger. Hiding the bar
+removes the slot and returns the floating button. On `/demo` the phone card also stacks above
 the sticky sign-up bar instead of covering it. Its actions
 are `--lg-size-control` tall on a phone, it slides in unless `prefers-reduced-motion` asks it not
 to, and one polite, debounced live region announces the change summary once typing settles instead

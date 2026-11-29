@@ -116,6 +116,10 @@ describe('sheet footer, save and Ctrl+S', () => {
     expect(await screen.findByText(message('sheet.templateLoading'))).toBeInTheDocument();
     deferred.resolve(successOutcome(templateDetailPayload()));
     const level = await screen.findByRole('textbox', { name: 'Level' });
+    await waitFor(() =>
+      expect(deferred.requests.some((request) => request.url.endsWith('/campaigns'))).toBe(true),
+    );
+    deferred.resolve(successOutcome([]));
 
     const save = screen.getByRole('button', { name: message('sheet.save') });
     expect(save).toBeDisabled();
@@ -168,6 +172,10 @@ describe('sheet footer, save and Ctrl+S', () => {
     deferred.resolve(successOutcome(templateDetailPayload()));
 
     const level = await screen.findByRole('textbox', { name: 'Level' });
+    await waitFor(() =>
+      expect(deferred.requests.some((request) => request.url.endsWith('/campaigns'))).toBe(true),
+    );
+    deferred.resolve(successOutcome([]));
     await user.clear(level);
     await user.type(level, '4');
     await user.click(screen.getByRole('button', { name: message('sheet.save') }));

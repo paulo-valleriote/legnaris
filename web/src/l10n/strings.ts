@@ -556,6 +556,10 @@ export const messages = {
   'sheet.ownDeleteConfirm': 'Delete permanently',
   'sheet.ownCancel': 'Keep sheet',
   'sheet.duplicate': 'Duplicate',
+  'sheet.campaignButton': 'Campaign',
+  'sheet.openCampaign': 'Open campaign',
+  'sheet.chooseCampaign': 'Choose a campaign',
+  'sheet.chooseCampaignHint': 'This sheet belongs to more than one campaign.',
   'sheet.duplicating': 'Duplicating',
 
   'engine.calculated': 'Calculated',

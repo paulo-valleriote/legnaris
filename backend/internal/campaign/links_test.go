@@ -589,7 +589,6 @@ func TestReadNpcSheet(t *testing.T) {
 	sh.Version = 5
 	sh.LayoutVersion = 3
 	gmETag := campaign.SheetETag(5, 3, campaign.RoleGM)
-	playerETag := campaign.SheetETag(5, 3, campaign.RolePlayer)
 
 	tests := []struct {
 		name        string
@@ -604,13 +603,11 @@ func TestReadNpcSheet(t *testing.T) {
 	}{
 		{name: "Happy path: a GM reads a hidden linked NPC with its ETag", viewer: coGM, wantETag: gmETag},
 		{name: "Happy path: the owner reads their own linked NPC", viewer: owner, wantETag: gmETag},
-		{name: "Happy path: a player reads a revealed NPC read-only", viewer: player, revealed: true, wantETag: playerETag},
 		{name: "Happy path: a matching GM ETag answers 304", viewer: coGM, ifNoneMatch: gmETag, wantNotMod: true, wantETag: gmETag},
-		{name: "Happy path: a matching player ETag answers 304", viewer: player, revealed: true, ifNoneMatch: playerETag, wantNotMod: true, wantETag: playerETag},
 		{name: "Edge: a stale ETag answers the full sheet", viewer: coGM, ifNoneMatch: `"4.3.gm"`, wantETag: gmETag},
-		{name: "Edge: a GM ETag does not match a player read", viewer: player, revealed: true, ifNoneMatch: gmETag, wantETag: playerETag},
+		{name: "Error: a player cannot read a revealed NPC", viewer: player, revealed: true, wantCode: apperr.CodeNotFound},
 		{name: "Error: a player cannot read a hidden NPC", viewer: player, wantCode: apperr.CodeNotFound},
-		{name: "Error: lost access with a matching ETag is 404 before the tag is evaluated", viewer: player, ifNoneMatch: playerETag, wantCode: apperr.CodeNotFound},
+		{name: "Error: a player with a matching ETag is 404 before the tag is evaluated", viewer: player, revealed: true, ifNoneMatch: `"5.3.player"`, wantCode: apperr.CodeNotFound},
 		{name: "Error: a non-member gets not found", viewer: stranger, wantCode: apperr.CodeCampaignNotFound},
 		{name: "Error: a missing link is not found", viewer: coGM, missingLink: true, wantCode: apperr.CodeNotFound},
 		{name: "Error: a missing sheet is not found", viewer: coGM, missingRow: true, wantCode: apperr.CodeNotFound},
@@ -623,14 +620,14 @@ func TestReadNpcSheet(t *testing.T) {
 			case tc.missingLink:
 				h.links.EXPECT().Fetch(mock.Anything, base.ID, sh.ID).Return(nil, campaign.ErrLinkNotFound).Once()
 			case tc.wantCode == apperr.CodeCampaignNotFound:
+			case tc.viewer == player:
 			default:
 				link := linkFixture(campaigntest.NewID(t), base.ID, sh.ID, owner)
 				link.Revealed = tc.revealed
 				h.links.EXPECT().Fetch(mock.Anything, base.ID, sh.ID).Return(&link, nil).Once()
-				hiddenFromPlayer := tc.wantCode == apperr.CodeNotFound && !tc.missingRow
 				if tc.missingRow {
 					h.sheets.EXPECT().FetchByID(mock.Anything, sh.ID).Return(nil, sheeterr.ErrSheetNotFound).Once()
-				} else if !hiddenFromPlayer {
+				} else {
 					h.sheetReturns(sh)
 				}
 			}
@@ -666,18 +663,21 @@ func TestReadNpcSheet_NonLinkableKindIsNotFound(t *testing.T) {
 	tests := []struct {
 		name   string
 		viewer string
+		gm     bool
 	}{
-		{name: "Edge: a GM reading a link to a character sheet gets not found", viewer: owner},
+		{name: "Edge: a GM reading a link to a character sheet gets not found", viewer: owner, gm: true},
 		{name: "Edge: a player reading a link to a character sheet gets not found", viewer: campaigntest.MembersWithRole(base, campaign.RolePlayer)[0]},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			h := newHarness(t)
 			h.loadAlways(base)
-			link := linkFixture(campaigntest.NewID(t), base.ID, sh.ID, owner)
-			link.Revealed = true
-			h.links.EXPECT().Fetch(mock.Anything, base.ID, sh.ID).Return(&link, nil).Once()
-			h.sheetReturns(sh)
+			if tc.gm {
+				link := linkFixture(campaigntest.NewID(t), base.ID, sh.ID, owner)
+				link.Revealed = true
+				h.links.EXPECT().Fetch(mock.Anything, base.ID, sh.ID).Return(&link, nil).Once()
+				h.sheetReturns(sh)
+			}
 
 			res, err := h.service().ReadNpcSheet(context.Background(), campaign.ReadNpcSheetQuery{
 				CampaignID: base.ID,

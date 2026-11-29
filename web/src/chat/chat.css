@@ -408,7 +408,7 @@ body.lg-chat-open .lg-pending-card {
     inset-block-end: calc(var(--lg-space-24) + 5.5rem + env(safe-area-inset-bottom, 0px));
   }
 
-  body:has(.lg-pending-card) .lg-chat-fab {
+  body:has(.lg-pending-card--saved) .lg-chat-fab {
     inset-block-end: calc(var(--lg-pending-card-floor, 5.5rem) + var(--lg-space-16));
   }
 }
