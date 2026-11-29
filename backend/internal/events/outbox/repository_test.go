@@ -239,6 +239,25 @@ func TestRepositoryTransitions(t *testing.T) {
 		assert.Nil(t, stored.LockedUntil)
 	})
 
+	t.Run("Edge: a rescheduled entry is not claimed before its next attempt", func(t *testing.T) {
+		_, repo := newOutboxFixture(t)
+		ctx := context.Background()
+		entry := newEntryFor(t, now)
+		require.NoError(t, repo.Insert(ctx, entry))
+
+		next := now.Add(5 * time.Minute)
+		require.NoError(t, repo.Reschedule(ctx, entry.ID, now, next, "broker down"))
+
+		claimed, err := repo.Claim(ctx, "relay-a", now, time.Minute, 10)
+		require.NoError(t, err)
+		assert.Empty(t, claimed, "the entry is not due before next_attempt_at")
+
+		claimed, err = repo.Claim(ctx, "relay-a", next, time.Minute, 10)
+		require.NoError(t, err)
+		require.Len(t, claimed, 1)
+		assert.Equal(t, entry.ID, claimed[0].ID)
+	})
+
 	t.Run("Happy path: MarkTerminal fails the entry so it is never claimed again", func(t *testing.T) {
 		mdb, repo := newOutboxFixture(t)
 		ctx := context.Background()

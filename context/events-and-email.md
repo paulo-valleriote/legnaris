@@ -168,8 +168,9 @@ Email publishes are mandatory and confirmed, so an unroutable message fails.
 
 **Retry and dead schedule.** The email relay retries after 5s, 15s, 1m and 5m,
 polls every 1s, leases 30s and marks `failed` at `EMAIL_RELAY_MAX_ATTEMPTS` (5).
-The `event_outbox` sweeper retries on its next 30-second pass, leases 5 minutes
-and marks `dead` at the same cap; a non-canonical id is dead at once. The worker
+The `event_outbox` sweeper retries after 5 minutes and then 30 minutes, marks
+`dead` on the third attempt with its own cap, leases 5 minutes and rejects a
+non-canonical id at once. The worker
 republishes a retryable failure to the 30s, 2m, then 5m tier and dead-letters at
 `EMAIL_WORKER_MAX_ATTEMPTS` (5); an expired code is acknowledged and counted
 without a send. The worker counts attempts already made, so a delivery arriving
