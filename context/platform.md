@@ -307,3 +307,8 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   CTA counters within the per-address limit; they are a directional baseline,
   not an audited ledger. The activation gauges follow the current database,
   exclude deleting accounts and fall when an account is deleted.
+
+Coverage is measured on the race CI job with `-coverprofile`; `scripts/coverage-gate.sh` sums statements
+excluding the generated `mocks/` packages and the `billingtest/` helpers and fails below 80%. The
+November 2026 baseline was 87.5% of real statements; after #325/#329 the gate measures 87.1%
+(60.6% if generated mocks are naively counted in either tree); `make coverage` reproduces it with `DATABASE_URI`.
