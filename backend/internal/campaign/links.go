@@ -91,6 +91,10 @@ func (noLinks) ListByCampaignID(context.Context, string) ([]SheetLink, error) {
 	return nil, nil
 }
 
+func (noLinks) ListBySheetID(context.Context, string) ([]SheetLink, error) {
+	return nil, nil
+}
+
 func (noLinks) DeleteBySheetID(context.Context, string) ([]SheetLink, error) {
 	return nil, nil
 }
