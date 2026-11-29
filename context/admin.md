@@ -157,3 +157,8 @@ resolved client address. There is no update or delete path; boot indexes
 - Comp expiry is a system transition: `billing_comp_expiry` cancels expired comps
   hourly without an audit row, so a plan change can have no `admin_audit` entry.
 - One account per call; no bulk operation and no search beyond an exact e-mail.
+
+The CI race job writes `coverage.out` and `scripts/coverage-gate.sh` enforces at least 80% of real
+backend statements, excluding generated `mocks/` packages and `billingtest/` helpers;
+`scripts/coverage_test.sh` covers the gate itself. The November 2026 baseline is 87.5% real
+(60.6% counting generated mocks naively); `make coverage` reproduces it with `DATABASE_URI`.

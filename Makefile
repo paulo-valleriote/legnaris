@@ -40,6 +40,11 @@ build:          ## Build the API binary
 test:           ## Run tests (integration tests self-skip without MongoDB)
 	@go test ./...
 
+coverage:       ## Run backend coverage and enforce the 80% gate (needs DATABASE_URI)
+	@: "$${DATABASE_URI:?DATABASE_URI is required for integration coverage}"
+	@go test ./... -coverprofile=coverage.out
+	@scripts/coverage-gate.sh coverage.out 80
+
 apperr-codes:   ## Regenerate testdata/apperr/codes.json from the declared apperr.Code constants
 	@UPDATE=1 go test ./backend/shared/apperr -run TestCodesArtifactIsCurrent -count=1
 
