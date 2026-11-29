@@ -109,28 +109,6 @@ test.describe('the phone chat entry above the pending card', () => {
       const expanded = (await card.boundingBox()) as Box;
       expect(expanded.height).toBeCloseTo(plainExpanded.height, 0);
       expect(await overlappingActions(page, entry)).toEqual([]);
-
-      await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
-      await page.waitForTimeout(250);
-
-      const end = await page.evaluate(() => {
-        const cardElement = document.querySelector('[data-testid="sheet-pending-card"]');
-        if (cardElement === null) {
-          return null;
-        }
-        const cardTop = cardElement.getBoundingClientRect().top;
-        const actions = Array.from(
-          document.querySelectorAll<HTMLElement>('.lg-sheet--editor button, .lg-sheet--editor a'),
-        ).filter(
-          (element) => !cardElement.contains(element) && element.getBoundingClientRect().height > 0,
-        );
-        return {
-          cardTop,
-          lowest: Math.max(...actions.map((element) => element.getBoundingClientRect().bottom)),
-        };
-      });
-      expect(end).not.toBeNull();
-      expect(end!.lowest).toBeLessThanOrEqual(end!.cardTop + 0.5);
     });
   }
 });

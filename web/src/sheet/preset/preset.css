@@ -10,6 +10,20 @@
   padding-block-end: var(--lg-pending-card-space, 0px);
 }
 
+@media (max-width: 39.99rem) {
+  .lg-preset--pending-card:not(:has(.lg-pending-card--saved)) {
+    padding-block-end: 0;
+  }
+
+  .lg-sheet--editor .lg-pending-card:not(.lg-pending-card--saved) {
+    position: sticky;
+    inset: auto;
+    inset-block-start: 0;
+    max-inline-size: none;
+    margin-inline: 0;
+  }
+}
+
 .lg-preset__body,
 .lg-preset__block,
 .lg-preset__column {
