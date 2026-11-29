@@ -214,10 +214,10 @@ describe('CampaignChat', () => {
     expect(document.querySelector('.lg-chat-fab')).not.toBeNull();
   });
 
-  it('Edge: the phone chat entry moves into the pending card slot', async () => {
+  it('Edge: the phone chat entry moves into the sheet header slot', async () => {
     setViewportWidth(390);
     const slot = document.createElement('span');
-    slot.setAttribute('data-pending-card-chat', '');
+    slot.setAttribute('data-sheet-chat', '');
     document.body.append(slot);
 
     renderChat();

@@ -344,6 +344,16 @@ body.lg-chat-open .lg-pending-card {
   inset-inline-end: calc(var(--lg-chat-reserve) + var(--lg-space-16));
 }
 
+.lg-sheet__chat {
+  display: flex;
+  flex: none;
+  padding-inline: var(--lg-space-4);
+}
+
+.lg-sheet__chat:empty {
+  display: none;
+}
+
 .lg-chat-launcher {
   position: relative;
   display: inline-flex;
