@@ -12,6 +12,7 @@ PRODUCT.md
 deploy/README.md
 GLOSSARY.md
 DESIGN.md
+docs/development.md
 docs/legal/*.md
 web/src/legal/*.md
 .opencode/**

@@ -1,0 +1,19 @@
+/* Shared by banner.html and hld.html. Colors are the app's light theme tokens. */
+@import url("https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap");
+:root { --bg: #ffffff; --stage: #f6f7f9; --text: #1c2128; --muted: #5d6673; --border: #d5dae1;
+  --accent: #b45309; --cool: #1e7a48; --hot: #c42a2a; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--bg); color: var(--text); font-family: Onest, system-ui, sans-serif; }
+.abs { position: absolute; }
+svg { position: absolute; left: 0; top: 0; }
+svg path { fill: none; stroke: #7b8594; stroke-width: 2; }
+svg text { font: 500 14px Onest, system-ui, sans-serif; fill: var(--muted); }
+.node { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--bg); border: 2px solid var(--border); border-radius: 8px; text-align: center; }
+.node b { font-size: 18px; letter-spacing: -.01em; }
+.node span { font-size: 13px; color: var(--muted); margin-top: 3px; }
+.gate { border-radius: 40px 8px 8px 40px; background: var(--accent); border-color: var(--accent); color: #fff; }
+.gate span { color: #dbe5ff; }
+.cylinder { border-radius: 50% / 16px; }
+.cylinder::before { content: ""; position: absolute; left: -2px; right: -2px; top: -2px; height: 28px;
+  border: 2px solid var(--border); border-radius: 50%; }
