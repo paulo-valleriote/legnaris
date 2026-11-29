@@ -15,24 +15,24 @@ describe('password byte limit (LGN-536)', () => {
   });
 
   it('Happy path: an accented letter counts two bytes and an emoji four', () => {
-    expect(passwordBytes('á')).toBe(2);
-    expect(passwordBytes('😀')).toBe(4);
+    expect(passwordBytes('\u00e1')).toBe(2);
+    expect(passwordBytes('\u{1F600}')).toBe(4);
   });
 
   it('Edge: 36 accented letters are exactly the 72-byte limit and pass', () => {
-    expect(passwordBytes('á'.repeat(36))).toBe(PASSWORD_MAX_BYTES);
-    expect(passwordProblem('á'.repeat(36))).toBeUndefined();
+    expect(passwordBytes('\u00e1'.repeat(36))).toBe(PASSWORD_MAX_BYTES);
+    expect(passwordProblem('\u00e1'.repeat(36))).toBeUndefined();
   });
 
   it('Error: 37 accented letters pass 72 bytes and are refused', () => {
-    expect(passwordBytes('á'.repeat(37))).toBe(74);
-    expect(passwordProblem('á'.repeat(37))).toBe('long');
+    expect(passwordBytes('\u00e1'.repeat(37))).toBe(74);
+    expect(passwordProblem('\u00e1'.repeat(37))).toBe('long');
   });
 
   it('Edge: 18 emoji are 72 bytes and pass; 19 are refused', () => {
-    expect(passwordBytes('😀'.repeat(18))).toBe(72);
-    expect(passwordProblem('😀'.repeat(18))).toBeUndefined();
-    expect(passwordProblem('😀'.repeat(19))).toBe('long');
+    expect(passwordBytes('\u{1F600}'.repeat(18))).toBe(72);
+    expect(passwordProblem('\u{1F600}'.repeat(18))).toBeUndefined();
+    expect(passwordProblem('\u{1F600}'.repeat(19))).toBe('long');
   });
 
   it('Edge: 8 ASCII bytes pass and 7 are short', () => {

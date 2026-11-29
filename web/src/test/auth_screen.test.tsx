@@ -193,7 +193,7 @@ describe('auth surface', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'Aragorn');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'á'.repeat(37));
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), '\u00e1'.repeat(37));
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
 
     expect(screen.getByTestId('auth-error')).toHaveTextContent(message('auth.passwordTooLong'));

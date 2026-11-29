@@ -190,8 +190,8 @@ describe('the new password screen (LGN-445)', () => {
     const { fake } = setup('/reset-password?email=a%40b.test', [successOutcome(undefined)]);
 
     await user.type(screen.getByLabelText(message('auth.codeLabel')), '123456');
-    await user.type(screen.getByLabelText(message('auth.resetPasswordLabel')), 'á'.repeat(37));
-    await user.type(screen.getByLabelText(message('auth.resetConfirmLabel')), 'á'.repeat(37));
+    await user.type(screen.getByLabelText(message('auth.resetPasswordLabel')), '\u00e1'.repeat(37));
+    await user.type(screen.getByLabelText(message('auth.resetConfirmLabel')), '\u00e1'.repeat(37));
     await user.click(screen.getByRole('button', { name: message('auth.resetSubmit') }));
 
     expect(screen.getByRole('alert')).toHaveTextContent(message('auth.passwordTooLong'));
