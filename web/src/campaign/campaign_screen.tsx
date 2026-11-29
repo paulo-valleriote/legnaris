@@ -475,7 +475,10 @@ function NpcLinks({
                     ? message('campaign.hideNpcAction')
                     : message('campaign.revealNpcAction')
                 }
-                name={messageWith('campaign.revealNpc', { name: link.name })}
+                name={messageWith(
+                  link.revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
+                  { name: link.name },
+                )}
                 ariaPressed={link.revealed}
                 disabled={pending}
                 onClick={() => onToggle?.(link)}

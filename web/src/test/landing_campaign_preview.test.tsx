@@ -10,7 +10,13 @@ function preview() {
 
 function revealButton() {
   return within(preview()).getByRole('button', {
-    name: messageWith('campaign.revealNpc', { name: 'Goblin Boss' }),
+    name: messageWith('campaign.revealNpcAccessible', { name: 'Goblin Boss' }),
+  });
+}
+
+function hideButton() {
+  return within(preview()).getByRole('button', {
+    name: messageWith('campaign.hideNpcAccessible', { name: 'Goblin Boss' }),
   });
 }
 
@@ -56,8 +62,9 @@ describe('the landing Campaign preview', () => {
     expect(screen.getByTestId('landing-gm-preview-visibility')).toHaveTextContent(
       message('campaign.npcVisible'),
     );
-    expect(revealButton()).toHaveAttribute('aria-pressed', 'true');
-    expect(revealButton()).toHaveTextContent(message('campaign.hideNpcAction'));
+    expect(within(preview()).getByText(message('landing.gmPreviewHideHint'))).toBeInTheDocument();
+    expect(hideButton()).toHaveAttribute('aria-pressed', 'true');
+    expect(hideButton()).toHaveTextContent(message('campaign.hideNpcAction'));
     expect(notice()).toHaveTextContent(message('campaign.npcRevealedNotice'));
     expect(notice()).toHaveAttribute('aria-live', 'polite');
   });
@@ -67,12 +74,13 @@ describe('the landing Campaign preview', () => {
     render(<CampaignPreview />);
 
     await user.click(revealButton());
-    await user.click(revealButton());
+    await user.click(hideButton());
 
     expect(screen.getByTestId('landing-gm-preview-visibility')).toHaveTextContent(
       message('campaign.npcHidden'),
     );
     expect(revealButton()).toHaveAttribute('aria-pressed', 'false');
+    expect(within(preview()).getByText(message('landing.gmPreviewHint'))).toBeInTheDocument();
     expect(notice()).toHaveTextContent(message('campaign.npcHiddenNotice'));
   });
 
@@ -83,6 +91,6 @@ describe('the landing Campaign preview', () => {
     revealButton().focus();
     await user.keyboard('{Enter}');
 
-    expect(revealButton()).toHaveAttribute('aria-pressed', 'true');
+    expect(hideButton()).toHaveAttribute('aria-pressed', 'true');
   });
 });
