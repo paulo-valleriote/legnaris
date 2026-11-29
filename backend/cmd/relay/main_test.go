@@ -231,5 +231,5 @@ func TestEventOutboxBackoffPolicy(t *testing.T) {
 	assert.Equal(t, 3, eventOutboxAttemptCap)
 	assert.Equal(t, 5*time.Minute, eventOutboxRetryDelay(1))
 	assert.Equal(t, 30*time.Minute, eventOutboxRetryDelay(2))
-	assert.Zero(t, eventOutboxRetryDelay(3))
+	assert.Equal(t, 30*time.Minute, eventOutboxRetryDelay(3))
 }

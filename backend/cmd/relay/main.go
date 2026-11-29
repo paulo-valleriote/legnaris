@@ -225,14 +225,10 @@ const generationRepublishAttemptCap = 5
 const eventOutboxAttemptCap = 3
 
 func eventOutboxRetryDelay(attempt int) time.Duration {
-	switch attempt {
-	case 1:
+	if attempt <= 1 {
 		return 5 * time.Minute
-	case 2:
-		return 30 * time.Minute
-	default:
-		return 0
 	}
+	return 30 * time.Minute
 }
 
 func sweepQueues(cfg env.Env, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationDeps generation.RepublishDeps, reapDeps generation.ReapDeps, deletionDeps accountdeletion.Deps, billingDeps billing.ConsumerDeps, campaignDeps campaign.DeletionDeps) ([]sweeper.Queue, error) {
