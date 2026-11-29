@@ -312,3 +312,8 @@ Coverage is measured on the race CI job with `-coverprofile`; `scripts/coverage-
 excluding the generated `mocks/` packages and the `billingtest/` helpers and fails below 80%. The
 November 2026 baseline was 87.5% of real statements; after #325/#329 the gate measures 87.1%
 (60.6% if generated mocks are naively counted in either tree); `make coverage` reproduces it with `DATABASE_URI`.
+
+The shared sweeper's `QueueSpec` takes an optional `RetryDelay(attempt)` that moves
+`next_attempt_at` forward; nil keeps the immediate next pass. `event_outbox` uses its own
+three-attempt cap with 5 minutes after the first failure and 30 minutes after the second;
+the other queues keep their current immediate retry.

@@ -200,17 +200,33 @@ func TestQueuePublish(t *testing.T) {
 	})
 }
 
+func outageBackoff(attempt int) time.Duration {
+	switch attempt {
+	case 1:
+		return 5 * time.Minute
+	case 2:
+		return 30 * time.Minute
+	default:
+		return 0
+	}
+}
+
 func TestQueueFailures(t *testing.T) {
 	tests := []struct {
 		name       string
 		attempts   int
 		attemptCap int
+		retryDelay func(int) time.Duration
 		wantDead   bool
+		wantNextAt time.Time
 	}{
-		{name: "Happy path: a first failed publish is rescheduled", attempts: 0, attemptCap: 5},
-		{name: "Edge: the attempt just below the cap is rescheduled", attempts: 3, attemptCap: 5},
+		{name: "Happy path: a first failed publish is rescheduled", attempts: 0, attemptCap: 5, wantNextAt: fixedNow},
+		{name: "Edge: the attempt just below the cap is rescheduled", attempts: 3, attemptCap: 5, wantNextAt: fixedNow},
 		{name: "Edge: the attempt that reaches the cap is dead", attempts: 4, attemptCap: 5, wantDead: true},
 		{name: "Edge: a cap of one makes the first failure dead", attempts: 0, attemptCap: 1, wantDead: true},
+		{name: "Happy path: the first outbox failure waits five minutes", attempts: 0, attemptCap: 3, retryDelay: outageBackoff, wantNextAt: fixedNow.Add(5 * time.Minute)},
+		{name: "Edge: the second outbox failure waits thirty minutes", attempts: 1, attemptCap: 3, retryDelay: outageBackoff, wantNextAt: fixedNow.Add(30 * time.Minute)},
+		{name: "Edge: the third outbox failure marks the entry dead", attempts: 2, attemptCap: 3, retryDelay: outageBackoff, wantDead: true},
 	}
 
 	for _, tc := range tests {
@@ -221,6 +237,7 @@ func TestQueueFailures(t *testing.T) {
 			entry := newEntry(t, tc.attempts)
 			cfg := testConfig()
 			cfg.AttemptCap = tc.attemptCap
+			cfg.RetryDelay = tc.retryDelay
 
 			expectPass(repo, obs)
 			obs.EXPECT().Failed(relay.QueueName).Once()
@@ -230,12 +247,48 @@ func TestQueueFailures(t *testing.T) {
 			if tc.wantDead {
 				repo.EXPECT().MarkTerminal(mock.Anything, entry.ID, fixedNow, errBroker.Error()).Return(nil).Once()
 			} else {
-				repo.EXPECT().Reschedule(mock.Anything, entry.ID, fixedNow, fixedNow, errBroker.Error()).Return(nil).Once()
+				repo.EXPECT().Reschedule(mock.Anything, entry.ID, fixedNow, tc.wantNextAt, errBroker.Error()).Return(nil).Once()
 			}
 
 			require.NoError(t, runQueue(t, repo, pub, obs, cfg))
 		})
 	}
+}
+
+func TestQueueBrokerOutageShorterThanWindowPublishes(t *testing.T) {
+	repo := outboxmocks.NewMockRepository(t)
+	pub := relaymocks.NewMockPublisher(t)
+	obs := sweepermocks.NewMockObserver(t)
+	cfg := testConfig()
+	cfg.AttemptCap = 3
+	cfg.RetryDelay = outageBackoff
+
+	first := newEntry(t, 0)
+	second := newEntry(t, 1)
+	third := newEntry(t, 2)
+
+	expectPass(repo, obs)
+	obs.EXPECT().Failed(relay.QueueName).Once()
+	repo.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return([]outbox.Entry{first}, nil).Once()
+	pub.EXPECT().Publish(mock.Anything, first).Return(errBroker).Once()
+	repo.EXPECT().Reschedule(mock.Anything, first.ID, fixedNow, fixedNow.Add(5*time.Minute), errBroker.Error()).Return(nil).Once()
+	require.NoError(t, runQueue(t, repo, pub, obs, cfg))
+
+	expectPass(repo, obs)
+	obs.EXPECT().Failed(relay.QueueName).Once()
+	repo.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return([]outbox.Entry{second}, nil).Once()
+	pub.EXPECT().Publish(mock.Anything, second).Return(errBroker).Once()
+	repo.EXPECT().Reschedule(mock.Anything, second.ID, fixedNow, fixedNow.Add(30*time.Minute), errBroker.Error()).Return(nil).Once()
+	require.NoError(t, runQueue(t, repo, pub, obs, cfg))
+
+	expectPass(repo, obs)
+	repo.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+		Return([]outbox.Entry{third}, nil).Once()
+	pub.EXPECT().Publish(mock.Anything, third).Return(nil).Once()
+	repo.EXPECT().MarkPublished(mock.Anything, third.ID, fixedNow).Return(nil).Once()
+	require.NoError(t, runQueue(t, repo, pub, obs, cfg))
 }
 
 func TestQueueStoreErrors(t *testing.T) {

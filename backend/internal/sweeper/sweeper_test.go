@@ -246,6 +246,42 @@ func TestRunOnceHandling(t *testing.T) {
 		})
 	}
 
+	t.Run("Happy path: a retry delay moves next_attempt_at forward by the failed attempt", func(t *testing.T) {
+		tests := []struct {
+			name     string
+			attempts int
+			want     time.Duration
+		}{
+			{name: "Edge: the first failure waits five minutes", attempts: 0, want: 5 * time.Minute},
+			{name: "Edge: the second failure waits thirty minutes", attempts: 1, want: 30 * time.Minute},
+		}
+		for _, tc := range tests {
+			t.Run(tc.name, func(t *testing.T) {
+				store := &fakeStore{jobs: []sweeper.Job[string]{{ID: "a", Attempts: tc.attempts}}}
+				obs := sweepermocks.NewMockObserver(t)
+				obs.EXPECT().OldestPending(mock.Anything, mock.Anything).Once()
+				obs.EXPECT().Failed("q").Once()
+				spec := validSpec(store, failHandler)
+				spec.RetryDelay = func(attempt int) time.Duration {
+					switch attempt {
+					case 1:
+						return 5 * time.Minute
+					case 2:
+						return 30 * time.Minute
+					default:
+						return 0
+					}
+				}
+				sw := newSweeper(t, spec, obs)
+
+				require.NoError(t, sw.RunOnce(context.Background(), fixedNow))
+
+				require.Len(t, store.rescheduled, 1)
+				assert.Equal(t, fixedNow.Add(tc.want), store.rescheduled[0].nextAt)
+			})
+		}
+	})
+
 	t.Run("Edge: a failing item in a batch does not stop the others", func(t *testing.T) {
 		store := &fakeStore{jobs: []sweeper.Job[string]{{ID: "bad"}, {ID: "good"}}}
 		obs := sweepermocks.NewMockObserver(t)

@@ -21,6 +21,7 @@ type Config struct {
 	Batch          int
 	ConfirmTimeout time.Duration
 	AttemptCap     int
+	RetryDelay     func(attempt int) time.Duration
 }
 
 func NewQueue(repository outbox.Repository, publisher Publisher, cfg Config) (sweeper.Queue, error) {
@@ -38,6 +39,7 @@ func NewQueue(repository outbox.Repository, publisher Publisher, cfg Config) (sw
 		Batch:      cfg.Batch,
 		Store:      store{repository: repository},
 		Handle:     handler(publisher, repository, cfg.ConfirmTimeout),
+		RetryDelay: cfg.RetryDelay,
 	})
 }
 
