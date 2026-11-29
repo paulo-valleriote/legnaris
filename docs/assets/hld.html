@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><link rel="stylesheet" href="base.css">
+<style>
+  .tile { position: absolute; width: 130px; height: 130px; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+  .icon { position: static; }
+  .icon path { stroke: currentColor; stroke-width: inherit; }
+  .name { position: absolute; width: 240px; text-align: center; }
+  .name b { display: block; font-size: 18px; letter-spacing: -.01em; }
+  .name span { display: block; font-size: 14px; color: var(--muted); margin-top: 3px; }
+</style></head><body>
+<div style="width:1200px;height:590px;position:relative">
+  <div class="abs" style="left:230px;top:16px;width:780px;height:560px;border:1px dashed #b9c0ca;border-radius:6px"></div>
+  <div class="abs" style="left:250px;top:32px;display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;color:var(--muted)"><svg class="icon" viewBox="0 0 24 24" width="20" height="20" style="color:#5d6673" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h.01M7 17h.01M12 7h5M12 17h5"/></svg>ONE VPS · DOCKER COMPOSE</div>
+  <svg width="1200" height="590"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><polygon points="0,0 10,5 0,10" fill="#7b8594"/></marker></defs>
+    <path d="M165 145H297" marker-end="url(#a)"/><text x="212" y="133">play</text>
+    <path d="M443 145H557" marker-end="url(#a)" marker-start="url(#a)"/><text x="443" y="133">HTTPS · JSON</text>
+    <path d="M630 274V362" marker-end="url(#a)" marker-start="url(#a)"/><text x="644" y="323">reads and writes</text>
+    <path d="M703 435H817" marker-end="url(#a)" marker-start="url(#a)"/><text x="714" y="423">pending work</text>
+    <path d="M890 362V145H1032" marker-end="url(#a)"/><text x="905" y="133">sign-up codes</text>
+    <path d="M963 435H1032" marker-end="url(#a)"/><text x="970" y="423">prompt</text>
+  </svg>
+  <div class="tile" style="left:35px;top:80px;"><svg class="icon" viewBox="0 0 24 24" width="92" height="92" style="color:#4a5563" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="7" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg></div>
+  <div class="name" style="left:-20px;top:222px"><b>Player</b><span>at the table</span></div>
+  <div class="tile" style="left:305px;top:80px;background:color-mix(in srgb,#087ea4 10%,#fff);border:1px solid var(--border)"><svg class="icon" viewBox="0 0 24 24" width="64" height="64" style="color:#087ea4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1.6" fill="currentColor"/><ellipse cx="12" cy="12" rx="10.5" ry="4.1"/><ellipse cx="12" cy="12" rx="10.5" ry="4.1" transform="rotate(60 12 12)"/><ellipse cx="12" cy="12" rx="10.5" ry="4.1" transform="rotate(120 12 12)"/></svg></div>
+  <div class="name" style="left:250px;top:222px"><b>Web app</b><span>installable React PWA</span></div>
+  <div class="tile" style="left:565px;top:80px;background:color-mix(in srgb,#b45309 10%,#fff);border:1px solid var(--border)"><svg class="icon" viewBox="0 0 24 24" width="64" height="64" style="color:#b45309" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m8 7-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg></div>
+  <div class="name" style="left:510px;top:222px"><b>API</b><span>Go</span></div>
+  <div class="tile" style="left:565px;top:370px;background:color-mix(in srgb,#2f7d4f 10%,#fff);border:1px solid var(--border)"><svg class="icon" viewBox="0 0 24 24" width="64" height="64" style="color:#2f7d4f" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg></div>
+  <div class="name" style="left:510px;top:512px"><b>MongoDB</b><span>sheets and outbox</span></div>
+  <div class="tile" style="left:825px;top:370px;background:color-mix(in srgb,#c2415b 10%,#fff);border:1px solid var(--border)"><svg class="icon" viewBox="0 0 24 24" width="64" height="64" style="color:#c2415b" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="4" height="14" rx="1"/><rect x="10" y="5" width="4" height="14" rx="1"/><rect x="17" y="5" width="4" height="14" rx="1"/></svg></div>
+  <div class="name" style="left:770px;top:512px"><b>Relay and worker</b><span>through RabbitMQ</span></div>
+  <div class="tile" style="left:1035px;top:80px;"><svg class="icon" viewBox="0 0 24 24" width="92" height="92" style="color:#4a5563" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div>
+  <div class="name" style="left:980px;top:222px"><b>Resend</b><span>email</span></div>
+  <div class="tile" style="left:1035px;top:370px;"><svg class="icon" viewBox="0 0 24 24" width="92" height="92" style="color:#4a5563" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="8" rx="2"/><rect x="3" y="13" width="18" height="8" rx="2"/><path d="M7 7h.01M7 17h.01M12 7h5M12 17h5"/></svg></div>
+  <div class="name" style="left:980px;top:512px"><b>OpenRouter</b><span>LLM</span></div>
+</div>
+</body></html>

@@ -35,7 +35,7 @@ Package-level working rules (not narrative) live in `AGENTS.md` files beside the
 `backend/internal/engine/AGENTS.md`, `backend/internal/dice/AGENTS.md`,
 `backend/shared/apperr/AGENTS.md`, `backend/shared/idgen/AGENTS.md`,
 `backend/shared/db/AGENTS.md` and `web/AGENTS.md`. Visual rules live in `DESIGN.md`;
-operations in `deploy/README.md`; developer setup in the root `README.md`.
+operations in `deploy/README.md`; developer setup in `docs/development.md`.
 
 ## File template
 
