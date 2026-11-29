@@ -69,7 +69,7 @@ func validateResetPasswordCommand(cmd ResetPasswordCommand) error {
 		return apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooShort, nil)
 	}
 	if len(cmd.NewPassword) > maxPasswordLength {
-		return apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooLong, nil)
+		return passwordTooLongError()
 	}
 	return nil
 }

@@ -227,12 +227,29 @@ func TestService_ResetPassword(t *testing.T) {
 		assertAppErr(t, err, apperr.CodeInvalidRequest)
 	})
 
-	t.Run("Error: a long password is a bad request", func(t *testing.T) {
+	t.Run("Error: a long password is a typed 422 with max_bytes", func(t *testing.T) {
 		service, _ := newAuthServiceWithClock(t, resetClock(now))
 		_, err := service.ResetPassword(context.Background(), auth.ResetPasswordCommand{
 			Email: testEmail, Code: resetCode, NewPassword: strings.Repeat("a", 73),
 		})
-		assertAppErr(t, err, apperr.CodeInvalidRequest)
+		assertAppErr(t, err, apperr.CodePasswordTooLong)
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, auth.MsgPasswordTooLong, appErr.Message)
+		assert.Equal(t, map[string]any{"max_bytes": 72}, appErr.Details)
+	})
+
+	t.Run("Error: a multibyte password over 72 bytes is a typed 422 with max_bytes", func(t *testing.T) {
+		service, _ := newAuthServiceWithClock(t, resetClock(now))
+		_, err := service.ResetPassword(context.Background(), auth.ResetPasswordCommand{
+			Email: testEmail, Code: resetCode, NewPassword: strings.Repeat("😀", 19),
+		})
+		assertAppErr(t, err, apperr.CodePasswordTooLong)
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, map[string]any{"max_bytes": 72}, appErr.Details)
 	})
 
 	t.Run("Error: a missing code is a bad request", func(t *testing.T) {
