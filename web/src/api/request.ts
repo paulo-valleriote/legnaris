@@ -20,6 +20,11 @@ export interface CallOptions {
   readonly headers?: Readonly<Record<string, string>>;
 }
 
+export interface RawResult {
+  readonly body: string;
+  readonly contentDisposition: string | undefined;
+}
+
 export type ConditionalResult<T> =
   | { readonly notModified: true }
   | { readonly notModified: false; readonly value: T; readonly etag: string | undefined };
@@ -43,6 +48,7 @@ export interface RequestCaller {
     decode: (data: unknown) => T,
     options: CallOptions,
   ): Promise<ConditionalResult<T>>;
+  callRaw(method: HttpMethod, path: string, options?: CallOptions): Promise<RawResult>;
 }
 
 function defaultSleep(ms: number): Promise<void> {
@@ -195,5 +201,42 @@ export function createCaller(options: CallerOptions): RequestCaller {
     throw offlineFailure();
   }
 
-  return { call, callNoContent, callConditional };
+  async function callRaw(
+    method: HttpMethod,
+    path: string,
+    callOptions?: CallOptions,
+  ): Promise<RawResult> {
+    let response: HttpResponse;
+
+    try {
+      response = await send(method, path, undefined, callOptions);
+    } catch (error) {
+      if (isReceivedFailure(error)) {
+        classifyReceived(error);
+      }
+      throw offlineFailure();
+    }
+
+    if (response.status >= 200 && response.status < 300) {
+      return { body: response.body, contentDisposition: response.contentDisposition };
+    }
+
+    try {
+      decodeEnvelope({
+        status: response.status,
+        body: response.body,
+        decode: () => undefined,
+        ...(response.retryAfter === undefined ? {} : { retryAfter: response.retryAfter }),
+      });
+    } catch (error) {
+      if (isReceivedFailure(error)) {
+        classifyReceived(error);
+      }
+      throw offlineFailure();
+    }
+
+    throw offlineFailure();
+  }
+
+  return { call, callNoContent, callConditional, callRaw };
 }

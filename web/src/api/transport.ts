@@ -14,6 +14,7 @@ export interface HttpResponse {
   readonly body: string;
   readonly retryAfter?: string;
   readonly etag?: string;
+  readonly contentDisposition?: string;
 }
 
 export type Transport = (request: HttpRequest) => Promise<HttpResponse>;
@@ -44,12 +45,14 @@ export function createFetchTransport(fetchImpl: FetchLike): Transport {
     const body = await response.text();
     const retryAfter = response.headers.get('retry-after');
     const etag = response.headers.get('etag');
+    const contentDisposition = response.headers.get('content-disposition');
 
     return {
       status: response.status,
       body,
       ...(retryAfter === null ? {} : { retryAfter }),
       ...(etag === null ? {} : { etag }),
+      ...(contentDisposition === null ? {} : { contentDisposition }),
     };
   };
 }

@@ -1024,6 +1024,18 @@ version 1, local to the viewer and never sent. Every local write and delete is b
 
 **Play feedback (roll labels, HP undo, desktop section nav).** The Dice panel names a field term by its Template schema label (`web/src/sheet/dice_label.ts`: own label, then parent label plus leaf, then a humanized path; never a dotted path) and hides zero-valued field terms; the total is unchanged and nothing is system-specific. The compose hit-point track keeps the last Damage or Heal as an undo entry (`aria-live` line with an Undo button, cleared after 8 s, on use, or by the next apply) (the divider between Heal and Damage was later removed). An undo that returns a value to the saved baseline removes that path from the pending set (both edit stores drop any written path whose value matches the saved one), so the pending card clears unless an earlier unsaved value or another change is still pending. The preset section chip row is now drawn on wide screens too, sticky at the top of the Play body; the 5E Character config places conditions under the ability grid.
 
+### Export
+
+`GET /sheets/:id/export` returns the owner's self-contained document
+(`{schema_version:1, exported_at, sheet:{template_id, kind, name, data, layout?, dice, created_at, updated_at}}`)
+without the id, owner, campaign, version or reset marker, and CORS exposes its
+`Content-Disposition`. The sheet header offers `Export JSON` beside Duplicate for every kind, with a busy
+state and a typed error plus `Try again`; on a phone the same header action works. The download name is the
+header's `filename*`; when a proxy strips the header the client falls back to the sanitised sheet name, so a
+name can never carry a path or a control character. An NPC or enemy exports its content and a campaign sheet
+its content, never the link. The client reads the document raw (`callRaw`), because it carries no `{data}`
+envelope.
+
 ## Code map
 
 Backend:

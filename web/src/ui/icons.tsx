@@ -135,3 +135,21 @@ export function MenuIcon({ className, size }: IconProps) {
     </svg>
   );
 }
+
+export function MoreIcon({ className, size }: IconProps) {
+  return (
+    <svg
+      className={className}
+      width={size ?? 20}
+      height={size ?? 20}
+      viewBox="0 0 20 20"
+      fill="currentColor"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="4" cy="10" r="1.6" />
+      <circle cx="10" cy="10" r="1.6" />
+      <circle cx="16" cy="10" r="1.6" />
+    </svg>
+  );
+}

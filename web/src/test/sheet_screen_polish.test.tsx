@@ -91,15 +91,15 @@ describe('sheet footer and Arrange hierarchy', () => {
     expect(arrange.closest('.lg-sheet__footer')).toBeNull();
   });
 
-  it('Happy path: the heading actions are one group: Help and Arrange, with Collapse all in the section strip', async () => {
+  it('Happy path: the heading actions are one group: More, Help and Arrange, with Collapse all in the section strip', async () => {
     await openSheet();
 
     const group = document.querySelector('.lg-sheet__header-actions') as HTMLElement;
     expect(
       within(group)
         .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual([message('sheet.help'), message('arrange.start')]);
+        .map((button) => button.getAttribute('aria-label') ?? button.textContent),
+    ).toEqual([message('sheet.more'), message('sheet.help'), message('arrange.start')]);
     const strip = screen.getByTestId('section-strip');
     expect(
       within(strip).getByRole('button', { name: message('sheet.collapseAll') }),
