@@ -124,7 +124,7 @@ func (s *ServiceImpl) replaceActiveChallenge(ctx context.Context, challenge Chal
 
 func (s *ServiceImpl) VerifyChallenge(ctx context.Context, cmd VerifyChallengeCommand) (*Session, error) {
 	claimed, err := s.consumeChallenge(ctx, cmd.ChallengeID, cmd.Code, func(row *Challenge) bool {
-		return row.Purpose != PurposeDeleteAccount
+		return row.Purpose == PurposeVerifyEmail
 	})
 	if err != nil {
 		return nil, err

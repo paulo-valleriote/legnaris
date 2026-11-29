@@ -22,7 +22,7 @@ const (
 )
 
 func expectVerifyPath(f *challengeFixture) {
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).Return(row, nil).Once()
 	f.expectAccountCount(0)
 	f.repo.EXPECT().Consume(mock.Anything, validUserID, row.CodeHash, challengeTestNow).Return(true, nil).Once()
