@@ -32,6 +32,20 @@ func TestMiddlewareAllowsConditionalRequestsAndExposesETag(t *testing.T) {
 		}
 	})
 
+	t.Run("Happy path: preflight allows the step-up header", func(t *testing.T) {
+		req := httptest.NewRequestWithContext(t.Context(), http.MethodOptions, "/sheet", nil)
+		req.Header.Set("Origin", origin)
+		req.Header.Set("Access-Control-Request-Method", http.MethodPost)
+		req.Header.Set("Access-Control-Request-Headers", "X-Step-Up-Token")
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, req)
+
+		allowed := rec.Header().Get("Access-Control-Allow-Headers")
+		if !strings.Contains(strings.ToLower(allowed), "x-step-up-token") {
+			t.Fatalf("Access-Control-Allow-Headers = %q, want X-Step-Up-Token", allowed)
+		}
+	})
+
 	t.Run("Happy path: simple GET exposes ETag to the browser", func(t *testing.T) {
 		req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/sheet", nil)
 		req.Header.Set("Origin", origin)
