@@ -7,9 +7,10 @@ import (
 )
 
 const (
-	eventSheetCreated = "sheet.created"
-	eventSheetUpdated = "sheet.updated"
-	eventSheetDeleted = "sheet.deleted"
+	aggregateTypeSheet = "sheet"
+	eventSheetCreated  = "sheet.created"
+	eventSheetUpdated  = "sheet.updated"
+	eventSheetDeleted  = "sheet.deleted"
 )
 
 const layoutChangedKey = "layout"
@@ -19,7 +20,7 @@ func (s *ServiceImpl) publishSheetEvent(eventType, ownerID, sheetID string, vers
 	s.publisher.Publish(events.Event{
 		Type:             eventType,
 		ActorID:          &actor,
-		AggregateType:    "sheet",
+		AggregateType:    aggregateTypeSheet,
 		AggregateID:      sheetID,
 		AggregateVersion: version,
 		Data:             data,

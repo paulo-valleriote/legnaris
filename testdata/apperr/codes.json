@@ -138,6 +138,10 @@
       "status": 409
     },
     {
+      "code": "SHEET_IMPORT_SCHEMA_UNSUPPORTED",
+      "status": 422
+    },
+    {
       "code": "SHEET_KIND_MISMATCH",
       "status": 422
     },

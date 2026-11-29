@@ -87,6 +87,8 @@ type Service interface {
 	FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error)
 	ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error)
 	FetchByID(ctx context.Context, id string, ownerID string) (*Sheet, error)
+	Export(ctx context.Context, ownerID, sheetID string) (ExportDocument, error)
+	Import(ctx context.Context, cmd ImportCommand) (*Sheet, error)
 	CreateWithValues(ctx context.Context, cmd CreateWithValuesCommand, afterInsert AfterInsertHook) (*Sheet, error)
 	PartialUpdate(ctx context.Context, cmd PartialUpdateSheetCommand) (map[string]any, error)
 	Reset(ctx context.Context, cmd ResetActionCommand) (map[string]any, error)

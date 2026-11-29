@@ -542,6 +542,8 @@ never exposed.
 | `POST /sheets/:id/resets/:actionId` | `{request_id}`                                  | 200 cascade, one write         |
 | `PUT /sheets/:id/layout`            | `{layout}`                                      | 200 `{layout}`                 |
 | `POST /sheets/:id/duplicate`        | —                                               | 201 sheet (NPC and enemy only) |
+| `GET /sheets/:id/export`            | —                                               | 200 self-contained JSON document; `Content-Disposition` attachment |
+| `POST /sheets/import`               | the export document                             | 201 created sheet DTO |
 | `DELETE /sheets/:id`                | —                                               | 204                            |
 
 Every JSON success is wrapped in `{"data": ...}`. A malformed id is 400; a missing sheet and a
@@ -1117,7 +1119,7 @@ Web:
 
 ## Known limits
 
-- No sheet import or export endpoint exists; the server is the only backup.
+- `GET /sheets/:id/export` and `POST /sheets/import` move a sheet as JSON; the database remains the only full backup.
 - Record lists store editable Fields and their derived Fields: a shape formula is compiled at boot
   and evaluated per Record, and Sheet aggregates read the list. A derived Field is still refused as
   a write (the server computes it). The web client draws a list in the generic form and in a
@@ -1162,3 +1164,17 @@ Web:
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and
   `retired` is a deploy. A Retired Template's Sheet is creatable only from inside an active Campaign
   that includes it, and that request stores no link.
+
+`GET /sheets/:id/export` returns the owner's sheet as a self-contained document:
+`{schema_version:1, exported_at, sheet:{template_id, kind, name, data, layout?, dice, created_at, updated_at}}`.
+It never carries the id, owner, campaign, version, layout version or reset marker; NPCs and campaign sheets
+export the content without the link. The download name is an ASCII slug plus an RFC 5987 `filename*` with
+the original UTF-8 name, and CORS exposes `Content-Disposition`.
+
+`POST /sheets/import` accepts that document as-is. It validates the envelope and schema version (only 1;
+another value is 422 `SHEET_IMPORT_SCHEMA_UNSUPPORTED`), the available Template and accepted kind, the name,
+the data through the same DAG as a create, and the optional layout and dice through the PATCH validators
+(400 `INVALID_REQUEST`), then reserves the kind slot and creates the sheet for the session owner. Timestamps
+and `exported_at` are ignored; the external name wins over the name leaf inside `data`; derived values are
+recalculated; an unknown data path is 400 `UNKNOWN_FIELD`; the plan limit is 409 `SHEET_LIMIT_REACHED` with
+`{kind, limit}`. There is no idempotency or merge: every import creates a new sheet.

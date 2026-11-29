@@ -42,6 +42,9 @@ func TestMiddlewareAllowsConditionalRequestsAndExposesETag(t *testing.T) {
 		if !strings.Contains(strings.ToLower(exposed), "etag") {
 			t.Fatalf("Access-Control-Expose-Headers = %q, want ETag", exposed)
 		}
+		if !strings.Contains(strings.ToLower(exposed), "content-disposition") {
+			t.Fatalf("Access-Control-Expose-Headers = %q, want Content-Disposition", exposed)
+		}
 	})
 
 	t.Run("Edge: unknown origin gets no CORS allowance", func(t *testing.T) {

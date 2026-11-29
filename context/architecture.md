@@ -101,6 +101,10 @@ id (missing or not canonical, 400), all before the one compare-and-swap save.
 A lost race is the usual 409; replaying the last applied id is a 200 carrying
 the stored assigned and derived values with no write and no event.
 
+`GET /sheets/:id/export` and `POST /sheets/import` sit in the same service: the export is owner-only and
+drops every identifier and campaign link; the import revalidates the versioned envelope, Template, kind,
+name, data, layout and dice before reserving a slot, so a refused file writes nothing.
+
 ### Transaction with pending work
 
 ```mermaid

@@ -307,6 +307,64 @@ func (_c *MockService_Duplicate_Call) RunAndReturn(run func(context.Context, she
 	return _c
 }
 
+// Export provides a mock function with given fields: ctx, ownerID, sheetID
+func (_m *MockService) Export(ctx context.Context, ownerID string, sheetID string) (sheet.ExportDocument, error) {
+	ret := _m.Called(ctx, ownerID, sheetID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Export")
+	}
+
+	var r0 sheet.ExportDocument
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) (sheet.ExportDocument, error)); ok {
+		return rf(ctx, ownerID, sheetID)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) sheet.ExportDocument); ok {
+		r0 = rf(ctx, ownerID, sheetID)
+	} else {
+		r0 = ret.Get(0).(sheet.ExportDocument)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = rf(ctx, ownerID, sheetID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_Export_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Export'
+type MockService_Export_Call struct {
+	*mock.Call
+}
+
+// Export is a helper method to define mock.On call
+//   - ctx context.Context
+//   - ownerID string
+//   - sheetID string
+func (_e *MockService_Expecter) Export(ctx interface{}, ownerID interface{}, sheetID interface{}) *MockService_Export_Call {
+	return &MockService_Export_Call{Call: _e.mock.On("Export", ctx, ownerID, sheetID)}
+}
+
+func (_c *MockService_Export_Call) Run(run func(ctx context.Context, ownerID string, sheetID string)) *MockService_Export_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockService_Export_Call) Return(_a0 sheet.ExportDocument, _a1 error) *MockService_Export_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_Export_Call) RunAndReturn(run func(context.Context, string, string) (sheet.ExportDocument, error)) *MockService_Export_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FetchByID provides a mock function with given fields: ctx, id, ownerID
 func (_m *MockService) FetchByID(ctx context.Context, id string, ownerID string) (*sheet.Sheet, error) {
 	ret := _m.Called(ctx, id, ownerID)
@@ -422,6 +480,65 @@ func (_c *MockService_FetchMySheet_Call) Return(_a0 *sheet.Sheet, _a1 error) *Mo
 }
 
 func (_c *MockService_FetchMySheet_Call) RunAndReturn(run func(context.Context, string) (*sheet.Sheet, error)) *MockService_FetchMySheet_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// Import provides a mock function with given fields: ctx, cmd
+func (_m *MockService) Import(ctx context.Context, cmd sheet.ImportCommand) (*sheet.Sheet, error) {
+	ret := _m.Called(ctx, cmd)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Import")
+	}
+
+	var r0 *sheet.Sheet
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, sheet.ImportCommand) (*sheet.Sheet, error)); ok {
+		return rf(ctx, cmd)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, sheet.ImportCommand) *sheet.Sheet); ok {
+		r0 = rf(ctx, cmd)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*sheet.Sheet)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, sheet.ImportCommand) error); ok {
+		r1 = rf(ctx, cmd)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_Import_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Import'
+type MockService_Import_Call struct {
+	*mock.Call
+}
+
+// Import is a helper method to define mock.On call
+//   - ctx context.Context
+//   - cmd sheet.ImportCommand
+func (_e *MockService_Expecter) Import(ctx interface{}, cmd interface{}) *MockService_Import_Call {
+	return &MockService_Import_Call{Call: _e.mock.On("Import", ctx, cmd)}
+}
+
+func (_c *MockService_Import_Call) Run(run func(ctx context.Context, cmd sheet.ImportCommand)) *MockService_Import_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(sheet.ImportCommand))
+	})
+	return _c
+}
+
+func (_c *MockService_Import_Call) Return(_a0 *sheet.Sheet, _a1 error) *MockService_Import_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_Import_Call) RunAndReturn(run func(context.Context, sheet.ImportCommand) (*sheet.Sheet, error)) *MockService_Import_Call {
 	_c.Call.Return(run)
 	return _c
 }
