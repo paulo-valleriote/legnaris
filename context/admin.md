@@ -160,5 +160,5 @@ resolved client address. There is no update or delete path; boot indexes
 
 The CI race job writes `coverage.out` and `scripts/coverage-gate.sh` enforces at least 80% of real
 backend statements, excluding generated `mocks/` packages and `billingtest/` helpers;
-`scripts/coverage_test.sh` covers the gate itself. The November 2026 baseline is 87.5% real
-(60.6% counting generated mocks naively); `make coverage` reproduces it with `DATABASE_URI`.
+`scripts/coverage_test.sh` covers the gate itself. The November 2026 baseline was 87.5% real; after #325/#329 the gate measures 87.1%
+(60.6% counting generated mocks naively in either tree); `make coverage` reproduces it with `DATABASE_URI`.
