@@ -537,6 +537,9 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   );
   const preset = useMemo(() => presetFor(template), [template]);
   const generic = preset === undefined;
+  const pendingEdits = useSyncExternalStore(editStore.subscribe, () =>
+    isPending(editStore.getState()),
+  );
   const [editing, setEditing] = useState(false);
   const sections = useMemo(() => buildSections(template.fields), [template]);
   const mainSections = useMemo(
@@ -927,6 +930,13 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
           </div>
           {sections.length > 0 && (
             <div className="lg-sheet__header-actions" data-testid="sheet-header-actions">
+              {!generic && pendingEdits && (
+                <span
+                  className="lg-sheet__chat"
+                  data-sheet-chat=""
+                  data-testid="sheet-chat-entry"
+                />
+              )}
               {isLinkableSheetKind(sheet.kind) && (
                 <Button
                   variant="ghost"

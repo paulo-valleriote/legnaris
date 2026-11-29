@@ -390,7 +390,7 @@ function ChatConversation({
   );
 }
 
-const CHAT_SLOT_SELECTOR = '[data-pending-card-chat]';
+const CHAT_SLOT_SELECTOR = '[data-sheet-chat]';
 
 function chatSlotSnapshot(): HTMLElement | null {
   return document.querySelector<HTMLElement>(CHAT_SLOT_SELECTOR);
