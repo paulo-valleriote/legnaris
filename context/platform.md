@@ -301,3 +301,11 @@ so Drafts stay hidden.
   CTA counters within the per-address limit; they are a directional baseline,
   not an audited ledger. The activation gauges follow the current database,
   exclude deleting accounts and fall when an account is deleted.
+
+## Step-up grants
+
+`step_up_grants` stores the SHA-256 of the opaque step-up token with the user, action, expiry and
+consumption time; the unique token-hash index and the expiry TTL live beside the auth challenge
+indexes. Metrics `step_up_issue_total`, `step_up_verify_total{result}` and
+`step_up_denied_total{action,reason}` cover issuance, verification and refusal. `STEPUP_ENABLED`
+defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is production or staging.

@@ -17,13 +17,20 @@ const csrfHeader = "X-CSRF-Token"
 const bearerTokenType = "Bearer"
 
 type AuthController struct {
-	service auth.Service
+	service       auth.Service
+	stepUpEnabled bool
 }
 
 func NewAuthController(service auth.Service) *AuthController {
 	return &AuthController{
-		service: service,
+		service:       service,
+		stepUpEnabled: true,
 	}
+}
+
+func (ac *AuthController) WithStepUpEnabled(enabled bool) *AuthController {
+	ac.stepUpEnabled = enabled
+	return ac
 }
 
 type registrationDeferredBody struct {
@@ -46,6 +53,59 @@ func (ac *AuthController) Register(c *echo.Context) error {
 		return response.JSON(c, http.StatusCreated, registrationDeferredBody{Delivery: auth.DeliveryDeferred})
 	}
 	return response.JSON(c, http.StatusCreated, issued)
+}
+
+type stepUpRequest struct {
+	Action string `json:"action"`
+}
+
+func (ac *AuthController) IssueStepUp(c *echo.Context) error {
+	if !ac.stepUpEnabled {
+		return apperr.NewError(apperr.CodeNotFound, "not found", nil)
+	}
+	userID, ok := auth.UserID(c)
+	if !ok {
+		return apperr.NewError(apperr.CodeUnauthorized, auth.MsgAuthorizationRequired, nil)
+	}
+	var body stepUpRequest
+	if err := json.Decode(c, &body); err != nil {
+		return decodeError(err)
+	}
+	challenge, err := ac.service.IssueStepUp(c.Request().Context(), userID, body.Action)
+	if err != nil {
+		return err
+	}
+	return response.JSON(c, http.StatusAccepted, challenge)
+}
+
+type stepUpVerifyRequest struct {
+	ChallengeID string `json:"challenge_id"`
+	Code        string `json:"code"`
+}
+
+func (ac *AuthController) VerifyStepUp(c *echo.Context) error {
+	if !ac.stepUpEnabled {
+		return apperr.NewError(apperr.CodeNotFound, "not found", nil)
+	}
+	userID, ok := auth.UserID(c)
+	if !ok {
+		return apperr.NewError(apperr.CodeUnauthorized, auth.MsgAuthorizationRequired, nil)
+	}
+	var body stepUpVerifyRequest
+	if err := json.Decode(c, &body); err != nil {
+		return decodeError(err)
+	}
+	if body.ChallengeID == "" {
+		return apperr.NewError(apperr.CodeInvalidRequest, auth.MsgChallengeIDRequired, nil)
+	}
+	if body.Code == "" {
+		return apperr.NewError(apperr.CodeInvalidRequest, auth.MsgCodeRequired, nil)
+	}
+	token, err := ac.service.VerifyStepUp(c.Request().Context(), userID, body.ChallengeID, body.Code)
+	if err != nil {
+		return err
+	}
+	return response.OK(c, token)
 }
 
 func (ac *AuthController) Login(c *echo.Context) error {

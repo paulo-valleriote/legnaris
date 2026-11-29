@@ -47,6 +47,7 @@ type authMocks struct {
 	challenges    *mocks.MockChallengeRepository
 	mailer        *mocks.MockCodeMailer
 	notices       *mocks.MockNoticeRepository
+	stepUp        *mocks.MockStepUpGrantStore
 }
 
 var testChallengePolicy = auth.ChallengePolicy{
@@ -88,6 +89,7 @@ func newAuthServiceWithPublisher(t *testing.T, clock auth.Clock, checker auth.Em
 		challenges:    mocks.NewMockChallengeRepository(t),
 		mailer:        mocks.NewMockCodeMailer(t),
 		notices:       mocks.NewMockNoticeRepository(t),
+		stepUp:        mocks.NewMockStepUpGrantStore(t),
 	}
 
 	digest, err := auth.NewCodeDigest(strings.Repeat("k", 32))
@@ -111,6 +113,7 @@ func newAuthServiceWithPublisher(t *testing.T, clock auth.Clock, checker auth.Em
 			Notices:    m.notices,
 			Observer:   auth.NewNopChallengeObserver(),
 			Policy:     testChallengePolicy,
+			StepUp:     m.stepUp,
 		}, publisher,
 	)
 	return service, m

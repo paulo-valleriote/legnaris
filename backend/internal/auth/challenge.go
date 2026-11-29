@@ -8,12 +8,14 @@ const (
 	PurposeVerifyEmail   Purpose = "verify_email"
 	PurposeAccountExists Purpose = "account_exists"
 	PurposeDeleteAccount Purpose = "delete_account"
+	PurposeStepUp        Purpose = "step_up"
 )
 
 type Challenge struct {
 	ID           string     `bson:"_id"`
 	UserID       string     `bson:"user_id"`
 	Purpose      Purpose    `bson:"purpose"`
+	Action       string     `bson:"action,omitempty"`
 	CodeHash     string     `bson:"code_hash"`
 	ExpiresAt    time.Time  `bson:"expires_at"`
 	CeilingAt    time.Time  `bson:"ceiling_at"`

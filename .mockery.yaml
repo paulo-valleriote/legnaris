@@ -87,6 +87,7 @@ packages:
       RefreshTokenGenerator: {}
       Observer: {}
       ChallengeRepository: {}
+      StepUpGrantStore: {}
       EmailVerifier: {}
       NoticeRepository: {}
       CodeMailer: {}

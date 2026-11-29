@@ -64,6 +64,21 @@ sequenceDiagram
   end
 ```
 
+### Step-up for sensitive actions
+
+`POST /auth/step-up {action}` (authenticated) issues a `step_up` code to the account email and
+returns `{challenge_id, expires_in, resend_after, email_masked}`; `POST /auth/step-up/verify
+{challenge_id, code}` returns an opaque 32-byte `step_up_token` valid for 10 minutes. The raw token
+is never stored: `step_up_grants` keeps its SHA-256 hash, user, action and expiry, and consumption
+is one atomic find-and-update, so only one of two parallel requests wins. A missing grant is `403
+STEP_UP_REQUIRED`; a forged, foreign-user or foreign-action grant is `403 STEP_UP_INVALID`; expired
+or used is `STEP_UP_REQUIRED`. A code failure is the uniform `401 OTP_INVALID`. The allowed actions
+are `billing_cancel` and `billing_refund`; `POST /billing/cancel` and `/billing/refund` require
+`X-Step-Up-Token` after authentication and the active-account gate, before the billing rule. With
+`STEPUP_ENABLED=false` the two auth routes answer 404 and the billing routes run without a grant and
+log the bypass; production and staging refuse to boot with the flag off. Account deletion keeps its
+own challenge and does not use step-up.
+
 ### Refresh rotation
 
 ```mermaid
@@ -117,6 +132,8 @@ Every success body wraps its payload in `{"data": ...}`; every failure is `{"err
 | `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `401` uniform |
 | `POST /auth/challenge/verify` | none | `200` session and cookies; `401 OTP_INVALID` for every code failure |
 | `POST /auth/challenge/resend` | none | `202 {resend_after}`; indistinguishable for unknown, consumed or expired handles |
+| `POST /auth/step-up` | Bearer | `202 {challenge_id, expires_in, resend_after, email_masked}`; `400 VALIDATION` for an unknown action; `403 FORBIDDEN` for a deleting account |
+| `POST /auth/step-up/verify` | Bearer | `200 {step_up_token, expires_in}`; `401 OTP_INVALID` for every code failure |
 | `POST /auth/refresh` | refresh cookie, CSRF, origin | `200` session and rotated cookies |
 | `GET /auth/csrf` | refresh cookie, origin | `200 {csrf_token}`, `Cache-Control: no-store` |
 | `POST /auth/logout` | refresh cookie, CSRF, origin | `204`; no cookie is a `204` no-op |
@@ -130,6 +147,7 @@ The session body is `{access_token, token_type:"Bearer", expires_in}`; the refre
 
 - `verify_email` — registration and sign-in for an unverified account; verifying it signs in and sets `email_verified_at` when absent.
 - `delete_account` — account deletion only; `/auth/challenge/verify` refuses it.
+- `step_up` — a sensitive-action grant; carries the `action` on the challenge.
 - `account_exists` — a code-free notice sent when registration targets a verified address; it is never redeemable.
 
 A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a version marker, user id, purpose and code, keyed by `EMAIL_CODE_SECRET` (required, at least 32 bytes). By default one active challenge exists per user and purpose, with 5 attempts, a 10-minute lifetime capped at 30 minutes total; resend reuses the code, extends the deadline up to the ceiling and respects a 60-second cooldown. A code never appears in a response, log line or error; logs identify challenge and purpose and mask the address.

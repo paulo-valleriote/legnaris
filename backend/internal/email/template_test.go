@@ -24,7 +24,7 @@ func TestRenderer_PerPurpose(t *testing.T) {
 	data := email.Data{Code: code, ExpiresInMinutes: 10}
 
 	subjects := make(map[email.Purpose]string)
-	for _, purpose := range []email.Purpose{email.PurposeVerifyEmail, email.PurposeLoginOTP, email.PurposeDeleteAccount} {
+	for _, purpose := range []email.Purpose{email.PurposeVerifyEmail, email.PurposeLoginOTP, email.PurposeDeleteAccount, email.PurposeStepUp} {
 		rendered, err := renderer.Render(purpose, data)
 		require.NoError(t, err)
 		subjects[purpose] = rendered.Subject

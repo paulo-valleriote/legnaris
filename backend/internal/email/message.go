@@ -9,6 +9,7 @@ const (
 	PurposeLoginOTP      Purpose = "login_otp"
 	PurposeAccountExists Purpose = "account_exists"
 	PurposeDeleteAccount Purpose = "delete_account"
+	PurposeStepUp        Purpose = "step_up"
 )
 
 func (p Purpose) CarriesCode() bool {
