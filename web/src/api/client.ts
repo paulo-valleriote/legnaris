@@ -31,6 +31,7 @@ import type { Layout } from './models/layout';
 import { layoutToWire, parseLayoutResponse } from './models/layout';
 import type { PlanUsage, SheetKind } from './models/plan';
 import { parsePlanUsage } from './models/plan';
+import { exportFileNameFromDisposition } from './models/sheet_export';
 import type { Sheet } from './models/sheet';
 import { parseSheet, parseSheetList } from './models/sheet';
 import type { SheetCampaign } from './models/sheet_campaign';
@@ -74,6 +75,9 @@ export interface ApiClient {
   requestRefund(): Promise<void>;
   getSheet(id: string): Promise<Sheet>;
   getMySheet(): Promise<Sheet>;
+  exportSheet(
+    id: string,
+  ): Promise<{ readonly body: string; readonly fileName: string | undefined }>;
   deleteSheet(id: string): Promise<void>;
   duplicateSheet(id: string): Promise<Sheet>;
   patchSheet(
@@ -216,6 +220,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     requestRefund: () => caller.callNoContent('POST', BILLING_PATHS.refund, undefined),
     getSheet: (id) =>
       caller.call('GET', `/sheets/${encodeURIComponent(id)}`, undefined, parseSheet),
+    exportSheet: async (id) => {
+      const raw = await caller.callRaw('GET', `/sheets/${encodeURIComponent(id)}/export`);
+      return {
+        body: raw.body,
+        fileName: exportFileNameFromDisposition(raw.contentDisposition),
+      };
+    },
     getMySheet: () => caller.call('GET', '/sheets', undefined, parseSheet),
     deleteSheet: (id) =>
       caller.callNoContent('DELETE', `/sheets/${encodeURIComponent(id)}`, undefined),

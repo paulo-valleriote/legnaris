@@ -587,6 +587,10 @@ export const messages = {
   'sheet.chooseCampaign': 'Choose a campaign',
   'sheet.chooseCampaignHint': 'This sheet belongs to more than one campaign.',
   'sheet.duplicating': 'Duplicating',
+  'sheet.more': 'More actions',
+  'sheet.export': 'Export JSON',
+  'sheet.exporting': 'Exporting…',
+  'sheet.exportFailed': "We couldn't export this sheet. Try again.",
 
   'engine.calculated': 'Calculated',
   'engine.derivedMark': 'ƒ',

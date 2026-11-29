@@ -1,0 +1,50 @@
+.lg-sheet__more {
+  position: relative;
+  display: inline-flex;
+}
+
+.lg-sheet__more-menu {
+  position: absolute;
+  top: calc(100% + var(--lg-space-4));
+  right: 0;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  min-width: 11rem;
+  padding: var(--lg-space-4);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-sm);
+  background-color: var(--lg-color-surface);
+  box-shadow: var(--lg-shadow-2);
+}
+
+.lg-sheet__more-item {
+  display: flex;
+  align-items: center;
+  min-height: var(--lg-size-control);
+  padding: var(--lg-space-8) var(--lg-space-12);
+  border: 0;
+  border-radius: var(--lg-radius-sm);
+  background-color: transparent;
+  color: var(--lg-color-text);
+  font-family: inherit;
+  font-size: var(--lg-type-15);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.lg-sheet__more-item:hover,
+.lg-sheet__more-item:focus-visible {
+  background-color: var(--lg-color-surface-hover);
+}
+
+.lg-sheet__more-item:focus-visible {
+  outline: var(--lg-size-hairline) solid var(--lg-color-focus);
+  outline-offset: calc(-1 * var(--lg-size-hairline));
+}
+
+.lg-sheet__more-item:disabled {
+  color: var(--lg-color-text-subtle);
+  cursor: default;
+}

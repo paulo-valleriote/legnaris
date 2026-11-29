@@ -47,7 +47,7 @@ playwright-report/
 
 # Python bytecode (skill scripts)
 __pycache__/
-node_modules/
+node_modules
 
 # Claude Code agent worktrees
 .claude/worktrees/

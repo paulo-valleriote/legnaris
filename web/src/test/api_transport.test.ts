@@ -126,3 +126,28 @@ describe('transport credential default', () => {
     expect(sent[0]?.credentials).toBe('omit');
   });
 });
+
+describe('native fetch transport Content-Disposition', () => {
+  it('Happy path: surfaces the raw Content-Disposition header of a download', async () => {
+    const platformFetch = vi.fn().mockResolvedValue(
+      new Response('{"schema_version":1}', {
+        status: 200,
+        headers: {
+          'Content-Disposition': 'attachment; filename="aragorn.json"',
+        },
+      }),
+    );
+
+    const response = await createFetchTransport(platformFetch)(request());
+
+    expect(response.contentDisposition).toBe('attachment; filename="aragorn.json"');
+  });
+
+  it('Edge: omits the key entirely when the header is absent', async () => {
+    const platformFetch = vi.fn().mockResolvedValue(new Response('{}', { status: 200 }));
+
+    const response = await createFetchTransport(platformFetch)(request());
+
+    expect('contentDisposition' in response).toBe(false);
+  });
+});
