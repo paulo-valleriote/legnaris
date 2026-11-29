@@ -123,8 +123,13 @@ export function ForgotPasswordScreen() {
                 </p>
               )}
               {wait > 0 && (
-                <p className="lg-auth__error" id="forgot-countdown" role="alert">
+                <p className="lg-auth__error" id="forgot-countdown" aria-hidden="true">
                   {messageWith('auth.forgotRateLimited', { seconds: wait })}
+                </p>
+              )}
+              {wait > 0 && (
+                <p className="lg-auth__visually-hidden" role="alert">
+                  {message('auth.forgotRateLimitedNotice')}
                 </p>
               )}
               <footer className="lg-auth__footer">

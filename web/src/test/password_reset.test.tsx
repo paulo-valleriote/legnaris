@@ -64,7 +64,10 @@ describe('the password reset request (LGN-445)', () => {
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.click(screen.getByRole('button', { name: message('auth.forgotSubmit') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('Try again in');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      message('auth.forgotRateLimitedNotice'),
+    );
+    expect(screen.getByText(/Try again in/)).toBeInTheDocument();
     expect(screen.queryByText(message('auth.codeTitleLogin'))).not.toBeInTheDocument();
   });
 });
