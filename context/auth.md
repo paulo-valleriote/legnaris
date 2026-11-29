@@ -64,6 +64,27 @@ sequenceDiagram
   end
 ```
 
+### Password recovery
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant A as API
+  participant O as Email outbox
+  B->>A: POST /auth/password/forgot {email}
+  A->>A: canonicalize; issues password_reset code when the account exists
+  A-->>B: 202 {"delivery":"email"} always
+  B->>A: POST /auth/password/reset {email, code, new_password}
+  alt unknown email, wrong, expired or used code
+    A-->>B: 401 OTP_INVALID with one copy
+  else valid code
+    A->>A: store the new bcrypt hash, revoke every refresh family
+    A-->>B: 200 session body + cookies
+  end
+```
+
+The forgot answer never reveals whether the address exists and is rate limited per address and per IP; a 429 carries `Retry-After`. The reset takes the email, the six-digit code and the new password (8 to 72 characters), has no challenge id in the URL, and a successful reset signs the person in and revokes the old sessions. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; resending calls the forgot endpoint again behind a 60 s cooldown.
+
 ### Refresh rotation
 
 ```mermaid
