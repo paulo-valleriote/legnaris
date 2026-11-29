@@ -1370,6 +1370,23 @@ func TestService_RefreshUnverifiedAccount(t *testing.T) {
 	})
 }
 
+func TestService_Login_RejectsMissingFields(t *testing.T) {
+	tests := []struct {
+		name string
+		cmd  auth.LoginCommand
+	}{
+		{name: "Edge: a blank email is a bad request", cmd: auth.LoginCommand{Email: "   ", Password: testPassword}},
+		{name: "Edge: a blank password is a bad request", cmd: auth.LoginCommand{Email: testEmail, Password: ""}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			service, _ := newAuthService(t)
+			_, err := service.Login(context.Background(), tc.cmd)
+			assertAppErr(t, err, apperr.CodeInvalidRequest)
+		})
+	}
+}
+
 func TestService_LoginUnverifiedAccount(t *testing.T) {
 	ctx := context.Background()
 

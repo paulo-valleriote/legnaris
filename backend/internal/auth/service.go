@@ -394,6 +394,12 @@ func (s *ServiceImpl) deferredRegistration(ctx context.Context, userID string) *
 }
 
 func (s *ServiceImpl) Login(ctx context.Context, cmd LoginCommand) (*LoginResult, error) {
+	if strings.TrimSpace(cmd.Email) == "" {
+		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgInvalidEmail, nil)
+	}
+	if cmd.Password == "" {
+		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooShort, nil)
+	}
 	email, err := user.CanonicalEmail(cmd.Email)
 	if err != nil {
 		s.spendPasswordWork(cmd.Password)
