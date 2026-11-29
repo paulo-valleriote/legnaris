@@ -695,6 +695,65 @@ func (_c *MockService_ListNpcLinks_Call) RunAndReturn(run func(context.Context, 
 	return _c
 }
 
+// ListSheetCampaigns provides a mock function with given fields: ctx, q
+func (_m *MockService) ListSheetCampaigns(ctx context.Context, q campaign.ListSheetCampaignsQuery) ([]campaign.SheetCampaign, error) {
+	ret := _m.Called(ctx, q)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListSheetCampaigns")
+	}
+
+	var r0 []campaign.SheetCampaign
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, campaign.ListSheetCampaignsQuery) ([]campaign.SheetCampaign, error)); ok {
+		return rf(ctx, q)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, campaign.ListSheetCampaignsQuery) []campaign.SheetCampaign); ok {
+		r0 = rf(ctx, q)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]campaign.SheetCampaign)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, campaign.ListSheetCampaignsQuery) error); ok {
+		r1 = rf(ctx, q)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_ListSheetCampaigns_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListSheetCampaigns'
+type MockService_ListSheetCampaigns_Call struct {
+	*mock.Call
+}
+
+// ListSheetCampaigns is a helper method to define mock.On call
+//   - ctx context.Context
+//   - q campaign.ListSheetCampaignsQuery
+func (_e *MockService_Expecter) ListSheetCampaigns(ctx interface{}, q interface{}) *MockService_ListSheetCampaigns_Call {
+	return &MockService_ListSheetCampaigns_Call{Call: _e.mock.On("ListSheetCampaigns", ctx, q)}
+}
+
+func (_c *MockService_ListSheetCampaigns_Call) Run(run func(ctx context.Context, q campaign.ListSheetCampaignsQuery)) *MockService_ListSheetCampaigns_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(campaign.ListSheetCampaignsQuery))
+	})
+	return _c
+}
+
+func (_c *MockService_ListSheetCampaigns_Call) Return(_a0 []campaign.SheetCampaign, _a1 error) *MockService_ListSheetCampaigns_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_ListSheetCampaigns_Call) RunAndReturn(run func(context.Context, campaign.ListSheetCampaignsQuery) ([]campaign.SheetCampaign, error)) *MockService_ListSheetCampaigns_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // PreviewInvite provides a mock function with given fields: ctx, cmd
 func (_m *MockService) PreviewInvite(ctx context.Context, cmd campaign.PreviewInviteCommand) (campaign.InvitePreview, error) {
 	ret := _m.Called(ctx, cmd)

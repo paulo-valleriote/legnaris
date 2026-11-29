@@ -406,10 +406,14 @@ describe('the preset save surface', () => {
     expect(screen.queryByTestId('sheet-chat-entry')).not.toBeInTheDocument();
   });
 
-  it('Edge: a saved-only card keeps the phone chat button above its measured height', () => {
-    expect(chatCss).toMatch(
-      /body:has\(\.lg-pending-card\) \.lg-chat-fab\s*\{[^}]*inset-block-end:\s*calc\(var\(--lg-pending-card-floor/,
+  it('Edge: on a phone the pending card sits at the top without a bottom reserve', () => {
+    expect(presetCss).toMatch(
+      /\.lg-sheet--editor \.lg-pending-card:not\(\.lg-pending-card--saved\)\s*\{[^}]*position:\s*sticky/,
     );
+    expect(presetCss).toMatch(
+      /\.lg-preset--pending-card:not\(:has\(\.lg-pending-card--saved\)\)\s*\{\s*padding-block-end:\s*0;/,
+    );
+    expect(chatCss).not.toMatch(/body:has\(\.lg-pending-card\) \.lg-chat-fab/);
   });
 
   it('Edge: on a phone the demo card replaces the sticky sign-up bar at the bottom edge', () => {

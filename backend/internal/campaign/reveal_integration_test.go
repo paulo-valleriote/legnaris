@@ -24,7 +24,7 @@ func (f linkMongoFixture) insertCampaignFor(t *testing.T, ownerID string) campai
 	return c
 }
 
-func TestReveal_IsPerCampaignAndLetsPlayersReadOnlyThere(t *testing.T) {
+func TestReveal_IsPerCampaignAndOnlyShowsTheCardToPlayers(t *testing.T) {
 	f := newLinkFixture(t)
 	ownerID := campaigntest.NewID(t)
 	first := f.insertCampaignFor(t, ownerID)
@@ -61,24 +61,22 @@ func TestReveal_IsPerCampaignAndLetsPlayersReadOnlyThere(t *testing.T) {
 	require.NoError(t, err)
 	assert.Empty(t, otherListed)
 
-	read, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
 		CampaignID: first.ID, ViewerID: firstPlayer, SheetID: sh.ID,
 	})
-	require.NoError(t, err)
-	require.NotNil(t, read.Sheet)
-	assert.Equal(t, campaign.SheetETag(sh.Version, sh.LayoutVersion, campaign.RolePlayer), read.ETag)
-
-	notModified, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
-		CampaignID: first.ID, ViewerID: firstPlayer, SheetID: sh.ID, IfNoneMatch: read.ETag,
-	})
-	require.NoError(t, err)
-	assert.True(t, notModified.NotModified)
-	assert.Nil(t, notModified.Sheet)
+	requireAppErr(t, err, apperr.CodeNotFound)
 
 	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
 		CampaignID: second.ID, ViewerID: secondPlayer, SheetID: sh.ID,
 	})
 	requireAppErr(t, err, apperr.CodeNotFound)
+
+	read, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+		CampaignID: first.ID, ViewerID: ownerID, SheetID: sh.ID,
+	})
+	require.NoError(t, err)
+	require.NotNil(t, read.Sheet)
+	assert.Equal(t, campaign.SheetETag(sh.Version, sh.LayoutVersion, campaign.RoleGM), read.ETag)
 
 	again, err := f.service.SetNpcRevealed(f.ctx, campaign.RevealNpcCommand{
 		CampaignID: first.ID, UserID: ownerID, SheetID: sh.ID, Revealed: true,
@@ -101,7 +99,7 @@ func TestReveal_IsPerCampaignAndLetsPlayersReadOnlyThere(t *testing.T) {
 	assert.NotContains(t, data, "data")
 }
 
-func TestHide_CutsPlayerAccessAtOnce(t *testing.T) {
+func TestHide_RemovesTheRevealedCardAtOnce(t *testing.T) {
 	f := newLinkFixture(t)
 	base := f.insertCampaign(t)
 	ownerID := campaigntest.OwnerID(base)
@@ -115,11 +113,10 @@ func TestHide_CutsPlayerAccessAtOnce(t *testing.T) {
 	})
 	require.NoError(t, err)
 
-	read, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
 		CampaignID: base.ID, ViewerID: playerID, SheetID: sh.ID,
 	})
-	require.NoError(t, err)
-	require.NotNil(t, read.Sheet)
+	requireAppErr(t, err, apperr.CodeNotFound)
 
 	hidden, err := f.service.SetNpcRevealed(f.ctx, campaign.RevealNpcCommand{
 		CampaignID: base.ID, UserID: ownerID, SheetID: sh.ID, Revealed: false,
@@ -128,7 +125,7 @@ func TestHide_CutsPlayerAccessAtOnce(t *testing.T) {
 	assert.False(t, hidden.Revealed)
 
 	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
-		CampaignID: base.ID, ViewerID: playerID, SheetID: sh.ID, IfNoneMatch: read.ETag,
+		CampaignID: base.ID, ViewerID: playerID, SheetID: sh.ID, IfNoneMatch: `"5.3.player"`,
 	})
 	requireAppErr(t, err, apperr.CodeNotFound)
 
@@ -347,12 +344,10 @@ func TestIntegration_UnrevealedNpcNamesStayOutOfCampaignViews(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, links, 1)
 	assert.Equal(t, npc.Name, links[0].Name, "the reveal surfaces the card to players")
-	read, err := f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
+	_, err = f.service.ReadNpcSheet(f.ctx, campaign.ReadNpcSheetQuery{
 		CampaignID: c.ID, ViewerID: player, SheetID: npc.ID,
 	})
-	require.NoError(t, err)
-	require.NotNil(t, read.Sheet)
-	assert.Equal(t, npc.ID, read.Sheet.ID, "the revealed sheet opens for players")
+	requireAppErr(t, err, apperr.CodeNotFound)
 
 	view, err = f.service.Fetch(f.ctx, c.ID, player)
 	require.NoError(t, err)

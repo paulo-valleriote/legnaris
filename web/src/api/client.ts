@@ -33,6 +33,8 @@ import type { PlanUsage, SheetKind } from './models/plan';
 import { parsePlanUsage } from './models/plan';
 import type { Sheet } from './models/sheet';
 import { parseSheet, parseSheetList } from './models/sheet';
+import type { SheetCampaign } from './models/sheet_campaign';
+import { parseSheetCampaigns } from './models/sheet_campaign';
 import type { TemplateDetail, TemplateSummary } from './models/template';
 import { parseTemplateCatalog, parseTemplateDetail } from './models/template';
 import { drift, hasEntries, isPlainObject } from './parse';
@@ -81,6 +83,7 @@ export interface ApiClient {
   ): Promise<Record<string, unknown>>;
   previewSheet(id: string, changeSet: Record<string, unknown>): Promise<Record<string, unknown>>;
   resetSheet(id: string, actionId: string, requestId: string): Promise<Record<string, unknown>>;
+  listSheetCampaigns(id: string): Promise<SheetCampaign[]>;
   setLayout(id: string, layout: Layout | null): Promise<Layout | null>;
   revokeLlmConsent(): Promise<void>;
   grantLlmConsent(version: string): Promise<void>;
@@ -238,6 +241,13 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         `/sheets/${encodeURIComponent(id)}/resets/${encodeURIComponent(actionId)}`,
         JSON.stringify({ request_id: requestId }),
         decodeChangeSet,
+      ),
+    listSheetCampaigns: (id) =>
+      caller.call(
+        'GET',
+        `/sheets/${encodeURIComponent(id)}/campaigns`,
+        undefined,
+        parseSheetCampaigns,
       ),
     setLayout: (id, layout) =>
       caller.call(

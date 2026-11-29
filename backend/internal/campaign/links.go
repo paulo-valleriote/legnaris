@@ -91,6 +91,10 @@ func (noLinks) ListByCampaignID(context.Context, string) ([]SheetLink, error) {
 	return nil, nil
 }
 
+func (noLinks) ListBySheetID(context.Context, string) ([]SheetLink, error) {
+	return nil, nil
+}
+
 func (noLinks) DeleteBySheetID(context.Context, string) ([]SheetLink, error) {
 	return nil, nil
 }
@@ -374,15 +378,15 @@ func (s *ServiceImpl) ReadNpcSheet(ctx context.Context, q ReadNpcSheetQuery) (Li
 		return LinkedSheetResult{}, err
 	}
 	member, _ := c.MemberOf(q.ViewerID)
-	link, err := s.links.Fetch(ctx, c.ID, q.SheetID)
+	if member.Role != RoleGM {
+		return LinkedSheetResult{}, linkNotFound()
+	}
+	_, err = s.links.Fetch(ctx, c.ID, q.SheetID)
 	if errors.Is(err, ErrLinkNotFound) {
 		return LinkedSheetResult{}, linkNotFound()
 	}
 	if err != nil {
 		return LinkedSheetResult{}, internalError(MsgLinkRead, err)
-	}
-	if member.Role != RoleGM && !link.Revealed {
-		return LinkedSheetResult{}, linkNotFound()
 	}
 	stored, err := s.sheets.FetchByID(ctx, q.SheetID)
 	if errors.Is(err, sheeterr.ErrSheetNotFound) {

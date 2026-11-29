@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -88,12 +91,19 @@ function npcRoutes(world: World, view = campaignView()): Route[] {
   ];
 }
 
+const here = path.dirname(fileURLToPath(import.meta.url));
+const campaignCss = readFileSync(path.resolve(here, '../campaign/campaign.css'), 'utf8');
+
 function openNpc(name: string) {
   return { name: messageWith('campaign.openNpc', { name }) };
 }
 
 function revealToggle(name: string) {
-  return { name: messageWith('campaign.revealNpc', { name }) };
+  return { name: messageWith('campaign.revealNpcAccessible', { name }) };
+}
+
+function hideToggle(name: string) {
+  return { name: messageWith('campaign.hideNpcAccessible', { name }) };
 }
 
 function setVisibility(state: 'visible' | 'hidden') {
@@ -297,18 +307,18 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
 
     await waitFor(() => expect(script.calls('PUT', REVEAL)).toHaveLength(1));
     await waitFor(() =>
-      expect(screen.getByRole('button', revealToggle('Goblin'))).toHaveAttribute(
+      expect(screen.getByRole('button', hideToggle('Goblin'))).toHaveAttribute(
         'aria-pressed',
         'true',
       ),
     );
     expect(screen.getByText(message('campaign.npcRevealedNotice'))).toBeInTheDocument();
-    expect(screen.getByRole('button', revealToggle('Goblin'))).toHaveTextContent(
+    expect(screen.getByRole('button', hideToggle('Goblin'))).toHaveTextContent(
       message('campaign.hideNpcAction'),
     );
     await waitFor(() => expect(script.calls('GET', NPCS).length).toBeGreaterThanOrEqual(2));
 
-    await user.click(screen.getByRole('button', revealToggle('Goblin')));
+    await user.click(screen.getByRole('button', hideToggle('Goblin')));
 
     await waitFor(() => expect(script.calls('DELETE', REVEAL)).toHaveLength(1));
     await waitFor(() =>
@@ -318,6 +328,44 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
       ),
     );
     expect(screen.getByText(message('campaign.npcHiddenNotice'))).toBeInTheDocument();
+  });
+
+  it('Happy path: the reveal and hide buttons name the visible action and the NPC', async () => {
+    let links = [npcLink({ revealed: false, is_owner: true })];
+    const script = scripted(
+      npcRoutes({
+        links: () => links,
+        reveal: () => {
+          links = [npcLink({ revealed: true, is_owner: true })];
+          return ok(links[0]);
+        },
+        hide: () => {
+          links = [npcLink({ revealed: false, is_owner: true })];
+          return ok(links[0]);
+        },
+      }),
+    );
+    const user = userEvent.setup();
+    renderApp(DETAIL, { client: clientFor(script.transport) });
+
+    const reveal = await screen.findByRole('button', revealToggle('Goblin'));
+    const revealVisible = message('campaign.revealNpcAction');
+    expect(reveal).toHaveTextContent(revealVisible);
+    expect(reveal).toHaveAccessibleName(
+      messageWith('campaign.revealNpcAccessible', { name: 'Goblin' }),
+    );
+    expect(reveal).toHaveAccessibleName(new RegExp(`^${revealVisible}`));
+
+    await user.click(reveal);
+
+    const hide = await screen.findByRole('button', hideToggle('Goblin'));
+    const hideVisible = message('campaign.hideNpcAction');
+    expect(hide).toHaveTextContent(hideVisible);
+    expect(hide).toHaveAccessibleName(
+      messageWith('campaign.hideNpcAccessible', { name: 'Goblin' }),
+    );
+    expect(hide).toHaveAccessibleName(new RegExp(`^${hideVisible}`));
+    expect(hideVisible).not.toBe(revealVisible);
   });
 
   it('Error: a refused reveal shows the forbidden copy and leaves the link hidden', async () => {
@@ -372,9 +420,16 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    expect(await screen.findByRole('link', openNpc('Goblin'))).toBeInTheDocument();
+    const card = (
+      await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' })
+    ).closest('li');
+    expect(card).not.toBeNull();
+    expect((card as HTMLElement).textContent?.trim()).toBe('Goblin');
+    expect(screen.queryByRole('link', openNpc('Goblin'))).not.toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: messageWith('campaign.revealNpc', { name: 'Goblin' }) }),
+      screen.queryByRole('button', {
+        name: messageWith('campaign.revealNpcAccessible', { name: 'Goblin' }),
+      }),
     ).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', {
@@ -383,6 +438,10 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     ).not.toBeInTheDocument();
     expect(screen.queryByLabelText(message('campaign.npcLinkLabel'))).not.toBeInTheDocument();
     expect(script.calls('GET', NPCS)).toHaveLength(1);
+  });
+
+  it('Edge: the static player card drops the grid min height', () => {
+    expect(campaignCss).toMatch(/\.lg-campaign__card--static\s*\{[^}]*min-height:\s*auto/);
   });
 
   it('Edge: a player with nothing revealed sees the player empty state', async () => {
@@ -404,7 +463,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    await screen.findByRole('link', openNpc('Goblin'));
+    await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' });
     expect(script.calls('GET', NPCS)).toHaveLength(1);
 
     await act(async () => {

@@ -122,6 +122,81 @@ describe('CampaignChat', () => {
     expect(document.body).toHaveClass('lg-chat-open');
   });
 
+  it('Happy path: consecutive messages from one author share a header', () => {
+    renderChat({
+      messages: [
+        chatMessage('1', 'First', { createdAt: '2026-11-28T10:00:00Z' }),
+        chatMessage('2', 'Second', { createdAt: '2026-11-28T10:02:00Z' }),
+        chatMessage('3', 'Third', { createdAt: '2026-11-28T10:04:00Z' }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(1);
+    expect(document.querySelectorAll('.lg-chat__message--grouped')).toHaveLength(2);
+    expect(screen.getAllByText('tomas')).toHaveLength(3);
+    expect(document.querySelectorAll('time')).toHaveLength(3);
+  });
+
+  it('Edge: a five-minute gap or another author starts a new header', () => {
+    renderChat({
+      messages: [
+        chatMessage('1', 'First', { createdAt: '2026-11-28T10:00:00Z' }),
+        chatMessage('2', 'Later', { createdAt: '2026-11-28T10:06:00Z' }),
+        chatMessage('3', 'Other', {
+          createdAt: '2026-11-28T10:06:30Z',
+          author: { userId: 'u3', username: 'tomas', role: 'player', deleted: false },
+        }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(3);
+    expect(document.querySelectorAll('.lg-chat__message--grouped')).toHaveLength(0);
+  });
+
+  it('Edge: a removed message and an ex-member stay clear in their own groups', () => {
+    renderChat({
+      messages: [
+        chatMessage('1', 'First', { createdAt: '2026-11-28T10:00:00Z' }),
+        chatMessage('2', '', { createdAt: '2026-11-28T10:01:00Z', deleted: true }),
+        chatMessage('3', 'Back', { createdAt: '2026-11-28T10:02:00Z' }),
+        chatMessage('4', 'Gone', {
+          createdAt: '2026-11-28T10:03:00Z',
+          author: { userId: 'u3', username: 'gone', role: 'player', deleted: true },
+        }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(4);
+    expect(screen.getByText('Message removed')).toBeInTheDocument();
+    expect(screen.getByText('Ex-member')).toBeInTheDocument();
+  });
+
+  it('Edge: two ex-member messages from the same author keep their own headers', () => {
+    const exMember = { userId: 'u2', username: 'gone', role: 'player' as const, deleted: true };
+    renderChat({
+      messages: [
+        chatMessage('1', 'Gone', { author: exMember }),
+        chatMessage('2', 'Still gone', { author: exMember }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(2);
+    expect(screen.getAllByText('Ex-member')).toHaveLength(2);
+  });
+
+  it('Edge: grouped messages keep their own delete control for a GM', () => {
+    renderChat({
+      member: { userId: 'u1', role: 'gm', joinedAt: '2026-11-28T09:00:00Z' },
+      messages: [
+        chatMessage('1', 'First', { createdAt: '2026-11-28T10:00:00Z' }),
+        chatMessage('2', 'Second', { createdAt: '2026-11-28T10:01:00Z' }),
+      ],
+    });
+
+    expect(document.querySelectorAll('.lg-chat__delete')).toHaveLength(2);
+    expect(document.querySelectorAll('.lg-chat__delete--floating')).toHaveLength(1);
+  });
+
   it('Happy path: sends on Enter and clears the field', async () => {
     const user = userEvent.setup();
     const send = vi.fn(() => 'client-1');
@@ -214,17 +289,24 @@ describe('CampaignChat', () => {
     expect(document.querySelector('.lg-chat-fab')).not.toBeNull();
   });
 
-  it('Edge: the phone chat entry moves into the sheet header slot', async () => {
+  it('Edge: the phone chat entry moves into the sheet header slot with its unread badge', async () => {
     setViewportWidth(390);
     const slot = document.createElement('span');
     slot.setAttribute('data-sheet-chat', '');
     document.body.append(slot);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 3, '0');
 
-    renderChat();
+    renderChat({}, readStore);
 
     await waitFor(() => {
-      expect(within(slot).getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+      expect(
+        within(slot).getByRole('button', {
+          name: 'Open campaign chat, 3 unread messages',
+        }),
+      ).toBeInTheDocument();
     });
+    expect(within(slot).getByText('3')).toBeInTheDocument();
     expect(document.querySelector('.lg-chat-fab')).toBeNull();
 
     act(() => {

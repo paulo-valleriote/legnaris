@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
-import { CAMPAIGN_ID, baseRoutes, clientFor, ok, scripted } from './campaign_helpers';
+import { CAMPAIGN_ID, baseRoutes, campaignView, clientFor, ok, scripted } from './campaign_helpers';
 import type { Route } from './campaign_helpers';
 import {
   FIFTH_CHARACTER_SHEET_ID,
@@ -25,6 +25,11 @@ function routes(
 ): Route[] {
   return [
     ...baseRoutes(),
+    {
+      method: 'GET',
+      path: `/campaigns/${CAMPAIGN_ID}`,
+      respond: () => ok(campaignView()),
+    },
     { method: 'GET', path: `/templates/${templateId}`, respond: () => ok(template) },
     { method: 'GET', path: sheetPath, respond: () => ok(sheet) },
   ];

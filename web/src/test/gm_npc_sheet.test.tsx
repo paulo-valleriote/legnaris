@@ -6,6 +6,7 @@ import {
   CAMPAIGN_ID,
   SHEET_ID,
   baseRoutes,
+  campaignView,
   capturedSheet,
   capturedTemplates,
   clientFor,
@@ -24,6 +25,11 @@ function npcRoutes(responders: Route['respond'][]): Route[] {
   let index = 0;
   return [
     ...baseRoutes(),
+    {
+      method: 'GET',
+      path: `/campaigns/${CAMPAIGN_ID}`,
+      respond: () => ok(campaignView()),
+    },
     {
       method: 'GET',
       path: `/templates/${TEMPLATE}`,
