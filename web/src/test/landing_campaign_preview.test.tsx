@@ -62,6 +62,7 @@ describe('the landing Campaign preview', () => {
     expect(screen.getByTestId('landing-gm-preview-visibility')).toHaveTextContent(
       message('campaign.npcVisible'),
     );
+    expect(within(preview()).getByText(message('landing.gmPreviewHideHint'))).toBeInTheDocument();
     expect(hideButton()).toHaveAttribute('aria-pressed', 'true');
     expect(hideButton()).toHaveTextContent(message('campaign.hideNpcAction'));
     expect(notice()).toHaveTextContent(message('campaign.npcRevealedNotice'));
@@ -79,6 +80,7 @@ describe('the landing Campaign preview', () => {
       message('campaign.npcHidden'),
     );
     expect(revealButton()).toHaveAttribute('aria-pressed', 'false');
+    expect(within(preview()).getByText(message('landing.gmPreviewHint'))).toBeInTheDocument();
     expect(notice()).toHaveTextContent(message('campaign.npcHiddenNotice'));
   });
 

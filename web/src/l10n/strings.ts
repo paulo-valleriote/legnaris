@@ -673,6 +673,7 @@ export const messages = {
   'landing.gmPreviewLabel': 'A Campaign as its game master sees it',
   'landing.gmPreviewCampaign': 'The Sunken Keep',
   'landing.gmPreviewHint': 'Try it: reveal the Goblin Boss to the table.',
+  'landing.gmPreviewHideHint': 'Try it: hide the Goblin Boss from the table.',
   'landing.gmStepsLabel': 'What a game master gets',
   'landing.gm1Title': 'Share one invite code',
   'landing.gm1Body':

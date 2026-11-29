@@ -34,7 +34,9 @@ export function CampaignPreview() {
       data-testid="landing-gm-preview"
     >
       <p className="lg-gm-preview__name">{message('landing.gmPreviewCampaign')}</p>
-      <p className="lg-gm-preview__hint">{message('landing.gmPreviewHint')}</p>
+      <p className="lg-gm-preview__hint">
+        {message(revealed ? 'landing.gmPreviewHideHint' : 'landing.gmPreviewHint')}
+      </p>
 
       <h3 className="lg-gm-preview__heading" id={sheetsId}>
         {message('campaign.sheetsHeading')}
