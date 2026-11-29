@@ -1,0 +1,42 @@
+.lg-sheet-campaigns {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-sheet-campaigns__choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-2);
+  inline-size: 100%;
+  min-block-size: var(--lg-size-control);
+  padding: var(--lg-space-8) var(--lg-space-12);
+  border: var(--lg-size-hairline) solid var(--lg-color-border-strong);
+  border-radius: var(--lg-radius-md);
+  background: var(--lg-color-raised);
+  color: var(--lg-color-text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.lg-sheet-campaigns__choice:hover {
+  background: var(--lg-color-surface-hover);
+}
+
+.lg-sheet-campaigns__choice:focus-visible {
+  outline: var(--lg-focus-width) solid var(--lg-color-focus);
+  outline-offset: var(--lg-focus-offset);
+}
+
+.lg-sheet-campaigns__name {
+  font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-sheet-campaigns__role {
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-13);
+}
