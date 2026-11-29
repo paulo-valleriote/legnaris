@@ -841,6 +841,7 @@ export const messages = {
   'gm.heading': 'Opening the character sheet',
   'gm.npcHeading': 'Opening the NPC or enemy sheet',
   'gm.npcUnavailable': 'This NPC or enemy is no longer available.',
+  'gm.npcNoAccess': 'You do not have access to this NPC or enemy.',
   'gm.caption': 'Values may not reflect real time',
   'gm.refresh': 'Refresh now',
   'gm.refreshing': 'Refreshing',

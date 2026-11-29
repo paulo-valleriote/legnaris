@@ -13,6 +13,7 @@ import {
   baseRoutes,
   capturedSheet,
   capturedTemplates,
+  campaignView,
   clientFor,
   ok,
   scripted,
@@ -136,6 +137,11 @@ describe('campaign read-only template notice', () => {
       : (capturedTemplates()[0] as Record<string, unknown>);
     return scripted([
       ...baseRoutes(),
+      {
+        method: 'GET',
+        path: `/campaigns/${CAMPAIGN_ID}`,
+        respond: () => ok(campaignView()),
+      },
       { method: 'GET', path: `/templates/${TEMPLATE_ID}`, respond: () => ok(template) },
       { method: 'GET', path, respond: () => campaignSheetResponse() },
     ]);
@@ -171,24 +177,6 @@ describe('campaign read-only template notice', () => {
       NOTICE_PATH,
     );
     expect(screen.getByRole('heading', { name: 'Brenna', level: 1 })).toBeInTheDocument();
-  });
-
-  it('Happy path: the NPC view revealed to Players links the notice', async () => {
-    const script = sheetRoutes(NPC_PATH, true);
-    renderApp(NPC_PATH, { client: clientFor(script.transport) });
-
-    expect(await screen.findByRole('link', { name: NOTICE_LABEL })).toHaveAttribute(
-      'href',
-      NOTICE_PATH,
-    );
-  });
-
-  it('Happy path: the NPC view revealed to Players without a notice links nothing', async () => {
-    const script = sheetRoutes(NPC_PATH, false);
-    renderApp(NPC_PATH, { client: clientFor(script.transport) });
-
-    expect(await screen.findByText(templateLine('Fantasy Template'))).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: NOTICE_LABEL })).not.toBeInTheDocument();
   });
 });
 

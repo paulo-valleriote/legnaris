@@ -16,7 +16,7 @@ import { SheetCampaignButton } from '../sheet/sheet_campaign_button';
 import { ErrorState, LoadingState } from '../ui/state';
 import { CampaignChat } from '../chat/chat_panel';
 import type { GmSheetSnapshot } from './campaign_queries';
-import { npcLinksKey, useNpcSheet, useGmSheet } from './campaign_queries';
+import { npcLinksKey, useCampaign, useNpcSheet, useGmSheet } from './campaign_queries';
 import './campaign.css';
 
 function useSheetTemplate(templateId: string | undefined) {
@@ -56,19 +56,49 @@ export function GmSheetScreen() {
 
 export function GmNpcSheetScreen() {
   const { id = '', sheetId = '' } = useParams();
-  const sheet = useNpcSheet(id, sheetId);
+  const campaign = useCampaign(id);
+
+  if (campaign.isPending) {
+    return <LoadingState label={message('gm.loading')} />;
+  }
+  if (campaign.isError) {
+    return <ErrorState message={failureCopy(campaign.error)} />;
+  }
+  if (campaign.data.viewerRole !== 'gm') {
+    return (
+      <div className="lg-campaign">
+        <PageHeader
+          title={message('campaign.npcLinkLabel')}
+          backTo={`/campaigns/${id}`}
+          backLabel={message('campaign.back')}
+        />
+        <ErrorState message={message('gm.npcNoAccess')} />
+      </div>
+    );
+  }
+  return <GmNpcSheetContent campaignId={id} sheetId={sheetId} />;
+}
+
+function GmNpcSheetContent({
+  campaignId,
+  sheetId,
+}: {
+  readonly campaignId: string;
+  readonly sheetId: string;
+}) {
+  const sheet = useNpcSheet(campaignId, sheetId);
   const queryClient = useQueryClient();
   const unavailable = sheet.isError && failureKind(sheet.error) === 'notFound';
 
   useEffect(() => {
     if (unavailable) {
-      void queryClient.invalidateQueries({ queryKey: npcLinksKey(id) });
+      void queryClient.invalidateQueries({ queryKey: npcLinksKey(campaignId) });
     }
-  }, [id, queryClient, unavailable]);
+  }, [campaignId, queryClient, unavailable]);
 
   return (
     <GmSheetPage
-      campaignId={id}
+      campaignId={campaignId}
       heading={message('gm.npcHeading')}
       sheet={sheet}
       unavailable={unavailable ? message('gm.npcUnavailable') : undefined}
