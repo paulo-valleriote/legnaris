@@ -67,7 +67,10 @@ export function CampaignPreview() {
             variant="outline"
             size="sm"
             label={message(revealed ? 'campaign.hideNpcAction' : 'campaign.revealNpcAction')}
-            name={messageWith('campaign.revealNpc', { name: PREVIEW_NPC })}
+            name={messageWith(
+              revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
+              { name: PREVIEW_NPC },
+            )}
             ariaPressed={revealed}
             onClick={toggle}
           />
