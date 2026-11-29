@@ -31,6 +31,9 @@ describe('player NPC and Enemy route (LGN-527)', () => {
     renderApp(NPC, { client: clientFor(script.transport) });
 
     expect(await screen.findByText(message('gm.npcNoAccess'))).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: message('campaign.npcLinkLabel') }),
+    ).toBeInTheDocument();
     expect(script.calls('GET', NPC)).toHaveLength(0);
     expect(screen.getByRole('link', { name: message('campaign.back') })).toHaveAttribute(
       'href',

@@ -372,9 +372,11 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    expect(
-      await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' }),
-    ).toBeInTheDocument();
+    const card = (
+      await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' })
+    ).closest('li');
+    expect(card).not.toBeNull();
+    expect((card as HTMLElement).textContent?.trim()).toBe('Goblin');
     expect(screen.queryByRole('link', openNpc('Goblin'))).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: messageWith('campaign.revealNpc', { name: 'Goblin' }) }),

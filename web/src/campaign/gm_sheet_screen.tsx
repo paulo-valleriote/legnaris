@@ -67,7 +67,7 @@ export function GmNpcSheetScreen() {
     return (
       <div className="lg-campaign">
         <PageHeader
-          title={message('gm.npcHeading')}
+          title={message('campaign.npcLinkLabel')}
           backTo={`/campaigns/${id}`}
           backLabel={message('campaign.back')}
         />

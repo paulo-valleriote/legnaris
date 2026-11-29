@@ -450,12 +450,14 @@ function NpcLinks({
           ) : (
             <span className="lg-campaign__card-name">{link.name}</span>
           )}
-          <span className="lg-campaign__meta">
-            {npcKindLabel(link.kind)} ·{' '}
-            {messageWith('campaign.npcOwner', {
-              name: link.ownerName === '' ? message('campaign.unnamed') : link.ownerName,
-            })}
-          </span>
+          {gm ? (
+            <span className="lg-campaign__meta">
+              {npcKindLabel(link.kind)} ·{' '}
+              {messageWith('campaign.npcOwner', {
+                name: link.ownerName === '' ? message('campaign.unnamed') : link.ownerName,
+              })}
+            </span>
+          ) : null}
           {gm ? (
             <span
               className={`lg-campaign__visibility${link.revealed ? ' lg-campaign__visibility--on' : ''}`}
