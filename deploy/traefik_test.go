@@ -402,63 +402,19 @@ func TestPublicProbeExposure(t *testing.T) {
 	})
 }
 
-func TestRootDomainServesAdsTxtAndRedirectsToWeb(t *testing.T) {
+func TestEdgeLeavesTheApexDomainToItsOwnHost(t *testing.T) {
 	routes := readRoutes(t)
-	rootHost := "Host(`{{ env \"ROOT_DOMAIN\" }}`)"
 
-	t.Run("Happy path: ads.txt on the apex domain is served by the web client", func(t *testing.T) {
-		router, ok := routes.HTTP.Routers["root-ads-txt"]
-		require.True(t, ok, "root-ads-txt router must exist")
-		assert.Equal(t, rootHost+" && Path(`/ads.txt`)", router.Rule)
-		assert.Equal(t, "web", router.Service)
-		assert.NotContains(t, router.Middlewares, "root-to-web")
-	})
-
-	t.Run("Happy path: every other apex path redirects permanently to the web domain", func(t *testing.T) {
-		router, ok := routes.HTTP.Routers["root"]
-		require.True(t, ok, "root router must exist")
-		assert.Equal(t, rootHost, router.Rule)
-		assert.Equal(t, []string{"root-to-web"}, router.Middlewares)
-
-		raw, err := os.ReadFile(dynamicFile)
-		require.NoError(t, err)
-		var doc struct {
-			HTTP struct {
-				Middlewares map[string]struct {
-					RedirectRegex struct {
-						Regex       string `yaml:"regex"`
-						Replacement string `yaml:"replacement"`
-						Permanent   bool   `yaml:"permanent"`
-					} `yaml:"redirectRegex"`
-				} `yaml:"middlewares"`
-			} `yaml:"http"`
+	t.Run("Edge: no router claims the apex domain or its www name", func(t *testing.T) {
+		require.NotEmpty(t, routes.HTTP.Routers, "guard: the edge must define routers")
+		for name, router := range routes.HTTP.Routers {
+			assert.NotContainsf(t, router.Rule, "ROOT_DOMAIN", "router %s must not claim the apex domain", name)
 		}
-		require.NoError(t, yaml.Unmarshal(raw, &doc))
-		redirect := doc.HTTP.Middlewares["root-to-web"].RedirectRegex
-		assert.Equal(t, "https://{{ env \"WEB_DOMAIN\" }}/${1}", redirect.Replacement)
-		assert.True(t, redirect.Permanent)
 	})
 
-	t.Run("Edge: www has its own router, so its certificate cannot block the apex one", func(t *testing.T) {
-		router, ok := routes.HTTP.Routers["root-www"]
-		require.True(t, ok, "root-www router must exist")
-		assert.Equal(t, "Host(`www.{{ env \"ROOT_DOMAIN\" }}`)", router.Rule)
-		assert.Equal(t, "web", router.Service)
-		assert.Equal(t, []string{"root-to-web"}, router.Middlewares)
-		assert.NotContains(t, routes.HTTP.Routers["root"].Rule, "www.")
-	})
-
-	t.Run("Edge: the ads.txt route outranks the catch-all redirect", func(t *testing.T) {
-		raw, err := os.ReadFile(dynamicFile)
-		require.NoError(t, err)
-		var doc struct {
-			HTTP struct {
-				Routers map[string]struct {
-					Priority int `yaml:"priority"`
-				} `yaml:"routers"`
-			} `yaml:"http"`
-		}
-		require.NoError(t, yaml.Unmarshal(raw, &doc))
-		assert.Greater(t, doc.HTTP.Routers["root-ads-txt"].Priority, doc.HTTP.Routers["root"].Priority)
+	t.Run("Edge: the proxy no longer receives the apex domain", func(t *testing.T) {
+		traefik, ok := readCompose(t).Services["traefik"]
+		require.True(t, ok, "guard: the traefik service must exist")
+		assert.NotContains(t, traefik.Environment, "ROOT_DOMAIN")
 	})
 }
