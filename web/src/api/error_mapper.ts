@@ -142,6 +142,7 @@ export function classifyDomainFailure(failure: DomainFailure): DomainFailure {
     code: failure.code,
     message: failure.message,
     retryAfterMs: failure.retryAfterMs,
+    details: failure.details,
   });
 }
 

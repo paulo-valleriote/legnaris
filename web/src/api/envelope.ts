@@ -51,6 +51,7 @@ function decodeFailure(parsed: unknown, status: number, retryAfter: string | und
   }
 
   const message = isPlainObject(errorBody) ? errorBody['message'] : undefined;
+  const details = isPlainObject(errorBody) ? errorBody['details'] : undefined;
 
   throw new DomainFailure({
     kind: 'unknown',
@@ -58,6 +59,7 @@ function decodeFailure(parsed: unknown, status: number, retryAfter: string | und
     code,
     message: typeof message === 'string' ? message : '',
     retryAfterMs: parseRetryAfterMs(retryAfter),
+    details,
   });
 }
 
