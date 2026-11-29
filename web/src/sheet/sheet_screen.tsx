@@ -93,6 +93,7 @@ import { PresetPlayView } from './preset/play_view';
 import { PresetProvider } from './preset/preset_context';
 import { presetFor } from './preset/registry';
 import { HelpPanel, HelpToggle } from './sheet_help';
+import { SheetCampaignButton } from './sheet_campaign_button';
 import type { SheetOpenResult } from './sheet_open';
 import { useSheetOpen } from './sheet_open';
 import { ResetActions, newResetRequestID } from './reset_actions';
@@ -930,6 +931,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
           </div>
           {sections.length > 0 && (
             <div className="lg-sheet__header-actions" data-testid="sheet-header-actions">
+              <SheetCampaignButton sheetId={sheet.id} />
               {!generic && pendingEdits && (
                 <span
                   className="lg-sheet__chat"

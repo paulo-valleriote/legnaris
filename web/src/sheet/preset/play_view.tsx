@@ -106,6 +106,7 @@ export function PresetPlayView({ preset }: { readonly preset: SheetPreset }) {
 
   return (
     <div className={`lg-preset${editing ? '' : ' lg-preset--locked'}`} data-testid="sheet-play">
+      {readOnly ? null : <PendingChangesCard />}
       {layout === undefined ? (
         <>
           {topNav && <PresetSectionNav targets={navTargets} />}
@@ -133,7 +134,6 @@ export function PresetPlayView({ preset }: { readonly preset: SheetPreset }) {
           ))}
         </div>
       )}
-      {readOnly ? null : <PendingChangesCard />}
     </div>
   );
 }

@@ -12,6 +12,7 @@ import { Button } from '../ui/button';
 import { PageHeader } from '../ui/page_header';
 import { TemplateName } from '../catalog/template_name';
 import { ReadOnlySheet } from '../sheet/read_only_sheet';
+import { SheetCampaignButton } from '../sheet/sheet_campaign_button';
 import { ErrorState, LoadingState } from '../ui/state';
 import { CampaignChat } from '../chat/chat_panel';
 import type { GmSheetSnapshot } from './campaign_queries';
@@ -135,13 +136,16 @@ function GmSheetPage({ campaignId, heading, sheet, unavailable }: GmSheetPagePro
           backLabel={message('campaign.back')}
           meta={templateLabel === undefined ? undefined : <span>{templateLabel}</span>}
           actions={
-            <Button
-              variant="outline"
-              size="sm"
-              label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
-              loading={sheet.isFetching}
-              onClick={() => void sheet.refetch()}
-            />
+            <>
+              <SheetCampaignButton sheetId={sheet.data?.sheet.id} />
+              <Button
+                variant="outline"
+                size="sm"
+                label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
+                loading={sheet.isFetching}
+                onClick={() => void sheet.refetch()}
+              />
+            </>
           }
         />
         {sheet.isPending ? <LoadingState label={message('gm.loading')} /> : null}

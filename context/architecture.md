@@ -215,7 +215,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning; the Campaign chat uses the `chat_message` 10-per-30-seconds bucket. |
 | `backend/internal/app/errors.go` | Decode and template errors mapped to typed application errors. |
 | `backend/internal/app/campaign_scope.go` | Campaign scope resolution over the Template registry: creation refusals, Game system `template_ids` and the tolerant stored-scope read. |
-| `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards; leave and removal disconnect the member's realtime subscription. |
+| `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards; leave and removal disconnect the member's realtime subscription; it also serves `GET /sheets/:id/campaigns` over the Campaign service. |
 | `backend/internal/app/realtime.go` | One-time ticket endpoint, WebSocket upgrade with Origin/subprotocol checks and the Campaign membership adapter. |
 | `backend/internal/app/chat.go` | Campaign chat history endpoint, membership/user adapters with the `Ex-member` fallback and the chat module wiring. |
 | `backend/internal/chat` | Message and history service, Mongo store, entry milestone, cursor pagination/resume and the WebSocket chat handler. |
