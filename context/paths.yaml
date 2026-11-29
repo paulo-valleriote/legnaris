@@ -364,6 +364,8 @@ env:
     context: auth
   - key: SHUTDOWN_TIMEOUT
     context: platform
+  - key: STEPUP_ENABLED
+    context: auth
   - key: STRIPE_PRICE_ID_USD
     context: billing
   - key: STRIPE_SECRET_KEY
