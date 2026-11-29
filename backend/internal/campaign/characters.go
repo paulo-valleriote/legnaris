@@ -305,6 +305,9 @@ func (s *ServiceImpl) characterNames(ctx context.Context, campaignID string) map
 	}
 	names := make(map[string]string, len(found))
 	for i := range found {
+		if found[i].Kind != plan.KindCharacter {
+			continue
+		}
 		names[found[i].OwnerID] = found[i].Name
 	}
 	return names

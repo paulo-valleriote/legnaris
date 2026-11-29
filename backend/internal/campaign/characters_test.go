@@ -498,6 +498,41 @@ func TestFetch_MembersCarryCharacterNames(t *testing.T) {
 	assert.Empty(t, names[campaigntest.OwnerID(base)])
 }
 
+func TestFetch_MembersNeverCarryNpcOrEnemyNames(t *testing.T) {
+	tests := []struct {
+		name string
+		kind plan.SheetKind
+	}{
+		{"Edge: an unrevealed NPC name never becomes the owner character name", plan.KindNPC},
+		{"Edge: an enemy name never becomes the owner character name", plan.KindEnemy},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			base := campaigntest.Build(t, 0, 2)
+			owner := campaigntest.OwnerID(base)
+			player := campaigntest.MembersWithRole(base, campaign.RolePlayer)[0]
+			character := sheetOf(t, player, base.TemplateID, plan.KindCharacter, strPtr(base.ID))
+			character.Name = "Aria the Bold"
+			hidden := sheetOf(t, owner, base.TemplateID, tc.kind, strPtr(base.ID))
+			hidden.Name = "Brom the Hidden"
+
+			h := newHarness(t)
+			h.loadAlways(base)
+			h.withUsernames("someone", nil)
+			h.linked = []sheet.Sheet{character, hidden}
+
+			view, err := h.service().Fetch(context.Background(), base.ID, player)
+			require.NoError(t, err)
+			names := map[string]string{}
+			for _, m := range view.Members {
+				names[m.UserID] = m.CharacterName
+			}
+			assert.Equal(t, "Aria the Bold", names[player])
+			assert.Empty(t, names[owner], "only a character sheet may provide the character name")
+		})
+	}
+}
+
 func TestFetch_CharacterLookupFailureDegradesToEmptyNames(t *testing.T) {
 	base := campaigntest.Build(t, 0, 1)
 	h := newHarness(t)
