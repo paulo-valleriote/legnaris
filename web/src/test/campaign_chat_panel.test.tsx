@@ -214,17 +214,24 @@ describe('CampaignChat', () => {
     expect(document.querySelector('.lg-chat-fab')).not.toBeNull();
   });
 
-  it('Edge: the phone chat entry moves into the sheet header slot', async () => {
+  it('Edge: the phone chat entry moves into the sheet header slot with its unread badge', async () => {
     setViewportWidth(390);
     const slot = document.createElement('span');
     slot.setAttribute('data-sheet-chat', '');
     document.body.append(slot);
+    const readStore = createChatReadStore(memoryStorage());
+    seedUnread(readStore, 3, '0');
 
-    renderChat();
+    renderChat({}, readStore);
 
     await waitFor(() => {
-      expect(within(slot).getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+      expect(
+        within(slot).getByRole('button', {
+          name: 'Open campaign chat, 3 unread messages',
+        }),
+      ).toBeInTheDocument();
     });
+    expect(within(slot).getByText('3')).toBeInTheDocument();
     expect(document.querySelector('.lg-chat-fab')).toBeNull();
 
     act(() => {
