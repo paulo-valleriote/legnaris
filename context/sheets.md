@@ -789,7 +789,10 @@ build values in place, without moving anything. A campaign read-only view uses t
 the provider's `readOnly` flag and a no-op edit store: pip, condition and hit point controls render
 as static values, the XP panel, reset and roll mode bars are absent, every roll target is a plain
 value, and no pending card is drawn; a generic Template uses `SheetForm` data mode. Values stay
-focusable and copyable. While locked, current and temporary hit points,
+focusable and copyable. The owner header and the campaign read-only header carry one `Campaign`
+button driven by `GET /sheets/:id/campaigns`: one active Campaign opens `/campaigns/:id` directly,
+two or more open a dialog listing each name and `campaigns.role*` role, and none, a hidden sheet
+(404) or a failed read draw no button. While locked, current and temporary hit points,
 Damage and Heal, every pip track, conditions, the Record columns a piece lists as `playColumns`,
 rolls and rests stay live. The lock is screen state: it is never stored or sent, and pending edits
 survive it. While locked, a text or number build value is a read-only input with `aria-readonly`
