@@ -48,6 +48,8 @@ const (
 	CodeSheetNameInvalid     Code = "SHEET_NAME_INVALID"
 	CodeSheetNameTooLong     Code = "SHEET_NAME_TOO_LONG"
 	CodeSheetAlreadyLinked   Code = "SHEET_ALREADY_LINKED"
+	CodeStepUpRequired       Code = "STEP_UP_REQUIRED"
+	CodeStepUpInvalid        Code = "STEP_UP_INVALID"
 	CodePlanLimitReached     Code = "PLAN_LIMIT_REACHED"
 	CodePasswordRequired     Code = "PASSWORD_REQUIRED"
 )
@@ -80,7 +82,7 @@ func NewError(code Code, message string, err error) *Error {
 		httpStatus = 400
 	case CodeUnauthorized, CodeOTPInvalid:
 		httpStatus = 401
-	case CodeForbidden, CodeLLMConsentRequired, CodePlanUpgradeRequired, CodeCampaignForbidden, CodePlanLimitReached, CodePasswordRequired:
+	case CodeForbidden, CodeLLMConsentRequired, CodePlanUpgradeRequired, CodeCampaignForbidden, CodePlanLimitReached, CodePasswordRequired, CodeStepUpRequired, CodeStepUpInvalid:
 		httpStatus = 403
 	case CodeNotFound, CodeNoSubscription, CodeCampaignNotFound, CodeInvalidInvite:
 		httpStatus = 404

@@ -186,6 +186,13 @@ and `failed_total`, labelled by queue, are the operational contract.
   route, and refuse with 429 `RATE_LIMITED` plus `Retry-After`. With
   `REDIS_URL` set the allower uses an atomic Lua sliding window and the Redis
   clock; without it, or on a store error, it falls back to the per-process
+  limiter. Liveness, readiness and metrics never take a limiter.
+  `POST /auth/step-up` and `/auth/step-up/verify` sit behind the bearer and
+  active-account gates, and `/billing/cancel` and `/billing/refund` run a local
+  grant guard between the active-account gate and the billing rule. The
+  `STEPUP_ENABLED` flag is parsed with the environment and refuses to boot in
+  production or staging when off; `step_up_grants` adds a unique token hash and
+  an expiry TTL, and `STEP_UP_REQUIRED`/`STEP_UP_INVALID` are settled 403 codes.
   limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by
   canonical email beside the auth IP bucket, and `/auth/password/reset` uses the
   auth IP bucket; liveness, readiness and metrics never take a limiter.

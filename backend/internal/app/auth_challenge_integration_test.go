@@ -136,7 +136,7 @@ func TestIntegration_ChallengeResend(t *testing.T) {
 	issued, err := modules.Auth.Service.IssueChallenge(ctx, auth.IssueChallengeCommand{
 		UserID:  userID,
 		Email:   email,
-		Purpose: otherPurpose,
+		Purpose: auth.PurposeVerifyEmail,
 	})
 	require.NoError(t, err)
 	code := pendingCode(t, mdb)

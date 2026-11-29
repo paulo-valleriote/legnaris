@@ -82,6 +82,7 @@ type Variables struct {
 	AuthRegisterMinDuration           time.Duration
 	AuthOTPUserLimit                  int
 	AuthDisposableEmailCheck          bool
+	StepUpEnabled                     bool
 	LLMProvider                       string
 	LLMBaseURL                        string
 	LLMAPIKey                         string
@@ -172,6 +173,12 @@ const (
 
 const appEnvProduction = "production"
 
+const appEnvStaging = "staging"
+
+const keyStepUpEnabled = "STEPUP_ENABLED"
+
+const defaultStepUpEnabled = true
+
 const DefaultEmailOutboxRetention = 168 * time.Hour
 
 const attrKey = "key"
@@ -228,6 +235,11 @@ func (e Env) Validate() error {
 	if err := validateLLMReasoningEffort(e.Variables.LLMReasoningEffort); err != nil {
 		errs = append(errs, err)
 	}
+	if !e.Variables.StepUpEnabled &&
+		(e.Variables.AppEnv == appEnvProduction || e.Variables.AppEnv == appEnvStaging) {
+		errs = append(errs, fmt.Errorf(
+			"STEPUP_ENABLED cannot be disabled when APP_ENV is %s", e.Variables.AppEnv))
+	}
 	if e.Variables.LLMBreakerThreshold <= 0 {
 		errs = append(errs, fmt.Errorf("%s must be positive", keyLLMBreakerThreshold))
 	}
@@ -277,6 +289,7 @@ func NewEnv(logger logger.StructuredLogger) Env {
 func (e *Env) initVariables() Variables {
 	vars := e.buildVariables()
 	vars.AuthDisposableEmailCheck = e.resolveDisposableEmailCheck(vars.AppEnv)
+	vars.StepUpEnabled = e.lookupBoolEnv(keyStepUpEnabled, defaultStepUpEnabled)
 	return vars
 }
 

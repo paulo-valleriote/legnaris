@@ -94,6 +94,19 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 	group.POST("/challenge/verify", challengeController.Verify, rateLimit(authLimiter, nil, observer))
 	group.POST("/challenge/resend", challengeController.Resend, rateLimit(authLimiter, nil, observer))
 
+	group.POST("/step-up", modules.Auth.Controller.IssueStepUp,
+		auth.Middleware(modules.Auth.TokenManager),
+		auth.RejectDeleting(modules.activeAccounts()),
+		userRateLimit(modules.UserLimiter),
+		rateLimit(authLimiter, nil, observer),
+	)
+	group.POST("/step-up/verify", modules.Auth.Controller.VerifyStepUp,
+		auth.Middleware(modules.Auth.TokenManager),
+		auth.RejectDeleting(modules.activeAccounts()),
+		userRateLimit(modules.UserLimiter),
+		rateLimit(authLimiter, nil, observer),
+	)
+
 	group.POST("/password/forgot", modules.Auth.Controller.ForgotPassword, registerRateLimit(authLimiter, modules.Auth.PasswordResetEmailLimiter, observer))
 	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, rateLimit(authLimiter, nil, observer))
 

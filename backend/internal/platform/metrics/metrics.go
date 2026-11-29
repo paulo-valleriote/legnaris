@@ -40,6 +40,9 @@ type Metrics struct {
 	authOTPVerify            *prometheus.CounterVec
 	authOTPResend            *prometheus.CounterVec
 	authOTPCapBlocked        prometheus.Counter
+	stepUpIssue              prometheus.Counter
+	stepUpVerify             *prometheus.CounterVec
+	stepUpDenied             *prometheus.CounterVec
 	sweeperOldestPending     *prometheus.GaugeVec
 	sweeperFailed            *prometheus.CounterVec
 	generationCapUsed        prometheus.Gauge
@@ -62,6 +65,8 @@ type Metrics struct {
 }
 
 var _ funnel.Observer = (*Metrics)(nil)
+
+var _ auth.StepUpObserver = (*Metrics)(nil)
 
 const metricsNamespace = "legnaris"
 
@@ -238,6 +243,27 @@ func New() *Metrics {
 		Help:      "Requests refused because the daily email send cap was reached.",
 	})
 
+	stepUpIssue := prometheus.NewCounter(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Subsystem: authSubsystem,
+		Name:      "step_up_issue_total",
+		Help:      "Step-up challenges issued.",
+	})
+
+	stepUpVerify := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Subsystem: authSubsystem,
+		Name:      "step_up_verify_total",
+		Help:      "Step-up verifications by result.",
+	}, []string{resultLabel})
+
+	stepUpDenied := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Subsystem: authSubsystem,
+		Name:      "step_up_denied_total",
+		Help:      "Sensitive actions refused for step-up, by action and reason.",
+	}, []string{"action", "reason"})
+
 	requestsInFlight := prometheus.NewGauge(prometheus.GaugeOpts{
 		Namespace: metricsNamespace,
 		Subsystem: httpSubsystem,
@@ -380,6 +406,7 @@ func New() *Metrics {
 		emailSendTotal, emailSendDuration, emailExpiredTotal,
 		emailBreakerOpen, emailBreakerOpened,
 		authOTPIssued, authOTPVerify, authOTPResend, authOTPCapBlocked,
+		stepUpIssue, stepUpVerify, stepUpDenied,
 		sweeperOldestPending, sweeperFailed,
 		generationCapUsed, generationCapLimit, generationCapUsedRatio,
 		genAIOperationDuration, genAITokenUsage, genAICost, genAICostUnknown,
@@ -414,6 +441,9 @@ func New() *Metrics {
 		authOTPVerify:            authOTPVerify,
 		authOTPResend:            authOTPResend,
 		authOTPCapBlocked:        authOTPCapBlocked,
+		stepUpIssue:              stepUpIssue,
+		stepUpVerify:             stepUpVerify,
+		stepUpDenied:             stepUpDenied,
 		sweeperOldestPending:     sweeperOldestPending,
 		sweeperFailed:            sweeperFailed,
 		generationCapUsed:        generationCapUsed,
@@ -448,6 +478,18 @@ func (m *Metrics) RefreshReuseDetected() {
 
 func (m *Metrics) RateLimitBlocked() {
 	m.authRateLimited.Inc()
+}
+
+func (m *Metrics) StepUpIssued() {
+	m.stepUpIssue.Inc()
+}
+
+func (m *Metrics) StepUpVerified(result string) {
+	m.stepUpVerify.WithLabelValues(result).Inc()
+}
+
+func (m *Metrics) StepUpDenied(action, reason string) {
+	m.stepUpDenied.WithLabelValues(action, reason).Inc()
 }
 
 func (m *Metrics) CSPReportReported(effectiveDirective, disposition string) {

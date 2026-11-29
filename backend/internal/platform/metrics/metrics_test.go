@@ -509,3 +509,28 @@ func TestWorkerBreakerMetrics(t *testing.T) {
 		})
 	}
 }
+
+func TestMetrics_StepUp(t *testing.T) {
+	m := New()
+	m.StepUpIssued()
+	m.StepUpVerified("verified")
+	m.StepUpDenied("billing_cancel", "missing")
+
+	families, err := m.registry.Gather()
+	if err != nil {
+		t.Fatalf("gather: %v", err)
+	}
+	names := make(map[string]bool, len(families))
+	for _, family := range families {
+		names[family.GetName()] = true
+	}
+	for _, want := range []string{
+		"legnaris_auth_step_up_issue_total",
+		"legnaris_auth_step_up_verify_total",
+		"legnaris_auth_step_up_denied_total",
+	} {
+		if !names[want] {
+			t.Errorf("metric %s not registered", want)
+		}
+	}
+}

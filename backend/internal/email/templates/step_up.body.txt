@@ -1,0 +1,6 @@
+You asked to confirm a sensitive action on your Legnaris account. Your confirmation code is:
+
+    {{.Code}}
+
+The code expires in {{.ExpiresInMinutes}} minutes. If you did not ask for this,
+you can ignore this email and nothing changes.

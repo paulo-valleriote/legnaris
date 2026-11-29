@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"io"
 	"net/http"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/billing"
 	"legnaris/backend/shared/apperr"
+	"legnaris/backend/shared/logger"
 	"legnaris/backend/shared/response"
 
 	"github.com/labstack/echo/v5"
@@ -19,18 +21,53 @@ type checkoutView struct {
 }
 
 type BillingController struct {
-	svc *billing.Service
+	svc           *billing.Service
+	stepUp        StepUpVerifier
+	stepUpEnabled bool
+	log           logger.StructuredLogger
+}
+
+type StepUpVerifier interface {
+	ConsumeStepUp(ctx context.Context, userID, action, token string) error
 }
 
 func NewBillingController(svc *billing.Service) *BillingController {
 	return &BillingController{svc: svc}
 }
 
+func (c *BillingController) WithStepUp(verifier StepUpVerifier, enabled bool, log logger.StructuredLogger) *BillingController {
+	c.stepUp = verifier
+	c.stepUpEnabled = enabled
+	c.log = log
+	return c
+}
+
 func (c *BillingController) RegisterRoutes(group *echo.Group) {
 	group.POST("/checkout", c.Checkout)
 	group.POST("/portal", c.Portal)
-	group.POST("/cancel", c.Cancel)
-	group.POST("/refund", c.Refund)
+	group.POST("/cancel", c.Cancel, c.stepUpGuard(auth.StepUpActionCancel))
+	group.POST("/refund", c.Refund, c.stepUpGuard(auth.StepUpActionRefund))
+}
+
+func (c *BillingController) stepUpGuard(action string) echo.MiddlewareFunc {
+	return func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(ec *echo.Context) error {
+			userID, _ := auth.UserID(ec)
+			if c.stepUp == nil || !c.stepUpEnabled {
+				if c.log != nil {
+					c.log.Info(ec.Request().Context(), "step_up disabled",
+						logger.Attribute{Key: "user_id", Value: userID},
+						logger.Attribute{Key: "action", Value: action},
+					)
+				}
+				return next(ec)
+			}
+			if err := c.stepUp.ConsumeStepUp(ec.Request().Context(), userID, action, ec.Request().Header.Get(auth.StepUpHeader)); err != nil {
+				return err
+			}
+			return next(ec)
+		}
+	}
 }
 
 func (c *BillingController) Checkout(ec *echo.Context) error {

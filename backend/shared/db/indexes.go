@@ -25,6 +25,8 @@ const (
 	emailOutboxPublishedAtTTL       = "email_outbox_published_at_ttl"
 	authChallengesActiveUnique      = "auth_challenges_active_unique"
 	authChallengesExpiresAtTTL      = "auth_challenges_expires_at_ttl"
+	stepUpGrantsTokenUnique         = "step_up_grants_token_hash_unique"
+	stepUpGrantsExpiresAtTTL        = "step_up_grants_expires_at_ttl"
 	emailNoticesClaimedAtTTL        = "email_notices_claimed_at_ttl"
 	eventOutboxStatusNextAttempt    = "event_outbox_status_next_attempt"
 	eventOutboxPublishedAtTTL       = "event_outbox_published_at_ttl"
@@ -352,6 +354,20 @@ func ensureAuthChallengeIndexes(ctx context.Context, database *mongo.Database) e
 		},
 	}); err != nil {
 		return fmt.Errorf("create auth_challenges indexes: %w", err)
+	}
+
+	grants := database.Collection("step_up_grants")
+	if _, err := grants.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: "token_hash", Value: 1}},
+			Options: options.Index().SetUnique(true).SetName(stepUpGrantsTokenUnique),
+		},
+		{
+			Keys:    bson.D{{Key: "expires_at", Value: 1}},
+			Options: options.Index().SetExpireAfterSeconds(0).SetName(stepUpGrantsExpiresAtTTL),
+		},
+	}); err != nil {
+		return fmt.Errorf("create step_up_grants indexes: %w", err)
 	}
 	return nil
 }

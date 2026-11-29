@@ -24,6 +24,55 @@ func (_m *MockService) EXPECT() *MockService_Expecter {
 	return &MockService_Expecter{mock: &_m.Mock}
 }
 
+// ConsumeStepUp provides a mock function with given fields: ctx, userID, action, token
+func (_m *MockService) ConsumeStepUp(ctx context.Context, userID string, action string, token string) error {
+	ret := _m.Called(ctx, userID, action, token)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ConsumeStepUp")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, string) error); ok {
+		r0 = rf(ctx, userID, action, token)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockService_ConsumeStepUp_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ConsumeStepUp'
+type MockService_ConsumeStepUp_Call struct {
+	*mock.Call
+}
+
+// ConsumeStepUp is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - action string
+//   - token string
+func (_e *MockService_Expecter) ConsumeStepUp(ctx interface{}, userID interface{}, action interface{}, token interface{}) *MockService_ConsumeStepUp_Call {
+	return &MockService_ConsumeStepUp_Call{Call: _e.mock.On("ConsumeStepUp", ctx, userID, action, token)}
+}
+
+func (_c *MockService_ConsumeStepUp_Call) Run(run func(ctx context.Context, userID string, action string, token string)) *MockService_ConsumeStepUp_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(string))
+	})
+	return _c
+}
+
+func (_c *MockService_ConsumeStepUp_Call) Return(_a0 error) *MockService_ConsumeStepUp_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockService_ConsumeStepUp_Call) RunAndReturn(run func(context.Context, string, string, string) error) *MockService_ConsumeStepUp_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // DeleteAccount provides a mock function with given fields: ctx, cmd
 func (_m *MockService) DeleteAccount(ctx context.Context, cmd auth.DeleteAccountCommand) error {
 	ret := _m.Called(ctx, cmd)
@@ -230,6 +279,66 @@ func (_c *MockService_IssueChallenge_Call) Return(_a0 *auth.ChallengeIssued, _a1
 }
 
 func (_c *MockService_IssueChallenge_Call) RunAndReturn(run func(context.Context, auth.IssueChallengeCommand) (*auth.ChallengeIssued, error)) *MockService_IssueChallenge_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// IssueStepUp provides a mock function with given fields: ctx, userID, action
+func (_m *MockService) IssueStepUp(ctx context.Context, userID string, action string) (*auth.StepUpChallenge, error) {
+	ret := _m.Called(ctx, userID, action)
+
+	if len(ret) == 0 {
+		panic("no return value specified for IssueStepUp")
+	}
+
+	var r0 *auth.StepUpChallenge
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) (*auth.StepUpChallenge, error)); ok {
+		return rf(ctx, userID, action)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) *auth.StepUpChallenge); ok {
+		r0 = rf(ctx, userID, action)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*auth.StepUpChallenge)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = rf(ctx, userID, action)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_IssueStepUp_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'IssueStepUp'
+type MockService_IssueStepUp_Call struct {
+	*mock.Call
+}
+
+// IssueStepUp is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - action string
+func (_e *MockService_Expecter) IssueStepUp(ctx interface{}, userID interface{}, action interface{}) *MockService_IssueStepUp_Call {
+	return &MockService_IssueStepUp_Call{Call: _e.mock.On("IssueStepUp", ctx, userID, action)}
+}
+
+func (_c *MockService_IssueStepUp_Call) Run(run func(ctx context.Context, userID string, action string)) *MockService_IssueStepUp_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockService_IssueStepUp_Call) Return(_a0 *auth.StepUpChallenge, _a1 error) *MockService_IssueStepUp_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_IssueStepUp_Call) RunAndReturn(run func(context.Context, string, string) (*auth.StepUpChallenge, error)) *MockService_IssueStepUp_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -796,6 +905,67 @@ func (_c *MockService_VerifyChallenge_Call) Return(_a0 *auth.Session, _a1 error)
 }
 
 func (_c *MockService_VerifyChallenge_Call) RunAndReturn(run func(context.Context, auth.VerifyChallengeCommand) (*auth.Session, error)) *MockService_VerifyChallenge_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// VerifyStepUp provides a mock function with given fields: ctx, userID, challengeID, code
+func (_m *MockService) VerifyStepUp(ctx context.Context, userID string, challengeID string, code string) (*auth.StepUpToken, error) {
+	ret := _m.Called(ctx, userID, challengeID, code)
+
+	if len(ret) == 0 {
+		panic("no return value specified for VerifyStepUp")
+	}
+
+	var r0 *auth.StepUpToken
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, string) (*auth.StepUpToken, error)); ok {
+		return rf(ctx, userID, challengeID, code)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, string) *auth.StepUpToken); ok {
+		r0 = rf(ctx, userID, challengeID, code)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).(*auth.StepUpToken)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, string) error); ok {
+		r1 = rf(ctx, userID, challengeID, code)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockService_VerifyStepUp_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'VerifyStepUp'
+type MockService_VerifyStepUp_Call struct {
+	*mock.Call
+}
+
+// VerifyStepUp is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - challengeID string
+//   - code string
+func (_e *MockService_Expecter) VerifyStepUp(ctx interface{}, userID interface{}, challengeID interface{}, code interface{}) *MockService_VerifyStepUp_Call {
+	return &MockService_VerifyStepUp_Call{Call: _e.mock.On("VerifyStepUp", ctx, userID, challengeID, code)}
+}
+
+func (_c *MockService_VerifyStepUp_Call) Run(run func(ctx context.Context, userID string, challengeID string, code string)) *MockService_VerifyStepUp_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(string))
+	})
+	return _c
+}
+
+func (_c *MockService_VerifyStepUp_Call) Return(_a0 *auth.StepUpToken, _a1 error) *MockService_VerifyStepUp_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockService_VerifyStepUp_Call) RunAndReturn(run func(context.Context, string, string, string) (*auth.StepUpToken, error)) *MockService_VerifyStepUp_Call {
 	_c.Call.Return(run)
 	return _c
 }

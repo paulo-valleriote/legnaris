@@ -154,6 +154,14 @@
       "status": 422
     },
     {
+      "code": "STEP_UP_INVALID",
+      "status": 403
+    },
+    {
+      "code": "STEP_UP_REQUIRED",
+      "status": 403
+    },
+    {
       "code": "TEMPLATE_MISMATCH",
       "status": 422
     },

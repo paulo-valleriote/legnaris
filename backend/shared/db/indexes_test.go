@@ -239,6 +239,20 @@ func TestEnsureIndexes_AuthChallenges(t *testing.T) {
 		assert.True(t, hasFilter, "the unique index must be partial on the consumed marker")
 	})
 
+	t.Run("Happy path: the step-up grant token hash is unique", func(t *testing.T) {
+		grants := listIndexes(t, mdb, "step_up_grants")
+		token, ok := grants["step_up_grants_token_hash_unique"]
+		require.True(t, ok, "the step-up token index must exist, got %v", grants)
+		assert.True(t, indexIsUnique(token), "the step-up token index must be unique")
+	})
+
+	t.Run("Happy path: the step-up grant expiry TTL exists", func(t *testing.T) {
+		grants := listIndexes(t, mdb, "step_up_grants")
+		ttl, ok := grants["step_up_grants_expires_at_ttl"]
+		require.True(t, ok, "the step-up grant TTL must exist, got %v", grants)
+		assert.Equal(t, int32(0), indexExpireAfterSeconds(t, ttl))
+	})
+
 	t.Run("Happy path: the expiry TTL index exists with expireAfterSeconds 0", func(t *testing.T) {
 		ttl, ok := challenges["auth_challenges_expires_at_ttl"]
 		require.True(t, ok, "the expiry TTL index must exist, got %v", challenges)

@@ -81,14 +81,16 @@ type EmailChecker interface {
 }
 
 type ChallengeDeps struct {
-	Repository    ChallengeRepository
-	Generator     CodeGenerator
-	Digest        *CodeDigest
-	Mailer        CodeMailer
-	Notices       NoticeRepository
-	Observer      ChallengeObserver
-	Policy        ChallengePolicy
-	EmailVerifier EmailVerifier
+	Repository     ChallengeRepository
+	Generator      CodeGenerator
+	Digest         *CodeDigest
+	Mailer         CodeMailer
+	Notices        NoticeRepository
+	Observer       ChallengeObserver
+	Policy         ChallengePolicy
+	EmailVerifier  EmailVerifier
+	StepUp         StepUpGrantStore
+	StepUpObserver StepUpObserver
 }
 
 type EmailVerifier interface {
@@ -103,6 +105,9 @@ type Service interface {
 	Refresh(ctx context.Context, cmd RefreshCommand) (*Session, error)
 	Logout(ctx context.Context, cmd LogoutCommand) error
 	IssueCSRF(ctx context.Context, refreshToken string) (string, error)
+	IssueStepUp(ctx context.Context, userID, action string) (*StepUpChallenge, error)
+	VerifyStepUp(ctx context.Context, userID, challengeID, code string) (*StepUpToken, error)
+	ConsumeStepUp(ctx context.Context, userID, action, token string) error
 	IssueChallenge(ctx context.Context, cmd IssueChallengeCommand) (*ChallengeIssued, error)
 	VerifyChallenge(ctx context.Context, cmd VerifyChallengeCommand) (*Session, error)
 	ResendChallenge(ctx context.Context, cmd ResendChallengeCommand) (*ResendResult, error)
@@ -113,18 +118,20 @@ type Service interface {
 }
 
 type ServiceImpl struct {
-	users         user.Repository
-	refreshTokens RefreshTokenRepository
-	hasher        PasswordHasher
-	tokens        TokenManager
-	generator     RefreshTokenGenerator
-	csrf          CSRFTokenManager
-	observer      Observer
-	log           logger.StructuredLogger
-	cfg           Config
-	clock         Clock
-	challenge     ChallengeDeps
-	publisher     events.Publisher
+	users          user.Repository
+	refreshTokens  RefreshTokenRepository
+	hasher         PasswordHasher
+	tokens         TokenManager
+	generator      RefreshTokenGenerator
+	csrf           CSRFTokenManager
+	observer       Observer
+	log            logger.StructuredLogger
+	cfg            Config
+	clock          Clock
+	challenge      ChallengeDeps
+	stepUpGrants   StepUpGrantStore
+	stepUpObserver StepUpObserver
+	publisher      events.Publisher
 }
 
 func NewService(
@@ -143,22 +150,27 @@ func NewService(
 	if challenge.Observer == nil {
 		challenge.Observer = NewNopChallengeObserver()
 	}
+	if challenge.StepUpObserver == nil {
+		challenge.StepUpObserver = noStepUpObserver{}
+	}
 	if publisher == nil {
 		publisher = events.NoOp{}
 	}
 	return &ServiceImpl{
-		publisher:     publisher,
-		users:         users,
-		refreshTokens: refreshTokens,
-		hasher:        hasher,
-		tokens:        tokens,
-		generator:     generator,
-		csrf:          csrf,
-		observer:      observer,
-		log:           log,
-		cfg:           cfg,
-		clock:         cfg.Now,
-		challenge:     challenge,
+		publisher:      publisher,
+		users:          users,
+		refreshTokens:  refreshTokens,
+		hasher:         hasher,
+		tokens:         tokens,
+		generator:      generator,
+		csrf:           csrf,
+		observer:       observer,
+		log:            log,
+		cfg:            cfg,
+		clock:          cfg.Now,
+		challenge:      challenge,
+		stepUpGrants:   challenge.StepUp,
+		stepUpObserver: challenge.StepUpObserver,
 	}
 }
 

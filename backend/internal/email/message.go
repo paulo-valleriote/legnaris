@@ -10,6 +10,7 @@ const (
 	PurposeAccountExists Purpose = "account_exists"
 	PurposeDeleteAccount Purpose = "delete_account"
 	PurposePasswordReset Purpose = "password_reset"
+	PurposeStepUp        Purpose = "step_up"
 )
 
 func (p Purpose) CarriesCode() bool {

@@ -13,6 +13,7 @@ import (
 )
 
 type IssueChallengeCommand struct {
+	Action  string
 	UserID  string
 	Email   string
 	Purpose Purpose
@@ -77,6 +78,7 @@ func (s *ServiceImpl) IssueChallenge(ctx context.Context, cmd IssueChallengeComm
 		ID:           challengeID,
 		UserID:       cmd.UserID,
 		Purpose:      cmd.Purpose,
+		Action:       cmd.Action,
 		CodeHash:     s.challenge.Digest.Digest(cmd.UserID, cmd.Purpose, code),
 		ExpiresAt:    policy.Deadline(now, now),
 		CeilingAt:    now.Add(policy.Ceiling),
@@ -122,7 +124,7 @@ func (s *ServiceImpl) replaceActiveChallenge(ctx context.Context, challenge Chal
 
 func (s *ServiceImpl) VerifyChallenge(ctx context.Context, cmd VerifyChallengeCommand) (*Session, error) {
 	claimed, err := s.consumeChallenge(ctx, cmd.ChallengeID, cmd.Code, func(row *Challenge) bool {
-		return row.Purpose != PurposeDeleteAccount
+		return row.Purpose == PurposeVerifyEmail
 	})
 	if err != nil {
 		return nil, err

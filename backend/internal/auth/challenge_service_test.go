@@ -406,7 +406,7 @@ func TestIssueChallenge_StoreFailures(t *testing.T) {
 func TestVerifyChallenge_HappyPath(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 
 	f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).Return(row, nil).Once()
 	f.expectAccountCount(0)
@@ -441,13 +441,24 @@ func TestVerifyChallenge_UniformFailures(t *testing.T) {
 		wantResult string
 	}{
 		{
+			name:       "Error: a step-up challenge can never be redeemed here",
+			challenge:  validUserID,
+			code:       challengeTestCode,
+			wantResult: auth.ResultInvalid,
+			wire: func(f *challengeFixture) {
+				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
+					Return(f.validRow(validUserID, auth.PurposeStepUp), nil).Once()
+				f.expectAccountCount(0)
+			},
+		},
+		{
 			name:       "Edge: a wrong code is counted and refused",
 			challenge:  validUserID,
 			code:       "000000",
 			wantResult: auth.ResultInvalid,
 			wire: func(f *challengeFixture) {
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
-					Return(f.validRow(validUserID, otherPurpose), nil).Once()
+					Return(f.validRow(validUserID, auth.PurposeVerifyEmail), nil).Once()
 				f.expectAccountCount(0)
 			},
 		},
@@ -459,7 +470,7 @@ func TestVerifyChallenge_UniformFailures(t *testing.T) {
 			wire: func(f *challengeFixture) {
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
 					Return(nil, auth.ErrChallengeUnusable).Once()
-				exhausted := f.validRow(validUserID, otherPurpose)
+				exhausted := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				exhausted.Attempts = challengeTestPolicy.MaxAttempts
 				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(exhausted, nil).Once()
 			},
@@ -472,7 +483,7 @@ func TestVerifyChallenge_UniformFailures(t *testing.T) {
 			wire: func(f *challengeFixture) {
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
 					Return(nil, auth.ErrChallengeUnusable).Once()
-				expired := f.validRow(validUserID, otherPurpose)
+				expired := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				expired.ExpiresAt = challengeTestNow
 				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(expired, nil).Once()
 			},
@@ -494,7 +505,7 @@ func TestVerifyChallenge_UniformFailures(t *testing.T) {
 			code:       challengeTestCode,
 			wantResult: auth.ResultConsumed,
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
 					Return(row, nil).Once()
 				f.expectAccountCount(0)
@@ -551,7 +562,7 @@ func TestVerifyChallenge_StoreFailures(t *testing.T) {
 		{
 			name: "Error: the consume claim fails",
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
 					Return(row, nil).Once()
 				f.expectAccountCount(0)
@@ -561,7 +572,7 @@ func TestVerifyChallenge_StoreFailures(t *testing.T) {
 		{
 			name: "Error: recording the verification timestamp fails",
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).
 					Return(row, nil).Once()
 				f.expectAccountCount(0)
@@ -603,7 +614,7 @@ func TestResendChallenge_RecordsSameCode(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
 
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	row.LastSentAt = challengeTestNow.Add(-2 * time.Minute)
 	f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
 	f.expectAccountCount(0)
@@ -634,7 +645,7 @@ func TestResendChallenge_ClampsToCeiling(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
 
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	row.CreatedAt = challengeTestNow.Add(-25 * time.Minute)
 	row.CeilingAt = row.CreatedAt.Add(challengeTestPolicy.Ceiling)
 	row.ExpiresAt = row.CeilingAt
@@ -658,7 +669,7 @@ func TestResendChallenge_InsideCooldown(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
 
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	row.LastSentAt = challengeTestNow.Add(-time.Second)
 	f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
 	f.expectAccountCount(0)
@@ -700,7 +711,7 @@ func TestResendChallenge_UniformSuppression(t *testing.T) {
 			name:      "Edge: a consumed identity records nothing",
 			challenge: validUserID,
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				consumedAt := challengeTestNow
 				row.ConsumedAt = &consumedAt
 				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
@@ -710,7 +721,7 @@ func TestResendChallenge_UniformSuppression(t *testing.T) {
 			name:      "Edge: an expired identity records nothing",
 			challenge: validUserID,
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				row.ExpiresAt = challengeTestNow
 				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
 			},
@@ -719,7 +730,7 @@ func TestResendChallenge_UniformSuppression(t *testing.T) {
 			name:      "Edge: an exhausted identity records nothing",
 			challenge: validUserID,
 			wire: func(f *challengeFixture) {
-				row := f.validRow(validUserID, otherPurpose)
+				row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 				row.Attempts = challengeTestPolicy.MaxAttempts
 				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
 			},
@@ -744,7 +755,7 @@ func TestResendChallenge_CapReached(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
 
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Once()
 	f.expectAccountCount(0)
 	f.expectSentCount(challengeTestPolicy.DailySendCap)
@@ -761,7 +772,7 @@ func TestResendChallenge_ConcurrentPairSuppressesOne(t *testing.T) {
 	ctx := context.Background()
 	f := newChallengeFixture(t)
 
-	row := f.validRow(validUserID, otherPurpose)
+	row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 	f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(row, nil).Twice()
 	f.repo.EXPECT().
 		CountForUserSince(mock.Anything, validUserID, challengeTestNow.Add(-challengeTestPolicy.UserWindow)).
@@ -806,7 +817,7 @@ func TestResendChallenge_StoreFailures(t *testing.T) {
 		{
 			name: "Error: the send count fails",
 			wire: func(f *challengeFixture) {
-				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, otherPurpose), nil).Once()
+				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, auth.PurposeVerifyEmail), nil).Once()
 				f.expectAccountCount(0)
 				f.mailer.EXPECT().SentSince(mock.Anything, mock.Anything).Return(0, storeErr).Once()
 			},
@@ -814,7 +825,7 @@ func TestResendChallenge_StoreFailures(t *testing.T) {
 		{
 			name: "Error: the extend fails",
 			wire: func(f *challengeFixture) {
-				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, otherPurpose), nil).Once()
+				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, auth.PurposeVerifyEmail), nil).Once()
 				f.expectAccountCount(0)
 				f.expectSentCount(0)
 				f.expectResendCount(0)
@@ -824,7 +835,7 @@ func TestResendChallenge_StoreFailures(t *testing.T) {
 		{
 			name: "Error: the requeue fails",
 			wire: func(f *challengeFixture) {
-				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, otherPurpose), nil).Once()
+				f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, auth.PurposeVerifyEmail), nil).Once()
 				f.expectAccountCount(0)
 				f.expectSentCount(0)
 				f.expectResendCount(0)
@@ -864,7 +875,7 @@ func TestChallengeAccountBound(t *testing.T) {
 
 	t.Run("Edge: verification past the bound is refused", func(t *testing.T) {
 		f := newChallengeFixture(t)
-		row := f.validRow(validUserID, otherPurpose)
+		row := f.validRow(validUserID, auth.PurposeVerifyEmail)
 		f.repo.EXPECT().ClaimAttempt(mock.Anything, validUserID, challengeTestNow, challengeTestPolicy.MaxAttempts).Return(row, nil).Once()
 		f.expectAccountCount(challengeTestPolicy.MaxPerUserWindow)
 
@@ -876,7 +887,7 @@ func TestChallengeAccountBound(t *testing.T) {
 
 	t.Run("Edge: resend past the bound is refused without extending", func(t *testing.T) {
 		f := newChallengeFixture(t)
-		f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, otherPurpose), nil).Once()
+		f.repo.EXPECT().Fetch(mock.Anything, validUserID).Return(f.validRow(validUserID, auth.PurposeVerifyEmail), nil).Once()
 		f.expectAccountCount(challengeTestPolicy.MaxPerUserWindow)
 
 		_, err := f.service.ResendChallenge(ctx, auth.ResendChallengeCommand{ChallengeID: validUserID})

@@ -97,6 +97,7 @@ type AuthModule struct {
 	RegisterIPLimiter         ratelimit.Allower
 	RegisterEmailLimiter      ratelimit.Allower
 	PasswordResetEmailLimiter ratelimit.Allower
+	StepUpEnabled             bool
 }
 
 type RealtimeModule struct {
@@ -234,6 +235,8 @@ func NewModules(
 		return newLimiter(limiterClient, namespace, attempts, window, report)
 	}
 
+	stepUpObserver, _ := observer.(auth.StepUpObserver)
+
 	authService := auth.NewService(
 		userRepository,
 		refreshTokenRepository,
@@ -245,17 +248,19 @@ func NewModules(
 		authServiceConfig(cfg.Variables, now),
 		log,
 		auth.ChallengeDeps{
-			Repository: challengeRepository,
-			Generator:  auth.NewCodeGenerator(),
-			Digest:     codeDigest,
-			Mailer:     codeMailer,
-			Notices:    auth.NewNoticeRepository(mdb),
-			Observer:   challengeObserver,
-			Policy:     challengePolicy,
+			Repository:     challengeRepository,
+			Generator:      auth.NewCodeGenerator(),
+			Digest:         codeDigest,
+			Mailer:         codeMailer,
+			Notices:        auth.NewNoticeRepository(mdb),
+			Observer:       challengeObserver,
+			Policy:         challengePolicy,
+			StepUp:         auth.NewStepUpGrantStore(mdb),
+			StepUpObserver: stepUpObserver,
 		},
 		publisher,
 	)
-	authController := NewAuthController(authService)
+	authController := NewAuthController(authService).WithStepUpEnabled(cfg.Variables.StepUpEnabled)
 
 	quotaService := quota.NewService(quotaStore, nil)
 	llmConsentService := llmconsent.NewService(
@@ -365,6 +370,7 @@ func NewModules(
 			RegisterIPLimiter:         registerIPLimiter,
 			RegisterEmailLimiter:      registerEmailLimiter,
 			PasswordResetEmailLimiter: passwordResetEmailLimiter,
+			StepUpEnabled:             cfg.Variables.StepUpEnabled,
 		},
 		Generation: GenerationModule{
 			Controller:    NewGenerationController(generationService),
@@ -373,9 +379,10 @@ func NewModules(
 			ReadLimiter:   generationReadLimiter,
 		},
 		Billing: BillingModule{
-			Controller: NewBillingController(billingService),
-			Service:    billingService,
-			Webhook:    NewBillingWebhookController(billingInbox),
+			Controller: NewBillingController(billingService).
+				WithStepUp(authService, cfg.Variables.StepUpEnabled, log),
+			Service: billingService,
+			Webhook: NewBillingWebhookController(billingInbox),
 		},
 		Realtime: RealtimeModule{
 			Controller: realtimeController,
