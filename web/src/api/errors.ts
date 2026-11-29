@@ -40,7 +40,8 @@ export type FailureKind =
   | 'planLimitReached'
   | 'passwordRequired'
   | 'invalidSheetName'
-  | 'sheetNameTooLong';
+  | 'sheetNameTooLong'
+  | 'sheetImportSchemaUnsupported';
 
 export interface DomainFailureInput {
   kind: FailureKind;
@@ -48,6 +49,7 @@ export interface DomainFailureInput {
   code?: unknown;
   message?: unknown;
   retryAfterMs?: unknown;
+  details?: unknown;
 }
 
 export class DomainFailure extends Error {
@@ -55,6 +57,7 @@ export class DomainFailure extends Error {
   readonly status: number | undefined;
   readonly code: string | undefined;
   readonly retryAfterMs: number | undefined;
+  readonly details: Readonly<Record<string, unknown>> | undefined;
 
   constructor(input: DomainFailureInput) {
     super(typeof input.message === 'string' ? input.message : '');
@@ -65,6 +68,10 @@ export class DomainFailure extends Error {
     this.retryAfterMs =
       typeof input.retryAfterMs === 'number' && input.retryAfterMs >= 0
         ? input.retryAfterMs
+        : undefined;
+    this.details =
+      typeof input.details === 'object' && input.details !== null && !Array.isArray(input.details)
+        ? (input.details as Record<string, unknown>)
         : undefined;
   }
 }

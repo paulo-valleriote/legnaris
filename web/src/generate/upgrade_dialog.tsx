@@ -9,18 +9,28 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import './upgrade_dialog.css';
 
+export type UpgradeFocus = 'generation' | 'sheets';
+
 export function UpgradeDialog({
   open,
   onClose,
+  focus = 'generation',
 }: {
   readonly open: boolean;
   readonly onClose: () => void;
+  readonly focus?: UpgradeFocus;
 }) {
+  const sheets = focus === 'sheets';
+
   return (
     <Dialog
       open={open}
-      title={message('generate.upgrade.title')}
-      description={message('generate.upgrade.body')}
+      title={
+        sheets ? message('generate.upgrade.sheetLimitTitle') : message('generate.upgrade.title')
+      }
+      description={
+        sheets ? message('generate.upgrade.sheetLimitBody') : message('generate.upgrade.body')
+      }
       onClose={onClose}
       actions={
         <>
@@ -30,11 +40,11 @@ export function UpgradeDialog({
       }
     >
       <dl className="lg-upgrade__limits">
-        <div className="lg-upgrade__limit lg-upgrade__limit--highlight">
+        <div className={`lg-upgrade__limit${sheets ? '' : ' lg-upgrade__limit--highlight'}`}>
           <dt>{message('generate.upgrade.aiTitle')}</dt>
           <dd>{messageWith('generate.upgrade.aiValue', { limit: PAID_GENERATIONS_PER_DAY })}</dd>
         </div>
-        <div className="lg-upgrade__limit">
+        <div className={`lg-upgrade__limit${sheets ? ' lg-upgrade__limit--highlight' : ''}`}>
           <dt>{message('generate.upgrade.sheetsTitle')}</dt>
           <dd>
             {messageWith('generate.upgrade.sheetsValue', {

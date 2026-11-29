@@ -68,6 +68,7 @@ export interface ApiClient {
   listTemplates(): Promise<TemplateSummary[]>;
   getTemplate(id: string): Promise<TemplateDetail>;
   createSheet(input: CreateSheetInput): Promise<Sheet>;
+  importSheet(body: string): Promise<Sheet>;
   getMyPlan(): Promise<PlanUsage>;
   createCheckout(): Promise<string>;
   openPortal(): Promise<string>;
@@ -210,6 +211,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         }),
         parseSheet,
       ),
+    importSheet: (body) => caller.call('POST', '/sheets/import', body, parseSheet),
     getMyPlan: () => caller.call('GET', '/me/plan', undefined, parsePlanUsage),
     createCheckout: () => caller.call('POST', BILLING_PATHS.checkout, undefined, parseRedirectUrl),
     openPortal: () => caller.call('POST', BILLING_PATHS.portal, undefined, parseRedirectUrl),

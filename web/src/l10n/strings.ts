@@ -100,6 +100,9 @@ export const messages = {
   'generate.upgrade.title': 'AI generation is part of Pro',
   'generate.upgrade.body':
     'Your Free plan keeps the sheets you already have. AI generation and more room are part of Pro.',
+  'generate.upgrade.sheetLimitTitle': 'Your sheet slots are full',
+  'generate.upgrade.sheetLimitBody':
+    'The Paid plan adds character, NPC and enemy sheets, with AI generation and campaigns too.',
   'generate.upgrade.badge': 'Pro',
   'generate.upgrade.aiTitle': 'AI generation',
   'generate.upgrade.aiValue': '{limit} AI generations per UTC day',
@@ -331,6 +334,28 @@ export const messages = {
     'Consent revoked. Character generation will ask you again before it sends anything.',
 
   'catalog.title': 'Catalog',
+  'catalog.import': 'Import JSON',
+  'import.title': 'Import a sheet',
+  'import.body':
+    'Choose a JSON file exported from Legnaris, up to 1 MiB. The import creates a new sheet and uses one slot of your plan.',
+  'import.fileLabel': 'Sheet file (JSON)',
+  'import.choose': 'Choose file',
+  'import.selected': '{name} · {size}',
+  'import.submit': 'Import sheet',
+  'import.submitting': 'Importing…',
+  'import.tooBig': 'That file is larger than 1 MiB.',
+  'import.notJson': 'That file is not valid JSON.',
+  'import.notJsonFile': 'Choose a .json file.',
+  'import.fileUnreadable': "We couldn't read that file. Try again.",
+  'import.schemaUnsupported':
+    'This file uses schema version {version}. This app reads version {supported}.',
+  'import.unknownField': 'The file has a field this sheet does not have',
+  'import.invalidRequest': 'The file is missing a required part.',
+  'import.templateMismatch': 'The template named in this file is not available.',
+  'import.kindMismatch': 'The kind of sheet in this file is not accepted by its template.',
+  'import.nameInvalid': 'The sheet name in this file is not valid.',
+  'import.nameTooLong': 'The sheet name in this file is too long.',
+  'import.limit': 'Your plan has no free slot for this kind of sheet.',
   'catalog.loading': 'Loading templates',
   'catalog.empty': 'No templates are available.',
   'catalog.kindLabel': 'Sheet kind',

@@ -1024,6 +1024,21 @@ version 1, local to the viewer and never sent. Every local write and delete is b
 
 **Play feedback (roll labels, HP undo, desktop section nav).** The Dice panel names a field term by its Template schema label (`web/src/sheet/dice_label.ts`: own label, then parent label plus leaf, then a humanized path; never a dotted path) and hides zero-valued field terms; the total is unchanged and nothing is system-specific. The compose hit-point track keeps the last Damage or Heal as an undo entry (`aria-live` line with an Undo button, cleared after 8 s, on use, or by the next apply) (the divider between Heal and Damage was later removed). An undo that returns a value to the saved baseline removes that path from the pending set (both edit stores drop any written path whose value matches the saved one), so the pending card clears unless an earlier unsaved value or another change is still pending. The preset section chip row is now drawn on wide screens too, sticky at the top of the Play body; the 5E Character config places conditions under the ability grid.
 
+### Import
+
+`POST /sheets/import` takes the exported document as-is and creates a new sheet for the session owner: it
+validates the envelope, schema version (only 1), the available Template, the accepted kind, the name, the
+data through the create DAG, and the optional layout and dice, then reserves the kind slot; timestamps,
+`exported_at`, and any owner or campaign in the file are ignored, derived values are recalculated, and the
+external name wins over the name leaf. The catalog header offers `Import JSON`, which opens a dialog with a
+`.json` file field: the 1 MiB cap, the extension and the JSON syntax are checked before the request, the
+chosen name and size are shown, and the created sheet opens on success. A rejection keeps the dialog with its
+own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
+version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLATE_MISMATCH`,
+`SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` closes the
+import and opens the same upgrade dialog the create flow uses. There is no merge or idempotency: every import
+creates another sheet.
+
 ## Code map
 
 Backend:
