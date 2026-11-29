@@ -214,11 +214,12 @@ export const messages = {
   'auth.codeMissingBody': 'Enter your details again to get a new code.',
   'auth.forgotLink': 'Forgot password?',
   'auth.forgotTitle': 'Reset your password',
-  'auth.forgotSubtitle': 'Enter your email and we will send a link to choose a new password.',
+  'auth.forgotSubtitle':
+    'Enter your email and we will send a 6-digit code to choose a new password.',
   'auth.forgotSubmit': 'Send reset link',
   'auth.forgotSending': 'Sending…',
   'auth.forgotSentBody':
-    'If an account exists for that email, we sent a link to reset the password. The link expires in 10 minutes.',
+    'If an account exists for that email, we sent a 6-digit code to reset the password. The code expires in 10 minutes.',
   'auth.forgotAnother': 'Use another email',
   'auth.forgotEnterCode': 'I have a code',
   'auth.forgotRateLimited': 'Too many requests. Try again in {seconds}s.',
@@ -228,13 +229,10 @@ export const messages = {
   'auth.resetConfirmLabel': 'Repeat the new password',
   'auth.resetSubmit': 'Set password',
   'auth.resetSubmitting': 'Setting password…',
-  'auth.resetInvalidTitle': 'This reset link is not valid',
-  'auth.resetInvalidBody': 'Request a new link to reset your password.',
-  'auth.resetExpiredCode': 'This code is invalid or has expired. Request a new link.',
+  'auth.resetExpiredCode': 'This code is invalid or has expired. Request a new code.',
   'auth.resetMismatch': 'The passwords do not match.',
   'auth.resetShort': 'Use at least 8 characters.',
   'auth.resetCodeFormat': 'Enter the 6-digit code.',
-  'auth.resetRequestNew': 'Request a new link',
 
   'auth.deferredNotice':
     'Account created. Your code will be sent when email delivery is back to normal. Sign in later to confirm your email.',

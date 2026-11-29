@@ -8,7 +8,7 @@ import { createAuthSession } from '../auth/auth_session';
 import { ForgotPasswordScreen } from '../auth/forgot_password_screen';
 import { ResetPasswordScreen } from '../auth/reset_password_screen';
 import { createMemorySheetStore } from '../library/sheet_store';
-import { message } from '../l10n/strings';
+import { message, messageWith } from '../l10n/strings';
 import { createFakeTransport, errorOutcome, successOutcome } from './fake_transport';
 import type { FakeOutcome } from './fake_transport';
 
@@ -70,9 +70,15 @@ describe('the password reset request (LGN-445)', () => {
 });
 
 describe('the new password screen (LGN-445)', () => {
-  it('Edge: the email from the previous step is prefilled', () => {
+  it('Edge: the email from the previous step is prefilled and the code has focus', () => {
     setup('/reset-password?email=a%40b.test', [successOutcome(undefined)]);
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveValue('a@b.test');
+    expect(screen.getByLabelText(message('auth.codeLabel'))).toHaveFocus();
+  });
+
+  it('Edge: without a prefilled email the email field takes focus', () => {
+    setup('/reset-password', [successOutcome(undefined)]);
+    expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveFocus();
   });
 
   it('Edge: a short password or a mismatch is refused before the API', async () => {
@@ -108,6 +114,35 @@ describe('the new password screen (LGN-445)', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message('auth.resetExpiredCode'));
     expect(screen.getByRole('button', { name: message('auth.resetSubmit') })).toBeEnabled();
+  });
+
+  it('Happy path: resending starts a 60 s cooldown without blocking the submit', async () => {
+    const user = userEvent.setup();
+    const { fake, session } = setup('/reset-password?email=a%40b.test', [
+      successOutcome(undefined, 202),
+      successOutcome(SESSION),
+    ]);
+
+    await user.click(screen.getByRole('button', { name: message('auth.codeResend') }));
+
+    await waitFor(() =>
+      expect(
+        fake.requests.filter((request) => request.url.endsWith('/auth/password/forgot')),
+      ).toHaveLength(1),
+    );
+    const cooldown = await screen.findByRole('button', {
+      name: messageWith('auth.codeResendIn', { seconds: 60 }),
+    });
+    expect(cooldown).toBeDisabled();
+    const submit = screen.getByRole('button', { name: message('auth.resetSubmit') });
+    expect(submit).toBeEnabled();
+
+    await user.type(screen.getByLabelText(message('auth.codeLabel')), '123456');
+    await user.type(screen.getByLabelText(message('auth.resetPasswordLabel')), 'long enough');
+    await user.type(screen.getByLabelText(message('auth.resetConfirmLabel')), 'long enough');
+    await user.click(submit);
+
+    await waitFor(() => expect(session.getSnapshot().state).toBe('authenticated'));
   });
 
   it('Happy path: a valid code sets the password and enters the session', async () => {

@@ -52,7 +52,7 @@ export function ForgotPasswordScreen() {
             Math.ceil((cause as { retryAfterMs?: number }).retryAfterMs ?? 1000) / 1000,
           );
           setWait(seconds);
-          setError(messageWith('auth.forgotRateLimited', { seconds }));
+          setError(undefined);
         } else {
           setError(failureCopy(cause));
         }
@@ -120,6 +120,11 @@ export function ForgotPasswordScreen() {
               {error !== undefined && (
                 <p className="lg-auth__error" id="forgot-error" role="alert">
                   {error}
+                </p>
+              )}
+              {wait > 0 && (
+                <p className="lg-auth__error" id="forgot-countdown" role="alert">
+                  {messageWith('auth.forgotRateLimited', { seconds: wait })}
                 </p>
               )}
               <footer className="lg-auth__footer">

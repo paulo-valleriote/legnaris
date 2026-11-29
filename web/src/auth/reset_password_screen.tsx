@@ -36,11 +36,15 @@ export function ResetPasswordScreen() {
   const [error, setError] = useState<string | undefined>(undefined);
   const [notice, setNotice] = useState<string | undefined>(undefined);
   const fieldRef = useRef<HTMLInputElement>(null);
+  const codeRef = useRef<HTMLInputElement>(null);
+  const mounted = useRef(false);
 
   useEffect(() => {
-    if (email === '') {
-      fieldRef.current?.focus();
+    if (mounted.current) {
+      return;
     }
+    mounted.current = true;
+    (email === '' ? fieldRef.current : codeRef.current)?.focus();
   }, [email]);
 
   useEffect(() => {
@@ -53,7 +57,7 @@ export function ResetPasswordScreen() {
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (submitting || wait > 0) {
+    if (submitting) {
       return;
     }
     if (code.length !== CODE_LENGTH) {
@@ -139,6 +143,7 @@ export function ResetPasswordScreen() {
             </label>
             <input
               id="reset-code"
+              ref={codeRef}
               className="lg-auth__input"
               type="text"
               inputMode="numeric"
