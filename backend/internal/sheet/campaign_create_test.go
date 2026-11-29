@@ -73,10 +73,10 @@ func TestService_CreateRetiredTemplateFromCampaign(t *testing.T) {
 		wantMessage  string
 	}{
 		{
-			name:        "Edge: a malformed campaign id is refused with the campaign message",
+			name:        "Edge: a malformed campaign id is refused before the template",
 			campaignID:  "not-a-uuid",
 			wantCode:    apperr.CodeInvalidRequest,
-			wantMessage: sheet.MsgCampaignScopeRefused,
+			wantMessage: sheet.MsgCampaignIDInvalid,
 		},
 		{
 			name:        "Edge: a missing campaign id reports the retired template refusal",
@@ -315,24 +315,27 @@ func TestService_CreateRetiredTemplateFromCampaignKindAndDraftGates(t *testing.T
 	}
 }
 
-func TestService_CreateActiveTemplateDoesNotCheckCampaign(t *testing.T) {
+func TestService_CreateActiveTemplateChecksCampaignID(t *testing.T) {
 	tests := []struct {
 		name       string
 		campaignID string
+		wantCode   apperr.Code
 	}{
-		{name: "Edge: an active template ignores a malformed campaign id", campaignID: "not-a-uuid"},
-		{name: "Edge: an active template ignores a foreign campaign id", campaignID: campaignCreateOtherID},
+		{name: "Error: an active template rejects a malformed campaign id", campaignID: "not-a-uuid", wantCode: apperr.CodeInvalidRequest},
+		{name: "Happy path: an active template ignores a foreign but well-formed campaign id", campaignID: campaignCreateOtherID},
 		{name: "Happy path: an active template without a campaign id still creates", campaignID: ""},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := mocks.NewMockRepository(t)
 			scope := mocks.NewMockCampaignScope(t)
-			repo.EXPECT().
-				ReserveSlot(mock.Anything, ownerUserID, plan.KindCharacter, plan.Free.SheetLimit(plan.KindCharacter)).
-				Return(nil).
-				Once()
-			repo.EXPECT().Create(mock.Anything, mock.Anything).Return(nil).Once()
+			if tc.wantCode == "" {
+				repo.EXPECT().
+					ReserveSlot(mock.Anything, ownerUserID, plan.KindCharacter, plan.Free.SheetLimit(plan.KindCharacter)).
+					Return(nil).
+					Once()
+				repo.EXPECT().Create(mock.Anything, mock.Anything).Return(nil).Once()
+			}
 
 			svc := newCampaignCreateService(t, repo, template.StateActive, allSheetKinds(),
 				scope, events.NoOp{})
@@ -344,6 +347,16 @@ func TestService_CreateActiveTemplateDoesNotCheckCampaign(t *testing.T) {
 				CampaignID: tc.campaignID,
 				OwnerID:    ownerUserID,
 			})
+			if tc.wantCode != "" {
+				require.Error(t, err)
+				var appErr *apperr.Error
+				require.ErrorAs(t, err, &appErr)
+				assert.Equal(t, tc.wantCode, appErr.Code)
+				assert.Equal(t, sheet.MsgCampaignIDInvalid, appErr.Message)
+				repo.AssertNotCalled(t, "ReserveSlot", mock.Anything, mock.Anything, mock.Anything, mock.Anything)
+				repo.AssertNotCalled(t, "Create", mock.Anything, mock.Anything)
+				return
+			}
 
 			require.NoError(t, err)
 			require.NotNil(t, created)

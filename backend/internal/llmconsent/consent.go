@@ -15,6 +15,7 @@ const Version = "3"
 
 const (
 	MsgConsentRequired     = "llm consent is required"
+	MsgVersionRequired     = "llm consent version is required"
 	MsgVersionMismatch     = "llm consent version is not the current one"
 	MsgPlanUpgradeRequired = "AI generation requires a paid plan"
 )
@@ -88,6 +89,9 @@ func NewService(consents ConsentStore, plans PlanSource, generations GenerationS
 }
 
 func (s *service) Grant(ctx context.Context, userID, version string) error {
+	if version == "" {
+		return apperr.NewError(apperr.CodeInvalidRequest, MsgVersionRequired, nil)
+	}
 	current, err := s.plans.PlanOf(ctx, userID)
 	if err != nil {
 		if errors.Is(err, user.ErrUserNotFound) {

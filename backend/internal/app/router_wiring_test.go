@@ -146,6 +146,8 @@ func TestRouterWiring_AuthRouteInventory(t *testing.T) {
 		http.MethodPost + " /auth/login",
 		http.MethodPost + " /auth/step-up",
 		http.MethodPost + " /auth/step-up/verify",
+		http.MethodPost + " /auth/password/forgot",
+		http.MethodPost + " /auth/password/reset",
 		http.MethodPost + " /auth/me/deletion",
 		http.MethodDelete + " /auth/me",
 		http.MethodPost + " /auth/refresh",

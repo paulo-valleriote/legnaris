@@ -138,7 +138,7 @@ func (s *ServiceImpl) VerifyChallenge(ctx context.Context, cmd VerifyChallengeCo
 			logger.Attribute{Key: attrUserID, Value: claimed.UserID},
 			logger.Attribute{Key: attrChallengeID, Value: claimed.ID},
 			logger.Attribute{Key: attrPurpose, Value: string(claimed.Purpose)},
-			logger.Attribute{Key: "error", Value: err.Error()},
+			logger.Attribute{Key: attrError, Value: err.Error()},
 		)
 		return nil, apperr.NewError(apperr.CodeInternal, MsgInternal, err)
 	}
@@ -207,7 +207,7 @@ func (s *ServiceImpl) unverifiedAccount(ctx context.Context, userID string) *use
 	if err != nil {
 		s.log.Error(ctx, "load account for email verification hook failed",
 			logger.Attribute{Key: attrUserID, Value: userID},
-			logger.Attribute{Key: "error", Value: err.Error()},
+			logger.Attribute{Key: attrError, Value: err.Error()},
 		)
 		return nil
 	}

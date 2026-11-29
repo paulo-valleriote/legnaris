@@ -238,8 +238,8 @@ func TestChallengeEndpoints_DisclosureSweep(t *testing.T) {
 		return &auth.Challenge{
 			ID:           challengeID,
 			UserID:       userID,
-			Purpose:      otherPurpose,
-			CodeHash:     digest.Digest(userID, otherPurpose, code),
+			Purpose:      auth.PurposeVerifyEmail,
+			CodeHash:     digest.Digest(userID, auth.PurposeVerifyEmail, code),
 			ExpiresAt:    now.Add(10 * time.Minute),
 			CeilingAt:    now.Add(30 * time.Minute),
 			Attempts:     1,

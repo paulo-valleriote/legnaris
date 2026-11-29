@@ -78,6 +78,11 @@ func TestJoinByCode(t *testing.T) {
 			wantJoin: true,
 		},
 		{
+			name:     "Error: a blank code is a bad request",
+			cmd:      campaign.JoinCommand{Code: "   "},
+			wantCode: apperr.CodeInvalidRequest,
+		},
+		{
 			name:     "Happy path: a password-protected campaign joins with the correct password",
 			stored:   protected,
 			cmd:      campaign.JoinCommand{Code: testInviteCode, Password: "correct horse"},
@@ -618,6 +623,11 @@ func TestPreviewInvite(t *testing.T) {
 			cmd:      campaign.PreviewInviteCommand{Code: testInviteCode},
 			resolve:  true,
 			wantFull: true,
+		},
+		{
+			name:     "Error: a blank code is a bad request",
+			cmd:      campaign.PreviewInviteCommand{Code: "   "},
+			wantCode: apperr.CodeInvalidRequest,
 		},
 		{
 			name:     "Edge: an existing member is reported",

@@ -404,3 +404,23 @@ func TestUserRepository_ReplaceUnverifiedCredentials(t *testing.T) {
 		assert.Zero(t, count, "the operation must never create a document")
 	})
 }
+
+func TestUserRepository_UpdatePasswordHash(t *testing.T) {
+	repo := newUserRepository(t)
+	ctx := context.Background()
+
+	stored := sampleUser()
+	require.NoError(t, repo.Create(ctx, stored))
+
+	at := time.Date(2026, 11, 29, 12, 0, 0, 0, time.UTC)
+	const newHash = "new-bcrypt-hash"
+	require.NoError(t, repo.UpdatePasswordHash(ctx, stored.ID, newHash, at))
+
+	found, err := repo.FetchByID(ctx, stored.ID)
+	require.NoError(t, err)
+	assert.Equal(t, newHash, found.PasswordHash)
+	assert.Equal(t, at, found.UpdatedAt)
+
+	err = repo.UpdatePasswordHash(ctx, "01900000-0000-7000-8000-0000000000ff", newHash, at)
+	assert.ErrorIs(t, err, user.ErrUserNotFound)
+}

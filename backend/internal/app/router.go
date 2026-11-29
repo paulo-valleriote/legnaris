@@ -107,6 +107,9 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 		rateLimit(authLimiter, nil, observer),
 	)
 
+	group.POST("/password/forgot", modules.Auth.Controller.ForgotPassword, registerRateLimit(authLimiter, modules.Auth.PasswordResetEmailLimiter, observer))
+	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, rateLimit(authLimiter, nil, observer))
+
 	group.GET("/me", modules.Auth.Controller.Me, auth.Middleware(modules.Auth.TokenManager), userRateLimit(modules.UserLimiter))
 
 	group.POST("/me/deletion", modules.Auth.Controller.RequestAccountDeletion, auth.Middleware(modules.Auth.TokenManager), auth.RejectDeleting(modules.activeAccounts()), userRateLimit(modules.UserLimiter))

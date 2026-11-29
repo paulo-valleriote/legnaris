@@ -144,7 +144,7 @@ drop reasons are `buffer_full`, `broker_unavailable`, `publish_failed`,
 {"id":"<uuidv7>","type":"email.otp","to":"player@example.com","template":"verify_email","data":{"code":"123456","expires_in_minutes":10,"purpose":"verify_email"},"created_at":"2026-11-18T12:00:00Z","attempt":0}
 ```
 
-Purposes are `verify_email`, `login_otp`, `account_exists`, `delete_account` and `step_up`;
+Purposes are `verify_email`, `login_otp`, `account_exists`, `delete_account`, `password_reset` and `step_up`;
 `account_exists` carries no code. The id is the provider idempotency key. The
 worker rejects a body that is not JSON, has a non-UUID id, is not `email.otp`, or
 lacks a code for a code-carrying purpose.

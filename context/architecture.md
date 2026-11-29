@@ -193,6 +193,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   `STEPUP_ENABLED` flag is parsed with the environment and refuses to boot in
   production or staging when off; `step_up_grants` adds a unique token hash and
   an expiry TTL, and `STEP_UP_REQUIRED`/`STEP_UP_INVALID` are settled 403 codes.
+  limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by
+  canonical email beside the auth IP bucket, and `/auth/password/reset` uses the
+  auth IP bucket; liveness, readiness and metrics never take a limiter.
 - **Observability** — domain logs go through one structured JSON logger with
   secret-key redaction, and HTTP access lines carry the request id. Each
   process has its own Prometheus registry: the API serves `/metrics`, and the
