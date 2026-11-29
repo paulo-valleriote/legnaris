@@ -26,12 +26,15 @@ export const PAID_ACTIVE = {
 };
 
 export type Route = HttpResponse | Promise<HttpResponse>;
+export type RouteSequence = Route | readonly Route[];
 
 export interface BillingScript {
   readonly plans: readonly Route[];
-  readonly checkout?: Route;
-  readonly portal?: Route;
-  readonly refund?: Route;
+  readonly checkout?: RouteSequence;
+  readonly portal?: RouteSequence;
+  readonly refund?: RouteSequence;
+  readonly stepUp?: RouteSequence;
+  readonly stepUpVerify?: RouteSequence;
 }
 
 export function json(data: unknown, status = 200): HttpResponse {
@@ -48,10 +51,19 @@ const ROUTE_KEYS: Readonly<Record<string, keyof Omit<BillingScript, 'plans'>>> =
   'POST /billing/checkout': 'checkout',
   'POST /billing/portal': 'portal',
   'POST /billing/refund': 'refund',
+  'POST /auth/step-up': 'stepUp',
+  'POST /auth/step-up/verify': 'stepUpVerify',
 };
+
+function pick(sequence: RouteSequence, read: number): Route {
+  return Array.isArray(sequence)
+    ? (sequence[Math.min(read, sequence.length - 1)] as Route)
+    : (sequence as Route);
+}
 
 export function scriptedBilling(script: BillingScript) {
   const requests: HttpRequest[] = [];
+  const reads = new Map<string, number>();
   let planReads = 0;
 
   const transport: Transport = (request) => {
@@ -64,12 +76,15 @@ export function scriptedBilling(script: BillingScript) {
       return Promise.resolve(outcome as Route);
     }
 
-    const key = ROUTE_KEYS[`${request.method} ${path}`];
+    const routeKey = `${request.method} ${path}`;
+    const key = ROUTE_KEYS[routeKey];
     const route = key === undefined ? undefined : script[key];
     if (route === undefined) {
       return Promise.reject(new Error(`unexpected request ${request.method} ${path}`));
     }
-    return Promise.resolve(route);
+    const read = reads.get(routeKey) ?? 0;
+    reads.set(routeKey, read + 1);
+    return Promise.resolve(pick(route, read));
   };
 
   return {

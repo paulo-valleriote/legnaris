@@ -3,6 +3,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type * as RouterModule from 'react-router-dom';
 import { redirectTo } from '../billing/redirect';
+import { failureMessage } from '../api/error_mapper';
 import { message, messageWith } from '../l10n/strings';
 import { CHECKOUT_CONFIRM_LIMIT_MS } from '../plans/plan_view';
 import type { Route } from './billing_transport';
@@ -480,5 +481,288 @@ describe('plans screen: return from checkout (LGN-256)', () => {
     expect(script.planReads()).toBe(1);
     expectCheckoutParamRemoved();
     expect(redirectTo).not.toHaveBeenCalled();
+  });
+});
+
+describe('plans screen: step-up for a sensitive action (LGN-446)', () => {
+  const CHALLENGE = {
+    challenge_id: 'challenge-1',
+    expires_in: 600,
+    resend_after: 60,
+    email_masked: 'a***@b.test',
+  };
+  const GRANT = { step_up_token: 'grant-1', expires_in: 600 };
+
+  function stepUpLimited(retryAfter: string) {
+    return {
+      status: 429,
+      body: JSON.stringify({ error: { code: 'RATE_LIMITED', message: 'slow down' } }),
+      retryAfter,
+    };
+  }
+
+  async function openStepUp(script: ReturnType<typeof scriptedBilling>) {
+    const user = userEvent.setup();
+    renderApp('/plans', { client: script.client });
+    await user.click(await screen.findByRole('button', { name: message('plans.refundAction') }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: message('plans.refundConfirm'),
+      }),
+    );
+    return user;
+  }
+
+  it('Happy path: a refused refund opens the code step and retries with the granted token', async () => {
+    const script = scriptedBilling({
+      plans: [
+        json(ELIGIBLE),
+        json({ ...ELIGIBLE, refund_eligible: false, refund_state: 'requested' }),
+      ],
+      refund: [problem('STEP_UP_REQUIRED', 'confirm', 403), ACCEPTED],
+      stepUp: json(CHALLENGE, 202),
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+
+    expect(
+      await screen.findByText(
+        messageWith('stepUp.instruction', { email: 'a***@b.test', minutes: 10 }),
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: message('stepUp.title') })).toBeInTheDocument();
+
+    const field = screen.getByLabelText(message('stepUp.codeLabel'));
+    expect(field).toHaveFocus();
+    await user.type(field, '123456');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    expect(script.posts('/auth/step-up/verify')[0]?.body).toBe(
+      JSON.stringify({ challenge_id: 'challenge-1', code: '123456' }),
+    );
+    const refunds = script.posts('/billing/refund');
+    expect(refunds).toHaveLength(2);
+    expect(refunds[1]?.headers).toMatchObject({ 'X-Step-Up-Token': 'grant-1' });
+
+    expect(await screen.findByText(message('plans.refundRequested'))).toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('Error: a wrong code keeps the dialog open and sends no second refund', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: problem('STEP_UP_REQUIRED', 'confirm', 403),
+      stepUp: json(CHALLENGE, 202),
+      stepUpVerify: problem('OTP_INVALID', 'wrong', 401),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '000000');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    expect(await screen.findByText(message('stepUp.codeInvalid'))).toBeInTheDocument();
+    expect(screen.getByLabelText(message('stepUp.codeLabel'))).toHaveAttribute(
+      'aria-invalid',
+      'true',
+    );
+    expect(script.posts('/billing/refund')).toHaveLength(1);
+    expect(screen.getByRole('dialog', { name: message('stepUp.title') })).toBeInTheDocument();
+  });
+
+  it('Edge: the resend waits out its cooldown, then sends a new code the submit uses', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: [problem('STEP_UP_REQUIRED', 'confirm', 403), ACCEPTED],
+      stepUp: [
+        json({ ...CHALLENGE, resend_after: 1 }, 202),
+        json({ ...CHALLENGE, challenge_id: 'challenge-2' }, 202),
+      ],
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+
+    const resend = screen.getByTestId('step-up-resend');
+    expect(resend).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByText(/You can ask again in \d+s/)).toBeInTheDocument();
+
+    await user.click(resend);
+    expect(script.posts('/auth/step-up')).toHaveLength(1);
+
+    await vi.waitFor(() => expect(resend).toHaveAttribute('aria-disabled', 'false'), {
+      timeout: 4000,
+    });
+    await user.click(resend);
+    await vi.waitFor(() => expect(script.posts('/auth/step-up')).toHaveLength(2));
+
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '123456');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    await vi.waitFor(() =>
+      expect(script.posts('/auth/step-up/verify')[0]?.body).toBe(
+        JSON.stringify({ challenge_id: 'challenge-2', code: '123456' }),
+      ),
+    );
+    await vi.waitFor(() =>
+      expect(script.posts('/billing/refund')[1]?.headers).toMatchObject({
+        'X-Step-Up-Token': 'grant-1',
+      }),
+    );
+  });
+
+  it('Error: the first code request rate-limited keeps Retry blocked until the wait ends', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: problem('STEP_UP_REQUIRED', 'confirm', 403),
+      stepUp: [stepUpLimited('1'), json(CHALLENGE, 202)],
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+
+    const retry = await screen.findByRole('button', { name: message('common.retry') });
+    expect(retry).toBeDisabled();
+    expect(screen.getByTestId('step-up-send-failure')).toHaveTextContent(
+      messageWith('stepUp.rateLimited', { seconds: 1 }),
+    );
+
+    await vi.waitFor(() => expect(retry).toBeEnabled(), { timeout: 3000 });
+    await user.click(retry);
+    expect(await screen.findByLabelText(message('stepUp.codeLabel'))).toBeInTheDocument();
+  });
+
+  it('Error: a rate-limited resend says so in the form and leaves the Confirm free', async () => {
+    const script = scriptedBilling({
+      plans: [
+        json(ELIGIBLE),
+        json({ ...ELIGIBLE, refund_eligible: false, refund_state: 'requested' }),
+      ],
+      refund: [problem('STEP_UP_REQUIRED', 'confirm', 403), ACCEPTED],
+      stepUp: [json({ ...CHALLENGE, resend_after: 0 }, 202), stepUpLimited('60')],
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.click(screen.getByTestId('step-up-resend'));
+
+    expect(await screen.findByTestId('step-up-resend-failure')).toHaveTextContent(
+      messageWith('stepUp.rateLimited', { seconds: 60 }),
+    );
+    const confirm = screen.getByRole('button', { name: message('stepUp.submit') });
+    expect(confirm).toBeEnabled();
+
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '123456');
+    await user.click(confirm);
+
+    await vi.waitFor(() => expect(script.posts('/billing/refund')).toHaveLength(2));
+    expect(script.posts('/billing/refund')[1]?.headers).toMatchObject({
+      'X-Step-Up-Token': 'grant-1',
+    });
+  });
+
+  it('Error: a grant refused for another action says so and starts a fresh challenge', async () => {
+    const script = scriptedBilling({
+      plans: [
+        json(ELIGIBLE),
+        json({ ...ELIGIBLE, refund_eligible: false, refund_state: 'requested' }),
+      ],
+      refund: [
+        problem('STEP_UP_REQUIRED', 'confirm', 403),
+        problem('STEP_UP_INVALID', 'another action', 403),
+        ACCEPTED,
+      ],
+      stepUp: [json(CHALLENGE, 202), json({ ...CHALLENGE, challenge_id: 'challenge-2' }, 202)],
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '123456');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    expect(await screen.findByText(failureMessage('stepUpInvalid'))).toBeInTheDocument();
+    expect(screen.queryByText(message('stepUp.grantExpired'))).toBeNull();
+    await vi.waitFor(() => expect(script.posts('/auth/step-up')).toHaveLength(2));
+
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '654321');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    await vi.waitFor(() => expect(script.posts('/billing/refund')).toHaveLength(3));
+    expect(await screen.findByText(message('plans.refundRequested'))).toBeInTheDocument();
+  });
+
+  it('Error: a rate-limited code check blocks Confirm until the wait ends', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: problem('STEP_UP_REQUIRED', 'confirm', 403),
+      stepUp: json(CHALLENGE, 202),
+      stepUpVerify: [stepUpLimited('1'), json(GRANT)],
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '123456');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    const confirm = screen.getByRole('button', { name: message('stepUp.submit') });
+    await vi.waitFor(() => expect(confirm).toBeDisabled());
+    await vi.waitFor(() => expect(confirm).toBeEnabled(), { timeout: 3000 });
+  });
+
+  it('Edge: Escape closes the code step without running the action', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: problem('STEP_UP_REQUIRED', 'confirm', 403),
+      stepUp: json(CHALLENGE, 202),
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(script.posts('/billing/refund')).toHaveLength(1);
+  });
+
+  it('Edge: a refund refused by the provider after the grant shows that copy, not the code step', async () => {
+    const script = scriptedBilling({
+      plans: [json(ELIGIBLE)],
+      refund: [
+        problem('STEP_UP_REQUIRED', 'confirm', 403),
+        problem('REFUND_NOT_ELIGIBLE', 'window expired', 409),
+      ],
+      stepUp: json(CHALLENGE, 202),
+      stepUpVerify: json(GRANT),
+    });
+
+    const user = await openStepUp(script);
+    await screen.findByLabelText(message('stepUp.codeLabel'));
+    await user.type(screen.getByLabelText(message('stepUp.codeLabel')), '123456');
+    await user.click(screen.getByRole('button', { name: message('stepUp.submit') }));
+
+    expect(await screen.findByText(message('api.error.refundNotEligible'))).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: message('plans.refundTitle') })).toBeInTheDocument();
+    expect(script.posts('/billing/refund')).toHaveLength(2);
+  });
+
+  it('Edge: with the step-up requirement off the refund runs straight through', async () => {
+    const script = scriptedBilling({
+      plans: [
+        json(ELIGIBLE),
+        json({ ...ELIGIBLE, refund_eligible: false, refund_state: 'requested' }),
+      ],
+      refund: ACCEPTED,
+    });
+
+    await openStepUp(script);
+
+    expect(await screen.findByText(message('plans.refundRequested'))).toBeInTheDocument();
+    expect(script.posts('/auth/step-up')).toHaveLength(0);
+    expect(script.posts('/billing/refund')).toHaveLength(1);
   });
 });

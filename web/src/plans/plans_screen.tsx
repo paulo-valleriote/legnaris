@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { failureCopy, failureKind } from '../api/error_mapper';
@@ -12,6 +12,8 @@ import { Dialog } from '../ui/dialog';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
 import { ErrorState, LoadingState } from '../ui/state';
+import type { StepUpReopenReason } from '../billing/step_up_prompt';
+import { StepUpPrompt } from '../billing/step_up_prompt';
 import {
   CHECKOUT_CONFIRM_LIMIT_MS,
   checkoutPhase,
@@ -66,6 +68,11 @@ function PlansBody({ usage }: { usage: PlanUsage }) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const [refundOpen, setRefundOpen] = useState(false);
+  const [stepUpOpen, setStepUpOpen] = useState(false);
+  const [stepUpApplying, setStepUpApplying] = useState(false);
+  const [stepUpReopened, setStepUpReopened] = useState<StepUpReopenReason | undefined>(undefined);
+  const [stepUpRound, setStepUpRound] = useState(0);
+  const stepUpToken = useRef<string | undefined>(undefined);
 
   const isFree = usage.plan === 'free';
   const isPaid = usage.plan === 'paid';
@@ -97,22 +104,62 @@ function PlansBody({ usage }: { usage: PlanUsage }) {
     },
   });
 
+  const settleStepUp = useCallback(() => {
+    stepUpToken.current = undefined;
+    setStepUpOpen(false);
+    setStepUpApplying(false);
+    setStepUpReopened(undefined);
+  }, []);
+
   const refund = useMutation({
-    mutationFn: () => client.requestRefund(),
+    mutationFn: (token: string | undefined) => client.requestRefund(token),
     onSuccess: async () => {
+      settleStepUp();
       setRefundOpen(false);
       await reloadPlan();
     },
+    onError: (error) => {
+      const kind = failureKind(error);
+      if (kind === 'stepUpRequired' || kind === 'stepUpInvalid') {
+        setStepUpReopened(
+          kind === 'stepUpInvalid'
+            ? 'invalid'
+            : stepUpToken.current === undefined
+              ? undefined
+              : 'expired',
+        );
+        stepUpToken.current = undefined;
+        setStepUpApplying(false);
+        setStepUpRound((round) => round + 1);
+        setStepUpOpen(true);
+        return;
+      }
+      if (stepUpToken.current !== undefined) {
+        settleStepUp();
+      }
+    },
+    onSettled: () => setStepUpApplying(false),
   });
 
   const { isPending: refundPending, reset: resetRefund } = refund;
 
   const closeRefund = useCallback(() => {
-    if (!refundPending) {
-      resetRefund();
-      setRefundOpen(false);
+    if (refundPending || stepUpApplying) {
+      return;
     }
-  }, [refundPending, resetRefund]);
+    resetRefund();
+    settleStepUp();
+    setRefundOpen(false);
+  }, [refundPending, settleStepUp, stepUpApplying, resetRefund]);
+
+  const grantStepUp = useCallback(
+    (token: string) => {
+      stepUpToken.current = token;
+      setStepUpApplying(true);
+      refund.mutate(token);
+    },
+    [refund],
+  );
 
   const opening = checkout.isPending || checkout.isSuccess;
   const showActions = !isPaid || hasSubscription;
@@ -223,28 +270,41 @@ function PlansBody({ usage }: { usage: PlanUsage }) {
 
       <Dialog
         open={refundOpen}
-        tone="danger"
-        title={message('plans.refundTitle')}
-        description={message('plans.refundMessage')}
-        error={refund.isError ? failureCopy(refund.error) : undefined}
+        tone={stepUpOpen ? 'default' : 'danger'}
+        title={stepUpOpen ? message('stepUp.title') : message('plans.refundTitle')}
+        description={stepUpOpen ? undefined : message('plans.refundMessage')}
+        error={!stepUpOpen && refund.isError ? failureCopy(refund.error) : undefined}
         onClose={closeRefund}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              label={message('plans.refundKeep')}
-              disabled={refund.isPending}
-              onClick={closeRefund}
-            />
-            <Button
-              variant="danger"
-              label={message('plans.refundConfirm')}
-              loading={refund.isPending}
-              onClick={() => refund.mutate()}
-            />
-          </>
+          stepUpOpen ? undefined : (
+            <>
+              <Button
+                variant="secondary"
+                label={message('plans.refundKeep')}
+                disabled={refund.isPending}
+                onClick={closeRefund}
+              />
+              <Button
+                variant="danger"
+                label={message('plans.refundConfirm')}
+                loading={refund.isPending}
+                onClick={() => refund.mutate(undefined)}
+              />
+            </>
+          )
         }
-      ></Dialog>
+      >
+        {stepUpOpen ? (
+          <StepUpPrompt
+            key={stepUpRound}
+            action="billing_refund"
+            applying={stepUpApplying}
+            reopened={stepUpReopened}
+            onGranted={grantStepUp}
+            onCancel={closeRefund}
+          />
+        ) : null}
+      </Dialog>
     </>
   );
 }

@@ -10,10 +10,10 @@ const BASE_URL = 'http://api.test';
 
 const SESSION_BODY = { access_token: 'access-2', token_type: 'Bearer', expires_in: 900 };
 
-function request(url: string): HttpRequest {
+function request(url: string, method: 'GET' | 'POST' = 'GET'): HttpRequest {
   return {
     url,
-    method: 'GET',
+    method,
     headers: {},
     credentials: 'omit',
     signal: new AbortController().signal,
@@ -98,7 +98,7 @@ describe('authenticated transport', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
-  it('Edge: /health and every /auth/* path carry no Bearer and can never start a refresh', async () => {
+  it('Edge: /health and the public /auth/* paths carry no Bearer and can never start a refresh', async () => {
     const paths = ['/health', '/auth/register', '/auth/login', '/auth/refresh', '/auth/logout'];
 
     for (const path of paths) {
@@ -112,6 +112,33 @@ describe('authenticated transport', () => {
       expect(inner.requests[0].headers['Authorization']).toBeUndefined();
       expect(refresh).not.toHaveBeenCalled();
     }
+  });
+
+  it('Happy path: the step-up paths under /auth carry the Bearer and can refresh', async () => {
+    for (const path of ['/auth/step-up', '/auth/step-up/verify']) {
+      const inner = recordingInner([OK, OK]);
+      const { session, refresh } = sessionHarness();
+      const transport = createAuthenticatedTransport({ inner: inner.transport, session });
+
+      const response = await transport(request(`${BASE_URL}${path}`, 'POST'));
+
+      expect(response.status).toBe(200);
+      expect(inner.requests[0].headers['Authorization']).toBe('Bearer access-1');
+      expect(refresh).not.toHaveBeenCalled();
+    }
+  });
+
+  it('Edge: a step-up 401 refreshes the session and replays with the new Bearer', async () => {
+    const inner = recordingInner([UNAUTHORIZED, OK]);
+    const { session, refresh } = sessionHarness();
+    const transport = createAuthenticatedTransport({ inner: inner.transport, session });
+
+    const response = await transport(request(`${BASE_URL}/auth/step-up`, 'POST'));
+
+    expect(response.status).toBe(200);
+    expect(inner.requests).toHaveLength(2);
+    expect(inner.requests[1].headers['Authorization']).toBe('Bearer access-2');
+    expect(refresh).toHaveBeenCalledTimes(1);
   });
 
   it('Happy path: a 401 produces exactly one refresh and one replayed request with the new Bearer', async () => {
