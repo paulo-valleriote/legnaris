@@ -167,10 +167,38 @@ describe('the new password screen (LGN-445)', () => {
 
     await waitFor(() => expect(session.getSnapshot().state).toBe('authenticated'));
     expect(session.getSnapshot().accessToken).toBe('access-1');
+    expect(session.getSnapshot().notice).toBe('passwordReset');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({
       email: 'a@b.test',
       code: '123456',
       new_password: 'long enough',
     });
+  });
+
+  it('Happy path: the password field states the 8 to 72 limit before any error', async () => {
+    setup('/reset-password?email=a%40b.test', [successOutcome(undefined)]);
+    const password = screen.getByLabelText(message('auth.resetPasswordLabel'));
+    const hint = screen.getByText(message('auth.passwordLimit'));
+
+    expect(hint).toHaveAttribute('id', 'reset-password-hint');
+    expect(password).toHaveAttribute('minLength', '8');
+    expect(password).toHaveAttribute('maxLength', '72');
+    expect(password).toHaveAttribute('aria-describedby', 'reset-password-hint');
+  });
+
+  it('Edge: a failed code points the password at the hint and the error together', async () => {
+    const user = userEvent.setup();
+    setup('/reset-password?email=a%40b.test', [errorOutcome('OTP_INVALID', 'invalid', 401)]);
+
+    await user.type(screen.getByLabelText(message('auth.codeLabel')), '123456');
+    await user.type(screen.getByLabelText(message('auth.resetPasswordLabel')), 'long enough');
+    await user.type(screen.getByLabelText(message('auth.resetConfirmLabel')), 'long enough');
+    await user.click(screen.getByRole('button', { name: message('auth.resetSubmit') }));
+
+    await screen.findByRole('alert');
+    expect(screen.getByLabelText(message('auth.resetPasswordLabel'))).toHaveAttribute(
+      'aria-describedby',
+      'reset-password-hint reset-error',
+    );
   });
 });

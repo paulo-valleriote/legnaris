@@ -114,7 +114,7 @@ export function ResetPasswordScreen() {
   return (
     <div className="lg-auth">
       <AuthStage />
-      <section className="lg-auth__panel" aria-labelledby="reset-title">
+      <main className="lg-auth__panel" aria-labelledby="reset-title">
         <div className="lg-auth__intro">
           <h1 className="lg-auth__title" id="reset-title">
             {message('auth.resetTitle')}
@@ -165,8 +165,14 @@ export function ResetPasswordScreen() {
               minLength={MIN_PASSWORD}
               maxLength={MAX_PASSWORD}
               value={password}
+              aria-describedby={
+                error === undefined ? 'reset-password-hint' : 'reset-password-hint reset-error'
+              }
               onChange={(event) => setPassword(event.target.value)}
             />
+            <p className="lg-auth__hint" id="reset-password-hint">
+              {message('auth.passwordLimit')}
+            </p>
           </div>
           <div className="lg-auth__field">
             <label className="lg-auth__label" htmlFor="reset-confirm">
@@ -222,7 +228,7 @@ export function ResetPasswordScreen() {
         <Link className="lg-auth__back" to={SIGN_IN_PATH}>
           {message('auth.codeBackLogin')}
         </Link>
-      </section>
+      </main>
     </div>
   );
 }

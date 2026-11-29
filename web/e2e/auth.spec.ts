@@ -104,6 +104,34 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     expect(criticalViolations(results)).toEqual([]);
   });
 
+  test('the four auth screens keep every landmark rule satisfied', async ({ page }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'UNAUTHORIZED', message: 'no cookie' } },
+      }),
+    );
+
+    for (const path of [
+      '/sign-in',
+      '/sign-up',
+      '/forgot-password',
+      '/reset-password?email=a%40b.test',
+    ]) {
+      await page.goto(path);
+      await expect(page.getByRole('main')).toBeVisible();
+      await expect(page.getByRole('banner')).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .withRules(['region', 'landmark-one-main', 'landmark-unique'])
+        .analyze();
+      expect(
+        results.violations.map((violation) => violation.id),
+        path,
+      ).toEqual([]);
+    }
+  });
+
   test('the signed-in shell has no critical violations and names the session controls', async ({
     page,
   }) => {

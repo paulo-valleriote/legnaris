@@ -70,7 +70,7 @@ export function ForgotPasswordScreen() {
   return (
     <div className="lg-auth">
       <AuthStage />
-      <section className="lg-auth__panel" aria-labelledby="forgot-title">
+      <main className="lg-auth__panel" aria-labelledby="forgot-title">
         {sent ? (
           <>
             <div className="lg-auth__intro">
@@ -165,7 +165,7 @@ export function ForgotPasswordScreen() {
             </Link>
           </>
         )}
-      </section>
+      </main>
     </div>
   );
 }

@@ -25,7 +25,7 @@ export interface RestoredForm {
   readonly username: string | null;
 }
 
-export type SessionNotice = 'deferred' | 'verified';
+export type SessionNotice = 'deferred' | 'verified' | 'passwordReset';
 
 export interface SessionSnapshot {
   readonly accessToken: string | null;
@@ -336,7 +336,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
         state: 'authenticated',
         pending: null,
         restored: null,
-        notice: null,
+        notice: 'passwordReset',
       });
     },
     submitCode,

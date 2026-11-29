@@ -110,7 +110,9 @@ it applies the same 5-attempt and 10-minute limits as any challenge, is single-u
 account is refused like the login (`401` invalid credentials). On success the password hash is
 replaced, every refresh token is revoked and a fresh session is issued; an old access token lives
 at most the 15-minute access TTL because there is no token version. The code never appears in a
-response, log line or URL. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown.
+response, log line or URL. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown. Both the reset and the new-account password fields state the 8 to 72 limit before any error (`auth.passwordLimit`, a hint wired through `aria-describedby` together with the error), and carry `minLength`/`maxLength`; sign-in has the same field but no limit to announce. A reset that succeeds carries the `passwordReset` notice into the new session, and the gate shows it as a toast once the person is inside.
+
+The four auth pages share the stage and the panel: the stage is the page `header` (banner) and the panel is the one `main`, so every landmark rule holds without a second main; the brand link keeps its accessible name.
 
 ### Refresh rotation
 

@@ -272,3 +272,22 @@ describe('auth gate', () => {
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveFocus();
   });
 });
+
+describe('auth gate: the password reset confirmation', () => {
+  it('Happy path: a finished reset announces the password change once the session opens', async () => {
+    const session = createAuthSession({
+      authApi: createAuthApi({
+        baseUrl: BASE_URL,
+        transport: createFakeTransport(successOutcome(SESSION_BODY)).transport,
+        readCsrfToken: () => 'csrf-token',
+      }),
+      initialState: 'unauthenticated',
+    });
+
+    await session.resetPassword({ email: 'a@b.test', code: '123456', newPassword: 'long enough' });
+    renderApp('/', { session });
+
+    expect(await screen.findByText(message('auth.passwordResetToast'))).toBeInTheDocument();
+    expect(session.getSnapshot().notice).toBe('passwordReset');
+  });
+});

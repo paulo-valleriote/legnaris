@@ -159,6 +159,52 @@ describe('auth surface', () => {
     expect(screen.getByLabelText(message('auth.usernameLabel'))).toBeInTheDocument();
   });
 
+  it('Happy path: the brand sits in a banner and the form in the only main landmark', () => {
+    renderAuth(createDeferredTransport().transport);
+
+    expect(screen.getAllByRole('banner')).toHaveLength(1);
+    expect(screen.getAllByRole('main')).toHaveLength(1);
+    expect(screen.getByRole('link', { name: message('app.name') })).toBeInTheDocument();
+  });
+
+  it('Happy path: the new-account password states the 8 to 72 limit and points at it', async () => {
+    const user = userEvent.setup();
+    renderAuth(createDeferredTransport().transport);
+
+    expect(screen.getByLabelText(message('auth.passwordLabel'))).not.toHaveAttribute('minLength');
+    expect(screen.queryByText(message('auth.passwordLimit'))).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
+
+    const password = screen.getByLabelText(message('auth.passwordLabel'));
+    expect(password).toHaveAttribute('minLength', '8');
+    expect(password).toHaveAttribute('maxLength', '72');
+    expect(password).toHaveAttribute('aria-describedby', 'auth-password-hint');
+    expect(screen.getByText(message('auth.passwordLimit'))).toHaveAttribute(
+      'id',
+      'auth-password-hint',
+    );
+  });
+
+  it('Edge: a refused new account points the password at the hint and the error together', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferredTransport();
+    renderAuth(deferred.transport);
+
+    await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
+    await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
+    await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'Aragorn');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'short');
+    await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
+    deferred.resolve(errorOutcome('INVALID_REQUEST', 'invalid', 400));
+
+    await waitFor(() => expect(screen.getByTestId('auth-error')).toBeInTheDocument());
+    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveAttribute(
+      'aria-describedby',
+      'auth-password-hint auth-error',
+    );
+  });
+
   it('Happy path: the heading and supporting line follow the selected mode', async () => {
     const user = userEvent.setup();
     renderAuth(createDeferredTransport().transport);

@@ -239,11 +239,13 @@ export const messages = {
   'auth.resetExpiredCode': 'This code is invalid or has expired. Request a new code.',
   'auth.resetMismatch': 'The passwords do not match.',
   'auth.resetShort': 'Use at least 8 characters.',
+  'auth.passwordLimit': 'Use 8 to 72 characters.',
   'auth.resetCodeFormat': 'Enter the 6-digit code.',
 
   'auth.deferredNotice':
     'Account created. Your code will be sent when email delivery is back to normal. Sign in later to confirm your email.',
   'auth.verifiedToast': 'Email confirmed',
+  'auth.passwordResetToast': 'Password changed.',
 
   'app.name': 'Legnaris',
   'nav.primaryLabel': 'Primary',
