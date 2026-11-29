@@ -110,7 +110,7 @@ it applies the same 5-attempt and 10-minute limits as any challenge, is single-u
 account is refused like the login (`401` invalid credentials). On success the password hash is
 replaced, every refresh token is revoked and a fresh session is issued; an old access token lives
 at most the 15-minute access TTL because there is no token version. The code never appears in a
-response, log line or URL.
+response, log line or URL. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown.
 
 ### Refresh rotation
 
