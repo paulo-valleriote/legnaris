@@ -69,7 +69,7 @@ func TestExportFilename(t *testing.T) {
 		encoded string
 	}{
 		{name: "Happy path: spaces and case become a lowercase slug", input: "Aria de Lys", want: "aria-de-lys", encoded: "Aria%20de%20Lys"},
-		{name: "Edge: accents and symbols are dropped", input: "João — Aventureiro!", want: "joo-aventureiro", encoded: "Jo%C3%A3o%20%E2%80%94%20Aventureiro!"},
+		{name: "Edge: accents and symbols are dropped", input: "Jo\u00e3o \u2014 Aventureiro!", want: "joo-aventureiro", encoded: "Jo%C3%A3o%20%E2%80%94%20Aventureiro!"},
 		{name: "Edge: an empty name falls back to sheet", input: "   ", want: "sheet", encoded: "sheet"},
 		{name: "Edge: the slug is capped at 60 characters", input: strings.Repeat("a", 72), want: strings.Repeat("a", 60), encoded: strings.Repeat("a", 72)},
 	}

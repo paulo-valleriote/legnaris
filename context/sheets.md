@@ -1119,7 +1119,7 @@ Web:
 
 ## Known limits
 
-- No sheet import or export endpoint exists; the server is the only backup.
+- `GET /sheets/:id/export` and `POST /sheets/import` move a sheet as JSON; the database remains the only full backup.
 - Record lists store editable Fields and their derived Fields: a shape formula is compiled at boot
   and evaluated per Record, and Sheet aggregates read the list. A derived Field is still refused as
   a write (the server computes it). The web client draws a list in the generic form and in a
@@ -1164,8 +1164,6 @@ Web:
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and
   `retired` is a deploy. A Retired Template's Sheet is creatable only from inside an active Campaign
   that includes it, and that request stores no link.
-
-## Export and import
 
 `GET /sheets/:id/export` returns the owner's sheet as a self-contained document:
 `{schema_version:1, exported_at, sheet:{template_id, kind, name, data, layout?, dice, created_at, updated_at}}`.

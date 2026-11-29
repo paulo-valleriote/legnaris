@@ -127,7 +127,7 @@ func (s *ServiceImpl) resolveImport(ctx context.Context, cmd ImportCommand) (pla
 		return "", nil, nil, 0, importKindMismatch(cmd.Sheet.Kind, cmd.Sheet.TemplateID)
 	}
 	tmpl, err := s.templateService.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: cmd.Sheet.TemplateID})
-	if err != nil || !tmpl.Available(s.draftsAllowed) {
+	if err != nil || !tmpl.Creatable(s.draftsAllowed) {
 		return "", nil, nil, 0, importTemplateMismatch(cmd.Sheet.TemplateID, err)
 	}
 	if !tmpl.AcceptsKind(kind) {

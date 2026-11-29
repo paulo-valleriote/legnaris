@@ -118,6 +118,11 @@ func TestIntegration_SheetImportErrors(t *testing.T) {
 			sheetOf(b)["template_id"] = "missing_template"
 			return marshal(t, b)
 		}(), status: http.StatusUnprocessableEntity, code: "TEMPLATE_MISMATCH"},
+		{name: "Error: a retired template cannot start a new sheet", body: func() string {
+			b := decode(t)
+			sheetOf(b)["template_id"] = "fantasy_v1"
+			return marshal(t, b)
+		}(), status: http.StatusUnprocessableEntity, code: "TEMPLATE_MISMATCH"},
 		{name: "Error: a kind the template refuses", body: func() string {
 			b := decode(t)
 			sheetOf(b)["kind"] = "character"
