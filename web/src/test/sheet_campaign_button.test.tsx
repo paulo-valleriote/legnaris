@@ -71,6 +71,24 @@ describe('the sheet campaign button (LGN-529)', () => {
     expect(screen.getByTestId('path')).toHaveTextContent('/campaigns/c2');
   });
 
+  it('Edge: Escape closes the choice and returns focus to the button', async () => {
+    const user = userEvent.setup();
+    state = ready([
+      { id: 'c1', name: 'Ember Coast', role: 'gm' },
+      { id: 'c2', name: 'Salt Road', role: 'player' },
+    ]);
+    renderButton();
+    const button = screen.getByRole('button', { name: 'Open campaign' });
+
+    await user.click(button);
+    expect(screen.getByRole('dialog', { name: 'Choose a campaign' })).toBeInTheDocument();
+
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog', { name: 'Choose a campaign' })).not.toBeInTheDocument();
+    expect(button).toHaveFocus();
+  });
+
   it('Edge: a sheet with no campaign shows no button', () => {
     state = ready([]);
     renderButton();
