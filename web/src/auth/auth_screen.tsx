@@ -4,7 +4,7 @@ import { failureCopy, failureKind } from '../api/error_mapper';
 import type { FailureKind } from '../api/errors';
 import { Link } from 'react-router-dom';
 import { useAuthSession } from '../app/providers';
-import { DEMO_PATH } from '../app/routes';
+import { DEMO_PATH, FORGOT_PASSWORD_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Notice } from '../ui/notice';
@@ -179,6 +179,14 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                   onChange={(event) => setUsername(event.target.value)}
                 />
               </div>
+            )}
+
+            {mode === 'login' && (
+              <p className="lg-auth__forgot">
+                <Link className="lg-auth__try-link" to={FORGOT_PASSWORD_PATH}>
+                  {message('auth.forgotLink')}
+                </Link>
+              </p>
             )}
 
             <div className="lg-auth__field">

@@ -46,6 +46,12 @@ export interface ResendChallengeInput {
   readonly challengeId: string;
 }
 
+export interface ResetPasswordInput {
+  readonly email: string;
+  readonly code: string;
+  readonly newPassword: string;
+}
+
 export interface AuthApi {
   register(input: RegisterInput): Promise<SignInOutcome>;
   login(input: LoginInput): Promise<SignInOutcome>;
@@ -53,6 +59,8 @@ export interface AuthApi {
   logout(): Promise<void>;
   verifyChallenge(input: VerifyChallengeInput): Promise<SessionBody>;
   resendChallenge(input: ResendChallengeInput): Promise<ResendResult>;
+  forgotPassword(email: string): Promise<void>;
+  resetPassword(input: ResetPasswordInput): Promise<SessionBody>;
 }
 
 export interface AuthApiOptions extends CallerOptions {
@@ -183,6 +191,22 @@ export function createAuthApi(options: AuthApiOptions): AuthApi {
         'POST',
         '/auth/challenge/verify',
         JSON.stringify({ challenge_id: input.challengeId, code: input.code }),
+        decodeSession,
+        { credentials: 'include' },
+      ),
+    forgotPassword: (email) =>
+      caller.callNoContent('POST', '/auth/password/forgot', JSON.stringify({ email }), {
+        credentials: 'include',
+      }),
+    resetPassword: (input) =>
+      caller.call(
+        'POST',
+        '/auth/password/reset',
+        JSON.stringify({
+          email: input.email,
+          code: input.code,
+          new_password: input.newPassword,
+        }),
         decodeSession,
         { credentials: 'include' },
       ),

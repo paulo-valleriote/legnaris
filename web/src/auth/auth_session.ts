@@ -1,4 +1,10 @@
-import type { AuthApi, LoginInput, RegisterInput, SignInOutcome } from '../api/auth_api';
+import type {
+  AuthApi,
+  LoginInput,
+  RegisterInput,
+  ResetPasswordInput,
+  SignInOutcome,
+} from '../api/auth_api';
 import { DomainFailure } from '../api/errors';
 import type { SessionDelegate } from '../api/authenticated_transport';
 
@@ -45,6 +51,8 @@ export interface AuthSession extends SessionDelegate {
   register(input: RegisterInput): Promise<void>;
   submitCode(code: string): Promise<void>;
   resendCode(): Promise<void>;
+  requestPasswordReset(email: string): Promise<void>;
+  resetPassword(input: ResetPasswordInput): Promise<void>;
   cancelCodeStep(): void;
   dismissNotice(): void;
   logout(): Promise<void>;
@@ -318,6 +326,19 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
     restore,
     login: (input) => authenticate('login', input, () => authApi.login(input)),
     register: (input) => authenticate('register', input, () => authApi.register(input)),
+    requestPasswordReset: (email) => authApi.forgotPassword(email),
+    resetPassword: async (input) => {
+      const body = await authApi.resetPassword(input);
+      pendingHandle = null;
+      commit({
+        version: version + 1,
+        accessToken: body.accessToken,
+        state: 'authenticated',
+        pending: null,
+        restored: null,
+        notice: null,
+      });
+    },
     submitCode,
     resendCode,
     cancelCodeStep,

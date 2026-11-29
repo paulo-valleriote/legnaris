@@ -2,7 +2,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { NEXT_PARAM, sanitizeNextPath, signInPathFor } from './next_path';
 import { useAuthSession } from '../app/providers';
-import { LANDING_PATH, SIGN_IN_PATH, SIGN_UP_PATH } from '../app/routes';
+import {
+  FORGOT_PASSWORD_PATH,
+  LANDING_PATH,
+  RESET_PASSWORD_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+} from '../app/routes';
 import { message } from '../l10n/strings';
 import { LandingScreen } from '../landing/landing_screen';
 import { readStartIntent, startTemplateId } from '../landing/start_intent';
@@ -11,11 +17,24 @@ import { Toast } from '../ui/toast';
 import '../ui/ui.css';
 import { AuthBusy } from './auth_busy';
 import { AuthCodeScreen } from './auth_code_screen';
+import { ForgotPasswordScreen } from './forgot_password_screen';
+import { ResetPasswordScreen } from './reset_password_screen';
 import { AuthScreen } from './auth_screen';
 import './auth.css';
 
-const AUTH_PATHS: ReadonlySet<string> = new Set([SIGN_IN_PATH, SIGN_UP_PATH]);
-const PUBLIC_PATHS: ReadonlySet<string> = new Set([LANDING_PATH, SIGN_IN_PATH, SIGN_UP_PATH]);
+const AUTH_PATHS: ReadonlySet<string> = new Set([
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+  FORGOT_PASSWORD_PATH,
+  RESET_PASSWORD_PATH,
+]);
+const PUBLIC_PATHS: ReadonlySet<string> = new Set([
+  LANDING_PATH,
+  SIGN_IN_PATH,
+  SIGN_UP_PATH,
+  FORGOT_PASSWORD_PATH,
+  RESET_PASSWORD_PATH,
+]);
 
 export function AuthGate() {
   const session = useAuthSession();
@@ -50,6 +69,14 @@ export function AuthGate() {
   if (snapshot.state !== 'authenticated') {
     if (snapshot.restored === null && location.pathname === LANDING_PATH) {
       return <LandingScreen />;
+    }
+
+    if (location.pathname === FORGOT_PASSWORD_PATH) {
+      return <ForgotPasswordScreen />;
+    }
+
+    if (location.pathname === RESET_PASSWORD_PATH) {
+      return <ResetPasswordScreen />;
     }
 
     return (

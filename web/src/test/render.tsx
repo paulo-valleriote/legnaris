@@ -48,6 +48,8 @@ function unusedAuthApi(): AuthApi {
     logout: () => Promise.resolve(),
     verifyChallenge: unused,
     resendChallenge: unused,
+    forgotPassword: unused,
+    resetPassword: unused,
   };
 }
 

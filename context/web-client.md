@@ -37,12 +37,14 @@ flowchart TD
   J -->|authenticated| L[AppShell: navigation and main content]
   J -->|unauthenticated| M{path is / and no form restored?}
   M -- yes --> N[LandingScreen]
-  M -- no --> O[AuthScreen or the pending code step]
+  M -- no --> O[AuthScreen, the pending code step, or the password recovery screens]
   L --> P[route screen]
   H --> Q[register the service worker]
 ```
 
-`AppProviders` constructs the fetch transport, the auth API, the session, the authenticated transport, the API client, the IndexedDB sheet store, the view storage and the query client. Tests may inject any of them. The theme store follows `lg.theme` when present and the live system preference otherwise; the head script repeats the same resolution before the first paint so the wrong theme never flashes.
+`AppProviders` constructs the fetch transport, the auth API, the session, the authenticated transport, the API client, the IndexedDB sheet store, the view storage and the query client.
+
+`/forgot-password` posts the email to `POST /auth/password/forgot` and always shows the generic sent state, even for an unknown email, then links to the reset screen with that email prefilled; `/reset-password?email=` takes the email, the 6-digit code and the new password, enforces eight characters and a matching confirmation, maps `OTP_INVALID` to the expired-code copy, and on success commits the returned session and enters. Resending calls the forgot endpoint again with a 60 s cooldown and the 429 wait. Both routes are public and leave once authenticated. The calls live in `auth_api.ts`, mocked until the backend contract lands. Tests may inject any of them. The theme store follows `lg.theme` when present and the live system preference otherwise; the head script repeats the same resolution before the first paint so the wrong theme never flashes.
 
 ### An API call through the transport and error mapper
 
