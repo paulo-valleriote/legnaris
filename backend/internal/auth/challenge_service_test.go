@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log/slog"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -49,9 +50,14 @@ type failingCodeGenerator struct{ err error }
 
 func (g failingCodeGenerator) Generate() (string, error) { return "", g.err }
 
-type captureLog struct{ lines []string }
+type captureLog struct {
+	mu    sync.Mutex
+	lines []string
+}
 
 func (l *captureLog) append(msg string, args []logger.Attribute) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	parts := make([]string, 0, len(args)+1)
 	parts = append(parts, msg)
 	for _, attribute := range args {
@@ -82,7 +88,11 @@ func (l *captureLog) Fatal(_ context.Context, msg string, args ...logger.Attribu
 
 func (l *captureLog) With(string, string) logger.StructuredLogger { return l }
 
-func (l *captureLog) text() string { return strings.Join(l.lines, "\n") }
+func (l *captureLog) text() string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return strings.Join(l.lines, "\n")
+}
 
 type challengeFixture struct {
 	service   auth.Service

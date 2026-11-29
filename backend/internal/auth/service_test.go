@@ -684,6 +684,7 @@ func TestService_RegisterChallengeOutcome(t *testing.T) {
 		service, m := newAuthService(t)
 
 		pending := &user.User{ID: validUserID, Email: testEmail, Username: "player"}
+		newUser := mock.MatchedBy(func(id string) bool { return id != validUserID })
 		m.hasher.EXPECT().Hash(testPassword).Return(testHash, nil).Times(2)
 		m.users.EXPECT().Create(mock.Anything, mock.Anything).Return(nil).Once()
 		m.users.EXPECT().Create(mock.Anything, mock.Anything).Return(user.ErrEmailAlreadyExists).Once()
@@ -691,8 +692,22 @@ func TestService_RegisterChallengeOutcome(t *testing.T) {
 		m.users.EXPECT().FetchByUsername(mock.Anything, "player").Return(nil, user.ErrUserNotFound).Once()
 		m.users.EXPECT().ReplaceUnverifiedCredentials(mock.Anything, validUserID, "player", testHash, mock.Anything).Return(true, nil).Once()
 		m.refreshTokens.EXPECT().RevokeAllForUser(mock.Anything, validUserID).Return(nil).Once()
-		m.expectRegistrationChallenge(testEmail)
-		m.expectChallengeIssuance(validUserID, auth.PurposeVerifyEmail, testEmail)
+
+		m.challenges.EXPECT().CountForUserSince(mock.Anything, newUser, mock.Anything).Return(0, nil).Once()
+		m.challenges.EXPECT().CountForUserSince(mock.Anything, validUserID, mock.Anything).Return(0, nil).Once()
+		m.mailer.EXPECT().SentSince(mock.Anything, mock.Anything).Return(0, nil).Twice()
+		m.challenges.EXPECT().CloseActive(mock.Anything, newUser, auth.PurposeVerifyEmail, mock.Anything).Return(nil).Once()
+		m.challenges.EXPECT().CloseActive(mock.Anything, validUserID, auth.PurposeVerifyEmail, mock.Anything).Return(nil).Once()
+		m.challenges.EXPECT().Insert(mock.Anything, mock.MatchedBy(func(c auth.Challenge) bool {
+			return c.UserID != validUserID && c.Purpose == auth.PurposeVerifyEmail
+		})).Return(nil).Once()
+		m.challenges.EXPECT().Insert(mock.Anything, mock.MatchedBy(func(c auth.Challenge) bool {
+			return c.UserID == validUserID && c.Purpose == auth.PurposeVerifyEmail
+		})).Return(nil).Once()
+		m.mailer.EXPECT().
+			Record(mock.Anything, mock.Anything, testEmail, auth.PurposeVerifyEmail, mock.Anything, mock.Anything, mock.Anything).
+			Return(nil).
+			Twice()
 
 		errs := make([]error, 2)
 		var wg sync.WaitGroup
