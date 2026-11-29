@@ -10,6 +10,8 @@ import { ArrowRightIcon } from '../ui/icons';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
 import { CreateSheetDialog } from './create_sheet_dialog';
+import { ImportSheetDialog } from './import_sheet_dialog';
+import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { ResumeNotice } from './resume_notice';
 import { useCatalog } from './queries';
 import './catalog.css';
@@ -99,6 +101,8 @@ function CatalogBody({ phase, onRetry, onOpen }: CatalogBodyProps) {
 export function CatalogScreen() {
   const query = useCatalog();
   const [openTemplateId, setOpenTemplateId] = useState<string | undefined>(undefined);
+  const [importOpen, setImportOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const phase = resolveCatalogPhase(query);
 
   const handleRetry = useCallback(() => {
@@ -115,13 +119,32 @@ export function CatalogScreen() {
 
   return (
     <div className="lg-catalog" data-testid="catalog">
-      <PageHeader title={message('catalog.title')} />
+      <PageHeader
+        title={message('catalog.title')}
+        actions={
+          <Button
+            variant="secondary"
+            label={message('catalog.import')}
+            onClick={() => setImportOpen(true)}
+          />
+        }
+      />
       <ResumeNotice />
       <CatalogBody phase={phase} onRetry={handleRetry} onOpen={handleOpen} />
       <AdSlot surface="catalog" />
       {openTemplateId !== undefined && (
         <CreateSheetDialog templateId={openTemplateId} onClose={handleClose} />
       )}
+      {importOpen && (
+        <ImportSheetDialog
+          onClose={() => setImportOpen(false)}
+          onLimitReached={() => {
+            setImportOpen(false);
+            setUpgradeOpen(true);
+          }}
+        />
+      )}
+      <UpgradeDialog open={upgradeOpen} focus="sheets" onClose={() => setUpgradeOpen(false)} />
     </div>
   );
 }

@@ -1,0 +1,53 @@
+.lg-import {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+}
+
+.lg-import__label {
+  color: var(--lg-color-text);
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-import__file {
+  width: 100%;
+  min-height: var(--lg-size-control);
+  padding: var(--lg-space-8);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-sm);
+  background-color: var(--lg-color-surface);
+  color: var(--lg-color-text);
+  font-family: inherit;
+  font-size: var(--lg-type-13);
+}
+
+.lg-import__file:focus-visible {
+  border-color: var(--lg-color-focus);
+  outline: var(--lg-size-hairline) solid var(--lg-color-focus);
+}
+
+.lg-import__selected {
+  margin: 0;
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-13);
+}
+
+.lg-import__failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-4);
+}
+
+.lg-import__error {
+  margin: 0;
+  color: var(--lg-color-danger);
+  font-size: var(--lg-type-13);
+}
+
+.lg-import__field {
+  margin: 0;
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-13);
+  overflow-wrap: anywhere;
+}

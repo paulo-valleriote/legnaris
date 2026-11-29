@@ -78,7 +78,7 @@ stateDiagram-v2
 
 ## Contracts
 
-- **Upgrade dialog lists No ads.** The Free upgrade dialog (`upgrade_dialog.tsx`) lists "No ads" next to the paid limits; generation screens never show ads.
+- **Upgrade dialog lists No ads.** The Free upgrade dialog (`upgrade_dialog.tsx`) lists "No ads" next to the paid limits; generation screens never show ads. It takes an optional focus: the default leads with AI generation, and the `sheets` mode leads with the sheet limit (title, body and the sheets block highlighted) when another surface, such as the import's `409 SHEET_LIMIT_REACHED`, needs the same plan box without the AI framing.
 
 ### Endpoints
 
