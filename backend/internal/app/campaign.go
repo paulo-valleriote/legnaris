@@ -376,6 +376,22 @@ func (u campaignCharacterUnlinker) UnlinkCharacter(ctx context.Context, campaign
 	return err
 }
 
+func (cc *CampaignController) RegisterSheetRoutes(group *echo.Group) {
+	group.GET("/:id/campaigns", cc.ListSheetCampaigns)
+}
+
+func (cc *CampaignController) ListSheetCampaigns(c *echo.Context) error {
+	userID, _ := auth.UserID(c)
+	found, err := cc.service.ListSheetCampaigns(c.Request().Context(), campaign.ListSheetCampaignsQuery{
+		ViewerID: userID,
+		SheetID:  c.Param("id"),
+	})
+	if err != nil {
+		return err
+	}
+	return response.OK(c, found)
+}
+
 type campaignDeletionDTO struct {
 	Status campaign.Status `json:"status"`
 }

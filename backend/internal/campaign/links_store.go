@@ -43,6 +43,7 @@ type LinkStore interface {
 	SetRevealed(ctx context.Context, campaignID, sheetID string, revealed bool) (SheetLink, bool, error)
 	Delete(ctx context.Context, campaignID, sheetID string) (bool, error)
 	ListByCampaignID(ctx context.Context, campaignID string) ([]SheetLink, error)
+	ListBySheetID(ctx context.Context, sheetID string) ([]SheetLink, error)
 	DeleteBySheetID(ctx context.Context, sheetID string) ([]SheetLink, error)
 	DeleteByOwner(ctx context.Context, campaignID, ownerID string) ([]SheetLink, error)
 	DeleteByCampaignIDBatch(ctx context.Context, campaignID string, limit int) (int64, error)
@@ -137,6 +138,20 @@ func (s *MongoLinkStore) Delete(ctx context.Context, campaignID, sheetID string)
 
 func (s *MongoLinkStore) ListByCampaignID(ctx context.Context, campaignID string) ([]SheetLink, error) {
 	filter := bson.D{{Key: linkCampaignIDField, Value: campaignID}}
+	opts := options.Find().SetSort(bson.D{{Key: linkLinkedAtField, Value: 1}, {Key: idField, Value: 1}})
+	cursor, err := s.collection.Find(ctx, filter, opts)
+	if err != nil {
+		return nil, fmt.Errorf("list sheet links: %w", err)
+	}
+	var found []SheetLink
+	if err := cursor.All(ctx, &found); err != nil {
+		return nil, fmt.Errorf("decode sheet links: %w", err)
+	}
+	return found, nil
+}
+
+func (s *MongoLinkStore) ListBySheetID(ctx context.Context, sheetID string) ([]SheetLink, error) {
+	filter := bson.D{{Key: linkSheetIDField, Value: sheetID}}
 	opts := options.Find().SetSort(bson.D{{Key: linkLinkedAtField, Value: 1}, {Key: idField, Value: 1}})
 	cursor, err := s.collection.Find(ctx, filter, opts)
 	if err != nil {

@@ -101,6 +101,7 @@ type Service interface {
 	SetNpcRevealed(ctx context.Context, cmd RevealNpcCommand) (NpcLinkView, error)
 	ListNpcLinks(ctx context.Context, campaignID, viewerID string) ([]NpcLinkView, error)
 	ReadNpcSheet(ctx context.Context, q ReadNpcSheetQuery) (LinkedSheetResult, error)
+	ListSheetCampaigns(ctx context.Context, q ListSheetCampaignsQuery) ([]SheetCampaign, error)
 	JoinByCode(ctx context.Context, cmd JoinCommand) (View, error)
 	PreviewInvite(ctx context.Context, cmd PreviewInviteCommand) (InvitePreview, error)
 	RotateInviteCode(ctx context.Context, cmd InviteCommand) (View, error)

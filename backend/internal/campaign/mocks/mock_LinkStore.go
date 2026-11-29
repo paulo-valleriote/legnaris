@@ -376,6 +376,65 @@ func (_c *MockLinkStore_ListByCampaignID_Call) RunAndReturn(run func(context.Con
 	return _c
 }
 
+// ListBySheetID provides a mock function with given fields: ctx, sheetID
+func (_m *MockLinkStore) ListBySheetID(ctx context.Context, sheetID string) ([]campaign.SheetLink, error) {
+	ret := _m.Called(ctx, sheetID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for ListBySheetID")
+	}
+
+	var r0 []campaign.SheetLink
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) ([]campaign.SheetLink, error)); ok {
+		return rf(ctx, sheetID)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) []campaign.SheetLink); ok {
+		r0 = rf(ctx, sheetID)
+	} else {
+		if ret.Get(0) != nil {
+			r0 = ret.Get(0).([]campaign.SheetLink)
+		}
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, sheetID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockLinkStore_ListBySheetID_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'ListBySheetID'
+type MockLinkStore_ListBySheetID_Call struct {
+	*mock.Call
+}
+
+// ListBySheetID is a helper method to define mock.On call
+//   - ctx context.Context
+//   - sheetID string
+func (_e *MockLinkStore_Expecter) ListBySheetID(ctx interface{}, sheetID interface{}) *MockLinkStore_ListBySheetID_Call {
+	return &MockLinkStore_ListBySheetID_Call{Call: _e.mock.On("ListBySheetID", ctx, sheetID)}
+}
+
+func (_c *MockLinkStore_ListBySheetID_Call) Run(run func(ctx context.Context, sheetID string)) *MockLinkStore_ListBySheetID_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockLinkStore_ListBySheetID_Call) Return(_a0 []campaign.SheetLink, _a1 error) *MockLinkStore_ListBySheetID_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockLinkStore_ListBySheetID_Call) RunAndReturn(run func(context.Context, string) ([]campaign.SheetLink, error)) *MockLinkStore_ListBySheetID_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // SetRevealed provides a mock function with given fields: ctx, campaignID, sheetID, revealed
 func (_m *MockLinkStore) SetRevealed(ctx context.Context, campaignID string, sheetID string, revealed bool) (campaign.SheetLink, bool, error) {
 	ret := _m.Called(ctx, campaignID, sheetID, revealed)
