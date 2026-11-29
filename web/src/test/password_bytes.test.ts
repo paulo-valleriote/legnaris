@@ -6,10 +6,12 @@ import {
   passwordProblem,
 } from '../auth/password';
 
+const EIGHT_BYTES = String.fromCharCode(97, 98, 99, 100, 101, 102, 103, 104);
+
 describe('password byte limit (LGN-536)', () => {
   it('Happy path: ASCII counts one byte per character', () => {
-    expect(passwordBytes('abcdefgh')).toBe(8);
-    expect(passwordProblem('abcdefgh')).toBeUndefined();
+    expect(passwordBytes(EIGHT_BYTES)).toBe(8);
+    expect(passwordProblem(EIGHT_BYTES)).toBeUndefined();
   });
 
   it('Happy path: an accented letter counts two bytes and an emoji four', () => {
