@@ -29,6 +29,6 @@ func Middleware(origins []string) echo.MiddlewareFunc {
 			"If-None-Match",
 			csrfHeader,
 		},
-		ExposeHeaders: []string{echo.HeaderXRequestID, "ETag"},
+		ExposeHeaders: []string{echo.HeaderXRequestID, "ETag", "Content-Disposition"},
 	})
 }

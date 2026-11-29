@@ -1,6 +1,7 @@
 package app
 
 import (
+	"fmt"
 	"net/http"
 
 	"legnaris/backend/internal/auth"
@@ -34,10 +35,38 @@ func (sc *SheetController) RegisterRoutes(group *echo.Group) {
 	group.POST("/:id/resets/:actionId", sc.Reset)
 	group.PUT("/:id/layout", sc.SetLayout)
 	group.POST("/:id/duplicate", sc.Duplicate)
+	group.GET("/:id/export", sc.Export)
+	group.POST("/import", sc.Import)
 }
 
 func (sc *SheetController) RegisterTemplatePreviewRoute(group *echo.Group) {
 	group.POST("/:id/preview", sc.PreviewTemplate)
+}
+
+func (sc *SheetController) Export(c *echo.Context) error {
+	ownerID, _ := auth.UserID(c)
+	doc, err := sc.service.Export(c.Request().Context(), ownerID, c.Param("id"))
+	if err != nil {
+		return err
+	}
+	slug, encoded := sheet.ExportFilename(doc.Sheet.Name)
+	c.Response().Header().Set("Content-Type", "application/json; charset=utf-8")
+	c.Response().Header().Set("Content-Disposition",
+		fmt.Sprintf(`attachment; filename="%s.json"; filename*=UTF-8''%s.json`, slug, encoded))
+	return c.JSON(http.StatusOK, doc)
+}
+
+func (sc *SheetController) Import(c *echo.Context) error {
+	var cmd sheet.ImportCommand
+	if err := json.Decode(c, &cmd); err != nil {
+		return decodeError(err)
+	}
+	cmd.OwnerID, _ = auth.UserID(c)
+	created, err := sc.service.Import(c.Request().Context(), cmd)
+	if err != nil {
+		return err
+	}
+	return response.Created(c, created.ToDTO())
 }
 
 func (sc *SheetController) Create(c *echo.Context) error {
