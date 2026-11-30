@@ -41,6 +41,8 @@ type Service struct {
 	quotas        QuotaReader
 	quotaResetter QuotaResetter
 	audit         AuditStore
+	comps         CompStore
+	planSync      PlanSyncer
 	tx            Transactor
 	now           func() time.Time
 	newID         func() (string, error)
@@ -52,6 +54,8 @@ func NewService(
 	quotas QuotaReader,
 	quotaResetter QuotaResetter,
 	audit AuditStore,
+	comps CompStore,
+	planSync PlanSyncer,
 	tx Transactor,
 	opts ...Option,
 ) *Service {
@@ -61,6 +65,8 @@ func NewService(
 		quotas:        quotas,
 		quotaResetter: quotaResetter,
 		audit:         audit,
+		comps:         comps,
+		planSync:      planSync,
 		tx:            tx,
 		now:           time.Now,
 		newID:         idgen.New,
@@ -226,4 +232,215 @@ func targetDeleting() error {
 
 func internalError(err error) error {
 	return apperr.NewError(apperr.CodeInternal, MsgAdminUnavailable, err)
+}
+
+const compMinimumExpiry = time.Hour
+
+func (s *Service) GrantComp(ctx context.Context, command GrantCompCommand) (GrantCompResult, error) {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return GrantCompResult{}, userNotFound()
+	}
+	reason, err := normalizeReason(command.Reason)
+	if err != nil {
+		return GrantCompResult{}, err
+	}
+	if command.PlanID != plan.IDPaid || plan.Lookup(command.PlanID).ID != plan.IDPaid {
+		return GrantCompResult{}, apperr.NewError(apperr.CodeInvalidRequest, MsgCompPlanInvalid, nil)
+	}
+	now := s.now().UTC()
+	expiresAt := command.ExpiresAt.UTC()
+	if !expiresAt.After(now.Add(compMinimumExpiry)) {
+		return GrantCompResult{}, apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooSoon, nil)
+	}
+	subID, err := s.newID()
+	if err != nil {
+		return GrantCompResult{}, internalError(err)
+	}
+	auditID, err := s.newID()
+	if err != nil {
+		return GrantCompResult{}, internalError(err)
+	}
+
+	var granted billing.Subscription
+	err = s.tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		return s.grantCompTx(txCtx, command, now, expiresAt, subID, auditID, reason, &granted)
+	})
+	if err != nil {
+		return GrantCompResult{}, transactionError(err)
+	}
+	return GrantCompResult{Status: "granted", Subscription: compView(granted)}, nil
+}
+
+func (s *Service) grantCompTx(
+	ctx context.Context,
+	command GrantCompCommand,
+	now, expiresAt time.Time,
+	subID, auditID, reason string,
+	granted *billing.Subscription,
+) error {
+	account, err := s.accounts.FetchByID(ctx, command.TargetUserID)
+	if err != nil {
+		return accountError(err)
+	}
+	if account.IsDeleting() {
+		return targetDeleting()
+	}
+	if err := s.clearExpiredComp(ctx, command.TargetUserID, now); err != nil {
+		return err
+	}
+
+	*granted = billing.Subscription{
+		ID:               subID,
+		UserID:           command.TargetUserID,
+		PlanID:           plan.IDPaid,
+		Provider:         billing.ProviderComp,
+		Status:           billing.StatusActive,
+		CurrentPeriodEnd: &expiresAt,
+		CreatedAt:        now,
+		UpdatedAt:        now,
+	}
+	if err := s.comps.InsertComp(ctx, *granted); err != nil {
+		if errors.Is(err, billing.ErrLiveCompExists) {
+			return compConflict(MsgCompLiveExists)
+		}
+		return internalError(err)
+	}
+	if _, err := s.planSync.Sync(ctx, command.TargetUserID, accountPlanOf(account), now); err != nil {
+		return internalError(err)
+	}
+	return s.audit.Insert(ctx, AuditEntry{
+		ID:           auditID,
+		ActorUserID:  command.ActorUserID,
+		Action:       ActionCompGrant,
+		TargetUserID: command.TargetUserID,
+		Payload:      map[string]any{"plan_id": plan.IDPaid, "expires_at": expiresAt.Format(time.RFC3339)},
+		Reason:       reason,
+		RequestID:    command.RequestID,
+		ClientIP:     command.ClientIP,
+		CreatedAt:    now,
+	})
+}
+
+func (s *Service) clearExpiredComp(ctx context.Context, userID string, now time.Time) error {
+	live, found, err := s.comps.FindLive(ctx, userID)
+	if err != nil {
+		return internalError(err)
+	}
+	if !found {
+		return nil
+	}
+	if live.Provider != billing.ProviderComp {
+		return compConflict(MsgCompLiveExists)
+	}
+	if live.CurrentPeriodEnd == nil || live.CurrentPeriodEnd.After(now) {
+		return compConflict(MsgCompLiveExists)
+	}
+	canceled, err := s.comps.CancelComp(ctx, live.ID, now)
+	if err != nil {
+		return internalError(err)
+	}
+	if !canceled {
+		return compConflict(MsgCompChanged)
+	}
+	return nil
+}
+
+func (s *Service) RevokeComp(ctx context.Context, command RevokeCompCommand) (RevokeCompResult, error) {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return RevokeCompResult{}, userNotFound()
+	}
+	reason, err := normalizeReason(command.Reason)
+	if err != nil {
+		return RevokeCompResult{}, err
+	}
+	now := s.now().UTC()
+	auditID, err := s.newID()
+	if err != nil {
+		return RevokeCompResult{}, internalError(err)
+	}
+	err = s.tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		return s.revokeCompTx(txCtx, command, now, auditID, reason)
+	})
+	if err != nil {
+		return RevokeCompResult{}, transactionError(err)
+	}
+	return RevokeCompResult{Status: "canceled"}, nil
+}
+
+func (s *Service) revokeCompTx(ctx context.Context, command RevokeCompCommand, now time.Time, auditID, reason string) error {
+	account, err := s.accounts.FetchByID(ctx, command.TargetUserID)
+	if err != nil {
+		return accountError(err)
+	}
+	if account.IsDeleting() {
+		return targetDeleting()
+	}
+	latest, found, err := s.comps.LatestComp(ctx, command.TargetUserID)
+	if err != nil {
+		return internalError(err)
+	}
+	if !found {
+		return compConflict(MsgCompNotFound)
+	}
+	if err := s.cancelComp(ctx, latest, command.TargetUserID, now); err != nil {
+		return err
+	}
+	if _, err := s.planSync.Sync(ctx, command.TargetUserID, accountPlanOf(account), now); err != nil {
+		return internalError(err)
+	}
+	return s.audit.Insert(ctx, AuditEntry{
+		ID:           auditID,
+		ActorUserID:  command.ActorUserID,
+		Action:       ActionCompRevoke,
+		TargetUserID: command.TargetUserID,
+		Payload:      map[string]any{"plan_id": latest.PlanID},
+		Reason:       reason,
+		RequestID:    command.RequestID,
+		ClientIP:     command.ClientIP,
+		CreatedAt:    now,
+	})
+}
+
+func (s *Service) cancelComp(ctx context.Context, latest billing.Subscription, userID string, now time.Time) error {
+	if latest.Status == billing.StatusCanceled {
+		return nil
+	}
+	canceled, err := s.comps.CancelComp(ctx, latest.ID, now)
+	if err != nil {
+		return internalError(err)
+	}
+	if canceled {
+		return nil
+	}
+	current, found, err := s.comps.LatestComp(ctx, userID)
+	if err != nil {
+		return internalError(err)
+	}
+	if !found || current.Status != billing.StatusCanceled {
+		return compConflict(MsgCompChanged)
+	}
+	return nil
+}
+
+func compView(subscription billing.Subscription) *CompView {
+	return &CompView{
+		ID:               subscription.ID,
+		PlanID:           subscription.PlanID,
+		Provider:         subscription.Provider,
+		Status:           string(subscription.Status),
+		CurrentPeriodEnd: subscription.CurrentPeriodEnd,
+	}
+}
+
+func compConflict(message string) error {
+	return apperr.NewError(apperr.CodeConflict, message, nil)
+}
+
+func accountPlanOf(account *user.User) billing.AccountPlan {
+	return billing.AccountPlan{
+		Exists:      account != nil,
+		Deleting:    account != nil && account.IsDeleting(),
+		Plan:        account.Plan,
+		PlanVersion: account.PlanVersion,
+	}
 }

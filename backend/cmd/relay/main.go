@@ -271,7 +271,24 @@ func sweepQueues(cfg env.Env, eventRepository eventsoutbox.Repository, eventBrok
 	if err != nil {
 		return nil, err
 	}
-	return []sweeper.Queue{eventQueue, generationQueue, reapQueue, deletionQueue, campaignQueue, orphanQueue, billingQueue, refundQueue}, nil
+	compLedger, ok := billingDeps.Ledger.(billing.CompExpiryLedger)
+	if !ok {
+		return nil, fmt.Errorf("billing ledger does not support comp expiry")
+	}
+	compPlanSync := billing.NewPlanSync(billing.PlanSyncDeps{
+		Ledger: billingDeps.Ledger,
+		Outbox: billingDeps.Outbox,
+		Tx:     billingDeps.Tx,
+	})
+	compExpiryQueue, err := billing.NewCompExpiryQueue(billing.CompExpiryDeps{
+		Ledger:   compLedger,
+		Tx:       billingDeps.Tx,
+		PlanSync: compPlanSync,
+	}, 5, vars.EmailRelayBatch)
+	if err != nil {
+		return nil, err
+	}
+	return []sweeper.Queue{eventQueue, generationQueue, reapQueue, deletionQueue, campaignQueue, orphanQueue, billingQueue, refundQueue, compExpiryQueue}, nil
 }
 
 func validateBrokerURL(raw string) error {

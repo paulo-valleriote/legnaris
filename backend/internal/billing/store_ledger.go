@@ -116,7 +116,7 @@ func (s *MongoStore) ClaimEvents(ctx context.Context, claimer string, now time.T
 func (s *MongoStore) acquireUser(ctx context.Context, userID, claimer string, now, leaseUntil time.Time) (bool, error) {
 	filter := bson.D{
 		{Key: fieldID, Value: userID},
-		{Key: "$or", Value: bson.A{
+		{Key: operatorOr, Value: bson.A{
 			bson.D{{Key: fieldLockedUntil, Value: nil}},
 			bson.D{{Key: fieldLockedUntil, Value: bson.D{{Key: operatorLte, Value: now}}}},
 		}},
@@ -285,7 +285,7 @@ func (s *MongoStore) ApplySubscription(ctx context.Context, sub Subscription, re
 	res, err := s.subscriptions.UpdateOne(ctx,
 		bson.D{
 			{Key: fieldID, Value: sub.ID},
-			{Key: "$or", Value: bson.A{
+			{Key: operatorOr, Value: bson.A{
 				bson.D{{Key: fieldProviderSyncedAt, Value: nil}},
 				bson.D{{Key: fieldProviderSyncedAt, Value: bson.D{{Key: "$lt", Value: readAt}}}},
 			}},
@@ -324,7 +324,7 @@ func (s *MongoStore) AcquireUser(ctx context.Context, userID, claimer string, no
 func (s *MongoStore) LiveSubscriptions(ctx context.Context) ([]Subscription, error) {
 	cursor, err := s.subscriptions.Find(ctx,
 		bson.D{
-			{Key: fieldProviderSubID, Value: bson.D{{Key: operatorExists, Value: true}, {Key: "$ne", Value: ""}}},
+			{Key: fieldProviderSubID, Value: bson.D{{Key: operatorExists, Value: true}, {Key: operatorNe, Value: ""}}},
 			{Key: fieldStatus, Value: bson.D{{Key: operatorInLedger, Value: liveStatuses()}}},
 		},
 		options.Find().SetSort(bson.D{{Key: fieldID, Value: 1}}),
