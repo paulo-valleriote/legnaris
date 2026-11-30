@@ -1,11 +1,13 @@
 import type { ComponentType } from 'react';
 import type { PresetHeaderProps, SheetPreset } from '../types';
 import { AbilityGrid } from './ability_grid';
+import { DamageBonus } from './damage_bonus';
 import { Conditions } from './conditions';
 import { DiceFormulas } from './dice_formulas';
 import { FieldsGroup } from './fields_group';
 import { HitPointsTrack } from './hit_points_track';
 import { IdentityHeader } from './identity_header';
+import { PercentSkills } from './percent_skills';
 import { Pips } from './pips';
 import { RecordTable } from './record_table';
 import { ResetBar } from './reset_bar';
@@ -15,9 +17,13 @@ import { SaveList } from './save_list';
 import { SkillList } from './skill_list';
 import { StatPills } from './stat_pills';
 import { TextFields } from './text_fields';
+import { Weapons } from './weapons';
 import { XpBar } from './xp_bar';
 import type {
   PresetAbilityGridPiece,
+  PresetDamageBonusPiece,
+  PresetPercentSkillsPiece,
+  PresetWeaponsPiece,
   PresetConfig,
   PresetFieldsPiece,
   PresetPiece,
@@ -133,6 +139,24 @@ function fieldsComponent(piece: PresetFieldsPiece): ComponentType {
   };
 }
 
+function percentSkillsComponent(piece: PresetPercentSkillsPiece): ComponentType {
+  return function PercentSkillsSection() {
+    return <PercentSkills piece={piece} />;
+  };
+}
+
+function damageBonusComponent(piece: PresetDamageBonusPiece): ComponentType {
+  return function DamageBonusSection() {
+    return <DamageBonus piece={piece} />;
+  };
+}
+
+function weaponsComponent(piece: PresetWeaponsPiece): ComponentType {
+  return function WeaponsSection() {
+    return <Weapons piece={piece} />;
+  };
+}
+
 function pieceComponent(piece: PresetPiece): ComponentType {
   switch (piece.kind) {
     case 'statPills':
@@ -165,6 +189,12 @@ function pieceComponent(piece: PresetPiece): ComponentType {
       return fieldsComponent(piece);
     case 'diceFormulas':
       return DiceFormulas;
+    case 'percentSkills':
+      return percentSkillsComponent(piece);
+    case 'damageBonus':
+      return damageBonusComponent(piece);
+    case 'weapons':
+      return weaponsComponent(piece);
   }
 }
 

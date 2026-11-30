@@ -104,6 +104,11 @@ function Result({
           </span>
           <span className="lg-dice-panel__total-value">{entry.outcome.value.total}</span>
         </p>
+        {entry.verdict === undefined ? null : (
+          <p className={`lg-dice-panel__verdict lg-dice-panel__verdict--${entry.verdict.tone}`}>
+            {message(entry.verdict.label)}
+          </p>
+        )}
         {entry.outcome.value.minimum !== undefined && (
           <p className="lg-dice-panel__minimum">
             {messageWith('dice.minimum', { minimum: entry.outcome.value.minimum })}

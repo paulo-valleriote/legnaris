@@ -1273,3 +1273,81 @@
 .lg-compose-hp .lg-compose-hp__entry {
   align-items: flex-end;
 }
+
+/* BRP percent skills and weapons (horror_v1) */
+
+.lg-compose-percent-skills,
+.lg-compose-weapons {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-compose-percent-skill,
+.lg-compose-weapon__field {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lg-space-8);
+  min-block-size: var(--lg-size-control-compact);
+  padding: var(--lg-space-4) 0;
+  border-bottom: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-compose-percent-skill__name,
+.lg-compose-weapon__label {
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-15);
+  overflow-wrap: anywhere;
+}
+
+.lg-compose-percent-skill__value,
+.lg-compose-weapon__value {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-compose-weapon {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-4);
+  padding: var(--lg-space-8) 0;
+  border-bottom: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-compose-weapon__title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--lg-space-8);
+  margin: 0;
+  font-size: var(--lg-type-15);
+  font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-compose-weapon__badge {
+  color: var(--lg-color-text-subtle);
+  font-size: var(--lg-type-11);
+  font-weight: var(--lg-font-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+  text-transform: uppercase;
+}
+
+.lg-compose-weapon__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0 var(--lg-space-16);
+}
+
+.lg-compose-group--percent .lg-compose-group__title,
+.lg-compose-group .lg-compose-group__title {
+  margin: 0;
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+  text-transform: uppercase;
+  color: var(--lg-color-text-subtle);
+}

@@ -566,9 +566,18 @@ Stealth 10, Spot 25, Listen 25, Persuade 15, Insight 05, First Aid 30, Drive 20 
 sanity/madness notes are text. There is no reset action: BRP restores lost HP at 1D3 per game week,
 PP at 1 per hour of full rest (or 1 per two hours of normal activity) and SAN not at all outside
 specific circumstances, and a reset action cannot roll dice. The ORC notice and attribution come
-from `GET /licenses`; the catalog shows the ORC tag. The Play preset, a later web PR, rolls d100
-roll-under against the chosen skill and shows critical (≤ ceil(skill/20)), special (≤ floor(skill/5)),
-success (≤ skill), failure and fumble (99–00).
+from `GET /licenses`; the catalog shows the ORC tag. The Play preset (`compose/configs/horror.ts`)
+draws the identity fields, the three derived values, a computed damage bonus, the seven attributes,
+the twelve percent skills, the three weapon groups (name, skill, damage, notes) and the gear and
+sanity notes, with no Reset bar: the record has no reset action and the rules recover hit points and
+magic points on their own schedule. Each skill and each weapon skill rolls `1d100` through
+`compose/percent_skills.tsx` and `compose/weapons.tsx` on the shared `RollableValue` with an explicit
+`expression`; `compose/brp.ts` classifies the total against the skill — critical (≤ ceil(skill/20)),
+special (≤ floor(skill/5)), success (≤ skill), failure, and fumble on 99 or 00 — and the dice panel
+prints that verdict under the total. The damage bonus reads STR+SIZ: −1D6 to 12, −1D4 to 16, none to
+24, then +1D4 to 32, +1D6 to 40, +2D6 to 56 and one more D6 per 16 up to +7D6 at 121–136. In edit
+mode a percentage is the inline editor instead of the roll button, so the same value is typed or
+rolled but never both at once.
 
 ### Sheet DTO and endpoints
 
@@ -944,8 +953,8 @@ formatting, integer score parse, proficiency toggle and clamped rank helpers, an
 `compose/hit_points.ts` the hit-point math.
 
 `registry.ts` keeps `PRESET_CONFIGS` and resolves a Template id through `presetFor`; the registry
-holds `fifthCharacterConfig` and `fifthStatBlockConfig`, and a Template with no registered config
-opens the generic form.
+holds `fifthCharacterConfig`, `fifthStatBlockConfig` and `horrorConfig`, and a Template with no
+registered config opens the generic form.
 `configPathErrors(config, template)` is pure: it collects every header and piece binding and
 reports the paths absent from the Template's `buildSections(template.fields)` leaves, Record list
 paths and their column names, a score piece's `section` that names no Template Section, a `row`
@@ -958,9 +967,12 @@ kind, and `preset_fifth_a11y.test.tsx` sweeps both 5E configs for accessible nam
 Enter/Space operation and the reduced-motion CSS block.
 
 The `fifth_character_v1` config (`compose/configs/fifth_character.ts`) and the
-`fifth_stat_block_v1` config (`compose/configs/fifth_stat_block.ts`) are the two shipped data-only
-presets; both are described under Fifth-edition Templates. Together their pieces bind every editable
-leaf of their Template, and neither needs per-Template React.
+`fifth_stat_block_v1` config (`compose/configs/fifth_stat_block.ts`) are the two Fifth-edition
+data-only presets, described under Fifth-edition Templates. The third is `horror_v1`
+(`compose/configs/horror.ts`), described under the horror Template: its skills and weapons pieces are
+the only ones that roll an explicit `1d100`, and `compose/brp.ts` holds its pure outcome and damage
+bonus rules. Together the pieces bind every editable leaf of their Template, and none needs
+per-Template React.
 
 A preset that declares `sectionNav` draws a section chip row (`preset/section_nav.tsx` over the pure
 `preset/section_nav_targets.ts`): chips are full `--lg-size-control` tab stops in a horizontally

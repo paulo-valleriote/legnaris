@@ -160,6 +160,35 @@ export interface PresetDiceFormulasPiece {
   readonly key: string;
 }
 
+export interface PresetPercentSkill {
+  readonly path: string;
+}
+
+export interface PresetPercentSkillsPiece {
+  readonly kind: 'percentSkills';
+  readonly key: string;
+  readonly section: string;
+  readonly skills: readonly PresetPercentSkill[];
+}
+
+export interface PresetDamageBonusPiece {
+  readonly kind: 'damageBonus';
+  readonly key: string;
+  readonly strength: string;
+  readonly size: string;
+}
+
+export interface PresetWeapon {
+  readonly path: string;
+}
+
+export interface PresetWeaponsPiece {
+  readonly kind: 'weapons';
+  readonly key: string;
+  readonly section: string;
+  readonly weapons: readonly PresetWeapon[];
+}
+
 export type PresetPiece =
   | PresetStatPillsPiece
   | PresetPipsPiece
@@ -175,7 +204,10 @@ export type PresetPiece =
   | PresetXpBarPiece
   | PresetTextFieldsPiece
   | PresetFieldsPiece
-  | PresetDiceFormulasPiece;
+  | PresetDiceFormulasPiece
+  | PresetPercentSkillsPiece
+  | PresetDamageBonusPiece
+  | PresetWeaponsPiece;
 
 export type PresetPieceKind = PresetPiece['kind'];
 

@@ -112,6 +112,17 @@ function piecePaths(piece: PresetPiece): readonly string[] {
         ...piece.fields.map((field) => field.path),
         ...(piece.summary === undefined ? [] : [piece.summary]),
       ];
+    case 'percentSkills':
+      return piece.skills.map((skill) => skill.path);
+    case 'damageBonus':
+      return [piece.strength, piece.size];
+    case 'weapons':
+      return piece.weapons.flatMap((weapon) => [
+        `${weapon.path}.name`,
+        `${weapon.path}.skill`,
+        `${weapon.path}.damage`,
+        `${weapon.path}.notes`,
+      ]);
   }
 }
 
@@ -120,6 +131,8 @@ function pieceSections(piece: PresetPiece): readonly string[] {
     case 'abilityGrid':
     case 'saveList':
     case 'skillList':
+    case 'percentSkills':
+    case 'weapons':
       return [piece.section];
     default:
       return [];
