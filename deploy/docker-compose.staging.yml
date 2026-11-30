@@ -74,6 +74,10 @@ services:
     networks:
       - staging-edge
 
+  analytics:
+    mem_limit: 128m
+    cpus: 0.25
+
   mongodb:
     mem_limit: 768m
     cpus: 0.5

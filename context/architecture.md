@@ -2,10 +2,10 @@
 
 ## Purpose
 
-Legnaris is one Go module that builds three long-running processes from the
+Legnaris is one Go module that builds four long-running processes from the
 same code — the HTTP API, a relay that publishes mail and sweeps pending work,
-and a worker that sends mail and, when enabled, runs generation — plus one-off
-migration commands. The backend is a modular monolith: domain packages under
+a worker that sends mail and, when enabled, runs generation, and an analytics
+consumer that persists product events — plus one-off migration commands. The backend is a modular monolith: domain packages under
 `backend/internal/`, reusable primitives under `backend/shared/`, and every
 adapter built in one composition root. This file describes the layering, the
 wiring, the shared primitives and the cross-cutting middleware that every area
@@ -21,10 +21,10 @@ inherits.
   its collaborators and returns modules, so a binary picks its adapters and a
   test picks doubles; the cost is one large constructor and module options when
   a binary needs different wiring.
-- **Separate API, relay and worker over one process** because a broker outage,
-  a mail provider incident or a slow language model must not reach HTTP, and
-  each loop needs its own lifecycle; the cost is three deployments from one
-  image and a metrics endpoint per loop.
+- **Separate API, relay, worker and analytics over one process** because a
+  broker outage, a mail provider incident, a slow language model or a busy
+  consumer must not reach HTTP, and each loop needs its own lifecycle; the cost
+  is four deployments from one image and a metrics endpoint per loop.
 - **Templates in code with a boot registry over template documents** because
   the DAGs are compiled once at startup and a sheet update reads no template
   collection; the cost is that changing a rule means a new template ID, and
@@ -222,6 +222,8 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/api.go` | API process: Mongo, indexes, registry, publishers, modules, router, graceful shutdown, and the `healthcheck` subcommand used by container probes. |
 | `backend/cmd/relay/main.go` | Relay process: email outbox publisher, event outbox relay, sweeper queues and billing reconciliation. |
 | `backend/cmd/worker/main.go` | Worker process: mail delivery consumer and, when enabled, the generation consumer. |
+| `backend/cmd/analytics/main.go` | Analytics process: Mongo indexes, product-event consumer, metrics listener and graceful shutdown. |
+| `backend/internal/analytics` | Envelope validation, `analytics_events` sink, indexes and the `user.deleted` anonymisation transaction. |
 | `backend/cmd/canonicalize-emails/main.go` | One-off migration that reports and optionally applies email canonicalisation. |
 | `backend/cmd/migrate-sheet-kinds/main.go` | One-off migration for sheet kinds, pending event payloads and counters. |
 | `backend/cmd/markdown-check/main.go` | Markdown allow-list check used by CI and the Claude Code `Write` hook. |

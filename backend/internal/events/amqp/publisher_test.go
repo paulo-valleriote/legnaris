@@ -330,6 +330,13 @@ func TestDeclareTopologyIdempotent(t *testing.T) {
 	}
 }
 
+func TestDeclareTopologyExported(t *testing.T) {
+	ch := newFakeChannel(confirmAck)
+	require.NoError(t, DeclareTopology(ch))
+	assert.Contains(t, ch.exchanges, ExchangeEvents)
+	assert.Contains(t, ch.exchanges, ExchangeUnrouted)
+}
+
 func TestPublisherDropsAndCounts(t *testing.T) {
 	tests := []struct {
 		name       string

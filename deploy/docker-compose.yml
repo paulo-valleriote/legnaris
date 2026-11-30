@@ -478,6 +478,36 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # ---- Product analytics consumer (LGN-459) ----------------------------------
+  # Separate process from the shared image. It owns the durable analytics.events
+  # queue and the analytics.dead queue; the API keeps publishing even when this
+  # consumer is down, and the queue retains the events.
+  analytics:
+    build:
+      context: ..
+      dockerfile: Dockerfile
+    image: legnaris-app:local
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    stop_grace_period: 15s
+    entrypoint: ["/analytics"]
+    environment:
+      DATABASE_URI: mongodb://legnaris_app:${MONGO_APP_PASSWORD:?MONGO_APP_PASSWORD is required}@mongodb:27017/legnaris?replicaSet=rs0&retryWrites=true&authSource=legnaris
+      DATABASE_NAME: legnaris
+      DATABASE_MAX_POOL_SIZE: ${DATABASE_MAX_POOL_SIZE:-20}
+      DATABASE_MIN_POOL_SIZE: ${DATABASE_MIN_POOL_SIZE:-0}
+      RABBITMQ_URL: ${RABBITMQ_URL:-amqp://legnaris:${RABBITMQ_PASSWORD}@rabbitmq:5672/legnaris}
+      ANALYTICS_PREFETCH: ${ANALYTICS_PREFETCH:-10}
+      ANALYTICS_METRICS_ADDR: ${ANALYTICS_METRICS_ADDR:-:9102}
+    networks:
+      - internal
+    depends_on:
+      mongodb:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   # One-shot: writes the replica-set keyfile on first run, before mongod starts.
   mongodb-keyfile:
     image: mongo:7.0

@@ -43,10 +43,12 @@ the email worker, the sweeper that drives pending work, and their metrics.
 - **Delay tiers in the broker.** Retries wait in queues whose TTL dead-letters
   back to the work exchange, with no plugin or scheduler; the cost is fixed tier
   names and a retry budget carried on the message.
-- **Separate processes, one sweeper table.** The API, relay and worker boot
-  independently: the API serves with the broker down, the worker sends without
-  MongoDB. Each sweeper queue has its own interval and cap; `event_outbox` runs
-  every 30 seconds. The cost is three processes and one shared lease duration.
+- **Separate processes, one sweeper table.** The API, relay, worker and
+  analytics consumer boot independently: the API serves with the broker down,
+  the worker sends without MongoDB, and the analytics queue retains events while
+  the consumer is down. Each sweeper queue has its own interval and cap;
+  `event_outbox` runs every 30 seconds. The cost is four processes and one
+  shared lease duration.
 
 The product analytics catalog (`generation.*` and `quota.exhausted`) is in
 [analytics](analytics.md); those events use this publisher and exchange.
