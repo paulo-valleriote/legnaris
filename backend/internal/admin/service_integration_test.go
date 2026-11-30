@@ -47,7 +47,7 @@ func TestAdminService_QuotaResetIntegration(t *testing.T) {
 		require.NoError(t, err)
 	}
 	auditStore := admin.NewMongoAuditStore(mdb)
-	service := admin.NewService(accounts, billing.NewMongoStore(mdb), quotaService, quotaService, auditStore,
+	service := admin.NewService(accounts, billing.NewMongoStore(mdb), quotaService, quotaService, auditStore, nil, nil,
 		db.NewTransactor(client, nil),
 		admin.WithNow(func() time.Time { return now }),
 	)
@@ -86,7 +86,7 @@ func TestAdminService_QuotaResetIntegration(t *testing.T) {
 			require.NoError(t, err)
 		}
 		failing := admin.NewService(accounts, billing.NewMongoStore(mdb), quotaService, quotaService,
-			failingAudit{err: errors.New("audit down")}, db.NewTransactor(client, nil),
+			failingAudit{err: errors.New("audit down")}, nil, nil, db.NewTransactor(client, nil),
 			admin.WithNow(func() time.Time { return now }),
 		)
 

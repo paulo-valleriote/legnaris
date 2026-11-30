@@ -64,6 +64,9 @@ jobs:
               - '.github/workflows/ci.yml'
             web:
               - 'web/**'
+              # The web image test compares the vendored 5E template with this
+              # golden, so a golden-only change must run the web suites too.
+              - 'testdata/templates/**'
               - '.github/workflows/ci.yml'
             images:
               - 'Dockerfile'

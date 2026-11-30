@@ -17,6 +17,7 @@ import (
 	"legnaris/backend/internal/email/disposable"
 	"legnaris/backend/internal/email/outbox"
 	"legnaris/backend/internal/events"
+	eventsoutbox "legnaris/backend/internal/events/outbox"
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/platform/clientip"
@@ -352,13 +353,21 @@ func NewModules(
 	)
 	realtimeManager.SetHandler(chat.NewHandler(chatService, realtimeManager))
 	chatController := NewChatController(chatService)
+	adminTx := db.NewTransactor(database.Client, nil)
+	planSync := billing.NewPlanSync(billing.PlanSyncDeps{
+		Ledger: billingStore,
+		Outbox: eventsoutbox.NewRepository(mdb, log),
+		Tx:     adminTx,
+	})
 	adminService := admin.NewService(
 		userRepository,
 		billingStore,
 		quotaService,
 		quotaService,
 		admin.NewMongoAuditStore(mdb),
-		db.NewTransactor(database.Client, nil),
+		billingStore,
+		planSync,
+		adminTx,
 	)
 	adminController := NewAdminController(adminService)
 

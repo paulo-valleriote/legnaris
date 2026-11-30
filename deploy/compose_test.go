@@ -116,6 +116,12 @@ func TestAppServiceProvidesRequiredEnv(t *testing.T) {
 		require.Contains(t, value, "JWT_SECRET",
 			"JWT_SECRET must be sourced from ${JWT_SECRET...}, never a committed literal")
 	})
+
+	t.Run("Happy path: ADMIN_USER_IDS is passed to the app from the deployment env", func(t *testing.T) {
+		value, present := app.Environment["ADMIN_USER_IDS"]
+		require.True(t, present, "app.environment must define ADMIN_USER_IDS or the panel cannot be enabled")
+		assert.Contains(t, value, "ADMIN_USER_IDS")
+	})
 }
 
 func TestWebServiceReadsApiOriginAtRuntime(t *testing.T) {

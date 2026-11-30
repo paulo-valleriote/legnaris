@@ -11,6 +11,8 @@ import (
 
 const (
 	ActionQuotaReset = "quota.reset"
+	ActionCompGrant  = "comp.grant"
+	ActionCompRevoke = "comp.revoke"
 
 	auditCollection = "admin_audit"
 
@@ -18,6 +20,12 @@ const (
 	MsgUserDeleting     = "account is being deleted"
 	MsgInvalidReason    = "reason is required"
 	MsgAdminUnavailable = "admin operation failed"
+
+	MsgCompPlanInvalid   = "plan must be a paid plan"
+	MsgCompExpiryTooSoon = "expiry must be at least one hour ahead"
+	MsgCompLiveExists    = "a live subscription already exists"
+	MsgCompNotFound      = "no comp subscription was found"
+	MsgCompChanged       = "the comp subscription changed concurrently"
 )
 
 type AccountReader interface {
@@ -31,6 +39,17 @@ type SubscriptionReader interface {
 
 type QuotaReader interface {
 	DailyStatus(ctx context.Context, userID string) (quota.DailyStatus, error)
+}
+
+type CompStore interface {
+	FindLive(ctx context.Context, userID string) (billing.Subscription, bool, error)
+	LatestComp(ctx context.Context, userID string) (billing.Subscription, bool, error)
+	InsertComp(ctx context.Context, sub billing.Subscription) error
+	CancelComp(ctx context.Context, id string, now time.Time) (bool, error)
+}
+
+type PlanSyncer interface {
+	Sync(ctx context.Context, userID string, account billing.AccountPlan, now time.Time) (bool, error)
 }
 
 type QuotaResetter interface {
@@ -93,5 +112,40 @@ type ResetQuotaCommand struct {
 }
 
 type ResetQuotaResult struct {
+	Status string `json:"status"`
+}
+
+type GrantCompCommand struct {
+	ActorUserID  string
+	TargetUserID string
+	PlanID       string
+	ExpiresAt    time.Time
+	Reason       string
+	RequestID    string
+	ClientIP     string
+}
+
+type GrantCompResult struct {
+	Status       string    `json:"status"`
+	Subscription *CompView `json:"subscription,omitempty"`
+}
+
+type CompView struct {
+	ID               string     `json:"id"`
+	PlanID           string     `json:"plan_id"`
+	Provider         string     `json:"provider"`
+	Status           string     `json:"status"`
+	CurrentPeriodEnd *time.Time `json:"current_period_end"`
+}
+
+type RevokeCompCommand struct {
+	ActorUserID  string
+	TargetUserID string
+	Reason       string
+	RequestID    string
+	ClientIP     string
+}
+
+type RevokeCompResult struct {
 	Status string `json:"status"`
 }

@@ -58,7 +58,7 @@ func (s *MongoStore) ClaimRefunds(ctx context.Context, now time.Time, lease time
 		err := s.subscriptions.FindOneAndUpdate(ctx,
 			bson.D{
 				{Key: fieldRefundState, Value: bson.D{{Key: operatorIn, Value: bson.A{RefundRequested, RefundRefunded}}}},
-				{Key: fieldRefundDead, Value: bson.D{{Key: "$ne", Value: true}}},
+				{Key: fieldRefundDead, Value: bson.D{{Key: operatorNe, Value: true}}},
 				{Key: fieldRefundNextAttempt, Value: bson.D{{Key: operatorLte, Value: now}}},
 			},
 			bson.D{{Key: operatorSetLedger, Value: bson.D{{Key: fieldRefundNextAttempt, Value: now.Add(lease)}}}},

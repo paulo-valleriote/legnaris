@@ -82,6 +82,10 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	adminGroup.GET("/users", modules.Admin.Controller.ViewByEmail)
 	adminGroup.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,
 		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+	adminGroup.POST("/users/:id/comp", modules.Admin.Controller.GrantComp,
+		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+	adminGroup.POST("/users/:id/comp/revoke", modules.Admin.Controller.RevokeComp,
+		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
 	adminGroup.Any("/*", modules.Admin.Controller.NotFound)
 
 	router.GET("/licenses", modules.License.Controller.List)
