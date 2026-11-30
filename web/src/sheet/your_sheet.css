@@ -23,3 +23,37 @@
   align-items: center;
   gap: var(--lg-space-8);
 }
+
+.lg-yoursheet__groups {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-24);
+}
+
+.lg-yoursheet__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+}
+
+.lg-yoursheet__group-title {
+  margin: 0;
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-semibold);
+  color: var(--lg-color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: var(--lg-tracking-caps);
+}
+
+.lg-yoursheet__list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-top: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-yoursheet__open {
+  flex: 1;
+  min-inline-size: 0;
+  text-align: start;
+}

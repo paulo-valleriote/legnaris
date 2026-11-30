@@ -1,25 +1,39 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { Navigate, useNavigate } from 'react-router-dom';
+import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { Sheet } from '../api/models/sheet';
-import { message } from '../l10n/strings';
+import { SHEET_KINDS } from '../api/models/plan';
+import type { SheetKind } from '../api/models/plan';
+import { failureCopy } from '../api/error_mapper';
 import { useApiClient, useSheetStore } from '../app/providers';
+import { evictSheet } from '../library/sheet_library';
+import { message, messageWith } from '../l10n/strings';
+import type { MessageKey } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
-import type { YourSheetController, YourSheetSnapshot } from './your_sheet';
-import { createYourSheet } from './your_sheet';
 import './sheet.css';
 import './your_sheet.css';
 
+const GROUP_TITLES: Readonly<Record<SheetKind, MessageKey>> = {
+  character: 'sheet.ownCharacters',
+  npc: 'sheet.ownNpcs',
+  enemy: 'sheet.ownEnemies',
+};
+
+function newestFirst(sheets: readonly Sheet[]): Sheet[] {
+  return [...sheets].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
+}
+
 interface DeleteDialogProps {
+  readonly sheet: Sheet;
+  readonly pending: boolean;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }
 
-function DeleteDialog({ onCancel, onConfirm }: DeleteDialogProps) {
-  const safeRef = useRef<HTMLButtonElement>(null);
-
+function DeleteDialog({ sheet, pending, onCancel, onConfirm }: DeleteDialogProps) {
   return (
     <Dialog
       open
@@ -27,125 +41,156 @@ function DeleteDialog({ onCancel, onConfirm }: DeleteDialogProps) {
       title={message('sheet.ownDeleteTitle')}
       description={message('sheet.ownDeleteMessage')}
       onClose={onCancel}
-      initialFocusRef={safeRef}
       actions={
         <>
           <Button
-            ref={safeRef}
             variant="secondary"
             size="md"
             label={message('sheet.ownCancel')}
+            disabled={pending}
             onClick={onCancel}
           />
           <Button
             variant="danger"
             size="md"
             label={message('sheet.ownDeleteConfirm')}
+            loading={pending}
             onClick={onConfirm}
           />
         </>
       }
-    />
+    >
+      <p className="lg-yoursheet__name">{sheet.name}</p>
+    </Dialog>
   );
-}
-
-interface YourSheetBodyProps {
-  readonly controller: YourSheetController;
-  readonly snapshot: YourSheetSnapshot;
-  readonly onOpen: (sheet: Sheet) => void;
-}
-
-function YourSheetBody({ controller, snapshot, onOpen }: YourSheetBodyProps) {
-  const [confirming, setConfirming] = useState(false);
-
-  switch (snapshot.state.kind) {
-    case 'loading':
-      return <LoadingState label={message('sheet.ownLoading')} />;
-    case 'empty':
-      return (
-        <div data-testid="your-sheet-empty">
-          <EmptyState message={message('sheet.ownEmpty')} />
-        </div>
-      );
-    case 'failure':
-      return (
-        <div data-testid="your-sheet-failure">
-          <ErrorState
-            message={snapshot.state.message}
-            onRetry={() => {
-              void controller.resolve();
-            }}
-            retryLabel={message('common.retry')}
-          />
-        </div>
-      );
-    case 'sheet': {
-      const { sheet } = snapshot.state;
-      return (
-        <>
-          <div className="lg-yoursheet__row">
-            <span className="lg-yoursheet__name" data-testid="your-sheet-name">
-              {sheet.name}
-            </span>
-            <div className="lg-yoursheet__actions">
-              <Button
-                variant="primary"
-                size="md"
-                label={message('sheet.ownOpen')}
-                onClick={() => onOpen(sheet)}
-              />
-              <Button
-                variant="danger"
-                size="md"
-                loading={snapshot.deleting}
-                label={message('sheet.ownDelete')}
-                onClick={() => setConfirming(true)}
-              />
-            </div>
-          </div>
-          {snapshot.deleteError !== undefined && (
-            <div data-testid="your-sheet-delete-error">
-              <ErrorState message={snapshot.deleteError} />
-            </div>
-          )}
-          {confirming && (
-            <DeleteDialog
-              onCancel={() => setConfirming(false)}
-              onConfirm={() => {
-                setConfirming(false);
-                void controller.remove(sheet.id);
-              }}
-            />
-          )}
-        </>
-      );
-    }
-  }
 }
 
 export function YourSheetScreen() {
   const client = useApiClient();
   const store = useSheetStore();
   const navigate = useNavigate();
-  const controller = useMemo(() => createYourSheet({ client, store }), [client, store]);
-  const snapshot = useSyncExternalStore(controller.subscribe, controller.getSnapshot);
+  const queryClient = useQueryClient();
+  const [pendingDelete, setPendingDelete] = useState<Sheet | undefined>(undefined);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
 
-  useEffect(() => {
-    void controller.resolve();
-  }, [controller]);
+  const queries = useQueries({
+    queries: SHEET_KINDS.map((kind) => ({
+      queryKey: ['ownedSheets', kind],
+      queryFn: () => client.listOwnedSheets(kind),
+    })),
+  });
+
+  const groups = useMemo(
+    () =>
+      SHEET_KINDS.map((kind, index) => ({
+        kind,
+        sheets: newestFirst(queries[index]?.data ?? []),
+      })).filter((group) => group.sheets.length > 0),
+    [queries],
+  );
+  const total = groups.reduce((count, group) => count + group.sheets.length, 0);
+  const loading = queries.some((query) => query.isPending);
+  const failure = queries.find((query) => query.isError);
+
+  const remove = async (sheet: Sheet) => {
+    setDeleting(true);
+    setDeleteError(undefined);
+    try {
+      await client.deleteSheet(sheet.id);
+      await evictSheet(store, sheet.id);
+      setPendingDelete(undefined);
+      void queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
+    } catch (error) {
+      setDeleteError(failureCopy(error));
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  if (!loading && failure === undefined && total === 1) {
+    const only = groups[0]?.sheets[0];
+    return only === undefined ? null : (
+      <Navigate to={`/sheets/${encodeURIComponent(only.id)}`} replace />
+    );
+  }
 
   return (
     <section
       className="lg-sheet"
-      aria-label={message('sheet.ownTitle')}
+      aria-label={message('sheet.ownListTitle')}
       data-testid="your-sheet-screen"
     >
-      <PageHeader title={message('sheet.ownTitle')} />
-      <YourSheetBody
-        controller={controller}
-        snapshot={snapshot}
-        onOpen={(sheet) => navigate(`/sheets/${encodeURIComponent(sheet.id)}`)}
-      />
+      <PageHeader title={message('sheet.ownListTitle')} />
+      {loading ? <LoadingState label={message('sheet.ownListLoading')} /> : null}
+      {!loading && failure !== undefined ? (
+        <ErrorState
+          message={failureCopy(failure.error)}
+          onRetry={() => {
+            for (const query of queries) {
+              void query.refetch();
+            }
+          }}
+        />
+      ) : null}
+      {!loading && failure === undefined && total === 0 ? (
+        <div data-testid="your-sheet-empty">
+          <EmptyState message={message('sheet.ownListEmpty')} />
+        </div>
+      ) : null}
+      {!loading && failure === undefined && total > 0 ? (
+        <div className="lg-yoursheet__groups">
+          {groups.map((group) => (
+            <section
+              key={group.kind}
+              className="lg-yoursheet__group"
+              aria-labelledby={`your-sheet-${group.kind}`}
+            >
+              <h2 className="lg-yoursheet__group-title" id={`your-sheet-${group.kind}`}>
+                {message(GROUP_TITLES[group.kind])}
+              </h2>
+              <ul className="lg-yoursheet__list">
+                {group.sheets.map((sheet) => (
+                  <li className="lg-yoursheet__row" key={sheet.id}>
+                    <Button
+                      variant="row"
+                      className="lg-yoursheet__open"
+                      label={sheet.name}
+                      onClick={() => navigate(`/sheets/${encodeURIComponent(sheet.id)}`)}
+                    />
+                    <Button
+                      variant="danger"
+                      size="sm"
+                      label={messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
+                      onClick={() => {
+                        setDeleteError(undefined);
+                        setPendingDelete(sheet);
+                      }}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      ) : null}
+      {deleteError !== undefined ? (
+        <div data-testid="your-sheet-delete-error">
+          <ErrorState message={deleteError} />
+        </div>
+      ) : null}
+      {pendingDelete !== undefined ? (
+        <DeleteDialog
+          sheet={pendingDelete}
+          pending={deleting}
+          onCancel={() => {
+            if (!deleting) {
+              setPendingDelete(undefined);
+            }
+          }}
+          onConfirm={() => void remove(pendingDelete)}
+        />
+      ) : null}
     </section>
   );
 }

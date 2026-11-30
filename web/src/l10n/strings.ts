@@ -622,6 +622,13 @@ export const messages = {
   'sheet.reset.retryAfterRefresh': 'Refresh and retry',
 
   'sheet.ownTitle': 'Your character sheet',
+  'sheet.ownListTitle': 'Your sheets',
+  'sheet.ownListLoading': 'Loading your sheets…',
+  'sheet.ownListEmpty': 'You do not have any sheets yet.',
+  'sheet.ownCharacters': 'Characters',
+  'sheet.ownNpcs': 'NPCs',
+  'sheet.ownEnemies': 'Enemies',
+  'sheet.ownDeleteLabel': 'Delete {name}',
   'sheet.ownLoading': 'Loading your sheet',
   'sheet.ownEmpty': 'You do not have a sheet yet.',
   'sheet.ownOpen': 'Open sheet',
