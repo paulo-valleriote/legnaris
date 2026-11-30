@@ -141,6 +141,26 @@ func TestRateLimitBlockedIncrementsCounter(t *testing.T) {
 	}
 }
 
+func TestDeprecatedRouteIncrementsCounter(t *testing.T) {
+	e := echo.New()
+	m := New()
+	m.Register(e)
+
+	m.DeprecatedRoute("/v1/auth/login")
+	m.DeprecatedRoute("/v1/auth/login")
+	m.DeprecatedRoute("")
+
+	body := scrapeMetrics(t, e)
+	for _, want := range []string{
+		`legnaris_http_deprecated_requests_total{route="/v1/auth/login"} 2`,
+		`legnaris_http_deprecated_requests_total{route="unmatched"} 1`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("expected %q in /metrics output, got:\n%s", want, body)
+		}
+	}
+}
+
 func TestCSPReportReportedIncrementsCounter(t *testing.T) {
 	e := echo.New()
 	m := New()
