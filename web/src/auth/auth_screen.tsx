@@ -8,6 +8,7 @@ import { DEMO_PATH, FORGOT_PASSWORD_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Notice } from '../ui/notice';
+import { passwordProblem } from './password';
 import type { RestoredForm } from './auth_session';
 import { isSheetPath } from './next_path';
 import { AuthStage } from './auth_stage';
@@ -103,6 +104,18 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
 
     if (busy) {
       return;
+    }
+
+    if (mode === 'register') {
+      const problem = passwordProblem(password);
+
+      if (problem !== undefined) {
+        setError({
+          copy: message(problem === 'short' ? 'auth.resetShort' : 'auth.passwordTooLong'),
+          kind: 'invalidEdit',
+        });
+        return;
+      }
     }
 
     setError(undefined);
@@ -209,7 +222,6 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                   type={showPassword ? 'text' : 'password'}
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
-                  minLength={mode === 'register' ? 8 : undefined}
                   maxLength={mode === 'register' ? 72 : undefined}
                   aria-invalid={error !== undefined}
                   aria-describedby={passwordDescribedBy}

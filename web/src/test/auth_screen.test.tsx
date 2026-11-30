@@ -54,7 +54,7 @@ describe('auth surface', () => {
     renderAuth(fake.transport);
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
 
     fake.resolve(errorOutcome('UNAUTHORIZED', 'bad credentials', 401));
@@ -62,7 +62,7 @@ describe('auth surface', () => {
     await waitFor(() => expect(screen.getByTestId('auth-error')).toBeInTheDocument());
     expect(screen.getByTestId('auth-error')).toHaveTextContent(message('api.error.unauthorized'));
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveValue('a@b.test');
-    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('secret');
+    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('abcdefgh');
   });
 
   it('Edge: a duplicate address names the conflict, and any other unmapped registration failure keeps the generic copy', async () => {
@@ -73,7 +73,7 @@ describe('auth surface', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'aragorn');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
     duplicate.resolve(errorOutcome('CONFLICT', 'email already exists', 409));
 
@@ -89,7 +89,7 @@ describe('auth surface', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'aragorn');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
     other.resolve(errorOutcome('SOMETHING_NEW', 'email already exists', 409));
 
@@ -103,7 +103,7 @@ describe('auth surface', () => {
     const { container } = renderAuth(deferred.transport);
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     deferred.resolve(errorOutcome('INTERNAL_ERROR', '<script>alert(1)</script>', 500));
 
@@ -118,7 +118,7 @@ describe('auth surface', () => {
     renderAuth(fake.transport);
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     fake.resolve(errorOutcome('UNAUTHORIZED', 'bad credentials', 401));
     await waitFor(() => expect(screen.getByTestId('auth-error')).toBeInTheDocument());
@@ -127,7 +127,7 @@ describe('auth surface', () => {
 
     expect(screen.queryByTestId('auth-error')).not.toBeInTheDocument();
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveValue('a@b.test');
-    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('secret');
+    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('abcdefgh');
   });
 
   it('Edge: an unmapped refusal carries no offered action', async () => {
@@ -136,7 +136,7 @@ describe('auth surface', () => {
     renderAuth(other.transport);
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
     other.resolve(errorOutcome('SOMETHING_NEW', 'email already exists', 409));
 
@@ -177,13 +177,42 @@ describe('auth surface', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
 
     const password = screen.getByLabelText(message('auth.passwordLabel'));
-    expect(password).toHaveAttribute('minLength', '8');
     expect(password).toHaveAttribute('maxLength', '72');
     expect(password).toHaveAttribute('aria-describedby', 'auth-password-hint');
     expect(screen.getByText(message('auth.passwordLimit'))).toHaveAttribute(
       'id',
       'auth-password-hint',
     );
+  });
+
+  it('Error: a multibyte password over 72 bytes is refused before the request', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferredTransport();
+    renderAuth(deferred.transport);
+
+    await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
+    await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
+    await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'Aragorn');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), '\u00e1'.repeat(37));
+    await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
+
+    expect(screen.getByTestId('auth-error')).toHaveTextContent(message('auth.passwordTooLong'));
+    expect(deferred.attempts).toBe(0);
+  });
+
+  it('Error: a password under 8 bytes is refused before the request', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferredTransport();
+    renderAuth(deferred.transport);
+
+    await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
+    await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
+    await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'Aragorn');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abc');
+    await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
+
+    expect(screen.getByTestId('auth-error')).toHaveTextContent(message('auth.resetShort'));
+    expect(deferred.attempts).toBe(0);
   });
 
   it('Edge: a refused new account points the password at the hint and the error together', async () => {
@@ -278,7 +307,7 @@ describe('auth surface', () => {
     renderAuth(deferred.transport);
 
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
 
     const submit = screen.getByRole('button', { name: message('auth.submitLogin') });
     await user.click(submit);
@@ -317,7 +346,7 @@ describe('auth surface', () => {
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
     await user.type(screen.getByLabelText(message('auth.usernameLabel')), 'aragorn');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
     duplicate.resolve(errorOutcome('CONFLICT', 'email already exists', 409));
 
@@ -334,7 +363,7 @@ describe('auth surface', () => {
 
     await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
     await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
-    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'secret');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitRegister') }));
     duplicate.resolve(errorOutcome('CONFLICT', 'email already exists', 409));
 
@@ -347,7 +376,7 @@ describe('auth surface', () => {
     );
     expect(screen.queryByLabelText(message('auth.usernameLabel'))).not.toBeInTheDocument();
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveValue('a@b.test');
-    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('secret');
+    expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('abcdefgh');
     expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveFocus();
     expect(screen.queryByTestId('auth-error')).not.toBeInTheDocument();
   });

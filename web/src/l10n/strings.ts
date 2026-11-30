@@ -85,6 +85,8 @@ export const messages = {
     'This refund is no longer available. A refund covers your first payment, within 7 days, once per account.',
   'api.error.stepUpRequired': 'Confirm it is you to continue.',
   'api.error.stepUpInvalid': 'That confirmation belongs to another action. Confirm again.',
+  'api.error.passwordTooLong':
+    'That password is longer than the 72-byte limit. Shorten it and try again.',
   'api.error.sheetImportSchemaUnsupported': 'This file uses a sheet format this app cannot read.',
   'api.error.campaignNotFound': 'That campaign is no longer available. It may have been deleted.',
   'api.error.campaignForbidden': 'Your role in this campaign does not allow that action.',
@@ -238,14 +240,17 @@ export const messages = {
   'auth.resetSubmitting': 'Setting password…',
   'auth.resetExpiredCode': 'This code is invalid or has expired. Request a new code.',
   'auth.resetMismatch': 'The passwords do not match.',
-  'auth.resetShort': 'Use at least 8 characters.',
-  'auth.passwordLimit': 'Use 8 to 72 characters.',
+  'auth.resetShort': 'Use at least 8 bytes.',
+  'auth.passwordLimit':
+    'Use 8 to 72 bytes; accented letters and emoji count as more than one byte.',
   'auth.resetCodeFormat': 'Enter the 6-digit code.',
 
   'auth.deferredNotice':
     'Account created. Your code will be sent when email delivery is back to normal. Sign in later to confirm your email.',
   'auth.verifiedToast': 'Email confirmed',
   'auth.passwordResetToast': 'Password changed.',
+  'auth.passwordTooLong':
+    'Your password is longer than 72 bytes. Accented letters and emoji count as more than one byte, so shorten it.',
 
   'app.name': 'Legnaris',
   'nav.primaryLabel': 'Primary',
