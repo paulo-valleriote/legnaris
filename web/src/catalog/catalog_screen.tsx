@@ -11,6 +11,7 @@ import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
 import { CreateSheetDialog } from './create_sheet_dialog';
 import { ImportSheetDialog } from './import_sheet_dialog';
+import { LicenseBadge, licenseLabel } from './license_badge';
 import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { ResumeNotice } from './resume_notice';
 import { useCatalog } from './queries';
@@ -69,27 +70,45 @@ function CatalogBody({ phase, onRetry, onOpen }: CatalogBodyProps) {
     case 'loaded':
       return (
         <ul className="lg-catalog__list">
-          {phase.entries.map((entry, index) => (
-            <li className="lg-catalog__item" key={`${entry.id}-${index}`}>
-              <Button
-                variant="row"
-                name={entry.name}
-                className="lg-catalog__entry"
-                trailingIcon={<ArrowRightIcon className="lg-catalog__open" />}
-                onClick={() => onOpen(entry.id)}
-              >
-                <span className="lg-catalog__text">
-                  <span className="lg-catalog__name">{entry.name}</span>
-                  <span className="lg-catalog__id">{entry.id}</span>
-                  {entry.gameSystem === undefined ? null : (
-                    <span className="lg-catalog__compatibility" data-testid="catalog-compatibility">
-                      {entry.gameSystem.compatibilityLabel}
+          {phase.entries.map((entry, index) => {
+            const license = entry.license;
+            const nameParts = [
+              entry.name,
+              license === undefined ? undefined : licenseLabel(license),
+            ].filter((part): part is string => part !== undefined && part !== '');
+            const accessibleName = nameParts.length === 0 ? entry.id : nameParts.join(', ');
+
+            return (
+              <li className="lg-catalog__item" key={`${entry.id}-${index}`}>
+                <Button
+                  variant="row"
+                  name={accessibleName}
+                  className="lg-catalog__entry"
+                  trailingIcon={<ArrowRightIcon className="lg-catalog__open" />}
+                  onClick={() => onOpen(entry.id)}
+                >
+                  <span className="lg-catalog__text">
+                    <span className="lg-catalog__title">
+                      <span className="lg-catalog__name">{entry.name}</span>
+                      {license === undefined ? null : <LicenseBadge license={license} />}
                     </span>
-                  )}
-                </span>
-              </Button>
-            </li>
-          ))}
+                    <span className="lg-catalog__id" aria-hidden="true">
+                      {entry.id}
+                    </span>
+                    {entry.gameSystem === undefined ? null : (
+                      <span
+                        className="lg-catalog__compatibility"
+                        data-testid="catalog-compatibility"
+                        aria-hidden="true"
+                      >
+                        {entry.gameSystem.compatibilityLabel}
+                      </span>
+                    )}
+                  </span>
+                </Button>
+              </li>
+            );
+          })}
         </ul>
       );
     case 'error':

@@ -266,6 +266,16 @@ same slug; the change is a new slug. In the DTO, `game_system` is
 `{id, name, compatibility_label, notice: {label, path}}` and is omitted when the Template has none.
 The catalog entry and the create-sheet dialog show the compatibility label as plain text, with no
 attribution link and no notice label; a Template without a Game system renders exactly as before.
+
+Every catalog entry also draws the Template's `license` (`own`, `cc-by-4.0`, `orc`) as a static
+label — `Original`, `CC BY 4.0` or `ORC` — through `web/src/catalog/license_badge.tsx`, at 11 px
+uppercase in a pill of `--lg-color-border-strong`; `own` uses the weaker border and
+`--lg-color-text-subtle`. The label sits beside the name on the same line and wraps below it when
+narrow. The card stays one button and carries no link: its accessible name is
+`5E Character, CC BY 4.0`, and the id and the compatibility line are decorative, so the license is
+known before the Template opens. The create-sheet dialog adds one line, `License: [label] ·
+Read the license`, linking to `/srd` for `cc-by-4.0`, `/legal#orc` for `orc` and `/legal#original`
+for `own`. A payload without `license` (an older capture) draws no label.
 `Registry.TemplateStatesByGameSystem` returns every Template id of a Game system with its state,
 without cloning; Campaign scope resolution filters that list with `Available` so Drafts appear
 only in development and Retired Templates always do.

@@ -1,4 +1,6 @@
 import { parseDiceDefaults, type DiceDefaults } from './dice';
+import { isTemplateLicense } from './license';
+import type { TemplateLicense } from './license';
 import { SHEET_KINDS } from './plan';
 import type { SheetKind } from './plan';
 import {
@@ -80,6 +82,8 @@ export interface GameSystem {
 export interface TemplateDetail {
   readonly id: string;
   readonly name: string;
+  /** The template's license. A payload without it (an older capture) draws no label. */
+  readonly license?: TemplateLicense;
   readonly kinds: readonly SheetKind[];
   readonly gameSystem?: GameSystem;
   readonly fields: Record<string, FieldNode>;
@@ -328,6 +332,18 @@ function parseResetActions(value: unknown): readonly ResetAction[] | undefined {
   });
 }
 
+function parseLicense(value: unknown): TemplateLicense | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+
+  if (typeof value !== 'string' || !isTemplateLicense(value)) {
+    throw drift('template "license" is not a known license');
+  }
+
+  return value;
+}
+
 function parseTemplate(value: unknown): TemplateDetail {
   if (!isPlainObject(value)) {
     throw drift('template payload is not an object');
@@ -340,6 +356,7 @@ function parseTemplate(value: unknown): TemplateDetail {
   return {
     id: requireString(value, 'id'),
     name: requireString(value, 'name'),
+    license: parseLicense(value['license']),
     kinds: parseKinds(value['kinds']),
     gameSystem: parseGameSystem(value['game_system']),
     default: requireBoolean(value, 'default'),

@@ -43,6 +43,8 @@ import type { Sheet } from './models/sheet';
 import { parseSheet, parseSheetList } from './models/sheet';
 import type { SheetCampaign } from './models/sheet_campaign';
 import { parseSheetCampaigns } from './models/sheet_campaign';
+import type { LicenseSection } from './models/license';
+import { parseLicenseSections } from './models/license';
 import type { TemplateDetail, TemplateSummary } from './models/template';
 import { parseTemplateCatalog, parseTemplateDetail } from './models/template';
 import { drift, hasEntries, isPlainObject } from './parse';
@@ -79,6 +81,7 @@ export type ApiClientOptions = CallerOptions;
 export interface ApiClient {
   health(): Promise<HealthPayload>;
   listTemplates(): Promise<TemplateSummary[]>;
+  listLicenses(): Promise<LicenseSection[]>;
   getTemplate(id: string): Promise<TemplateDetail>;
   createSheet(input: CreateSheetInput): Promise<Sheet>;
   importSheet(body: string): Promise<Sheet>;
@@ -215,6 +218,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
   return {
     health: () => caller.call('GET', '/health', undefined, decodeHealth),
     listTemplates: () => caller.call('GET', '/templates', undefined, parseTemplateCatalog),
+    listLicenses: () => caller.call('GET', '/licenses', undefined, parseLicenseSections),
     getTemplate: (id) =>
       caller.call('GET', `/templates/${encodeURIComponent(id)}`, undefined, parseTemplateDetail),
     createSheet: (input) =>

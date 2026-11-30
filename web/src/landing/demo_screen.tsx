@@ -1,7 +1,7 @@
 import { lazy, Suspense, useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApiBaseUrl } from '../app/providers';
-import { LANDING_PATH, SRD_PATH } from '../app/routes';
+import { LANDING_PATH, LEGAL_PATH, SRD_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
 import { BrandMark } from '../shell/brand_mark';
 import { reportCtaClick } from './funnel_beacon';
@@ -112,6 +112,9 @@ export default function DemoScreen() {
       <footer className="lg-demo__footer" aria-label={message('landing.footerLabel')}>
         <Link className="lg-demo__footer-link" to={SRD_PATH}>
           {message('landing.footer.srd')}
+        </Link>
+        <Link className="lg-demo__footer-link" to={LEGAL_PATH}>
+          {message('landing.footer.licenses')}
         </Link>
       </footer>
     </div>
