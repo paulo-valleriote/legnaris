@@ -29,8 +29,13 @@ func TestLicenseRoutes(t *testing.T) {
 		require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
 		require.Len(t, body.Data, 2)
 
+		cc := body.Data[0]
+		assert.Contains(t, cc.Changes, "Legnaris adapts")
+		assert.Empty(t, cc.Attribution)
+
 		orc := body.Data[1]
 		assert.Equal(t, license.ORC, orc.ID)
+		assert.Empty(t, orc.Changes)
 		assert.Contains(t, orc.Notice, "TX 9-307-067")
 		assert.Contains(t, orc.Attribution, "Basic Roleplaying: Universal Game Engine")
 	})
