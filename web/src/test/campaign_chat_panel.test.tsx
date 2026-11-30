@@ -6,6 +6,7 @@ import { CampaignChat } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatReadStore } from '../chat/chat_read_store';
 import { createChatReadStore } from '../chat/chat_read_store';
+import { message } from '../l10n/strings';
 import { setViewportWidth } from './match_media';
 
 let chatState: CampaignChatHandle;
@@ -100,6 +101,40 @@ afterEach(() => {
 });
 
 describe('CampaignChat', () => {
+  it('Error: a ticket 429 reads as a wait with its Retry-After, not a connection limit', () => {
+    renderChat({
+      connection: 'rate-limited',
+      error: {
+        code: 'RATE_LIMITED',
+        message: '',
+        clientId: undefined,
+        retryAfterSeconds: 60,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(screen.getByText(message('chat.ticketRateLimitedNotice'))).toBeInTheDocument();
+    expect(screen.getAllByText(/^\d+s$/).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: message('chat.retry') })).toBeDisabled();
+    expect(screen.queryByText(message('chat.connectionLimit'))).toBeNull();
+  });
+
+  it('Edge: a ticket 429 without a Retry-After lets the person retry at once', () => {
+    renderChat({
+      connection: 'rate-limited',
+      error: {
+        code: 'RATE_LIMITED',
+        message: '',
+        clientId: undefined,
+        retryAfterSeconds: undefined,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(screen.getByText(message('chat.ticketRateLimitedNotice'))).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: message('chat.retry') })).toBeEnabled();
+  });
+
   it('Happy path: draws the conversation and the message metadata', () => {
     renderChat({
       messages: [

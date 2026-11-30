@@ -968,6 +968,7 @@ export const messages = {
   'chat.rateLimited': 'Wait {seconds}s before sending again.',
   'chat.rateLimitedNotice': 'Too many messages. Wait a moment before sending again.',
   'chat.rateLimitedCountdown': '{seconds}s',
+  'chat.ticketRateLimitedNotice': 'Too many chat requests. Wait a moment.',
   'chat.tooLong': 'Messages can be up to {count} characters.',
   'chat.emptyText': 'Write a message first.',
   'chat.notConnected': 'The chat is not connected. Try again in a moment.',
