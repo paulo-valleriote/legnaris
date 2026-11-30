@@ -13,6 +13,7 @@ context_files:
   - context/admin.md
   - context/web-client.md
   - context/platform.md
+  - context/catalog-provenance.md
 
 paths:
   - target: backend/internal/accountdeletion
