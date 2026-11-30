@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../api/models/chat';
@@ -6,6 +6,7 @@ import { CampaignChat } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatReadStore } from '../chat/chat_read_store';
 import { createChatReadStore } from '../chat/chat_read_store';
+import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message } from '../l10n/strings';
 import { setViewportWidth } from './match_media';
 
@@ -133,6 +134,63 @@ describe('CampaignChat', () => {
 
     expect(screen.getByText(message('chat.ticketRateLimitedNotice'))).toBeInTheDocument();
     expect(screen.getByRole('button', { name: message('chat.retry') })).toBeEnabled();
+  });
+
+  it('Error: a failed history hides the empty state', () => {
+    renderChat({
+      error: {
+        code: 'HISTORY_FAILED',
+        message: '',
+        clientId: undefined,
+        retryAfterSeconds: undefined,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(screen.queryByText(message('chat.empty'))).toBeNull();
+    expect(screen.getByText(message('chat.historyFailed'))).toBeInTheDocument();
+  });
+
+  it('Edge: a message over the limit marks the counter and blocks Send', () => {
+    renderChat();
+    const composer = screen.getByRole('textbox', { name: message('chat.messageLabel') });
+    fireEvent.change(composer, { target: { value: 'x'.repeat(CHAT_MAX_TEXT_LENGTH + 1) } });
+
+    expect(screen.getByText(`${CHAT_MAX_TEXT_LENGTH + 1}/${CHAT_MAX_TEXT_LENGTH}`)).toHaveClass(
+      'lg-chat__count--over',
+    );
+    expect(screen.getByRole('button', { name: message('chat.send') })).toBeDisabled();
+  });
+
+  it('Edge: a skewed receipt never counts past the returned Retry-After', () => {
+    renderChat({
+      connection: 'rate-limited',
+      error: {
+        code: 'RATE_LIMITED',
+        message: '',
+        clientId: undefined,
+        retryAfterSeconds: 5,
+        receivedAt: Date.now() + 1000,
+      },
+    });
+
+    expect(screen.getByText('5s')).toBeInTheDocument();
+    expect(screen.queryByText('6s')).toBeNull();
+  });
+
+  it('Error: the composer does not repeat the ticket rate limit', () => {
+    renderChat({
+      connection: 'rate-limited',
+      error: {
+        code: 'RATE_LIMITED',
+        message: '',
+        clientId: undefined,
+        retryAfterSeconds: 5,
+        receivedAt: Date.now(),
+      },
+    });
+
+    expect(screen.queryByText(message('chat.rateLimitedNotice'))).toBeNull();
   });
 
   it('Happy path: draws the conversation and the message metadata', () => {

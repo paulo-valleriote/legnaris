@@ -943,8 +943,7 @@ export const messages = {
   'chat.connecting': 'Connecting to the chat…',
   'chat.reconnecting': 'Reconnecting… Messages may be delayed.',
   'chat.offline': 'The chat is offline.',
-  'chat.connectionLimit':
-    'Too many chat connections. Close the chat on another device and try again.',
+  'chat.connectionLimit': 'Too many chat connections. Close the chat on another device.',
   'chat.sessionExpired': 'Your session ended. Sign in again.',
   'chat.retry': 'Try again',
   'chat.loading': 'Loading messages…',

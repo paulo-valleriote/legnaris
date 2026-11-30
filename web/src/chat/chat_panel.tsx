@@ -156,7 +156,9 @@ function RateLimitedNotice({ chat }: { readonly chat: CampaignChatHandle }) {
     error?.code === 'RATE_LIMITED' && error.retryAfterSeconds !== undefined
       ? error.receivedAt + error.retryAfterSeconds * 1000
       : 0;
-  const wait = until > now ? Math.max(1, Math.ceil((until - now) / 1000)) : 0;
+  const rawWait = until > now ? Math.max(1, Math.ceil((until - now) / 1000)) : 0;
+  const wait =
+    error?.retryAfterSeconds === undefined ? rawWait : Math.min(rawWait, error.retryAfterSeconds);
 
   return (
     <p className="lg-chat__notice" aria-live="polite">
@@ -246,10 +248,15 @@ function ChatConversation({
   const [announcement, setAnnouncement] = useState('');
   const announcedId = useRef<string | undefined>(undefined);
 
-  const waitSeconds = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
+  const rawWait = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
+  const waitSeconds =
+    composerError?.retryAfterSeconds === undefined
+      ? rawWait
+      : Math.min(rawWait, composerError.retryAfterSeconds);
   const restoreText =
     lastSent !== null && composerError?.clientId === lastSent.clientId ? lastSent.text : '';
   const text = draft === '' ? restoreText : draft;
+  const overLimit = [...text].length > CHAT_MAX_TEXT_LENGTH;
 
   useEffect(() => {
     if (retryUntil <= Date.now()) {
@@ -366,7 +373,10 @@ function ChatConversation({
         {chat.loadingHistory && chat.messages.length === 0 ? (
           <li className="lg-chat__empty">{message('chat.loading')}</li>
         ) : null}
-        {!chat.loadingHistory && totalMessages === 0 && chat.member !== null ? (
+        {!chat.loadingHistory &&
+        totalMessages === 0 &&
+        chat.member !== null &&
+        chat.error?.code !== 'HISTORY_FAILED' ? (
           <li className="lg-chat__empty">{message('chat.empty')}</li>
         ) : null}
         {chat.messages.map((source, index) => (
@@ -428,14 +438,17 @@ function ChatConversation({
           {messageWith('chat.lengthHint', { count: CHAT_MAX_TEXT_LENGTH })}
         </span>
         <div className="lg-chat__composer-actions">
-          <span className="lg-chat__count" aria-hidden="true">
+          <span
+            className={`lg-chat__count${overLimit ? ' lg-chat__count--over' : ''}`}
+            aria-hidden="true"
+          >
             {[...text].length}/{CHAT_MAX_TEXT_LENGTH}
           </span>
           <Button
             type="submit"
             size="sm"
             label={message('chat.send')}
-            disabled={!canWrite || waitSeconds > 0 || text.trim() === ''}
+            disabled={!canWrite || waitSeconds > 0 || text.trim() === '' || overLimit}
           />
         </div>
       </form>
