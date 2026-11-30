@@ -457,7 +457,7 @@ export class CampaignChat {
           return;
         }
         this.subscribed = true;
-        if (event.syncedAt !== undefined) {
+        if (this.deletedAfter === undefined && event.syncedAt !== undefined) {
           this.deletedAfter = event.syncedAt;
         }
         this.update({ member: event.member });

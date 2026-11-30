@@ -341,12 +341,14 @@ describe('CampaignChat', () => {
       type: 'subscribed',
       campaign_id: CAMPAIGN_ID,
       member: { user_id: 'u1', role: 'gm', joined_at: '2026-11-28T09:00:00Z' },
+      synced_at: '2026-11-28T10:05:00Z',
     });
 
     expect(second.frames()).toContainEqual({
       type: 'resume',
       campaign_id: CAMPAIGN_ID,
       after: first.id,
+      deleted_after: '2026-11-28T10:05:00Z',
     });
 
     const missing = message('2');
@@ -360,6 +362,7 @@ describe('CampaignChat', () => {
       type: 'resume',
       campaign_id: CAMPAIGN_ID,
       after: missing.id,
+      deleted_after: '2026-11-28T10:05:00Z',
     });
   });
 
@@ -403,6 +406,7 @@ describe('CampaignChat', () => {
       type: 'subscribed',
       campaign_id: CAMPAIGN_ID,
       member: { user_id: 'u1', role: 'gm', joined_at: '2026-11-28T09:00:00Z' },
+      synced_at: '2026-11-28T10:05:00Z',
     });
 
     expect(second.frames()).toContainEqual({
