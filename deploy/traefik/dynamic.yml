@@ -74,6 +74,9 @@ http:
         permissionsPolicy: "camera=(), microphone=(), geolocation=(), payment=(), usb=(), fullscreen=(self)"
 
     # The same policy for the staging client, pointed at the staging API.
+    # Each environment names only its own API, over https and wss; do not copy
+    # the production block here. TestCSPConnectSrcNamesItsOwnAPI enforces both
+    # directions, so a wrong host fails the build instead of breaking the chat.
     staging-web-security-headers:
       headers:
         # Enforce (not Report-Only): the policy is delivered with every document
