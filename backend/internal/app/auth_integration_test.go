@@ -12,6 +12,7 @@ import (
 
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/user"
+	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/response"
 
 	"github.com/stretchr/testify/assert"
@@ -294,17 +295,33 @@ func TestIntegration_AuthRegister(t *testing.T) {
 		require.Equal(t, http.StatusBadRequest, rec.Code)
 	})
 
-	t.Run("Error: password over the 72-byte bcrypt limit returns 400", func(t *testing.T) {
+	t.Run("Error: password over the 72-byte bcrypt limit returns 422 PASSWORD_TOO_LONG with max_bytes", func(t *testing.T) {
 		body := fmt.Sprintf(
 			`{"email":"overlimit@example.com","username":"overlimit","password":%q}`,
 			strings.Repeat("a", 73),
 		)
 		rec := doRequest(t, h, http.MethodPost, "/auth/register", body)
-		require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+		require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
 
 		var errBody response.ErrorResponse
 		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &errBody))
+		assert.Equal(t, string(apperr.CodePasswordTooLong), errBody.Error.Code)
 		assert.Equal(t, auth.MsgPasswordTooLong, errBody.Error.Message)
+		assert.Equal(t, map[string]any{"max_bytes": float64(72)}, errBody.Error.Details)
+	})
+
+	t.Run("Error: a multibyte password over 72 bytes returns 422 PASSWORD_TOO_LONG", func(t *testing.T) {
+		body := fmt.Sprintf(
+			`{"email":"multibyte@example.com","username":"multibyte","password":%q}`,
+			strings.Repeat("😀", 19),
+		)
+		rec := doRequest(t, h, http.MethodPost, "/auth/register", body)
+		require.Equal(t, http.StatusUnprocessableEntity, rec.Code, rec.Body.String())
+
+		var errBody response.ErrorResponse
+		require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &errBody))
+		assert.Equal(t, string(apperr.CodePasswordTooLong), errBody.Error.Code)
+		assert.Equal(t, map[string]any{"max_bytes": float64(72)}, errBody.Error.Details)
 	})
 }
 

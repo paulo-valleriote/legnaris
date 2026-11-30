@@ -110,6 +110,10 @@
       "status": 403
     },
     {
+      "code": "PASSWORD_TOO_LONG",
+      "status": 422
+    },
+    {
       "code": "PLAN_LIMIT_REACHED",
       "status": 403
     },

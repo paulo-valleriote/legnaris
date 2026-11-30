@@ -298,29 +298,31 @@ func TestService_Register(t *testing.T) {
 		require.NotNil(t, outcome)
 	})
 
-	t.Run("Edge: password over the 72-byte bcrypt limit is a 400, not a 500", func(t *testing.T) {
+	t.Run("Edge: password over the 72-byte bcrypt limit is a typed 422, not a 500", func(t *testing.T) {
 		service, m := newAuthService(t)
 
 		overLimit := strings.Repeat("a", 73)
 		_, err := service.Register(ctx, auth.RegisterCommand{Email: testEmail, Username: "player", Password: overLimit})
-		assertAppErr(t, err, apperr.CodeInvalidRequest)
+		assertAppErr(t, err, apperr.CodePasswordTooLong)
 
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, auth.MsgPasswordTooLong, appErr.Message)
+		assert.Equal(t, map[string]any{"max_bytes": 72}, appErr.Details)
 		m.hasher.AssertNotCalled(t, "Hash", mock.Anything)
 	})
 
-	t.Run("Edge: password with non-ASCII at 8 runes but over 72 bytes is rejected", func(t *testing.T) {
+	t.Run("Edge: password with non-ASCII at 8 runes but over 72 bytes is rejected with max_bytes", func(t *testing.T) {
 		service, m := newAuthService(t)
 
 		overLimitBytes := strings.Repeat("😀", 19)
 		_, err := service.Register(ctx, auth.RegisterCommand{Email: testEmail, Username: "player", Password: overLimitBytes})
-		assertAppErr(t, err, apperr.CodeInvalidRequest)
+		assertAppErr(t, err, apperr.CodePasswordTooLong)
 
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, auth.MsgPasswordTooLong, appErr.Message)
+		assert.Equal(t, map[string]any{"max_bytes": 72}, appErr.Details)
 		m.hasher.AssertNotCalled(t, "Hash", mock.Anything)
 	})
 

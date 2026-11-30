@@ -53,6 +53,7 @@ const (
 	CodeStepUpInvalid                Code = "STEP_UP_INVALID"
 	CodePlanLimitReached             Code = "PLAN_LIMIT_REACHED"
 	CodePasswordRequired             Code = "PASSWORD_REQUIRED"
+	CodePasswordTooLong              Code = "PASSWORD_TOO_LONG"
 )
 
 type Error struct {
@@ -92,7 +93,8 @@ func NewError(code Code, message string, err error) *Error {
 	case CodeConflict, CodeSheetLimitReached, CodeGenerationInProgress, CodeAlreadySubscribed, CodeRefundNotEligible,
 		CodeCampaignFull, CodeSheetAlreadyLinked:
 		httpStatus = 409
-	case CodeTemplateMismatch, CodeSheetKindMismatch, CodeSheetNameInvalid, CodeSheetNameTooLong, CodeSheetImportSchemaUnsupported:
+	case CodeTemplateMismatch, CodeSheetKindMismatch, CodeSheetNameInvalid, CodeSheetNameTooLong, CodeSheetImportSchemaUnsupported,
+		CodePasswordTooLong:
 		httpStatus = 422
 	case CodeRateLimited, CodeQuotaExceeded, CodeConnectionLimit:
 		httpStatus = 429

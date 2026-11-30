@@ -19,6 +19,11 @@ const minPasswordLength = 8
 
 const maxPasswordLength = 72
 
+func passwordTooLongError() *apperr.Error {
+	return apperr.NewError(apperr.CodePasswordTooLong, MsgPasswordTooLong, nil).
+		WithDetails(map[string]any{"max_bytes": maxPasswordLength})
+}
+
 const maxUsernameLength = 50
 
 var usernameRegex = regexp.MustCompile(`^[a-zA-Z0-9_-]+$`)
@@ -218,7 +223,7 @@ func (s *ServiceImpl) register(ctx context.Context, cmd RegisterCommand) (*Chall
 		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooShort, nil)
 	}
 	if len(cmd.Password) > maxPasswordLength {
-		return nil, apperr.NewError(apperr.CodeInvalidRequest, MsgPasswordTooLong, nil)
+		return nil, passwordTooLongError()
 	}
 
 	hashed, err := s.hasher.Hash(cmd.Password)

@@ -163,14 +163,14 @@ Every success body wraps its payload in `{"data": ...}`; every failure is `{"err
 
 | Endpoint | Credential | Answer |
 | --- | --- | --- |
-| `POST /auth/register` | none | `201` challenge `{challenge_id, expires_in, resend_after}` or `{delivery:"deferred"}`; never a cookie |
+| `POST /auth/register` | none | `201` challenge `{challenge_id, expires_in, resend_after}` or `{delivery:"deferred"}`; never a cookie; `422 PASSWORD_TOO_LONG` for a password over 72 bytes |
 | `POST /auth/login` | none | `200` session for a verified account; `202` challenge for an unverified one; `400 INVALID_REQUEST` for a blank email or password; `401` uniform otherwise |
 | `POST /auth/challenge/verify` | none | `200` session and cookies; `401 OTP_INVALID` for every code failure |
 | `POST /auth/challenge/resend` | none | `202 {resend_after}`; indistinguishable for unknown, consumed or expired handles |
 | `POST /auth/step-up` | Bearer | `202 {challenge_id, expires_in, resend_after, email_masked}`; `400 VALIDATION` for an unknown action; `403 FORBIDDEN` for a deleting account |
 | `POST /auth/step-up/verify` | Bearer | `200 {step_up_token, expires_in}`; `401 OTP_INVALID` for every code failure |
 | `POST /auth/password/forgot` | none | `202 {delivery:"email"}` always; `400` for a blank email; `429` inside the per-email cooldown |
-| `POST /auth/password/reset` | none | `200` session and cookies; `400` for a missing field or a password outside 8..72; `401 OTP_INVALID` for a wrong, expired, used or absent code; `429` |
+| `POST /auth/password/reset` | none | `200` session and cookies; `400` for a missing field or a password under 8 bytes; `422 PASSWORD_TOO_LONG` over 72 bytes; `401 OTP_INVALID` for a wrong, expired, used or absent code; `429` |
 | `POST /auth/refresh` | refresh cookie, CSRF, origin | `200` session and rotated cookies |
 | `GET /auth/csrf` | refresh cookie, origin | `200 {csrf_token}`, `Cache-Control: no-store` |
 | `POST /auth/logout` | refresh cookie, CSRF, origin | `204`; no cookie is a `204` no-op |
@@ -206,11 +206,12 @@ A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a 
 | `401` | `UNAUTHORIZED` (credential, token, refresh), `OTP_INVALID` (any code failure) |
 | `403` | `FORBIDDEN` (CSRF, origin, account deleting) |
 | `409` | `CONFLICT` (taken username, other registration collision) |
+| `422` | `PASSWORD_TOO_LONG` for a password over 72 bytes, with `details.max_bytes` |
 | `429` | `RATE_LIMITED` with `Retry-After` |
 | `503` | `EMAIL_UNAVAILABLE` with `Retry-After` until the UTC day resets |
 | `500` | `INTERNAL_ERROR` |
 
-Registration validates a canonical address (at most 254 bytes), a username of 1–50 characters matching `^[a-zA-Z0-9_-]+$`, and a password of 8–72 bytes. Every wrong-password or unknown-address answer costs one bcrypt comparison, and `AUTH_REGISTER_MIN_DURATION` pads the registration path to a floor.
+Registration validates a canonical address (at most 254 bytes), a username of 1–50 characters matching `^[a-zA-Z0-9_-]+$`, and a password of 8–72 bytes; a password over 72 bytes answers `422 PASSWORD_TOO_LONG` with `details.max_bytes = 72`, and the minimum keeps the generic `400 INVALID_REQUEST`. Every wrong-password or unknown-address answer costs one bcrypt comparison, and `AUTH_REGISTER_MIN_DURATION` pads the registration path to a floor.
 
 ### Rate-limit scopes
 

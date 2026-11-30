@@ -2,9 +2,15 @@ package app_test
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"net/http"
+	"strings"
 	"testing"
+
+	"legnaris/backend/internal/auth"
+	"legnaris/backend/shared/apperr"
+	"legnaris/backend/shared/response"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -41,6 +47,16 @@ func TestIntegration_PasswordReset(t *testing.T) {
 	require.Equal(t, "password_reset", intent.Template)
 	require.Equal(t, "password_reset", intent.Payload.Purpose)
 	require.Regexp(t, codePattern, intent.Payload.Code)
+
+	overlong := fmt.Sprintf(`{"email":%q,"code":%q,"new_password":%q}`, email, intent.Payload.Code, strings.Repeat("a", 73))
+	rejected := doRequest(t, h, http.MethodPost, "/auth/password/reset", overlong)
+	require.Equal(t, http.StatusUnprocessableEntity, rejected.Code, rejected.Body.String())
+
+	var rejectedBody response.ErrorResponse
+	require.NoError(t, json.Unmarshal(rejected.Body.Bytes(), &rejectedBody))
+	assert.Equal(t, string(apperr.CodePasswordTooLong), rejectedBody.Error.Code)
+	assert.Equal(t, auth.MsgPasswordTooLong, rejectedBody.Error.Message)
+	assert.Equal(t, map[string]any{"max_bytes": float64(72)}, rejectedBody.Error.Details)
 
 	resetBody := fmt.Sprintf(`{"email":%q,"code":%q,"new_password":%q}`, email, intent.Payload.Code, newPassword)
 	reset := doRequest(t, h, http.MethodPost, "/auth/password/reset", resetBody)
