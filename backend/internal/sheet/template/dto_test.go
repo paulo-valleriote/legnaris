@@ -369,8 +369,8 @@ func TestTemplateDTO_MarshalJSON_PayloadKeys(t *testing.T) {
 		tmpl Template
 		want []string
 	}{
-		{name: "Edge: zero template emits only the base keys", tmpl: Template{}, want: []string{"default", "fields", "id", "name"}},
-		{name: "Happy path: fantasy_v1 emits base keys, kinds and dice, no suggested_pins", tmpl: fantasyV1Template, want: []string{"default", "dice", "fields", "id", "kinds", "name"}},
+		{name: "Edge: zero template emits only the base keys", tmpl: Template{}, want: []string{"default", "fields", "id", "license", "name"}},
+		{name: "Happy path: fantasy_v1 emits base keys, kinds and dice, no suggested_pins", tmpl: fantasyV1Template, want: []string{"default", "dice", "fields", "id", "kinds", "license", "name"}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

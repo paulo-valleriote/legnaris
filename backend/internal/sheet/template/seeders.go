@@ -81,6 +81,7 @@ var defaultTemplates = []Template{
 	fantasyV1Template,
 	fifthCharacterTemplate,
 	fifthStatBlockTemplate,
+	horrorTemplate,
 }
 
 const fantasyV1PromptGuidance = `Descriptions such as veteran, experienced or powerful never change it: a concept that does
