@@ -4,7 +4,6 @@ import { useApiClient } from '../app/providers';
 
 export const LICENSES_QUERY_KEY = ['licenses'] as const;
 
-/** The legal notices the license texts come from; the client never holds a copy of them. */
 export function useLicenses() {
   const client = useApiClient();
 

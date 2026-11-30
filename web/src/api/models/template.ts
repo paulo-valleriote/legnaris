@@ -82,7 +82,6 @@ export interface GameSystem {
 export interface TemplateDetail {
   readonly id: string;
   readonly name: string;
-  /** The template's license. A payload without it (an older capture) draws no label. */
   readonly license?: TemplateLicense;
   readonly kinds: readonly SheetKind[];
   readonly gameSystem?: GameSystem;

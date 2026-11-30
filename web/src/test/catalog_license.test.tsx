@@ -3,6 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
 import type { Transport } from '../api/transport';
+import type { TemplateLicense } from '../api/models/license';
 import type { TemplateSummary } from '../api/models/template';
 import { LEGAL_PATH, SRD_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
@@ -31,7 +32,7 @@ function clientWith(transport: Transport) {
   return createApiClient({ baseUrl: BASE_URL, transport: withPlanUsage(transport) });
 }
 
-function detail(license: string | undefined) {
+function detail(license: TemplateLicense | undefined) {
   return {
     id: 'fifth_character_v1',
     name: '5E Character',
@@ -42,7 +43,7 @@ function detail(license: string | undefined) {
   };
 }
 
-async function openDialog(license: string | undefined) {
+async function openDialog(license: TemplateLicense | undefined) {
   const fake = createFakeTransport(
     successOutcome([entry({ ...(license === undefined ? {} : { license }) })]),
     successOutcome(detail(license)),

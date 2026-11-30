@@ -28,10 +28,6 @@ function resolvePhase(query: UseQueryResult<LicenseSection[], Error>): SrdPhase 
   return { kind: 'loaded', section };
 }
 
-/**
- * The SRD attribution keeps its own route. Both paragraphs come from the CC BY 4.0
- * section of `GET /licenses`, so the page can never drift from the license text.
- */
 export function SrdScreen() {
   const query = useLicenses();
   const phase = resolvePhase(query);
