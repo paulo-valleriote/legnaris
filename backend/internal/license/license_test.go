@@ -1,6 +1,7 @@
 package license_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"legnaris/backend/internal/license"
@@ -26,11 +27,24 @@ func TestSections(t *testing.T) {
 		assert.Contains(t, orc.ReservedMaterial, "Chaosium")
 	})
 
-	t.Run("Happy path: the CC-BY block carries the SRD 5.2.1 notice", func(t *testing.T) {
+	t.Run("Happy path: the CC-BY block carries the SRD 5.2.1 notice and the changes text", func(t *testing.T) {
 		cc := sections[0]
 		assert.Contains(t, cc.Notice, "System Reference Document 5.2.1")
 		assert.Contains(t, cc.Notice, "Creative Commons Attribution 4.0")
-		assert.Contains(t, cc.Attribution, "Legnaris adapts")
+		assert.Contains(t, cc.Changes, "Legnaris adapts")
+		assert.Empty(t, cc.Attribution, "the CC-BY attribution is the notice; the adaptation lives in changes")
+	})
+
+	t.Run("Happy path: the JSON omits the CC-BY attribution and carries changes", func(t *testing.T) {
+		raw, err := json.Marshal(sections[0])
+		require.NoError(t, err)
+		assert.NotContains(t, string(raw), `"attribution"`)
+		assert.Contains(t, string(raw), `"changes"`)
+
+		orcRaw, err := json.Marshal(sections[1])
+		require.NoError(t, err)
+		assert.Contains(t, string(orcRaw), `"attribution"`)
+		assert.NotContains(t, string(orcRaw), `"changes"`)
 	})
 
 	t.Run("Edge: the returned slice is a copy", func(t *testing.T) {
