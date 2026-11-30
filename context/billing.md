@@ -104,6 +104,8 @@ sequenceDiagram
 
 A failed renewal arrives as `past_due`; the Plan drops to Free immediately, a successful card retry restores `active`, and exhausted retries end as `canceled`. A refund is offered only while active, within seven days of the first paid date, once per user ever, and with an empty or failed refund state. Refund and charge webhooks are ignored: the queue's state transitions are the refund record.
 
+The operator refund (`POST /admin/users/:id/refund`) uses the same eligibility and queue, with two additions: a mandatory reason and `override`, which skips only the seven-day window. The other denials still apply, and a comp is never refundable (`comp_not_refundable`); the `admin_audit` row is written in the same transaction as the request.
+
 ### Comps
 
 An operator can grant a paid Plan without a provider: a subscription with `provider=comp`, `status=active`, `plan_id=paid` and `current_period_end` as the expiry. The grant refuses a live subscription (paid, comp or otherwise) with `409 CONFLICT`, refuses Free and an expiry of one hour or less ahead (exactly one hour is refused), cancels an expired comp with a CAS before inserting the new one, inserts the comp and syncs `users.plan` in one transaction, and writes the `comp.grant` audit row. Revoke cancels the live comp, syncs the Plan back to Free (or to the next live subscription) and audits `comp.revoke`; repeating after a concurrent cancel still answers 200 with a new audit row, while no comp at all is a conflict. The expiry sweeper (`billing_comp_expiry`, hourly) cancels an expired comp and syncs the Plan in the same transaction; that system transition has no `admin_audit` row.

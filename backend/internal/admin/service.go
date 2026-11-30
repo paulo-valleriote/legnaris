@@ -43,6 +43,7 @@ type Service struct {
 	audit         AuditStore
 	comps         CompStore
 	planSync      PlanSyncer
+	refunds       RefundStore
 	tx            Transactor
 	now           func() time.Time
 	newID         func() (string, error)
@@ -56,6 +57,7 @@ func NewService(
 	audit AuditStore,
 	comps CompStore,
 	planSync PlanSyncer,
+	refunds RefundStore,
 	tx Transactor,
 	opts ...Option,
 ) *Service {
@@ -67,6 +69,7 @@ func NewService(
 		audit:         audit,
 		comps:         comps,
 		planSync:      planSync,
+		refunds:       refunds,
 		tx:            tx,
 		now:           time.Now,
 		newID:         idgen.New,
@@ -443,4 +446,65 @@ func accountPlanOf(account *user.User) billing.AccountPlan {
 		Plan:        account.Plan,
 		PlanVersion: account.PlanVersion,
 	}
+}
+
+func (s *Service) Refund(ctx context.Context, command RefundCommand) (RefundResult, error) {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return RefundResult{}, userNotFound()
+	}
+	reason, err := normalizeReason(command.Reason)
+	if err != nil {
+		return RefundResult{}, err
+	}
+	now := s.now().UTC()
+	auditID, err := s.newID()
+	if err != nil {
+		return RefundResult{}, internalError(err)
+	}
+	err = s.tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		account, err := s.accounts.FetchByID(txCtx, command.TargetUserID)
+		if err != nil {
+			return accountError(err)
+		}
+		if account.IsDeleting() {
+			return targetDeleting()
+		}
+		live, found, err := s.refunds.FindLive(txCtx, command.TargetUserID)
+		if err != nil {
+			return internalError(err)
+		}
+		if !found {
+			return refundDenied(billing.ReasonNotSubscribed)
+		}
+		if denial := billing.RefundDenial(live, now, command.Override); denial != "" {
+			return refundDenied(denial)
+		}
+		requested, err := s.refunds.RequestRefund(txCtx, live.ID, now)
+		if err != nil {
+			return internalError(err)
+		}
+		if !requested {
+			return refundDenied(billing.ReasonAlreadyUsed)
+		}
+		return s.audit.Insert(txCtx, AuditEntry{
+			ID:           auditID,
+			ActorUserID:  command.ActorUserID,
+			Action:       ActionRefundRequest,
+			TargetUserID: command.TargetUserID,
+			Payload:      map[string]any{"subscription_id": live.ID, "override": command.Override},
+			Reason:       reason,
+			RequestID:    command.RequestID,
+			ClientIP:     command.ClientIP,
+			CreatedAt:    now,
+		})
+	})
+	if err != nil {
+		return RefundResult{}, transactionError(err)
+	}
+	return RefundResult{Status: "requested"}, nil
+}
+
+func refundDenied(reason string) error {
+	return apperr.NewError(apperr.CodeRefundNotEligible, billing.MsgRefundNotEligible, nil).
+		WithDetails(map[string]any{"reason": reason})
 }

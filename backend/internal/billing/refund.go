@@ -18,11 +18,12 @@ const (
 )
 
 const (
-	ReasonWindowExpired  = "window_expired"
-	ReasonAlreadyUsed    = "already_used"
-	ReasonNotSubscribed  = "not_subscribed"
-	MsgRefundNotEligible = "the refund is not available"
-	MsgRefundUnavailable = "refund is temporarily unavailable"
+	ReasonWindowExpired     = "window_expired"
+	ReasonAlreadyUsed       = "already_used"
+	ReasonNotSubscribed     = "not_subscribed"
+	ReasonCompNotRefundable = "comp_not_refundable"
+	MsgRefundNotEligible    = "the refund is not available"
+	MsgRefundUnavailable    = "refund is temporarily unavailable"
 )
 
 var (
@@ -48,16 +49,22 @@ func RefundOpen(sub Subscription, now time.Time) bool {
 		sub.FirstPaidAt != nil && now.Before(sub.FirstPaidAt.Add(RefundWindow))
 }
 
-func refundDenial(sub Subscription, now time.Time) string {
+func RefundDenial(sub Subscription, now time.Time, override bool) string {
 	switch {
+	case sub.Provider == ProviderComp:
+		return ReasonCompNotRefundable
 	case sub.Status != StatusActive || sub.FirstPaidAt == nil:
 		return ReasonNotSubscribed
 	case !refundStateFree(sub.RefundState) || sub.RefundUsedAt != nil:
 		return ReasonAlreadyUsed
-	case !now.Before(sub.FirstPaidAt.Add(RefundWindow)):
+	case !override && !now.Before(sub.FirstPaidAt.Add(RefundWindow)):
 		return ReasonWindowExpired
 	}
 	return ""
+}
+
+func refundDenial(sub Subscription, now time.Time) string {
+	return RefundDenial(sub, now, false)
 }
 
 type RefundLedger interface {

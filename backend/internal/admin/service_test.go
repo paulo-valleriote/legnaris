@@ -107,7 +107,7 @@ const (
 
 func newService(t *testing.T, accounts admin.AccountReader, subs admin.SubscriptionReader, quotas admin.QuotaReader, resetter admin.QuotaResetter, audit admin.AuditStore, tx admin.Transactor) *admin.Service {
 	t.Helper()
-	return admin.NewService(accounts, subs, quotas, resetter, audit, nil, nil, tx,
+	return admin.NewService(accounts, subs, quotas, resetter, audit, nil, nil, nil, tx,
 		admin.WithNow(func() time.Time { return time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC) }),
 		admin.WithIDGenerator(func() (string, error) { return "01900000-0000-7000-8000-00000000c001", nil }),
 	)
@@ -346,7 +346,7 @@ func (f *fakePlanSync) Sync(context.Context, string, billing.AccountPlan, time.T
 
 func newCompService(t *testing.T, accounts admin.AccountReader, comps admin.CompStore, planSync admin.PlanSyncer, audit admin.AuditStore, tx admin.Transactor) *admin.Service {
 	t.Helper()
-	return admin.NewService(accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, comps, planSync, tx,
+	return admin.NewService(accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, comps, planSync, nil, tx,
 		admin.WithNow(func() time.Time { return time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC) }),
 		admin.WithIDGenerator(func() (string, error) { return "01900000-0000-7000-8000-00000000c002", nil }),
 	)
@@ -499,5 +499,115 @@ func TestService_RevokeComp(t *testing.T) {
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeConflict, appErr.Code)
+	})
+}
+
+type fakeRefunds struct {
+	live       billing.Subscription
+	found      bool
+	findErr    error
+	requestOK  bool
+	requestErr error
+	requested  []string
+}
+
+func (f *fakeRefunds) FindLive(context.Context, string) (billing.Subscription, bool, error) {
+	return f.live, f.found, f.findErr
+}
+
+func (f *fakeRefunds) RequestRefund(_ context.Context, id string, _ time.Time) (bool, error) {
+	f.requested = append(f.requested, id)
+	return f.requestOK, f.requestErr
+}
+
+func newRefundService(t *testing.T, accounts admin.AccountReader, refunds admin.RefundStore, audit admin.AuditStore, tx admin.Transactor) *admin.Service {
+	t.Helper()
+	return admin.NewService(accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, nil, nil, refunds, tx,
+		admin.WithNow(func() time.Time { return time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC) }),
+		admin.WithIDGenerator(func() (string, error) { return "01900000-0000-7000-8000-00000000c003", nil }),
+	)
+}
+
+func paidSubscription() billing.Subscription {
+	firstPaid := time.Date(2026, 11, 25, 0, 0, 0, 0, time.UTC)
+	return billing.Subscription{ID: "sub-1", UserID: targetID, PlanID: plan.IDPaid, Provider: "stripe", Status: billing.StatusActive, FirstPaidAt: &firstPaid}
+}
+
+func TestService_Refund(t *testing.T) {
+	t.Run("Happy path: an eligible refund is requested and audited", func(t *testing.T) {
+		refunds := &fakeRefunds{live: paidSubscription(), found: true, requestOK: true}
+		audit := &fakeAudit{}
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, refunds, audit, &fakeTransactor{})
+
+		result, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "support"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "requested", result.Status)
+		assert.Equal(t, []string{"sub-1"}, refunds.requested)
+		require.Len(t, audit.entries, 1)
+		assert.Equal(t, admin.ActionRefundRequest, audit.entries[0].Action)
+	})
+
+	t.Run("Edge: an override skips only the window", func(t *testing.T) {
+		old := paidSubscription()
+		firstPaid := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		old.FirstPaidAt = &firstPaid
+		refunds := &fakeRefunds{live: old, found: true, requestOK: true}
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, refunds, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Override: true, Reason: "goodwill"})
+
+		require.NoError(t, err)
+		assert.Len(t, refunds.requested, 1)
+	})
+
+	t.Run("Error: a comp is not refundable even with an override", func(t *testing.T) {
+		comp := paidSubscription()
+		comp.Provider = billing.ProviderComp
+		refunds := &fakeRefunds{live: comp, found: true, requestOK: true}
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, refunds, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Override: true, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeRefundNotEligible, appErr.Code)
+		assert.Equal(t, map[string]any{"reason": billing.ReasonCompNotRefundable}, appErr.Details)
+		assert.Empty(t, refunds.requested)
+	})
+
+	t.Run("Error: an expired window is refused without an override", func(t *testing.T) {
+		old := paidSubscription()
+		firstPaid := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
+		old.FirstPaidAt = &firstPaid
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, &fakeRefunds{live: old, found: true, requestOK: true}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeRefundNotEligible, appErr.Code)
+		assert.Equal(t, map[string]any{"reason": billing.ReasonWindowExpired}, appErr.Details)
+	})
+
+	t.Run("Error: no live subscription is not_subscribed", func(t *testing.T) {
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, &fakeRefunds{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, map[string]any{"reason": billing.ReasonNotSubscribed}, appErr.Details)
+	})
+
+	t.Run("Error: a second refund is already_used", func(t *testing.T) {
+		refunds := &fakeRefunds{live: paidSubscription(), found: true, requestOK: false}
+		service := newRefundService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, refunds, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.Refund(context.Background(), admin.RefundCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, map[string]any{"reason": billing.ReasonAlreadyUsed}, appErr.Details)
 	})
 }
