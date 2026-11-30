@@ -243,8 +243,10 @@ Rows and Sections whose dice are not d20 tests (see [dice](dice.md)). `actions` 
 Template declares none and is otherwise a list of `{id, label, assignments}`, where each assignment
 is `{target, expression, filter?}` (see Reset actions). Sections follow the template's
 `SectionOrder` and children their declared `Order`;
-unlisted keys are alphabetical. Template IDs are slugs (`^[a-z][a-z0-9_]*$`); a malformed ID is
-400, an unknown one 404.
+unlisted keys are alphabetical. Template IDs passed to the API are slugs (`^[a-z][a-z0-9_]*$`); a malformed ID is
+400, an unknown one 404. A shipped template id is `<slug>_v<N>`, immutable after publication; an
+incompatible change creates the next version and retires the previous one, which stays readable,
+and a retired slug or version is never reused.
 
 ### Game system
 
@@ -283,6 +285,14 @@ Every Template declares `state` as `draft`, `active` or `retired`; boot rejects 
 unknown value. `fifth_character_v1` and `fifth_stat_block_v1` are `active` and
 `fifth_character_v1` is the default, while `fantasy_v1` is `retired`. The state stays
 server-side: it is not in `TemplateDTO`.
+
+| Template id | State | Provenance |
+| --- | --- | --- |
+| `fantasy_v1` | retired | own content, no third-party text |
+| `fifth_character_v1` | active, catalog default | own structure; SRD 5.2.1 names under CC-BY-4.0, attributed at `/srd` |
+| `fifth_stat_block_v1` | active | own structure; SRD 5.2.1 names and vocabulary under CC-BY-4.0, attributed at `/srd` |
+
+The inventory and the denylist rules live in [catalog provenance](catalog-provenance.md).
 
 Drafts are visible only when `APP_ENV`, trimmed and compared case-insensitively, is `development`.
 An empty value, `production`, `staging` or anything else fails closed; the production API

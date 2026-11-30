@@ -1,0 +1,290 @@
+package template
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strconv"
+	"strings"
+	"testing"
+	"unicode"
+
+	"legnaris/backend/internal/engine"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"golang.org/x/text/unicode/norm"
+)
+
+var shippedTemplateIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*_v[1-9][0-9]*$`)
+
+var l10nKeyPattern = regexp.MustCompile(`^\s*'([^']+)':`)
+
+var catalogScanAllowlist = map[string]string{
+	"web/src/l10n/strings.ts:srd.attribution": "required CC-BY-4.0 legal attribution rendered only at /srd",
+}
+
+var denylistDisposition = map[string]string{
+	"Dungeons & Dragons":   "banned from shipped catalog copy",
+	"D&D":                  "banned from shipped catalog copy",
+	"D&D Beyond":           "banned from shipped catalog copy",
+	"Wizards of the Coast": "banned from shipped catalog copy; only the legal srd.attribution may name it",
+	"Player's Handbook":    "banned from shipped catalog copy",
+	"official":             "banned as a whole word from shipped catalog copy",
+	"licensed by":          "banned from shipped catalog copy",
+	"powered by":           "banned from shipped catalog copy",
+	"Forgotten Realms":     "banned from shipped catalog copy",
+	"Strahd":               "banned from shipped catalog copy",
+	"Orcus":                "banned from shipped catalog copy",
+	"Tiamat":               "banned from shipped catalog copy",
+	"beholder":             "banned from shipped catalog copy",
+	"mind flayer":          "banned from shipped catalog copy",
+	"race":                 "banned as a whole word from shipped catalog copy; the product uses species",
+}
+
+type catalogText struct {
+	field string
+	text  string
+}
+
+func TestShippedTemplateIDsFollowTheVersionedPolicy(t *testing.T) {
+	seen := make(map[string]struct{}, len(defaultTemplates))
+	for _, tmpl := range defaultTemplates {
+		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
+			assert.Regexp(t, shippedTemplateIDPattern, tmpl.ID, "a shipped template id must be <slug>_v<N>")
+			_, duplicate := seen[tmpl.ID]
+			assert.False(t, duplicate, "template id %s is declared twice", tmpl.ID)
+			seen[tmpl.ID] = struct{}{}
+		})
+	}
+}
+
+func TestRetiredTemplateStillResolves(t *testing.T) {
+	registry, err := BuildRegistry(engine.NewFormulaEngine())
+	require.NoError(t, err)
+	service := NewService(registry)
+
+	tmpl, err := service.FetchTemplate(context.Background(), &FetchTemplateByIDCommand{ID: fantasyV1Template.ID})
+	require.NoError(t, err)
+	require.NotNil(t, tmpl)
+	assert.Equal(t, StateRetired, tmpl.State)
+	assert.True(t, tmpl.Available(true))
+	assert.True(t, tmpl.Available(false))
+	assert.False(t, tmpl.Creatable(true))
+	assert.False(t, tmpl.Creatable(false))
+}
+
+func TestCatalogProvenanceCoversEveryShippedTemplate(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "context", "catalog-provenance.md"))
+	require.NoError(t, err)
+	document := string(data)
+
+	for _, tmpl := range defaultTemplates {
+		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
+			assert.Contains(t, document, "`"+tmpl.ID+"`", "catalog-provenance.md needs a line for %s", tmpl.ID)
+		})
+	}
+
+	t.Run("Happy path: the SRD attribution has its provenance line", func(t *testing.T) {
+		assert.Contains(t, document, "`srd.attribution`")
+	})
+}
+
+func TestShippedCatalogUsesNoDeniedTerm(t *testing.T) {
+	denylist := fifthEditionDenylist
+	for _, tmpl := range defaultTemplates {
+		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
+			for _, text := range catalogTextsOfTemplate(tmpl) {
+				if term, denied := deniedTermIn(text.text, denylist); denied {
+					t.Errorf("%s field %s contains the denied term %q", tmpl.ID, text.field, term)
+				}
+			}
+		})
+	}
+
+	for _, system := range defaultGameSystemList {
+		t.Run("Happy path: game system "+system.ID, func(t *testing.T) {
+			for _, text := range catalogTextsOfGameSystem(system) {
+				if term, denied := deniedTermIn(text.text, denylist); denied {
+					t.Errorf("game system %s field %s contains the denied term %q", system.ID, text.field, term)
+				}
+			}
+		})
+	}
+}
+
+func TestShippedFixturesUseNoDeniedTerm(t *testing.T) {
+	files, err := filepath.Glob(filepath.Join("..", "sheettest", "*.go"))
+	require.NoError(t, err)
+	require.NotEmpty(t, files)
+
+	for _, file := range files {
+		data, err := os.ReadFile(file)
+		require.NoError(t, err)
+		if term, denied := deniedTermIn(string(data), fifthEditionDenylist); denied {
+			t.Errorf("sheettest fixture %s contains the denied term %q", file, term)
+		}
+	}
+}
+
+func TestWebL10nUsesNoDeniedTermOutsideTheAllowlist(t *testing.T) {
+	path := filepath.Join("..", "..", "..", "..", "web", "src", "l10n", "strings.ts")
+	data, err := os.ReadFile(path)
+	require.NoError(t, err)
+
+	currentKey := ""
+	for lineNumber, line := range strings.Split(string(data), "\n") {
+		if match := l10nKeyPattern.FindStringSubmatch(line); match != nil {
+			currentKey = match[1]
+		}
+		if _, allowed := catalogScanAllowlist["web/src/l10n/strings.ts:"+currentKey]; allowed {
+			continue
+		}
+		if term, denied := deniedTermIn(line, fifthEditionDenylist); denied {
+			t.Errorf("web/src/l10n/strings.ts:%d key %s contains the denied term %q", lineNumber+1, currentKey, term)
+		}
+	}
+}
+
+func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {
+	for _, term := range fifthEditionDenylist {
+		t.Run("Happy path: "+term, func(t *testing.T) {
+			disposition, ok := denylistDisposition[term]
+			assert.True(t, ok, "denylist term %q needs a disposition", term)
+			assert.NotEmpty(t, disposition)
+		})
+	}
+
+	assert.Len(t, denylistDisposition, len(fifthEditionDenylist), "the disposition map must not carry extra terms")
+}
+
+func TestDeniedTermScanner(t *testing.T) {
+	tests := []struct {
+		name     string
+		text     string
+		wantTerm string
+	}{
+		{name: "Error: a trademark is found", text: "A Dungeons & Dragons table", wantTerm: "Dungeons & Dragons"},
+		{name: "Edge: a punctuation token is found case-insensitively", text: "the d&d rules", wantTerm: "D&D"},
+		{name: "Edge: an accented name is found", text: "\u00d3rcus waits", wantTerm: "Orcus"},
+		{name: "Edge: a whole word is matched inside a sentence", text: "an official ruling", wantTerm: "official"},
+		{name: "Happy path: a longer word is not a whole-word match", text: "officially unofficial", wantTerm: ""},
+		{name: "Happy path: a plural is not a whole-word match", text: "beholders and races", wantTerm: ""},
+		{name: "Happy path: clean catalog copy passes", text: "5E compatible: Fighter, Elf, Acolyte", wantTerm: ""},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			term, denied := deniedTermIn(tc.text, fifthEditionDenylist)
+			if tc.wantTerm == "" {
+				assert.False(t, denied)
+				return
+			}
+			assert.True(t, denied)
+			assert.Equal(t, tc.wantTerm, term)
+		})
+	}
+}
+
+func catalogTextsOfTemplate(tmpl Template) []catalogText {
+	texts := []catalogText{
+		{field: "id", text: tmpl.ID},
+		{field: "name", text: tmpl.Name},
+		{field: "prompt_guidance", text: tmpl.PromptGuidance},
+	}
+	for kind, guidance := range tmpl.PromptGuidanceByKind {
+		texts = append(texts, catalogText{field: "prompt_guidance_by_kind." + string(kind), text: guidance})
+	}
+	for _, action := range tmpl.Actions {
+		texts = append(texts, catalogText{field: "actions." + action.ID + ".id", text: action.ID})
+		texts = append(texts, catalogText{field: "actions." + action.ID + ".label", text: action.Label})
+	}
+	texts = append(texts, catalogTextsOfGroup("fields", tmpl.Fields)...)
+	return texts
+}
+
+func catalogTextsOfGroup(prefix string, group FieldGroup) []catalogText {
+	texts := make([]catalogText, 0)
+	for key, node := range group {
+		field := prefix + "." + key
+		texts = append(texts, catalogText{field: field, text: key})
+		texts = append(texts, catalogText{field: field + ".label", text: node.Label})
+		for i, column := range node.Columns {
+			texts = append(texts, catalogText{field: field + ".columns[" + strconv.Itoa(i) + "]", text: column})
+		}
+		if node.Schema != nil {
+			texts = append(texts, catalogText{field: field + ".schema.label", text: node.Schema.Label})
+			texts = append(texts, catalogText{field: field + ".schema.option_label", text: node.Schema.OptionLabel})
+			texts = append(texts, catalogText{field: field + ".schema.column_label", text: node.Schema.ColumnLabel})
+			for i, value := range node.Schema.GenerationEnum {
+				texts = append(texts, catalogText{field: field + ".schema.generation_enum[" + strconv.Itoa(i) + "]", text: value})
+			}
+		}
+		if node.List != nil {
+			texts = append(texts, catalogText{field: field + ".list.label", text: node.List.Label})
+			for i, column := range node.List.Columns {
+				texts = append(texts, catalogText{field: field + ".list.columns[" + strconv.Itoa(i) + "]", text: column})
+			}
+			texts = append(texts, catalogTextsOfGroup(field+".list.shape", node.List.Shape)...)
+		}
+		texts = append(texts, catalogTextsOfGroup(field, node.Children)...)
+	}
+	return texts
+}
+
+func catalogTextsOfGameSystem(system GameSystem) []catalogText {
+	texts := []catalogText{
+		{field: "id", text: system.ID},
+		{field: "name", text: system.Name},
+		{field: "compatibility_label", text: system.CompatibilityLabel},
+		{field: "notice.label", text: system.Notice.Label},
+		{field: "notice.path", text: system.Notice.Path},
+		{field: "brief", text: system.Brief},
+	}
+	groups := map[string][]string{
+		"allowed_names.classes":     system.AllowedNames.Classes,
+		"allowed_names.subclasses":  system.AllowedNames.Subclasses,
+		"allowed_names.species":     system.AllowedNames.Species,
+		"allowed_names.backgrounds": system.AllowedNames.Backgrounds,
+		"allowed_names.conditions":  system.AllowedNames.Conditions,
+	}
+	for field, names := range groups {
+		for i, name := range names {
+			texts = append(texts, catalogText{field: field + "[" + strconv.Itoa(i) + "]", text: name})
+		}
+	}
+	return texts
+}
+
+func deniedTermIn(text string, denylist []string) (string, bool) {
+	if text == "" {
+		return "", false
+	}
+	folded := foldForDenylist(text)
+	for _, term := range denylist {
+		needle := foldForDenylist(term)
+		if needle == "" {
+			continue
+		}
+		if wholeWordPattern(needle).MatchString(folded) {
+			return term, true
+		}
+	}
+	return "", false
+}
+
+func wholeWordPattern(needle string) *regexp.Regexp {
+	return regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(needle) + `(?:$|[^\p{L}\p{N}])`)
+}
+
+func foldForDenylist(value string) string {
+	var builder strings.Builder
+	for _, r := range norm.NFD.String(strings.ToLower(value)) {
+		if unicode.Is(unicode.Mn, r) {
+			continue
+		}
+		builder.WriteRune(r)
+	}
+	return builder.String()
+}
