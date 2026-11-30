@@ -21,5 +21,8 @@ Why MongoDB is a replica set and why pending work is not a transaction:
 - Reads outside a transaction that decide authorization or a compensation must
   request `readpref.Primary()` themselves.
 - `dbtest.Client` skips only when `DATABASE_URI` is unset; a set but unreachable
-  or standalone server fails the test. `dbtest.Database` isolates a database,
-  and failpoint tests need a member started with `enableTestCommands=1`.
+  or standalone server fails the test. It waits up to 60 s for
+  `hello().isWritablePrimary` before returning, so a transient election or a
+  loaded runner fails with an explicit error instead of a flaky package.
+  `dbtest.Database` isolates a database, and failpoint tests need a member
+  started with `enableTestCommands=1`.

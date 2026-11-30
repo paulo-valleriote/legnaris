@@ -51,6 +51,9 @@ func Client(t testing.TB) *mongo.Client {
 	if _, ok := hello["setName"]; !ok {
 		t.Fatal("mongodb is not a replica set member")
 	}
+	if err := waitForPrimary(context.Background(), mongoPrimaryProbe(database.Client), primaryWaitTimeout, primaryPollInterval); err != nil {
+		t.Fatalf("mongo primary did not become writable: %v", err)
+	}
 	return database.Client
 }
 
