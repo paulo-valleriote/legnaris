@@ -148,7 +148,11 @@ and `failed_total`, labelled by queue, are the operational contract.
 - **Composition root** — each command builds its infrastructure and adapters in
   `main`/`run`: the API through `app.NewModules` and `app.NewRouter`, the relay
   and worker through their own dependency tables. It closes what it opened.
-  There is no package-level singleton and no wiring in `init`.
+  There is no package-level singleton and no wiring in `init`. The domain-event
+  publisher passed to `app.NewModules` reaches the Sheet, campaign and
+  generation services; the generation worker builds the same `eventsamqp`
+  publisher in `cmd/worker`, and the relay reuses its campaign publisher for
+  the generation sweeper failures.
 - **Environment policy enters at the composition root** — an environment value
   that changes domain behaviour (`APP_ENV` today) is resolved in `cmd/api.go`
   into one registry flag (`template.WithDraftsAllowed`), and `app.NewModules`
