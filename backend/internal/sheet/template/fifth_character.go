@@ -2,6 +2,7 @@ package template
 
 import (
 	"fmt"
+	"legnaris/backend/internal/license"
 	"slices"
 
 	"legnaris/backend/internal/plan"
@@ -33,6 +34,7 @@ var fifthCharacterTemplate = Template{
 	ID:                   fifthCharacterID,
 	Name:                 "5E Character",
 	State:                StateActive,
+	License:              license.CCBY4,
 	Default:              true,
 	Kinds:                []plan.SheetKind{plan.KindCharacter},
 	GameSystemID:         GameSystemFifth,

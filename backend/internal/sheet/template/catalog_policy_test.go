@@ -11,6 +11,7 @@ import (
 	"unicode"
 
 	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/license"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -21,26 +22,67 @@ var shippedTemplateIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*_v[1-9][0-9]*
 
 var l10nKeyPattern = regexp.MustCompile(`^\s*'([^']+)':`)
 
+var genreCatalogDenylist = []string{
+	"Call of Cthulhu",
+	"Chaosium",
+	"RuneQuest",
+	"Pendragon",
+	"Fantasy World",
+	"Futureworld",
+	"Superworld",
+	"BRP",
+	"Basic Roleplaying",
+	"d20 Modern",
+	"d20 System",
+	"Modern SRD",
+	"Cepheus Engine",
+	"Samardan Press",
+	"Traveller",
+	"Mongoose",
+	"Far Future Enterprises",
+	"WotC",
+}
+
+var catalogDenylist = append(append([]string{}, fifthEditionDenylist...), genreCatalogDenylist...)
+
 var catalogScanAllowlist = map[string]string{
 	"web/src/l10n/strings.ts:srd.attribution": "required CC-BY-4.0 legal attribution rendered only at /srd",
 }
 
 var denylistDisposition = map[string]string{
-	"Dungeons & Dragons":   "banned from shipped catalog copy",
-	"D&D":                  "banned from shipped catalog copy",
-	"D&D Beyond":           "banned from shipped catalog copy",
-	"Wizards of the Coast": "banned from shipped catalog copy; only the legal srd.attribution may name it",
-	"Player's Handbook":    "banned from shipped catalog copy",
-	"official":             "banned as a whole word from shipped catalog copy",
-	"licensed by":          "banned from shipped catalog copy",
-	"powered by":           "banned from shipped catalog copy",
-	"Forgotten Realms":     "banned from shipped catalog copy",
-	"Strahd":               "banned from shipped catalog copy",
-	"Orcus":                "banned from shipped catalog copy",
-	"Tiamat":               "banned from shipped catalog copy",
-	"beholder":             "banned from shipped catalog copy",
-	"mind flayer":          "banned from shipped catalog copy",
-	"race":                 "banned as a whole word from shipped catalog copy; the product uses species",
+	"Dungeons & Dragons":     "banned from shipped catalog copy",
+	"D&D":                    "banned from shipped catalog copy",
+	"D&D Beyond":             "banned from shipped catalog copy",
+	"Wizards of the Coast":   "banned from shipped catalog copy; only the legal srd.attribution may name it",
+	"Player's Handbook":      "banned from shipped catalog copy",
+	"official":               "banned as a whole word from shipped catalog copy",
+	"licensed by":            "banned from shipped catalog copy",
+	"powered by":             "banned from shipped catalog copy",
+	"Forgotten Realms":       "banned from shipped catalog copy",
+	"Strahd":                 "banned from shipped catalog copy",
+	"Orcus":                  "banned from shipped catalog copy",
+	"Tiamat":                 "banned from shipped catalog copy",
+	"beholder":               "banned from shipped catalog copy",
+	"mind flayer":            "banned from shipped catalog copy",
+	"race":                   "banned as a whole word from shipped catalog copy; the product uses species",
+	"Call of Cthulhu":        "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Chaosium":               "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"RuneQuest":              "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Pendragon":              "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Fantasy World":          "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Futureworld":            "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Superworld":             "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"BRP":                    "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"Basic Roleplaying":      "banned from shipped catalog copy; allowed only in the ORC legal block",
+	"d20 Modern":             "banned from shipped catalog copy; reserved for the OGL legal block",
+	"d20 System":             "banned from shipped catalog copy; reserved for the OGL legal block",
+	"Modern SRD":             "banned from shipped catalog copy; reserved for the OGL legal block",
+	"Cepheus Engine":         "banned from shipped catalog copy; the app will not cite the mark",
+	"Samardan Press":         "banned from shipped catalog copy; the app will not cite the mark",
+	"Traveller":              "banned from shipped catalog copy; its IP is not used",
+	"Mongoose":               "banned from shipped catalog copy; its IP is not used",
+	"Far Future Enterprises": "banned from shipped catalog copy; its IP is not used",
+	"WotC":                   "banned from shipped catalog copy; reserved for the OGL legal block",
 }
 
 type catalogText struct {
@@ -78,21 +120,42 @@ func TestRetiredTemplateStillResolves(t *testing.T) {
 func TestCatalogProvenanceCoversEveryShippedTemplate(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "context", "catalog-provenance.md"))
 	require.NoError(t, err)
-	document := string(data)
+	rows := provenanceRows(string(data))
 
 	for _, tmpl := range defaultTemplates {
 		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
-			assert.Contains(t, document, "`"+tmpl.ID+"`", "catalog-provenance.md needs a line for %s", tmpl.ID)
+			rowLicense, ok := rows[tmpl.ID]
+			require.True(t, ok, "catalog-provenance.md needs a line for %s", tmpl.ID)
+			assert.Equal(t, string(license.Normalize(tmpl.License)), rowLicense, "the provenance license must match the template")
 		})
 	}
 
-	t.Run("Happy path: the SRD attribution has its provenance line", func(t *testing.T) {
-		assert.Contains(t, document, "`srd.attribution`")
+	t.Run("Happy path: the license blocks have their provenance rows", func(t *testing.T) {
+		assert.Contains(t, rows, "srd.attribution")
+		assert.Contains(t, rows, "srd.adaptation")
+		assert.Contains(t, rows, "orc")
 	})
 }
 
+func provenanceRows(document string) map[string]string {
+	rows := make(map[string]string)
+	for _, line := range strings.Split(document, "\n") {
+		trimmed := strings.TrimSpace(line)
+		if !strings.HasPrefix(trimmed, "| `") {
+			continue
+		}
+		parts := strings.Split(trimmed, "|")
+		if len(parts) < 3 {
+			continue
+		}
+		id := strings.Trim(strings.TrimSpace(parts[1]), "`")
+		rows[id] = strings.TrimSpace(parts[2])
+	}
+	return rows
+}
+
 func TestShippedCatalogUsesNoDeniedTerm(t *testing.T) {
-	denylist := fifthEditionDenylist
+	denylist := catalogDenylist
 	for _, tmpl := range defaultTemplates {
 		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
 			for _, text := range catalogTextsOfTemplate(tmpl) {
@@ -122,7 +185,7 @@ func TestShippedFixturesUseNoDeniedTerm(t *testing.T) {
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		require.NoError(t, err)
-		if term, denied := deniedTermIn(string(data), fifthEditionDenylist); denied {
+		if term, denied := deniedTermIn(string(data), catalogDenylist); denied {
 			t.Errorf("sheettest fixture %s contains the denied term %q", file, term)
 		}
 	}
@@ -141,14 +204,14 @@ func TestWebL10nUsesNoDeniedTermOutsideTheAllowlist(t *testing.T) {
 		if _, allowed := catalogScanAllowlist["web/src/l10n/strings.ts:"+currentKey]; allowed {
 			continue
 		}
-		if term, denied := deniedTermIn(line, fifthEditionDenylist); denied {
+		if term, denied := deniedTermIn(line, catalogDenylist); denied {
 			t.Errorf("web/src/l10n/strings.ts:%d key %s contains the denied term %q", lineNumber+1, currentKey, term)
 		}
 	}
 }
 
 func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {
-	for _, term := range fifthEditionDenylist {
+	for _, term := range catalogDenylist {
 		t.Run("Happy path: "+term, func(t *testing.T) {
 			disposition, ok := denylistDisposition[term]
 			assert.True(t, ok, "denylist term %q needs a disposition", term)
@@ -156,7 +219,7 @@ func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {
 		})
 	}
 
-	assert.Len(t, denylistDisposition, len(fifthEditionDenylist), "the disposition map must not carry extra terms")
+	assert.Len(t, denylistDisposition, len(catalogDenylist), "the disposition map must not carry extra terms")
 }
 
 func TestDeniedTermScanner(t *testing.T) {
@@ -176,7 +239,7 @@ func TestDeniedTermScanner(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			term, denied := deniedTermIn(tc.text, fifthEditionDenylist)
+			term, denied := deniedTermIn(tc.text, catalogDenylist)
 			if tc.wantTerm == "" {
 				assert.False(t, denied)
 				return
@@ -287,4 +350,29 @@ func foldForDenylist(value string) string {
 		builder.WriteRune(r)
 	}
 	return builder.String()
+}
+
+func TestBuildRegistryRejectsUnknownLicense(t *testing.T) {
+	tmpl := fantasyV1Template
+	tmpl.ID = "unknown_license_v1"
+	tmpl.License = "ogl-1.0a"
+
+	_, err := buildRegistry(engine.NewFormulaEngine(), []Template{tmpl})
+
+	require.ErrorIs(t, err, ErrInvalidTemplateLicense)
+	assert.Contains(t, err.Error(), "ogl-1.0a")
+}
+
+func TestTemplateDTOExposesTheNormalizedLicense(t *testing.T) {
+	t.Run("Happy path: an empty license reads as own", func(t *testing.T) {
+		tmpl := fantasyV1Template
+		tmpl.License = ""
+
+		assert.Equal(t, license.Own, tmpl.ToDTO().License)
+	})
+
+	t.Run("Happy path: the fifth templates expose CC-BY-4.0", func(t *testing.T) {
+		assert.Equal(t, license.CCBY4, fifthCharacterTemplate.ToDTO().License)
+		assert.Equal(t, license.CCBY4, fifthStatBlockTemplate.ToDTO().License)
+	})
 }

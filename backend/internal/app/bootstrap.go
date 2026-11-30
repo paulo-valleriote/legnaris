@@ -116,6 +116,10 @@ type AdminModule struct {
 	Service    *admin.Service
 }
 
+type LicenseModule struct {
+	Controller *LicenseController
+}
+
 type Modules struct {
 	Template       TemplateModule
 	Sheet          SheetModule
@@ -127,6 +131,7 @@ type Modules struct {
 	Realtime       RealtimeModule
 	Chat           ChatModule
 	Admin          AdminModule
+	License        LicenseModule
 	Plan           *PlanController
 	ClientIP       func(*http.Request) string
 	ActiveAccounts auth.ActiveAccountChecker
@@ -411,6 +416,9 @@ func NewModules(
 		Admin: AdminModule{
 			Controller: adminController,
 			Service:    adminService,
+		},
+		License: LicenseModule{
+			Controller: NewLicenseController(),
 		},
 		Plan:          planController,
 		ClientIP:      clientIPPolicy.Resolve,

@@ -4,6 +4,7 @@ import (
 	"fmt"
 
 	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/license"
 )
 
 type Registry struct {
@@ -30,6 +31,16 @@ func BuildRegistry(eng *engine.FormulaEngine, opts ...RegistryOption) (*Registry
 	return buildRegistry(eng, DefaultTemplates(), opts...)
 }
 
+func validateTemplateBoot(tmpl *Template) error {
+	if !tmpl.State.Valid() {
+		return fmt.Errorf("template %q: %w", tmpl.ID, ErrInvalidTemplateState(tmpl.ID, tmpl.State))
+	}
+	if !license.Valid(tmpl.License) {
+		return fmt.Errorf("template %q: %w: %q", tmpl.ID, ErrInvalidTemplateLicense, tmpl.License)
+	}
+	return nil
+}
+
 func buildRegistry(eng *engine.FormulaEngine, templates []Template, opts ...RegistryOption) (*Registry, error) {
 	registry := &Registry{
 		templates: make(map[string]Template, len(templates)),
@@ -43,8 +54,8 @@ func buildRegistry(eng *engine.FormulaEngine, templates []Template, opts ...Regi
 	defaultIDs := make([]string, 0, 1)
 	for _, tmpl := range templates {
 		stored := cloneTemplate(tmpl)
-		if !stored.State.Valid() {
-			return nil, fmt.Errorf("template %q: %w", stored.ID, ErrInvalidTemplateState(stored.ID, stored.State))
+		if err := validateTemplateBoot(&stored); err != nil {
+			return nil, err
 		}
 		if err := validateTemplateGameSystem(stored); err != nil {
 			return nil, err
