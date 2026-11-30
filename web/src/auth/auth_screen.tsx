@@ -202,14 +202,6 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
               </div>
             )}
 
-            {mode === 'login' && (
-              <p className="lg-auth__forgot">
-                <Link className="lg-auth__try-link" to={FORGOT_PASSWORD_PATH}>
-                  {message('auth.forgotLink')}
-                </Link>
-              </p>
-            )}
-
             <div className="lg-auth__field">
               <label className="lg-auth__label" htmlFor="auth-password">
                 {message('auth.passwordLabel')}
@@ -243,6 +235,14 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                 </p>
               ) : null}
             </div>
+
+            {mode === 'login' && (
+              <p className="lg-auth__forgot">
+                <Link className="lg-auth__try-link" to={FORGOT_PASSWORD_PATH}>
+                  {message('auth.forgotLink')}
+                </Link>
+              </p>
+            )}
 
             {error !== undefined && (
               <div className="lg-auth__refusal">

@@ -187,6 +187,39 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     }
   });
 
+  test('the forgot link follows the password field and precedes the submit', async ({ page }) => {
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'UNAUTHORIZED', message: 'no cookie' } },
+      }),
+    );
+    await page.goto('/sign-in');
+
+    const email = page.getByRole('textbox', { name: 'Email' });
+    const password = page.getByLabel('Password', { exact: true });
+    const reveal = page.getByRole('button', { name: 'Show password' });
+    const forgot = page.getByRole('link', { name: 'Forgot password?' });
+    const submit = page.getByRole('button', { name: 'Sign in' });
+
+    const boxes = await Promise.all(
+      [password, forgot, submit].map((element) => element.boundingBox()),
+    );
+    expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
+    expect(boxes[1]!.y).toBeLessThan(boxes[2]!.y);
+    expect(boxes[1]!.height).toBeGreaterThanOrEqual(44);
+
+    await email.focus();
+    await page.keyboard.press('Tab');
+    await expect(password).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(reveal).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(forgot).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(submit).toBeFocused();
+  });
+
   test('the signed-in shell has no critical violations and names the session controls', async ({
     page,
   }) => {
