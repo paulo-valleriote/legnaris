@@ -2,6 +2,7 @@ package template
 
 import (
 	"context"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -375,4 +376,10 @@ func TestTemplateDTOExposesTheNormalizedLicense(t *testing.T) {
 		assert.Equal(t, license.CCBY4, fifthCharacterTemplate.ToDTO().License)
 		assert.Equal(t, license.CCBY4, fifthStatBlockTemplate.ToDTO().License)
 	})
+}
+
+func TestTemplateDTOJSONCarriesTheLicense(t *testing.T) {
+	raw, err := json.Marshal(fifthCharacterTemplate.ToDTO())
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"license":"cc-by-4.0"`)
 }

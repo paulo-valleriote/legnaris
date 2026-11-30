@@ -376,7 +376,7 @@ func TestDefaultTemplates_AllBootWithDice(t *testing.T) {
 
 	registry, err := BuildRegistry(engine.NewFormulaEngine(), WithDraftsAllowed(true))
 	require.NoError(t, err)
-	assert.Len(t, registry.List(), 2)
+	assert.Len(t, registry.List(), 3)
 }
 
 func TestRegistry_FantasyV1ExposesDiceInDTO(t *testing.T) {

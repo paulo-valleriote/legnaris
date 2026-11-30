@@ -15,10 +15,14 @@ import (
 var formulaIdentRe = regexp.MustCompile(`[A-Za-z_][A-Za-z0-9_]*`)
 
 var engineFunctions = map[string]bool{
+	"abs":    true,
+	"ceil":   true,
+	"clamp":  true,
 	"floor":  true,
+	"lookup": true,
 	"max":    true,
 	"min":    true,
-	"lookup": true,
+	"round":  true,
 }
 
 func groupKeys(group FieldGroup) []string {

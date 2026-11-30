@@ -292,6 +292,7 @@ server-side: it is not in `TemplateDTO`.
 | `fantasy_v1` | retired | own content, no third-party text |
 | `fifth_character_v1` | active, catalog default | own structure; SRD 5.2.1 names under CC-BY-4.0, attributed at `/srd` |
 | `fifth_stat_block_v1` | active | own structure; SRD 5.2.1 names and vocabulary under CC-BY-4.0, attributed at `/srd` |
+| `horror_v1` | draft until the Play preset lands, then active | own structure; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses` |
 
 The inventory and the denylist rules live in [catalog provenance](catalog-provenance.md).
 
@@ -540,6 +541,24 @@ pinned by
 `GET /templates/:id` bodies that a Go test compares to the registry's DTO and the web suite
 decodes with `parseTemplateDetail`; a DTO change moves the goldens deliberately. Their ids,
 names, labels, option and column labels and action labels stay SRD-only.
+
+### Horror (BRP)
+
+`horror_v1` is a non-default Template with no Game system, licensed under ORC, kept `draft` (creatable only in development) until the Play preset lands and then flipped to `active` in a follow-up; it accepts
+`character`, `npc` and `enemy` and uses `identity.characterName` as its Name leaf. The seven
+attributes `str`, `con`, `siz`, `dex`, `int`, `pow` and `app` are editable numbers 3–18. The derived
+leaves are `hitPoints = ceil((con + siz) / 2)`, `magicPoints = pow` and `sanity = min(pow * 5, 99)`;
+the BRP damage bonus is not a Sheet field because text leaves do not carry formulas, so the Play
+preset computes its label from `str + siz`. The twelve skills are editable 0–100 numbers with the
+BRP base chances: Brawl 25, Dodge 00 (base DEX×2), Firearm (Handgun) 00, Firearm (Rifle) 00,
+Stealth 10, Spot 25, Listen 25, Persuade 15, Insight 05, First Aid 30, Drive 20 and Knowledge
+(Occult) 05. Three static weapon groups hold name, skill, damage and notes; equipment, notes and the
+sanity/madness notes are text. There is no reset action: BRP restores lost HP at 1D3 per game week,
+PP at 1 per hour of full rest (or 1 per two hours of normal activity) and SAN not at all outside
+specific circumstances, and a reset action cannot roll dice. The ORC notice and attribution come
+from `GET /licenses`; the catalog shows the ORC tag. The Play preset, a later web PR, rolls d100
+roll-under against the chosen skill and shows critical (≤ ceil(skill/20)), special (≤ floor(skill/5)),
+success (≤ skill), failure and fumble (99–00).
 
 ### Sheet DTO and endpoints
 
