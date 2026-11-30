@@ -369,7 +369,7 @@ export const messages = {
   'import.submit': 'Import sheet',
   'import.importedTitle': 'Sheet imported',
   'import.importedBody':
-    'We saved “{name}”. It is open whenever you want it, and nothing is pending.',
+    'We saved “{name}”. You can open it whenever you want. Nothing is pending.',
   'import.openSheet': 'Open the sheet',
   'import.goToSheets': 'Go to my sheets',
   'import.submitting': 'Importing…',
