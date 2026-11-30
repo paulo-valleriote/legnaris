@@ -282,6 +282,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.lg-chat__count--over {
+  color: var(--lg-color-danger);
+}
+
 .lg-chat__visually-hidden {
   position: absolute;
   inline-size: var(--lg-size-hairline);
