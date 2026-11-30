@@ -28,6 +28,11 @@ type productDashboard struct {
 		Datasource  struct {
 			UID string `json:"uid"`
 		} `json:"datasource"`
+		FieldConfig struct {
+			Defaults struct {
+				Unit string `json:"unit"`
+			} `json:"defaults"`
+		} `json:"fieldConfig"`
 		Targets []struct {
 			Expr string `json:"expr"`
 		} `json:"targets"`
@@ -64,6 +69,9 @@ func TestProductOverviewDashboard(t *testing.T) {
 			assert.False(t, ids[panel.ID], "duplicate panel id %d", panel.ID)
 			ids[panel.ID] = true
 			assert.Equal(t, productDataSourceUID, panel.Datasource.UID)
+			if panel.ID == 1 || panel.ID == 5 {
+				assert.Equal(t, "percentunit", panel.FieldConfig.Defaults.Unit)
+			}
 			require.NotEmpty(t, panel.Targets)
 			for _, target := range panel.Targets {
 				assert.NotEmpty(t, target.Expr)
@@ -106,6 +114,7 @@ func TestProductOverviewDashboard(t *testing.T) {
 		for _, panel := range funnel.Panels {
 			if strings.Contains(panel.Description, "ADR 0014 Q1") {
 				found++
+				assert.Equal(t, strings.TrimSpace(panel.Description), panel.Description)
 			}
 		}
 		assert.GreaterOrEqual(t, found, 4)
@@ -145,6 +154,7 @@ func TestProductMetricsADR(t *testing.T) {
 		assert.Contains(t, adr, "Suppression")
 		assert.Contains(t, adr, "fewer than 5")
 		assert.Contains(t, adr, "12 months")
+		assert.GreaterOrEqual(t, strings.Count(adr, "**Exclusions**"), 7)
 	})
 
 	t.Run("Happy path: the 460 Mongo panels are specified but not shipped here", func(t *testing.T) {

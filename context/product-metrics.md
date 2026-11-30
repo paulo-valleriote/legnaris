@@ -91,6 +91,9 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   denominator is the accounts created that day (all templates), so the shares
   do not sum to 100% when some first Sheets use another template.
 - **Window/source**: Q1's window; MongoDB `users` and `sheets` (460).
+- **Exclusions**: Q1's exclusions apply; a first Sheet from another template is
+  not in the numerator for T, while the denominator remains all accounts
+  created that day.
 - **Panel**: 460 `Activation 24h by template` (rate by `template_id`).
 - **Status**: specified for 460; no 457 panel because the event stream does not
   carry account creation.
@@ -142,6 +145,9 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   are not this question and have no `quota.exhausted` event.
 - **Window**: daily numerator; 7- and 28-day rolling denominator.
 - **Source**: `analytics_events` joined to `users.plan` (460).
+- **Exclusions**: the global cap (`GENERATION_CAP_REACHED`), the per-kind Sheet
+  limit (`SHEET_LIMIT_REACHED`) and HTTP 429 rate-limit refusals are not
+  `quota.exhausted`; anonymized rows (null `actor_id`) are excluded.
 - **Panel**: 460 `Quota exhausted by plan/day`.
 - **Status**: exact quota is pending until 460. The 457
   `Generation refusals (429)` panel is an upper bound: HTTP 429 also includes
