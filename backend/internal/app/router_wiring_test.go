@@ -136,6 +136,9 @@ func TestRouterWiring_AuthRouteInventory(t *testing.T) {
 
 	var got []string
 	for _, route := range router.Router().Routes() {
+		if strings.HasPrefix(route.Method, "echo_route_") {
+			continue
+		}
 		if route.Path == "/auth" || strings.HasPrefix(route.Path, "/auth/") {
 			got = append(got, route.Method+" "+route.Path)
 		}

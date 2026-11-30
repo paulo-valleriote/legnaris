@@ -1,0 +1,1647 @@
+openapi: 3.1.0
+info:
+  title: Legnaris API
+  version: 1.0.0
+  description: |
+    Canonical contract for the /v1 API. The paths below are relative to the
+    /v1 server. The unversioned paths are deprecated aliases kept for 90 days
+    from the deploy (Sunset: 28 Feb 2027).
+servers:
+  - url: /v1
+paths:
+  /admin/users:
+    get:
+      tags: [admin]
+      summary: GET /admin/users
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /admin/users/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [admin]
+      summary: GET /admin/users/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /admin/users/{id}/comp:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [admin]
+      summary: POST /admin/users/{id}/comp
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /admin/users/{id}/comp/revoke:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [admin]
+      summary: POST /admin/users/{id}/comp/revoke
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /admin/users/{id}/quota/reset:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [admin]
+      summary: POST /admin/users/{id}/quota/reset
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /admin/users/{id}/refund:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [admin]
+      summary: POST /admin/users/{id}/refund
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/challenge/resend:
+    post:
+      tags: [auth]
+      summary: POST /auth/challenge/resend
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/challenge/verify:
+    post:
+      tags: [auth]
+      summary: POST /auth/challenge/verify
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/csrf:
+    get:
+      tags: [auth]
+      summary: GET /auth/csrf
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/login:
+    post:
+      tags: [auth]
+      summary: POST /auth/login
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/logout:
+    post:
+      tags: [auth]
+      summary: POST /auth/logout
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/me:
+    delete:
+      tags: [auth]
+      summary: DELETE /auth/me
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    get:
+      tags: [auth]
+      summary: GET /auth/me
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/me/deletion:
+    post:
+      tags: [auth]
+      summary: POST /auth/me/deletion
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/password/forgot:
+    post:
+      tags: [auth]
+      summary: POST /auth/password/forgot
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/password/reset:
+    post:
+      tags: [auth]
+      summary: POST /auth/password/reset
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/refresh:
+    post:
+      tags: [auth]
+      summary: POST /auth/refresh
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/register:
+    post:
+      tags: [auth]
+      summary: POST /auth/register
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/step-up:
+    post:
+      tags: [auth]
+      summary: POST /auth/step-up
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /auth/step-up/verify:
+    post:
+      tags: [auth]
+      summary: POST /auth/step-up/verify
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /billing/cancel:
+    post:
+      tags: [billing]
+      summary: POST /billing/cancel
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /billing/checkout:
+    post:
+      tags: [billing]
+      summary: POST /billing/checkout
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /billing/portal:
+    post:
+      tags: [billing]
+      summary: POST /billing/portal
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /billing/refund:
+    post:
+      tags: [billing]
+      summary: POST /billing/refund
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns:
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/invite/{code}:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/invite/{code}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/invite/{code}/preview:
+    parameters:
+      - name: code
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/invite/{code}/preview
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/join:
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/join
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [campaigns]
+      summary: DELETE /campaigns/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/character:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [campaigns]
+      summary: DELETE /campaigns/{id}/character
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    put:
+      tags: [campaigns]
+      summary: PUT /campaigns/{id}/character
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/chat/messages:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}/chat/messages
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/invite/rotate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/{id}/invite/rotate
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/leave:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/{id}/leave
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/members/{userId}/demote:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/{id}/members/{userId}/demote
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/members/{userId}/promote:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/{id}/members/{userId}/promote
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/members/{userId}/remove:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: POST /campaigns/{id}/members/{userId}/remove
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/npcs:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}/npcs
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    put:
+      tags: [campaigns]
+      summary: PUT /campaigns/{id}/npcs
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/npcs/{sheetId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sheetId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [campaigns]
+      summary: DELETE /campaigns/{id}/npcs/{sheetId}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}/npcs/{sheetId}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/npcs/{sheetId}/reveal:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sheetId
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [campaigns]
+      summary: DELETE /campaigns/{id}/npcs/{sheetId}/reveal
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    put:
+      tags: [campaigns]
+      summary: PUT /campaigns/{id}/npcs/{sheetId}/reveal
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/password:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [campaigns]
+      summary: DELETE /campaigns/{id}/password
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    put:
+      tags: [campaigns]
+      summary: PUT /campaigns/{id}/password
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/sheets:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}/sheets
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /campaigns/{id}/sheets/{sheetId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: sheetId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [campaigns]
+      summary: GET /campaigns/{id}/sheets/{sheetId}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /funnel/home:
+    post:
+      tags: [funnel]
+      summary: POST /funnel/home
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /generations:
+    post:
+      tags: [generations]
+      summary: POST /generations
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /generations/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [generations]
+      summary: GET /generations/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /generations/{id}/accept:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [generations]
+      summary: POST /generations/{id}/accept
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /licenses:
+    get:
+      tags: [licenses]
+      summary: GET /licenses
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /me/llm-consent:
+    delete:
+      tags: [me]
+      summary: DELETE /me/llm-consent
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    put:
+      tags: [me]
+      summary: PUT /me/llm-consent
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /me/plan:
+    get:
+      tags: [me]
+      summary: GET /me/plan
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /realtime/ticket:
+    post:
+      tags: [realtime]
+      summary: POST /realtime/ticket
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets:
+    get:
+      tags: [sheets]
+      summary: GET /sheets
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    post:
+      tags: [sheets]
+      summary: POST /sheets
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/import:
+    post:
+      tags: [sheets]
+      summary: POST /sheets/import
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/owned:
+    get:
+      tags: [sheets]
+      summary: GET /sheets/owned
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    delete:
+      tags: [sheets]
+      summary: DELETE /sheets/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    get:
+      tags: [sheets]
+      summary: GET /sheets/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+    patch:
+      tags: [sheets]
+      summary: PATCH /sheets/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/campaigns:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [sheets]
+      summary: GET /sheets/{id}/campaigns
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/duplicate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: POST /sheets/{id}/duplicate
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/export:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [sheets]
+      summary: GET /sheets/{id}/export
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/layout:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags: [sheets]
+      summary: PUT /sheets/{id}/layout
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/preview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: POST /sheets/{id}/preview
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /sheets/{id}/resets/{actionId}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: actionId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: POST /sheets/{id}/resets/{actionId}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /templates:
+    get:
+      tags: [templates]
+      summary: GET /templates
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /templates/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [templates]
+      summary: GET /templates/{id}
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+  /templates/{id}/preview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [templates]
+      summary: POST /templates/{id}/preview
+      responses:
+        "200":
+          description: Success
+        "400":
+          description: Invalid request
+        "401":
+          description: Authentication required
+        "403":
+          description: Forbidden
+        "404":
+          description: Not found
+        "409":
+          description: Conflict
+        "429":
+          description: Rate limited
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+        message:
+          type: string

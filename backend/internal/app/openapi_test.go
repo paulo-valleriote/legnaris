@@ -1,0 +1,168 @@
+package app_test
+
+import (
+	"io"
+	"net/http"
+	"os"
+	"regexp"
+	"strings"
+	"testing"
+
+	"legnaris/backend/internal/app"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+)
+
+const openAPISpecPath = "../../../api/openapi.yaml"
+
+var routeParameter = regexp.MustCompile(`:([A-Za-z0-9_]+)`)
+
+var unversionedRoutes = map[string]bool{
+	"/health": true, "/ready": true, "/metrics": true, "/csp-report": true,
+	"/realtime/ws": true, "/billing/webhook": true, "/openapi.yaml": true,
+}
+
+type openAPIDoc struct {
+	OpenAPI string `yaml:"openapi"`
+	Info    struct {
+		Title   string `yaml:"title"`
+		Version string `yaml:"version"`
+	} `yaml:"info"`
+	Servers []struct {
+		URL string `yaml:"url"`
+	} `yaml:"servers"`
+	Paths map[string]map[string]any `yaml:"paths"`
+}
+
+func loadOpenAPI(t *testing.T) (openAPIDoc, []byte) {
+	t.Helper()
+	raw, err := os.ReadFile(openAPISpecPath)
+	require.NoError(t, err)
+	var doc openAPIDoc
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+	return doc, raw
+}
+
+func canonicalRoute(path string) string {
+	path = strings.TrimPrefix(path, app.APIVersionPrefix)
+	return routeParameter.ReplaceAllString(path, "{$1}")
+}
+
+func TestOpenAPICoverage(t *testing.T) {
+	doc, _ := loadOpenAPI(t)
+	router, _ := newWiringEcho(t, nil)
+
+	t.Run("Happy path: the document identifies the v1 contract", func(t *testing.T) {
+		assert.Equal(t, "3.1.0", doc.OpenAPI)
+		assert.Equal(t, "Legnaris API", doc.Info.Title)
+		assert.Equal(t, "1.0.0", doc.Info.Version)
+		require.Len(t, doc.Servers, 1)
+		assert.Equal(t, "/v1", doc.Servers[0].URL)
+		require.NotEmpty(t, doc.Paths)
+	})
+
+	spec := map[string]map[string]bool{}
+	for path, operations := range doc.Paths {
+		spec[path] = map[string]bool{}
+		for method := range operations {
+			if method == "parameters" || method == "description" || method == "summary" {
+				continue
+			}
+			spec[path][strings.ToLower(method)] = true
+		}
+	}
+
+	routerRoutes := map[string]map[string]bool{}
+	for _, route := range router.Router().Routes() {
+		if route.Path == "" || strings.Contains(route.Path, "*") || strings.HasPrefix(route.Method, "echo_route_") {
+			continue
+		}
+		path := canonicalRoute(route.Path)
+		if unversionedRoutes[path] {
+			continue
+		}
+		if routerRoutes[path] == nil {
+			routerRoutes[path] = map[string]bool{}
+		}
+		routerRoutes[path][strings.ToLower(route.Method)] = true
+	}
+
+	t.Run("Happy path: every router route has a spec operation", func(t *testing.T) {
+		for path, methods := range routerRoutes {
+			for method := range methods {
+				assert.Truef(t, spec[path][method], "route %s %s has no OpenAPI operation", method, path)
+			}
+		}
+	})
+
+	t.Run("Happy path: every spec operation has a router route", func(t *testing.T) {
+		for path, methods := range spec {
+			for method := range methods {
+				assert.Truef(t, routerRoutes[path][method], "OpenAPI operation %s %s has no route", method, path)
+			}
+		}
+	})
+
+	t.Run("Happy path: every operation has a summary, tag and response", func(t *testing.T) {
+		for path, operations := range doc.Paths {
+			for method, raw := range operations {
+				if method != "get" && method != "post" && method != "put" && method != "patch" && method != "delete" {
+					continue
+				}
+				operation, ok := raw.(map[string]any)
+				require.True(t, ok, "%s %s", method, path)
+				assert.NotEmpty(t, operation["summary"], "%s %s", method, path)
+				assert.NotNil(t, operation["tags"], "%s %s", method, path)
+				assert.NotNil(t, operation["responses"], "%s %s", method, path)
+			}
+		}
+	})
+}
+
+func TestOpenAPIServedIdentically(t *testing.T) {
+	_, raw := loadOpenAPI(t)
+	router, _ := newWiringRouter(t)
+
+	rec := doAuthRequest(t, router, "", http.MethodGet, "/v1/openapi.yaml", "")
+	require.Equal(t, http.StatusOK, rec.Code)
+	body, err := io.ReadAll(rec.Body)
+	require.NoError(t, err)
+	assert.Equal(t, raw, body)
+	assert.Contains(t, rec.Header().Get("Content-Type"), "yaml")
+}
+
+func TestAliasDeprecationHeaders(t *testing.T) {
+	router, _ := newWiringRouter(t)
+
+	alias := doAuthRequest(t, router, "", http.MethodGet, "/licenses", "")
+	require.Equal(t, http.StatusOK, alias.Code)
+	assert.Equal(t, "true", alias.Header().Get("Deprecation"))
+	assert.Equal(t, app.APIAliasSunset, alias.Header().Get("Sunset"))
+
+	canonical := doAuthRequest(t, router, "", http.MethodGet, "/v1/licenses", "")
+	require.Equal(t, http.StatusOK, canonical.Code)
+	assert.Empty(t, canonical.Header().Get("Deprecation"))
+	assert.Empty(t, canonical.Header().Get("Sunset"))
+
+	health := doAuthRequest(t, router, "", http.MethodGet, "/health", "")
+	assert.Empty(t, health.Header().Get("Deprecation"))
+	assert.Empty(t, health.Header().Get("Sunset"))
+}
+
+func TestAliasAndCanonicalShareTheUserRateLimitBucket(t *testing.T) {
+	router, modules := newWiringRouterWithEnv(t, map[string]string{
+		"USER_RATE_LIMIT_ATTEMPTS": "1",
+		"USER_RATE_LIMIT_WINDOW":   "1m",
+	})
+	token, err := modules.Auth.TokenManager.Issue("0190a1b2-0000-7000-8000-000000000001")
+	require.NoError(t, err)
+
+	alias := doAuthRequest(t, router, token.Value, http.MethodGet, "/auth/me", "")
+	require.NotEqual(t, http.StatusTooManyRequests, alias.Code)
+
+	canonical := doAuthRequest(t, router, token.Value, http.MethodGet, "/v1/auth/me", "")
+	assert.Equal(t, http.StatusTooManyRequests, canonical.Code,
+		"the alias and the canonical route must share one user bucket")
+}

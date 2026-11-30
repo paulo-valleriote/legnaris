@@ -324,6 +324,83 @@ application's broker account cannot sign in to it (see "RabbitMQ provisioning").
   "Dead sweeper items".
 - **Query the database**: Mongo Express at `/mongo`.
 
+## API versioning and endpoint table
+
+All product and operator endpoints are canonical under `/v1` and keep an
+unversioned alias for 90 days from the deploy. Aliases answer the same payload
+with `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`; they share
+the same rate-limit bucket. The OpenAPI 3.1 contract is `api/openapi.yaml` and
+is served at `GET /v1/openapi.yaml`. `GET /health`, `GET /ready`,
+`GET /metrics`, `POST /csp-report`, `GET /realtime/ws` and
+`POST /billing/webhook` are not versioned.
+
+| Path | Methods |
+| --- | --- |
+| `/v1/admin/users` | GET |
+| `/v1/admin/users/{id}` | GET |
+| `/v1/admin/users/{id}/comp` | POST |
+| `/v1/admin/users/{id}/comp/revoke` | POST |
+| `/v1/admin/users/{id}/quota/reset` | POST |
+| `/v1/admin/users/{id}/refund` | POST |
+| `/v1/auth/challenge/resend` | POST |
+| `/v1/auth/challenge/verify` | POST |
+| `/v1/auth/csrf` | GET |
+| `/v1/auth/login` | POST |
+| `/v1/auth/logout` | POST |
+| `/v1/auth/me` | DELETE, GET |
+| `/v1/auth/me/deletion` | POST |
+| `/v1/auth/password/forgot` | POST |
+| `/v1/auth/password/reset` | POST |
+| `/v1/auth/refresh` | POST |
+| `/v1/auth/register` | POST |
+| `/v1/auth/step-up` | POST |
+| `/v1/auth/step-up/verify` | POST |
+| `/v1/billing/cancel` | POST |
+| `/v1/billing/checkout` | POST |
+| `/v1/billing/portal` | POST |
+| `/v1/billing/refund` | POST |
+| `/v1/campaigns` | GET, POST |
+| `/v1/campaigns/invite/{code}` | GET |
+| `/v1/campaigns/invite/{code}/preview` | POST |
+| `/v1/campaigns/join` | POST |
+| `/v1/campaigns/{id}` | DELETE, GET |
+| `/v1/campaigns/{id}/character` | DELETE, PUT |
+| `/v1/campaigns/{id}/chat/messages` | GET |
+| `/v1/campaigns/{id}/invite/rotate` | POST |
+| `/v1/campaigns/{id}/leave` | POST |
+| `/v1/campaigns/{id}/members/{userId}/demote` | POST |
+| `/v1/campaigns/{id}/members/{userId}/promote` | POST |
+| `/v1/campaigns/{id}/members/{userId}/remove` | POST |
+| `/v1/campaigns/{id}/npcs` | GET, PUT |
+| `/v1/campaigns/{id}/npcs/{sheetId}` | DELETE, GET |
+| `/v1/campaigns/{id}/npcs/{sheetId}/reveal` | DELETE, PUT |
+| `/v1/campaigns/{id}/password` | DELETE, PUT |
+| `/v1/campaigns/{id}/sheets` | GET |
+| `/v1/campaigns/{id}/sheets/{sheetId}` | GET |
+| `/v1/funnel/home` | POST |
+| `/v1/generations` | POST |
+| `/v1/generations/{id}` | GET |
+| `/v1/generations/{id}/accept` | POST |
+| `/v1/licenses` | GET |
+| `/v1/me/llm-consent` | DELETE, PUT |
+| `/v1/me/plan` | GET |
+| `/v1/realtime/ticket` | POST |
+| `/v1/sheets` | GET, POST |
+| `/v1/sheets/import` | POST |
+| `/v1/sheets/owned` | GET |
+| `/v1/sheets/{id}` | DELETE, GET, PATCH |
+| `/v1/sheets/{id}/campaigns` | GET |
+| `/v1/sheets/{id}/duplicate` | POST |
+| `/v1/sheets/{id}/export` | GET |
+| `/v1/sheets/{id}/layout` | PUT |
+| `/v1/sheets/{id}/preview` | POST |
+| `/v1/sheets/{id}/resets/{actionId}` | POST |
+| `/v1/templates` | GET |
+| `/v1/templates/{id}` | GET |
+| `/v1/templates/{id}/preview` | POST |
+
+The web client stays on the aliases during the window; its migration to `/v1`
+is a separate Front-End card before the Sunset date.
 ## 11. CORS (web client → API)
 
 The app allows origins from `CORS_ALLOWED_ORIGINS` (default in `.env.example`:
