@@ -166,3 +166,31 @@ func TestAliasAndCanonicalShareTheUserRateLimitBucket(t *testing.T) {
 	assert.Equal(t, http.StatusTooManyRequests, canonical.Code,
 		"the alias and the canonical route must share one user bucket")
 }
+
+func TestVersionedRoutesHaveTheirAlias(t *testing.T) {
+	router, _ := newWiringEcho(t, nil)
+	v1 := map[string]bool{}
+	aliases := map[string]bool{}
+	for _, route := range router.Router().Routes() {
+		if route.Path == "" || strings.Contains(route.Path, "*") || strings.HasPrefix(route.Method, "echo_route_") {
+			continue
+		}
+		if route.Path == "/v1/openapi.yaml" || unversionedRoutes[route.Path] {
+			continue
+		}
+		key := strings.ToLower(route.Method) + " " + route.Path
+		if strings.HasPrefix(route.Path, "/v1/") {
+			v1[key] = true
+		} else {
+			aliases[key] = true
+		}
+	}
+	for key := range v1 {
+		alias := strings.Replace(key, " /v1/", " /", 1)
+		assert.Truef(t, aliases[alias], "versioned route %s has no unversioned alias", key)
+	}
+	for key := range aliases {
+		canonical := strings.Replace(key, " /", " /v1/", 1)
+		assert.Truef(t, v1[canonical], "alias %s has no /v1 route", key)
+	}
+}
