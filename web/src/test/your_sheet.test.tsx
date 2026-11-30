@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
-import type { HttpRequest, Transport } from '../api/transport';
+import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { message, messageWith } from '../l10n/strings';
 import { errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
@@ -14,12 +14,31 @@ interface SheetFixture {
   readonly name: string;
   readonly kind: 'character' | 'npc' | 'enemy';
   readonly createdAt: string;
+  readonly updatedAt: string;
 }
 
 const SHEETS: readonly SheetFixture[] = [
-  { id: 'c-old', name: 'Aragorn', kind: 'character', createdAt: '2026-10-01T10:00:00Z' },
-  { id: 'c-new', name: 'Brenna', kind: 'character', createdAt: '2026-10-02T10:00:00Z' },
-  { id: 'n-1', name: 'Goblin', kind: 'npc', createdAt: '2026-10-03T10:00:00Z' },
+  {
+    id: 'c-brenna',
+    name: 'Brenna',
+    kind: 'character',
+    createdAt: '2026-10-01T10:00:00Z',
+    updatedAt: '2026-10-05T10:00:00Z',
+  },
+  {
+    id: 'c-aragorn',
+    name: 'Aragorn',
+    kind: 'character',
+    createdAt: '2026-10-04T10:00:00Z',
+    updatedAt: '2026-10-04T10:00:00Z',
+  },
+  {
+    id: 'n-1',
+    name: 'Goblin',
+    kind: 'npc',
+    createdAt: '2026-10-03T10:00:00Z',
+    updatedAt: '2026-10-03T10:00:00Z',
+  },
 ];
 
 function wire(sheet: SheetFixture) {
@@ -30,7 +49,7 @@ function wire(sheet: SheetFixture) {
     name: sheet.name,
     data: {},
     created_at: sheet.createdAt,
-    updated_at: sheet.createdAt,
+    updated_at: sheet.updatedAt,
   };
 }
 
@@ -39,7 +58,10 @@ function kindOf(request: HttpRequest): string | null {
   return url.pathname === '/sheets/owned' ? url.searchParams.get('kind') : null;
 }
 
-function scripted(sheets: readonly SheetFixture[] = SHEETS) {
+function scripted(
+  sheets: readonly SheetFixture[] = SHEETS,
+  deleteResponse: HttpResponse = { status: 204, body: '' },
+) {
   const requests: HttpRequest[] = [];
   const transport: Transport = (request) => {
     requests.push(request);
@@ -50,7 +72,7 @@ function scripted(sheets: readonly SheetFixture[] = SHEETS) {
       );
     }
     if (request.method === 'DELETE') {
-      return Promise.resolve({ status: 204, body: '' });
+      return Promise.resolve(deleteResponse);
     }
     return Promise.resolve(errorOutcome('NOT_FOUND', 'missing', 404));
   };
@@ -89,7 +111,7 @@ describe('the "Your sheet" destination (LGN-547)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Brenna' }));
     await waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-new'),
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
   });
 
@@ -98,7 +120,7 @@ describe('the "Your sheet" destination (LGN-547)', () => {
     renderApp('/your-sheet', { client: script.client });
 
     await waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-old'),
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
     expect(screen.queryByTestId('your-sheet-screen')).toBeNull();
   });
@@ -109,6 +131,10 @@ describe('the "Your sheet" destination (LGN-547)', () => {
 
     expect(await screen.findByTestId('your-sheet-empty')).toHaveTextContent(
       message('sheet.ownListEmpty'),
+    );
+    expect(screen.getByRole('link', { name: message('sheet.ownGoCatalog') })).toHaveAttribute(
+      'href',
+      '/',
     );
   });
 
@@ -145,6 +171,7 @@ describe('the "Your sheet" destination (LGN-547)', () => {
     );
     const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
     expect(dialog).toHaveTextContent('Brenna');
+    expect(within(dialog).getByRole('button', { name: message('sheet.ownCancel') })).toHaveFocus();
     const before = script.of('character').length;
 
     await user.click(
@@ -154,10 +181,36 @@ describe('the "Your sheet" destination (LGN-547)', () => {
     await waitFor(() =>
       expect(
         script.requests.filter(
-          (request) => request.method === 'DELETE' && request.url.endsWith('/sheets/c-new'),
+          (request) => request.method === 'DELETE' && request.url.endsWith('/sheets/c-brenna'),
         ),
       ).toHaveLength(1),
     );
     await waitFor(() => expect(script.of('character').length).toBeGreaterThan(before));
+  });
+
+  it('Error: a failed delete stays in the dialog with the copy and keeps the sheet', async () => {
+    const script = scripted(SHEETS, errorOutcome('INTERNAL_ERROR', 'boom', 500));
+    const user = userEvent.setup();
+    renderApp('/your-sheet', { client: script.client });
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: messageWith('sheet.ownDeleteLabel', { name: 'Brenna' }),
+      }),
+    );
+    const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
+    await user.click(
+      within(dialog).getByRole('button', { name: message('sheet.ownDeleteConfirm') }),
+    );
+
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      message('api.error.serverError'),
+    );
+    expect(
+      screen.getByRole('button', {
+        name: message('sheet.ownDeleteLabel').replace('{name}', 'Brenna'),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Brenna' })).toBeInTheDocument();
   });
 });

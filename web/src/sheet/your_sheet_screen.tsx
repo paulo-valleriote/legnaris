@@ -1,5 +1,6 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { LANDING_PATH } from '../app/routes';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { Sheet } from '../api/models/sheet';
 import { SHEET_KINDS } from '../api/models/plan';
@@ -10,6 +11,7 @@ import { evictSheet } from '../library/sheet_library';
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { Button } from '../ui/button';
+import { TrashIcon } from '../ui/icons';
 import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
@@ -22,18 +24,17 @@ const GROUP_TITLES: Readonly<Record<SheetKind, MessageKey>> = {
   enemy: 'sheet.ownEnemies',
 };
 
-function newestFirst(sheets: readonly Sheet[]): Sheet[] {
-  return [...sheets].sort((left, right) => right.createdAt.localeCompare(left.createdAt));
-}
-
 interface DeleteDialogProps {
   readonly sheet: Sheet;
   readonly pending: boolean;
+  readonly failure: string | undefined;
   readonly onCancel: () => void;
   readonly onConfirm: () => void;
 }
 
-function DeleteDialog({ sheet, pending, onCancel, onConfirm }: DeleteDialogProps) {
+function DeleteDialog({ sheet, pending, failure, onCancel, onConfirm }: DeleteDialogProps) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
   return (
     <Dialog
       open
@@ -41,9 +42,12 @@ function DeleteDialog({ sheet, pending, onCancel, onConfirm }: DeleteDialogProps
       title={message('sheet.ownDeleteTitle')}
       description={message('sheet.ownDeleteMessage')}
       onClose={onCancel}
+      initialFocusRef={cancelRef}
+      error={failure}
       actions={
         <>
           <Button
+            ref={cancelRef}
             variant="secondary"
             size="md"
             label={message('sheet.ownCancel')}
@@ -85,7 +89,7 @@ export function YourSheetScreen() {
     () =>
       SHEET_KINDS.map((kind, index) => ({
         kind,
-        sheets: newestFirst(queries[index]?.data ?? []),
+        sheets: queries[index]?.data ?? [],
       })).filter((group) => group.sheets.length > 0),
     [queries],
   );
@@ -100,6 +104,7 @@ export function YourSheetScreen() {
       await client.deleteSheet(sheet.id);
       await evictSheet(store, sheet.id);
       setPendingDelete(undefined);
+      setDeleteError(undefined);
       void queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
     } catch (error) {
       setDeleteError(failureCopy(error));
@@ -135,7 +140,12 @@ export function YourSheetScreen() {
       ) : null}
       {!loading && failure === undefined && total === 0 ? (
         <div data-testid="your-sheet-empty">
-          <EmptyState message={message('sheet.ownListEmpty')} />
+          <EmptyState
+            message={message('sheet.ownListEmpty')}
+            action={
+              <Button variant="secondary" label={message('sheet.ownGoCatalog')} to={LANDING_PATH} />
+            }
+          />
         </div>
       ) : null}
       {!loading && failure === undefined && total > 0 ? (
@@ -159,9 +169,11 @@ export function YourSheetScreen() {
                       onClick={() => navigate(`/sheets/${encodeURIComponent(sheet.id)}`)}
                     />
                     <Button
-                      variant="danger"
+                      className="lg-yoursheet__delete"
+                      variant="ghost"
                       size="sm"
-                      label={messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
+                      icon={<TrashIcon />}
+                      name={messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
                       onClick={() => {
                         setDeleteError(undefined);
                         setPendingDelete(sheet);
@@ -174,18 +186,15 @@ export function YourSheetScreen() {
           ))}
         </div>
       ) : null}
-      {deleteError !== undefined ? (
-        <div data-testid="your-sheet-delete-error">
-          <ErrorState message={deleteError} />
-        </div>
-      ) : null}
       {pendingDelete !== undefined ? (
         <DeleteDialog
           sheet={pendingDelete}
           pending={deleting}
+          failure={deleteError}
           onCancel={() => {
             if (!deleting) {
               setPendingDelete(undefined);
+              setDeleteError(undefined);
             }
           }}
           onConfirm={() => void remove(pendingDelete)}

@@ -629,6 +629,7 @@ export const messages = {
   'sheet.ownNpcs': 'NPCs',
   'sheet.ownEnemies': 'Enemies',
   'sheet.ownDeleteLabel': 'Delete {name}',
+  'sheet.ownGoCatalog': 'Go to catalog',
   'sheet.ownLoading': 'Loading your sheet',
   'sheet.ownEmpty': 'You do not have a sheet yet.',
   'sheet.ownOpen': 'Open sheet',

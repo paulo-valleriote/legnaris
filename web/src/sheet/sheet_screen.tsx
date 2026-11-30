@@ -692,6 +692,9 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   const [duplicating, setDuplicating] = useState(false);
   const [duplicateError, setDuplicateError] = useState<string | undefined>(undefined);
   const [exporting, setExporting] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePending, setDeletePending] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
   const [exportError, setExportError] = useState<string | undefined>(undefined);
   const navigate = useNavigate();
   const arrangeHintRef = useRef<HTMLParagraphElement>(null);
@@ -855,6 +858,20 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     }
   }, [client, sheet.id, sheet.name]);
 
+  const runDeleteSheet = useCallback(async () => {
+    setDeletePending(true);
+    setDeleteError(undefined);
+    try {
+      await client.deleteSheet(sheet.id);
+      await queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
+      await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+      void navigate('/your-sheet');
+    } catch (error) {
+      setDeleteError(failureCopy(error));
+      setDeletePending(false);
+    }
+  }, [client, navigate, queryClient, sheet.id]);
+
   const requestDuplicate = useCallback(() => {
     if (duplicating || isWorking()) {
       return;
@@ -979,6 +996,15 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
                         },
                       ]
                     : []),
+                  {
+                    id: 'delete',
+                    label: message('sheet.ownDelete'),
+                    disabled: arranging || deletePending,
+                    onSelect: () => {
+                      setDeleteError(undefined);
+                      setDeleteOpen(true);
+                    },
+                  },
                 ]}
               />
               {!generic && (
@@ -1127,6 +1153,40 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       ) : generic ? (
         <SheetFooter store={editStore} reveal={view.reveal} />
       ) : null}
+      <Dialog
+        open={deleteOpen}
+        tone="danger"
+        title={message('sheet.ownDeleteTitle')}
+        description={message('sheet.ownDeleteMessage')}
+        error={deleteError}
+        onClose={() => {
+          if (!deletePending) {
+            setDeleteOpen(false);
+          }
+        }}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              label={message('sheet.ownCancel')}
+              disabled={deletePending}
+              onClick={() => {
+                if (!deletePending) {
+                  setDeleteOpen(false);
+                }
+              }}
+            />
+            <Button
+              variant="danger"
+              label={message('sheet.ownDeleteConfirm')}
+              loading={deletePending}
+              onClick={() => void runDeleteSheet()}
+            />
+          </>
+        }
+      >
+        <p className="lg-sheet__title">{sheet.name}</p>
+      </Dialog>
       {confirmation !== null && (
         <SheetConfirmation
           kind={confirmation.kind}

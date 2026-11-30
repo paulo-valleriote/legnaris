@@ -57,3 +57,8 @@
   min-inline-size: 0;
   text-align: start;
 }
+
+.lg-yoursheet__delete {
+  min-width: var(--lg-size-control);
+  min-height: var(--lg-size-control);
+}
