@@ -32,6 +32,7 @@ var expectedFiles = []struct {
 	{"context/platform.md", "Platform"},
 	{"context/catalog-provenance.md", "Catalog provenance"},
 	{"context/analytics.md", "Analytics events"},
+	{"context/product-metrics.md", "ADR 0014 - Product metrics catalog"},
 }
 
 func TestParseDocument(t *testing.T) {
