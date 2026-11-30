@@ -5,8 +5,45 @@ import (
 	"math"
 
 	"github.com/expr-lang/expr"
+	"github.com/expr-lang/expr/ast"
+	"github.com/expr-lang/expr/parser"
 	"github.com/expr-lang/expr/vm"
 )
+
+var allowedFormulaFunctions = map[string]struct{}{
+	"abs":    {},
+	"ceil":   {},
+	"clamp":  {},
+	"floor":  {},
+	"lookup": {},
+	"max":    {},
+	"min":    {},
+	"round":  {},
+}
+
+type functionVisitor struct {
+	err error
+}
+
+func (v *functionVisitor) Visit(node *ast.Node) {
+	if v.err != nil {
+		return
+	}
+	switch n := (*node).(type) {
+	case *ast.BuiltinNode:
+		if _, ok := allowedFormulaFunctions[n.Name]; !ok {
+			v.err = fmt.Errorf("%w: %s", ErrFunctionNotAllowed, n.Name)
+		}
+	case *ast.CallNode:
+		if callee, ok := n.Callee.(*ast.IdentifierNode); ok {
+			if _, allowed := allowedFormulaFunctions[callee.Value]; !allowed {
+				v.err = fmt.Errorf("%w: %s", ErrFunctionNotAllowed, callee.Value)
+			}
+			return
+		}
+		v.err = fmt.Errorf("%w: method or computed call", ErrFunctionNotAllowed)
+	}
+}
 
 type FormulaEngine struct {
 	compileOptions []expr.Option
@@ -15,10 +52,15 @@ type FormulaEngine struct {
 func NewFormulaEngine() *FormulaEngine {
 	return &FormulaEngine{
 		compileOptions: []expr.Option{
+			expr.DisableAllBuiltins(),
+			expr.Function("abs", absFunc),
+			expr.Function("ceil", ceilFunc),
+			expr.Function("clamp", clampFunc),
 			expr.Function("floor", floorFunc),
+			expr.Function("lookup", lookupFunc),
 			expr.Function("max", maxFunc),
 			expr.Function("min", minFunc),
-			expr.Function("lookup", lookupFunc),
+			expr.Function("round", roundFunc),
 		},
 	}
 }
@@ -26,6 +68,14 @@ func NewFormulaEngine() *FormulaEngine {
 func (fe *FormulaEngine) Compile(formula string, mockEnv map[string]any) (*vm.Program, error) {
 	if formula == "" {
 		return nil, nil
+	}
+
+	if tree, err := parser.Parse(formula); err == nil {
+		visitor := &functionVisitor{}
+		ast.Walk(&tree.Node, visitor)
+		if visitor.err != nil {
+			return nil, visitor.err
+		}
 	}
 
 	options := append([]expr.Option{}, fe.compileOptions...)
@@ -46,6 +96,17 @@ func (fe *FormulaEngine) Evaluate(program *vm.Program, env map[string]any) (any,
 	result, err := expr.Run(program, env)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrEvaluate, err)
+	}
+
+	switch n := result.(type) {
+	case float64:
+		if math.IsNaN(n) || math.IsInf(n, 0) {
+			return nil, fmt.Errorf("%w: %v", ErrNonFiniteResult, n)
+		}
+	case float32:
+		if math.IsNaN(float64(n)) || math.IsInf(float64(n), 0) {
+			return nil, fmt.Errorf("%w: %v", ErrNonFiniteResult, n)
+		}
 	}
 
 	return result, nil
@@ -83,15 +144,54 @@ func coerceFloat64(v any) (float64, error) {
 }
 
 func floorFunc(params ...any) (any, error) {
+	return unaryNumeric("floor", math.Floor, params)
+}
+
+func ceilFunc(params ...any) (any, error) {
+	return unaryNumeric("ceil", math.Ceil, params)
+}
+
+func roundFunc(params ...any) (any, error) {
+	return unaryNumeric("round", math.Round, params)
+}
+
+func absFunc(params ...any) (any, error) {
+	return unaryNumeric("abs", math.Abs, params)
+}
+
+func unaryNumeric(name string, apply func(float64) float64, params []any) (any, error) {
 	if len(params) != 1 {
-		return nil, fmt.Errorf("%w: floor expects exactly 1 argument", ErrInvalidFloat)
+		return nil, fmt.Errorf("%w: %s expects exactly 1 argument", ErrInvalidFloat, name)
 	}
 
 	v, err := coerceFloat64(params[0])
 	if err != nil {
 		return nil, err
 	}
-	return math.Floor(v), nil
+	return apply(v), nil
+}
+
+func clampFunc(params ...any) (any, error) {
+	if len(params) != 3 {
+		return nil, fmt.Errorf("%w: clamp expects exactly 3 arguments", ErrInvalidFloat)
+	}
+
+	value, err := coerceFloat64(params[0])
+	if err != nil {
+		return nil, fmt.Errorf("%w: clamp value must be numeric", ErrInvalidFloat)
+	}
+	lower, err := coerceFloat64(params[1])
+	if err != nil {
+		return nil, fmt.Errorf("%w: clamp lower bound must be numeric", ErrInvalidFloat)
+	}
+	upper, err := coerceFloat64(params[2])
+	if err != nil {
+		return nil, fmt.Errorf("%w: clamp upper bound must be numeric", ErrInvalidFloat)
+	}
+	if lower > upper {
+		return nil, fmt.Errorf("%w: lower bound %v is greater than upper bound %v", ErrInvalidClampRange, lower, upper)
+	}
+	return math.Min(math.Max(value, lower), upper), nil
 }
 
 func maxFunc(params ...any) (any, error) {
