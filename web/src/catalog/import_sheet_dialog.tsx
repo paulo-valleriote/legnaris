@@ -3,10 +3,12 @@ import type { ChangeEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { DomainFailure } from '../api/errors';
+import type { Sheet } from '../api/models/sheet';
 import { useApiClient } from '../app/providers';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import { Notice } from '../ui/notice';
 import { seedCreatedSheet, PLAN_QUERY_KEY } from './queries';
 import type { ImportFailure } from './import_sheet';
 import { importFailure, importSizeLabel, IMPORT_MAX_BYTES } from './import_sheet';
@@ -36,6 +38,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
   const [failure, setFailure] = useState<ImportFailure | undefined>(undefined);
   const [reading, setReading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [imported, setImported] = useState<Sheet | undefined>(undefined);
 
   const pick = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -88,8 +91,8 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
       .then((sheet) => {
         seedCreatedSheet(queryClient, sheet);
         void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-        onClose();
-        navigate(`/sheets/${encodeURIComponent(sheet.id)}`);
+        setSubmitting(false);
+        setImported(sheet);
       })
       .catch((cause: unknown) => {
         setSubmitting(false);
@@ -108,6 +111,41 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
       onClose();
     }
   };
+
+  if (imported !== undefined) {
+    return (
+      <Dialog
+        open
+        title={message('import.importedTitle')}
+        onClose={onClose}
+        closeLabel={message('common.close')}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              label={message('import.goToSheets')}
+              onClick={() => {
+                onClose();
+                navigate('/your-sheet');
+              }}
+            />
+            <Button
+              variant="primary"
+              label={message('import.openSheet')}
+              onClick={() => {
+                onClose();
+                navigate(`/sheets/${encodeURIComponent(imported.id)}`);
+              }}
+            />
+          </>
+        }
+      >
+        <Notice tone="success" live="polite">
+          {messageWith('import.importedBody', { name: imported.name })}
+        </Notice>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog

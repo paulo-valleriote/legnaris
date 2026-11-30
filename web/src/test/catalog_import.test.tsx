@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
 import type { HttpResponse, Transport } from '../api/transport';
-import { message } from '../l10n/strings';
+import { message, messageWith } from '../l10n/strings';
 import { errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 import { SHEET_ID, sheetPayload, templateDetailPayload } from './sheet_fixtures';
@@ -75,7 +75,7 @@ beforeEach(() => {
 });
 
 describe('catalog import action (LGN-451)', () => {
-  it('Happy path: the chosen document is posted and the new sheet opens', async () => {
+  it('Happy path: the import confirms the saved sheet and opens it on request', async () => {
     const script = scriptedImports(successOutcome(sheetPayload(), 201));
     const { user, input } = await openImport(script);
 
@@ -83,11 +83,34 @@ describe('catalog import action (LGN-451)', () => {
     expect(await screen.findByTestId('import-selected')).toHaveTextContent('aragorn.json');
     await user.click(screen.getByRole('button', { name: message('import.submit') }));
 
+    const done = await screen.findByRole('dialog', { name: message('import.importedTitle') });
+    expect(done).toHaveTextContent(messageWith('import.importedBody', { name: 'Aragorn' }));
+    expect(
+      within(done).getByRole('button', { name: message('import.goToSheets') }),
+    ).toBeInTheDocument();
+    expect(script.imports).toEqual([DOCUMENT]);
+
+    await user.click(within(done).getByRole('button', { name: message('import.openSheet') }));
+
     await vi.waitFor(() =>
       expect(screen.getByTestId('location-pathname')).toHaveTextContent(`/sheets/${SHEET_ID}`),
     );
-    expect(script.imports).toEqual([DOCUMENT]);
-    expect(screen.queryByRole('dialog', { name: message('import.title') })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: message('import.importedTitle') })).toBeNull();
+  });
+
+  it('Happy path: the import confirmation can go to the sheet list instead', async () => {
+    const script = scriptedImports(successOutcome(sheetPayload(), 201));
+    const { user, input } = await openImport(script);
+
+    await user.upload(input, jsonFile(DOCUMENT));
+    await user.click(await screen.findByRole('button', { name: message('import.submit') }));
+    const done = await screen.findByRole('dialog', { name: message('import.importedTitle') });
+
+    await user.click(within(done).getByRole('button', { name: message('import.goToSheets') }));
+
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/your-sheet'),
+    );
   });
 
   it('Edge: a non-JSON file is refused before any request', async () => {
@@ -193,8 +216,9 @@ describe('catalog import action (LGN-451)', () => {
     expect(screen.getByRole('dialog', { name: message('import.title') })).toBeInTheDocument();
 
     release(successOutcome(sheetPayload(), 201));
-    await vi.waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent(`/sheets/${SHEET_ID}`),
-    );
+    expect(
+      await screen.findByRole('dialog', { name: message('import.importedTitle') }),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent('/');
   });
 });

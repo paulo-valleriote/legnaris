@@ -1059,7 +1059,7 @@ data through the create DAG, and the optional layout and dice, then reserves the
 `exported_at`, and any owner or campaign in the file are ignored, derived values are recalculated, and the
 external name wins over the name leaf. The catalog header offers `Import JSON`, which opens a dialog with a
 `.json` file field: the 1 MiB cap, the extension and the JSON syntax are checked before the request, the
-chosen name and size are shown, and the created sheet opens on success. A rejection keeps the dialog with its
+chosen name and size are shown, and on success the dialog stays with a confirmation carrying the sheet name and two ways out, `Open the sheet` and `Go to my sheets` (nothing pending, nothing auto-opened). A rejection keeps the dialog with its
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
 version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLATE_MISMATCH`,
 `SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` closes the

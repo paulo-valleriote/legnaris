@@ -367,6 +367,11 @@ export const messages = {
   'import.choose': 'Choose file',
   'import.selected': '{name} · {size}',
   'import.submit': 'Import sheet',
+  'import.importedTitle': 'Sheet imported',
+  'import.importedBody':
+    'We saved “{name}”. It is open whenever you want it, and nothing is pending.',
+  'import.openSheet': 'Open the sheet',
+  'import.goToSheets': 'Go to my sheets',
   'import.submitting': 'Importing…',
   'import.tooBig': 'That file is larger than 1 MiB.',
   'import.notJson': 'That file is not valid JSON.',
