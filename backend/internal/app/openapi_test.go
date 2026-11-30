@@ -194,3 +194,40 @@ func TestVersionedRoutesHaveTheirAlias(t *testing.T) {
 		assert.Truef(t, v1[canonical], "alias %s has no /v1 route", key)
 	}
 }
+
+func TestOpenAPIContractDetails(t *testing.T) {
+	raw, err := os.ReadFile(openAPISpecPath)
+	require.NoError(t, err)
+	var doc map[string]any
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+
+	components := doc["components"].(map[string]any)
+	schemas := components["schemas"].(map[string]any)
+	errorSchema := schemas["Error"].(map[string]any)
+	props := errorSchema["properties"].(map[string]any)
+	assert.Contains(t, props, "error")
+	assert.NotContains(t, props, "code")
+	assert.Contains(t, schemas, "ErrorBody")
+
+	paths := doc["paths"].(map[string]any)
+	quota := paths["/admin/users/{id}/quota/reset"].(map[string]any)["post"].(map[string]any)
+	assert.Contains(t, quota, "requestBody")
+
+	for _, path := range []string{
+		"/campaigns/{id}/members/{userId}/promote",
+		"/campaigns/{id}/members/{userId}/demote",
+		"/campaigns/{id}/members/{userId}/remove",
+	} {
+		op := paths[path].(map[string]any)["post"].(map[string]any)
+		assert.NotContains(t, op, "requestBody")
+	}
+	reveal := paths["/campaigns/{id}/npcs/{sheetId}/reveal"].(map[string]any)
+	assert.NotContains(t, reveal["put"].(map[string]any), "requestBody")
+	assert.NotContains(t, reveal["delete"].(map[string]any), "requestBody")
+
+	export := paths["/sheets/{id}/export"].(map[string]any)["get"].(map[string]any)
+	response := export["responses"].(map[string]any)["200"].(map[string]any)
+	assert.Contains(t, response, "headers")
+	content := response["content"].(map[string]any)["application/json"].(map[string]any)
+	assert.Equal(t, "#/components/schemas/FreeForm", content["schema"].(map[string]any)["$ref"])
+}

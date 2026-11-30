@@ -286,6 +286,12 @@ paths:
     post:
       tags: [admin]
       summary: POST /admin/users/{id}/quota/reset
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminReasonRequest"
       responses:
         "200":
           description: Success
@@ -2004,12 +2010,6 @@ paths:
     post:
       tags: [campaigns]
       summary: POST /campaigns/{id}/members/{userId}/demote
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FreeForm"
       responses:
         "200":
           description: Success
@@ -2080,12 +2080,6 @@ paths:
     post:
       tags: [campaigns]
       summary: POST /campaigns/{id}/members/{userId}/promote
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FreeForm"
       responses:
         "200":
           description: Success
@@ -2156,12 +2150,6 @@ paths:
     post:
       tags: [campaigns]
       summary: POST /campaigns/{id}/members/{userId}/remove
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FreeForm"
       responses:
         "200":
           description: Success
@@ -2545,12 +2533,6 @@ paths:
     put:
       tags: [campaigns]
       summary: PUT /campaigns/{id}/npcs/{sheetId}/reveal
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/FreeForm"
       responses:
         "200":
           description: Success
@@ -3928,11 +3910,14 @@ paths:
       summary: GET /sheets/{id}/export
       responses:
         "200":
-          description: Success
+          description: Raw exported sheet document
+          headers:
+            Content-Disposition:
+              schema: {type: string}
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                $ref: "#/components/schemas/FreeForm"
         "400":
           description: Error
           content:
@@ -4407,6 +4392,12 @@ components:
       properties:
         data: {}
     Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          $ref: "#/components/schemas/ErrorBody"
+    ErrorBody:
       type: object
       required: [code, message]
       properties:
