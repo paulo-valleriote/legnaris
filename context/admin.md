@@ -65,6 +65,14 @@ sequenceDiagram
 
 - **Generation breaker keys (LGN-448).** `LLM_BREAKER_THRESHOLD` (default 5) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s) are optional deploy keys, commented in `deploy/.env.example` and passed only to the worker. The environment check refuses non-positive values; the breaker opens after that many consecutive provider outages, admits one probe after the interval, closes on its success and fails a job fast as `provider_unavailable` while open.
 
+- **Grafana 12.4.16 (LGN-552).** Both `deploy/docker-compose.yml` and
+  `deploy/docker-compose.dev-observability.yml` pin `grafana/grafana:12.4.16`,
+  the fixed version that supports the signed Infinity datasource (>=11.6) and
+  remains in security support. Provisioning, dashboards, alerts and
+  `GF_INSTALL_PLUGINS` do not change. Before the upgrade, stop Grafana and back
+  up `grafana_data` (SQLite `grafana.db`); a downgrade is not a tag flip: stop
+  the new container, restore the backup, then start the previous `11.4.0` tag.
+  The production deploy has no automatic rollback for this volume.
 - **Analytics consumer deploy (LGN-459).** The `analytics` compose service runs `/analytics` from the shared image on the internal network only, after MongoDB and RabbitMQ are healthy; it owns `analytics.events` and `analytics.dead` and writes `analytics_events` with the application user. `ANALYTICS_PREFETCH` (default 10) and `ANALYTICS_METRICS_ADDR` (default `:9102`) are optional keys, commented in `deploy/.env.example`; production Prometheus scrapes `legnaris-prod-analytics-1:9102` and staging `legnaris-staging-analytics-1:9102`. A missing or broken service only grows `analytics.events`; it does not block the API or the relay.
 
 | Method | Path | Body | Success |

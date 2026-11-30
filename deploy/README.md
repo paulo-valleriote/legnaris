@@ -322,6 +322,14 @@ application's broker account cannot sign in to it (see "RabbitMQ provisioning").
   `context/product-metrics.md`). Each pipeline alert's action is in "Pipeline
   alerts and runbook"; each sweeper and generation-cap alert's action is in
   "Dead sweeper items".
+- **Grafana version (LGN-552)**: both the production and dev compose pin
+  `grafana/grafana:12.4.16`. The Infinity datasource needs Grafana >=11.6, and
+  12.4 is the fixed line still receiving security patches. Provisioning,
+  dashboards, alerts and `GF_INSTALL_PLUGINS` are unchanged.
+  **Rollback is not a tag flip**: stop Grafana, restore the `grafana_data`
+  volume (SQLite `grafana.db`) from the backup taken before the upgrade, then
+  start the previous `11.4.0` tag. A downgrade against a database migrated by
+  12.x can fail or lose settings.
 - **Query the database**: Mongo Express at `/mongo`.
 
 ## 11. CORS (web client → API)
