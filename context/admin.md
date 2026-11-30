@@ -131,7 +131,9 @@ resolved client address. There is no update or delete path; boot indexes
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
   `backend/cmd/markdown-check`; the same command backs the Claude Code
-  `PreToolUse` hook in `.claude/settings.json`.
+  `PreToolUse` hook in `.claude/settings.json`. Its `web` path filter includes
+  `testdata/templates/**`, because the web image test compares the vendored 5E
+  template with that golden.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
   monthly only, never on a pull request; it reads the `OPENROUTER_API_KEY`
   secret and fails when the 90% gate or the US$ 1.00 cost cap is not met.
