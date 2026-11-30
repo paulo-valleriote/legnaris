@@ -195,6 +195,59 @@ func TestWebSecurityHeadersAllowAdSense(t *testing.T) {
 	})
 }
 
+func cspDirectiveOrigins(t *testing.T, doc dynamicDoc, middleware string, directive string) map[string]struct{} {
+	t.Helper()
+
+	definition, ok := doc.HTTP.Middlewares[middleware]
+	require.Truef(t, ok, "middleware %q must be defined", middleware)
+
+	csp, ok := definition.Headers["contentSecurityPolicy"].(string)
+	require.Truef(t, ok, "%s must declare a string contentSecurityPolicy", middleware)
+
+	origins := map[string]struct{}{}
+	for _, raw := range strings.Split(csp, ";") {
+		fields := strings.Fields(raw)
+		if len(fields) >= 2 && fields[0] == directive {
+			for _, origin := range fields[1:] {
+				origins[origin] = struct{}{}
+			}
+		}
+	}
+	require.NotEmptyf(t, origins, "%s must declare %s", middleware, directive)
+	return origins
+}
+
+func TestCSPConnectSrcNamesItsOwnAPI(t *testing.T) {
+	doc := readDynamic(t)
+	environments := []struct {
+		name       string
+		middleware string
+		api        string
+	}{
+		{name: "production", middleware: "web-security-headers", api: "api-legnaris.paulovalleriote.io"},
+		{name: "staging", middleware: "staging-web-security-headers", api: "staging-api-legnaris.paulovalleriote.io"},
+	}
+
+	for _, environment := range environments {
+		t.Run("Happy path: "+environment.name+" allows its own API over https and wss", func(t *testing.T) {
+			origins := cspDirectiveOrigins(t, doc, environment.middleware, "connect-src")
+			assert.Contains(t, origins, "https://"+environment.api)
+			assert.Contains(t, origins, "wss://"+environment.api)
+		})
+
+		t.Run("Edge: "+environment.name+" never allows the other environment's API", func(t *testing.T) {
+			origins := cspDirectiveOrigins(t, doc, environment.middleware, "connect-src")
+			for _, other := range environments {
+				if other.name == environment.name {
+					continue
+				}
+				assert.NotContainsf(t, origins, "https://"+other.api, "%s must not reach the %s API", environment.name, other.name)
+				assert.NotContainsf(t, origins, "wss://"+other.api, "%s chat must not open a socket to the %s API", environment.name, other.name)
+			}
+		})
+	}
+}
+
 func TestSupportedHeaderOptionsHasNoDuplicates(t *testing.T) {
 	seen := make(map[string]struct{}, len(supportedHeaderOptions))
 	for _, option := range supportedHeaderOptions {

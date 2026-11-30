@@ -720,7 +720,7 @@ func TestRecalculate_EdgeCases(t *testing.T) {
 			"input": {Schema: &FieldSchema{Type: "number", IsEditable: true}},
 			"output": {Schema: &FieldSchema{
 				Type: "string", IsEditable: false,
-				Formula:   "'hello_' + string(input)",
+				Formula:   "input > 15 ? 'hello_20' : 'hello_10'",
 				DependsOn: [][]string{{"input"}},
 			}},
 		}
@@ -1004,9 +1004,8 @@ func TestRecalculate_RuntimeFormulaError(t *testing.T) {
 	updates := map[string]any{"input": 10.0}
 
 	cascadingEffects, err := dag.Recalculate(originalData, updates)
-	require.NoError(t, err)
-	require.Contains(t, cascadingEffects, "output")
-	assert.True(t, math.IsInf(cascadingEffects["output"].(float64), 1), "expected +Inf")
+	require.ErrorIs(t, err, engine.ErrNonFiniteResult)
+	assert.Empty(t, cascadingEffects)
 
 	originalData2 := map[string]any{"input": 10.0, "output": math.Inf(1)}
 	updates2 := map[string]any{"input": 20.0}
@@ -1649,4 +1648,18 @@ func TestNormalizeAndRecalculate(t *testing.T) {
 		_, _, err := dag.NormalizeAndRecalculate(nil, map[string]any{"config.acUsesDex": 1.0})
 		require.ErrorIs(t, err, ErrNilOriginalData)
 	})
+}
+
+func TestBuildDAGRejectsForbiddenFunctions(t *testing.T) {
+	fields := FieldGroup{
+		"output": {Schema: &FieldSchema{
+			Type:    fieldTypeNumber,
+			Formula: "now()",
+		}},
+	}
+
+	_, err := BuildDAG("test", fields, engine.NewFormulaEngine())
+
+	require.ErrorIs(t, err, engine.ErrFunctionNotAllowed)
+	assert.ErrorContains(t, err, "now")
 }

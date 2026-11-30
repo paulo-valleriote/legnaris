@@ -143,7 +143,45 @@ function MessageRow({
   );
 }
 
+function RateLimitedNotice({ chat }: { readonly chat: CampaignChatHandle }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const error = chat.error;
+  const until =
+    error?.code === 'RATE_LIMITED' && error.retryAfterSeconds !== undefined
+      ? error.receivedAt + error.retryAfterSeconds * 1000
+      : 0;
+  const wait = until > now ? Math.max(1, Math.ceil((until - now) / 1000)) : 0;
+
+  return (
+    <p className="lg-chat__notice" aria-live="polite">
+      {message('chat.ticketRateLimitedNotice')}
+      {wait > 0 ? (
+        <span aria-hidden="true">
+          {' '}
+          {messageWith('chat.rateLimitedCountdown', { seconds: wait })}
+        </span>
+      ) : null}{' '}
+      <Button
+        variant="ghost"
+        size="sm"
+        label={message('chat.retry')}
+        disabled={wait > 0}
+        onClick={chat.retry}
+      />
+    </p>
+  );
+}
+
 function ConnectionNotice({ chat }: { readonly chat: CampaignChatHandle }) {
+  if (chat.connection === 'rate-limited') {
+    return <RateLimitedNotice chat={chat} />;
+  }
   if (chat.connection === 'connection-limit') {
     return (
       <p className="lg-chat__notice" aria-live="polite">
@@ -195,9 +233,10 @@ function ChatConversation({
   const [lastSent, setLastSent] = useState<{ clientId: string; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
+  const composerError = chat.connection === 'rate-limited' ? null : chat.error;
   const retryUntil =
-    chat.error?.code === 'RATE_LIMITED' && chat.error.retryAfterSeconds !== undefined
-      ? chat.error.receivedAt + chat.error.retryAfterSeconds * 1000
+    composerError?.code === 'RATE_LIMITED' && composerError.retryAfterSeconds !== undefined
+      ? composerError.receivedAt + composerError.retryAfterSeconds * 1000
       : 0;
   const listRef = useRef<HTMLOListElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -209,7 +248,7 @@ function ChatConversation({
 
   const waitSeconds = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
   const restoreText =
-    lastSent !== null && chat.error?.clientId === lastSent.clientId ? lastSent.text : '';
+    lastSent !== null && composerError?.clientId === lastSent.clientId ? lastSent.text : '';
   const text = draft === '' ? restoreText : draft;
 
   useEffect(() => {
@@ -294,7 +333,7 @@ function ChatConversation({
     }
   };
 
-  const visibleError = chat.error === null ? undefined : errorCopy(chat.error, waitSeconds);
+  const visibleError = composerError === null ? undefined : errorCopy(composerError, waitSeconds);
   const canWrite = chat.member !== null && chat.connection === 'ready' && !chat.loadingHistory;
 
   return (

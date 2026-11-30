@@ -508,17 +508,24 @@ describe('CampaignChat', () => {
     expect(h.timers).toHaveLength(0);
   });
 
-  it('Edge: a 429 ticket opens no retry loop', async () => {
+  it('Edge: a 429 ticket waits with its Retry-After and opens no retry loop', async () => {
     const h = harness({
       ticket: () =>
         Promise.reject(
-          new DomainFailure({ kind: 'rateLimited', status: 429, code: 'RATE_LIMITED' }),
+          new DomainFailure({
+            kind: 'rateLimited',
+            status: 429,
+            code: 'RATE_LIMITED',
+            retryAfterMs: 5000,
+          }),
         ),
     });
     h.chat.start();
     await flush();
 
-    expect(h.chat.getSnapshot().connection).toBe('connection-limit');
+    const snapshot = h.chat.getSnapshot();
+    expect(snapshot.connection).toBe('rate-limited');
+    expect(snapshot.error).toMatchObject({ code: 'RATE_LIMITED', retryAfterSeconds: 5 });
     expect(h.timers).toHaveLength(0);
   });
 
