@@ -29,6 +29,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `fantasy_v1` | own | own content; no third-party text. |
   | `fifth_character_v1` | cc-by-4.0 | own structure and labels; class, species, background and condition names from the System Reference Document 5.2.1, attributed through `GET /licenses`. |
   | `fifth_stat_block_v1` | cc-by-4.0 | own structure and labels; SRD 5.2.1 names and stat-block vocabulary, attributed through `GET /licenses`. |
+  | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, served by `GET /licenses`. |
   | `orc` | orc | literal ORC notice, Basic Roleplaying attribution and Reserved Material, served by `GET /licenses`. |

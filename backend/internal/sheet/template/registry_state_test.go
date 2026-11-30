@@ -232,13 +232,19 @@ func TestDefaultCatalog_StatesAndDefault(t *testing.T) {
 	assert.False(t, byID[fifthStatBlockID].Default)
 }
 
-func TestDefaultCatalog_ListsOnlyTheFifthEditionTemplates(t *testing.T) {
+func TestDefaultCatalog_ListsTheActiveTemplates(t *testing.T) {
 	for _, draftsAllowed := range []bool{false, true} {
 		registry, err := BuildRegistry(engine.NewFormulaEngine(), WithDraftsAllowed(draftsAllowed))
 		require.NoError(t, err)
 
 		listed := registry.List()
-		assert.Equal(t, []string{fifthCharacterID, fifthStatBlockID}, catalogIDs(listed))
+		wantCatalog := []string{fifthCharacterID, fifthStatBlockID}
+		wantSystems := []string{GameSystemFifth}
+		if draftsAllowed {
+			wantCatalog = append(wantCatalog, horrorID)
+			wantSystems = append(wantSystems, "")
+		}
+		assert.Equal(t, wantCatalog, catalogIDs(listed))
 
 		defaults := make([]string, 0, 1)
 		systems := make([]string, 0, len(listed))
@@ -251,7 +257,7 @@ func TestDefaultCatalog_ListsOnlyTheFifthEditionTemplates(t *testing.T) {
 			}
 		}
 		assert.Equal(t, []string{fifthCharacterID}, defaults)
-		assert.Equal(t, []string{GameSystemFifth}, systems)
+		assert.Equal(t, wantSystems, systems)
 	}
 }
 
