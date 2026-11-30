@@ -203,6 +203,7 @@ func (d TemplateDTO) MarshalJSON() ([]byte, error) {
 	type payload struct {
 		ID         string           `json:"id"`
 		Name       string           `json:"name"`
+		License    license.ID       `json:"license"`
 		Kinds      []plan.SheetKind `json:"kinds,omitempty"`
 		GameSystem *GameSystemDTO   `json:"game_system,omitempty"`
 		Fields     json.RawMessage  `json:"fields"`
@@ -217,6 +218,7 @@ func (d TemplateDTO) MarshalJSON() ([]byte, error) {
 	return json.Marshal(payload{
 		ID:         d.ID,
 		Name:       d.Name,
+		License:    license.Normalize(d.License),
 		Kinds:      d.Kinds,
 		GameSystem: d.GameSystem,
 		Fields:     fields,
