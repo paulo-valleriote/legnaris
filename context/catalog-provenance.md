@@ -17,7 +17,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 
 ## Contracts
 
-- Every template carries `license`: `own` (the empty value normalizes to it), `cc-by-4.0` or `orc`; any other value fails boot. The legal text is served only by the public `GET /licenses`, in Go, and the web renders it; the catalog does not duplicate the paragraph.
+- Every template carries `license`: `own` (the empty value normalizes to it), `cc-by-4.0` or `orc`; any other value fails boot. The legal text is served only by the public `GET /licenses`, in Go, and the web renders it. Until the LGN-544 web PR lands, `web/src/l10n/strings.ts` still keeps the old `srd.attribution`/`srd.adaptation` copy; that PR moves the `/srd` screen to the endpoint and removes the duplicated strings.
 - A shipped template id is `<slug>_v<N>`, where `slug` matches `^[a-z][a-z0-9_]*$` and `N` starts at 1; ids are immutable after publication, and a slug or version is never reused.
 - `fifthEditionDenylist` matching is case-insensitive, accent-insensitive and whole-word: `official` does not catch `officially`, and `race` does not catch `races`. `D&D` is a punctuation token.
 - Every denylist term has an explicit disposition in `catalog_policy_test.go`: banned from shipped catalog copy, or allowed in one named place. The only allowed occurrence is `srd.attribution`, the CC-BY legal text in `web/src/l10n/strings.ts` rendered only at `/srd`; the scan reports file and key for anything else.
@@ -58,4 +58,5 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
 - OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
+- The genre templates are non-generatable and carry no game system, so the generation validator keeps each game system's own denylist; generated output cannot reach the genre catalog, and the genre terms are enforced by the catalog scan, not by `generation/validate.go`.
 - The license texts are a legal statement, not legal advice; the user records the required pre-launch review.
