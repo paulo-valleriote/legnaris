@@ -41,7 +41,8 @@ export type FailureKind =
   | 'passwordRequired'
   | 'invalidSheetName'
   | 'sheetNameTooLong'
-  | 'sheetImportSchemaUnsupported';
+  | 'sheetImportSchemaUnsupported'
+  | 'passwordTooLong';
 
 export interface DomainFailureInput {
   kind: FailureKind;

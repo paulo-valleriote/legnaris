@@ -10,7 +10,7 @@ export interface ToastProps {
 export function Toast({ message: msg, variant = 'info', onDismiss }: ToastProps) {
   if (!msg || msg.trim() === '') return null;
   return (
-    <aside className={`lg-toast lg-toast--${variant}`} role="status" aria-live="polite">
+    <div className={`lg-toast lg-toast--${variant}`} role="status">
       <span className="lg-toast__message">{msg}</span>
       {onDismiss ? (
         <button
@@ -22,6 +22,6 @@ export function Toast({ message: msg, variant = 'info', onDismiss }: ToastProps)
           <CloseIcon />
         </button>
       ) : null}
-    </aside>
+    </div>
   );
 }

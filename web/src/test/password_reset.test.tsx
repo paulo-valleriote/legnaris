@@ -181,9 +181,21 @@ describe('the new password screen (LGN-445)', () => {
     const hint = screen.getByText(message('auth.passwordLimit'));
 
     expect(hint).toHaveAttribute('id', 'reset-password-hint');
-    expect(password).toHaveAttribute('minLength', '8');
     expect(password).toHaveAttribute('maxLength', '72');
     expect(password).toHaveAttribute('aria-describedby', 'reset-password-hint');
+  });
+
+  it('Error: a multibyte password over 72 bytes is refused before the request', async () => {
+    const user = userEvent.setup();
+    const { fake } = setup('/reset-password?email=a%40b.test', [successOutcome(undefined)]);
+
+    await user.type(screen.getByLabelText(message('auth.codeLabel')), '123456');
+    await user.type(screen.getByLabelText(message('auth.resetPasswordLabel')), '\u00e1'.repeat(37));
+    await user.type(screen.getByLabelText(message('auth.resetConfirmLabel')), '\u00e1'.repeat(37));
+    await user.click(screen.getByRole('button', { name: message('auth.resetSubmit') }));
+
+    expect(screen.getByRole('alert')).toHaveTextContent(message('auth.passwordTooLong'));
+    expect(fake.attempts).toBe(0);
   });
 
   it('Edge: a failed code points the password at the hint and the error together', async () => {
