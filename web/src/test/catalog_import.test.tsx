@@ -90,7 +90,12 @@ describe('catalog import action (LGN-451)', () => {
     ).toBeInTheDocument();
     expect(script.imports).toEqual([DOCUMENT]);
 
-    await user.click(within(done).getByRole('button', { name: message('import.openSheet') }));
+    const open = within(done).getByRole('button', { name: message('import.openSheet') });
+    expect(open).toHaveFocus();
+    await user.tab();
+    expect(done.contains(document.activeElement)).toBe(true);
+
+    await user.click(open);
 
     await vi.waitFor(() =>
       expect(screen.getByTestId('location-pathname')).toHaveTextContent(`/sheets/${SHEET_ID}`),

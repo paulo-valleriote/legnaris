@@ -34,6 +34,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const inputRef = useRef<HTMLInputElement>(null);
+  const openRef = useRef<HTMLButtonElement>(null);
   const [picked, setPicked] = useState<PickedFile | undefined>(undefined);
   const [failure, setFailure] = useState<ImportFailure | undefined>(undefined);
   const [reading, setReading] = useState(false);
@@ -119,6 +120,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
         title={message('import.importedTitle')}
         onClose={onClose}
         closeLabel={message('common.close')}
+        initialFocusRef={openRef}
         actions={
           <>
             <Button
@@ -130,6 +132,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
               }}
             />
             <Button
+              ref={openRef}
               variant="primary"
               label={message('import.openSheet')}
               onClick={() => {
