@@ -76,6 +76,28 @@
   font-variant-numeric: tabular-nums;
 }
 
+.lg-dice-panel__verdict {
+  margin: 0;
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+  text-transform: uppercase;
+}
+
+.lg-dice-panel__verdict--critical,
+.lg-dice-panel__verdict--special,
+.lg-dice-panel__verdict--success {
+  color: var(--lg-color-success);
+}
+
+.lg-dice-panel__verdict--failure {
+  color: var(--lg-color-warning);
+}
+
+.lg-dice-panel__verdict--fumble {
+  color: var(--lg-color-danger);
+}
+
 .lg-dice-panel__minimum {
   margin: 0;
   color: var(--lg-color-text-muted);

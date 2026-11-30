@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { parseDice } from '../../dice/parse';
 import type { Resolution } from '../../dice/resolve';
 import type { RollMode } from '../../dice/roll';
 import { messageWith } from '../../l10n/strings';
 import { nameWithVisibleText } from '../inline_edit';
-import { LONG_PRESS_MS, useRowRoll } from '../dice_row';
+import { LONG_PRESS_MS, useExpressionRoll, useRowRoll } from '../dice_row';
+import type { RollVerdict } from '../dice_history';
 import { diceSummary } from '../dice_view';
 import { opensRollModeMenu, RollModeDialog, rollModeFromClick } from '../roll_mode';
 import { usePresetContext } from './preset_context';
@@ -25,6 +27,8 @@ export interface RollableValueProps {
   readonly className?: string;
   readonly accessibleName?: string;
   readonly icon?: ReactNode;
+  readonly expression?: string;
+  readonly verdictFor?: (total: number) => RollVerdict | undefined;
 }
 
 export function RollableValue(props: RollableValueProps) {
@@ -51,8 +55,34 @@ function InteractiveRollableValue({
   className,
   accessibleName,
   icon,
+  expression,
+  verdictFor,
 }: RollableValueProps) {
-  const { resolution, offersMode, hasD20Term, roll } = useRowRoll(rowKey, sectionKey, label);
+  const rowRoll = useRowRoll(rowKey, sectionKey, label);
+  const sendExpression = useExpressionRoll(rowKey, label, verdictFor);
+  const parsed = useMemo(
+    () => (expression === undefined ? undefined : parseDice(expression)),
+    [expression],
+  );
+  const explicit = parsed !== undefined && parsed.ok ? parsed : undefined;
+  const resolution: Resolution =
+    explicit === undefined
+      ? rowRoll.resolution
+      : {
+          source: 'template-row',
+          expression: expression ?? '',
+          rollable: true,
+          parsed: explicit.value,
+        };
+  const offersMode = explicit === undefined ? rowRoll.offersMode : false;
+  const hasD20Term = explicit === undefined ? rowRoll.hasD20Term : false;
+  const roll = (mode?: RollMode) => {
+    if (explicit === undefined) {
+      rowRoll.roll(mode);
+      return;
+    }
+    sendExpression(explicit.value);
+  };
   const { rollMode, consumeRollMode } = usePresetContext();
   const [choosing, setChoosing] = useState(false);
   const pressTimer = useRef<number | undefined>(undefined);

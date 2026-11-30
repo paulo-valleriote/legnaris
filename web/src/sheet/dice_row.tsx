@@ -40,7 +40,7 @@ import {
 } from './dice_view';
 import { DicePanel } from './dice_panel';
 import type { FieldLabelLookup } from './dice_label';
-import { rememberRoll, type RollEntry } from './dice_history';
+import { rememberRoll, type RollEntry, type RollVerdict } from './dice_history';
 import { opensRollModeMenu, RollModeDialog, rollModeFromClick } from './roll_mode';
 import { DieIcon, dieShapeFor } from './die_icon';
 import './dice.css';
@@ -86,6 +86,7 @@ interface RollSession {
   readonly label: string;
   readonly outcome: DiceResult<RollResult>;
   readonly mode?: RollMode;
+  readonly verdict?: RollVerdict;
 }
 
 interface EditRequest {
@@ -134,6 +135,7 @@ export function DiceProvider({
           label: next.label,
           outcome: next.outcome,
           mode: next.mode,
+          verdict: next.verdict,
         }),
       );
       onRoll?.();
@@ -347,22 +349,29 @@ export function useRowRoll(rowKey: string, sectionKey: string, label: string): R
   return { resolution, offersMode, hasD20Term, roll };
 }
 
-export function useExpressionRoll(rowKey: string, label: string): (expression: Expression) => void {
+export function useExpressionRoll(
+  rowKey: string,
+  label: string,
+  verdictFor?: (total: number) => RollVerdict | undefined,
+): (expression: Expression) => void {
   const dice = useDiceContext();
   const { sendRoll } = useContext(DiceSessionContext);
   return useCallback(
     (expression: Expression) => {
+      const outcome = rollExpression(expression, {
+        rowKey,
+        values: dice.savedValues(),
+        draft: dice.draftValues(),
+      });
+      const verdict = outcome.ok ? verdictFor?.(outcome.value.total) : undefined;
       sendRoll({
         rowKey,
         label,
-        outcome: rollExpression(expression, {
-          rowKey,
-          values: dice.savedValues(),
-          draft: dice.draftValues(),
-        }),
+        outcome,
+        ...(verdict === undefined ? {} : { verdict }),
       });
     },
-    [dice, rowKey, label, sendRoll],
+    [dice, rowKey, label, verdictFor, sendRoll],
   );
 }
 

@@ -1044,6 +1044,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
         {hasCalculated && helpOpen && (
           <HelpPanel
             boxed={!generic}
+            boxedCopy={preset?.helpBoxed}
             onDismiss={() => {
               closeHelp();
               focusHelpToggle();

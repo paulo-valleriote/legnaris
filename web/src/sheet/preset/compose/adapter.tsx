@@ -6,6 +6,7 @@ import { DiceFormulas } from './dice_formulas';
 import { FieldsGroup } from './fields_group';
 import { HitPointsTrack } from './hit_points_track';
 import { IdentityHeader } from './identity_header';
+import { PercentSkills } from './percent_skills';
 import { Pips } from './pips';
 import { RecordTable } from './record_table';
 import { ResetBar } from './reset_bar';
@@ -15,9 +16,12 @@ import { SaveList } from './save_list';
 import { SkillList } from './skill_list';
 import { StatPills } from './stat_pills';
 import { TextFields } from './text_fields';
+import { Weapons } from './weapons';
 import { XpBar } from './xp_bar';
 import type {
   PresetAbilityGridPiece,
+  PresetPercentSkillsPiece,
+  PresetWeaponsPiece,
   PresetConfig,
   PresetFieldsPiece,
   PresetPiece,
@@ -133,6 +137,18 @@ function fieldsComponent(piece: PresetFieldsPiece): ComponentType {
   };
 }
 
+function percentSkillsComponent(piece: PresetPercentSkillsPiece): ComponentType {
+  return function PercentSkillsSection() {
+    return <PercentSkills piece={piece} />;
+  };
+}
+
+function weaponsComponent(piece: PresetWeaponsPiece): ComponentType {
+  return function WeaponsSection() {
+    return <Weapons piece={piece} />;
+  };
+}
+
 function pieceComponent(piece: PresetPiece): ComponentType {
   switch (piece.kind) {
     case 'statPills':
@@ -165,6 +181,10 @@ function pieceComponent(piece: PresetPiece): ComponentType {
       return fieldsComponent(piece);
     case 'diceFormulas':
       return DiceFormulas;
+    case 'percentSkills':
+      return percentSkillsComponent(piece);
+    case 'weapons':
+      return weaponsComponent(piece);
   }
 }
 
@@ -179,5 +199,6 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),
     ...(config.sectionNav === undefined ? {} : { sectionNav: config.sectionNav }),
     columnsClassName: 'lg-preset__columns--compose',
+    ...(config.helpBoxed === undefined ? {} : { helpBoxed: config.helpBoxed }),
   };
 }

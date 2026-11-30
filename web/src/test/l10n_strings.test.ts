@@ -207,6 +207,7 @@ describe('the parameterized copy resolution', () => {
           size: '1.0 KiB',
           text: 'Hello',
           total: 17,
+          verdict: 'Critical',
           used: 1,
           limit: 2,
           remaining: 2,

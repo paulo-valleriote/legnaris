@@ -1,4 +1,5 @@
 import type { Ref } from 'react';
+import type { MessageKey } from '../l10n/strings';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { CloseIcon } from '../ui/icons';
@@ -28,9 +29,10 @@ export function HelpToggle({ open, onToggle, buttonRef }: HelpToggleProps) {
 export interface HelpPanelProps {
   readonly onDismiss: () => void;
   readonly boxed?: boolean;
+  readonly boxedCopy?: MessageKey;
 }
 
-export function HelpPanel({ onDismiss, boxed = false }: HelpPanelProps) {
+export function HelpPanel({ onDismiss, boxed = false, boxedCopy }: HelpPanelProps) {
   return (
     <div
       className="lg-sheet__help"
@@ -41,7 +43,7 @@ export function HelpPanel({ onDismiss, boxed = false }: HelpPanelProps) {
     >
       <div className="lg-sheet__help-body">
         <p className="lg-sheet__help-text">
-          {message(boxed ? 'sheet.helpBoxed' : 'sheet.helpDerived')}
+          {message(boxed ? (boxedCopy ?? 'sheet.helpBoxed') : 'sheet.helpDerived')}
         </p>
         <p className="lg-sheet__help-text">{message('sheet.helpPreview')}</p>
       </div>
