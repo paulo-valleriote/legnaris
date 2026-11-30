@@ -21,8 +21,9 @@ import (
 )
 
 const (
-	StepUpActionCancel = "billing_cancel"
-	StepUpActionRefund = "billing_refund"
+	StepUpActionCancel     = "billing_cancel"
+	StepUpActionRefund     = "billing_refund"
+	StepUpActionAdminWrite = "admin_write"
 
 	StepUpTokenTTL = 10 * time.Minute
 
@@ -32,7 +33,7 @@ const (
 )
 
 const (
-	MsgStepUpActionInvalid   = "action must be billing_cancel or billing_refund"
+	MsgStepUpActionInvalid   = "action must be billing_cancel, billing_refund or admin_write"
 	MsgStepUpAccountDeleting = "account is being deleted"
 	MsgStepUpRequired        = "step-up confirmation is required"
 	MsgStepUpInvalid         = "step-up confirmation is invalid"
@@ -92,7 +93,7 @@ func (noStepUpObserver) StepUpVerified(string)       {}
 func (noStepUpObserver) StepUpDenied(string, string) {}
 
 func ValidStepUpAction(action string) bool {
-	return action == StepUpActionCancel || action == StepUpActionRefund
+	return action == StepUpActionCancel || action == StepUpActionRefund || action == StepUpActionAdminWrite
 }
 
 type MongoStepUpGrantStore struct {

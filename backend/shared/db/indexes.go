@@ -62,6 +62,10 @@ const (
 	campaignIDField                 = "campaign_id"
 	chatMessagesCampaignIndex       = "campaign_chat_messages_campaign_created"
 	chatMessagesDeletedIndex        = "campaign_chat_messages_campaign_deleted"
+	adminAuditCollection            = "admin_audit"
+	adminAuditCreatedIndex          = "admin_audit_created_at"
+	adminAuditTargetIndex           = "admin_audit_target_user_id_created_at"
+	adminAuditActorIndex            = "admin_audit_actor_user_id_created_at"
 	deletedField                    = "deleted"
 	deletedAtField                  = "deleted_at"
 	sheetIDField                    = "sheet_id"
@@ -164,7 +168,31 @@ func EnsureIndexesWithRetention(ctx context.Context, database *mongo.Database, r
 	return ensureCampaignIndexes(ctx, database)
 }
 
+func ensureAdminIndexes(ctx context.Context, database *mongo.Database) error {
+	audit := database.Collection(adminAuditCollection)
+	if _, err := audit.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: createdAtField, Value: 1}},
+			Options: options.Index().SetName(adminAuditCreatedIndex),
+		},
+		{
+			Keys:    bson.D{{Key: "target_user_id", Value: 1}, {Key: createdAtField, Value: 1}},
+			Options: options.Index().SetName(adminAuditTargetIndex),
+		},
+		{
+			Keys:    bson.D{{Key: "actor_user_id", Value: 1}, {Key: createdAtField, Value: 1}},
+			Options: options.Index().SetName(adminAuditActorIndex),
+		},
+	}); err != nil {
+		return fmt.Errorf("create admin_audit indexes: %w", err)
+	}
+	return nil
+}
+
 func ensureCampaignIndexes(ctx context.Context, database *mongo.Database) error {
+	if err := ensureAdminIndexes(ctx, database); err != nil {
+		return err
+	}
 	campaigns := database.Collection("campaigns")
 	if _, err := campaigns.Indexes().CreateOne(ctx, mongo.IndexModel{
 		Keys:    bson.D{{Key: campaignsMembersUserIDField, Value: 1}, {Key: statusField, Value: 1}},

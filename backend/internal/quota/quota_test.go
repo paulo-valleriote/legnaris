@@ -278,3 +278,29 @@ func TestServiceDailyStatus(t *testing.T) {
 		requireAppErr(t, err, apperr.CodeUnauthorized)
 	})
 }
+
+func TestService_ResetDaily(t *testing.T) {
+	now := time.Date(2026, 11, 14, 10, 0, 0, 0, time.UTC)
+
+	t.Run("Happy path: today's counter is deleted", func(t *testing.T) {
+		service, store := newService(t, now)
+		store.EXPECT().DeleteDaily(mock.Anything, validUserID, "2026-11-14").Return(nil).Once()
+
+		require.NoError(t, service.ResetDaily(context.Background(), validUserID))
+	})
+
+	t.Run("Error: a store failure is an internal quota error", func(t *testing.T) {
+		service, store := newService(t, now)
+		store.EXPECT().DeleteDaily(mock.Anything, validUserID, "2026-11-14").Return(errStoreFailure).Once()
+
+		err := service.ResetDaily(context.Background(), validUserID)
+		requireAppErr(t, err, apperr.CodeInternal)
+	})
+
+	t.Run("Error: an invalid id is refused before the store", func(t *testing.T) {
+		service, _ := newService(t, now)
+
+		err := service.ResetDaily(context.Background(), "not-an-id")
+		require.Error(t, err)
+	})
+}

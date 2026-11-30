@@ -1,0 +1,234 @@
+package app
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+	"time"
+
+	"legnaris/backend/internal/admin"
+	"legnaris/backend/internal/auth"
+	"legnaris/backend/shared/apperr"
+
+	"github.com/labstack/echo/v5"
+	"github.com/labstack/echo/v5/middleware"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	adminTestAdminID  = "01900000-0000-7000-8000-00000000a101"
+	adminTestOtherID  = "01900000-0000-7000-8000-00000000a102"
+	adminTestTargetID = "01900000-0000-7000-8000-00000000a103"
+)
+
+type adminTestActive struct {
+	err error
+}
+
+func (a adminTestActive) EnsureActive(context.Context, string) error {
+	return a.err
+}
+
+type adminTestStepUp struct {
+	valid string
+}
+
+func (s adminTestStepUp) ConsumeStepUp(_ context.Context, _, _, token string) error {
+	switch {
+	case strings.TrimSpace(token) == "":
+		return apperr.NewError(apperr.CodeStepUpRequired, auth.MsgStepUpRequired, nil)
+	case token != s.valid:
+		return apperr.NewError(apperr.CodeStepUpInvalid, auth.MsgStepUpInvalid, nil)
+	}
+	return nil
+}
+
+type adminTestService struct {
+	view        admin.View
+	viewErr     error
+	resetResult admin.ResetQuotaResult
+	resetErr    error
+	resetCmd    admin.ResetQuotaCommand
+}
+
+func (s *adminTestService) ViewByID(context.Context, string) (admin.View, error) {
+	return s.view, s.viewErr
+}
+
+func (s *adminTestService) ViewByEmail(context.Context, string) (admin.View, error) {
+	return s.view, s.viewErr
+}
+
+func (s *adminTestService) ResetQuota(_ context.Context, command admin.ResetQuotaCommand) (admin.ResetQuotaResult, error) {
+	s.resetCmd = command
+	return s.resetResult, s.resetErr
+}
+
+func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActive) (*echo.Echo, auth.TokenManager, adminTestStepUp) {
+	t.Helper()
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	tokens, err := auth.NewTokenManager("admin-test-secret", time.Hour, auth.Clock(func() time.Time { return now }))
+	require.NoError(t, err)
+	stepUp := adminTestStepUp{valid: "good-token"}
+
+	router := echo.New()
+	router.HTTPErrorHandler = HTTPErrorHandler
+	router.Use(middleware.RequestID())
+	controller := NewAdminController(service)
+	group := router.Group("/admin", auth.AdminGate(tokens, []string{adminTestAdminID}, active))
+	group.GET("/users/:id", controller.ViewByID)
+	group.GET("/users", controller.ViewByEmail)
+	group.POST("/users/:id/quota/reset", controller.ResetQuota, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
+	group.Any("/*", controller.NotFound)
+	return router, tokens, stepUp
+}
+
+func adminToken(t *testing.T, tokens auth.TokenManager, userID string) string {
+	t.Helper()
+	issued, err := tokens.Issue(userID)
+	require.NoError(t, err)
+	return issued.Value
+}
+
+func doAdminRequest(t *testing.T, router *echo.Echo, method, path, token, stepUp, body string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequestWithContext(context.Background(), method, path, strings.NewReader(body))
+	request.RemoteAddr = "203.0.113.9:1234"
+	if token != "" {
+		request.Header.Set("Authorization", "Bearer "+token)
+	}
+	if stepUp != "" {
+		request.Header.Set(auth.StepUpHeader, stepUp)
+	}
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func errorCode(t *testing.T, recorder *httptest.ResponseRecorder) string {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Code string `json:"code"`
+		} `json:"error"`
+	}
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+	return body.Error.Code
+}
+
+func TestAdminRoutes_Gate(t *testing.T) {
+	service := &adminTestService{view: admin.View{User: admin.UserView{ID: adminTestTargetID}}}
+	router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+	admin := adminToken(t, tokens, adminTestAdminID)
+	other := adminToken(t, tokens, adminTestOtherID)
+
+	tests := []struct {
+		name   string
+		method string
+		path   string
+		token  string
+		status int
+	}{
+		{name: "Error: a missing token is a not found", method: http.MethodGet, path: "/admin/users/" + adminTestTargetID, status: http.StatusNotFound},
+		{name: "Error: an invalid token is a not found", method: http.MethodGet, path: "/admin/users/" + adminTestTargetID, token: "bad", status: http.StatusNotFound},
+		{name: "Error: a non-admin token is a not found", method: http.MethodGet, path: "/admin/users/" + adminTestTargetID, token: other, status: http.StatusNotFound},
+		{name: "Error: an unknown admin path is a not found", method: http.MethodGet, path: "/admin/unknown", token: admin, status: http.StatusNotFound},
+		{name: "Error: a wrong method is a not found", method: http.MethodGet, path: "/admin/users/" + adminTestTargetID + "/quota/reset", token: admin, status: http.StatusNotFound},
+		{name: "Error: OPTIONS is a not found", method: http.MethodOptions, path: "/admin/users/" + adminTestTargetID, token: admin, status: http.StatusNotFound},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			recorder := doAdminRequest(t, router, tc.method, tc.path, tc.token, "", "")
+			assert.Equal(t, tc.status, recorder.Code)
+			if tc.status == http.StatusNotFound {
+				assert.Equal(t, string(apperr.CodeNotFound), errorCode(t, recorder))
+			}
+		})
+	}
+
+	t.Run("Error: a deleting admin is a not found", func(t *testing.T) {
+		deletingRouter, deletingTokens, _ := newAdminTestRouter(t, service, adminTestActive{err: apperr.NewError(apperr.CodeForbidden, "deleting", nil)})
+		recorder := doAdminRequest(t, deletingRouter, http.MethodGet, "/admin/users/"+adminTestTargetID, adminToken(t, deletingTokens, adminTestAdminID), "", "")
+		assert.Equal(t, http.StatusNotFound, recorder.Code)
+		assert.Equal(t, string(apperr.CodeNotFound), errorCode(t, recorder))
+	})
+
+	t.Run("Error: an active-lookup store failure stays a 500", func(t *testing.T) {
+		failingRouter, failingTokens, _ := newAdminTestRouter(t, service, adminTestActive{err: apperr.NewError(apperr.CodeInternal, "store down", nil)})
+		recorder := doAdminRequest(t, failingRouter, http.MethodGet, "/admin/users/"+adminTestTargetID, adminToken(t, failingTokens, adminTestAdminID), "", "")
+		assert.Equal(t, http.StatusInternalServerError, recorder.Code)
+	})
+}
+
+func TestAdminRoutes_Reads(t *testing.T) {
+	view := admin.View{User: admin.UserView{ID: adminTestTargetID, Email: "target@example.com"}, Plan: "paid"}
+	service := &adminTestService{view: view}
+	router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+	admin := adminToken(t, tokens, adminTestAdminID)
+
+	t.Run("Happy path: a by-id read returns the view", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodGet, "/admin/users/"+adminTestTargetID, admin, "", "")
+		require.Equal(t, http.StatusOK, recorder.Code)
+		assert.Contains(t, recorder.Body.String(), adminTestTargetID)
+	})
+
+	t.Run("Happy path: a by-email read returns the view", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodGet, "/admin/users?email=target@example.com", admin, "", "")
+		require.Equal(t, http.StatusOK, recorder.Code)
+		assert.Contains(t, recorder.Body.String(), "target@example.com")
+	})
+
+	t.Run("Error: a store failure stays a 500", func(t *testing.T) {
+		failing := &adminTestService{viewErr: apperr.NewError(apperr.CodeInternal, "admin operation failed", nil)}
+		failingRouter, failingTokens, _ := newAdminTestRouter(t, failing, adminTestActive{})
+		recorder := doAdminRequest(t, failingRouter, http.MethodGet, "/admin/users/"+adminTestTargetID, adminToken(t, failingTokens, adminTestAdminID), "", "")
+		assert.Equal(t, http.StatusInternalServerError, recorder.Code)
+	})
+}
+
+func TestAdminRoutes_ResetQuota(t *testing.T) {
+	service := &adminTestService{resetResult: admin.ResetQuotaResult{Status: "reset"}}
+	router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+	admin := adminToken(t, tokens, adminTestAdminID)
+	path := "/admin/users/" + adminTestTargetID + "/quota/reset"
+
+	t.Run("Error: a write without a step-up is forbidden with STEP_UP_REQUIRED", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "", `{"reason":"support"}`)
+		assert.Equal(t, http.StatusForbidden, recorder.Code)
+		assert.Equal(t, string(apperr.CodeStepUpRequired), errorCode(t, recorder))
+	})
+
+	t.Run("Error: an invalid step-up is forbidden with STEP_UP_INVALID", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "wrong", `{"reason":"support"}`)
+		assert.Equal(t, http.StatusForbidden, recorder.Code)
+		assert.Equal(t, string(apperr.CodeStepUpInvalid), errorCode(t, recorder))
+	})
+
+	t.Run("Error: a malformed body is INVALID_JSON", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "good-token", `{"reason":`)
+		assert.Equal(t, http.StatusBadRequest, recorder.Code)
+		assert.Equal(t, string(apperr.CodeInvalidJSON), errorCode(t, recorder))
+	})
+
+	t.Run("Error: an unknown body field is INVALID_JSON", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "good-token", `{"reason":"x","extra":1}`)
+		assert.Equal(t, http.StatusBadRequest, recorder.Code)
+		assert.Equal(t, string(apperr.CodeInvalidJSON), errorCode(t, recorder))
+	})
+
+	t.Run("Happy path: a valid write reaches the service and answers reset", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "good-token", `{"reason":" support "}`)
+		require.Equal(t, http.StatusOK, recorder.Code)
+		assert.JSONEq(t, `{"data":{"status":"reset"}}`, recorder.Body.String())
+		assert.Equal(t, adminTestAdminID, service.resetCmd.ActorUserID)
+		assert.Equal(t, adminTestTargetID, service.resetCmd.TargetUserID)
+		assert.Equal(t, " support ", service.resetCmd.Reason)
+		assert.NotEmpty(t, service.resetCmd.RequestID)
+		assert.NotEmpty(t, service.resetCmd.ClientIP)
+	})
+}
