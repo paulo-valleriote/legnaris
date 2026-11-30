@@ -41,4 +41,8 @@ describe('web image build sources', () => {
   it('Happy path: the vendored 5E Character template matches the backend golden', () => {
     expect(vendoredTemplate).toEqual(goldenTemplate);
   });
+
+  it('Edge: the vendored template carries the license the catalog reads', () => {
+    expect((vendoredTemplate as { data?: { license?: string } }).data?.license).toBe('cc-by-4.0');
+  });
 });
