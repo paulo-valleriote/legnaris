@@ -10,6 +10,7 @@ import (
 	"github.com/stretchr/testify/require"
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"legnaris/backend/internal/sheet"
+	"legnaris/backend/shared/idgen"
 	"legnaris/backend/shared/response"
 )
 
@@ -52,7 +53,8 @@ func TestIntegration_SheetExportImport(t *testing.T) {
 	require.Equal(t, http.StatusCreated, importRec.Code, importRec.Body.String())
 	var imported response.Success[sheet.SheetDTO]
 	require.NoError(t, json.Unmarshal(importRec.Body.Bytes(), &imported))
-	assert.NotEmpty(t, imported.Data.ID)
+	require.NotEmpty(t, imported.Data.ID)
+	require.NoError(t, idgen.Validate(imported.Data.ID), "the import must return a canonical UUID v7")
 	assert.Equal(t, "Brom the Ooze", imported.Data.Name)
 	assert.Equal(t, "fifth_stat_block_v1", imported.Data.TemplateID)
 	assert.Equal(t, "npc", imported.Data.Kind)
@@ -60,6 +62,29 @@ func TestIntegration_SheetExportImport(t *testing.T) {
 	after, err := mdb.Collection("sheets").CountDocuments(t.Context(), bson.M{"owner_id": ownerID})
 	require.NoError(t, err)
 	assert.Equal(t, before+1, after)
+
+	readRec := doAuthRequest(t, h, token, http.MethodGet, "/sheets/"+imported.Data.ID, "")
+	require.Equal(t, http.StatusOK, readRec.Code, readRec.Body.String())
+	var read response.Success[sheet.SheetDTO]
+	require.NoError(t, json.Unmarshal(readRec.Body.Bytes(), &read))
+	assert.Equal(t, imported.Data.ID, read.Data.ID)
+	assert.Equal(t, imported.Data.Name, read.Data.Name)
+	assert.Equal(t, imported.Data.TemplateID, read.Data.TemplateID)
+	assert.Equal(t, imported.Data.Kind, read.Data.Kind)
+	assert.Equal(t, imported.Data.Data, read.Data.Data)
+
+	listRec := doAuthRequest(t, h, token, http.MethodGet, "/sheets/owned?kind=npc", "")
+	require.Equal(t, http.StatusOK, listRec.Code, listRec.Body.String())
+	var listed response.Success[[]sheet.SheetDTO]
+	require.NoError(t, json.Unmarshal(listRec.Body.Bytes(), &listed))
+	require.NotEmpty(t, listed.Data)
+	assert.Equal(t, imported.Data.ID, listed.Data[0].ID, "the imported sheet must be listed first")
+
+	myRec := doAuthRequest(t, h, token, http.MethodGet, "/sheets", "")
+	require.Equal(t, http.StatusOK, myRec.Code, myRec.Body.String())
+	var mine response.Success[sheet.SheetDTO]
+	require.NoError(t, json.Unmarshal(myRec.Body.Bytes(), &mine))
+	assert.Equal(t, imported.Data.ID, mine.Data.ID, "your sheet picks the most recently updated one")
 
 	otherToken, _ := newAuthUser(t, h, mdb, "export-other@example.com", "export-other")
 	otherRec := doAuthRequest(t, h, otherToken, http.MethodGet, "/sheets/"+imported.Data.ID+"/export", "")

@@ -6,7 +6,9 @@ import (
 	"log/slog"
 	"sync"
 	"testing"
+	"time"
 
+	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/sheeterr"
 	"legnaris/backend/shared/db"
@@ -358,5 +360,35 @@ func TestRepository_PartialUpdateVersion(t *testing.T) {
 		stored, err := repo.FetchByID(ctx, raceSheetID)
 		require.NoError(t, err)
 		assert.Equal(t, int64(1), stored.Version)
+	})
+}
+
+func TestRepository_NewestSheetOrdering(t *testing.T) {
+	repo := newRepositoryTest(t)
+	ctx := context.Background()
+	base := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+
+	t.Run("Happy path: fetch and list return the most recently updated sheet first", func(t *testing.T) {
+		sheets := []*sheet.Sheet{
+			{ID: "01900000-0000-7000-8000-0000000000a1", TemplateID: "fantasy_v1", OwnerID: "owner-order", Kind: plan.KindCharacter, Name: "Oldest", CreatedAt: base, UpdatedAt: base},
+			{ID: "01900000-0000-7000-8000-0000000000a2", TemplateID: "fantasy_v1", OwnerID: "owner-order", Kind: plan.KindCharacter, Name: "Newer", CreatedAt: base, UpdatedAt: base.Add(time.Minute)},
+			{ID: "01900000-0000-7000-8000-0000000000a3", TemplateID: "fantasy_v1", OwnerID: "owner-order", Kind: plan.KindCharacter, Name: "Tie newest id", CreatedAt: base, UpdatedAt: base.Add(time.Minute)},
+		}
+		for _, item := range sheets {
+			require.NoError(t, repo.Create(ctx, item))
+		}
+
+		fetched, err := repo.FetchByOwnerID(ctx, "owner-order")
+		require.NoError(t, err)
+		assert.Equal(t, "01900000-0000-7000-8000-0000000000a3", fetched.ID, "equal updated_at is broken by _id desc")
+
+		listed, err := repo.ListByOwnerKind(ctx, "owner-order", plan.KindCharacter)
+		require.NoError(t, err)
+		require.Len(t, listed, 3)
+		assert.Equal(t, []string{
+			"01900000-0000-7000-8000-0000000000a3",
+			"01900000-0000-7000-8000-0000000000a2",
+			"01900000-0000-7000-8000-0000000000a1",
+		}, []string{listed[0].ID, listed[1].ID, listed[2].ID})
 	})
 }

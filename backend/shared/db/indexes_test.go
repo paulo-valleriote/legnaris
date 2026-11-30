@@ -114,6 +114,14 @@ func TestEnsureIndexes(t *testing.T) {
 		assert.False(t, indexIsUnique(ownerCreatedAt), "one owner may hold several sheets, so the index is not unique")
 		assert.Equal(t, []string{"owner_id", "created_at"}, indexKeys(t, mdb, "sheets", "sheets_owner_id_created_at"))
 
+		_, ok = sheets["sheets_owner_id_updated_at"]
+		require.True(t, ok, "sheets (owner_id, updated_at) index must exist, got %v", sheets)
+		assert.Equal(t, []string{"owner_id", "updated_at", "_id"}, indexKeys(t, mdb, "sheets", "sheets_owner_id_updated_at"))
+
+		_, ok = sheets["sheets_owner_id_kind_updated_at"]
+		require.True(t, ok, "sheets (owner_id, kind, updated_at) index must exist, got %v", sheets)
+		assert.Equal(t, []string{"owner_id", "kind", "updated_at", "_id"}, indexKeys(t, mdb, "sheets", "sheets_owner_id_kind_updated_at"))
+
 		counters := listIndexes(t, mdb, "sheet_counts")
 		counterKey, ok := counters["sheet_counts_owner_id_kind_unique"]
 		require.True(t, ok, "sheet_counts (owner_id, kind) unique index must exist, got %v", counters)
