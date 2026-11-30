@@ -465,9 +465,9 @@ docker compose logs -f analytics
   `legnaris-prod-analytics-1:9102` (staging uses the matching name).
 - **When the queue grows**: check `analytics.events` consumers in the RabbitMQ
   console and `docker compose logs analytics`. Messages in `analytics.dead`
-  carry the original body; the reason is in the metric and the log, never the
-  payload. A Mongo outage retries three times in process and then dead-letters,
-  because the queue is not meant to block the API.
+  carry the original body and the reason is in `analytics_dead_total`; the
+  consumer never logs the payload. A Mongo outage retries three times in process
+  and then dead-letters, because the queue is not meant to block the API.
 
 ## RabbitMQ provisioning
 

@@ -148,7 +148,8 @@ startup through `analytics.EnsureIndexes`.
 `analytics_duplicate_total`, `analytics_dead_total{reason}` (`invalid_event`,
 `unknown_type` or `retry_exhausted`) and `analytics_anonymized_total` (rows whose
 user id was cleared). The listener is `ANALYTICS_METRICS_ADDR` (`:9102`). The
-consumer logs the event id and type, never the payload.
+consumer never logs the payload; a dead letter is counted in
+`analytics_dead_total` and the raw body stays in `analytics.dead`.
 
 ## Code map
 
