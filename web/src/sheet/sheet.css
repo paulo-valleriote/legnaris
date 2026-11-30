@@ -66,6 +66,10 @@
   border-radius: var(--lg-radius-md);
 }
 
+.lg-sheet__header-actions:has(.lg-sheet__more-menu) {
+  overflow: visible;
+}
+
 .lg-sheet__header-actions .lg-button {
   min-height: var(--lg-size-control);
   border: 0;

@@ -1,212 +1,216 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
-import { failureMessage, parseFailureMessage } from '../api/error_mapper';
-import type { Transport } from '../api/transport';
-import { createMemorySheetStore } from '../library/sheet_store';
-import { message } from '../l10n/strings';
-import { createFakeTransport, errorOutcome, successOutcome } from './fake_transport';
+import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
+import { message, messageWith } from '../l10n/strings';
+import { errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 
 const BASE_URL = 'http://api.test';
 
-const SHEET_ID = '01a0f967-f42b-710e-851f-8f293a634921';
-
-const SHEET_JSON = {
-  id: SHEET_ID,
-  template_id: 'fantasy_v1',
-  name: 'Aragorn',
-  data: {},
-  created_at: '2026-10-01T21:38:54.635Z',
-  updated_at: '2026-10-02T09:00:00.000Z',
-};
-
-const TEMPLATE_DETAIL = {
-  id: 'fantasy_v1',
-  name: 'Fantasy RPG',
-  default: true,
-  kinds: ['character', 'npc', 'enemy'],
-  fields: {},
-};
-
-function clientWith(transport: Transport) {
-  return createApiClient({ baseUrl: BASE_URL, transport });
+interface SheetFixture {
+  readonly id: string;
+  readonly name: string;
+  readonly kind: 'character' | 'npc' | 'enemy';
+  readonly createdAt: string;
+  readonly updatedAt: string;
 }
 
-function sheetRequests(fake: ReturnType<typeof createFakeTransport>): string[] {
-  return fake.requests.filter((request) => request.url.endsWith('/sheets')).map((r) => r.url);
+const SHEETS: readonly SheetFixture[] = [
+  {
+    id: 'c-brenna',
+    name: 'Brenna',
+    kind: 'character',
+    createdAt: '2026-10-01T10:00:00Z',
+    updatedAt: '2026-10-05T10:00:00Z',
+  },
+  {
+    id: 'c-aragorn',
+    name: 'Aragorn',
+    kind: 'character',
+    createdAt: '2026-10-04T10:00:00Z',
+    updatedAt: '2026-10-04T10:00:00Z',
+  },
+  {
+    id: 'n-1',
+    name: 'Goblin',
+    kind: 'npc',
+    createdAt: '2026-10-03T10:00:00Z',
+    updatedAt: '2026-10-03T10:00:00Z',
+  },
+];
+
+function wire(sheet: SheetFixture) {
+  return {
+    id: sheet.id,
+    template_id: 'fantasy_v1',
+    kind: sheet.kind,
+    name: sheet.name,
+    data: {},
+    created_at: sheet.createdAt,
+    updated_at: sheet.updatedAt,
+  };
 }
 
-function deleteRequests(fake: ReturnType<typeof createFakeTransport>): string[] {
-  return fake.requests
-    .filter((request) => request.method === 'DELETE')
-    .map((request) => request.url);
+function kindOf(request: HttpRequest): string | null {
+  const url = new URL(request.url);
+  return url.pathname === '/sheets/owned' ? url.searchParams.get('kind') : null;
 }
 
-async function findName(): Promise<HTMLElement> {
-  return screen.findByTestId('your-sheet-name');
+function scripted(
+  sheets: readonly SheetFixture[] = SHEETS,
+  deleteResponse: HttpResponse = { status: 204, body: '' },
+) {
+  const requests: HttpRequest[] = [];
+  const transport: Transport = (request) => {
+    requests.push(request);
+    const kind = kindOf(request);
+    if (kind !== null) {
+      return Promise.resolve(
+        successOutcome(sheets.filter((sheet) => sheet.kind === kind).map(wire)),
+      );
+    }
+    if (request.method === 'DELETE') {
+      return Promise.resolve(deleteResponse);
+    }
+    return Promise.resolve(errorOutcome('NOT_FOUND', 'missing', 404));
+  };
+  return {
+    transport,
+    requests,
+    client: createApiClient({ baseUrl: BASE_URL, transport }),
+    of: (kind: string) => requests.filter((request) => kindOf(request) === kind),
+  };
 }
 
-describe('the "Your sheet" destination', () => {
-  it('Happy path: a person with a sheet renders it from exactly one GET /sheets', async () => {
-    const fake = createFakeTransport(successOutcome(SHEET_JSON));
+describe('the "Your sheet" destination (LGN-547)', () => {
+  it('Happy path: groups by kind with the newest first and opens a row', async () => {
+    const script = scripted();
+    const user = userEvent.setup();
+    renderApp('/your-sheet', { client: script.client });
 
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-
-    await waitFor(() => expect(screen.getByTestId('your-sheet-name')).toHaveTextContent('Aragorn'));
     expect(
-      screen.getByRole('heading', { level: 1, name: message('sheet.ownTitle') }),
+      await screen.findByRole('heading', { level: 1, name: message('sheet.ownListTitle') }),
     ).toBeInTheDocument();
-    expect(sheetRequests(fake)).toHaveLength(1);
-    expect(screen.queryByTestId('your-sheet-failure')).not.toBeInTheDocument();
-  });
-
-  it('Happy path: Open navigates to the sheet route', async () => {
-    const user = userEvent.setup();
-    const fake = createFakeTransport(
-      successOutcome(SHEET_JSON),
-      successOutcome(SHEET_JSON),
-      successOutcome(TEMPLATE_DETAIL),
+    await screen.findByText('Brenna');
+    const characters = screen.getByRole('region', {
+      name: message('sheet.ownCharacters'),
+    });
+    const names = within(characters)
+      .getAllByRole('button')
+      .map((button) => button.getAttribute('aria-label') ?? '');
+    expect(names.filter((name) => name === 'Aragorn' || name === 'Brenna')).toEqual([
+      'Brenna',
+      'Aragorn',
+    ]);
+    expect(screen.getByRole('region', { name: message('sheet.ownNpcs') })).toHaveTextContent(
+      'Goblin',
     );
+    expect(screen.queryByRole('region', { name: message('sheet.ownEnemies') })).toBeNull();
 
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-    await findName();
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownOpen') }));
-
-    await waitFor(() => expect(screen.getByTestId('sheet-screen')).toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Brenna' }));
+    await waitFor(() =>
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
+    );
   });
 
-  it('Edge: no sheet renders the designed empty state, not a failure', async () => {
-    const fake = createFakeTransport(errorOutcome('NOT_FOUND', 'no sheet', 404));
-
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
+  it('Edge: a single sheet opens directly, without the list', async () => {
+    const script = scripted([SHEETS[0]!]);
+    renderApp('/your-sheet', { client: script.client });
 
     await waitFor(() =>
-      expect(screen.getByTestId('your-sheet-empty')).toHaveTextContent(message('sheet.ownEmpty')),
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
-    expect(screen.queryByTestId('your-sheet-failure')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('your-sheet-name')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('your-sheet-screen')).toBeNull();
   });
 
-  it('Edge: any other outcome renders the mapped copy with a Retry that issues exactly one more request', async () => {
+  it('Edge: no sheets shows the empty state', async () => {
+    const script = scripted([]);
+    renderApp('/your-sheet', { client: script.client });
+
+    expect(await screen.findByTestId('your-sheet-empty')).toHaveTextContent(
+      message('sheet.ownListEmpty'),
+    );
+    expect(screen.getByRole('link', { name: message('sheet.ownGoCatalog') })).toHaveAttribute(
+      'href',
+      '/',
+    );
+  });
+
+  it('Error: a failed list shows the copy and a retry that reads again', async () => {
     const user = userEvent.setup();
-    const fake = createFakeTransport(
-      errorOutcome('INTERNAL_ERROR', 'boom', 500),
-      successOutcome(SHEET_JSON),
-    );
+    let online = false;
+    const transport: Transport = (request) => {
+      if (online) {
+        const kind = kindOf(request);
+        return Promise.resolve(
+          successOutcome(SHEETS.filter((sheet) => sheet.kind === kind).map(wire)),
+        );
+      }
+      return Promise.resolve(errorOutcome('INTERNAL_ERROR', 'boom', 500));
+    };
+    renderApp('/your-sheet', { client: createApiClient({ baseUrl: BASE_URL, transport }) });
 
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-
-    await waitFor(() =>
-      expect(screen.getByTestId('your-sheet-failure')).toHaveTextContent(
-        failureMessage('serverError'),
-      ),
-    );
-    expect(sheetRequests(fake)).toHaveLength(1);
-
+    expect(await screen.findByText(message('api.error.serverError'))).toBeInTheDocument();
+    online = true;
     await user.click(screen.getByRole('button', { name: message('common.retry') }));
 
-    await waitFor(() => expect(screen.getByTestId('your-sheet-name')).toHaveTextContent('Aragorn'));
-    expect(sheetRequests(fake)).toHaveLength(2);
+    expect(await screen.findByRole('button', { name: 'Brenna' })).toBeInTheDocument();
   });
 
-  it('Edge: an undecodable payload is a failure, not a crash', async () => {
-    const fake = createFakeTransport({
-      status: 200,
-      body: JSON.stringify({ data: { not: 'a sheet' } }),
-    });
+  it('Edge: deleting a row confirms, sends one delete and refreshes the lists', async () => {
+    const script = scripted();
+    const user = userEvent.setup();
+    renderApp('/your-sheet', { client: script.client });
 
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-
-    await waitFor(() =>
-      expect(screen.getByTestId('your-sheet-failure')).toHaveTextContent(parseFailureMessage()),
+    await user.click(
+      await screen.findByRole('button', {
+        name: messageWith('sheet.ownDeleteLabel', { name: 'Brenna' }),
+      }),
     );
-    expect(screen.getByTestId('your-sheet-screen')).toBeInTheDocument();
-  });
-
-  it('Edge: cancel issues zero DELETEs and keeps the sheet', async () => {
-    const user = userEvent.setup();
-    const fake = createFakeTransport(successOutcome(SHEET_JSON));
-
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-    await findName();
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDelete') }));
-    expect(screen.getByRole('dialog')).toHaveTextContent(message('sheet.ownDeleteMessage'));
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownCancel') }));
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(deleteRequests(fake)).toHaveLength(0);
-    expect(screen.getByTestId('your-sheet-name')).toHaveTextContent('Aragorn');
-  });
-
-  it('Happy path: the delete confirmation is one danger modal that focuses the safe action', async () => {
-    const user = userEvent.setup();
-    const fake = createFakeTransport(successOutcome(SHEET_JSON));
-
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-    await findName();
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDelete') }));
-
     const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
-    expect(dialog).toHaveClass('lg-dialog__panel--danger');
-    expect(screen.getByRole('button', { name: message('sheet.ownCancel') })).toHaveFocus();
+    expect(dialog).toHaveTextContent('Brenna');
+    expect(within(dialog).getByRole('button', { name: message('sheet.ownCancel') })).toHaveFocus();
+    const before = script.of('character').length;
 
-    await user.keyboard('{Escape}');
-
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(deleteRequests(fake)).toHaveLength(0);
-  });
-
-  it('Happy path: confirm issues exactly one DELETE, evicts the sheet and its draft and shows empty', async () => {
-    const user = userEvent.setup();
-    const store = createMemorySheetStore();
-    await store.putSheet({
-      id: SHEET_ID,
-      templateId: 'fantasy_v1',
-      name: 'Aragorn',
-      data: {},
-      createdAt: SHEET_JSON.created_at,
-      updatedAt: SHEET_JSON.updated_at,
-    });
-    await store.writeDraft(SHEET_ID, { stats: { dexterity: 18 } });
-    const fake = createFakeTransport(successOutcome(SHEET_JSON), { status: 204, body: '' });
-
-    renderApp('/your-sheet', { client: clientWith(fake.transport), sheetStore: store });
-    await findName();
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDelete') }));
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDeleteConfirm') }));
+    await user.click(
+      within(dialog).getByRole('button', { name: message('sheet.ownDeleteConfirm') }),
+    );
 
     await waitFor(() =>
-      expect(screen.getByTestId('your-sheet-empty')).toHaveTextContent(message('sheet.ownEmpty')),
+      expect(
+        script.requests.filter(
+          (request) => request.method === 'DELETE' && request.url.endsWith('/sheets/c-brenna'),
+        ),
+      ).toHaveLength(1),
     );
-    expect(deleteRequests(fake)).toEqual([`${BASE_URL}/sheets/${SHEET_ID}`]);
-    expect(store.records()).toEqual([]);
+    await waitFor(() => expect(script.of('character').length).toBeGreaterThan(before));
   });
 
-  it('Edge: a delete failure keeps the sheet and shows the mapped copy', async () => {
+  it('Error: a failed delete stays in the dialog with the copy and keeps the sheet', async () => {
+    const script = scripted(SHEETS, errorOutcome('INTERNAL_ERROR', 'boom', 500));
     const user = userEvent.setup();
-    const fake = createFakeTransport(
-      successOutcome(SHEET_JSON),
-      errorOutcome('INTERNAL_ERROR', 'boom', 500),
+    renderApp('/your-sheet', { client: script.client });
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: messageWith('sheet.ownDeleteLabel', { name: 'Brenna' }),
+      }),
+    );
+    const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
+    await user.click(
+      within(dialog).getByRole('button', { name: message('sheet.ownDeleteConfirm') }),
     );
 
-    renderApp('/your-sheet', { client: clientWith(fake.transport) });
-    await findName();
-
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDelete') }));
-    await user.click(screen.getByRole('button', { name: message('sheet.ownDeleteConfirm') }));
-
-    await waitFor(() =>
-      expect(screen.getByTestId('your-sheet-delete-error')).toHaveTextContent(
-        failureMessage('serverError'),
-      ),
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+      message('api.error.serverError'),
     );
-    expect(screen.getByTestId('your-sheet-name')).toHaveTextContent('Aragorn');
+    expect(
+      screen.getByRole('button', {
+        name: message('sheet.ownDeleteLabel').replace('{name}', 'Brenna'),
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Brenna' })).toBeInTheDocument();
   });
 });

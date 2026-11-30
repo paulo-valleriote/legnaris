@@ -1219,9 +1219,11 @@ Web:
   engine, and it is not a second template registry.
 - A preset sheet has no Arrange mode, pins, section collapse or pinned filter, and ignores a stored
   layout. Collapsed `fields` disclosures hide their controls but not the pending bar.
-- `GET /sheets` returns the most recently updated owned sheet for the legacy `/your-sheet`
-  surface; the catalog uses `GET /sheets/owned` with an explicit kind. Both sort
-  `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
+- `/your-sheet` lists the owned sheets in three groups, Characters, NPCs and Enemies, from
+  `GET /sheets/owned` per kind, newest first; a person with exactly one sheet opens it directly
+  instead of seeing the list, and each row opens the sheet and can be deleted behind the existing
+  confirmation. `GET /sheets` still returns the most recently updated owned sheet for legacy
+  callers; both sorts are `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
   `sheets {owner_id, updated_at, _id}` and `{owner_id, kind, updated_at, _id}`; the campaign
   sheet picker shares the list and inherits the same order.
 - Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are

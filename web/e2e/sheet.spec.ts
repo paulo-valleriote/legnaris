@@ -102,6 +102,21 @@ test.describe('sheet accessibility', () => {
     expect(criticalViolations(results)).toEqual([]);
   });
 
+  test('the More actions menu is fully visible and its actions are clickable', async ({ page }) => {
+    await page.goto(`/sheets/${SHEET_ID}`);
+    await expect(page.getByRole('heading', { name: 'Aragorn' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'More actions' }).click();
+    const menu = page.getByRole('menu');
+    await expect(menu).toBeVisible();
+    const box = (await menu.boundingBox())!;
+    expect(box.y).toBeGreaterThan(0);
+    expect(box.y + box.height).toBeLessThanOrEqual(page.viewportSize()!.height);
+
+    await page.getByRole('menuitem', { name: 'Delete sheet' }).click();
+    await expect(page.getByRole('dialog', { name: 'Delete your sheet?' })).toBeVisible();
+  });
+
   test('the mounted sheet screen is free of critical violations and names every control', async ({
     page,
   }) => {

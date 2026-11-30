@@ -239,12 +239,23 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     page,
   }) => {
     await seedSession(page);
-    await page.route('**/sheets', (route) => route.fulfill({ json: { data: SHEET } }));
+    await page.route(/\/sheets\/owned\?kind=/, (route) => {
+      const kind = new URL(route.request().url()).searchParams.get('kind');
+      route.fulfill({
+        json: {
+          data:
+            kind === 'character'
+              ? [SHEET, { ...SHEET, id: '01a14236-21c9-7546-945e-40c46d1fcd1e', name: 'Brenna' }]
+              : [],
+        },
+      });
+    });
     await page.goto('/your-sheet');
 
-    await expect(page.getByRole('heading', { name: 'Your character sheet' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Open sheet' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Delete sheet' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your sheets' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'Characters' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Aragorn', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Delete Brenna' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
