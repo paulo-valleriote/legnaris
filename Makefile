@@ -19,7 +19,7 @@ COMPOSE_ENV_UNSET = $(foreach k,$(APP_ENV_KEYS),-u $(k))
 
 ## --- Development ------------------------------------------------------------
 
-setup:          ## Enable the versioned git hooks (pre-commit formats staged Go and web files)
+setup:          ## Enable the versioned git hooks (gitleaks required: go install github.com/zricethezav/gitleaks/v8@v8.30.1)
 	@git config core.hooksPath .githooks
 
 dev:            ## Run a clean MongoDB, the API and the web client with one command (http://localhost:5173)
@@ -72,9 +72,13 @@ fmt:            ## Format code
 english:        ## Fail when a Go, TS/TSX or web/src/l10n source holds non-English text
 	@go run ./backend/cmd/english-check
 
-hooks-test:     ## Exercise the versioned Claude Code hooks (secret guard, stop verification)
+hooks-test:     ## Exercise the versioned Claude Code hooks (guards, pre-commit, stop verification, context reminder)
 	@scripts/hooks/guard-secrets_test.sh
+	@scripts/hooks/guard-mocks_test.sh
+	@scripts/hooks/post-edit_test.sh
+	@scripts/hooks/pre-commit_test.sh
 	@scripts/hooks/stop-verify_test.sh
+	@scripts/hooks/context-reminder_test.sh
 
 mod-check:      ## Verify go.mod/go.sum are tidy
 	@go mod tidy -diff

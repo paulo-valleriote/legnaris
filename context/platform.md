@@ -202,7 +202,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | Path | What it owns |
 | --- | --- |
 | `.github/workflows/` | The pull-request pipeline and gate, the image publish and the VPS deploy. |
-| `.github/workflows-disabled/`, `.github/dependabot.yml` | The advisory AI review and monthly update pull requests. |
+| `.github/dependabot.yml` | Monthly update pull requests. |
 | `deploy/docker-compose.yml` | The production stack, networks, volumes and health checks. |
 | `deploy/docker-compose.vps.yml` | Override that swaps local builds for SHA-tagged GHCR images. |
 | `deploy/docker-compose.dev-observability.yml`, `deploy/docker-compose.loadtest.yml` | Dev Prometheus and Grafana, plus the throwaway load-test overlay. |
@@ -219,7 +219,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, rate limiting, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
-| `.opencode/agents/review/`, `.opencode/commands/`, `.claude/skills/` | Review subagents, spec commands and the Jira skill. |
+| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/` | The authoring hooks and the Jira skill. |
 
 ## Tools & dependencies
 
@@ -255,13 +255,14 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   human version in a comment; Dependabot proposes npm and action updates
   monthly. GHCR stores the immutable images and the package is public.
 - **The pre-commit hook** (`.githooks/pre-commit`, enabled by `make setup`)
-  formats staged Go and web files and re-stages them, staying fast enough that
-  nobody reaches for `--no-verify`.
-- **Claude and OpenCode tooling.** The repository commits review subagents, spec
-  commands and the Jira skill; harness hooks are not versioned here. The only
-  Claude hook that runs during authoring is the operator's global Impeccable
-  design check after UI edits, and it is advisory. The AI PR review workflow
-  lives in `workflows-disabled/` only.
+  scans the staged changes with gitleaks, then formats staged Go and web files
+  and re-stages them. A missing gitleaks fails the commit with the pinned
+  install command instead of skipping the scan.
+- **Claude tooling.** The repository commits the Jira skill and the Claude Code
+  hooks: the secret guard over Bash, Read and Grep, the generated-mock guard,
+  the markdown allow-list guard, the post-edit formatter and comment check, the
+  stop verification of touched packages with its success cache, and the
+  non-blocking context reminder.
 - **Local security scan.** `make sec-scan` runs `npm audit`, signature and
   lockfile integrity checks and, when installed, gitleaks. It is a developer
   command, not CI: the metered plan runs no SCA, SAST, DAST, Lighthouse or image

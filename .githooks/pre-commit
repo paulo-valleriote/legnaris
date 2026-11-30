@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
-# Formats the staged Go and web files and re-stages them, so the CI format
-# gates rarely fail. Formatting only: lint and tests stay in CI and `make`, to
-# keep the hook fast enough that nobody reaches for --no-verify. Enabled by
-# `make setup`. Partially staged files are formatted whole and re-staged whole.
+# Scans the staged changes with gitleaks, then formats the staged Go and web
+# files and re-stages them, so the CI gates rarely fail locally. Formatting only:
+# lint and tests stay in CI and `make`, to keep the hook fast enough that nobody
+# reaches for --no-verify. The secret scan is mandatory, so a missing gitleaks
+# stops the commit with the pinned install command. Enabled by `make setup`.
+# Partially staged files are formatted whole and re-staged whole.
 set -euo pipefail
 
 root=$(git rev-parse --show-toplevel)
@@ -19,7 +21,8 @@ if command -v gitleaks >/dev/null 2>&1; then
     exit 1
   fi
 else
-  echo "pre-commit: gitleaks not installed locally; skipping the staged secret scan" >&2
+  echo "pre-commit: gitleaks is required to scan the staged changes; install it with: go install github.com/zricethezav/gitleaks/v8@v8.30.1" >&2
+  exit 1
 fi
 
 mapfile -d '' go_files < <(git diff --cached --name-only --diff-filter=ACMR -z -- '*.go')

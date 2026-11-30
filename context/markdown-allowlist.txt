@@ -15,6 +15,5 @@ DESIGN.md
 docs/development.md
 docs/legal/*.md
 web/src/legal/*.md
-.opencode/**
 .claude/skills/**
 .github/pull_request_template.md

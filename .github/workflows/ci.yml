@@ -51,8 +51,9 @@ jobs:
               - 'deploy/**'
               - 'scripts/**'
               - '.githooks/**'
-              # The versioned Claude Code settings wire the Bash secret guard and
-              # the gitleaks config shapes the scan; both are gated here.
+              # The versioned Claude Code settings wire the secret, mock and
+              # markdown guards and the stop hooks; the gitleaks config shapes
+              # the scan. All are gated here.
               - '.claude/**'
               - '.gitleaks.toml'
               # The English-only scanner reads the client's l10n catalogue and
@@ -161,13 +162,17 @@ jobs:
       - name: shellcheck
         run: shellcheck deploy/vps/*.sh deploy/cd/*.sh scripts/*.sh scripts/hooks/*.sh .githooks/pre-commit
 
-      # The versioned hooks deny Bash commands that would print .env or the
-      # GitHub token and block a stop on failing lint/tests; both suites prove
-      # every denial, every sanctioned use and the change classification.
-      - name: Claude Code hook tests (secret guard, stop verification)
+      # The versioned hooks deny secret reads and generated-mock edits, format
+      # and check edited files, require gitleaks before a commit, block a stop on
+      # failing lint/tests and remind about an unowned context area.
+      - name: Claude Code hook tests (guards, pre-commit, stop verification, context reminder)
         run: |
           scripts/hooks/guard-secrets_test.sh
+          scripts/hooks/guard-mocks_test.sh
+          scripts/hooks/post-edit_test.sh
+          scripts/hooks/pre-commit_test.sh
           scripts/hooks/stop-verify_test.sh
+          scripts/hooks/context-reminder_test.sh
 
       # English is the only language in code and UI copy (AGENTS.md). The
       # scanner reads every Go, TS/TSX and web/src/l10n source in the tracked

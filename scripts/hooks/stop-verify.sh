@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Claude Code Stop hook: lint and test the packages touched since the merge
 # base with origin/main, and block the stop with the failure output so the
-# agent keeps working. Wired in the versioned .claude/settings.json.
+# agent keeps working. A successful run is cached by a hash of the plan and the
+# relevant file contents. Wired in the versioned .claude/settings.json.
 set -uo pipefail
 
 readonly LIMIT=4000
 readonly DRY_RUN=${STOP_VERIFY_DRY_RUN:-0}
+HOOK_PATH=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
 
 payload=""
 if [[ ! -t 0 ]]; then
@@ -105,7 +107,12 @@ if ((${#go_dirs[@]} > 0)); then
 fi
 
 go_pkgs=()
+dropped_dirs=0
 for dir in "${go_dirs[@]}"; do
+  if [[ ! -d $dir ]]; then
+    dropped_dirs=1
+    continue
+  fi
   if [[ $dir == . ]]; then
     go_pkgs+=("./...")
   else
@@ -113,12 +120,16 @@ for dir in "${go_dirs[@]}"; do
   fi
 done
 
+web_relevant=0
 web_sources=()
 for file in "${web_files[@]}"; do
   rel=${file#web/}
   case $rel in
+    *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs | *.json) web_relevant=1 ;;
+  esac
+  case $rel in
     e2e/*) continue ;;
-    *.ts | *.tsx | *.js | *.jsx) web_sources+=("$rel") ;;
+    *.ts | *.tsx | *.js | *.jsx | *.mjs | *.cjs) web_sources+=("$rel") ;;
   esac
 done
 if ((${#web_sources[@]} > 0)); then
@@ -131,8 +142,14 @@ if ((${#go_files[@]} > 0)); then
   if ((${#go_pkgs[@]} > 0)); then
     plan+=("go test ${go_pkgs[*]}")
   fi
+  if ((dropped_dirs)); then
+    plan+=("go build ./...")
+  fi
 fi
-if ((${#web_files[@]} > 0)); then
+if ((${#go_files[@]} > 0 || web_relevant)); then
+  plan+=("go run ./backend/cmd/english-check")
+fi
+if ((web_relevant)); then
   plan+=("cd web && npm run lint")
   plan+=("cd web && npm run typecheck")
   if ((${#web_sources[@]} > 0)); then
@@ -140,14 +157,72 @@ if ((${#web_files[@]} > 0)); then
   fi
 fi
 
-if [[ $DRY_RUN == 1 ]]; then
-  if ((${#plan[@]} > 0)); then
-    printf '%s\n' "${plan[@]}"
+if ((${#plan[@]} == 0)); then
+  printf 'stop-verify: no Go or relevant web changes to verify\n' >&2
+  exit 0
+fi
+
+hasher=()
+if command -v sha256sum >/dev/null 2>&1; then
+  hasher=(sha256sum)
+elif command -v shasum >/dev/null 2>&1; then
+  hasher=(shasum -a 256)
+fi
+
+cache_files=("${files[@]}" go.modgo.sum web/package.json web/package-lock.json .golangci.yml)
+
+file_digest() {
+  local path=$1 digest
+  if [[ -f $path && ${#hasher[@]} -gt 0 ]]; then
+    digest=$("${hasher[@]}" -- "$path" 2>/dev/null | awk '{print $1}')
+    printf '%s' "${digest:-deleted}"
+    return
   fi
+  printf 'deleted'
+}
+
+compute_cache_hash() {
+  local file
+  {
+    printf 'stop-verify plan\n'
+    printf '%s\n' "${plan[@]}"
+    for file in "${cache_files[@]}"; do
+      printf '%s ' "$file"
+      file_digest "$root/$file"
+      printf '\n'
+    done
+    printf 'hook '
+    file_digest "$HOOK_PATH"
+    printf '\n'
+  } | "${hasher[@]}" | awk '{print $1}'
+}
+
+cache_file=""
+if [[ -n ${STOP_VERIFY_CACHE:-} ]]; then
+  cache_file=$STOP_VERIFY_CACHE
+elif [[ $DRY_RUN != 1 ]]; then
+  cache_file=$(git rev-parse --git-path stop-verify.sha 2>/dev/null || true)
+fi
+
+current_hash=""
+if [[ -n $cache_file && ${#hasher[@]} -gt 0 ]]; then
+  current_hash=$(compute_cache_hash)
+  if [[ -f $cache_file ]]; then
+    stored=$(cat "$cache_file" 2>/dev/null || true)
+    if [[ -n $stored && $stored == "$current_hash" ]]; then
+      printf 'stop-verify: unchanged since last successful run\n' >&2
+      exit 0
+    fi
+  fi
+fi
+
+if [[ $DRY_RUN == 1 ]]; then
+  printf '%s\n' "${plan[@]}"
   exit 0
 fi
 
 failures=()
+skipped=0
 run_check() {
   local label=$1 dir=$2
   shift 2
@@ -168,17 +243,32 @@ if ((${#go_files[@]} > 0)); then
     run_check "golangci-lint run --new-from-rev=$lint_base" "$root" golangci-lint run --new-from-rev="$lint_base"
   else
     printf 'stop-verify: golangci-lint not found; skipping the lint check\n' >&2
+    skipped=1
   fi
   if ((${#go_pkgs[@]} > 0)); then
     run_check "go test ${go_pkgs[*]}" "$root" go test "${go_pkgs[@]}"
   fi
+  if ((dropped_dirs)); then
+    run_check "go build ./..." "$root" go build ./...
+  fi
 fi
 
-if ((${#web_files[@]} > 0)); then
+if ((${#go_files[@]} > 0 || web_relevant)); then
+  if command -v go >/dev/null 2>&1; then
+    run_check "go run ./backend/cmd/english-check" "$root" go run ./backend/cmd/english-check
+  else
+    printf 'stop-verify: go not found; skipping the English check\n' >&2
+    skipped=1
+  fi
+fi
+
+if ((web_relevant)); then
   if ! command -v npm >/dev/null 2>&1; then
     printf 'stop-verify: npm not found; skipping the web checks\n' >&2
+    skipped=1
   elif [[ ! -d $root/web/node_modules ]]; then
     printf 'stop-verify: web/node_modules is missing; run npm ci in web/ to enable the web checks\n' >&2
+    skipped=1
   else
     run_check "npm run lint" "$root/web" npm run lint
     run_check "npm run typecheck" "$root/web" npm run typecheck
@@ -192,28 +282,37 @@ if ((${#web_files[@]} > 0)); then
   fi
 fi
 
-((${#failures[@]} > 0)) || exit 0
-
-reason=""
-for failure in "${failures[@]}"; do
-  if [[ -n $reason ]]; then
-    reason+=$'\n\n'
+if ((${#failures[@]} > 0)); then
+  reason=""
+  for failure in "${failures[@]}"; do
+    if [[ -n $reason ]]; then
+      reason+=$'\n\n'
+    fi
+    reason+=$failure
+  done
+  reason=${reason%$'\n'}
+  if ((${#reason} > LIMIT)); then
+    reason="...${reason: -LIMIT}"
   fi
-  reason+=$failure
-done
-reason=${reason%$'\n'}
-if ((${#reason} > LIMIT)); then
-  reason="...${reason: -LIMIT}"
+
+  if command -v python3 >/dev/null 2>&1; then
+    REASON=$reason python3 -c 'import json, os; print(json.dumps({"decision": "block", "reason": os.environ["REASON"]}))'
+  elif command -v jq >/dev/null 2>&1; then
+    printf '%s' "$reason" | jq -Rsc '{decision: "block", reason: .}'
+  else
+    printf '{"decision":"block","reason":"'
+    printf '%s' "$reason" | awk 'BEGIN { ORS = "" } NR > 1 { print "\\n" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }'
+    printf '"}\n'
+  fi
+  exit 0
 fi
 
-if command -v python3 >/dev/null 2>&1; then
-  REASON=$reason python3 -c 'import json, os; print(json.dumps({"decision": "block", "reason": os.environ["REASON"]}))'
-elif command -v jq >/dev/null 2>&1; then
-  printf '%s' "$reason" | jq -Rsc '{decision: "block", reason: .}'
-else
-  printf '{"decision":"block","reason":"'
-  printf '%s' "$reason" | awk 'BEGIN { ORS = "" } NR > 1 { print "\\n" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }'
-  printf '"}\n'
+if ((skipped == 0)) && [[ -n $cache_file && ${#hasher[@]} -gt 0 ]]; then
+  if [[ -z $current_hash ]]; then
+    current_hash=$(compute_cache_hash)
+  fi
+  mkdir -p -- "$(dirname -- "$cache_file")" 2>/dev/null || true
+  printf '%s\n' "$current_hash" > "$cache_file" 2>/dev/null || true
 fi
 
 exit 0
