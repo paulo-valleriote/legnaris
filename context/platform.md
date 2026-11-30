@@ -270,8 +270,10 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   command, not CI: the metered plan runs no SCA, SAST, DAST, Lighthouse or image
   scan.
 - **Pinned runtime images.** Traefik v3.3, oauth2-proxy v7.8.0, MongoDB 7.0,
-  Redis 7.4-alpine, RabbitMQ 4.4.0, Prometheus v3.1.0, Grafana 11.4.0, Loki
-  3.3.2, Alloy v1.17.1 and the Percona MongoDB exporter 0.40.0. The broker tag is
+  Redis 7.4-alpine, RabbitMQ 4.4.0, Prometheus v3.1.0, Grafana 12.4.16, Loki
+  3.3.2, Alloy v1.17.1 and the Percona MongoDB exporter 0.40.0. Grafana 12.4.16
+  is the fixed version required by the Infinity datasource (>=11.6) and is
+  still in security support; both the production and dev compose use it. The broker tag is
   bumped in its Dockerfile and nowhere else.
 
 ## Known limits
