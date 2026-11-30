@@ -32,7 +32,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 
 	httpMetrics.Register(router)
 
-	versions := newVersionedRouter(router, deprecatedAlias(deps.Logger, httpMetrics))
+	versions := newVersionedRouter(router, deprecatedAlias(httpMetrics))
 
 	funnelController := NewFunnelController(httpMetrics)
 	versions.register("/funnel", nil, func(group *echo.Group) {

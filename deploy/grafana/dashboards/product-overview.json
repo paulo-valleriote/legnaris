@@ -136,7 +136,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(increase(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=\"/generations\",status=\"429\"}[$__range])) or vector(0)",
+          "expr": "sum(increase(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=~\"(/v1)?/generations\",status=\"429\"}[$__range])) or vector(0)",
           "legendFormat": "429"
         }
       ]
@@ -279,7 +279,7 @@
             "uid": "prometheus"
           },
           "refId": "A",
-          "expr": "sum(rate(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=\"/generations\",status=\"429\"}[5m]))",
+          "expr": "sum(rate(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=~\"(/v1)?/generations\",status=\"429\"}[5m]))",
           "legendFormat": "429"
         }
       ]

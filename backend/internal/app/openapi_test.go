@@ -121,16 +121,26 @@ func TestOpenAPICoverage(t *testing.T) {
 	})
 }
 
-func TestOpenAPIServedIdentically(t *testing.T) {
-	_, raw := loadOpenAPI(t)
-	router, _ := newWiringRouter(t)
+func TestOpenAPIServedWithoutAdminRoutes(t *testing.T) {
+	full, err := os.ReadFile(openAPISpecPath)
+	require.NoError(t, err)
+	assert.Contains(t, string(full), "/admin/users", "the repository contract keeps the admin paths for coverage")
 
+	router, _ := newWiringRouter(t)
 	rec := doAuthRequest(t, router, "", http.MethodGet, "/v1/openapi.yaml", "")
 	require.Equal(t, http.StatusOK, rec.Code)
 	body, err := io.ReadAll(rec.Body)
 	require.NoError(t, err)
-	assert.Equal(t, raw, body)
+	assert.NotContains(t, string(body), "/admin")
+	assert.Contains(t, string(body), "/sheets")
 	assert.Contains(t, rec.Header().Get("Content-Type"), "yaml")
+
+	var served map[string]any
+	require.NoError(t, yaml.Unmarshal(body, &served))
+	paths := served["paths"].(map[string]any)
+	for path := range paths {
+		assert.False(t, strings.HasPrefix(path, "/admin"), "public spec must not expose %s", path)
+	}
 }
 
 func TestAliasDeprecationHeaders(t *testing.T) {

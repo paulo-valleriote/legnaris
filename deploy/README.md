@@ -330,7 +330,8 @@ All product and operator endpoints are canonical under `/v1` and keep an
 unversioned alias for 90 days from the deploy. Aliases answer the same payload
 with `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`; they share
 the same rate-limit bucket. The OpenAPI 3.1 contract is `api/openapi.yaml` and
-is served at `GET /v1/openapi.yaml`. `GET /health`, `GET /ready`,
+is served at `GET /v1/openapi.yaml`; the served copy omits every `/admin` path,
+while the repository file keeps them for the route coverage test. `GET /health`, `GET /ready`,
 `GET /metrics`, `POST /csp-report`, `GET /realtime/ws` and
 `POST /billing/webhook` are not versioned.
 

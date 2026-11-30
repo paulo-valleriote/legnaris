@@ -2,7 +2,6 @@ package app
 
 import (
 	"legnaris/backend/internal/platform/metrics"
-	"legnaris/backend/shared/logger"
 
 	"github.com/labstack/echo/v5"
 )
@@ -27,18 +26,13 @@ func (v versionedRouter) register(prefix string, middleware []echo.MiddlewareFun
 	register(v.router.Group(prefix, aliasMiddleware...))
 }
 
-func deprecatedAlias(log logger.StructuredLogger, observer *metrics.Metrics) echo.MiddlewareFunc {
+func deprecatedAlias(observer *metrics.Metrics) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			c.Response().Header().Set("Deprecation", "true")
 			c.Response().Header().Set("Sunset", APIAliasSunset)
 			err := next(c)
-			route := c.Path()
-			observer.DeprecatedRoute(route)
-			log.Warn(c.Request().Context(), "deprecated API alias called",
-				logger.Attribute{Key: "method", Value: c.Request().Method},
-				logger.Attribute{Key: "route", Value: route},
-			)
+			observer.DeprecatedRoute(c.Path())
 			return err
 		}
 	}
