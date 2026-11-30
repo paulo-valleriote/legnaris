@@ -13,7 +13,7 @@ export function DamageBonus({ piece }: { readonly piece: PresetDamageBonusPiece 
   return (
     <ul className="lg-compose-stats" data-testid="compose-damage-bonus">
       <li className="lg-compose-stat">
-        <span className="lg-compose-stat__label">{message('preset.brp.damageBonus')}</span>
+        <span className="lg-compose-stat__label">{message('preset.horror.damageBonus')}</span>
         <span className="lg-compose-stat__value">
           {total === undefined ? message('sheet.play.noValue') : damageBonus(total)}
         </span>

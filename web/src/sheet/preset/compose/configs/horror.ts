@@ -46,7 +46,7 @@ const pieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'attributes',
-    title: 'preset.brp.attributes',
+    title: 'preset.horror.attributes',
     fields: attributePaths,
   },
   { kind: 'percentSkills', key: 'skills', section: 'skills', skills: skillPaths },
@@ -76,7 +76,7 @@ export const horrorConfig: PresetConfig = {
     after: 'derived',
     targets: [
       { label: 'sheet.play.skills', sections: ['skills'] },
-      { label: 'preset.brp.weapons', sections: ['weapons'] },
+      { label: 'preset.horror.weapons', sections: ['weapons'] },
     ],
   },
 };

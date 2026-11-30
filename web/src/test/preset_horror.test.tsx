@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { message } from '../l10n/strings';
+import { message, messageWith } from '../l10n/strings';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { horrorConfig } from '../sheet/preset/compose/configs/horror';
 import { PresetPlayView } from '../sheet/preset/play_view';
@@ -45,7 +45,7 @@ describe('the horror preset (LGN-453)', () => {
     expect(within(stats).getByText('80')).toBeInTheDocument();
 
     const bonus = screen.getByTestId('compose-damage-bonus');
-    expect(bonus).toHaveTextContent(message('preset.brp.damageBonus'));
+    expect(bonus).toHaveTextContent(message('preset.horror.damageBonus'));
     expect(bonus).toHaveTextContent('+1D4');
   });
 
@@ -64,7 +64,23 @@ describe('the horror preset (LGN-453)', () => {
 
     await user.click(screen.getByRole('button', { name: /Roll Spot/ }));
 
-    expect(panelText()).toContain(message('preset.brp.critical'));
+    expect(panelText()).toContain(message('preset.horror.critical'));
+  });
+
+  it('Happy path: the live announcement carries the outcome for a screen reader', async () => {
+    forceRoll(2);
+    const user = userEvent.setup();
+    renderHorror();
+
+    await user.click(screen.getByRole('button', { name: /Roll Spot/ }));
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      messageWith('dice.rolledVerdict', {
+        label: 'Spot',
+        total: 2,
+        verdict: message('preset.horror.critical'),
+      }),
+    );
   });
 
   it('Edge: a 99 is a fumble whatever the skill', async () => {
@@ -74,7 +90,7 @@ describe('the horror preset (LGN-453)', () => {
 
     await user.click(screen.getByRole('button', { name: /Roll Spot/ }));
 
-    expect(panelText()).toContain(message('preset.brp.fumble'));
+    expect(panelText()).toContain(message('preset.horror.fumble'));
   });
 
   it('Happy path: three weapon groups draw their name, skill, damage and notes', () => {

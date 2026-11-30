@@ -234,20 +234,26 @@ export function DicePanel({ results, onDismiss, labelForPath }: DicePanelProps) 
   const announcement =
     newest.outcome.ok === false
       ? message(diceErrorMessageKey(newest.outcome.error.class))
-      : newest.mode === 'advantage'
-        ? messageWith('dice.rolledAdvantage', {
+      : newest.verdict !== undefined
+        ? messageWith('dice.rolledVerdict', {
             label: newest.label,
             total: newest.outcome.value.total,
+            verdict: message(newest.verdict.label),
           })
-        : newest.mode === 'disadvantage'
-          ? messageWith('dice.rolledDisadvantage', {
+        : newest.mode === 'advantage'
+          ? messageWith('dice.rolledAdvantage', {
               label: newest.label,
               total: newest.outcome.value.total,
             })
-          : messageWith('dice.rolled', {
-              label: newest.label,
-              total: newest.outcome.value.total,
-            });
+          : newest.mode === 'disadvantage'
+            ? messageWith('dice.rolledDisadvantage', {
+                label: newest.label,
+                total: newest.outcome.value.total,
+              })
+            : messageWith('dice.rolled', {
+                label: newest.label,
+                total: newest.outcome.value.total,
+              });
 
   return (
     <div ref={panel} className="lg-dice-panel">

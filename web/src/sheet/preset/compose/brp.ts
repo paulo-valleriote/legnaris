@@ -8,11 +8,11 @@ export interface BrpOutcome {
 }
 
 const OUTCOMES: Record<BrpOutcomeTone, MessageKey> = {
-  critical: 'preset.brp.critical',
-  special: 'preset.brp.special',
-  success: 'preset.brp.success',
-  failure: 'preset.brp.failure',
-  fumble: 'preset.brp.fumble',
+  critical: 'preset.horror.critical',
+  special: 'preset.horror.special',
+  success: 'preset.horror.success',
+  failure: 'preset.horror.failure',
+  fumble: 'preset.horror.fumble',
 };
 
 function outcome(tone: BrpOutcomeTone): BrpOutcome {

@@ -97,7 +97,7 @@ export function Weapons({ piece }: { readonly piece: PresetWeaponsPiece }) {
   return (
     <div className="lg-compose-group">
       <div className="lg-compose-group__header">
-        <h3 className="lg-compose-group__title">{message('preset.brp.weapons')}</h3>
+        <h3 className="lg-compose-group__title">{message('preset.horror.weapons')}</h3>
       </div>
       <ul className="lg-compose-weapons" data-testid="compose-weapons">
         {piece.weapons.map((weapon) => (
