@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -204,6 +205,11 @@ func (s *Service) Resume(ctx context.Context, query ResumeQuery) (MessagePage, e
 	if cursorMessage.CreatedAt.Before(member.JoinedAt) {
 		return MessagePage{}, ErrMessageNotFound
 	}
+	syncedAt := s.now().UTC()
+	deletedAfter, err := parseDeletedAfter(query.DeletedAfter, member.JoinedAt, syncedAt)
+	if err != nil {
+		return MessagePage{}, err
+	}
 	messages, hasMore, err := s.store.After(ctx, query.CampaignID, member.JoinedAt, Cursor{
 		CreatedAt: cursorMessage.CreatedAt,
 		ID:        cursorMessage.ID,
@@ -211,7 +217,142 @@ func (s *Service) Resume(ctx context.Context, query ResumeQuery) (MessagePage, e
 	if err != nil {
 		return MessagePage{}, err
 	}
-	return s.messagePage(ctx, messages, hasMore)
+	var tombstones []Message
+	var deletedHasMore bool
+	if deletedAfter != nil {
+		tombstones, deletedHasMore, err = s.store.DeletedAfter(ctx, query.CampaignID, member.JoinedAt, *deletedAfter, limit)
+		if err != nil {
+			return MessagePage{}, err
+		}
+	}
+	merged, afterCursor, deletedCursor, newCut, deletedCut := buildResumePage(messages, tombstones, limit)
+	page, err := s.messagePage(ctx, merged, hasMore || newCut)
+	if err != nil {
+		return MessagePage{}, err
+	}
+	page.DeletedHasMore = deletedHasMore || deletedCut
+	page.DeletedCursor = deletedCursor
+	page.AfterCursor = afterCursor
+	page.SyncedAt = syncedAt
+	return page, nil
+}
+
+func parseDeletedAfter(value string, joinedAt, now time.Time) (*time.Time, error) {
+	if value == "" {
+		return nil, nil
+	}
+	parsed, err := time.Parse(time.RFC3339, value)
+	if err != nil {
+		return nil, ErrInvalidDeletedAfter
+	}
+	if parsed.After(now) {
+		parsed = now
+	}
+	if parsed.Before(joinedAt) {
+		parsed = joinedAt
+	}
+	return &parsed, nil
+}
+
+func buildResumePage(messages, tombstones []Message, limit int) ([]Message, string, *time.Time, bool, bool) {
+	sortResumeMessages(messages)
+	sortResumeTombstones(tombstones)
+
+	tombstoneSlots := len(tombstones)
+	if tombstoneSlots > limit {
+		tombstoneSlots = limit
+	}
+	if len(messages) > 0 && tombstoneSlots > limit/2 {
+		tombstoneSlots = limit / 2
+		if tombstoneSlots == 0 {
+			tombstoneSlots = 1
+		}
+	}
+	newSlots := limit - tombstoneSlots
+
+	newCut := len(messages) > newSlots
+	if newCut {
+		messages = messages[:newSlots]
+	}
+	deletedCut := len(tombstones) > tombstoneSlots
+	if deletedCut {
+		tombstones = tombstones[:tombstoneSlots]
+	}
+
+	afterCursor := ""
+	if len(messages) > 0 {
+		afterCursor = messages[len(messages)-1].ID
+	}
+	var deletedCursor *time.Time
+	for _, tombstone := range tombstones {
+		deletedCursor = laterDeletion(deletedCursor, tombstone)
+	}
+
+	return mergeResumeMessages(messages, tombstones), afterCursor, deletedCursor, newCut, deletedCut
+}
+
+func sortResumeMessages(messages []Message) {
+	sort.SliceStable(messages, func(i, j int) bool {
+		if messages[i].CreatedAt.Equal(messages[j].CreatedAt) {
+			return messages[i].ID < messages[j].ID
+		}
+		return messages[i].CreatedAt.Before(messages[j].CreatedAt)
+	})
+}
+
+func sortResumeTombstones(tombstones []Message) {
+	sort.SliceStable(tombstones, func(i, j int) bool {
+		left, right := tombstones[i].DeletedAt, tombstones[j].DeletedAt
+		switch {
+		case left == nil && right == nil:
+			return tombstones[i].ID < tombstones[j].ID
+		case left == nil:
+			return false
+		case right == nil:
+			return true
+		case left.Equal(*right):
+			return tombstones[i].ID < tombstones[j].ID
+		default:
+			return left.Before(*right)
+		}
+	})
+}
+
+func mergeResumeMessages(messages, tombstones []Message) []Message {
+	merged := make(map[string]Message, len(messages)+len(tombstones))
+	order := make([]string, 0, len(messages)+len(tombstones))
+	add := func(message Message, overwrite bool) {
+		if _, ok := merged[message.ID]; !ok {
+			order = append(order, message.ID)
+		}
+		if _, ok := merged[message.ID]; !ok || overwrite {
+			merged[message.ID] = message
+		}
+	}
+	for _, message := range messages {
+		add(message, false)
+	}
+	for _, message := range tombstones {
+		add(message, true)
+	}
+
+	page := make([]Message, 0, len(order))
+	for _, id := range order {
+		page = append(page, merged[id])
+	}
+	sortResumeMessages(page)
+	return page
+}
+
+func laterDeletion(cursor *time.Time, message Message) *time.Time {
+	if !message.Deleted || message.DeletedAt == nil {
+		return cursor
+	}
+	if cursor != nil && !message.DeletedAt.After(*cursor) {
+		return cursor
+	}
+	at := *message.DeletedAt
+	return &at
 }
 
 func (s *Service) member(ctx context.Context, campaignID, userID string) (Member, bool, error) {

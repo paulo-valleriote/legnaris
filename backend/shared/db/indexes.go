@@ -61,6 +61,9 @@ const (
 	campaignSheetLinksOwnerIndex    = "campaign_sheet_links_owner_id"
 	campaignIDField                 = "campaign_id"
 	chatMessagesCampaignIndex       = "campaign_chat_messages_campaign_created"
+	chatMessagesDeletedIndex        = "campaign_chat_messages_campaign_deleted"
+	deletedField                    = "deleted"
+	deletedAtField                  = "deleted_at"
 	sheetIDField                    = "sheet_id"
 	ownerIDField                    = "owner_id"
 )
@@ -197,9 +200,16 @@ func ensureCampaignIndexes(ctx context.Context, database *mongo.Database) error 
 		return fmt.Errorf("create campaign_sheet_links indexes: %w", err)
 	}
 	chatMessages := database.Collection("campaign_chat_messages")
-	if _, err := chatMessages.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: campaignIDField, Value: 1}, {Key: createdAtField, Value: 1}, {Key: "_id", Value: 1}},
-		Options: options.Index().SetName(chatMessagesCampaignIndex),
+	if _, err := chatMessages.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: campaignIDField, Value: 1}, {Key: createdAtField, Value: 1}, {Key: "_id", Value: 1}},
+			Options: options.Index().SetName(chatMessagesCampaignIndex),
+		},
+		{
+			Keys: bson.D{{Key: campaignIDField, Value: 1}, {Key: deletedAtField, Value: 1}},
+			Options: options.Index().SetName(chatMessagesDeletedIndex).
+				SetPartialFilterExpression(bson.D{{Key: deletedField, Value: true}}),
+		},
 	}); err != nil {
 		return fmt.Errorf("create campaign_chat_messages indexes: %w", err)
 	}

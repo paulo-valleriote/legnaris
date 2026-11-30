@@ -17,15 +17,17 @@ func TestProtocolJSON(t *testing.T) {
 		assert.JSONEq(t, `{"type":"ready","user_id":"user-1","session_expires_at":"2026-11-28T18:00:00Z"}`, string(data))
 	})
 
-	t.Run("Happy path: a subscription carries the role and entry instant", func(t *testing.T) {
+	t.Run("Happy path: a subscription carries the role, entry instant and sync time", func(t *testing.T) {
 		joined := time.Date(2026, 11, 28, 17, 0, 0, 0, time.UTC)
+		synced := time.Date(2026, 11, 28, 17, 30, 0, 0, time.UTC)
 		data, err := json.Marshal(SubscribedEvent{
 			Type:       EventSubscribed,
 			CampaignID: "campaign-1",
 			Member:     Member{UserID: "user-1", Role: "gm", JoinedAt: joined},
+			SyncedAt:   synced,
 		})
 		require.NoError(t, err)
-		assert.JSONEq(t, `{"type":"subscribed","campaign_id":"campaign-1","member":{"user_id":"user-1","role":"gm","joined_at":"2026-11-28T17:00:00Z"}}`, string(data))
+		assert.JSONEq(t, `{"type":"subscribed","campaign_id":"campaign-1","member":{"user_id":"user-1","role":"gm","joined_at":"2026-11-28T17:00:00Z"},"synced_at":"2026-11-28T17:30:00Z"}`, string(data))
 	})
 
 	t.Run("Edge: a membership-end reason is reported and an empty retry is omitted", func(t *testing.T) {
