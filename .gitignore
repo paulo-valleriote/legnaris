@@ -41,6 +41,9 @@ go.work.sum
 .impeccable/
 web/.impeccable/
 
+# TypeScript incremental build info
+*.tsbuildinfo
+
 # Playwright and browser test artifacts
 test-results/
 playwright-report/
