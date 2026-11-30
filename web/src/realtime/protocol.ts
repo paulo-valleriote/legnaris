@@ -11,7 +11,12 @@ export interface ChatMember {
 
 export type ServerEvent =
   | { readonly type: 'ready'; readonly userId: string; readonly sessionExpiresAt: string }
-  | { readonly type: 'subscribed'; readonly campaignId: string; readonly member: ChatMember }
+  | {
+      readonly type: 'subscribed';
+      readonly campaignId: string;
+      readonly member: ChatMember;
+      readonly syncedAt: string | undefined;
+    }
   | { readonly type: 'unsubscribed'; readonly campaignId: string; readonly reason: string }
   | {
       readonly type: 'message';
@@ -24,6 +29,10 @@ export type ServerEvent =
       readonly campaignId: string;
       readonly messages: readonly ChatMessage[];
       readonly hasMore: boolean;
+      readonly deletedHasMore: boolean;
+      readonly deletedCursor: string | undefined;
+      readonly syncedAt: string | undefined;
+      readonly afterCursor: string | undefined;
     }
   | { readonly type: 'deleted'; readonly campaignId: string; readonly message: ChatMessage }
   | {
@@ -84,6 +93,7 @@ export function parseServerEvent(payload: unknown): ServerEvent | null {
         type,
         campaignId: requireString(payload, 'campaign_id'),
         member: parseMember(payload['member']),
+        syncedAt: optionalText(payload, 'synced_at'),
       };
     case 'unsubscribed':
       return {
@@ -104,6 +114,10 @@ export function parseServerEvent(payload: unknown): ServerEvent | null {
         campaignId: requireString(payload, 'campaign_id'),
         messages: parseChatMessages(payload['messages']),
         hasMore: payload['has_more'] === true,
+        deletedHasMore: payload['deleted_has_more'] === true,
+        deletedCursor: optionalText(payload, 'deleted_cursor'),
+        syncedAt: optionalText(payload, 'synced_at'),
+        afterCursor: optionalText(payload, 'after_cursor') || undefined,
       };
     case 'deleted':
       return {

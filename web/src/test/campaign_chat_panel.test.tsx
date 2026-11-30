@@ -100,6 +100,20 @@ afterEach(() => {
 });
 
 describe('CampaignChat', () => {
+  it('Edge: a tombstone from a resume renders removed and keeps no text', () => {
+    renderChat({
+      messages: [
+        chatMessage('9', '', {
+          deleted: true,
+          author: { userId: 'u2', username: 'tomas', role: 'player', deleted: true },
+        }),
+      ],
+    });
+
+    expect(screen.getByText('Message removed')).toBeInTheDocument();
+    expect(screen.queryByText('The door opens.')).toBeNull();
+  });
+
   it('Happy path: draws the conversation and the message metadata', () => {
     renderChat({
       messages: [
