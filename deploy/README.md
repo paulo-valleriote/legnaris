@@ -316,9 +316,12 @@ application's broker account cannot sign in to it (see "RabbitMQ provisioning").
   (`deploy/rabbitmq/rabbitmq.conf`); neither port is published on the host.
 - **Pipeline alerts and dashboard**: Prometheus evaluates
   `prometheus/rules.yml` and `prometheus/rules-f1a.yml`; the **Email pipeline**
-  and **F1a generation** dashboards in Grafana show the same series. Each
-  pipeline alert's action is in "Pipeline alerts and runbook"; each sweeper and
-  generation-cap alert's action is in "Dead sweeper items".
+  and **F1a generation** dashboards in Grafana show the same series, and
+  **Product overview** is the ADR 0014 dashboard for activation, the generation
+  cap, LLM outcome mix and the 429 refusal upper bound (see
+  `context/product-metrics.md`). Each pipeline alert's action is in "Pipeline
+  alerts and runbook"; each sweeper and generation-cap alert's action is in
+  "Dead sweeper items".
 - **Query the database**: Mongo Express at `/mongo`.
 
 ## 11. CORS (web client → API)

@@ -29,6 +29,7 @@ machine-readable owners are in [`context/paths.yaml`](context/paths.yaml);
 | [platform](context/platform.md) | Runtime configuration and env keys, MongoDB and Redis, logging, metrics, middleware, rate limits, health and background maintenance. |
 | [catalog-provenance](context/catalog-provenance.md) | The origin of every shipped template block, the template-id versioning policy, the product-identity denylist and its allow-list. |
 | [analytics](context/analytics.md) | The product event catalog (`generation.*`, `quota.exhausted`), its payloads, emission points and PII rules. |
+| [product-metrics](context/product-metrics.md) | ADR 0014: activation, generation, quota, retention and campaign/chat definitions, the 457 Prometheus dashboard and the 460 Mongo panel specs. |
 
 ## Working rules next to the code
 

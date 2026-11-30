@@ -1,0 +1,272 @@
+{
+  "uid": "product-overview",
+  "title": "Product overview",
+  "description": "ADR 0014 product metrics from the Prometheus series available today: 24h activation, the daily generation cap, LLM attempt outcomes and the 429 refusal upper bound. Per-plan and per-user-event panels are specified in context/product-metrics.md and implemented in LGN-460.",
+  "tags": [
+    "legnaris",
+    "product",
+    "adr-0014"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-7d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "stat",
+      "title": "24h activation",
+      "description": "ADR 0014 Q1: share of accounts whose first Sheet arrived within 24 hours of account creation, as tracked by the existing funnel refresher. The by-plan split is specified for LGN-460.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "showPercentChange": false
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(legnaris_funnel_first_sheet_within_24h_ratio{job=\"legnaris-app\"}) or vector(0)",
+          "legendFormat": "24h activation"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "stat",
+      "title": "Accounts",
+      "description": "ADR 0014 Q1 denominator: accounts present in the database, the funnel refresher baseline.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(legnaris_funnel_accounts{job=\"legnaris-app\"}) or vector(0)",
+          "legendFormat": "accounts"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "First Sheet within 24h",
+      "description": "ADR 0014 Q1 numerator: accounts whose first Sheet was created within 24 hours of account creation.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "max(legnaris_funnel_first_sheet_within_24h{job=\"legnaris-app\"}) or vector(0)",
+          "legendFormat": "first Sheet within 24h"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Generation refusals (429)",
+      "description": "ADR 0014 Q4 upper bound: POST /generations refused with HTTP 429 in the selected range. This includes the generation rate limiter; the exact quota.exhausted count needs analytics_events and ships in LGN-460.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(increase(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=\"/generations\",status=\"429\"}[$__range])) or vector(0)",
+          "legendFormat": "429"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "24h activation rate over time",
+      "description": "ADR 0014 Q1: the funnel refresher recomputes the global 24-hour activation gauge every 15 minutes.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "legnaris_funnel_first_sheet_within_24h_ratio{job=\"legnaris-app\"}",
+          "legendFormat": "24h activation"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Generations per day versus cap",
+      "description": "ADR 0014 Q3-era global cap question: the app exposes the current UTC day's used and limit gauges from the generation reserve path.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "legnaris_generation_cap_used{job=\"legnaris-app\"}",
+          "legendFormat": "used"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "legnaris_generation_cap_limit{job=\"legnaris-app\"}",
+          "legendFormat": "limit"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Generation failure mix (LLM attempts)",
+      "description": "ADR 0014 Q3 proxy: LLM attempts by outcome from the worker. This is not the terminal generation.failed taxonomy; the exact generation success/failure panel is specified for LGN-460.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 9
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(legnaris_gen_ai_client_operation_duration_seconds_count{job=\"legnaris-worker\",result=\"success\"}[5m]))",
+          "legendFormat": "provider success"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "B",
+          "expr": "sum(rate(legnaris_gen_ai_client_operation_duration_seconds_count{job=\"legnaris-worker\",result=\"error\"}[5m]))",
+          "legendFormat": "provider error"
+        },
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "C",
+          "expr": "sum(rate(legnaris_gen_ai_invalid_output_total{job=\"legnaris-worker\"}[5m]))",
+          "legendFormat": "invalid output"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "Generation refusals (429) over time",
+      "description": "ADR 0014 Q4 upper bound: HTTP 429 on generation create. The exact quota.exhausted series is specified for LGN-460; this panel also includes the rate limiter.",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 22,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "refId": "A",
+          "expr": "sum(rate(legnaris_http_requests_total{job=\"legnaris-app\",method=\"POST\",path=\"/generations\",status=\"429\"}[5m]))",
+          "legendFormat": "429"
+        }
+      ]
+    }
+  ]
+}

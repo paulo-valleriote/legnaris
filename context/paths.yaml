@@ -15,6 +15,7 @@ context_files:
   - context/platform.md
   - context/catalog-provenance.md
   - context/analytics.md
+  - context/product-metrics.md
 
 paths:
   - target: backend/internal/accountdeletion

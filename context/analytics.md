@@ -6,7 +6,9 @@ Publish the product facts the analytics consumer needs without adding a second
 event contract. The four events in this catalog use `events.Event`, the same
 buffered publisher as `sheet.*` and `campaign.*`, and the `legnaris.events`
 exchange. This page owns the event names, payloads, emission points, the
-`cmd/analytics` consumer and the `analytics_events` sink.
+`cmd/analytics` consumer and the `analytics_events` sink. The product questions,
+definitions and dashboards built on these events are in
+[product-metrics](product-metrics.md).
 
 ## Why
 

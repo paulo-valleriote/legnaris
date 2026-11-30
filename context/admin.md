@@ -130,7 +130,7 @@ resolved client address. There is no update or delete path; boot indexes
   `comp_expiry.go` (hourly queue and handler), `plan_sync.go` (shared Free/Paid
   sync and `plan.changed`), `refund.go` (`RefundDenial`, the queue and
   `comp_not_refundable`) and `store_refund.go`.
-- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel and `llm-generation` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, and `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker.
+- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation` and `product-overview` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, and `product-overview` is the ADR 0014 dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound.
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
   `backend/cmd/markdown-check`; the same command backs the Claude Code
