@@ -83,7 +83,8 @@ function WeaponField({ path, section }: { readonly path: string; readonly sectio
 
 function WeaponRow({ prefix, section }: { readonly prefix: string; readonly section: string }) {
   const { template } = usePresetContext();
-  const title = groupLabel(template, prefix) ?? usePresetLabel(prefix);
+  const fallbackTitle = usePresetLabel(prefix);
+  const title = groupLabel(template, prefix) ?? fallbackTitle;
   const name = textValue(usePresetValue(`${prefix}.name`));
   const skill = numberValue(usePresetValue(`${prefix}.skill`));
   const damage = textValue(usePresetValue(`${prefix}.damage`));
