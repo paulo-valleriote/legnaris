@@ -105,6 +105,7 @@ type Variables struct {
 	GenerationReadRateLimitWindow     time.Duration
 	AnalyticsMetricsAddr              string
 	AnalyticsPrefetch                 int
+	AnalyticsAggregatesToken          string
 }
 
 const (
@@ -389,6 +390,7 @@ func (e *Env) buildVariables() Variables {
 		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
 		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
 		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
+		AnalyticsAggregatesToken:          e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),
 	}
 }
 

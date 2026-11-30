@@ -500,6 +500,7 @@ services:
       RABBITMQ_URL: ${RABBITMQ_URL:-amqp://legnaris:${RABBITMQ_PASSWORD}@rabbitmq:5672/legnaris}
       ANALYTICS_PREFETCH: ${ANALYTICS_PREFETCH:-10}
       ANALYTICS_METRICS_ADDR: ${ANALYTICS_METRICS_ADDR:-:9102}
+      ANALYTICS_AGGREGATES_TOKEN: ${ANALYTICS_AGGREGATES_TOKEN:-}
     networks:
       - internal
     depends_on:

@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"legnaris/backend/internal/analytics"
+	analyticsaggregates "legnaris/backend/internal/analytics/aggregates"
 	analyticsamqp "legnaris/backend/internal/analytics/amqp"
 	emailamqp "legnaris/backend/internal/email/amqp"
 	"legnaris/backend/shared/db"
@@ -54,7 +55,17 @@ func run(ctx context.Context, cfg env.Env) error {
 	}
 
 	metrics := analytics.NewMetrics()
-	shutdownMetrics, err := serveMetrics(cfg.Variables.AnalyticsMetricsAddr, metrics.Handler())
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", metrics.Handler())
+	if cfg.Variables.AnalyticsAggregatesToken == "" {
+		cfg.Logger.Warn(ctx, "analytics aggregates endpoint disabled: ANALYTICS_AGGREGATES_TOKEN is empty",
+			logger.Attribute{Key: "endpoint", Value: analyticsaggregates.PathPrefix})
+	}
+	mux.Handle(analyticsaggregates.PathPrefix, analyticsaggregates.NewHandler(
+		analyticsaggregates.NewMongoStore(mdb),
+		analyticsaggregates.Options{Token: cfg.Variables.AnalyticsAggregatesToken},
+	))
+	shutdownMetrics, err := serveMetrics(cfg.Variables.AnalyticsMetricsAddr, mux)
 	if err != nil {
 		return err
 	}

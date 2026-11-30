@@ -27,9 +27,10 @@ scanner or a new CI job is documented here in the same pull request.
 - **One application image, several binaries.** `/app`, `/relay`, `/worker`,
   `/analytics`, `/canonicalize-emails` and `/migrate-sheet-kinds` share a build
   and version because they share domain code; `/analytics` owns the product
-  event consumer and its `ANALYTICS_METRICS_ADDR` (`:9102`) and
-  `ANALYTICS_PREFETCH` (`10`) knobs; cost: a bump rebuilds all and the image is
-  larger.
+  event consumer and its `ANALYTICS_METRICS_ADDR` (`:9102`),
+  `ANALYTICS_PREFETCH` (`10`) and optional `ANALYTICS_AGGREGATES_TOKEN` knobs;
+  the same listener serves the internal aggregate endpoint; cost: a bump
+  rebuilds all and the image is larger.
 - **A single-member MongoDB replica set with a keyfile.** Transactions and
   change streams require a replica set, so production runs `rs0` even on one
   host, and the keyfile turns authorization on. Cost: no failover; the replica

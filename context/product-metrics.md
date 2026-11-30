@@ -12,9 +12,9 @@ window, source, filters, exclusions and the panel that answers it.
 
 - **The source follows the data, not the tool.** The 457 dashboard uses the
   Prometheus series that already exist today. Panels that need per-user events
-  or account joins are specified here and implemented in LGN-460 with the
-  MongoDB read-only datasource; no Mongo panel is shipped before that datasource
-  exists.
+  or account joins are specified here and answered by the LGN-460 internal
+  aggregate endpoint, which reads MongoDB with the application user. Grafana
+  never reads a raw collection.
 - **No new metric just to fill a panel.** If a question has no existing series,
   it is marked pending and stays out of the 457 dashboard. LGN-459 already
   supplies `generation.*` and `quota.exhausted`; adding a second counter would
@@ -26,8 +26,8 @@ window, source, filters, exclusions and the panel that answers it.
   days, and aggregation is daily; a dashboard and a notebook cannot disagree
   because one used local midnight.
 - **Current plan is a known approximation.** `users.plan` has no history, so
-  historical cohorts use the account's plan at query time. The 460 query must
-  label that explicitly; a future plan-history table would remove the caveat.
+  historical cohorts use the account's plan at query time. The 460 contract
+  documents that caveat; a future plan-history table would remove it.
 
 ## Flows
 
@@ -41,9 +41,11 @@ uid and answers the global questions:
 | Generation failure mix (LLM attempts) | success, provider error and invalid-output attempts | `legnaris_gen_ai_client_operation_duration_seconds_count{result}`, `legnaris_gen_ai_invalid_output_total` |
 | Generation refusals (429) | requests refused before a generation job, an upper bound for quota plus rate limit | `legnaris_http_requests_total{method="POST",path="/generations",status="429"}` |
 
-The 460 dashboards, specified below but not shipped in 457, read the MongoDB
-datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
-`campaign_chat_messages`.
+The questions below that are not in 457 are served by the LGN-460 internal
+endpoint (`/internal/analytics/<question>`, see
+[analytics](analytics.md)); the endpoint reads `users`, `sheets`,
+`analytics_events`, `campaigns` and `campaign_chat_messages` with the
+application MongoDB user. No Grafana datasource or Mongo role is added.
 
 ## Contracts
 
@@ -198,9 +200,10 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 
 Prometheus scrapes the app (`legnaris-app`), the worker (`legnaris-worker`) and
 the relay; Grafana provisions the `prometheus` datasource and every dashboard in
-`deploy/grafana/dashboards/`. The 460 dashboards will use the MongoDB
-datasource from LGN-460, not this ADR. The ADR itself is a Markdown context file
-checked by `backend/internal/contextdocs`.
+`deploy/grafana/dashboards/`. The questions above are exposed by
+`backend/internal/analytics/aggregates` on the analytics process listener;
+Grafana reads Prometheus only and no raw collection. The ADR itself is a
+Markdown context file checked by `backend/internal/contextdocs`.
 
 ## Known limits
 
@@ -211,6 +214,7 @@ checked by `backend/internal/contextdocs`.
 - The 457 refusal panel is an upper bound (quota plus rate limit); the exact
   quota count waits for 460.
 - `users.plan` has no history; cohorts use the current plan.
-- Campaign/chat and retention need the 460 datasource and are not shipped here.
+- Campaign/chat and retention are answered by the 460 aggregate endpoint and
+  are not in the 457 dashboard.
 - No new Prometheus series, event or backfill is introduced; a question that
   cannot be answered with the listed source remains pending.
