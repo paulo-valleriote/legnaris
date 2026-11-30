@@ -41,7 +41,7 @@ func TestAdminService_CompGrantIntegration(t *testing.T) {
 		Tx:     tx,
 	})
 	service := admin.NewService(accounts, billingStore, quotaService, quotaService,
-		admin.NewMongoAuditStore(mdb), billingStore, planSync, tx,
+		admin.NewMongoAuditStore(mdb), billingStore, planSync, billingStore, tx,
 		admin.WithNow(func() time.Time { return now }),
 	)
 

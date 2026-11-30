@@ -59,6 +59,9 @@ type adminTestService struct {
 	revokeResult admin.RevokeCompResult
 	revokeErr    error
 	revokeCmd    admin.RevokeCompCommand
+	refundResult admin.RefundResult
+	refundErr    error
+	refundCmd    admin.RefundCommand
 }
 
 func (s *adminTestService) ViewByID(context.Context, string) (admin.View, error) {
@@ -84,6 +87,11 @@ func (s *adminTestService) RevokeComp(_ context.Context, command admin.RevokeCom
 	return s.revokeResult, s.revokeErr
 }
 
+func (s *adminTestService) Refund(_ context.Context, command admin.RefundCommand) (admin.RefundResult, error) {
+	s.refundCmd = command
+	return s.refundResult, s.refundErr
+}
+
 func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActive) (*echo.Echo, auth.TokenManager, adminTestStepUp) {
 	t.Helper()
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
@@ -101,6 +109,7 @@ func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActi
 	group.POST("/users/:id/quota/reset", controller.ResetQuota, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
 	group.POST("/users/:id/comp", controller.GrantComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
 	group.POST("/users/:id/comp/revoke", controller.RevokeComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
+	group.POST("/users/:id/refund", controller.Refund, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
 	group.Any("/*", controller.NotFound)
 	return router, tokens, stepUp
 }
@@ -279,5 +288,26 @@ func TestAdminRoutes_Comp(t *testing.T) {
 		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
 		assert.JSONEq(t, `{"data":{"status":"canceled"}}`, recorder.Body.String())
 		assert.Equal(t, "abuse", service.revokeCmd.Reason)
+	})
+}
+
+func TestAdminRoutes_Refund(t *testing.T) {
+	service := &adminTestService{refundResult: admin.RefundResult{Status: "requested"}}
+	router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+	admin := adminToken(t, tokens, adminTestAdminID)
+	path := "/admin/users/" + adminTestTargetID + "/refund"
+
+	t.Run("Error: a refund requires the admin step-up", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "", `{"override":false,"reason":"x"}`)
+		assert.Equal(t, http.StatusForbidden, recorder.Code)
+		assert.Equal(t, string(apperr.CodeStepUpRequired), errorCode(t, recorder))
+	})
+
+	t.Run("Happy path: a refund answers 202 requested with the override and reason", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, path, admin, "good-token", `{"override":true,"reason":"goodwill"}`)
+		require.Equal(t, http.StatusAccepted, recorder.Code, recorder.Body.String())
+		assert.JSONEq(t, `{"data":{"status":"requested"}}`, recorder.Body.String())
+		assert.True(t, service.refundCmd.Override)
+		assert.Equal(t, "goodwill", service.refundCmd.Reason)
 	})
 }

@@ -10,9 +10,10 @@ import (
 )
 
 const (
-	ActionQuotaReset = "quota.reset"
-	ActionCompGrant  = "comp.grant"
-	ActionCompRevoke = "comp.revoke"
+	ActionQuotaReset    = "quota.reset"
+	ActionCompGrant     = "comp.grant"
+	ActionCompRevoke    = "comp.revoke"
+	ActionRefundRequest = "refund.request"
 
 	auditCollection = "admin_audit"
 
@@ -50,6 +51,11 @@ type CompStore interface {
 
 type PlanSyncer interface {
 	Sync(ctx context.Context, userID string, account billing.AccountPlan, now time.Time) (bool, error)
+}
+
+type RefundStore interface {
+	FindLive(ctx context.Context, userID string) (billing.Subscription, bool, error)
+	RequestRefund(ctx context.Context, id string, now time.Time) (bool, error)
 }
 
 type QuotaResetter interface {
@@ -147,5 +153,18 @@ type RevokeCompCommand struct {
 }
 
 type RevokeCompResult struct {
+	Status string `json:"status"`
+}
+
+type RefundCommand struct {
+	ActorUserID  string
+	TargetUserID string
+	Override     bool
+	Reason       string
+	RequestID    string
+	ClientIP     string
+}
+
+type RefundResult struct {
 	Status string `json:"status"`
 }

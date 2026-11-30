@@ -367,6 +367,7 @@ func NewModules(
 		admin.NewMongoAuditStore(mdb),
 		billingStore,
 		planSync,
+		billingStore,
 		adminTx,
 	)
 	adminController := NewAdminController(adminService)
