@@ -58,6 +58,9 @@ paths:
   - target: backend/internal/generation
     kind: directory
     context: generation
+  - target: backend/internal/license
+    kind: directory
+    context: catalog-provenance
   - target: backend/internal/llm
     kind: directory
     context: generation

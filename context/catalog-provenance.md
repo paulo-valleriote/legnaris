@@ -17,16 +17,21 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 
 ## Contracts
 
+- Every template carries `license`: `own` (the empty value normalizes to it), `cc-by-4.0` or `orc`; any other value fails boot. The legal text is served only by the public `GET /licenses`, in Go, and the web renders it. Until the LGN-544 web PR lands, `web/src/l10n/strings.ts` still keeps the old `srd.attribution`/`srd.adaptation` copy; that PR moves the `/srd` screen to the endpoint and removes the duplicated strings.
 - A shipped template id is `<slug>_v<N>`, where `slug` matches `^[a-z][a-z0-9_]*$` and `N` starts at 1; ids are immutable after publication, and a slug or version is never reused.
 - `fifthEditionDenylist` matching is case-insensitive, accent-insensitive and whole-word: `official` does not catch `officially`, and `race` does not catch `races`. `D&D` is a punctuation token.
 - Every denylist term has an explicit disposition in `catalog_policy_test.go`: banned from shipped catalog copy, or allowed in one named place. The only allowed occurrence is `srd.attribution`, the CC-BY legal text in `web/src/l10n/strings.ts` rendered only at `/srd`; the scan reports file and key for anything else.
+- The denylist covers the 5E product identity terms and the genre terms (`Call of Cthulhu`, `Chaosium`, `RuneQuest`, `Pendragon`, `Fantasy World`, `Futureworld`, `Superworld`, `BRP`, `Basic Roleplaying`, `d20 Modern`, `d20 System`, `Modern SRD`, `Cepheus Engine`, `Samardan Press`, `Traveller`, `Mongoose`, `Far Future Enterprises`, `WotC`); the only allowed occurrence is the matching block served by `GET /licenses`, and the scan never reads user Sheets.
 - The denylist scan covers shipped template copy (id, name, prompt guidance per kind, field keys and labels, option/column labels, list labels and columns, reset action ids and labels, generation enums), the game system (name, compatibility label, brief, notice, allowed class/species/background/condition names), the `sheettest` fixtures and the web l10n. It does not scan user Sheets, generated output or web test fixtures; generation output uses the same list in its own validator.
-- The inventory, one line per shipped template plus the legal blocks:
-  - `fantasy_v1` — own content; no third-party text.
-  - `fifth_character_v1` — own structure and labels; class, species, background and condition names from the System Reference Document 5.2.1 under CC-BY-4.0, attributed at `/srd`.
-  - `fifth_stat_block_v1` — own structure and labels; SRD 5.2.1 names and stat-block vocabulary under CC-BY-4.0, attributed at `/srd`.
-  - `srd.attribution` — required CC-BY-4.0 legal text, allow-listed, rendered only at `/srd`.
-  - `srd.adaptation` — own text describing how the rules were adapted, rendered only at `/srd`.
+- The inventory, one row per shipped template plus the legal blocks:
+  | Template / block | License | Provenance |
+  | --- | --- | --- |
+  | `fantasy_v1` | own | own content; no third-party text. |
+  | `fifth_character_v1` | cc-by-4.0 | own structure and labels; class, species, background and condition names from the System Reference Document 5.2.1, attributed through `GET /licenses`. |
+  | `fifth_stat_block_v1` | cc-by-4.0 | own structure and labels; SRD 5.2.1 names and stat-block vocabulary, attributed through `GET /licenses`. |
+  | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, served by `GET /licenses` and rendered at `/srd`. |
+  | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, served by `GET /licenses`. |
+  | `orc` | orc | literal ORC notice, Basic Roleplaying attribution and Reserved Material, served by `GET /licenses`. |
 - The game-system compatibility copy is `5E compatible`; no other publisher or affiliation claim ships.
 
 ## Code map
@@ -35,6 +40,8 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 - `backend/internal/sheet/template/seeders.go` — the shipped default templates and their catalog copy.
 - `backend/internal/sheet/template/fifth_shared.go` — the shipped template ids.
 - `backend/internal/sheet/template/registry.go`, `service.go` — id resolution, state checks and the retired read path.
+- `backend/internal/license` — the closed license ids and the single Go source of the CC-BY-4.0 and ORC sections.
+- `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
@@ -50,3 +57,6 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - The scan cannot see a past release, so slug/version reuse is a review rule, not an automated check.
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
+- OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
+- The genre templates are non-generatable and carry no game system, so the generation validator keeps each game system's own denylist; generated output cannot reach the genre catalog, and the genre terms are enforced by the catalog scan, not by `generation/validate.go`.
+- The license texts are a legal statement, not legal advice; the user records the required pre-launch review.

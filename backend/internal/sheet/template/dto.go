@@ -6,12 +6,14 @@ import (
 	"maps"
 	"slices"
 
+	"legnaris/backend/internal/license"
 	"legnaris/backend/internal/plan"
 )
 
 type TemplateDTO struct {
 	ID           string           `json:"id"`
 	Name         string           `json:"name"`
+	License      license.ID       `json:"license"`
 	Kinds        []plan.SheetKind `json:"kinds,omitempty"`
 	GameSystem   *GameSystemDTO   `json:"game_system,omitempty"`
 	Fields       FieldGroupDTO    `json:"fields"`
@@ -150,6 +152,7 @@ func (t Template) ToDTO() TemplateDTO {
 		Dice:         diceToDTO(t),
 		ID:           t.ID,
 		Name:         t.Name,
+		License:      license.Normalize(t.License),
 		Kinds:        slices.Clone(t.Kinds),
 		GameSystem:   gameSystemToDTO(t.GameSystemID),
 		Fields:       t.Fields.toDTO(),

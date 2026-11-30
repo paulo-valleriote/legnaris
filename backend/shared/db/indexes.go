@@ -19,6 +19,8 @@ const (
 	refreshTokensExpiresAtTTLIndex  = "refresh_tokens_expires_at_ttl"
 	sheetsOwnerKindIndex            = "sheets_owner_id_kind"
 	sheetsOwnerCreatedAtIndex       = "sheets_owner_id_created_at"
+	sheetsOwnerUpdatedAtIndex       = "sheets_owner_id_updated_at"
+	sheetsOwnerKindUpdatedAtIndex   = "sheets_owner_id_kind_updated_at"
 	sheetCountsUniqueIndex          = "sheet_counts_owner_id_kind_unique"
 	emailOutboxStatusNextAttempt    = "email_outbox_status_next_attempt"
 	emailOutboxCreatedAt            = "email_outbox_created_at"
@@ -50,6 +52,9 @@ const (
 	expiresAtField                  = "expires_at"
 	statusField                     = "status"
 	createdAtField                  = "created_at"
+	updatedAtField                  = "updated_at"
+	idField                         = "_id"
+	kindField                       = "kind"
 	campaignsMembersUserIDField     = "members.user_id"
 	campaignsMembersUserStatusIndex = "campaigns_members_user_id_status"
 	sheetsCampaignIDIndex           = "sheets_campaign_id"
@@ -110,31 +115,35 @@ func EnsureIndexesWithRetention(ctx context.Context, database *mongo.Database, r
 	}
 
 	sheets := database.Collection("sheets")
-	if _, err := sheets.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: "kind", Value: 1}},
-		Options: options.Index().SetName(sheetsOwnerKindIndex),
+	if _, err := sheets.Indexes().CreateMany(ctx, []mongo.IndexModel{
+		{
+			Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: kindField, Value: 1}},
+			Options: options.Index().SetName(sheetsOwnerKindIndex),
+		},
+		{
+			Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: createdAtField, Value: 1}},
+			Options: options.Index().SetName(sheetsOwnerCreatedAtIndex),
+		},
+		{
+			Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: updatedAtField, Value: -1}, {Key: idField, Value: -1}},
+			Options: options.Index().SetName(sheetsOwnerUpdatedAtIndex),
+		},
+		{
+			Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: kindField, Value: 1}, {Key: updatedAtField, Value: -1}, {Key: idField, Value: -1}},
+			Options: options.Index().SetName(sheetsOwnerKindUpdatedAtIndex),
+		},
+		{
+			Keys: bson.D{{Key: campaignIDField, Value: 1}},
+			Options: options.Index().SetName(sheetsCampaignIDIndex).
+				SetPartialFilterExpression(bson.D{{Key: "campaign_id", Value: bson.D{{Key: "$type", Value: "string"}}}}),
+		},
 	}); err != nil {
-		return fmt.Errorf("create sheets.owner_id_kind index: %w", err)
-	}
-
-	if _, err := sheets.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: createdAtField, Value: 1}},
-		Options: options.Index().SetName(sheetsOwnerCreatedAtIndex),
-	}); err != nil {
-		return fmt.Errorf("create sheets.owner_id_created_at index: %w", err)
-	}
-
-	if _, err := sheets.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys: bson.D{{Key: campaignIDField, Value: 1}},
-		Options: options.Index().SetName(sheetsCampaignIDIndex).
-			SetPartialFilterExpression(bson.D{{Key: "campaign_id", Value: bson.D{{Key: "$type", Value: "string"}}}}),
-	}); err != nil {
-		return fmt.Errorf("create sheets.campaign_id index: %w", err)
+		return fmt.Errorf("create sheets indexes: %w", err)
 	}
 
 	counters := database.Collection("sheet_counts")
 	if _, err := counters.Indexes().CreateOne(ctx, mongo.IndexModel{
-		Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: "kind", Value: 1}},
+		Keys:    bson.D{{Key: ownerIDField, Value: 1}, {Key: kindField, Value: 1}},
 		Options: options.Index().SetUnique(true).SetName(sheetCountsUniqueIndex),
 	}); err != nil {
 		return fmt.Errorf("create sheet_counts index: %w", err)
@@ -230,7 +239,7 @@ func ensureCampaignIndexes(ctx context.Context, database *mongo.Database) error 
 	chatMessages := database.Collection("campaign_chat_messages")
 	if _, err := chatMessages.Indexes().CreateMany(ctx, []mongo.IndexModel{
 		{
-			Keys:    bson.D{{Key: campaignIDField, Value: 1}, {Key: createdAtField, Value: 1}, {Key: "_id", Value: 1}},
+			Keys:    bson.D{{Key: campaignIDField, Value: 1}, {Key: createdAtField, Value: 1}, {Key: idField, Value: 1}},
 			Options: options.Index().SetName(chatMessagesCampaignIndex),
 		},
 		{

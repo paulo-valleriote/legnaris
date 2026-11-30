@@ -84,6 +84,8 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
 	adminGroup.Any("/*", modules.Admin.Controller.NotFound)
 
+	router.GET("/licenses", modules.License.Controller.List)
+
 	return router
 }
 

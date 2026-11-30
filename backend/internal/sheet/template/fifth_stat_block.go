@@ -2,6 +2,7 @@ package template
 
 import (
 	"fmt"
+	"legnaris/backend/internal/license"
 
 	"legnaris/backend/internal/plan"
 )
@@ -27,6 +28,7 @@ var fifthStatBlockTemplate = Template{
 	ID:                   fifthStatBlockID,
 	Name:                 "5E Stat Block",
 	State:                StateActive,
+	License:              license.CCBY4,
 	Kinds:                []plan.SheetKind{plan.KindNPC, plan.KindEnemy},
 	GameSystemID:         GameSystemFifth,
 	PromptGuidanceByKind: fifthStatBlockPromptGuidance,
