@@ -51,6 +51,8 @@ const detailKindKey = "kind"
 
 const idField = "_id"
 
+const updatedAtField = "updated_at"
+
 const layoutField = "layout"
 
 const setOperator = "$set"
@@ -145,7 +147,8 @@ func (r *RepositoryImpl) FetchByOwnerID(ctx context.Context, ownerID string) (*S
 	var result Sheet
 
 	filter := bson.D{{Key: ownerIDField, Value: ownerID}}
-	if err := r.collection.FindOne(ctx, filter).Decode(&result); err != nil {
+	opts := options.FindOne().SetSort(bson.D{{Key: updatedAtField, Value: -1}, {Key: idField, Value: -1}})
+	if err := r.collection.FindOne(ctx, filter, opts).Decode(&result); err != nil {
 		if errors.Is(err, mongo.ErrNoDocuments) {
 			return nil, sheeterr.ErrSheetNotFound
 		}
@@ -316,7 +319,7 @@ func (r *RepositoryImpl) ListByCampaignID(ctx context.Context, campaignID string
 
 func (r *RepositoryImpl) ListByOwnerKind(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error) {
 	filter := bson.D{{Key: ownerIDField, Value: ownerID}, {Key: kindField, Value: kind}}
-	opts := options.Find().SetSort(bson.D{{Key: "created_at", Value: 1}, {Key: idField, Value: 1}})
+	opts := options.Find().SetSort(bson.D{{Key: updatedAtField, Value: -1}, {Key: idField, Value: -1}})
 	cursor, err := r.collection.Find(ctx, filter, opts)
 	if err != nil {
 		return nil, fmt.Errorf("error listing owner sheets: %w", err)

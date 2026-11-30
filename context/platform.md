@@ -153,7 +153,8 @@ so Drafts stay hidden.
   memory-only with `noeviction` and the limiters fall back to per-process
   counting when it is unreachable. `backend/shared/db` ensures the indexes at
   boot, including the sparse `generations {sheet_id, created_at}` index used by
-  the internal per-sheet/per-period generation query, the `campaign_chat_messages {campaign_id, created_at, _id}` chat history/resume index, the partial `campaign_chat_messages {campaign_id, deleted_at}` index (`deleted: true`) that serves the offline-tombstone resume, and the insert-only `admin_audit` indexes (`created_at`, `target_user_id + created_at`, `actor_user_id + created_at`).
+  the internal per-sheet/per-period generation query, the `sheets {owner_id, updated_at, _id}` and
+  `{owner_id, kind, updated_at, _id}` indexes for the newest-first library, the `campaign_chat_messages {campaign_id, created_at, _id}` chat history/resume index, the partial `campaign_chat_messages {campaign_id, deleted_at}` index (`deleted: true`) that serves the offline-tombstone resume, and the insert-only `admin_audit` indexes (`created_at`, `target_user_id + created_at`, `actor_user_id + created_at`).
 - **Runtime configuration.** Processes read the environment through
   `backend/shared/env`; keys and defaults are in `.env.example`,
   `deploy/.env.example` and the owning context files. Production receives the

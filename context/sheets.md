@@ -149,7 +149,8 @@ never resets the open form. A save whose delta carries a non-empty `identity.nam
 as the Sheet's top-level name; the server keeps the previous name when the value is cleared. The
 screen writes name, data and Dice to the cache, updates the local library record and invalidates
 the owned-sheet and campaign queries, so the library, the campaign list and the linked character
-refetch the new name.
+refetch the new name. The list and the legacy single-sheet read order by `updated_at DESC, _id
+DESC`, so a freshly imported or saved sheet lands first.
 
 ### Rest → reset action
 
@@ -550,7 +551,7 @@ never exposed.
 | Method and path                     | Body                                            | Success                        |
 | ----------------------------------- | ----------------------------------------------- | ------------------------------ |
 | `POST /sheets`                      | `{template_id, kind, sheet_name, campaign_id?}` | 201 sheet                      |
-| `GET /sheets/owned?kind=character`  | —                                               | 200 array, oldest first        |
+| `GET /sheets/owned?kind=character`  | —                                               | 200 array, most recently updated first |
 | `GET /sheets/:id`                   | —                                               | 200 sheet                      |
 | `PATCH /sheets/:id`                 | `{data?, dice?}`                                | 200 cascade                    |
 | `POST /sheets/:id/preview`          | `{data}`                                        | 200 cascade, no write          |
@@ -1199,8 +1200,11 @@ Web:
   engine, and it is not a second template registry.
 - A preset sheet has no Arrange mode, pins, section collapse or pinned filter, and ignores a stored
   layout. Collapsed `fields` disclosures hide their controls but not the pending bar.
-- `GET /sheets` still returns one arbitrary owned sheet for the legacy `/your-sheet` surface; the
-  catalog uses `GET /sheets/owned` with an explicit kind.
+- `GET /sheets` returns the most recently updated owned sheet for the legacy `/your-sheet`
+  surface; the catalog uses `GET /sheets/owned` with an explicit kind. Both sort
+  `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
+  `sheets {owner_id, updated_at, _id}` and `{owner_id, kind, updated_at, _id}`; the campaign
+  sheet picker shares the list and inherits the same order.
 - Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are
   read through the campaign routes and rendered read-only there; see [campaigns](campaigns.md).
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and
