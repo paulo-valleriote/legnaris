@@ -173,12 +173,15 @@ export function YourSheetScreen() {
                       variant="ghost"
                       size="sm"
                       icon={<TrashIcon />}
-                      name={messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
                       onClick={() => {
                         setDeleteError(undefined);
                         setPendingDelete(sheet);
                       }}
-                    />
+                    >
+                      <span className="lg-visually-hidden">
+                        {messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
+                      </span>
+                    </Button>
                   </li>
                 ))}
               </ul>

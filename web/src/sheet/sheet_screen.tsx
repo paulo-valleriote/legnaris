@@ -43,7 +43,7 @@ import {
 } from '../catalog/queries';
 import { CAMPAIGNS_QUERY_KEY, campaignKey } from '../campaign/campaign_queries';
 import { startDraftCadence } from '../library/draft_backup';
-import { cacheSheet, discardDraft, discardLayoutDraft } from '../library/sheet_library';
+import { cacheSheet, discardDraft, discardLayoutDraft, evictSheet } from '../library/sheet_library';
 import { registerLeaveGuard, requestLeave } from '../shell/leave_guard';
 import { useSheetShortcuts } from '../shell/shortcut_registry';
 import type {
@@ -841,7 +841,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       );
       setDuplicating(false);
     }
-  }, [client, navigate, queryClient, sheet.id]);
+  }, [client, navigate, queryClient, sheet.id, storePort]);
 
   const runExport = useCallback(async () => {
     setExporting(true);
@@ -863,6 +863,9 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     setDeleteError(undefined);
     try {
       await client.deleteSheet(sheet.id);
+      await evictSheet(storePort, sheet.id);
+      void discardDraft(storePort, sheet.id);
+      void discardLayoutDraft(storePort, sheet.id);
       await queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
       await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       void navigate('/your-sheet');
