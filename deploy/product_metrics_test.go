@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -94,6 +95,20 @@ func TestProductOverviewDashboard(t *testing.T) {
 		}
 		assert.Contains(t, queries, `path="/generations"`)
 		assert.Contains(t, queries, `status="429"`)
+	})
+
+	t.Run("Happy path: the funnel activation panels point to ADR 0014 Q1", func(t *testing.T) {
+		raw, err := os.ReadFile("grafana/dashboards/legnaris-funnel.json")
+		require.NoError(t, err)
+		var funnel productDashboard
+		require.NoError(t, json.Unmarshal(raw, &funnel))
+		found := 0
+		for _, panel := range funnel.Panels {
+			if strings.Contains(panel.Description, "ADR 0014 Q1") {
+				found++
+			}
+		}
+		assert.GreaterOrEqual(t, found, 4)
 	})
 
 	t.Run("Happy path: the Prometheus datasource uid matches the provisioning", func(t *testing.T) {

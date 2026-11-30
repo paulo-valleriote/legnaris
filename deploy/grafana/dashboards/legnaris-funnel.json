@@ -1,6 +1,6 @@
 {
   "uid": "legnaris-funnel",
-  "title": "Legnaris \u2014 Home funnel",
+  "title": "Legnaris — Home funnel",
   "tags": [
     "legnaris",
     "funnel",
@@ -286,7 +286,7 @@
       "id": 7,
       "type": "stat",
       "title": "Accounts",
-      "description": "Accounts present in the database; the conversion baseline.",
+      "description": " Accounts present in the database; the conversion baseline and the ADR 0014 Q1 denominator.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -343,7 +343,7 @@
       "id": 8,
       "type": "stat",
       "title": "First sheet within 24h",
-      "description": "Accounts whose earliest saved Sheet came within 24 hours of account creation.",
+      "description": " Accounts whose earliest saved Sheet came within 24 hours of account creation; the ADR 0014 Q1 numerator.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -400,7 +400,7 @@
       "id": 9,
       "type": "stat",
       "title": "24h activation rate",
-      "description": "Share of accounts whose first Sheet was saved within 24 hours.",
+      "description": " Share of accounts whose first Sheet was saved within 24 hours; ADR 0014 Q1.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
@@ -467,7 +467,7 @@
       "id": 10,
       "type": "timeseries",
       "title": "24h activation rate over time",
-      "description": "The refresher samples the account and first-Sheet milestones every 15 minutes.",
+      "description": " The refresher samples the account and first-Sheet milestones every 15 minutes; ADR 0014 Q1.",
       "datasource": {
         "type": "prometheus",
         "uid": "prometheus"
