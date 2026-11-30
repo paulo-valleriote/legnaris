@@ -274,6 +274,7 @@ export const messages = {
     'Legnaris uses open rules where their licenses allow it. Each template shows its license; the complete notices are below. Legal texts are shown in full and are not edited.',
   'legal.tocLabel': 'On this page',
   'legal.originalTitle': 'Original content',
+  'legal.originalLead': 'Original content.',
   'legal.originalNote': 'Templates marked Original are made by Legnaris.',
   'legal.notice': 'Notice',
   'legal.attribution': 'Attribution',

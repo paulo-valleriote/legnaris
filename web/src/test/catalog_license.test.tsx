@@ -67,7 +67,30 @@ describe('catalog license label (LGN-544)', () => {
     expect(within(row).getByTestId('license-badge-cc-by-4.0')).toHaveTextContent(
       message('catalog.licenseCcBy'),
     );
-    expect(button).toHaveAccessibleName('5E Character, CC BY 4.0');
+    expect(button).toHaveAccessibleName('5E Character, CC BY 4.0, fifth_character_v1');
+  });
+
+  it('Happy path: an entry with a game system also names its compatibility', async () => {
+    const fake = createFakeTransport(
+      successOutcome([
+        {
+          ...entry({ license: 'cc-by-4.0' }),
+          game_system: {
+            id: 'fifth',
+            name: '5E',
+            compatibility_label: '5E compatible',
+            notice: { label: 'SRD 5.2.1', path: '/srd' },
+          },
+        },
+      ]),
+    );
+    renderApp('/', { client: clientWith(fake.transport) });
+
+    const row = await screen.findByRole('listitem');
+
+    expect(within(row).getByRole('button')).toHaveAccessibleName(
+      '5E Character, CC BY 4.0, fifth_character_v1, 5E compatible',
+    );
   });
 
   it('Happy path: the id and the compatibility are decorative and the card carries no link', async () => {
@@ -106,7 +129,9 @@ describe('catalog license label (LGN-544)', () => {
     const row = await screen.findByRole('listitem');
 
     expect(within(row).queryByTestId(/license-badge/)).toBeNull();
-    expect(within(row).getByRole('button')).toHaveAccessibleName('5E Character');
+    expect(within(row).getByRole('button')).toHaveAccessibleName(
+      '5E Character, fifth_character_v1',
+    );
   });
 
   it('Happy path: the template dialog links CC BY 4.0 to the srd page', async () => {

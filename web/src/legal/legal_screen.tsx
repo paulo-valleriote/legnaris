@@ -113,7 +113,7 @@ export function LegalScreen() {
               ))}
             </nav>
             <div className="lg-legal__note" id={ORIGINAL_ANCHOR}>
-              <strong>{message('legal.originalTitle')}</strong> {message('legal.originalNote')}
+              <strong>{message('legal.originalLead')}</strong> {message('legal.originalNote')}
             </div>
             {phase.sections.map((section) => (
               <LicenseSectionView key={section.id} section={section} />

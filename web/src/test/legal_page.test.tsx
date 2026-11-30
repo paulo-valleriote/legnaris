@@ -141,7 +141,7 @@ describe('legal page (LGN-544)', () => {
     const note = await screen.findByText(message('legal.originalNote'));
     expect(note.closest('#original')).not.toBeNull();
     expect(
-      within(note.closest('#original') as HTMLElement).getByText(message('legal.originalTitle')),
+      within(note.closest('#original') as HTMLElement).getByText(message('legal.originalLead')),
     ).toBeInTheDocument();
   });
 

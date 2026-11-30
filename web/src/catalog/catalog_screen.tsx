@@ -75,6 +75,8 @@ function CatalogBody({ phase, onRetry, onOpen }: CatalogBodyProps) {
             const nameParts = [
               entry.name,
               license === undefined ? undefined : licenseLabel(license),
+              entry.id,
+              entry.gameSystem?.compatibilityLabel,
             ].filter((part): part is string => part !== undefined && part !== '');
             const accessibleName = nameParts.length === 0 ? entry.id : nameParts.join(', ');
 
@@ -89,12 +91,12 @@ function CatalogBody({ phase, onRetry, onOpen }: CatalogBodyProps) {
                 >
                   <span className="lg-catalog__text">
                     <span className="lg-catalog__title">
-                      <span className="lg-catalog__name">{entry.name}</span>
+                      <span className="lg-catalog__name">{entry.name}</span>{' '}
                       {license === undefined ? null : <LicenseBadge license={license} />}
-                    </span>
+                    </span>{' '}
                     <span className="lg-catalog__id" aria-hidden="true">
                       {entry.id}
-                    </span>
+                    </span>{' '}
                     {entry.gameSystem === undefined ? null : (
                       <span
                         className="lg-catalog__compatibility"
