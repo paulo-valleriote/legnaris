@@ -27,6 +27,7 @@ type Store interface {
 	ReserveDaily(ctx context.Context, userID, dayUTC string, expiresAt time.Time) (bool, error)
 	RefundDaily(ctx context.Context, userID, dayUTC string) error
 	FetchDaily(ctx context.Context, userID, dayUTC string) (int, error)
+	DeleteDaily(ctx context.Context, userID, dayUTC string) error
 }
 
 type Service struct {
@@ -78,6 +79,17 @@ type DailyStatus struct {
 	Used      int
 	Remaining int
 	ResetsAt  time.Time
+}
+
+func (s *Service) ResetDaily(ctx context.Context, userID string) error {
+	if err := validateUserID(userID); err != nil {
+		return err
+	}
+	day := dayStart(s.now().UTC()).Format(dayLayout)
+	if err := s.store.DeleteDaily(ctx, userID, day); err != nil {
+		return apperr.NewError(apperr.CodeInternal, MsgQuotaUnavailable, fmt.Errorf("reset daily: %w", err))
+	}
+	return nil
 }
 
 func (s *Service) DailyStatus(ctx context.Context, userID string) (DailyStatus, error) {

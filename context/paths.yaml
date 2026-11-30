@@ -22,6 +22,9 @@ paths:
   - target: backend/internal/app
     kind: directory
     context: architecture
+  - target: backend/internal/admin
+    kind: directory
+    context: admin
   - target: backend/internal/auth
     kind: directory
     context: auth
@@ -207,6 +210,8 @@ paths:
     context: platform
 
 env:
+  - key: ADMIN_USER_IDS
+    context: admin
   - key: APP_ENV
     context: platform
   - key: APP_NAME

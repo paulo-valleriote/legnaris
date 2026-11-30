@@ -153,7 +153,7 @@ so Drafts stay hidden.
   memory-only with `noeviction` and the limiters fall back to per-process
   counting when it is unreachable. `backend/shared/db` ensures the indexes at
   boot, including the sparse `generations {sheet_id, created_at}` index used by
-  the internal per-sheet/per-period generation query, the `campaign_chat_messages {campaign_id, created_at, _id}` chat history/resume index, and the partial `campaign_chat_messages {campaign_id, deleted_at}` index (`deleted: true`) that serves the offline-tombstone resume.
+  the internal per-sheet/per-period generation query, the `campaign_chat_messages {campaign_id, created_at, _id}` chat history/resume index, the partial `campaign_chat_messages {campaign_id, deleted_at}` index (`deleted: true`) that serves the offline-tombstone resume, and the insert-only `admin_audit` indexes (`created_at`, `target_user_id + created_at`, `actor_user_id + created_at`).
 - **Runtime configuration.** Processes read the environment through
   `backend/shared/env`; keys and defaults are in `.env.example`,
   `deploy/.env.example` and the owning context files. Production receives the
@@ -191,7 +191,9 @@ so Drafts stay hidden.
 `step_up_grants` stores the SHA-256 of the opaque step-up token with the user, action, expiry and
 consumption time; the unique token-hash index and the expiry TTL live beside the auth challenge
 indexes. Metrics `step_up_issue_total`, `step_up_verify_total{result}` and
-`step_up_denied_total{action,reason}` cover issuance, verification and refusal. `STEPUP_ENABLED`
+`step_up_denied_total{action,reason}` cover issuance, verification and refusal. The operator
+allow-list is `ADMIN_USER_IDS` (comma-separated canonical user ids); unset disables `/admin/*` and a
+malformed value refuses to boot. `STEPUP_ENABLED`
 defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is production or staging.
 
 ## Code map

@@ -1,13 +1,16 @@
 package app
 
 import (
+	"net/http"
 	"strconv"
+	"strings"
 
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/platform/cors"
 	"legnaris/backend/internal/platform/health"
 	"legnaris/backend/internal/platform/metrics"
 	"legnaris/backend/internal/platform/ratelimit"
+	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/env"
 	"legnaris/backend/shared/response"
 
@@ -21,6 +24,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	router.IPExtractor = modules.ClientIP
 
 	router.Use(middleware.RequestID())
+	router.Use(adminOptionsMask)
 	router.Use(cors.Middleware(deps.Variables.CORSOrigins))
 	router.Use(httpMetrics.Middleware)
 	router.Use(middleware.RequestLogger())
@@ -70,6 +74,16 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	modules.Billing.Controller.RegisterRoutes(billingGroup)
 	router.POST("/billing/webhook", modules.Billing.Webhook.Receive)
 
+	adminGroup := router.Group("/admin",
+		auth.AdminGate(modules.Auth.TokenManager, deps.Variables.AdminUserIDs, modules.activeAccounts()),
+		limitUser,
+	)
+	adminGroup.GET("/users/:id", modules.Admin.Controller.ViewByID)
+	adminGroup.GET("/users", modules.Admin.Controller.ViewByEmail)
+	adminGroup.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,
+		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+	adminGroup.Any("/*", modules.Admin.Controller.NotFound)
+
 	return router
 }
 
@@ -114,6 +128,16 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 
 	group.POST("/me/deletion", modules.Auth.Controller.RequestAccountDeletion, auth.Middleware(modules.Auth.TokenManager), auth.RejectDeleting(modules.activeAccounts()), userRateLimit(modules.UserLimiter))
 	group.DELETE("/me", modules.Auth.Controller.DeleteAccount, auth.Middleware(modules.Auth.TokenManager), userRateLimit(modules.UserLimiter))
+}
+
+func adminOptionsMask(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c *echo.Context) error {
+		path := c.Request().URL.Path
+		if c.Request().Method == http.MethodOptions && (path == "/admin" || strings.HasPrefix(path, "/admin/")) {
+			return apperr.NewError(apperr.CodeNotFound, "not found", nil)
+		}
+		return next(c)
+	}
 }
 
 func HTTPErrorHandler(c *echo.Context, err error) {

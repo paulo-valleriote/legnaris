@@ -72,6 +72,14 @@ func (s *MongoStore) RefundDaily(ctx context.Context, userID, dayUTC string) err
 	return nil
 }
 
+func (s *MongoStore) DeleteDaily(ctx context.Context, userID, dayUTC string) error {
+	filter := bson.D{{Key: fieldUserID, Value: userID}, {Key: fieldDayUTC, Value: dayUTC}}
+	if _, err := s.usage.DeleteOne(ctx, filter); err != nil {
+		return fmt.Errorf("delete daily counter: %w", err)
+	}
+	return nil
+}
+
 func (s *MongoStore) FetchDaily(ctx context.Context, userID, dayUTC string) (int, error) {
 	filter := bson.D{{Key: fieldUserID, Value: userID}, {Key: fieldDayUTC, Value: dayUTC}}
 	var row usageRow
