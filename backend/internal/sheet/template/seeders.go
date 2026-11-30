@@ -2,6 +2,7 @@ package template
 
 import (
 	"fmt"
+	"legnaris/backend/internal/license"
 	"strings"
 
 	"legnaris/backend/internal/plan"
@@ -91,6 +92,7 @@ var fantasyV1Template = Template{
 	ID:             "fantasy_v1",
 	Name:           "Fantasy Template",
 	State:          StateRetired,
+	License:        license.Own,
 	Kinds:          []plan.SheetKind{plan.KindCharacter, plan.KindNPC, plan.KindEnemy},
 	PromptGuidance: fantasyV1PromptGuidance,
 	Fields: FieldGroup{

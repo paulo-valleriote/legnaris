@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"legnaris/backend/internal/license"
 	"legnaris/backend/internal/plan"
 )
 
@@ -45,6 +46,7 @@ type Template struct {
 	ID                   string                    `bson:"_id,omitempty"`
 	Name                 string                    `bson:"name"`
 	State                State                     `bson:"state"`
+	License              license.ID                `bson:"license,omitempty"`
 	Fields               FieldGroup                `bson:"fields"`
 	Default              bool                      `bson:"default"`
 	SectionOrder         []string                  `bson:"section_order,omitempty"`

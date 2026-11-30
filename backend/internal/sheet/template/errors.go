@@ -269,6 +269,8 @@ var (
 
 	ErrTemplateNotFound = errors.New("template not found")
 
+	ErrInvalidTemplateLicense = errors.New("template license is not recognized")
+
 	ErrGameSystemIDInvalid         = errors.New("game system id is not a valid slug")
 	ErrGameSystemDuplicateID       = errors.New("game system id is declared twice")
 	ErrGameSystemFieldMissing      = errors.New("game system has an empty required field")

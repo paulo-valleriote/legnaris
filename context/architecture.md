@@ -231,6 +231,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards; leave and removal disconnect the member's realtime subscription; it also serves `GET /sheets/:id/campaigns` over the Campaign service. |
 | `backend/internal/app/realtime.go` | One-time ticket endpoint, WebSocket upgrade with Origin/subprotocol checks and the Campaign membership adapter. |
 | `backend/internal/app/chat.go` | Campaign chat history endpoint, membership/user adapters with the `Ex-member` fallback and the chat module wiring. |
+| `backend/internal/app/licenses.go` | Public `GET /licenses`: the CC-BY-4.0 and ORC sections from the single Go source. |
 | `backend/internal/chat` | Message and history service, Mongo store, entry milestone, cursor pagination/resume and the WebSocket chat handler. |
 | `backend/internal/realtime` | Ticket store, connection manager, protocol envelopes, subscription routing, heartbeat and session expiry. |
 | `backend/internal/platform/cors` | Origin allowlist, credentials, allowed methods and exposed headers. |

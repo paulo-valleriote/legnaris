@@ -222,7 +222,7 @@ never imports `apperr`, and the service translates failures at the boundary. `fa
 `GET /templates` returns an array and `GET /templates/:id` one object; both require an
 authenticated, active account and share the per-user rate limit.
 
-`TemplateDTO` is `{id, name, kinds, default, fields, dice?, actions?, game_system?}`. `kinds` is the ordered list of
+`TemplateDTO` is `{id, name, license, kinds, default, fields, dice?, actions?, game_system?}`; `license` is `own`, `cc-by-4.0` or `orc`, with the empty template value normalized to `own` and an unknown value failed at boot. `kinds` is the ordered list of
 Sheet kinds the Template accepts (`character`, `npc` or `enemy`); creation and generation with any
 other kind stay 400 `INVALID_REQUEST`, and a Template that declares none omits the key. A node
 carries exactly one of `schema` (leaf), `children` (group) or `list`; a group may carry `label` and
