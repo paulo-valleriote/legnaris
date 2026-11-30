@@ -178,6 +178,40 @@ func TestRunHook(t *testing.T) {
 	}
 }
 
+func TestRunHookHandlesEditAndMultiEditPayloads(t *testing.T) {
+	tests := []struct {
+		name string
+		tool string
+	}{
+		{name: "Happy path: Edit payload", tool: "Edit"},
+		{name: "Happy path: MultiEdit payload", tool: "MultiEdit"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := testRepo(t)
+			payload, err := json.Marshal(map[string]any{
+				"tool_name": tc.tool,
+				"cwd":       root,
+				"tool_input": map[string]string{
+					"file_path":  "notes.md",
+					"old_string": "# Old",
+					"new_string": "# Notes\n",
+				},
+			})
+			require.NoError(t, err)
+
+			code, stdout, stderr := runCLI(t, root, string(payload), "-hook")
+			require.Equal(t, 0, code, stderr)
+
+			var response hookResponse
+			require.NoError(t, json.Unmarshal([]byte(stdout), &response))
+			assert.Equal(t, "PreToolUse", response.HookSpecificOutput.HookEventName)
+			assert.Equal(t, "ask", response.HookSpecificOutput.PermissionDecision)
+			assert.Contains(t, response.HookSpecificOutput.PermissionDecisionReason, "notes.md")
+		})
+	}
+}
+
 func TestRunHookResolvesPathsAgainstTheToolCwd(t *testing.T) {
 	root := testRepo(t)
 	code, stdout, stderr := runCLI(t, root, hookPayload(t, filepath.Join(root, "web"), "notes.md"), "-hook")

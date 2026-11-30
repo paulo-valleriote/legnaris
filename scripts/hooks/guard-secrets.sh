@@ -39,6 +39,15 @@ is_dotenv_file() {
   return 1
 }
 
+is_dotenv_glob() {
+  local base=${1##*/}
+  case $base in
+    .env.example | .env.sample | .env.template | .env.dist | .env.defaults) return 1 ;;
+    .env | .env.* | .env\* | .env\?) return 0 ;;
+  esac
+  return 1
+}
+
 has_count_flag() {
   local word
   for word in "$@"; do
@@ -57,6 +66,50 @@ counts_matches_only() {
     grep | egrep | fgrep | rg) return 0 ;;
   esac
   return 1
+}
+
+check_copy_sources() {
+  local -a operands=()
+  local word target_dir=0 after_flags=0 skip_next=0
+  for word in "$@"; do
+    if ((skip_next)); then
+      skip_next=0
+      continue
+    fi
+    if ((after_flags == 0)); then
+      case $word in
+        --)
+          after_flags=1
+          continue
+          ;;
+        -t | --target-directory)
+          target_dir=1
+          skip_next=1
+          continue
+          ;;
+        --target-directory=*)
+          target_dir=1
+          continue
+          ;;
+        -*)
+          continue
+          ;;
+      esac
+    fi
+    operands+=("$word")
+  done
+
+  local -a sources=()
+  if ((target_dir)); then
+    sources=("${operands[@]}")
+  elif ((${#operands[@]} >= 2)); then
+    sources=("${operands[@]:0:${#operands[@]}-1}")
+  fi
+  for word in "${sources[@]}"; do
+    if is_dotenv_file "$word"; then
+      deny "refusing to copy $word: it holds live secrets"
+    fi
+  done
 }
 
 segment_is_sanctioned() {
@@ -165,6 +218,18 @@ check_segment() {
     fi
   fi
 
+  if [[ $cmd == source || $cmd == . ]]; then
+    for word in "${args[@]}"; do
+      if is_dotenv_file "$word"; then
+        deny "refusing to source $word: it holds live secrets"
+      fi
+    done
+  fi
+
+  if [[ $cmd == cp ]]; then
+    check_copy_sources "${args[@]}"
+  fi
+
   if ((wrapped)); then
     local candidate=""
     for word in "${words[@]}"; do
@@ -190,43 +255,68 @@ check_segment() {
   fi
 }
 
-extract_payload() {
-  local payload=$1
-  if command -v python3 >/dev/null 2>&1; then
+encoder=""
+if command -v python3 >/dev/null 2>&1; then
+  encoder=python3
+elif command -v jq >/dev/null 2>&1; then
+  encoder=jq
+else
+  echo "guard-secrets: neither python3 nor jq is available; skipping the secret guard" >&2
+  exit 0
+fi
+
+json_field() {
+  local key=$1
+  if [[ $encoder == python3 ]]; then
     printf '%s' "$payload" | python3 -c 'import json, sys
 try:
     data = json.load(sys.stdin)
 except Exception:
-    raise SystemExit(1)
-tool = data.get("tool_name") or ""
-command = (data.get("tool_input") or {}).get("command") or ""
-print(tool)
-print(command)'
+    raise SystemExit(0)
+value = data
+for part in sys.argv[1].split("."):
+    if not isinstance(value, dict):
+        raise SystemExit(0)
+    value = value.get(part)
+if isinstance(value, str):
+    sys.stdout.write(value)' "$key" || true
     return
   fi
-  if command -v jq >/dev/null 2>&1; then
-    printf '%s' "$payload" | jq -r '.tool_name? // empty, .tool_input.command? // empty'
-    return
-  fi
-  return 1
+  printf '%s' "$payload" | jq -r --arg key "$key" \
+    'try getpath($key | split(".")) catch null | if type == "string" then . else "" end' \
+    2>/dev/null || true
 }
 
 payload=$(cat)
 [[ -n ${payload//[[:space:]]/} ]] || exit 0
 
-if ! parsed=$(extract_payload "$payload" 2>/dev/null); then
-  echo "guard-secrets: neither python3 nor jq is available; skipping the secret guard" >&2
-  exit 0
-fi
-tool=${parsed%%$'\n'*}
-rest=${parsed#*$'\n'}
-cmd=""
-if [[ $rest != "$parsed" ]]; then
-  cmd=$rest
-fi
-if [[ -n $tool && ${tool,,} != "bash" ]]; then
-  exit 0
-fi
+tool=$(json_field tool_name)
+tool=${tool,,}
+
+case $tool in
+  read)
+    target=$(json_field tool_input.file_path)
+    if [[ -n $target ]] && is_dotenv_file "$target"; then
+      deny "refusing to read $target: it holds live secrets"
+    fi
+    exit 0
+    ;;
+  grep)
+    target=$(json_field tool_input.path)
+    if [[ -n $target ]] && is_dotenv_file "$target"; then
+      deny "refusing to search $target: it holds live secrets"
+    fi
+    target=$(json_field tool_input.glob)
+    if [[ -n $target ]] && is_dotenv_glob "$target"; then
+      deny "refusing to search $target: it holds live secrets"
+    fi
+    exit 0
+    ;;
+  bash | "") ;;
+  *) exit 0 ;;
+esac
+
+cmd=$(json_field tool_input.command)
 [[ -n ${cmd//[[:space:]]/} ]] || exit 0
 
 segments=()

@@ -34,9 +34,6 @@ go.work.sum
 # .idea/
 # .vscode/
 
-# AI PR review artifacts (written by .github/workflows/opencode-review.yml)
-.ai-review/
-
 # Impeccable design-review artifacts
 .impeccable/
 web/.impeccable/
