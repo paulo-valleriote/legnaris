@@ -21,7 +21,7 @@
       "id": 1,
       "type": "table",
       "title": "Activation 24h by plan",
-      "description": "ADR 0014 Q1: accounts created in the last 24h with a first Sheet within 24h, grouped by current plan. Cells below 5 accounts are suppressed.",
+      "description": "ADR 0014 Q1: completed UTC days in the selected range, grouped by current plan; accounts created today are excluded until their 24h window closes. Cells below 5 accounts are suppressed.",
       "datasource": {
         "type": "haohanyang-mongodb-datasource",
         "uid": "mongodb-analytics"
@@ -41,16 +41,16 @@
           "refId": "A",
           "collection": "analytics_activation",
           "queryLanguage": "json",
-          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"plan\":{\"$ifNull\":[\"$plan\",\"free\"]},\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":\"$plan\",\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"plan\":\"$_id\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
+          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"$expr\":{\"$lt\":[\"$created_at\",{\"$dateTrunc\":{\"date\":{\"$toDate\":{\"$toLong\":\"${__to}\"}},\"unit\":\"day\",\"timezone\":\"UTC\"}}]}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"day\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$created_at\"}},\"plan\":{\"$ifNull\":[\"$plan\",\"free\"]},\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":{\"day\":\"$day\",\"plan\":\"$plan\"},\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"day\":\"$_id.day\",\"plan\":\"$_id.plan\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
         }
       ],
-      "timeFrom": "24h"
+      "timeFrom": "7d"
     },
     {
       "id": 2,
       "type": "table",
       "title": "Activation 24h by template",
-      "description": "ADR 0014 Q1b: first Sheet template for the accounts created in the last 24h. Cells below 5 accounts are suppressed; the denominator is all accounts created in the window.",
+      "description": "ADR 0014 Q1b: completed UTC days in the selected range, grouped by first Sheet template; accounts created today are excluded until their 24h window closes. Cells below 5 accounts are suppressed.",
       "datasource": {
         "type": "haohanyang-mongodb-datasource",
         "uid": "mongodb-analytics"
@@ -70,10 +70,10 @@
           "refId": "A",
           "collection": "analytics_activation",
           "queryLanguage": "json",
-          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"template_id\":1,\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":\"$template_id\",\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"template_id\":\"$_id\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
+          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"$expr\":{\"$lt\":[\"$created_at\",{\"$dateTrunc\":{\"date\":{\"$toDate\":{\"$toLong\":\"${__to}\"}},\"unit\":\"day\",\"timezone\":\"UTC\"}}]}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"day\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$created_at\"}},\"template_id\":1,\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":{\"day\":\"$day\",\"template_id\":\"$template_id\"},\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"day\":\"$_id.day\",\"template_id\":\"$_id.template_id\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
         }
       ],
-      "timeFrom": "24h"
+      "timeFrom": "7d"
     },
     {
       "id": 3,
@@ -167,7 +167,7 @@
           "refId": "A",
           "collection": "analytics_generation_events",
           "queryLanguage": "json",
-          "queryText": "[{\"$match\":{\"actor_id\":{\"$ne\":null},\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":\"$actor_id\",\"first\":{\"$min\":\"$occurred_at\"},\"days\":{\"$addToSet\":{\"$dateTrunc\":{\"date\":\"$occurred_at\",\"unit\":\"day\",\"timezone\":\"UTC\"}}}}},{\"$project\":{\"first_day\":{\"$dateTrunc\":{\"date\":\"$first\",\"unit\":\"day\",\"timezone\":\"UTC\"}},\"days\":1}},{\"$project\":{\"cohort\":{\"$dateTrunc\":{\"date\":\"$first_day\",\"unit\":\"week\",\"startOfWeek\":\"monday\",\"timezone\":\"UTC\"}},\"d1\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":1}},\"$days\"]},\"d7\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":7}},\"$days\"]},\"d28\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":28}},\"$days\"]}}},{\"$group\":{\"_id\":\"$cohort\",\"cohort\":{\"$sum\":1},\"d1\":{\"$sum\":{\"$cond\":[\"$d1\",1,0]}},\"d7\":{\"$sum\":{\"$cond\":[\"$d7\",1,0]}},\"d28\":{\"$sum\":{\"$cond\":[\"$d28\",1,0]}}}},{\"$match\":{\"cohort\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":\"$_id\",\"cohort\":1,\"d1_rate\":{\"$divide\":[\"$d1\",\"$cohort\"]},\"d7_rate\":{\"$divide\":[\"$d7\",\"$cohort\"]},\"d28_rate\":{\"$divide\":[\"$d28\",\"$cohort\"]}}}]"
+          "queryText": "[{\"$match\":{\"actor_id\":{\"$ne\":null},\"occurred_at\":{\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":\"$actor_id\",\"first\":{\"$min\":\"$occurred_at\"},\"days\":{\"$addToSet\":{\"$dateTrunc\":{\"date\":\"$occurred_at\",\"unit\":\"day\",\"timezone\":\"UTC\"}}}}},{\"$project\":{\"first_day\":{\"$dateTrunc\":{\"date\":\"$first\",\"unit\":\"day\",\"timezone\":\"UTC\"}},\"days\":1}},{\"$project\":{\"cohort\":{\"$dateTrunc\":{\"date\":\"$first_day\",\"unit\":\"week\",\"startOfWeek\":\"monday\",\"timezone\":\"UTC\"}},\"d1\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":1}},\"$days\"]},\"d7\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":7}},\"$days\"]},\"d28\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":28}},\"$days\"]}}},{\"$group\":{\"_id\":\"$cohort\",\"cohort\":{\"$sum\":1},\"d1\":{\"$sum\":{\"$cond\":[\"$d1\",1,0]}},\"d7\":{\"$sum\":{\"$cond\":[\"$d7\",1,0]}},\"d28\":{\"$sum\":{\"$cond\":[\"$d28\",1,0]}}}},{\"$match\":{\"cohort\":{\"$gte\":5}}},{\"$set\":{\"complete_at\":{\"$dateAdd\":{\"startDate\":\"$_id\",\"unit\":\"day\",\"amount\":28}}}},{\"$match\":{\"$expr\":{\"$and\":[{\"$gte\":[\"$_id\",{\"$toDate\":{\"$toLong\":\"${__from}\"}}]},{\"$lte\":[\"$complete_at\",{\"$toDate\":{\"$toLong\":\"${__to}\"}}]}]}}},{\"$project\":{\"_id\":0,\"ts\":\"$_id\",\"cohort\":1,\"d1_rate\":{\"$divide\":[\"$d1\",\"$cohort\"]},\"d7_rate\":{\"$divide\":[\"$d7\",\"$cohort\"]},\"d28_rate\":{\"$divide\":[\"$d28\",\"$cohort\"]}}}]"
         }
       ],
       "timeFrom": "90d",

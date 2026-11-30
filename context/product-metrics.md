@@ -181,12 +181,17 @@ container environment, never from a UI edit.
 - **Question**: of the accounts whose first analytics action was in cohort week
   W, how many returned on day 1, day 7 and day 28?
 - **Formula**: cohort = accounts with `min(occurred_at)` in W; retained Dn =
-  accounts in the cohort with at least one `analytics_events` row on the UTC day
-  exactly n days after the cohort start; rate = retained Dn / cohort size.
-- **Window**: weekly cohort; D1, D7 and D28 exact days; only cohorts with the
-  full n days are shown.
+  accounts in the cohort with at least one `analytics_generation_events` row on
+  the UTC day exactly n days after the cohort start; rate = retained Dn /
+  cohort size.
+- **Window**: weekly cohort; D1, D7 and D28 exact days. The first action is
+  computed over the whole view (up to the 12-month TTL), not from the dashboard
+  lookback; the panel only selects cohorts whose start is in the dashboard range
+  and whose 28th day has already closed. Cohorts with fewer than 5 accounts are
+  suppressed.
 - **Source**: `analytics_generation_events` view (460). "Action" is any
-  event with an `actor_id`; there is no separate session event.
+  generation or quota event with an `actor_id`; there is no separate session
+  event.
 - **Exclusions**: anonymized rows (null `actor_id`) are excluded from both
   sides; a cohort with fewer than 5 accounts is suppressed.
 - **Panel**: 460 `Retention D1/D7/D28 by weekly cohort`.
