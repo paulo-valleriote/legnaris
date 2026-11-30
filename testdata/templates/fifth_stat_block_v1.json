@@ -2,6 +2,7 @@
   "data": {
     "id": "fifth_stat_block_v1",
     "name": "5E Stat Block",
+    "license": "cc-by-4.0",
     "kinds": [
       "npc",
       "enemy"

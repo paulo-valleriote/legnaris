@@ -242,6 +242,7 @@ func TestListDTO_MarshalJSON(t *testing.T) {
 	assert.JSONEq(t, `{
 		"id": "list_test_v1",
 		"name": "List Test",
+		"license": "own",
 		"default": false,
 		"fields": {
 			"inventory": {
