@@ -167,6 +167,36 @@ describe('auth surface', () => {
     expect(screen.getByRole('link', { name: message('app.name') })).toBeInTheDocument();
   });
 
+  it('Happy path: the forgot link sits after the password and before the submit', async () => {
+    const user = userEvent.setup();
+    renderAuth(createDeferredTransport().transport);
+
+    const email = screen.getByLabelText(message('auth.emailLabel'));
+    const password = screen.getByLabelText(message('auth.passwordLabel'));
+    const reveal = screen.getByRole('button', { name: message('auth.showPassword') });
+    const forgot = screen.getByRole('link', { name: message('auth.forgotLink') });
+    const submit = screen.getByRole('button', { name: message('auth.submitLogin') });
+
+    expect(email.compareDocumentPosition(password) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(
+      password.compareDocumentPosition(forgot) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(forgot.compareDocumentPosition(submit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+    email.focus();
+    await user.tab();
+    expect(password).toHaveFocus();
+    await user.tab();
+    expect(reveal).toHaveFocus();
+    await user.tab();
+    expect(forgot).toHaveFocus();
+    await user.tab();
+    expect(submit).toHaveFocus();
+
+    await user.click(screen.getByRole('tab', { name: message('auth.modeRegister') }));
+    expect(screen.queryByRole('link', { name: message('auth.forgotLink') })).toBeNull();
+  });
+
   it('Happy path: the new-account password states the 8 to 72 limit and points at it', async () => {
     const user = userEvent.setup();
     renderAuth(createDeferredTransport().transport);
