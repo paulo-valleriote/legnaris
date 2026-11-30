@@ -17,7 +17,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 
 ## Contracts
 
-- Every template carries `license`: `own` (the empty value normalizes to it), `cc-by-4.0` or `orc`; any other value fails boot. The legal text is served only by the public `GET /licenses`, in Go, and the web renders it. Until the LGN-544 web PR lands, `web/src/l10n/strings.ts` still keeps the old `srd.attribution`/`srd.adaptation` copy; that PR moves the `/srd` screen to the endpoint and removes the duplicated strings.
+- Every template carries `license`: `own` (the empty value normalizes to it), `cc-by-4.0` or `orc`; any other value fails boot. The legal text is served only by the public `GET /licenses`, in Go, with the section shape `{id, title, notice, changes?, attribution?, reserved_material}`: the CC-BY section carries the SRD notice and the adaptation text in `changes` with no `attribution`, and the ORC section carries the Chaosium `attribution` with no `changes`. The web renders `notice`, then `changes`, then `attribution`, then `reserved_material`. Until the LGN-544 web PR lands, `web/src/l10n/strings.ts` still keeps the old copy; that PR moves the `/srd` screen to the endpoint and removes the duplicated strings.
 - A shipped template id is `<slug>_v<N>`, where `slug` matches `^[a-z][a-z0-9_]*$` and `N` starts at 1; ids are immutable after publication, and a slug or version is never reused.
 - `fifthEditionDenylist` matching is case-insensitive, accent-insensitive and whole-word: `official` does not catch `officially`, and `race` does not catch `races`. `D&D` is a punctuation token.
 - Every denylist term has an explicit disposition in `catalog_policy_test.go`: banned from shipped catalog copy, or allowed in one named place. The only allowed occurrence is `srd.attribution`, the CC-BY legal text in `web/src/l10n/strings.ts` rendered only at `/srd`; the scan reports file and key for anything else.
@@ -30,8 +30,8 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `fifth_character_v1` | cc-by-4.0 | own structure and labels; class, species, background and condition names from the System Reference Document 5.2.1, attributed through `GET /licenses`. |
   | `fifth_stat_block_v1` | cc-by-4.0 | own structure and labels; SRD 5.2.1 names and stat-block vocabulary, attributed through `GET /licenses`. |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
-  | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, served by `GET /licenses` and rendered at `/srd`. |
-  | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, served by `GET /licenses`. |
+  | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
+  | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
   | `orc` | orc | literal ORC notice, Basic Roleplaying attribution and Reserved Material, served by `GET /licenses`. |
 - The game-system compatibility copy is `5E compatible`; no other publisher or affiliation claim ships.
 

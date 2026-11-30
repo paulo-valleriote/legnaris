@@ -18,7 +18,8 @@ type Section struct {
 	ID               ID     `json:"id"`
 	Title            string `json:"title"`
 	Notice           string `json:"notice"`
-	Attribution      string `json:"attribution"`
+	Attribution      string `json:"attribution,omitempty"`
+	Changes          string `json:"changes,omitempty"`
 	ReservedMaterial string `json:"reserved_material"`
 }
 
@@ -27,7 +28,7 @@ var sections = []Section{
 		ID:               CCBY4,
 		Title:            "System Reference Document 5.2.1 (CC-BY-4.0)",
 		Notice:           SRDAttribution,
-		Attribution:      "Legnaris adapts SRD 5.2.1 rules into sheet fields, formulas and labels; rule text is shortened and the name of the publisher's game is removed.",
+		Changes:          "Legnaris adapts SRD 5.2.1 rules into sheet fields, formulas and labels; rule text is shortened and the name of the publisher's game is removed.",
 		ReservedMaterial: "The Legnaris name, logo, interface, original template text and artwork are Reserved Material.",
 	},
 	{
