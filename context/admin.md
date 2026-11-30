@@ -124,8 +124,9 @@ resolved client address. There is no update or delete path; boot indexes
   step-up middleware.
 - `backend/shared/env/env.go` for `ADMIN_USER_IDS`, `backend/shared/db/indexes.go`
   for the `admin_audit` indexes.
-- `backend/internal/billing` — `refund.go`, `store_refund.go`: refund rules; the
-  comp store, expiry and reusable plan sync arrive with the comp PR.
+- `backend/internal/billing` — `comp.go` (comp store and expiry claim/cancel),
+  `comp_expiry.go` (hourly queue and handler), `plan_sync.go` (shared Free/Paid
+  sync and `plan.changed`), `refund.go`, `store_refund.go`.
 - `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel and `llm-generation` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, and `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker.
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
@@ -145,9 +146,10 @@ resolved client address. There is no update or delete path; boot indexes
 
 ## Known limits
 
-- LGN-461 ships in three PRs: this one brings the gate, the two reads, the audit
-  and `quota/reset`; `comp`, `comp/revoke` and `refund` answer `404` until the
-  comp and refund PRs land, and the table above describes the finished surface.
+- LGN-461 ships in three PRs: the first brings the gate, the two reads, the audit
+  and `quota/reset`; the second adds `comp` and `comp/revoke` with the comp
+  expiry queue; `refund` answers `404` until the third PR, and the table above
+  describes the finished surface.
 - Production exposure still relies on the operator network; the per-admin
   step-up is implemented for every write with the single `admin_write` action.
 - No role model, per-action permission or read auditing; the allow-list is
@@ -162,6 +164,9 @@ resolved client address. There is no update or delete path; boot indexes
   account to confirm the provider refund and cancellation.
 - Comp expiry is a system transition: `billing_comp_expiry` cancels expired comps
   hourly without an audit row, so a plan change can have no `admin_audit` entry.
+  If the queue exhausts its five attempts, the comp stays live and the Plan stays
+  paid until a manual `comp/revoke`; there is no expiry alert. The comp and
+  `comp/revoke` routes are live; `refund` is the remaining route.
 - One account per call; no bulk operation and no search beyond an exact e-mail.
 
 The CI race job writes `coverage.out` and `scripts/coverage-gate.sh` enforces at least 80% of real

@@ -18,6 +18,8 @@ const (
 	fieldID                 = "_id"
 	operatorIn              = "$in"
 	operatorLte             = "$lte"
+	operatorNe              = "$ne"
+	operatorOr              = "$or"
 	operatorExists          = "$exists"
 )
 

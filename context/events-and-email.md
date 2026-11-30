@@ -176,13 +176,15 @@ republishes a retryable failure to the 30s, 2m, then 5m tier and dead-letters at
 without a send. The worker counts attempts already made, so a delivery arriving
 with `attempt` equal to the cap is dead-lettered without another send. Other
 queues (`generation`, `generation_lease`, `users_deleting`, `campaigns_deleting`,
-`campaigns_orphan_links`, `billing_events`, `billing_refunds`) have their own
+`campaigns_orphan_links`, `billing_events`, `billing_refunds`, `billing_comp_expiry`) have their own
 interval and cap.
 
 **Sweeper.** One process, one queue table. Each entry has an interval, batch,
 attempt cap and a store with claim, reschedule, mark-dead and oldest-pending. The
 lease is fixed at 5 minutes. The oldest pending age is reported before claiming;
 a permanent error or `attempts + 1` reaching the cap marks the job dead.
+`billing_comp_expiry` runs hourly with a five-attempt cap; each job cancels one
+expired comp and syncs the Plan in the same transaction.
 
 **Metrics.** The relay exposes `legnaris_email_outbox_backlog` and
 `legnaris_email_publish_total{result}` on `:9100`; the worker exposes

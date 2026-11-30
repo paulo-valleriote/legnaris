@@ -48,11 +48,17 @@ func (s adminTestStepUp) ConsumeStepUp(_ context.Context, _, _, token string) er
 }
 
 type adminTestService struct {
-	view        admin.View
-	viewErr     error
-	resetResult admin.ResetQuotaResult
-	resetErr    error
-	resetCmd    admin.ResetQuotaCommand
+	view         admin.View
+	viewErr      error
+	resetResult  admin.ResetQuotaResult
+	resetErr     error
+	resetCmd     admin.ResetQuotaCommand
+	grantResult  admin.GrantCompResult
+	grantErr     error
+	grantCmd     admin.GrantCompCommand
+	revokeResult admin.RevokeCompResult
+	revokeErr    error
+	revokeCmd    admin.RevokeCompCommand
 }
 
 func (s *adminTestService) ViewByID(context.Context, string) (admin.View, error) {
@@ -66,6 +72,16 @@ func (s *adminTestService) ViewByEmail(context.Context, string) (admin.View, err
 func (s *adminTestService) ResetQuota(_ context.Context, command admin.ResetQuotaCommand) (admin.ResetQuotaResult, error) {
 	s.resetCmd = command
 	return s.resetResult, s.resetErr
+}
+
+func (s *adminTestService) GrantComp(_ context.Context, command admin.GrantCompCommand) (admin.GrantCompResult, error) {
+	s.grantCmd = command
+	return s.grantResult, s.grantErr
+}
+
+func (s *adminTestService) RevokeComp(_ context.Context, command admin.RevokeCompCommand) (admin.RevokeCompResult, error) {
+	s.revokeCmd = command
+	return s.revokeResult, s.revokeErr
 }
 
 func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActive) (*echo.Echo, auth.TokenManager, adminTestStepUp) {
@@ -83,6 +99,8 @@ func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActi
 	group.GET("/users/:id", controller.ViewByID)
 	group.GET("/users", controller.ViewByEmail)
 	group.POST("/users/:id/quota/reset", controller.ResetQuota, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
+	group.POST("/users/:id/comp", controller.GrantComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
+	group.POST("/users/:id/comp/revoke", controller.RevokeComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
 	group.Any("/*", controller.NotFound)
 	return router, tokens, stepUp
 }
@@ -230,5 +248,36 @@ func TestAdminRoutes_ResetQuota(t *testing.T) {
 		assert.Equal(t, " support ", service.resetCmd.Reason)
 		assert.NotEmpty(t, service.resetCmd.RequestID)
 		assert.NotEmpty(t, service.resetCmd.ClientIP)
+	})
+}
+
+func TestAdminRoutes_Comp(t *testing.T) {
+	service := &adminTestService{
+		grantResult:  admin.GrantCompResult{Status: "granted", Subscription: &admin.CompView{ID: "comp-1", PlanID: "paid", Provider: "comp", Status: "active"}},
+		revokeResult: admin.RevokeCompResult{Status: "canceled"},
+	}
+	router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+	admin := adminToken(t, tokens, adminTestAdminID)
+
+	t.Run("Error: comp writes require the admin step-up", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, "/admin/users/"+adminTestTargetID+"/comp", admin, "", `{"planId":"paid","expiresAt":"2027-01-01T00:00:00Z","reason":"x"}`)
+		assert.Equal(t, http.StatusForbidden, recorder.Code)
+		assert.Equal(t, string(apperr.CodeStepUpRequired), errorCode(t, recorder))
+	})
+
+	t.Run("Happy path: a grant returns 201 with the subscription view", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, "/admin/users/"+adminTestTargetID+"/comp", admin, "good-token", `{"planId":"paid","expiresAt":"2027-01-01T00:00:00Z","reason":"support"}`)
+		require.Equal(t, http.StatusCreated, recorder.Code, recorder.Body.String())
+		assert.Contains(t, recorder.Body.String(), "comp-1")
+		assert.Equal(t, adminTestAdminID, service.grantCmd.ActorUserID)
+		assert.Equal(t, "paid", service.grantCmd.PlanID)
+		assert.Equal(t, "support", service.grantCmd.Reason)
+	})
+
+	t.Run("Happy path: a revoke returns 200 canceled", func(t *testing.T) {
+		recorder := doAdminRequest(t, router, http.MethodPost, "/admin/users/"+adminTestTargetID+"/comp/revoke", admin, "good-token", `{"reason":"abuse"}`)
+		require.Equal(t, http.StatusOK, recorder.Code, recorder.Body.String())
+		assert.JSONEq(t, `{"data":{"status":"canceled"}}`, recorder.Body.String())
+		assert.Equal(t, "abuse", service.revokeCmd.Reason)
 	})
 }

@@ -107,7 +107,7 @@ const (
 
 func newService(t *testing.T, accounts admin.AccountReader, subs admin.SubscriptionReader, quotas admin.QuotaReader, resetter admin.QuotaResetter, audit admin.AuditStore, tx admin.Transactor) *admin.Service {
 	t.Helper()
-	return admin.NewService(accounts, subs, quotas, resetter, audit, tx,
+	return admin.NewService(accounts, subs, quotas, resetter, audit, nil, nil, tx,
 		admin.WithNow(func() time.Time { return time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC) }),
 		admin.WithIDGenerator(func() (string, error) { return "01900000-0000-7000-8000-00000000c001", nil }),
 	)
@@ -296,5 +296,208 @@ func TestService_ResetQuota(t *testing.T) {
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeInternal, appErr.Code)
+	})
+}
+
+type fakeComps struct {
+	live        billing.Subscription
+	liveFound   bool
+	liveErr     error
+	latest      billing.Subscription
+	latestFound bool
+	latestErr   error
+	inserted    []billing.Subscription
+	insertErr   error
+	cancelOK    bool
+	cancelErr   error
+	cancelled   []string
+}
+
+func (f *fakeComps) FindLive(context.Context, string) (billing.Subscription, bool, error) {
+	return f.live, f.liveFound, f.liveErr
+}
+
+func (f *fakeComps) LatestComp(context.Context, string) (billing.Subscription, bool, error) {
+	return f.latest, f.latestFound, f.latestErr
+}
+
+func (f *fakeComps) InsertComp(_ context.Context, sub billing.Subscription) error {
+	if f.insertErr != nil {
+		return f.insertErr
+	}
+	f.inserted = append(f.inserted, sub)
+	return nil
+}
+
+func (f *fakeComps) CancelComp(_ context.Context, id string, _ time.Time) (bool, error) {
+	f.cancelled = append(f.cancelled, id)
+	return f.cancelOK, f.cancelErr
+}
+
+type fakePlanSync struct {
+	calls int
+	err   error
+}
+
+func (f *fakePlanSync) Sync(context.Context, string, billing.AccountPlan, time.Time) (bool, error) {
+	f.calls++
+	return true, f.err
+}
+
+func newCompService(t *testing.T, accounts admin.AccountReader, comps admin.CompStore, planSync admin.PlanSyncer, audit admin.AuditStore, tx admin.Transactor) *admin.Service {
+	t.Helper()
+	return admin.NewService(accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, comps, planSync, tx,
+		admin.WithNow(func() time.Time { return time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC) }),
+		admin.WithIDGenerator(func() (string, error) { return "01900000-0000-7000-8000-00000000c002", nil }),
+	)
+}
+
+func TestService_GrantComp(t *testing.T) {
+	expiresAt := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+
+	t.Run("Happy path: a paid comp is inserted, the plan is synced and the audit is written", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{}
+		sync := &fakePlanSync{}
+		audit := &fakeAudit{}
+		service := newCompService(t, accounts, comps, sync, audit, &fakeTransactor{})
+
+		result, err := service.GrantComp(context.Background(), admin.GrantCompCommand{
+			ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: expiresAt, Reason: "support",
+		})
+
+		require.NoError(t, err)
+		assert.Equal(t, "granted", result.Status)
+		require.NotNil(t, result.Subscription)
+		require.Len(t, comps.inserted, 1)
+		inserted := comps.inserted[0]
+		assert.Equal(t, billing.ProviderComp, inserted.Provider)
+		assert.Equal(t, billing.StatusActive, inserted.Status)
+		require.NotNil(t, inserted.CurrentPeriodEnd)
+		assert.True(t, inserted.CurrentPeriodEnd.Equal(expiresAt))
+		assert.Equal(t, 1, sync.calls)
+		require.Len(t, audit.entries, 1)
+		assert.Equal(t, admin.ActionCompGrant, audit.entries[0].Action)
+	})
+
+	t.Run("Edge: an expired live comp is canceled before the new one is inserted", func(t *testing.T) {
+		expired := time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC)
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{live: billing.Subscription{ID: "old-comp", Provider: billing.ProviderComp, Status: billing.StatusActive, CurrentPeriodEnd: &expired}, liveFound: true, cancelOK: true}
+		service := newCompService(t, accounts, comps, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.GrantComp(context.Background(), admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: expiresAt, Reason: "renew"})
+
+		require.NoError(t, err)
+		assert.Equal(t, []string{"old-comp"}, comps.cancelled)
+		require.Len(t, comps.inserted, 1)
+	})
+
+	t.Run("Error: a free or unknown plan is a bad request and nothing runs", func(t *testing.T) {
+		comps := &fakeComps{}
+		tx := &fakeTransactor{}
+		service := newCompService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, comps, &fakePlanSync{}, &fakeAudit{}, tx)
+
+		_, err := service.GrantComp(context.Background(), admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDFree, ExpiresAt: expiresAt, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+		assert.Zero(t, tx.calls)
+	})
+
+	t.Run("Error: an expiry under one hour is a bad request", func(t *testing.T) {
+		service := newCompService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, &fakeComps{}, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.GrantComp(context.Background(), admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: time.Date(2026, 11, 30, 12, 30, 0, 0, time.UTC), Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+	})
+
+	t.Run("Error: a live paid subscription is a conflict", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{live: billing.Subscription{ID: "paid", Provider: "stripe", Status: billing.StatusActive}, liveFound: true}
+		service := newCompService(t, accounts, comps, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.GrantComp(context.Background(), admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: expiresAt, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeConflict, appErr.Code)
+		assert.Empty(t, comps.inserted)
+	})
+
+	t.Run("Error: a live comp that is not expired is a conflict", func(t *testing.T) {
+		future := time.Date(2027, 1, 1, 0, 0, 0, 0, time.UTC)
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{live: billing.Subscription{ID: "comp", Provider: billing.ProviderComp, Status: billing.StatusActive, CurrentPeriodEnd: &future}, liveFound: true}
+		service := newCompService(t, accounts, comps, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.GrantComp(context.Background(), admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: expiresAt, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeConflict, appErr.Code)
+	})
+}
+
+func TestService_RevokeComp(t *testing.T) {
+	t.Run("Happy path: the live comp is canceled, the plan is synced and audited", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{latest: billing.Subscription{ID: "comp-1", Provider: billing.ProviderComp, Status: billing.StatusActive, PlanID: plan.IDPaid}, latestFound: true, cancelOK: true}
+		sync := &fakePlanSync{}
+		audit := &fakeAudit{}
+		service := newCompService(t, accounts, comps, sync, audit, &fakeTransactor{})
+
+		result, err := service.RevokeComp(context.Background(), admin.RevokeCompCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "abuse"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "canceled", result.Status)
+		assert.Equal(t, []string{"comp-1"}, comps.cancelled)
+		assert.Equal(t, 1, sync.calls)
+		require.Len(t, audit.entries, 1)
+		assert.Equal(t, admin.ActionCompRevoke, audit.entries[0].Action)
+	})
+
+	t.Run("Edge: repeating after a concurrent cancel still answers 200 and audits", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{latest: billing.Subscription{ID: "comp-1", Provider: billing.ProviderComp, Status: billing.StatusCanceled}, latestFound: true}
+		audit := &fakeAudit{}
+		service := newCompService(t, accounts, comps, &fakePlanSync{}, audit, &fakeTransactor{})
+
+		result, err := service.RevokeComp(context.Background(), admin.RevokeCompCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "repeat"})
+
+		require.NoError(t, err)
+		assert.Equal(t, "canceled", result.Status)
+		assert.Empty(t, comps.cancelled)
+		assert.Len(t, audit.entries, 1)
+	})
+
+	t.Run("Error: no comp for the account is a conflict", func(t *testing.T) {
+		service := newCompService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, &fakeComps{}, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.RevokeComp(context.Background(), admin.RevokeCompCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeConflict, appErr.Code)
+	})
+
+	t.Run("Error: a concurrent cancel with no canceled row is a conflict", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		comps := &fakeComps{
+			latest:      billing.Subscription{ID: "comp-1", Provider: billing.ProviderComp, Status: billing.StatusActive},
+			latestFound: true,
+			cancelOK:    false,
+		}
+		service := newCompService(t, accounts, comps, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		_, err := service.RevokeComp(context.Background(), admin.RevokeCompCommand{ActorUserID: adminID, TargetUserID: targetID, Reason: "x"})
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeConflict, appErr.Code)
 	})
 }

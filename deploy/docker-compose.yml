@@ -155,6 +155,8 @@ services:
       # without JWT_SECRET. The TTLs/cost default to the app's own values
       # (15m / 720h / 12) and can be overridden per deployment.
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      # Optional operator allow-list for /admin/*; empty disables the surface.
+      ADMIN_USER_IDS: ${ADMIN_USER_IDS:-}
       JWT_ACCESS_TTL: ${JWT_ACCESS_TTL:-15m}
       AUTH_REFRESH_TTL: ${AUTH_REFRESH_TTL:-720h}
       AUTH_BCRYPT_COST: ${AUTH_BCRYPT_COST:-12}
