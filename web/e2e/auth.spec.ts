@@ -207,6 +207,7 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     );
     expect(boxes[1]!.y).toBeGreaterThan(boxes[0]!.y);
     expect(boxes[1]!.y).toBeLessThan(boxes[2]!.y);
+    expect(boxes[1]!.height).toBeGreaterThanOrEqual(24);
 
     await email.focus();
     await page.keyboard.press('Tab');

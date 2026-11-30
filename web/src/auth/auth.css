@@ -339,6 +339,9 @@ body:has(.lg-auth) {
 }
 
 .lg-auth__try-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--lg-size-control);
   color: var(--lg-color-stage-text);
   text-decoration: underline;
   text-underline-offset: var(--lg-underline-offset);
