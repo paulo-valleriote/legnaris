@@ -1,7 +1,6 @@
 import type { ComponentType } from 'react';
 import type { PresetHeaderProps, SheetPreset } from '../types';
 import { AbilityGrid } from './ability_grid';
-import { DamageBonus } from './damage_bonus';
 import { Conditions } from './conditions';
 import { DiceFormulas } from './dice_formulas';
 import { FieldsGroup } from './fields_group';
@@ -21,7 +20,6 @@ import { Weapons } from './weapons';
 import { XpBar } from './xp_bar';
 import type {
   PresetAbilityGridPiece,
-  PresetDamageBonusPiece,
   PresetPercentSkillsPiece,
   PresetWeaponsPiece,
   PresetConfig,
@@ -145,12 +143,6 @@ function percentSkillsComponent(piece: PresetPercentSkillsPiece): ComponentType 
   };
 }
 
-function damageBonusComponent(piece: PresetDamageBonusPiece): ComponentType {
-  return function DamageBonusSection() {
-    return <DamageBonus piece={piece} />;
-  };
-}
-
 function weaponsComponent(piece: PresetWeaponsPiece): ComponentType {
   return function WeaponsSection() {
     return <Weapons piece={piece} />;
@@ -191,8 +183,6 @@ function pieceComponent(piece: PresetPiece): ComponentType {
       return DiceFormulas;
     case 'percentSkills':
       return percentSkillsComponent(piece);
-    case 'damageBonus':
-      return damageBonusComponent(piece);
     case 'weapons':
       return weaponsComponent(piece);
   }
@@ -209,5 +199,6 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),
     ...(config.sectionNav === undefined ? {} : { sectionNav: config.sectionNav }),
     columnsClassName: 'lg-preset__columns--compose',
+    ...(config.helpBoxed === undefined ? {} : { helpBoxed: config.helpBoxed }),
   };
 }

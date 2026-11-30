@@ -629,6 +629,7 @@ export const messages = {
   'sheet.editDone': 'Done editing',
   'sheet.helpBoxed':
     'Edit sheet shows a box around every value you can change. Hit points, slots and conditions always work.',
+  'sheet.helpBoxedPreset': 'Edit sheet shows a box around every value you can change.',
   'sheet.helpPreview': 'Preview shows what your edits change without saving them. Save keeps them.',
   'sheet.backToTop': '{name}, back to top',
   'sheet.sectionLink': 'Go to {label}',

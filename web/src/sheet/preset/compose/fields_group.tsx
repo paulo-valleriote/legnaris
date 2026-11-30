@@ -172,6 +172,7 @@ export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
     <details
       className="lg-compose-fields lg-compose-fields--disclosure"
       data-testid={`compose-fields-${piece.key}`}
+      open={piece.open}
     >
       <summary className="lg-compose-fields__toggle">
         <ChevronDownIcon className="lg-compose-fields__chevron" />

@@ -48,9 +48,14 @@ function columnPaths(piece: Extract<PresetPiece, { kind: 'recordTable' }>): read
 function piecePaths(piece: PresetPiece): readonly string[] {
   switch (piece.kind) {
     case 'statPills':
-      return piece.pills.flatMap((pill) =>
-        pill.row === undefined ? [pill.path] : [pill.path, pill.row],
-      );
+      return [
+        ...piece.pills.flatMap((pill) =>
+          pill.row === undefined ? [pill.path] : [pill.path, pill.row],
+        ),
+        ...(piece.damageBonus === undefined
+          ? []
+          : [piece.damageBonus.strength, piece.damageBonus.size]),
+      ];
     case 'pips':
       return typeof piece.max === 'string' ? [piece.count, piece.max] : [piece.count];
     case 'spellSlots':
@@ -114,8 +119,6 @@ function piecePaths(piece: PresetPiece): readonly string[] {
       ];
     case 'percentSkills':
       return piece.skills.map((skill) => skill.path);
-    case 'damageBonus':
-      return [piece.strength, piece.size];
     case 'weapons':
       return piece.weapons.flatMap((weapon) => [
         `${weapon.path}.name`,

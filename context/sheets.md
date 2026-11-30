@@ -567,9 +567,10 @@ sanity/madness notes are text. There is no reset action: BRP restores lost HP at
 PP at 1 per hour of full rest (or 1 per two hours of normal activity) and SAN not at all outside
 specific circumstances, and a reset action cannot roll dice. The ORC notice and attribution come
 from `GET /licenses`; the catalog shows the ORC tag. The Play preset (`compose/configs/horror.ts`)
-draws the identity fields, the three derived values, a computed damage bonus, the seven attributes,
-the twelve percent skills, the three weapon groups (name, skill, damage, notes) and the gear and
-sanity notes, with no Reset bar: the record has no reset action and the rules recover hit points and
+draws the identity fields, the three derived values with the computed damage bonus as their fourth
+item, the seven attributes in an open section, the twelve percent skills, the three weapon groups
+(skill, damage, notes, with the name once as the row title; an empty group shows in Edit only) and
+the gear and sanity notes, with no Reset bar: the record has no reset action and the rules recover hit points and
 magic points on their own schedule. Each skill and each weapon skill rolls `1d100` through
 `compose/percent_skills.tsx` and `compose/weapons.tsx` on the shared `RollableValue` with an explicit
 `expression`; `compose/brp.ts` classifies the total against the skill — critical (≤ ceil(skill/20)),

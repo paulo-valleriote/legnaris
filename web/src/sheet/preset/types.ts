@@ -38,4 +38,5 @@ export interface SheetPreset {
   readonly narrowLayout?: readonly PresetLayoutBlock[];
   readonly sectionNav?: PresetSectionNav;
   readonly columnsClassName?: string;
+  readonly helpBoxed?: MessageKey;
 }

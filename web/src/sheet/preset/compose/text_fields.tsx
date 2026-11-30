@@ -6,16 +6,22 @@ import {
   usePresetSchema,
   usePresetValue,
 } from '../preset_context';
-import { textValue } from '../values';
+import { numberValue, textValue } from '../values';
 import type { PresetTextField, PresetTextFieldsPiece } from './types';
 import './compose.css';
 
 function TextField({ field }: { readonly field: PresetTextField }) {
   const label = usePresetLabel(field.path);
-  const value = textValue(usePresetValue(field.path));
+  const raw = usePresetValue(field.path);
   const schema = usePresetSchema(field.path);
   const commit = usePresetCommit(field.path);
   const { editing } = usePresetContext();
+  const numeric = schema?.type === 'number';
+  const value = numeric
+    ? numberValue(raw) === undefined
+      ? ''
+      : String(numberValue(raw))
+    : textValue(raw);
 
   return (
     <div className="lg-compose-text-field">
@@ -26,7 +32,7 @@ function TextField({ field }: { readonly field: PresetTextField }) {
         path={field.path}
         schema={schema}
         value={value}
-        inputMode="text"
+        inputMode={numeric ? 'numeric' : 'text'}
         locked={!editing}
         onCommit={commit}
       />

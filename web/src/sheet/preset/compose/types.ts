@@ -16,6 +16,7 @@ export interface PresetStatPillsPiece {
   readonly kind: 'statPills';
   readonly key: string;
   readonly pills: readonly PresetStatPill[];
+  readonly damageBonus?: { readonly strength: string; readonly size: string };
 }
 
 export interface PresetPipsPiece {
@@ -153,6 +154,7 @@ export interface PresetFieldsPiece {
   readonly title: MessageKey;
   readonly fields: readonly PresetTextField[];
   readonly summary?: string;
+  readonly open?: boolean;
 }
 
 export interface PresetDiceFormulasPiece {
@@ -169,13 +171,6 @@ export interface PresetPercentSkillsPiece {
   readonly key: string;
   readonly section: string;
   readonly skills: readonly PresetPercentSkill[];
-}
-
-export interface PresetDamageBonusPiece {
-  readonly kind: 'damageBonus';
-  readonly key: string;
-  readonly strength: string;
-  readonly size: string;
 }
 
 export interface PresetWeapon {
@@ -206,7 +201,6 @@ export type PresetPiece =
   | PresetFieldsPiece
   | PresetDiceFormulasPiece
   | PresetPercentSkillsPiece
-  | PresetDamageBonusPiece
   | PresetWeaponsPiece;
 
 export type PresetPieceKind = PresetPiece['kind'];
@@ -218,6 +212,7 @@ export interface PresetConfig {
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
   readonly sectionNav?: PresetSectionNav;
+  readonly helpBoxed?: MessageKey;
 }
 
 export type PresetHeaderLevel = PresetHeaderProps['level'];

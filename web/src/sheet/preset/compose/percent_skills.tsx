@@ -10,6 +10,7 @@ import {
 import { RollableValue } from '../rollable_value';
 import { numberValue } from '../values';
 import { brpOutcome } from './brp';
+import { GroupTitle } from './group_title';
 import type { PresetPercentSkillsPiece } from './types';
 import './compose.css';
 
@@ -60,7 +61,7 @@ export function PercentSkills({ piece }: { readonly piece: PresetPercentSkillsPi
   return (
     <div className="lg-compose-group lg-compose-group--percent">
       <div className="lg-compose-group__header">
-        <h3 className="lg-compose-group__title">{message('sheet.play.skills')}</h3>
+        <GroupTitle>{message('sheet.play.skills')}</GroupTitle>
       </div>
       <ul className="lg-compose-percent-skills" data-testid="compose-percent-skills">
         {piece.skills.map((skill) => (

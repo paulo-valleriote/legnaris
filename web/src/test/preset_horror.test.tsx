@@ -36,7 +36,7 @@ function panelText(): string {
 }
 
 describe('the horror preset (LGN-453)', () => {
-  it('Happy path: it draws the derived values and the damage bonus from STR+SIZ', () => {
+  it('Happy path: it draws the derived values and the damage bonus as their fourth item', () => {
     renderHorror();
 
     const stats = screen.getByTestId('compose-stat-pills');
@@ -44,9 +44,39 @@ describe('the horror preset (LGN-453)', () => {
     expect(within(stats).getByText('16')).toBeInTheDocument();
     expect(within(stats).getByText('80')).toBeInTheDocument();
 
-    const bonus = screen.getByTestId('compose-damage-bonus');
+    const bonus = within(stats).getByTestId('compose-damage-bonus');
     expect(bonus).toHaveTextContent(message('preset.horror.damageBonus'));
     expect(bonus).toHaveTextContent('+1D4');
+    expect(within(stats).getAllByRole('listitem')).toHaveLength(4);
+  });
+
+  it('Happy path: a numeric identity field reads its number and never shows an add prompt', () => {
+    renderHorror();
+
+    expect(screen.getByText('61')).toBeInTheDocument();
+    expect(screen.queryByText(/Add Age/)).toBeNull();
+  });
+
+  it('Happy path: edit mode opens the numeric Age with its value, not an add prompt', () => {
+    renderHorror(true);
+
+    const identity = screen.getAllByTestId('compose-text-fields')[0];
+    expect(identity).toHaveTextContent('61');
+    expect(identity).not.toHaveTextContent(/Add Age/);
+  });
+
+  it('Happy path: the attributes section is open and its headings nest under the sheet title', () => {
+    renderHorror();
+
+    const attributes = screen.getByTestId('compose-fields-attributes') as HTMLDetailsElement;
+    expect(attributes.open).toBe(true);
+    expect(screen.getByText('Strength (STR)')).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: message('sheet.play.skills') }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 2, name: message('preset.horror.weapons') }),
+    ).toBeInTheDocument();
   });
 
   it('Happy path: the twelve skills read their percentage and roll a d100', () => {
@@ -93,15 +123,25 @@ describe('the horror preset (LGN-453)', () => {
     expect(panelText()).toContain(message('preset.horror.fumble'));
   });
 
-  it('Happy path: three weapon groups draw their name, skill, damage and notes', () => {
+  it('Happy path: a filled weapon draws its name once and an empty group stays out of Play', () => {
     renderHorror();
 
     const weapons = screen.getByTestId('compose-weapons');
-    expect(within(weapons).getAllByRole('listitem')).toHaveLength(3);
-    expect(weapons).toHaveTextContent('Knife');
+    const rows = within(weapons).getAllByRole('listitem');
+
+    expect(rows).toHaveLength(2);
+    expect(within(weapons).getAllByText('Knife')).toHaveLength(1);
     expect(weapons).toHaveTextContent('1D4');
-    const first = within(weapons).getAllByRole('listitem')[0];
-    expect(within(first).getByRole('button', { name: /Skill/ })).toHaveTextContent('25');
+    expect(within(rows[0]).getByRole('button', { name: /Skill/ })).toHaveTextContent('25');
+    expect(within(weapons).queryByText('Weapon 3')).toBeNull();
+  });
+
+  it('Edge: edit mode keeps the empty weapon group so it can be filled in', () => {
+    renderHorror(true);
+
+    const weapons = screen.getByTestId('compose-weapons');
+    expect(within(weapons).getAllByRole('listitem')).toHaveLength(3);
+    expect(weapons).toHaveTextContent('Weapon 3');
   });
 
   it('Edge: in edit mode the skill percentage is an editable field and no Reset bar is drawn', () => {

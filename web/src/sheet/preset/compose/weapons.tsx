@@ -1,3 +1,4 @@
+import type { TemplateDetail } from '../../../api/models/template';
 import { message } from '../../../l10n/strings';
 import { InlineEdit } from '../../inline_edit';
 import {
@@ -10,10 +11,21 @@ import {
 import { RollableValue } from '../rollable_value';
 import { numberValue, textValue } from '../values';
 import { brpOutcome } from './brp';
+import { GroupTitle } from './group_title';
 import type { PresetWeaponsPiece } from './types';
 import './compose.css';
 
 const SKILL_FIELD = 'skill';
+
+function groupLabel(template: TemplateDetail, path: string): string | undefined {
+  const [section, key] = path.split('.');
+  const node = template.fields[section];
+  if (node === undefined || node.kind !== 'group' || key === undefined) {
+    return undefined;
+  }
+  const child = node.children[key];
+  return child !== undefined && child.kind === 'group' ? child.label : undefined;
+}
 
 function WeaponField({ path, section }: { readonly path: string; readonly section: string }) {
   const label = usePresetLabel(path);
@@ -70,17 +82,28 @@ function WeaponField({ path, section }: { readonly path: string; readonly sectio
 }
 
 function WeaponRow({ prefix, section }: { readonly prefix: string; readonly section: string }) {
-  const title = usePresetLabel(prefix);
+  const { template } = usePresetContext();
+  const title = groupLabel(template, prefix) ?? usePresetLabel(prefix);
   const name = textValue(usePresetValue(`${prefix}.name`));
+  const skill = numberValue(usePresetValue(`${prefix}.skill`));
+  const damage = textValue(usePresetValue(`${prefix}.damage`));
+  const notes = textValue(usePresetValue(`${prefix}.notes`));
+  const { editing } = usePresetContext();
+  const empty =
+    name === '' && damage === '' && notes === '' && (skill === undefined || skill === 0);
+
+  if (!editing && empty) {
+    return null;
+  }
 
   return (
     <li className="lg-compose-weapon" data-testid={`compose-weapon-${prefix}`}>
       <p className="lg-compose-weapon__title">
-        {name === '' ? title : name}
-        {name === '' ? null : <span className="lg-compose-weapon__badge">{title}</span>}
+        {editing || name === '' ? title : name}
+        {editing ? null : <span className="lg-compose-weapon__badge">{title}</span>}
       </p>
       <div className="lg-compose-weapon__grid">
-        <WeaponField path={`${prefix}.name`} section={section} />
+        {editing ? <WeaponField path={`${prefix}.name`} section={section} /> : null}
         <WeaponField path={`${prefix}.${SKILL_FIELD}`} section={section} />
         <WeaponField path={`${prefix}.damage`} section={section} />
         <WeaponField path={`${prefix}.notes`} section={section} />
@@ -97,7 +120,7 @@ export function Weapons({ piece }: { readonly piece: PresetWeaponsPiece }) {
   return (
     <div className="lg-compose-group">
       <div className="lg-compose-group__header">
-        <h3 className="lg-compose-group__title">{message('preset.horror.weapons')}</h3>
+        <GroupTitle>{message('preset.horror.weapons')}</GroupTitle>
       </div>
       <ul className="lg-compose-weapons" data-testid="compose-weapons">
         {piece.weapons.map((weapon) => (

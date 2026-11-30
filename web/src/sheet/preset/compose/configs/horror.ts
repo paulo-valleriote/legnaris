@@ -41,13 +41,14 @@ const pieces: readonly PresetPiece[] = [
       { path: 'derived.magicPoints' },
       { path: 'derived.sanity' },
     ],
+    damageBonus: { strength: 'attributes.str', size: 'attributes.siz' },
   },
-  { kind: 'damageBonus', key: 'damageBonus', strength: 'attributes.str', size: 'attributes.siz' },
   {
     kind: 'fields',
     key: 'attributes',
     title: 'preset.horror.attributes',
     fields: attributePaths,
+    open: true,
   },
   { kind: 'percentSkills', key: 'skills', section: 'skills', skills: skillPaths },
   { kind: 'weapons', key: 'weapons', section: 'weapons', weapons: weaponPaths },
@@ -64,14 +65,15 @@ export const horrorConfig: PresetConfig = {
   header: { name: 'identity.characterName', subtitle: 'identity.concept' },
   pieces,
   layout: [
-    { sections: ['identity', 'derived', 'damageBonus'] },
+    { sections: ['identity', 'derived'] },
     { columns: [['attributes'], ['skills']] },
     { sections: ['weapons', 'gear', 'sanity'] },
   ],
   narrowLayout: [
-    { sections: ['identity', 'derived', 'damageBonus', 'attributes', 'skills'] },
+    { sections: ['identity', 'derived', 'attributes', 'skills'] },
     { sections: ['weapons', 'gear', 'sanity'] },
   ],
+  helpBoxed: 'sheet.helpBoxedPreset',
   sectionNav: {
     after: 'derived',
     targets: [

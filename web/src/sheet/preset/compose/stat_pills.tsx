@@ -2,6 +2,8 @@ import { sectionKeyOfRow } from '../../../engine/field_grouping';
 import { message } from '../../../l10n/strings';
 import { usePresetLabel, usePresetValue } from '../preset_context';
 import { RollableValue } from '../rollable_value';
+import { numberValue } from '../values';
+import { damageBonus } from './brp';
 import type { PresetStatPill, PresetStatPillsPiece } from './types';
 import './compose.css';
 
@@ -39,8 +41,27 @@ function StatPill({ pill }: { readonly pill: PresetStatPill }) {
   );
 }
 
+function DamageBonusPill({
+  bonus,
+}: {
+  readonly bonus: NonNullable<PresetStatPillsPiece['damageBonus']>;
+}) {
+  const strength = numberValue(usePresetValue(bonus.strength));
+  const size = numberValue(usePresetValue(bonus.size));
+  const total = strength === undefined || size === undefined ? undefined : strength + size;
+
+  return (
+    <li className="lg-compose-stat" data-testid="compose-damage-bonus">
+      <span className="lg-compose-stat__label">{message('preset.horror.damageBonus')}</span>
+      <span className="lg-compose-stat__value">
+        {total === undefined ? message('sheet.play.noValue') : damageBonus(total)}
+      </span>
+    </li>
+  );
+}
+
 export function StatPills({ piece }: { readonly piece: PresetStatPillsPiece }) {
-  if (piece.pills.length === 0) {
+  if (piece.pills.length === 0 && piece.damageBonus === undefined) {
     return null;
   }
 
@@ -49,6 +70,7 @@ export function StatPills({ piece }: { readonly piece: PresetStatPillsPiece }) {
       {piece.pills.map((pill) => (
         <StatPill key={pill.path} pill={pill} />
       ))}
+      {piece.damageBonus === undefined ? null : <DamageBonusPill bonus={piece.damageBonus} />}
     </ul>
   );
 }
