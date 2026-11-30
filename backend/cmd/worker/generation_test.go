@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"testing"
 	"time"
 
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/generation"
 	generationmocks "legnaris/backend/internal/generation/mocks"
 	llmfactory "legnaris/backend/internal/llm/factory"
@@ -149,12 +151,57 @@ func TestBuildGenerationWorker_WiresTheConfiguredLLMTimeout(t *testing.T) {
 
 			worker, err := buildGenerationWorker(cfg, nil, jobs,
 				generationmocks.NewMockCatalog(t), llmmocks.NewMockClient(t),
-				generationmocks.NewMockQuota(t), generationmocks.NewMockTransactor(t))
+				generationmocks.NewMockQuota(t), generationmocks.NewMockTransactor(t), nil)
 			require.NoError(t, err)
 
 			require.NoError(t, worker.Process(context.Background(), "job"))
 		})
 	}
+}
+
+type workerEventSink struct {
+	seen []events.Event
+}
+
+func (s *workerEventSink) Publish(ev events.Event) {
+	s.seen = append(s.seen, ev)
+}
+
+func TestBuildGenerationWorker_PublishesDomainEventsToTheConfiguredPublisher(t *testing.T) {
+	const (
+		jobID = "0190a1b2-0000-7000-8000-0000000000a1"
+		user  = "0190a1b2-0000-7000-8000-000000000001"
+	)
+	cfg := generationEnv()
+	sink := &workerEventSink{}
+	doc := generation.Document{
+		ID: jobID, UserID: user, TemplateID: "missing_v1", Kind: "character",
+		Status: generation.StatusRunning,
+		Quota:  generation.Reservation{Kind: generation.ReservationDaily, DayUTC: "2026-11-14"},
+	}
+
+	jobs := generationmocks.NewMockJobStore(t)
+	jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, mock.Anything).Return(doc, true, nil).Once()
+	catalog := generationmocks.NewMockCatalog(t)
+	catalog.EXPECT().FetchByID("missing_v1").Return(nil, false).Once()
+	tx := generationmocks.NewMockTransactor(t)
+	tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
+	jobs.EXPECT().FailRunning(mock.Anything, jobID, generation.ErrorCodeTemplateUnavailable, mock.Anything).
+		Return(doc, true, nil).Once()
+	quota := generationmocks.NewMockQuota(t)
+	quota.EXPECT().RefundDaily(mock.Anything, user, "2026-11-14").Return(nil).Once()
+
+	worker, err := buildGenerationWorker(cfg, nil, jobs, catalog, llmmocks.NewMockClient(t), quota, tx, sink)
+	require.NoError(t, err)
+	require.NoError(t, worker.Process(context.Background(), jobID))
+
+	require.Len(t, sink.seen, 1)
+	ev := sink.seen[0]
+	assert.Equal(t, "generation.failed", ev.Type)
+	raw, err := json.Marshal(ev.Data)
+	require.NoError(t, err)
+	assert.Contains(t, string(raw), `"error_code":"template_unavailable"`)
 }
 
 func TestBuildGenerationWorker_RefusesANonPositiveLLMTimeout(t *testing.T) {
@@ -173,7 +220,7 @@ func TestBuildGenerationWorker_RefusesANonPositiveLLMTimeout(t *testing.T) {
 			worker, err := buildGenerationWorker(cfg, nil,
 				generationmocks.NewMockJobStore(t), generationmocks.NewMockCatalog(t),
 				llmmocks.NewMockClient(t), generationmocks.NewMockQuota(t),
-				generationmocks.NewMockTransactor(t))
+				generationmocks.NewMockTransactor(t), nil)
 			require.Error(t, err)
 			assert.Nil(t, worker)
 		})

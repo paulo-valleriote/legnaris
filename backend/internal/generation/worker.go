@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/platform/breaker"
@@ -38,6 +39,7 @@ type WorkerDeps struct {
 	Breaker    *breaker.Breaker
 	Quota      Quota
 	Tx         Transactor
+	Events     events.Publisher
 	LLMTimeout time.Duration
 	Now        func() time.Time
 	Logger     logger.StructuredLogger
@@ -51,6 +53,7 @@ type Worker struct {
 	breaker  *breaker.Breaker
 	quota    Quota
 	tx       Transactor
+	events   events.Publisher
 	lease    time.Duration
 	budget   time.Duration
 	now      func() time.Time
@@ -89,6 +92,7 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		breaker:  deps.Breaker,
 		quota:    deps.Quota,
 		tx:       deps.Tx,
+		events:   eventPublisher(deps.Events),
 		lease:    LeaseDurationFor(deps.LLMTimeout),
 		budget:   jobBudgetFor(deps.LLMTimeout),
 		now:      now,
@@ -285,26 +289,36 @@ func (w *Worker) succeed(ctx context.Context, doc Document, values map[string]an
 			logger.Attribute{Key: attrGenerationID, Value: doc.ID})
 		return nil
 	}
+	publishSucceeded(w.events, doc, w.latency(claimedAt))
 	w.logger.Info(ctx, "generation succeeded", w.attrs(doc, StatusSucceeded, claimedAt, "")...)
 	return nil
 }
 
 func (w *Worker) fail(ctx context.Context, doc Document, code string, meta Metadata, claimedAt time.Time) error {
+	var settled bool
 	err := w.tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		before, settled, err := w.jobs.FailRunning(txCtx, doc.ID, code, meta)
+		before, failed, err := w.jobs.FailRunning(txCtx, doc.ID, code, meta)
 		if err != nil {
 			return err
 		}
-		if !settled {
+		if !failed {
 			return nil
 		}
+		settled = true
 		return RefundQuota(txCtx, w.quota, before)
 	})
 	if err != nil {
 		return fmt.Errorf("fail generation %s: %w", doc.ID, err)
 	}
+	if settled {
+		publishFailed(w.events, doc, code, latencyPointer(w.latency(claimedAt)))
+	}
 	w.logger.Warn(ctx, "generation failed", w.attrs(doc, StatusFailed, claimedAt, code)...)
 	return nil
+}
+
+func (w *Worker) latency(claimedAt time.Time) int64 {
+	return w.now().Sub(claimedAt).Milliseconds()
 }
 
 func (w *Worker) attrs(doc Document, status Status, claimedAt time.Time, code string) []logger.Attribute {

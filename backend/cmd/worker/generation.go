@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/events"
+	eventsamqp "legnaris/backend/internal/events/amqp"
 	"legnaris/backend/internal/generation"
 	generationamqp "legnaris/backend/internal/generation/amqp"
 	"legnaris/backend/internal/llm"
@@ -44,9 +46,15 @@ func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generatio
 	if err != nil {
 		return nil, nil, fmt.Errorf("open mongo: %w", err)
 	}
+	eventPublisher := eventsamqp.New(eventsamqp.Config{
+		URL:           vars.RabbitMQURL,
+		Logger:        cfg.Logger,
+		RetryInterval: eventsamqp.DefaultRetryInterval,
+	})
 	cleanup := func() {
 		ctx, cancel := context.WithTimeout(context.Background(), generationShutdownTimeout)
 		defer cancel()
+		eventPublisher.Shutdown(ctx)
 		_ = database.Close(ctx)
 	}
 
@@ -63,6 +71,7 @@ func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generatio
 		client,
 		quota.NewService(quota.NewMongoStore(mdb), nil),
 		db.NewTransactor(database.Client, nil),
+		eventPublisher,
 	)
 	if err != nil {
 		cleanup()
@@ -84,6 +93,7 @@ func buildGenerationWorker(
 	client llm.Client,
 	quota generation.Quota,
 	tx generation.Transactor,
+	events events.Publisher,
 ) (*generation.Worker, error) {
 	return generation.NewWorker(generation.WorkerDeps{
 		Jobs:       jobs,
@@ -92,6 +102,7 @@ func buildGenerationWorker(
 		Breaker:    newGenerationBreaker(cfg, time.Now),
 		Quota:      quota,
 		Tx:         tx,
+		Events:     events,
 		LLMTimeout: cfg.Variables.LLMTimeout,
 		Now:        time.Now,
 		Logger:     cfg.Logger,

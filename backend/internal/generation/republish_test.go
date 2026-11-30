@@ -27,6 +27,7 @@ type republishFixture struct {
 	publisher *mocks.MockPublisher
 	quota     *mocks.MockQuota
 	tx        *mocks.MockTransactor
+	events    *capturedEvents
 }
 
 func newRepublishFixture(t *testing.T) republishFixture {
@@ -36,6 +37,7 @@ func newRepublishFixture(t *testing.T) republishFixture {
 		publisher: mocks.NewMockPublisher(t),
 		quota:     mocks.NewMockQuota(t),
 		tx:        mocks.NewMockTransactor(t),
+		events:    &capturedEvents{},
 	}
 }
 
@@ -46,6 +48,7 @@ func (f republishFixture) sweepOnce(t *testing.T, attemptCap int, now time.Time)
 		Publisher: f.publisher,
 		Quota:     f.quota,
 		Tx:        f.tx,
+		Events:    f.events,
 		Now:       time.Now,
 	}, attemptCap, 25)
 	require.NoError(t, err)
@@ -76,7 +79,7 @@ func TestRepublishQueue_Definition(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newRepublishFixture(t)
 			queue, err := generation.NewRepublishQueue(generation.RepublishDeps{
-				Store: f.store, Publisher: f.publisher, Quota: f.quota, Tx: f.tx,
+				Store: f.store, Publisher: f.publisher, Quota: f.quota, Tx: f.tx, Events: f.events,
 			}, tc.attemptCap, tc.batch)
 			if tc.wantErr {
 				require.ErrorIs(t, err, sweeper.ErrInvalidQueue)

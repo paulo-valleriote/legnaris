@@ -48,6 +48,9 @@ the email worker, the sweeper that drives pending work, and their metrics.
   MongoDB. Each sweeper queue has its own interval and cap; `event_outbox` runs
   every 30 seconds. The cost is three processes and one shared lease duration.
 
+The product analytics catalog (`generation.*` and `quota.exhausted`) is in
+[analytics](analytics.md); those events use this publisher and exchange.
+
 ## Flows
 
 **Guaranteed event: entity write and outbox in one transaction, then relay, broker and consumer.**

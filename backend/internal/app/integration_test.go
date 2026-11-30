@@ -67,6 +67,11 @@ func newIntegrationStackAllowingDrafts(t *testing.T) (http.Handler, *mongo.Datab
 
 func newIntegrationStackWithRegistry(t *testing.T, extra map[string]string, options ...template.RegistryOption) (http.Handler, *mongo.Database, *app.Modules) {
 	t.Helper()
+	return newIntegrationStackWithPublisher(t, extra, events.NoOp{}, options...)
+}
+
+func newIntegrationStackWithPublisher(t *testing.T, extra map[string]string, publisher events.Publisher, options ...template.RegistryOption) (http.Handler, *mongo.Database, *app.Modules) {
+	t.Helper()
 
 	for _, overrides := range []map[string]string{integrationEnv, extra} {
 		for key, value := range overrides {
@@ -90,7 +95,7 @@ func newIntegrationStackWithRegistry(t *testing.T, extra map[string]string, opti
 	registry, err := template.BuildRegistry(engine.NewFormulaEngine(), options...)
 	require.NoError(t, err)
 
-	modules, err := app.NewModules(database, registry, env, auth.NewNopObserver(), auth.NewNopChallengeObserver(), events.NoOp{})
+	modules, err := app.NewModules(database, registry, env, auth.NewNopObserver(), auth.NewNopChallengeObserver(), publisher)
 	require.NoError(t, err)
 
 	return app.NewRouter(env, modules, metrics.New()), mdb, modules

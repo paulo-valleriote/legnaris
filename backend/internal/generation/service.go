@@ -7,6 +7,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/template"
@@ -30,6 +31,7 @@ type Config struct {
 type Deps struct {
 	Store     Store
 	Publisher Publisher
+	Events    events.Publisher
 	Consent   ConsentGate
 	Sheets    SheetService
 	Plans     PlanSource
@@ -69,6 +71,7 @@ func NewService(cfg Config, deps Deps, now func() time.Time) *Service {
 	if now == nil {
 		now = time.Now
 	}
+	deps.Events = eventPublisher(deps.Events)
 	return &Service{cfg: cfg, deps: deps, now: now}
 }
 
@@ -118,6 +121,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (string, error)
 	}
 
 	if err := s.reserveAndInsert(ctx, &doc); err != nil {
+		s.publishQuotaExhausted(&doc, err)
 		return "", err
 	}
 	s.publish(ctx, Message{ID: id, Kind: string(kind)})
@@ -256,7 +260,16 @@ func (s *Service) Accept(ctx context.Context, cmd AcceptCommand) (AcceptResult, 
 	if err != nil {
 		return AcceptResult{}, translateAcceptErr(err)
 	}
+	publishAccepted(s.deps.Events, doc, created.ID)
 	return AcceptResult{SheetID: created.ID, Created: true}, nil
+}
+
+func (s *Service) publishQuotaExhausted(doc *Document, err error) {
+	var appErr *apperr.Error
+	if !errors.As(err, &appErr) || appErr.Code != apperr.CodeQuotaExceeded {
+		return
+	}
+	publishQuotaExhaustedEvent(s.deps.Events, doc.UserID, dayKey(doc.CreatedAt))
 }
 
 func (s *Service) markAccepted(userID, id string) sheet.AfterInsertHook {

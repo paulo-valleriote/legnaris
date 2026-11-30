@@ -388,6 +388,18 @@ func TestAccept(t *testing.T) {
 			require.NoError(t, err)
 			assert.Equal(t, tc.wantCreate, result.Created)
 			assert.Equal(t, tc.wantSheet, result.SheetID)
+			wantEvents := 0
+			if tc.wantCreate {
+				wantEvents = 1
+			}
+			require.Len(t, f.events.all(), wantEvents, "accepted is emitted only when the Sheet is created now")
+			if tc.wantCreate {
+				kind := tc.sheetKind
+				if kind == "" {
+					kind = "character"
+				}
+				assertAcceptedEvent(t, f.events.all()[0], jobID, templateID, kind, sheetID)
+			}
 		})
 	}
 }

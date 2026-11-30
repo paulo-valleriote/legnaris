@@ -145,13 +145,16 @@ func relayDepsForCancelledRun(t *testing.T, generationBroker *fakeGenerationBrok
 	t.Helper()
 	deps := idleRelayDeps(t)
 	deps.dialGenerationBroker = func(env.Env) (generationBrokerClient, error) { return generationBroker, nil }
-	deps.newGenerationRepublish = func(_ env.Env, _ databaseHandle, publisher generation.Publisher) (generation.RepublishDeps, error) {
+	deps.newGenerationRepublish = func(_ env.Env, _ databaseHandle, publisher generation.Publisher, events events.Publisher) (generation.RepublishDeps, error) {
 		deps := idleGenerationDeps(t)
 		deps.Publisher = publisher
+		deps.Events = events
 		return deps, nil
 	}
-	deps.newGenerationReap = func(env.Env, databaseHandle) (generation.ReapDeps, error) {
-		return idleReapDeps(t), nil
+	deps.newGenerationReap = func(_ env.Env, _ databaseHandle, events events.Publisher) (generation.ReapDeps, error) {
+		deps := idleReapDeps(t)
+		deps.Events = events
+		return deps, nil
 	}
 	return deps
 }

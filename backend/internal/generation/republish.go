@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/sweeper"
 )
 
@@ -17,6 +18,7 @@ type RepublishDeps struct {
 	Publisher Publisher
 	Quota     Quota
 	Tx        Transactor
+	Events    events.Publisher
 	Now       func() time.Time
 }
 
@@ -41,8 +43,13 @@ func (r republishStore) Reschedule(ctx context.Context, id string, _, nextAt tim
 }
 
 func (r republishStore) MarkDead(ctx context.Context, id string, _ time.Time, _ string) error {
-	return r.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		doc, failed, err := r.deps.Store.FailQueued(txCtx, id, ErrorCodePublishFailed)
+	var (
+		doc    Document
+		failed bool
+	)
+	err := r.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		var err error
+		doc, failed, err = r.deps.Store.FailQueued(txCtx, id, ErrorCodePublishFailed)
 		if err != nil {
 			return err
 		}
@@ -51,6 +58,13 @@ func (r republishStore) MarkDead(ctx context.Context, id string, _ time.Time, _ 
 		}
 		return RefundQuota(txCtx, r.deps.Quota, doc)
 	})
+	if err != nil {
+		return err
+	}
+	if failed {
+		publishFailed(r.deps.Events, doc, ErrorCodePublishFailed, nil)
+	}
+	return nil
 }
 
 func (r republishStore) OldestPending(ctx context.Context) (time.Time, bool, error) {
