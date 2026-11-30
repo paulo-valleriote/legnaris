@@ -214,6 +214,9 @@ jobs:
       - name: go test -race
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
+          DATABASE_PING_TIMEOUT: 30s
+          DATABASE_SERVER_SELECTION_TIMEOUT: 30s
+          DATABASE_CONNECT_TIMEOUT: 15s
         run: go test -race -coverprofile=coverage.out ./...
       - name: Backend coverage above 80%
         run: scripts/coverage-gate.sh coverage.out 80
