@@ -103,6 +103,8 @@ type Variables struct {
 	CampaignJoinRateLimitAttempts     int
 	CampaignJoinRateLimitWindow       time.Duration
 	GenerationReadRateLimitWindow     time.Duration
+	AnalyticsMetricsAddr              string
+	AnalyticsPrefetch                 int
 }
 
 const (
@@ -171,6 +173,9 @@ const (
 	defaultGenerationCreateAttempts  = 5
 	defaultGenerationReadAttempts    = 30
 	defaultGenerationRateLimitWindow = 1 * time.Minute
+
+	defaultAnalyticsMetricsAddr = ":9102"
+	defaultAnalyticsPrefetch    = 10
 )
 
 const appEnvProduction = "production"
@@ -382,6 +387,8 @@ func (e *Env) buildVariables() Variables {
 		GenerationCreateRateLimitWindow:   e.lookupDurationEnv("GENERATION_CREATE_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
 		GenerationReadRateLimitAttempts:   e.lookupIntEnv("GENERATION_READ_RATE_LIMIT_ATTEMPTS", defaultGenerationReadAttempts),
 		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
+		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
+		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
 	}
 }
 

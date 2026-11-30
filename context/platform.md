@@ -25,8 +25,10 @@ scanner or a new CI job is documented here in the same pull request.
   a rebuild. Cost: a failed publish blocks every deploy, and the stack is only
   as reproducible as the registry.
 - **One application image, several binaries.** `/app`, `/relay`, `/worker`,
-  `/canonicalize-emails` and `/migrate-sheet-kinds` share a build and version
-  because they share domain code; cost: a bump rebuilds all and the image is
+  `/analytics`, `/canonicalize-emails` and `/migrate-sheet-kinds` share a build
+  and version because they share domain code; `/analytics` owns the product
+  event consumer and its `ANALYTICS_METRICS_ADDR` (`:9102`) and
+  `ANALYTICS_PREFETCH` (`10`) knobs; cost: a bump rebuilds all and the image is
   larger.
 - **A single-member MongoDB replica set with a keyfile.** Transactions and
   change streams require a replica set, so production runs `rs0` even on one
@@ -142,7 +144,7 @@ so Drafts stay hidden.
   `/rabbitmq` and the OAuth callback behind oauth2-proxy's GitHub login and the
   `GITHUB_USER` allowlist. The project is `legnaris-prod`; only ports 80 and 443
   are published, `web` joins `edge` alone, and the database, Redis, broker,
-  relay, worker, exporter and observability sit on `internal` only. `/health`
+  relay, worker, analytics, exporter and observability sit on `internal` only. `/health`
   is public and rate limited; `/ready` and `/metrics` are not publicly routed.
 - **Data services.** MongoDB provisions three least-privileged accounts on every
   start (`legnaris_app` read/write, `legnaris_exporter` server metrics,

@@ -16,7 +16,17 @@ const (
 	queueTypeQuorum      = "quorum"
 )
 
-func declareTopology(ch channel) error {
+type TopologyChannel interface {
+	ExchangeDeclare(name, kind string, durable, autoDelete, internal, noWait bool, args amqp091.Table) error
+	QueueDeclare(name string, durable, autoDelete, exclusive, noWait bool, args amqp091.Table) (amqp091.Queue, error)
+	QueueBind(name, key, exchange string, noWait bool, args amqp091.Table) error
+}
+
+func DeclareTopology(ch TopologyChannel) error {
+	return declareTopology(ch)
+}
+
+func declareTopology(ch TopologyChannel) error {
 	if err := ch.ExchangeDeclare(ExchangeUnrouted, "fanout", true, false, false, false, nil); err != nil {
 		return fmt.Errorf("declare exchange %s: %w", ExchangeUnrouted, err)
 	}

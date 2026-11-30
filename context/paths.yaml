@@ -20,6 +20,12 @@ paths:
   - target: backend/internal/accountdeletion
     kind: directory
     context: auth
+  - target: backend/internal/analytics
+    kind: directory
+    context: analytics
+  - target: backend/internal/analytics/amqp
+    kind: directory
+    context: analytics
   - target: backend/internal/app
     kind: directory
     context: architecture
@@ -119,6 +125,9 @@ paths:
   - target: backend/cmd/geneval
     kind: directory
     context: generation
+  - target: backend/cmd/analytics
+    kind: directory
+    context: analytics
   - target: evals/generation
     kind: directory
     context: generation
@@ -216,6 +225,10 @@ paths:
 env:
   - key: ADMIN_USER_IDS
     context: admin
+  - key: ANALYTICS_METRICS_ADDR
+    context: analytics
+  - key: ANALYTICS_PREFETCH
+    context: analytics
   - key: APP_ENV
     context: platform
   - key: APP_NAME

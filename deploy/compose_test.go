@@ -1149,6 +1149,7 @@ func TestVPSOverrideRunsPrebuiltPinnedImages(t *testing.T) {
 		{"Happy path: app uses the app image", "app", "legnaris-app"},
 		{"Happy path: relay shares the app image", "relay", "legnaris-app"},
 		{"Happy path: worker shares the app image", "worker", "legnaris-app"},
+		{"Happy path: analytics shares the app image", "analytics", "legnaris-app"},
 		{"Happy path: web uses the web image", "web", "legnaris-web"},
 		{"Happy path: rabbitmq uses the derived broker image", "rabbitmq", "legnaris-rabbitmq"},
 	}

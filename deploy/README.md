@@ -433,6 +433,42 @@ docker compose logs -f worker                # send outcomes
   (`rabbitmq_queue_messages_ready`, `rabbitmq_queue_consumers`) and the worker's
   `legnaris_email_send_total{result}`.
 
+### Analytics consumer (product events)
+
+The analytics consumer is a separate process (`backend/cmd/analytics`, shipped
+as `/analytics` in the same image). It binds the durable `analytics.events`
+queue to `generation.*`, `quota.exhausted` and `user.deleted` on
+`legnaris.events`, stores each envelope in the `analytics_events` collection
+with a 12-month TTL on `occurred_at`, and moves malformed, unknown or
+repeatedly failing messages to `analytics.dead`. It writes with the application
+MongoDB user; the read-only `legnaris_analytics` account is only for Grafana
+(LGN-460).
+
+```bash
+docker compose up -d analytics
+docker compose logs -f analytics
+```
+
+- **Variables** (all optional, defaults shown): `DATABASE_URI` and
+  `DATABASE_NAME` (the application database), `RABBITMQ_URL` (`legnaris`
+  vhost), `ANALYTICS_PREFETCH` (`10`) and `ANALYTICS_METRICS_ADDR` (`:9102`).
+  The queue is declared by this process; it is safe to start it before the API
+  publishes the first event.
+- **Sink**: `analytics_events` keeps the flattened envelope (`_id`, `type`,
+  `version`, `occurred_at`, `actor_id`, `aggregate`, `data`, `received_at`).
+  The envelope id is the `_id`, so a redelivery is a counted duplicate and
+  never changes a stored row. `user.deleted` clears the user ids in the
+  existing rows in one transaction and stores a tombstone with null ids.
+- **Metrics** (`ANALYTICS_METRICS_ADDR`): `analytics_events_total{type,result}`,
+  `analytics_duplicate_total`, `analytics_dead_total{reason}` and
+  `analytics_anonymized_total`. Prometheus scrapes
+  `legnaris-prod-analytics-1:9102` (staging uses the matching name).
+- **When the queue grows**: check `analytics.events` consumers in the RabbitMQ
+  console and `docker compose logs analytics`. Messages in `analytics.dead`
+  carry the original body and the reason is in `analytics_dead_total`; the
+  consumer never logs the payload. A Mongo outage retries three times in process
+  and then dead-letters, because the queue is not meant to block the API.
+
 ## RabbitMQ provisioning
 
 The delivery queues live in their own vhost, `legnaris`, and the broker has two
