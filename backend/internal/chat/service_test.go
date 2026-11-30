@@ -43,6 +43,15 @@ type fakeStore struct {
 	afterJoinedAt time.Time
 	afterCursor   chat.Cursor
 	afterLimit    int
+
+	deletedAfter       []chat.Message
+	deletedAfterMore   bool
+	deletedAfterErr    error
+	deletedCampaign    string
+	deletedJoinedAt    time.Time
+	deletedAfterCursor time.Time
+	deletedAfterLimit  int
+	deletedAfterCalls  int
 }
 
 func (s *fakeStore) Insert(_ context.Context, message chat.Message) error {
@@ -89,6 +98,15 @@ func (s *fakeStore) After(_ context.Context, campaignID string, joinedAt time.Ti
 	s.afterCursor = after
 	s.afterLimit = limit
 	return s.after, s.afterMore, s.afterErr
+}
+
+func (s *fakeStore) DeletedAfter(_ context.Context, campaignID string, joinedAt, after time.Time, limit int) ([]chat.Message, bool, error) {
+	s.deletedAfterCalls++
+	s.deletedCampaign = campaignID
+	s.deletedJoinedAt = joinedAt
+	s.deletedAfterCursor = after
+	s.deletedAfterLimit = limit
+	return s.deletedAfter, s.deletedAfterMore, s.deletedAfterErr
 }
 
 type fakeMembership struct {
@@ -543,4 +561,100 @@ func TestService_RateLimitTenPerThirtySeconds(t *testing.T) {
 	var rateErr *chat.RateLimitedError
 	require.ErrorAs(t, err, &rateErr)
 	assert.Equal(t, 30*time.Second, rateErr.RetryAfter)
+}
+
+func TestService_ResumeDeletedAfter(t *testing.T) {
+	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	joinedAt := now.Add(-time.Hour)
+	cursor := chat.Message{ID: "m1", CampaignID: "campaign-1", AuthorID: "user-1", CreatedAt: now.Add(-30 * time.Minute)}
+	deletedAt := now.Add(-10 * time.Minute)
+	tombstone := chat.Message{ID: "m0", CampaignID: "campaign-1", AuthorID: "user-1", CreatedAt: now.Add(-40 * time.Minute), Deleted: true, DeletedAt: &deletedAt}
+	next := chat.Message{ID: "m2", CampaignID: "campaign-1", AuthorID: "user-1", Text: "next", CreatedAt: now.Add(-5 * time.Minute)}
+
+	t.Run("Happy path: tombstones from the interval join the page without their text", func(t *testing.T) {
+		store := &fakeStore{
+			fetched:      map[string]chat.Message{"m1": cursor},
+			after:        []chat.Message{next},
+			deletedAfter: []chat.Message{tombstone},
+		}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		page, err := service.Resume(context.Background(), chat.ResumeQuery{
+			CampaignID: "campaign-1", UserID: "user-1", After: "m1",
+			DeletedAfter: now.Add(-20 * time.Minute).Format(time.RFC3339),
+		})
+
+		require.NoError(t, err)
+		assert.Equal(t, 1, store.deletedAfterCalls)
+		assert.Equal(t, "campaign-1", store.deletedCampaign)
+		assert.Equal(t, joinedAt, store.deletedJoinedAt)
+		assert.True(t, store.deletedAfterCursor.Equal(now.Add(-20*time.Minute)))
+		assert.Equal(t, chat.ResumeLimit, store.deletedAfterLimit)
+		require.Len(t, page.Messages, 2)
+		assert.Equal(t, "m0", page.Messages[0].ID)
+		assert.True(t, page.Messages[0].Deleted)
+		assert.Empty(t, page.Messages[0].Text)
+		assert.Equal(t, "m2", page.Messages[1].ID)
+		require.NotNil(t, page.DeletedCursor)
+		assert.True(t, page.DeletedCursor.Equal(deletedAt))
+		assert.Equal(t, "m2", page.AfterCursor)
+		assert.True(t, page.SyncedAt.Equal(now))
+	})
+
+	t.Run("Happy path: absent deleted_after keeps the previous behavior", func(t *testing.T) {
+		store := &fakeStore{
+			fetched: map[string]chat.Message{"m1": cursor},
+			after:   []chat.Message{next},
+		}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		page, err := service.Resume(context.Background(), chat.ResumeQuery{
+			CampaignID: "campaign-1", UserID: "user-1", After: "m1",
+		})
+
+		require.NoError(t, err)
+		assert.Zero(t, store.deletedAfterCalls, "no deleted_after means no tombstone scan")
+		require.Len(t, page.Messages, 1)
+		assert.Nil(t, page.DeletedCursor)
+		assert.False(t, page.DeletedHasMore)
+		assert.True(t, page.SyncedAt.Equal(now))
+	})
+
+	t.Run("Edge: a future deleted_after is clamped to the sync instant", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": cursor}}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{
+			CampaignID: "campaign-1", UserID: "user-1", After: "m1",
+			DeletedAfter: now.Add(time.Hour).Format(time.RFC3339),
+		})
+
+		require.NoError(t, err)
+		assert.True(t, store.deletedAfterCursor.Equal(now))
+	})
+
+	t.Run("Edge: a deleted_after before the entry milestone is clamped to it", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": cursor}}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{
+			CampaignID: "campaign-1", UserID: "user-1", After: "m1",
+			DeletedAfter: joinedAt.Add(-time.Hour).Format(time.RFC3339),
+		})
+
+		require.NoError(t, err)
+		assert.True(t, store.deletedAfterCursor.Equal(joinedAt))
+	})
+
+	t.Run("Error: a malformed deleted_after is refused", func(t *testing.T) {
+		store := &fakeStore{fetched: map[string]chat.Message{"m1": cursor}}
+		service := newService(store, member(joinedAt), fakeUsers{username: "Aria"}, now)
+
+		_, err := service.Resume(context.Background(), chat.ResumeQuery{
+			CampaignID: "campaign-1", UserID: "user-1", After: "m1", DeletedAfter: "yesterday",
+		})
+
+		require.ErrorIs(t, err, chat.ErrInvalidDeletedAfter)
+		assert.Zero(t, store.deletedAfterCalls)
+	})
 }

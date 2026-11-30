@@ -481,6 +481,7 @@ func (c *Client) subscribe(ctx context.Context, message ClientEnvelope) {
 		Type:       EventSubscribed,
 		CampaignID: campaignID,
 		Member:     member,
+		SyncedAt:   c.manager.now().UTC(),
 	})
 }
 

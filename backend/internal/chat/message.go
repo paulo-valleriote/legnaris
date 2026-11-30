@@ -14,15 +14,16 @@ const (
 )
 
 var (
-	ErrCampaignNotFound  = errors.New("chat: campaign not found")
-	ErrMessageEmpty      = errors.New("chat: message is empty")
-	ErrMessageTooLong    = errors.New("chat: message is too long")
-	ErrMessageNotFound   = errors.New("chat: message not found")
-	ErrInvalidLimit      = errors.New("chat: invalid limit")
-	ErrInvalidCursor     = errors.New("chat: invalid cursor")
-	ErrAuthorUnavailable = errors.New("chat: author is unavailable")
-	ErrForbidden         = errors.New("chat: action is forbidden")
-	ErrAuthorNotFound    = errors.New("chat: author not found")
+	ErrCampaignNotFound    = errors.New("chat: campaign not found")
+	ErrMessageEmpty        = errors.New("chat: message is empty")
+	ErrMessageTooLong      = errors.New("chat: message is too long")
+	ErrMessageNotFound     = errors.New("chat: message not found")
+	ErrInvalidLimit        = errors.New("chat: invalid limit")
+	ErrInvalidCursor       = errors.New("chat: invalid cursor")
+	ErrInvalidDeletedAfter = errors.New("chat: invalid deleted_after")
+	ErrAuthorUnavailable   = errors.New("chat: author is unavailable")
+	ErrForbidden           = errors.New("chat: action is forbidden")
+	ErrAuthorNotFound      = errors.New("chat: author not found")
 )
 
 type Member struct {
@@ -63,6 +64,7 @@ type Store interface {
 	Delete(ctx context.Context, campaignID, messageID string, at time.Time, by string) (Message, error)
 	History(ctx context.Context, campaignID string, joinedAt time.Time, before *Cursor, limit int) ([]Message, bool, error)
 	After(ctx context.Context, campaignID string, joinedAt time.Time, after Cursor, limit int) ([]Message, bool, error)
+	DeletedAfter(ctx context.Context, campaignID string, joinedAt, after time.Time, limit int) ([]Message, bool, error)
 }
 
 type AuthorView struct {
@@ -82,8 +84,12 @@ type MessageView struct {
 }
 
 type MessagePage struct {
-	Messages []MessageView
-	HasMore  bool
+	Messages       []MessageView
+	HasMore        bool
+	DeletedHasMore bool
+	DeletedCursor  *time.Time
+	AfterCursor    string
+	SyncedAt       time.Time
 }
 
 type HistoryView struct {
@@ -107,10 +113,11 @@ type HistoryQuery struct {
 }
 
 type ResumeQuery struct {
-	CampaignID string
-	UserID     string
-	After      string
-	Limit      int
+	CampaignID   string
+	UserID       string
+	After        string
+	DeletedAfter string
+	Limit        int
 }
 
 type DeleteCommand struct {
@@ -127,10 +134,14 @@ type MessageEvent struct {
 }
 
 type MessagesEvent struct {
-	Type       string        `json:"type"`
-	CampaignID string        `json:"campaign_id"`
-	Messages   []MessageView `json:"messages"`
-	HasMore    bool          `json:"has_more"`
+	Type           string        `json:"type"`
+	CampaignID     string        `json:"campaign_id"`
+	Messages       []MessageView `json:"messages"`
+	HasMore        bool          `json:"has_more"`
+	DeletedHasMore bool          `json:"deleted_has_more"`
+	DeletedCursor  *time.Time    `json:"deleted_cursor,omitempty"`
+	AfterCursor    string        `json:"after_cursor,omitempty"`
+	SyncedAt       time.Time     `json:"synced_at"`
 }
 
 type DeletedEvent struct {

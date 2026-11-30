@@ -6,6 +6,7 @@ import (
 
 	"legnaris/backend/shared/db"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -39,6 +40,14 @@ func TestEnsureIndexes_ChatMessages(t *testing.T) {
 	t.Run("Happy path: campaign chat history and resume have a compound index", func(t *testing.T) {
 		_, ok := chatMessages["campaign_chat_messages_campaign_created"]
 		require.True(t, ok, "the chat history index must exist, got %v", chatMessages)
+	})
+
+	t.Run("Happy path: deleted messages are indexed by campaign and deletion instant", func(t *testing.T) {
+		idx, ok := chatMessages["campaign_chat_messages_campaign_deleted"]
+		require.True(t, ok, "the deleted-message index must exist, got %v", chatMessages)
+		_, hasFilter := idx["partialFilterExpression"]
+		assert.True(t, hasFilter, "the deleted-message index must be partial on deleted: true")
+		assert.Equal(t, []string{"campaign_id", "deleted_at"}, indexKeys(t, mdb, "campaign_chat_messages", "campaign_chat_messages_campaign_deleted"))
 	})
 
 	t.Run("Edge: ensuring the chat index twice is idempotent", func(t *testing.T) {

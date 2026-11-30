@@ -168,21 +168,29 @@ func TestHandler_Send(t *testing.T) {
 
 func TestHandler_Resume(t *testing.T) {
 	t.Run("Happy path: the missing page is sent to the reconnecting connection", func(t *testing.T) {
+		syncedAt := time.Unix(200, 0).UTC()
+		deletedCursor := time.Unix(150, 0).UTC()
 		service := &fakeHandlerService{resumePage: chat.MessagePage{
-			Messages: []chat.MessageView{{ID: "m2", CampaignID: "campaign-1", Text: "next"}},
-			HasMore:  true,
+			Messages:       []chat.MessageView{{ID: "m2", CampaignID: "campaign-1", Text: "next"}},
+			HasMore:        true,
+			DeletedHasMore: true,
+			DeletedCursor:  &deletedCursor,
+			AfterCursor:    "m2",
+			SyncedAt:       syncedAt,
 		}}
 		handler := chat.NewHandler(service, &fakeBroadcaster{})
 		conn := newHandlerConnection("campaign-1")
 
 		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
-			Type:       realtime.ClientResume,
-			CampaignID: "campaign-1",
-			After:      "m1",
+			Type:         realtime.ClientResume,
+			CampaignID:   "campaign-1",
+			After:        "m1",
+			DeletedAfter: "2026-11-30T11:00:00Z",
 		})
 
 		require.NoError(t, err)
 		assert.Equal(t, "m1", service.resumeQuery.After)
+		assert.Equal(t, "2026-11-30T11:00:00Z", service.resumeQuery.DeletedAfter)
 		require.Len(t, conn.sent, 1)
 		event, ok := conn.sent[0].(chat.MessagesEvent)
 		require.True(t, ok)
@@ -190,6 +198,29 @@ func TestHandler_Resume(t *testing.T) {
 		require.Len(t, event.Messages, 1)
 		assert.Equal(t, "m2", event.Messages[0].ID)
 		assert.True(t, event.HasMore)
+		assert.True(t, event.DeletedHasMore)
+		require.NotNil(t, event.DeletedCursor)
+		assert.True(t, event.DeletedCursor.Equal(deletedCursor))
+		assert.Equal(t, "m2", event.AfterCursor)
+		assert.True(t, event.SyncedAt.Equal(syncedAt))
+	})
+
+	t.Run("Error: a malformed deleted_after maps to an invalid message", func(t *testing.T) {
+		service := &fakeHandlerService{resumeErr: chat.ErrInvalidDeletedAfter}
+		handler := chat.NewHandler(service, &fakeBroadcaster{})
+		conn := newHandlerConnection("campaign-1")
+
+		err := handler.Handle(context.Background(), conn, realtime.ClientEnvelope{
+			Type:         realtime.ClientResume,
+			CampaignID:   "campaign-1",
+			After:        "m1",
+			DeletedAfter: "yesterday",
+		})
+
+		var clientErr *realtime.ClientError
+		require.ErrorAs(t, err, &clientErr)
+		assert.Equal(t, realtime.CodeInvalidMessage, clientErr.Code)
+		assert.Equal(t, "invalid deleted_after", clientErr.Message)
 	})
 
 	t.Run("Error: resume without an after id maps to an invalid message", func(t *testing.T) {

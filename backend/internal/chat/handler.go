@@ -60,19 +60,24 @@ func (h *Handler) Handle(ctx context.Context, client realtime.Connection, envelo
 			return realtime.NewClientError(realtime.CodeNotSubscribed, "subscribe to the campaign before resuming")
 		}
 		page, err := h.service.Resume(ctx, ResumeQuery{
-			CampaignID: campaignID,
-			UserID:     client.UserID(),
-			After:      envelope.After,
-			Limit:      envelope.Limit,
+			CampaignID:   campaignID,
+			UserID:       client.UserID(),
+			After:        envelope.After,
+			DeletedAfter: envelope.DeletedAfter,
+			Limit:        envelope.Limit,
 		})
 		if err != nil {
 			return chatError(err)
 		}
 		return client.Send(MessagesEvent{
-			Type:       realtime.EventMessages,
-			CampaignID: campaignID,
-			Messages:   page.Messages,
-			HasMore:    page.HasMore,
+			Type:           realtime.EventMessages,
+			CampaignID:     campaignID,
+			Messages:       page.Messages,
+			HasMore:        page.HasMore,
+			DeletedHasMore: page.DeletedHasMore,
+			DeletedCursor:  page.DeletedCursor,
+			AfterCursor:    page.AfterCursor,
+			SyncedAt:       page.SyncedAt,
 		})
 	case realtime.ClientDelete:
 		if _, ok := client.Member(campaignID); !ok {
@@ -119,6 +124,8 @@ func chatError(err error) error {
 		return realtime.NewClientError(realtime.CodeForbidden, "only the author or a GM can delete this message")
 	case errors.Is(err, ErrInvalidLimit), errors.Is(err, ErrInvalidCursor):
 		return realtime.NewClientError(realtime.CodeInvalidMessage, "invalid pagination cursor or limit")
+	case errors.Is(err, ErrInvalidDeletedAfter):
+		return realtime.NewClientError(realtime.CodeInvalidMessage, "invalid deleted_after")
 	default:
 		return realtime.NewClientError(realtime.CodeInternal, "chat request failed")
 	}

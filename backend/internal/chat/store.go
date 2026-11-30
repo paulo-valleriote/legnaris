@@ -18,6 +18,11 @@ const (
 	fieldID         = "_id"
 	fieldCampaignID = "campaign_id"
 	fieldCreatedAt  = "created_at"
+	fieldDeleted    = "deleted"
+	fieldDeletedAt  = "deleted_at"
+
+	operatorGT  = "$gt"
+	operatorGTE = "$gte"
 )
 
 type MongoStore struct {
@@ -53,15 +58,15 @@ func (s *MongoStore) Fetch(ctx context.Context, campaignID, messageID string) (M
 func (s *MongoStore) Delete(ctx context.Context, campaignID, messageID string, at time.Time, by string) (Message, error) {
 	update := bson.D{{Key: "$set", Value: bson.D{
 		{Key: "text", Value: ""},
-		{Key: "deleted", Value: true},
-		{Key: "deleted_at", Value: at},
+		{Key: fieldDeleted, Value: true},
+		{Key: fieldDeletedAt, Value: at},
 		{Key: "deleted_by", Value: by},
 	}}}
 	var message Message
 	err := s.collection.FindOneAndUpdate(ctx, bson.D{
 		{Key: fieldID, Value: messageID},
 		{Key: fieldCampaignID, Value: campaignID},
-		{Key: "deleted", Value: false},
+		{Key: fieldDeleted, Value: false},
 	}, update, options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&message)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return s.Fetch(ctx, campaignID, messageID)
@@ -112,7 +117,7 @@ func (s *MongoStore) DeleteByCampaignBatch(ctx context.Context, campaignID strin
 func (s *MongoStore) History(ctx context.Context, campaignID string, joinedAt time.Time, before *Cursor, limit int) ([]Message, bool, error) {
 	filter := bson.D{
 		{Key: fieldCampaignID, Value: campaignID},
-		{Key: fieldCreatedAt, Value: bson.D{{Key: "$gte", Value: joinedAt}}},
+		{Key: fieldCreatedAt, Value: bson.D{{Key: operatorGTE, Value: joinedAt}}},
 	}
 	if before != nil {
 		filter = append(filter, bson.E{Key: "$or", Value: bson.A{
@@ -138,17 +143,30 @@ func (s *MongoStore) History(ctx context.Context, campaignID string, joinedAt ti
 func (s *MongoStore) After(ctx context.Context, campaignID string, joinedAt time.Time, after Cursor, limit int) ([]Message, bool, error) {
 	filter := bson.D{
 		{Key: fieldCampaignID, Value: campaignID},
-		{Key: fieldCreatedAt, Value: bson.D{{Key: "$gte", Value: joinedAt}}},
+		{Key: fieldCreatedAt, Value: bson.D{{Key: operatorGTE, Value: joinedAt}}},
 		{Key: "$or", Value: bson.A{
-			bson.D{{Key: fieldCreatedAt, Value: bson.D{{Key: "$gt", Value: after.CreatedAt}}}},
+			bson.D{{Key: fieldCreatedAt, Value: bson.D{{Key: operatorGT, Value: after.CreatedAt}}}},
 			bson.D{
 				{Key: fieldCreatedAt, Value: after.CreatedAt},
-				{Key: fieldID, Value: bson.D{{Key: "$gt", Value: after.ID}}},
+				{Key: fieldID, Value: bson.D{{Key: operatorGT, Value: after.ID}}},
 			},
 		}},
 	}
 	return s.find(ctx, filter, limit, bson.D{
 		{Key: fieldCreatedAt, Value: 1},
+		{Key: fieldID, Value: 1},
+	})
+}
+
+func (s *MongoStore) DeletedAfter(ctx context.Context, campaignID string, joinedAt, after time.Time, limit int) ([]Message, bool, error) {
+	filter := bson.D{
+		{Key: fieldCampaignID, Value: campaignID},
+		{Key: fieldCreatedAt, Value: bson.D{{Key: operatorGTE, Value: joinedAt}}},
+		{Key: fieldDeleted, Value: true},
+		{Key: fieldDeletedAt, Value: bson.D{{Key: operatorGT, Value: after}}},
+	}
+	return s.find(ctx, filter, limit, bson.D{
+		{Key: fieldDeletedAt, Value: 1},
 		{Key: fieldID, Value: 1},
 	})
 }

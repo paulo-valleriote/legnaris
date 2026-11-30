@@ -73,14 +73,15 @@ func (f MembershipFunc) Lookup(ctx context.Context, campaignID, userID string) (
 }
 
 type ClientEnvelope struct {
-	Type       string `json:"type"`
-	CampaignID string `json:"campaign_id,omitempty"`
-	ClientID   string `json:"client_id,omitempty"`
-	Text       string `json:"text,omitempty"`
-	MessageID  string `json:"message_id,omitempty"`
-	After      string `json:"after,omitempty"`
-	Before     string `json:"before,omitempty"`
-	Limit      int    `json:"limit,omitempty"`
+	Type         string `json:"type"`
+	CampaignID   string `json:"campaign_id,omitempty"`
+	ClientID     string `json:"client_id,omitempty"`
+	Text         string `json:"text,omitempty"`
+	MessageID    string `json:"message_id,omitempty"`
+	After        string `json:"after,omitempty"`
+	DeletedAfter string `json:"deleted_after,omitempty"`
+	Before       string `json:"before,omitempty"`
+	Limit        int    `json:"limit,omitempty"`
 }
 
 type ReadyEvent struct {
@@ -90,9 +91,10 @@ type ReadyEvent struct {
 }
 
 type SubscribedEvent struct {
-	Type       string `json:"type"`
-	CampaignID string `json:"campaign_id"`
-	Member     Member `json:"member"`
+	Type       string    `json:"type"`
+	CampaignID string    `json:"campaign_id"`
+	Member     Member    `json:"member"`
+	SyncedAt   time.Time `json:"synced_at"`
 }
 
 type UnsubscribedEvent struct {
