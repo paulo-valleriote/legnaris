@@ -52,6 +52,9 @@ func run(ctx context.Context, cfg env.Env) error {
 	if err := analytics.EnsureIndexes(ctx, mdb); err != nil {
 		return err
 	}
+	if err := analytics.EnsureViews(ctx, mdb); err != nil {
+		return err
+	}
 
 	metrics := analytics.NewMetrics()
 	shutdownMetrics, err := serveMetrics(cfg.Variables.AnalyticsMetricsAddr, metrics.Handler())

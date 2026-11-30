@@ -166,6 +166,7 @@ consumer never logs the payload; a dead letter is counted in
 | `backend/cmd/relay/main.go` | reuses the campaign publisher for the reaper and the republisher |
 | `backend/internal/analytics/` | envelope validation, sink store, indexes, span metrics and the `user.deleted` transaction |
 | `backend/internal/analytics/amqp/` | `analytics.events` and `analytics.dead` topology, consumer, retry and dead-letter |
+| `backend/internal/analytics/views.go` | four filtered read-only views for the Grafana analytics datasource |
 | `backend/cmd/analytics/` | process boot, index setup, metrics listener and graceful shutdown |
 
 ## Tools & dependencies
@@ -190,6 +191,10 @@ consumer adds no exchange.
   user tombstone check or an ordered stream, neither of which is in LGN-459.
 - `generation.failed` from the reaper and the republisher has no `latency_ms`;
   absence means "not measured by a worker", not zero.
+- The four Grafana views are live: a deleted account disappears from their plan
+  join, and a view reads only the last 12 months of raw events. They expose
+  internal ids, plan, dates and template/status flags, never e-mail, username,
+  names, message text or Sheet values.
 - The global daily cap (`GENERATION_CAP_REACHED`) and the per-kind Sheet limit
   (`SHEET_LIMIT_REACHED`) are not `quota.exhausted` and have no analytics event.
 - The raw events expire after 12 months; dashboards must aggregate before the

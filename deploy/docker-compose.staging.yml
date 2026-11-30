@@ -36,6 +36,8 @@ services:
     profiles: [production-only]
   grafana:
     profiles: [production-only]
+  grafana-plugins:
+    profiles: [production-only]
   mongo-express:
     profiles: [production-only]
   mongodb-exporter:

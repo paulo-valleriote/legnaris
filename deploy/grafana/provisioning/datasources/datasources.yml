@@ -13,3 +13,19 @@ datasources:
     uid: loki
     access: proxy
     url: http://loki:3100
+
+  - name: MongoDB analytics
+    type: haohanyang-mongodb-datasource
+    uid: mongodb-analytics
+    access: proxy
+    editable: false
+    jsonData:
+      connectionStringScheme: mongodb
+      host: mongodb:27017
+      database: legnaris
+      authType: username-password
+      username: legnaris_analytics
+      authDb: legnaris
+      connectionOptions: replicaSet=rs0&retryWrites=true
+    secureJsonData:
+      password: ${MONGO_ANALYTICS_PASSWORD}

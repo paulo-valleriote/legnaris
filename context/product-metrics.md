@@ -41,9 +41,11 @@ uid and answers the global questions:
 | Generation failure mix (LLM attempts) | success, provider error and invalid-output attempts | `legnaris_gen_ai_client_operation_duration_seconds_count{result}`, `legnaris_gen_ai_invalid_output_total` |
 | Generation refusals (429) | requests refused before a generation job, an upper bound for quota plus rate limit | `legnaris_http_requests_total{method="POST",path="/generations",status="429"}` |
 
-The 460 dashboards, specified below but not shipped in 457, read the MongoDB
-datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
-`campaign_chat_messages`.
+The 460 dashboard, `product-analytics`, reads the MongoDB datasource through
+the read-only views `analytics_generation_events`,
+`analytics_activation`, `analytics_campaign_members` and
+`analytics_chat_messages`; they never read the raw account, Sheet, Campaign or
+chat collections.
 
 ## Contracts
 
@@ -63,8 +65,28 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 - **Suppression**: if a grouped cell has fewer than 5 accounts, return no value
   (empty), not the number. This applies to every count and rate.
 - **Retention**: raw `analytics_events` expire 12 months after `occurred_at`;
-  no panel may require older data. `users`, `sheets`, `campaigns` and
-  `campaign_chat_messages` are read in place and are not copied by this ADR.
+  no panel may require older data. The dashboards read the filtered views below,
+  not the raw account, Sheet, Campaign or chat collections.
+
+### Read-only views and role
+
+The analytics process creates four MongoDB views owned by the application user.
+Each view projects only the fields the catalog needs:
+
+| View | Source | Exposed fields | Deliberately absent |
+| --- | --- | --- | --- |
+| `analytics_generation_events` | `analytics_events` + `users.plan` | `type`, `occurred_at`, `actor_id`, `plan`, `data` | `_id`, e-mail, username, password, Sheet values |
+| `analytics_activation` | `users` + first `sheets` | `user_id`, `created_at`, `plan`, `first_sheet_at`, `template_id` | e-mail, username, Sheet name, values |
+| `analytics_campaign_members` | active `campaigns` | `campaign_id`, `user_id`, `joined_at` | campaign name, password hash, invite code, member role |
+| `analytics_chat_messages` | `campaign_chat_messages` | `campaign_id`, `author_id`, `created_at` | message text, author username/role, deleted metadata |
+
+The manual `analyticsReader` role grants `find` only on these four views and
+`analytics_events`; a `find` on `users`, `sheets`, `campaigns` or
+`campaign_chat_messages` is refused. The role is created by the user with
+`passwordPrompt`; the password lives only in `PRODUCTION_ENV` after
+`MONGO_ANALYTICS_PASSWORD` is documented as an optional key in
+`deploy/.env.example`. The Grafana datasource reads the password from the
+container environment, never from a UI edit.
 
 ### Q1 — Activation within 24 h, by plan
 
@@ -74,7 +96,7 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   `[users.created_at, users.created_at + 24h]`; denominator = accounts with
   `users.created_at` in the day; rate = numerator / denominator.
 - **Window**: daily cohort, 24-hour conversion window.
-- **Source**: MongoDB `users` and `sheets` (460). The 457 panel reads the
+- **Source**: `analytics_activation` view (460). The 457 panel reads the
   global `legnaris_funnel_first_sheet_within_24h_ratio` gauge, which has no plan
   split.
 - **Exclusions**: deleted accounts and accounts whose first Sheet was deleted
@@ -90,13 +112,13 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 - **Formula**: same as Q1, grouped by the first Sheet's `template_id`; the
   denominator is the accounts created that day (all templates), so the shares
   do not sum to 100% when some first Sheets use another template.
-- **Window/source**: Q1's window; MongoDB `users` and `sheets` (460).
+- **Window/source**: Q1's window; `analytics_activation` view (460).
 - **Exclusions**: Q1's exclusions apply; a first Sheet from another template is
   not in the numerator for T, while the denominator remains all accounts
   created that day.
 - **Panel**: 460 `Activation 24h by template` (rate by `template_id`).
-- **Status**: specified for 460; no 457 panel because the event stream does not
-  carry account creation.
+- **Status**: implemented in the 460 `product-analytics` dashboard; 457 has no
+  panel because the Prometheus stream does not carry account creation.
 
 ### Q2 — Generation adoption in 7 days, by plan
 
@@ -109,7 +131,7 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   generation-active accounts"; it is not a share of all accounts.
 - **Window**: trailing 7 days, evaluated daily; a 28-day view is the same
   formula with a 28-day window.
-- **Source**: `analytics_events`, joined to `users.plan` (460).
+- **Source**: `analytics_generation_events` view (460).
 - **Exclusions**: accepted events without `actor_id` (anonymized) are excluded;
   a repeat accept does not emit, so it cannot inflate the count.
 - **Panel**: 460 `Generation adoption 7d by plan` (count, with the optional
@@ -124,15 +146,16 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   `count(generation.failed)` grouped by `data.error_code`, divided by all
   terminal events that day.
 - **Window**: daily, with 7- and 28-day rolling views.
-- **Source**: `analytics_events` (460). The 457 `Generation failure mix`
-  panel is an LLM-attempt proxy: `client_operation_duration_seconds_count` by
-  `result` plus `invalid_output_total`; it is not the terminal generation
-  outcome and is labelled as a proxy in the panel.
+- **Source**: `analytics_generation_events` view (460). The 457
+  `Generation failure mix` panel is an LLM-attempt proxy:
+  `client_operation_duration_seconds_count` by `result` plus
+  `invalid_output_total`; it is not the terminal generation outcome and is
+  labelled as a proxy in the panel.
 - **Exclusions**: retries do not emit `generation.failed`; only the settled
   failure with `error_code` counts. Provider error messages and output are never
   in the event.
 - **Panel**: 457 `Generation failure mix (LLM attempts)`; 460 `Generation
-  success and failure types`.
+  success and failure` and `Generation failures by error_code`.
 
 ### Q4 — Quota exhausted by plan and day
 
@@ -144,14 +167,14 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   rate = numerator / denominator. The global cap and the per-kind Sheet limit
   are not this question and have no `quota.exhausted` event.
 - **Window**: daily numerator; 7- and 28-day rolling denominator.
-- **Source**: `analytics_events` joined to `users.plan` (460).
+- **Source**: `analytics_generation_events` view (460).
 - **Exclusions**: the global cap (`GENERATION_CAP_REACHED`), the per-kind Sheet
   limit (`SHEET_LIMIT_REACHED`) and HTTP 429 rate-limit refusals are not
   `quota.exhausted`; anonymized rows (null `actor_id`) are excluded.
 - **Panel**: 460 `Quota exhausted by plan/day`.
-- **Status**: exact quota is pending until 460. The 457
-  `Generation refusals (429)` panel is an upper bound: HTTP 429 also includes
-  the generation rate limiter, so it is not the quota count.
+- **Status**: implemented in the 460 `Quota exhausted by plan/day` panel. The
+  457 `Generation refusals (429)` panel is an upper bound: HTTP 429 also
+  includes the generation rate limiter, so it is not the quota count.
 
 ### Q5 — Retention D1/D7/D28 by weekly cohort
 
@@ -162,11 +185,11 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   exactly n days after the cohort start; rate = retained Dn / cohort size.
 - **Window**: weekly cohort; D1, D7 and D28 exact days; only cohorts with the
   full n days are shown.
-- **Source**: `analytics_events` (460). "Action" is any event with an
-  `actor_id`; there is no separate session event.
+- **Source**: `analytics_generation_events` view (460). "Action" is any
+  event with an `actor_id`; there is no separate session event.
 - **Exclusions**: anonymized rows (null `actor_id`) are excluded from both
   sides; a cohort with fewer than 5 accounts is suppressed.
-- **Panel**: 460 `Retention D1/D7/D28 by cohort`.
+- **Panel**: 460 `Retention D1/D7/D28 by weekly cohort`.
 
 ### Q6 — Campaign and chat usage, weekly
 
@@ -177,7 +200,8 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   `campaign_chat_messages.author_id` where `deleted = false` and `created_at`
   in the week; share = chat users / campaign users.
 - **Window**: weekly, 7-day buckets; 28-day view uses four buckets.
-- **Source**: MongoDB `campaigns` and `campaign_chat_messages` (460).
+- **Source**: `analytics_campaign_members` and `analytics_chat_messages` views
+  (460).
 - **Exclusions**: deleted campaigns and deleted messages are excluded; no
   message text, username or campaign name is read, only ids and counts.
 - **Panel**: 460 `Campaign and chat usage weekly`.
@@ -193,24 +217,34 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 | `deploy/grafana/dashboards/legnaris-funnel.json` | existing activation series reviewed against Q1 |
 | `deploy/grafana/dashboards/f1a-generation.json` | existing cap series reviewed against the generation question |
 | `deploy/grafana/dashboards/llm-generation.json` | existing LLM outcome series used by the 457 proxy panel |
+| `deploy/grafana/dashboards/product-analytics.json` | the 460 MongoDB views dashboard |
+| `backend/internal/analytics/views.go` | creates the four filtered views and is called by `cmd/analytics` |
+| `deploy/grafana/provisioning/datasources/datasources.yml` | the `mongodb-analytics` datasource and the `prometheus` uid |
+| `deploy/docker-compose.yml` | the `grafana-plugins` one-shot that installs the pinned community MongoDB plugin |
 
 ## Tools & dependencies
 
 Prometheus scrapes the app (`legnaris-app`), the worker (`legnaris-worker`) and
 the relay; Grafana provisions the `prometheus` datasource and every dashboard in
-`deploy/grafana/dashboards/`. The 460 dashboards will use the MongoDB
-datasource from LGN-460, not this ADR. The ADR itself is a Markdown context file
-checked by `backend/internal/contextdocs`.
+`deploy/grafana/dashboards/`. The 460 dashboards use the `mongodb-analytics`
+datasource backed by the community `haohanyang-mongodb-datasource` plugin
+(Apache-2.0, pinned 0.5.0, installed by the `grafana-plugins` one-shot) and the
+four views above; the password comes from `MONGO_ANALYTICS_PASSWORD`. The ADR
+itself is a Markdown context file checked by `backend/internal/contextdocs`.
 
 ## Known limits
 
-- Activation by template and Q1 plan split are specified for 460; 457 only has
-  the global funnel gauge.
+- The 457 dashboard only has the global activation gauge; the plan/template
+  splits and the exact terminal/quota panels are in the 460 dashboard.
 - The 457 failure panel is an LLM-attempt proxy, not terminal generation
-  outcomes; Q3's exact formula waits for 460.
-- The 457 refusal panel is an upper bound (quota plus rate limit); the exact
-  quota count waits for 460.
+  outcomes.
+- The 457 refusal panel is an upper bound (quota plus rate limit).
 - `users.plan` has no history; cohorts use the current plan.
-- Campaign/chat and retention need the 460 datasource and are not shipped here.
+- The views are live, not materialized; a query reads the current accounts and
+  the last 12 months of events, so a deleted account disappears from the plan
+  join and retention history.
+- `analytics_campaign_members` reflects the Campaign status at query time; a
+  Campaign that was active during the week but was deleted or canceled later
+  is missing. Chat messages deleted before the query are excluded by design.
 - No new Prometheus series, event or backfill is introduced; a question that
   cannot be answered with the listed source remains pending.

@@ -128,7 +128,7 @@ cp .env.example .env
 # JWT_SECRET, EMAIL_CODE_SECRET, MONGO_ROOT_PASSWORD, MONGO_APP_PASSWORD,
 # MONGO_EXPORTER_PASSWORD,
 # MONGO_VIEW_PASSWORD, ME_CONFIG_BASICAUTH_USERNAME/PASSWORD,
-# GRAFANA_ADMIN_USER/PASSWORD
+# MONGO_ANALYTICS_PASSWORD (after LGN-460), GRAFANA_ADMIN_USER/PASSWORD
 openssl rand -base64 32 | tr '+/' '-_'   # use as OAUTH2_PROXY_COOKIE_SECRET
 openssl rand -base64 48                  # use as JWT_SECRET
 openssl rand -base64 48                  # use as EMAIL_CODE_SECRET (distinct!)
@@ -140,6 +140,68 @@ provisions the least-privileged users (`mongodb/init/01-create-users.js`) on eve
 start, idempotently: `legnaris_app` (read/write),
 `legnaris_exporter` (server metrics), and `legnaris_view` (read-only, used by
 Mongo Express). Services never connect as `root`.
+
+### Grafana MongoDB analytics (LGN-460)
+
+The product analytics dashboards read four filtered MongoDB views, never the raw
+accounts, Sheets, Campaigns or chat collections:
+`analytics_generation_events`, `analytics_activation`,
+`analytics_campaign_members` and `analytics_chat_messages`. The analytics
+process creates them at startup with the application user; they expose only
+internal ids, plan, dates, `template_id`, status/flags and event data, and never
+e-mail, username, account/Sheet/Campaign name or message text.
+
+The Grafana MongoDB datasource (`mongodb-analytics`) uses the community
+`haohanyang-mongodb-datasource` plugin, pinned to 0.5.0 and installed by the
+`grafana-plugins` one-shot; the datasource password is the
+`MONGO_ANALYTICS_PASSWORD` environment variable, not a UI edit. The plugin is
+Apache-2.0 and unsigned; Grafana is explicitly configured to load this one ID.
+The one-shot needs GitHub at deploy time, and a failed download keeps Grafana
+from starting rather than running with a missing datasource. The password is
+documented as an optional commented key in `deploy/.env.example`, so the CD key
+check accepts it but does not require it. Do not edit `deploy/.env` on the
+server: the deploy rewrites it from `PRODUCTION_ENV`.
+
+After this PR is on main, the user adds `MONGO_ANALYTICS_PASSWORD=<url-safe>` to
+the `PRODUCTION_ENV` secret and deploys. The analytics service has created the
+views by then. Only then create the manual read-only user:
+
+```bash
+dc() { docker compose --project-directory /opt/legnaris/deploy \
+  -f /opt/legnaris/deploy/docker-compose.yml \
+  -f /opt/legnaris/deploy/docker-compose.vps.yml "$@"; }
+
+dc exec mongodb mongosh -u root --authenticationDatabase admin -p
+```
+
+```javascript
+use legnaris
+const privileges = [
+  "analytics_events",
+  "analytics_generation_events",
+  "analytics_activation",
+  "analytics_campaign_members",
+  "analytics_chat_messages",
+].map((collection) => ({ resource: { db: "legnaris", collection }, actions: ["find"] }))
+
+if (db.getRole("analyticsReader")) {
+  db.updateRole("analyticsReader", { privileges, roles: [] })
+} else {
+  db.createRole({ role: "analyticsReader", privileges, roles: [] })
+}
+if (!db.getUser("legnaris_analytics")) {
+  db.createUser({
+    user: "legnaris_analytics",
+    pwd: passwordPrompt(),
+    roles: [{ role: "analyticsReader", db: "legnaris" }],
+  })
+}
+```
+
+The password is typed at the prompt and must match the `PRODUCTION_ENV` value.
+Prove the scope: a read from `analytics_generation_events` works, while
+`db.users.findOne()` and `db.sheets.findOne()` are refused. Do not reuse the
+root or application password and do not give `read` on the whole database.
 
 `TRUSTED_PROXY_CIDRS` is optional. Left unset, the API trusts loopback, private
 and link-local peers, which covers the proxy on the same host or Docker network

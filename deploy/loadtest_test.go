@@ -105,7 +105,8 @@ func TestDashboardsAreProvisionable(t *testing.T) {
 					Type    string `json:"type"`
 					Title   string `json:"title"`
 					Targets []struct {
-						Expr string `json:"expr"`
+						Expr      string `json:"expr"`
+						QueryText string `json:"queryText"`
 					} `json:"targets"`
 				} `json:"panels"`
 			}
@@ -122,7 +123,7 @@ func TestDashboardsAreProvisionable(t *testing.T) {
 				}
 				require.NotEmpty(t, panel.Targets, "panel %q has no query", panel.Title)
 				for _, target := range panel.Targets {
-					assert.NotEmpty(t, target.Expr, "panel %q has an empty query", panel.Title)
+					assert.Truef(t, target.Expr != "" || target.QueryText != "", "panel %q has an empty query", panel.Title)
 				}
 			}
 		})

@@ -20,7 +20,7 @@ func NewMetrics() *Metrics {
 	events := prometheus.NewCounterVec(prometheus.CounterOpts{
 		Name: "analytics_events_total",
 		Help: "Analytics events handled, by type and result.",
-	}, []string{"type", "result"})
+	}, []string{fieldType, "result"})
 	duplicates := prometheus.NewCounter(prometheus.CounterOpts{
 		Name: "analytics_duplicate_total",
 		Help: "Analytics events ignored because the envelope id was already stored.",

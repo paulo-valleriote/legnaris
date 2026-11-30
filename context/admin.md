@@ -130,7 +130,7 @@ resolved client address. There is no update or delete path; boot indexes
   `comp_expiry.go` (hourly queue and handler), `plan_sync.go` (shared Free/Paid
   sync and `plan.changed`), `refund.go` (`RefundDenial`, the queue and
   `comp_not_refundable`) and `store_refund.go`.
-- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation` and `product-overview` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, and `product-overview` is the ADR 0014 dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound.
+- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation`, `product-overview` and `product-analytics` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, `product-overview` is the ADR 0014 Prometheus dashboard, and `product-analytics` reads the filtered MongoDB views for activation, adoption, quota, retention and campaign/chat.
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
   `backend/cmd/markdown-check`; the same command backs the Claude Code
@@ -162,7 +162,12 @@ resolved client address. There is no update or delete path; boot indexes
   all-or-nothing and only changes on restart.
 - Raw database reads go through Mongo Express at `ops/mongo`, read-only on
   `legnaris` as `legnaris_view` with admin mode off: no server stats and no
-  other databases (LGN-321).
+  other databases (LGN-321). The Grafana analytics datasource is separate: the
+  community `haohanyang-mongodb-datasource` plugin is installed by the
+  `grafana-plugins` one-shot, the `mongodb-analytics` datasource reads
+  `MONGO_ANALYTICS_PASSWORD`, and the manual `legnaris_analytics` user has
+  `find` only on `analytics_events` and the four `analytics_*` views, never on
+  the raw `users`, `sheets`, `campaigns` or `campaign_chat_messages`.
 - The audit has no retention or rotation; it grows forever and is queryable only
   through the database.
 - The limiter can answer 429, the one gate failure not masked as 404.

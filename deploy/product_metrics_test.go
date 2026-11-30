@@ -157,14 +157,15 @@ func TestProductMetricsADR(t *testing.T) {
 		assert.GreaterOrEqual(t, strings.Count(adr, "**Exclusions**"), 7)
 	})
 
-	t.Run("Happy path: the 460 Mongo panels are specified but not shipped here", func(t *testing.T) {
+	t.Run("Happy path: the 460 Mongo panels are specified for the 460 dashboard", func(t *testing.T) {
 		for _, pending := range []string{
 			"Activation 24h by plan",
 			"Activation 24h by template",
 			"Generation adoption 7d by plan",
-			"Generation success and failure types",
+			"Generation success and failure",
+			"Generation failures by error_code",
 			"Quota exhausted by plan/day",
-			"Retention D1/D7/D28 by cohort",
+			"Retention D1/D7/D28 by weekly cohort",
 			"Campaign and chat usage weekly",
 		} {
 			assert.Contains(t, adr, pending)

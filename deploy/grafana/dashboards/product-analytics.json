@@ -1,0 +1,289 @@
+{
+  "uid": "product-analytics",
+  "title": "Product analytics",
+  "description": "ADR 0014 MongoDB views dashboard (LGN-460): activation by plan/template, generation adoption, quota exhaustion, retention and campaign/chat usage. Every query reads a filtered view; no panel is grouped by user or exposes PII.",
+  "tags": [
+    "legnaris",
+    "product",
+    "adr-0014"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 40,
+  "version": 1,
+  "editable": false,
+  "refresh": "30s",
+  "time": {
+    "from": "now-28d",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Activation 24h by plan",
+      "description": "ADR 0014 Q1: accounts created in the last 24h with a first Sheet within 24h, grouped by current plan. Cells below 5 accounts are suppressed.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_activation",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"plan\":{\"$ifNull\":[\"$plan\",\"free\"]},\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":\"$plan\",\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"plan\":\"$_id\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
+        }
+      ],
+      "timeFrom": "24h"
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Activation 24h by template",
+      "description": "ADR 0014 Q1b: first Sheet template for the accounts created in the last 24h. Cells below 5 accounts are suppressed; the denominator is all accounts created in the window.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_activation",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$match\":{\"first_sheet_at\":{\"$type\":\"date\"}}},{\"$project\":{\"template_id\":1,\"within\":{\"$lte\":[\"$first_sheet_at\",{\"$dateAdd\":{\"startDate\":\"$created_at\",\"unit\":\"hour\",\"amount\":24}}]}}},{\"$group\":{\"_id\":\"$template_id\",\"accounts\":{\"$sum\":1},\"activated\":{\"$sum\":{\"$cond\":[\"$within\",1,0]}}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"template_id\":\"$_id\",\"accounts\":1,\"activated\":1,\"rate\":{\"$cond\":[{\"$gt\":[\"$accounts\",0]},{\"$divide\":[\"$activated\",\"$accounts\"]},0]}}}]"
+        }
+      ],
+      "timeFrom": "24h"
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Generation adoption 7d by plan",
+      "description": "ADR 0014 Q2: distinct accounts with generation.accepted in the last 7 days, by current plan. Cells below 5 accounts are suppressed.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"generation.accepted\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"plan\":\"$plan\",\"actor\":\"$actor_id\"}}},{\"$group\":{\"_id\":\"$_id.plan\",\"accounts\":{\"$sum\":1}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"plan\":\"$_id\",\"accounts\":1}}]"
+        }
+      ],
+      "timeFrom": "7d"
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Quota exhausted by plan/day",
+      "description": "ADR 0014 Q4: distinct accounts that hit the daily generation quota, by day and current plan. Free and paid are separate targets; cells below 5 are suppressed.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 7,
+        "w": 12,
+        "h": 6
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"quota.exhausted\",\"plan\":\"free\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"day\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$occurred_at\"}},\"actor\":\"$actor_id\"}}},{\"$group\":{\"_id\":\"$_id.day\",\"accounts\":{\"$sum\":1}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":{\"$toDate\":\"$_id\"},\"accounts\":1}}]"
+        },
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "B",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"quota.exhausted\",\"plan\":\"paid\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"day\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$occurred_at\"}},\"actor\":\"$actor_id\"}}},{\"$group\":{\"_id\":\"$_id.day\",\"accounts\":{\"$sum\":1}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":{\"$toDate\":\"$_id\"},\"accounts\":1}}]"
+        }
+      ],
+      "timeFrom": "28d"
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Retention D1/D7/D28 by weekly cohort",
+      "description": "ADR 0014 Q5: first-action weekly cohorts and the share that returned on the exact D1, D7 and D28 UTC day. Cohorts below 5 accounts are suppressed; only cohorts with the full 28 days are meaningful.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 13,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"actor_id\":{\"$ne\":null},\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":\"$actor_id\",\"first\":{\"$min\":\"$occurred_at\"},\"days\":{\"$addToSet\":{\"$dateTrunc\":{\"date\":\"$occurred_at\",\"unit\":\"day\",\"timezone\":\"UTC\"}}}}},{\"$project\":{\"first_day\":{\"$dateTrunc\":{\"date\":\"$first\",\"unit\":\"day\",\"timezone\":\"UTC\"}},\"days\":1}},{\"$project\":{\"cohort\":{\"$dateTrunc\":{\"date\":\"$first_day\",\"unit\":\"week\",\"startOfWeek\":\"monday\",\"timezone\":\"UTC\"}},\"d1\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":1}},\"$days\"]},\"d7\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":7}},\"$days\"]},\"d28\":{\"$in\":[{\"$dateAdd\":{\"startDate\":\"$first_day\",\"unit\":\"day\",\"amount\":28}},\"$days\"]}}},{\"$group\":{\"_id\":\"$cohort\",\"cohort\":{\"$sum\":1},\"d1\":{\"$sum\":{\"$cond\":[\"$d1\",1,0]}},\"d7\":{\"$sum\":{\"$cond\":[\"$d7\",1,0]}},\"d28\":{\"$sum\":{\"$cond\":[\"$d28\",1,0]}}}},{\"$match\":{\"cohort\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":\"$_id\",\"cohort\":1,\"d1_rate\":{\"$divide\":[\"$d1\",\"$cohort\"]},\"d7_rate\":{\"$divide\":[\"$d7\",\"$cohort\"]},\"d28_rate\":{\"$divide\":[\"$d28\",\"$cohort\"]}}}]"
+        }
+      ],
+      "timeFrom": "90d",
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit"
+        },
+        "overrides": []
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Campaign and chat usage weekly",
+      "description": "ADR 0014 Q6: distinct active campaign members and distinct non-deleted chat authors per UTC week. Cells below 5 are suppressed; no message text or names are read.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 21,
+        "w": 24,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_campaign_members",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"joined_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"week\":{\"$dateTrunc\":{\"date\":\"$joined_at\",\"unit\":\"week\",\"startOfWeek\":\"monday\",\"timezone\":\"UTC\"}},\"actor\":\"$joined_at\"}}},{\"$group\":{\"_id\":\"$_id.week\",\"accounts\":{\"$sum\":1}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":\"$_id\",\"accounts\":1}}]"
+        },
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "B",
+          "collection": "analytics_chat_messages",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"created_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"week\":{\"$dateTrunc\":{\"date\":\"$created_at\",\"unit\":\"week\",\"startOfWeek\":\"monday\",\"timezone\":\"UTC\"}},\"actor\":\"$created_at\"}}},{\"$group\":{\"_id\":\"$_id.week\",\"accounts\":{\"$sum\":1}}},{\"$match\":{\"accounts\":{\"$gte\":5}}},{\"$project\":{\"_id\":0,\"ts\":\"$_id\",\"accounts\":1}}]"
+        }
+      ],
+      "timeFrom": "28d"
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Generation success and failure",
+      "description": "ADR 0014 Q3 exact terminal outcome: generation.succeeded and generation.failed per UTC day from analytics_generation_events. The 457 LLM-attempt panel is only a proxy.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"generation.succeeded\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$occurred_at\"}},\"count\":{\"$sum\":1}}},{\"$project\":{\"_id\":0,\"ts\":{\"$toDate\":\"$_id\"},\"count\":1}}]"
+        },
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "B",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"generation.failed\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":{\"$dateToString\":{\"format\":\"%Y-%m-%d\",\"date\":\"$occurred_at\"}},\"count\":{\"$sum\":1}}},{\"$project\":{\"_id\":0,\"ts\":{\"$toDate\":\"$_id\"},\"count\":1}}]"
+        }
+      ],
+      "timeFrom": "28d"
+    },
+    {
+      "id": 8,
+      "type": "table",
+      "title": "Generation failures by error_code",
+      "description": "ADR 0014 Q3 failure mix: terminal generation.failed events grouped by data.error_code over the selected range. No provider message or output is read.",
+      "datasource": {
+        "type": "haohanyang-mongodb-datasource",
+        "uid": "mongodb-analytics"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 28,
+        "w": 12,
+        "h": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "haohanyang-mongodb-datasource",
+            "uid": "mongodb-analytics"
+          },
+          "refId": "A",
+          "collection": "analytics_generation_events",
+          "queryLanguage": "json",
+          "queryText": "[{\"$match\":{\"type\":\"generation.failed\",\"occurred_at\":{\"$gte\":{\"$date\":{\"$numberLong\":\"${__from}\"}},\"$lte\":{\"$date\":{\"$numberLong\":\"${__to}\"}}}}},{\"$group\":{\"_id\":\"$data.error_code\",\"failures\":{\"$sum\":1}}},{\"$project\":{\"_id\":0,\"error_code\":{\"$ifNull\":[\"$_id\",\"unknown\"]},\"failures\":1}}]"
+        }
+      ],
+      "timeFrom": "28d"
+    }
+  ]
+}
