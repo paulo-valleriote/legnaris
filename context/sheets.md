@@ -201,16 +201,21 @@ never marks values as unsaved and `Ctrl+S` saves nothing.
 
 ### Formula functions
 
-The engine exposes `floor(v)`, `max(a, b)`, `min(a, b)` and
-`lookup(x, k1, v1, k2, v2, ...)` to template formulas. Every argument is coerced to `float64`, so
-int and float literals and field values mix freely and every result is a float; a non-numeric
-argument is a typed engine error. `min` and `max` take exactly two arguments. `lookup` takes an
-input plus at least one key/value pair, requires strictly ascending keys, and returns the value of
-the greatest key less than or equal to `x`; below the first key it returns the first value and
-above the last the last value, so a half-typed input never breaks a save. Wrong arity
-(`ErrInvalidLookupArity`), unordered or duplicate keys (`ErrInvalidLookupKeyOrder`) and
-non-numeric arguments (`ErrInvalidFloat`) are typed engine errors; the engine never imports
-`apperr`, and the service translates failures at the boundary. `fantasy_v1` uses only `floor`.
+The engine exposes only `abs(v)`, `ceil(v)`, `clamp(x, lo, hi)`, `floor(v)`, `lookup(x, k1, v1, k2, v2, ...)`,
+`max(a, b)`, `min(a, b)` and `round(v)`; every expr-lang builtin is disabled, so a formula cannot
+call `now`, `len`, `toJSON`, string/collection helpers, trigonometry or random. Every argument is
+coerced to `float64`, so int and float literals and field values mix freely and every result is a
+float; a non-numeric argument is a typed engine error. `abs`, `ceil`, `floor` and `round` take one
+argument, `round` goes half away from zero, and `min`/`max` take exactly two. `clamp` takes three
+arguments and refuses `lo > hi` (`ErrInvalidClampRange`). `lookup` takes an input plus at least one
+key/value pair, requires strictly ascending keys, and returns the value of the greatest key less
+than or equal to `x`; below the first key it returns the first value and above the last the last
+value, so a half-typed input never breaks a save. Wrong arity (`ErrInvalidFloat`,
+`ErrInvalidLookupArity`), unordered or duplicate keys (`ErrInvalidLookupKeyOrder`), non-numeric
+arguments (`ErrInvalidFloat`), a non-finite result (`ErrNonFiniteResult`) and any function outside
+the list (`ErrFunctionNotAllowed`, naming the function) are typed engine errors; a forbidden
+function fails template compilation at boot or in CI and never reaches an HTTP request. The engine
+never imports `apperr`, and the service translates failures at the boundary. `fantasy_v1` uses only `floor`.
 
 ### Template DTO
 
