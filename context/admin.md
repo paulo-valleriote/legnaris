@@ -8,6 +8,10 @@ generation counter, queue a refund. Every write appends an `admin_audit` row.
 
 ## Why
 
+- **API versioning (LGN-486).** The operator surface is canonical at
+  `/v1/admin/*`; `/admin/*` remains a 90-day alias with `Deprecation: true`,
+  `Sunset: Sun, 28 Feb 2027 00:00:00 GMT` and the shared limiter bucket. The
+  OpenAPI contract is `api/openapi.yaml`, served at `GET /v1/openapi.yaml`.
 - **API only** over a UI because the surface is small and rarely used, and a UI
   would duplicate session handling and drift; cost: curl and database access.
 - **A boot-time allow-list** over a role model because users carry no roles; cost:
