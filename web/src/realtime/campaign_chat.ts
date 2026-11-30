@@ -132,6 +132,24 @@ function mergeMessages(
   return [...byId.values()].sort(compareMessages);
 }
 
+function applyTombstones(
+  existing: readonly ChatMessage[],
+  incoming: readonly ChatMessage[],
+): ChatMessage[] {
+  if (incoming.length === 0) {
+    return [...existing];
+  }
+  const byId = new Map(existing.map((message) => [message.id, message]));
+  let changed = false;
+  for (const message of incoming) {
+    if (byId.has(message.id)) {
+      byId.set(message.id, message);
+      changed = true;
+    }
+  }
+  return changed ? [...byId.values()].sort(compareMessages) : [...existing];
+}
+
 function textLength(text: string): number {
   return [...text].length;
 }
@@ -176,6 +194,7 @@ export class CampaignChat {
   private historyRequested = false;
   private subscribed = false;
   private lastMessageId: string | undefined;
+  private deletedAfter: string | undefined;
 
   constructor(options: CampaignChatOptions) {
     this.campaignId = options.campaignId;
@@ -444,17 +463,14 @@ export class CampaignChat {
           return;
         }
         this.subscribed = true;
+        if (this.deletedAfter === undefined && event.syncedAt !== undefined) {
+          this.deletedAfter = event.syncedAt;
+        }
         this.update({ member: event.member });
         if (!this.historyLoaded) {
           void this.loadHistory();
         }
-        if (this.lastMessageId !== undefined) {
-          this.sendEnvelope({
-            type: 'resume',
-            campaign_id: this.campaignId,
-            after: this.lastMessageId,
-          });
-        }
+        this.sendResume();
         return;
       case 'unsubscribed':
         if (event.campaignId === this.campaignId && event.reason === 'membership_ended') {
@@ -467,10 +483,10 @@ export class CampaignChat {
         this.acceptMessage(event.clientId, event.message);
         return;
       case 'messages':
-        this.acceptMessages(event.messages, event.hasMore);
+        this.acceptMessages(event);
         return;
       case 'deleted':
-        this.update({ messages: mergeMessages(this.snapshot.messages, [event.message]) });
+        this.update({ messages: applyTombstones(this.snapshot.messages, [event.message]) });
         return;
       case 'error':
         this.acceptError(event);
@@ -489,24 +505,47 @@ export class CampaignChat {
     this.update({ pending, messages: mergeMessages(this.snapshot.messages, [message]) });
   }
 
-  private acceptMessages(messages: readonly ChatMessage[], hasMore: boolean): void {
-    if (messages.length > 0) {
-      const last = messages[messages.length - 1];
-      if (last !== undefined) {
-        this.lastMessageId = last.id;
-      }
+  private acceptMessages(event: {
+    readonly messages: readonly ChatMessage[];
+    readonly hasMore: boolean;
+    readonly deletedHasMore: boolean;
+    readonly deletedCursor: string | undefined;
+    readonly syncedAt: string | undefined;
+    readonly afterCursor: string | undefined;
+  }): void {
+    const tombstones = event.messages.filter((message) => message.deleted === true);
+    const fresh = event.messages.filter((message) => message.deleted !== true);
+    const last = fresh[fresh.length - 1];
+    if (event.afterCursor !== undefined) {
+      this.lastMessageId = event.afterCursor;
+    } else if (last !== undefined) {
+      this.lastMessageId = last.id;
     }
     this.update({
-      messages: mergeMessages(this.snapshot.messages, messages),
-      hasMore: this.snapshot.hasMore || hasMore,
+      messages: applyTombstones(mergeMessages(this.snapshot.messages, fresh), tombstones),
+      hasMore: this.snapshot.hasMore || event.hasMore,
     });
-    if (hasMore && this.lastMessageId !== undefined) {
-      this.sendEnvelope({
-        type: 'resume',
-        campaign_id: this.campaignId,
-        after: this.lastMessageId,
-      });
+
+    if (event.deletedHasMore && event.deletedCursor !== undefined) {
+      this.deletedAfter = event.deletedCursor;
+    } else if (event.syncedAt !== undefined) {
+      this.deletedAfter = event.syncedAt;
     }
+    if (event.hasMore || event.deletedHasMore) {
+      this.sendResume();
+    }
+  }
+
+  private sendResume(): void {
+    if (this.lastMessageId === undefined) {
+      return;
+    }
+    this.sendEnvelope({
+      type: 'resume',
+      campaign_id: this.campaignId,
+      after: this.lastMessageId,
+      ...(this.deletedAfter === undefined ? {} : { deleted_after: this.deletedAfter }),
+    });
   }
 
   private acceptError(event: {

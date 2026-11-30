@@ -341,12 +341,14 @@ describe('CampaignChat', () => {
       type: 'subscribed',
       campaign_id: CAMPAIGN_ID,
       member: { user_id: 'u1', role: 'gm', joined_at: '2026-11-28T09:00:00Z' },
+      synced_at: '2026-11-28T10:05:00Z',
     });
 
     expect(second.frames()).toContainEqual({
       type: 'resume',
       campaign_id: CAMPAIGN_ID,
       after: first.id,
+      deleted_after: '2026-11-28T10:05:00Z',
     });
 
     const missing = message('2');
@@ -360,6 +362,129 @@ describe('CampaignChat', () => {
       type: 'resume',
       campaign_id: CAMPAIGN_ID,
       after: missing.id,
+      deleted_after: '2026-11-28T10:05:00Z',
+    });
+  });
+
+  it('Happy path: a resume carries the server synced_at and removes a known tombstone', async () => {
+    const first = message('1');
+    const h = harness({
+      page: async () => ({ campaignId: CAMPAIGN_ID, messages: [first], hasMore: false }),
+    });
+    const socket = await connected(h);
+
+    socket.emit({
+      type: 'messages',
+      campaign_id: CAMPAIGN_ID,
+      messages: [
+        wire({
+          ...first,
+          text: '',
+          deleted: true,
+          author: { ...first.author, deleted: true },
+        }),
+        wire(message('9')),
+      ],
+      has_more: false,
+      deleted_has_more: false,
+      synced_at: '2026-11-28T10:00:30Z',
+    });
+    await flush();
+
+    const snapshot = h.chat.getSnapshot();
+    expect(snapshot.messages.map((item) => item.id)).toEqual([first.id, '9']);
+    expect(snapshot.messages[0]).toMatchObject({ text: '', deleted: true });
+
+    socket.serverClose(1001);
+    h.runTimer();
+    await flush();
+    const second = h.sockets[1];
+    if (second === undefined) throw new Error('no second socket');
+    second.open();
+    second.emit({ type: 'ready', user_id: 'u1', session_expires_at: '2026-11-28T11:00:00Z' });
+    second.emit({
+      type: 'subscribed',
+      campaign_id: CAMPAIGN_ID,
+      member: { user_id: 'u1', role: 'gm', joined_at: '2026-11-28T09:00:00Z' },
+      synced_at: '2026-11-28T10:05:00Z',
+    });
+
+    expect(second.frames()).toContainEqual({
+      type: 'resume',
+      campaign_id: CAMPAIGN_ID,
+      after: '9',
+      deleted_after: '2026-11-28T10:00:30Z',
+    });
+  });
+
+  it('Edge: after_cursor advances the after even when the newest message is also a tombstone', async () => {
+    const first = message('1');
+    const h = harness({
+      page: async () => ({ campaignId: CAMPAIGN_ID, messages: [first], hasMore: false }),
+    });
+    const socket = await connected(h);
+
+    socket.emit({
+      type: 'messages',
+      campaign_id: CAMPAIGN_ID,
+      messages: [wire(message('5', '', { deleted: true }))],
+      has_more: true,
+      deleted_has_more: true,
+      deleted_cursor: '2026-11-28T10:00:20Z',
+      after_cursor: '5',
+      synced_at: '2026-11-28T10:00:30Z',
+    });
+
+    expect(socket.frames()).toContainEqual({
+      type: 'resume',
+      campaign_id: CAMPAIGN_ID,
+      after: '5',
+      deleted_after: '2026-11-28T10:00:20Z',
+    });
+  });
+
+  it('Edge: an unknown tombstone is ignored and never becomes a message', async () => {
+    const first = message('1');
+    const h = harness({
+      page: async () => ({ campaignId: CAMPAIGN_ID, messages: [first], hasMore: false }),
+    });
+    const socket = await connected(h);
+
+    socket.emit({
+      type: 'messages',
+      campaign_id: CAMPAIGN_ID,
+      messages: [wire(message('7', '', { deleted: true }))],
+      has_more: false,
+      deleted_has_more: false,
+      synced_at: '2026-11-28T10:00:30Z',
+    });
+    await flush();
+
+    expect(h.chat.getSnapshot().messages.map((item) => item.id)).toEqual([first.id]);
+  });
+
+  it('Edge: deleted_has_more chains the resume with the deleted cursor and keeps the after', async () => {
+    const first = message('1');
+    const h = harness({
+      page: async () => ({ campaignId: CAMPAIGN_ID, messages: [first], hasMore: false }),
+    });
+    const socket = await connected(h);
+
+    socket.emit({
+      type: 'messages',
+      campaign_id: CAMPAIGN_ID,
+      messages: [wire({ ...first, text: '', deleted: true })],
+      has_more: false,
+      deleted_has_more: true,
+      deleted_cursor: '2026-11-28T10:00:20Z',
+      synced_at: '2026-11-28T10:00:30Z',
+    });
+
+    expect(socket.frames()).toContainEqual({
+      type: 'resume',
+      campaign_id: CAMPAIGN_ID,
+      after: first.id,
+      deleted_after: '2026-11-28T10:00:20Z',
     });
   });
 
