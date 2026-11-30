@@ -117,14 +117,15 @@ resolved client address. There is no update or delete path; boot indexes
 
 ## Code map
 
-- `backend/internal/admin` — types, ports and messages in `admin.go`, operations
-  in `service.go`, the insert-only audit store in `store.go`.
+- `backend/internal/admin` — types, ports and messages in `admin.go`, reads and
+  `quota/reset` in `service.go`, the insert-only audit store in `store.go`.
 - `backend/internal/app` — `admin.go` routes, `router.go` group and 404 masks,
-  `bootstrap.go` assembly; `backend/internal/auth/admin.go` the two gates.
+  `bootstrap.go` assembly; `backend/internal/auth/admin.go` the gate and the
+  step-up middleware.
 - `backend/shared/env/env.go` for `ADMIN_USER_IDS`, `backend/shared/db/indexes.go`
   for the `admin_audit` indexes.
-- `backend/internal/billing` — `comp_expiry.go`, `refund.go`, `store_comp.go`,
-  `store_refund.go`, `plan_sync.go`: the rules the backoffice reuses.
+- `backend/internal/billing` — `refund.go`, `store_refund.go`: refund rules; the
+  comp store, expiry and reusable plan sync arrive with the comp PR.
 - `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel and `llm-generation` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, and `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker.
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
@@ -144,8 +145,11 @@ resolved client address. There is no update or delete path; boot indexes
 
 ## Known limits
 
-- Production exposure and per-admin step-up are still open (LGN-262, LGN-263):
-  treat `/admin/*` as reachable only from an operator network until both land.
+- LGN-461 ships in three PRs: this one brings the gate, the two reads, the audit
+  and `quota/reset`; `comp`, `comp/revoke` and `refund` answer `404` until the
+  comp and refund PRs land, and the table above describes the finished surface.
+- Production exposure still relies on the operator network; the per-admin
+  step-up is implemented for every write with the single `admin_write` action.
 - No role model, per-action permission or read auditing; the allow-list is
   all-or-nothing and only changes on restart.
 - Raw database reads go through Mongo Express at `ops/mongo`, read-only on

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"time"
 
+	"legnaris/backend/internal/admin"
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/billing"
 	billingstripe "legnaris/backend/internal/billing/stripe"
@@ -110,6 +111,11 @@ type ChatModule struct {
 	Service    *chat.Service
 }
 
+type AdminModule struct {
+	Controller *AdminController
+	Service    *admin.Service
+}
+
 type Modules struct {
 	Template       TemplateModule
 	Sheet          SheetModule
@@ -120,6 +126,7 @@ type Modules struct {
 	Billing        BillingModule
 	Realtime       RealtimeModule
 	Chat           ChatModule
+	Admin          AdminModule
 	Plan           *PlanController
 	ClientIP       func(*http.Request) string
 	ActiveAccounts auth.ActiveAccountChecker
@@ -340,6 +347,15 @@ func NewModules(
 	)
 	realtimeManager.SetHandler(chat.NewHandler(chatService, realtimeManager))
 	chatController := NewChatController(chatService)
+	adminService := admin.NewService(
+		userRepository,
+		billingStore,
+		quotaService,
+		quotaService,
+		admin.NewMongoAuditStore(mdb),
+		db.NewTransactor(database.Client, nil),
+	)
+	adminController := NewAdminController(adminService)
 
 	return &Modules{
 		Template: TemplateModule{
@@ -391,6 +407,10 @@ func NewModules(
 		Chat: ChatModule{
 			Controller: chatController,
 			Service:    chatService,
+		},
+		Admin: AdminModule{
+			Controller: adminController,
+			Service:    adminService,
 		},
 		Plan:          planController,
 		ClientIP:      clientIPPolicy.Resolve,

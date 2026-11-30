@@ -114,7 +114,7 @@ API errors: `INVALID_REQUEST` and `INVALID_JSON` 400; `UNAUTHORIZED` 401; `LLM_C
 
 - `generations` — UUID v7 id, `user_id`, `template_id`, `kind`, sanitized `concept`, `status`, `active_user_id`, `attempts`, `lease_until`, `publish_lease_until`, `publish_attempts`, `reap_attempts`, `values`, `error_code`, `sheet_id`, `prompt_version`, `model`, `quota {kind, day_utc}`, `created_at`, `expires_at`. `prompt_version` is `vN+<12 hex of sha256(system prompt)>`; `model` is the model reported by the provider for the settling attempt. Both are internal and never appear in the user view. A sparse unique index on `active_user_id` enforces one open job per user; a TTL index on `expires_at` removes the document 24 h after creation; the sparse compound `{sheet_id, created_at}` index supports `MongoStore.ListBySheet(sheetID, from, to)`, the internal per-sheet/per-period query. Documents written before these fields read with empty strings.
 - `generation_cap` — one row per UTC day with `count`, expiring after 48 h; the cap is reserved atomically before the insert and is never refunded.
-- `generation_usage` — `{user_id, day_utc, count}` for the paid daily quota, unique per user and day, expiring after 48 h. `users` carries `llm_consent_at` and `llm_consent_version`.
+- `generation_usage` — `{user_id, day_utc, count}` for the paid daily quota, unique per user and day, expiring after 48 h. `users` carries `llm_consent_at` and `llm_consent_version`. The admin `quota/reset` deletes today's row through `DeleteDaily` inside the same transaction as its `admin_audit` row; that is the only manual reset, and a Free account still reports zero remaining.
 
 ### Quotas
 

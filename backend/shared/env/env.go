@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"legnaris/backend/shared/idgen"
 	"legnaris/backend/shared/logger"
 	"math"
 	"net/url"
@@ -27,6 +28,7 @@ type Variables struct {
 	DatabaseMinPoolSize               uint64
 	ShutdownTimeout                   time.Duration
 	CORSOrigins                       []string
+	AdminUserIDs                      []string
 	JWTSecret                         string
 	JWTAccessTTL                      time.Duration
 	AuthRefreshTTL                    time.Duration
@@ -307,6 +309,7 @@ func (e *Env) buildVariables() Variables {
 		DatabaseMinPoolSize:               e.lookupPoolSizeEnv("DATABASE_MIN_POOL_SIZE", defaultDatabaseMinPoolSize, 0),
 		ShutdownTimeout:                   e.lookupDurationEnv("SHUTDOWN_TIMEOUT", defaultShutdownTimeout),
 		CORSOrigins:                       e.lookupStringSliceEnv("CORS_ALLOWED_ORIGINS", defaultCORSOrigins),
+		AdminUserIDs:                      e.lookupAdminUserIDs(),
 		JWTSecret:                         e.lookupRequiredStringEnv(keyJWTSecret),
 		JWTAccessTTL:                      e.lookupDurationEnv("JWT_ACCESS_TTL", defaultJWTAccessTTL),
 		AuthRefreshTTL:                    e.lookupDurationEnv("AUTH_REFRESH_TTL", defaultAuthRefreshTTL),
@@ -450,6 +453,33 @@ func (e *Env) lookupStringSliceEnv(key string, defaultValue []string) []string {
 		}
 	}
 	return result
+}
+
+func (e *Env) lookupAdminUserIDs() []string {
+	raw := strings.TrimSpace(e.lookupStringEnv("ADMIN_USER_IDS", ""))
+	if raw == "" {
+		return nil
+	}
+
+	ids := make([]string, 0, strings.Count(raw, ",")+1)
+	seen := make(map[string]struct{})
+	for _, part := range strings.Split(raw, ",") {
+		id := strings.TrimSpace(part)
+		if id == "" {
+			continue
+		}
+		if err := idgen.Validate(id); err != nil {
+			e.invalid = append(e.invalid, fmt.Errorf("ADMIN_USER_IDS: %q is not a canonical user id: %w", id, err))
+			continue
+		}
+		if _, duplicate := seen[id]; duplicate {
+			e.invalid = append(e.invalid, fmt.Errorf("ADMIN_USER_IDS: %q is listed twice", id))
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	return ids
 }
 
 func (e *Env) lookupTrustedProxyCIDRs() []string {

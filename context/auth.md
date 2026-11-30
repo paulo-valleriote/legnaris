@@ -73,8 +73,9 @@ is never stored: `step_up_grants` keeps its SHA-256 hash, user, action and expir
 is one atomic find-and-update, so only one of two parallel requests wins. A missing grant is `403
 STEP_UP_REQUIRED`; a forged, foreign-user or foreign-action grant is `403 STEP_UP_INVALID`; expired
 or used is `STEP_UP_REQUIRED`. A code failure is the uniform `401 OTP_INVALID`. The allowed actions
-are `billing_cancel` and `billing_refund`; `POST /billing/cancel` and `/billing/refund` require
-`X-Step-Up-Token` after authentication and the active-account gate, before the billing rule. With
+are `billing_cancel`, `billing_refund` and `admin_write`; `POST /billing/cancel` and `/billing/refund`
+require `X-Step-Up-Token` after authentication and the active-account gate, before the billing rule,
+and every `/admin/*` write requires an `admin_write` grant after the admin allow-list gate. With
 `STEPUP_ENABLED=false` the two auth routes answer 404 and the billing routes run without a grant and
 log the bypass; production and staging refuse to boot with the flag off. Account deletion keeps its
 own challenge and does not use step-up.

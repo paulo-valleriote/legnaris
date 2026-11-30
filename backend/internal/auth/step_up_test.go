@@ -136,3 +136,13 @@ func TestService_ConsumeStepUp(t *testing.T) {
 		assertAppErr(t, err, apperr.CodeValidation)
 	})
 }
+
+func TestValidStepUpAction_AdminWrite(t *testing.T) {
+	t.Run("Happy path: the admin write action is valid", func(t *testing.T) {
+		assert.True(t, auth.ValidStepUpAction(auth.StepUpActionAdminWrite))
+	})
+
+	t.Run("Error: an unknown action stays invalid", func(t *testing.T) {
+		assert.False(t, auth.ValidStepUpAction("admin_delete"))
+	})
+}
