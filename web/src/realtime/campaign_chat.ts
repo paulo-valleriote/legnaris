@@ -11,7 +11,13 @@ const BASE_RECONNECT_DELAY_MS = 1000;
 const MAX_RECONNECT_DELAY_MS = 30000;
 
 export type ChatConnection =
-  'connecting' | 'ready' | 'reconnecting' | 'offline' | 'connection-limit' | 'session-expired';
+  | 'connecting'
+  | 'ready'
+  | 'reconnecting'
+  | 'offline'
+  | 'connection-limit'
+  | 'rate-limited'
+  | 'session-expired';
 
 export interface ChatMember {
   readonly userId: string;
@@ -534,7 +540,24 @@ export class CampaignChat {
       return;
     }
     if (error instanceof DomainFailure) {
-      if (error.kind === 'rateLimited' || error.kind === 'connectionLimit') {
+      if (error.kind === 'rateLimited') {
+        const seconds =
+          error.retryAfterMs === undefined
+            ? undefined
+            : Math.max(1, Math.ceil(error.retryAfterMs / 1000));
+        this.update({
+          connection: 'rate-limited',
+          error: {
+            code: 'RATE_LIMITED',
+            message: '',
+            clientId: undefined,
+            retryAfterSeconds: seconds,
+            receivedAt: Date.now(),
+          },
+        });
+        return;
+      }
+      if (error.kind === 'connectionLimit') {
         this.update({ connection: 'connection-limit', error: null });
         return;
       }
@@ -588,6 +611,7 @@ export class CampaignChat {
     }
     if (
       this.snapshot.connection === 'connection-limit' ||
+      this.snapshot.connection === 'rate-limited' ||
       this.snapshot.connection === 'session-expired'
     ) {
       return;

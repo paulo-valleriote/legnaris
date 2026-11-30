@@ -143,7 +143,45 @@ function MessageRow({
   );
 }
 
+function RateLimitedNotice({ chat }: { readonly chat: CampaignChatHandle }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, []);
+
+  const error = chat.error;
+  const until =
+    error?.code === 'RATE_LIMITED' && error.retryAfterSeconds !== undefined
+      ? error.receivedAt + error.retryAfterSeconds * 1000
+      : 0;
+  const wait = until > now ? Math.max(1, Math.ceil((until - now) / 1000)) : 0;
+
+  return (
+    <p className="lg-chat__notice" aria-live="polite">
+      {message('chat.ticketRateLimitedNotice')}
+      {wait > 0 ? (
+        <span aria-hidden="true">
+          {' '}
+          {messageWith('chat.rateLimitedCountdown', { seconds: wait })}
+        </span>
+      ) : null}{' '}
+      <Button
+        variant="ghost"
+        size="sm"
+        label={message('chat.retry')}
+        disabled={wait > 0}
+        onClick={chat.retry}
+      />
+    </p>
+  );
+}
+
 function ConnectionNotice({ chat }: { readonly chat: CampaignChatHandle }) {
+  if (chat.connection === 'rate-limited') {
+    return <RateLimitedNotice chat={chat} />;
+  }
   if (chat.connection === 'connection-limit') {
     return (
       <p className="lg-chat__notice" aria-live="polite">
