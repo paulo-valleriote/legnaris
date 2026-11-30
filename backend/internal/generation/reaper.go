@@ -4,15 +4,17 @@ import (
 	"context"
 	"time"
 
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/sweeper"
 )
 
 const ReapQueueName = "generation_lease"
 
 type ReapDeps struct {
-	Store LeaseStore
-	Quota Quota
-	Tx    Transactor
+	Store  LeaseStore
+	Quota  Quota
+	Tx     Transactor
+	Events events.Publisher
 }
 
 type reapStore struct {
@@ -44,8 +46,13 @@ func (r reapStore) OldestPending(ctx context.Context) (time.Time, bool, error) {
 }
 
 func (r reapStore) fail(ctx context.Context, id string, now time.Time) error {
-	return r.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		doc, failed, err := r.deps.Store.FailExpired(txCtx, id, now, ErrorCodeLeaseExpired)
+	var (
+		doc    Document
+		failed bool
+	)
+	err := r.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		var err error
+		doc, failed, err = r.deps.Store.FailExpired(txCtx, id, now, ErrorCodeLeaseExpired)
 		if err != nil {
 			return err
 		}
@@ -54,6 +61,13 @@ func (r reapStore) fail(ctx context.Context, id string, now time.Time) error {
 		}
 		return RefundQuota(txCtx, r.deps.Quota, doc)
 	})
+	if err != nil {
+		return err
+	}
+	if failed {
+		publishFailed(r.deps.Events, doc, ErrorCodeLeaseExpired, nil)
+	}
+	return nil
 }
 
 func NewReapQueue(deps ReapDeps, attemptCap, batch int) (sweeper.Queue, error) {

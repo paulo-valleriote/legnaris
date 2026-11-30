@@ -31,6 +31,7 @@ const (
 type fixture struct {
 	store     *mocks.MockStore
 	publisher *mocks.MockPublisher
+	events    *capturedEvents
 	consent   *mocks.MockConsentGate
 	sheets    *mocks.MockSheetService
 	plans     *mocks.MockPlanSource
@@ -48,6 +49,7 @@ func newFixture(t *testing.T, cfg generation.Config) fixture {
 	f := fixture{
 		store:     mocks.NewMockStore(t),
 		publisher: mocks.NewMockPublisher(t),
+		events:    &capturedEvents{},
 		consent:   mocks.NewMockConsentGate(t),
 		sheets:    mocks.NewMockSheetService(t),
 		plans:     mocks.NewMockPlanSource(t),
@@ -59,6 +61,7 @@ func newFixture(t *testing.T, cfg generation.Config) fixture {
 	f.svc = generation.NewService(cfg, generation.Deps{
 		Store:     f.store,
 		Publisher: f.publisher,
+		Events:    f.events,
 		Consent:   f.consent,
 		Sheets:    f.sheets,
 		Plans:     f.plans,

@@ -43,6 +43,7 @@ type workerFixture struct {
 	client  *llmmocks.MockClient
 	quota   *mocks.MockQuota
 	tx      *mocks.MockTransactor
+	events  *capturedEvents
 	breaker *breaker.Breaker
 	worker  *generation.Worker
 	timeout time.Duration
@@ -55,17 +56,23 @@ func (f workerFixture) lease() time.Duration {
 
 func newWorkerFixture(t *testing.T, threshold int) workerFixture {
 	t.Helper()
+	fixedNow := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
+	return newWorkerFixtureWithNow(t, threshold, func() time.Time { return fixedNow })
+}
+
+func newWorkerFixtureWithNow(t *testing.T, threshold int, now func() time.Time) workerFixture {
+	t.Helper()
 	f := workerFixture{
 		jobs:    mocks.NewMockJobStore(t),
 		catalog: mocks.NewMockCatalog(t),
 		client:  llmmocks.NewMockClient(t),
 		quota:   mocks.NewMockQuota(t),
 		tx:      mocks.NewMockTransactor(t),
-		breaker: breaker.New(threshold, time.Hour, time.Now),
+		events:  &capturedEvents{},
+		breaker: breaker.New(threshold, time.Hour, now),
 		timeout: env.DefaultLLMTimeout,
 	}
-	fixedNow := time.Date(2026, 11, 14, 12, 0, 0, 0, time.UTC)
-	f.now = func() time.Time { return fixedNow }
+	f.now = now
 	worker, err := generation.NewWorker(generation.WorkerDeps{
 		Jobs:       f.jobs,
 		Catalog:    f.catalog,
@@ -73,6 +80,7 @@ func newWorkerFixture(t *testing.T, threshold int) workerFixture {
 		Breaker:    f.breaker,
 		Quota:      f.quota,
 		Tx:         f.tx,
+		Events:     f.events,
 		LLMTimeout: f.timeout,
 		Now:        f.now,
 		Logger:     logger.NewLogger(slog.LevelDebug),
@@ -92,6 +100,7 @@ func (f *workerFixture) attachObserver(t *testing.T) *mocks.MockWorkerObserver {
 		Breaker:    f.breaker,
 		Quota:      f.quota,
 		Tx:         f.tx,
+		Events:     f.events,
 		LLMTimeout: f.timeout,
 		Now:        f.now,
 		Logger:     logger.NewLogger(slog.LevelDebug),

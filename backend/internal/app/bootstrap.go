@@ -286,6 +286,7 @@ func NewModules(
 	)
 	generationService := newGenerationService(cfg, registry, options, generation.Deps{
 		Store:     generation.NewMongoStore(mdb),
+		Events:    publisher,
 		Consent:   llmConsentService,
 		Sheets:    sheetService,
 		Plans:     user.NewPlanSource(userRepository),

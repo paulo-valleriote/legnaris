@@ -163,13 +163,16 @@ func TestRun_CancelledContextDrainsAndReturns(t *testing.T) {
 		dialGenerationBroker: func(env.Env) (generationBrokerClient, error) {
 			return &fakeGenerationBroker{}, nil
 		},
-		newGenerationRepublish: func(_ env.Env, _ databaseHandle, publisher generation.Publisher) (generation.RepublishDeps, error) {
+		newGenerationRepublish: func(_ env.Env, _ databaseHandle, publisher generation.Publisher, events events.Publisher) (generation.RepublishDeps, error) {
 			deps := idleGenerationDeps(t)
 			deps.Publisher = publisher
+			deps.Events = events
 			return deps, nil
 		},
-		newGenerationReap: func(env.Env, databaseHandle) (generation.ReapDeps, error) {
-			return idleReapDeps(t), nil
+		newGenerationReap: func(_ env.Env, _ databaseHandle, events events.Publisher) (generation.ReapDeps, error) {
+			deps := idleReapDeps(t)
+			deps.Events = events
+			return deps, nil
 		},
 		newCampaignPublisher: func(env.Env) campaignPublisherClient {
 			return fakeCampaignPublisher{}

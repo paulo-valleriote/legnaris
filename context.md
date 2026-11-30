@@ -28,6 +28,7 @@ machine-readable owners are in [`context/paths.yaml`](context/paths.yaml);
 | [web-client](context/web-client.md) | The React PWA shell, routing, the typed API client, local storage, localization, testing, theme and shared UI. |
 | [platform](context/platform.md) | Runtime configuration and env keys, MongoDB and Redis, logging, metrics, middleware, rate limits, health and background maintenance. |
 | [catalog-provenance](context/catalog-provenance.md) | The origin of every shipped template block, the template-id versioning policy, the product-identity denylist and its allow-list. |
+| [analytics](context/analytics.md) | The product event catalog (`generation.*`, `quota.exhausted`), its payloads, emission points and PII rules. |
 
 ## Working rules next to the code
 

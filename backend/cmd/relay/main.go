@@ -65,8 +65,8 @@ type campaignPublisherClient interface {
 
 type dependencies struct {
 	dialGenerationBroker   func(cfg env.Env) (generationBrokerClient, error)
-	newGenerationRepublish func(cfg env.Env, database databaseHandle, publisher generation.Publisher) (generation.RepublishDeps, error)
-	newGenerationReap      func(cfg env.Env, database databaseHandle) (generation.ReapDeps, error)
+	newGenerationRepublish func(cfg env.Env, database databaseHandle, publisher generation.Publisher, events events.Publisher) (generation.RepublishDeps, error)
+	newGenerationReap      func(cfg env.Env, database databaseHandle, events events.Publisher) (generation.ReapDeps, error)
 	newAccountDeletion     func(cfg env.Env, database databaseHandle, outboxRepo eventsoutbox.Repository, publisher events.Publisher) (accountdeletion.Deps, error)
 	newBilling             func(cfg env.Env, database databaseHandle, outboxRepo eventsoutbox.Repository) (billing.ConsumerDeps, error)
 	newCampaignDeletion    func(cfg env.Env, database databaseHandle, publisher events.Publisher) (campaign.DeletionDeps, error)
@@ -191,11 +191,11 @@ func newReconciler(cfg env.Env, deps dependencies, database databaseHandle, even
 }
 
 func newSweeper(cfg env.Env, deps dependencies, database databaseHandle, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationBroker generation.Publisher, campaignPublisher events.Publisher, observer sweeper.Observer) (*sweeper.Sweeper, error) {
-	generationDeps, err := deps.newGenerationRepublish(cfg, database, generationBroker)
+	generationDeps, err := deps.newGenerationRepublish(cfg, database, generationBroker, campaignPublisher)
 	if err != nil {
 		return nil, err
 	}
-	reapDeps, err := deps.newGenerationReap(cfg, database)
+	reapDeps, err := deps.newGenerationReap(cfg, database, campaignPublisher)
 	if err != nil {
 		return nil, err
 	}
@@ -392,7 +392,7 @@ func defaultDependencies() dependencies {
 				ConfirmTimeout: cfg.Variables.EmailRelayConfirmTimeout,
 			}), nil
 		},
-		newGenerationRepublish: func(cfg env.Env, database databaseHandle, publisher generation.Publisher) (generation.RepublishDeps, error) {
+		newGenerationRepublish: func(cfg env.Env, database databaseHandle, publisher generation.Publisher, eventPublisher events.Publisher) (generation.RepublishDeps, error) {
 			mongo, ok := database.(*db.Database)
 			if !ok {
 				return generation.RepublishDeps{}, fmt.Errorf("unexpected database handle type %T", database)
@@ -403,6 +403,7 @@ func defaultDependencies() dependencies {
 				Publisher: publisher,
 				Quota:     quota.NewService(quota.NewMongoStore(mdb), nil),
 				Tx:        db.NewTransactor(mongo.Client, nil),
+				Events:    eventPublisher,
 				Now:       time.Now,
 			}, nil
 		},
@@ -473,16 +474,17 @@ func defaultDependencies() dependencies {
 				Now:      time.Now,
 			}, nil
 		},
-		newGenerationReap: func(cfg env.Env, database databaseHandle) (generation.ReapDeps, error) {
+		newGenerationReap: func(cfg env.Env, database databaseHandle, eventPublisher events.Publisher) (generation.ReapDeps, error) {
 			mongo, ok := database.(*db.Database)
 			if !ok {
 				return generation.ReapDeps{}, fmt.Errorf("unexpected database handle type %T", database)
 			}
 			mdb := mongo.Client.Database(cfg.Variables.DatabaseName)
 			return generation.ReapDeps{
-				Store: generation.NewMongoStore(mdb),
-				Quota: quota.NewService(quota.NewMongoStore(mdb), nil),
-				Tx:    db.NewTransactor(mongo.Client, nil),
+				Store:  generation.NewMongoStore(mdb),
+				Quota:  quota.NewService(quota.NewMongoStore(mdb), nil),
+				Tx:     db.NewTransactor(mongo.Client, nil),
+				Events: eventPublisher,
 			}, nil
 		},
 	}

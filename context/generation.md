@@ -110,6 +110,14 @@ Statuses are `queued`, `running`, `succeeded`, `failed` and `accepted`. Failure 
 
 API errors: `INVALID_REQUEST` and `INVALID_JSON` 400; `UNAUTHORIZED` 401; `LLM_CONSENT_REQUIRED` 403; `PLAN_UPGRADE_REQUIRED` 403 for a Free account requesting a generation or accepting consent; `NOT_FOUND` 404; `SHEET_LIMIT_REACHED` 409 with `{kind, limit}`; `SHEET_NAME_INVALID` 422 for a blank accept name; `GENERATION_IN_PROGRESS` 409; `CONFLICT` 409 for an accept that is not ready; `QUOTA_EXCEEDED` 429 and `GENERATION_CAP_REACHED` 503 with `Retry-After` until the next UTC midnight; `PROVIDER_UNAVAILABLE` 503 for the kill switch or no eligible provider; `VALIDATION` 400 for a consent version mismatch.
 
+### Analytics events
+
+Create, accept, the worker and the two sweeper terminal paths publish
+`generation.accepted`, `generation.succeeded`, `generation.failed` and
+`quota.exhausted` through the shared domain-event publisher. The payloads are
+identifiers and counters only; see [analytics](analytics.md) for the catalog,
+the exact timings and the missing `latency_ms` on sweeper failures.
+
 ### Persisted shapes and indexes
 
 - `generations` — UUID v7 id, `user_id`, `template_id`, `kind`, sanitized `concept`, `status`, `active_user_id`, `attempts`, `lease_until`, `publish_lease_until`, `publish_attempts`, `reap_attempts`, `values`, `error_code`, `sheet_id`, `prompt_version`, `model`, `quota {kind, day_utc}`, `created_at`, `expires_at`. `prompt_version` is `vN+<12 hex of sha256(system prompt)>`; `model` is the model reported by the provider for the settling attempt. Both are internal and never appear in the user view. A sparse unique index on `active_user_id` enforces one open job per user; a TTL index on `expires_at` removes the document 24 h after creation; the sparse compound `{sheet_id, created_at}` index supports `MongoStore.ListBySheet(sheetID, from, to)`, the internal per-sheet/per-period query. Documents written before these fields read with empty strings.
