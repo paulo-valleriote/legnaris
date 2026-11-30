@@ -31,6 +31,8 @@ export const PRIVACY_PATH = '/privacy';
 
 export const SRD_PATH = '/srd';
 
+export const LEGAL_PATH = '/legal';
+
 export const NOT_FOUND_PATH = '*';
 
 export const DECLARED_ROUTES: readonly DeclaredRoute[] = [
@@ -104,6 +106,13 @@ export const DECLARED_ROUTES: readonly DeclaredRoute[] = [
   {
     path: SRD_PATH,
     label: 'SRD attribution',
+    audience: 'public',
+    deepLink: true,
+    notFound: false,
+  },
+  {
+    path: LEGAL_PATH,
+    label: 'Licenses & attribution',
     audience: 'public',
     deepLink: true,
     notFound: false,

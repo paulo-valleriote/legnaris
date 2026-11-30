@@ -60,7 +60,9 @@ describe('catalog screen', () => {
     const rows = screen.getAllByRole('listitem');
     expect(rows[0]).toHaveTextContent('Dungeons & Dragons 5e');
     expect(rows[1]).toHaveTextContent('Powered by the Apocalypse');
-    expect(within(rows[0]).getByRole('button')).toHaveAccessibleName('Dungeons & Dragons 5e');
+    expect(within(rows[0]).getByRole('button')).toHaveAccessibleName(
+      'Dungeons & Dragons 5e, dnd5e',
+    );
     expect(screen.queryByText(message('catalog.loading'))).not.toBeInTheDocument();
   });
 

@@ -5,7 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { DefensiveParseFailure, DomainFailure } from '../api/errors';
 import { failureCopy } from '../api/error_mapper';
 import type { Sheet } from '../api/models/sheet';
+import type { TemplateLicense } from '../api/models/license';
 import type { TemplateDetail } from '../api/models/template';
+import { Link } from 'react-router-dom';
 import { useApiClient } from '../app/providers';
 import { isSheetLimitReached } from '../api/models/plan';
 import type { SheetKind } from '../api/models/plan';
@@ -19,6 +21,7 @@ import { Field } from '../ui/field';
 import { Notice } from '../ui/notice';
 import { Select } from '../ui/select';
 import { ErrorState, LoadingState } from '../ui/state';
+import { licenseHref, LicenseBadge } from './license_badge';
 import { PLAN_QUERY_KEY, seedCreatedSheet, usePlanUsage, useTemplateDetail } from './queries';
 
 const LIMIT_NOTICE_ID = 'sheet-kind-limit';
@@ -34,6 +37,7 @@ type DetailRenderPhase =
   | {
       readonly kind: 'loaded';
       readonly name: string;
+      readonly license?: TemplateLicense;
       readonly kinds: readonly SheetKind[];
       readonly compatibilityLabel?: string;
     }
@@ -67,6 +71,7 @@ function resolveDetailPhase(query: UseQueryResult<TemplateDetail, Error>): Detai
     : {
         kind: 'loaded',
         name: data.name,
+        license: data.license,
         kinds: data.kinds,
         compatibilityLabel: data.gameSystem?.compatibilityLabel,
       };
@@ -90,6 +95,13 @@ function DetailBody({ phase, templateId, onRetry }: DetailBodyProps) {
             <p className="lg-create-sheet__name" data-testid="detail-name">
               {phase.name}
             </p>
+            {phase.license === undefined ? null : (
+              <p className="lg-create-sheet__license" data-testid="detail-license">
+                {message('legal.licenseLabel')} <LicenseBadge license={phase.license} />{' '}
+                {message('catalog.templateNoticeSeparator')}{' '}
+                <Link to={licenseHref(phase.license)}>{message('legal.readLicense')}</Link>
+              </p>
+            )}
             {phase.compatibilityLabel === undefined ? null : (
               <p className="lg-create-sheet__compatibility" data-testid="detail-compatibility">
                 {phase.compatibilityLabel}

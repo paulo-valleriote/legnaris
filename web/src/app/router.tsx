@@ -12,6 +12,7 @@ import { AppShell } from '../shell/app_shell';
 import { NotFound } from '../shell/not_found';
 import { SheetScreen } from '../sheet/sheet_screen';
 import { YourSheetScreen } from '../sheet/your_sheet_screen';
+import { LegalScreen } from '../legal/legal_screen';
 import { PrivacyScreen } from '../legal/privacy_screen';
 import { SrdScreen } from '../legal/srd_screen';
 import { PlansScreen } from '../plans/plans_screen';
@@ -23,6 +24,7 @@ import {
   CAMPAIGNS_PATH,
   DECLARED_ROUTES,
   DEMO_PATH,
+  LEGAL_PATH,
   NOT_FOUND_PATH,
   PLANS_PATH,
   PRIVACY_PATH,
@@ -50,6 +52,7 @@ const SCREENS: Record<string, ReactElement> = {
   ),
   [PRIVACY_PATH]: <PrivacyScreen />,
   [SRD_PATH]: <SrdScreen />,
+  [LEGAL_PATH]: <LegalScreen />,
   [NOT_FOUND_PATH]: <NotFound />,
 };
 

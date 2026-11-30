@@ -33,6 +33,17 @@ function criticalViolations(results: Awaited<ReturnType<AxeBuilder['analyze']>>)
   return results.violations.filter((violation) => violation.impact === 'critical');
 }
 
+const LICENSED = [
+  {
+    id: 'fifth_character_v1',
+    name: '5E Character',
+    license: 'cc-by-4.0',
+    default: true,
+    kinds: ['character', 'npc', 'enemy'],
+    fields: {},
+  },
+];
+
 test.describe('catalog accessibility', () => {
   test.beforeEach(async ({ page }) => {
     await seedSession(page);
@@ -47,6 +58,22 @@ test.describe('catalog accessibility', () => {
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
+  });
+
+  test('a licensed row names its license and the slug, so the visible text matches its name', async ({
+    page,
+  }) => {
+    await page.route('**/templates', (route) => route.fulfill({ json: { data: LICENSED } }));
+    await page.goto('/');
+
+    await expect(
+      page.getByRole('button', { name: '5E Character, CC BY 4.0, fifth_character_v1' }),
+    ).toBeVisible();
+
+    const results = await new AxeBuilder({ page })
+      .withRules(['label-content-name-mismatch'])
+      .analyze();
+    expect(results.violations).toEqual([]);
   });
 
   test('the creation surface has no critical accessibility violations', async ({ page }) => {

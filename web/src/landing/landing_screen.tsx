@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Link } from 'react-router-dom';
 import { useApiBaseUrl } from '../app/providers';
-import { DEMO_PATH, PRIVACY_PATH, SIGN_IN_PATH, SRD_PATH } from '../app/routes';
+import { DEMO_PATH, LEGAL_PATH, PRIVACY_PATH, SIGN_IN_PATH, SRD_PATH } from '../app/routes';
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { CampaignPreview } from './campaign_preview';
@@ -258,6 +258,9 @@ export function LandingScreen() {
           <div className="lg-landing__legal-links">
             <Link className="lg-landing__legal-link" to={PRIVACY_PATH}>
               {message('landing.footer.privacy')}
+            </Link>
+            <Link className="lg-landing__legal-link" to={LEGAL_PATH}>
+              {message('landing.footer.licenses')}
             </Link>
             <Link className="lg-landing__legal-link" to={SRD_PATH}>
               {message('landing.footer.srd')}
