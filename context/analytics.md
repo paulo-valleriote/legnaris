@@ -126,6 +126,11 @@ filter is accepted. An unknown question is 404; an unsupported `window`, a
 parameter is 400 and no Mongo query runs. Retention accepts `window` (`12mo`,
 `24h`, `7d` or `28d`) for client symmetry but ignores its value.
 
+The provisioned Grafana `product-questions` dashboard covers Q1, Q1b, Q2, Q3,
+Q4 and Q6, and `product-retention` covers Q5, both through the
+`legnaris-analytics` Infinity datasource on this listener; the token is sent as
+`X-Analytics-Token`.
+
 **Authentication.** The service sends `X-Analytics-Token: <token>`; there is no
 bearer option. `ANALYTICS_AGGREGATES_TOKEN` is an optional environment key
 (commented in `deploy/.env.example`). The comparison is constant time. A
@@ -144,18 +149,19 @@ Every query is bounded by the table window (12 months for retention); there is
 no offset, arbitrary aggregation or proxy parameter.
 
 **Suppression and fields.** Grouped cells with fewer than 5 accounts are
-omitted (or their optional field is absent), and a rate is omitted when either
-side is below 5: plan, template, error code, cohort, quota day and campaign/chat
-week. An activation plan or template cell is also omitted when its activated
-count is below 5. The total row is always returned for Q1-Q4 and Q6 and is not
-suppressed. Q5 omits the whole small cohort and has no total. Activation day
-rows are omitted when the day has fewer than 5 accounts or fewer than 5
-activations, and each day keeps its own plan and template splits. Generation day
-rows always carry succeeded, failed and rate; the per-day error rows are
-suppressed below 5 accounts. The consumer is the operator-only internal Grafana
-and the account base is small, so the totals stay visible; the limitation is
-that a suppressed grouped cell can be inferred by subtracting the visible groups
-from the total.
+omitted (or their optional field is absent): plan, template, error code, cohort,
+quota day and campaign/chat week. An activation plan or template cell is also
+omitted when its activated count is below 5. The total row is always returned
+for Q1-Q4 and Q6 and is not suppressed. Q5 omits the whole small cohort and has
+no total; it suppresses on accounts only, so D1/D7/D28 can show rates from
+fewer than 5 returnees. Activation day rows are omitted when the day has fewer
+than 5 accounts or fewer than 5 activations, and each day keeps its own plan and
+template splits. A campaign/chat rate is shown only when both weekly sides are
+visible. Generation day rows always carry succeeded, failed and rate; the
+per-day error rows are suppressed below 5 accounts. The consumer is the
+operator-only internal Grafana and the account base is small, so the totals stay
+visible; the limitation is that a suppressed grouped cell can be inferred by
+subtracting the visible groups from the total.
 Responses contain only aggregate numbers
 and fixed labels: `question`, `window`, `plan`, `template_id`, `error_code`,
 `day`, `week`, `accounts`, `activated`, `succeeded`, `failed`,

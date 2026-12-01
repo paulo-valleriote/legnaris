@@ -1,0 +1,15 @@
+apiVersion: 1
+
+datasources:
+  - name: Infinity analytics
+    type: yesoreyeram-infinity-datasource
+    uid: legnaris-analytics
+    access: proxy
+    url: http://analytics:9102/internal/analytics
+    editable: false
+    jsonData:
+      allowedHosts:
+        - http://analytics:9102
+      httpHeaderName1: X-Analytics-Token
+    secureJsonData:
+      httpHeaderValue1: $__env{ANALYTICS_AGGREGATES_TOKEN}

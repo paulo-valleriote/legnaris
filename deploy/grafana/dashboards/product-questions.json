@@ -1,0 +1,744 @@
+{
+  "uid": "product-questions",
+  "title": "Product questions",
+  "description": "ADR 0014 Q1-Q4 and Q6 through the internal aggregates endpoint. Fixed UTC windows; grouped cells below 5 accounts are suppressed while totals stay visible.",
+  "tags": [
+    "legnaris",
+    "product",
+    "adr-0014",
+    "infinity"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5m",
+  "time": {
+    "from": "now-30d",
+    "to": "now"
+  },
+  "templating": {
+    "list": [
+      {
+        "name": "window",
+        "label": "Window",
+        "type": "custom",
+        "query": "7d,28d",
+        "current": {
+          "text": "7d",
+          "value": "7d"
+        },
+        "includeAll": false,
+        "multi": false
+      }
+    ]
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "table",
+      "title": "Activation 24h by plan",
+      "description": "ADR 0014 Q1: activation by completed UTC day from /activation, one target per current plan. Days below 5 accounts or 5 activations are omitted; the plan total stays visible.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "days",
+          "refId": "A",
+          "url": "/activation?window=${window}&plan=free",
+          "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "accounts",
+              "text": "Free accounts",
+              "type": "number"
+            },
+            {
+              "selector": "activated",
+              "text": "Free activated",
+              "type": "number"
+            },
+            {
+              "selector": "rate",
+              "text": "Free rate",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "days",
+          "refId": "B",
+          "url": "/activation?window=${window}&plan=paid",
+          "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "accounts",
+              "text": "Paid accounts",
+              "type": "number"
+            },
+            {
+              "selector": "activated",
+              "text": "Paid activated",
+              "type": "number"
+            },
+            {
+              "selector": "rate",
+              "text": "Paid rate",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Free rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Paid rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Day": 0,
+              "Free accounts": 1,
+              "Free activated": 2,
+              "Free rate": 3,
+              "Paid accounts": 4,
+              "Paid activated": 5,
+              "Paid rate": 6
+            },
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "table",
+      "title": "Activation 24h by template",
+      "description": "ADR 0014 Q1b: window totals by first Sheet template from /activation. Template cells below 5 accounts or 5 activations are omitted; the daily plan split is in Q1.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url": "/activation?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "templates",
+          "columns": [
+            {
+              "selector": "template_id",
+              "text": "Template",
+              "type": "string"
+            },
+            {
+              "selector": "accounts",
+              "text": "Accounts",
+              "type": "number"
+            },
+            {
+              "selector": "activated",
+              "text": "Activated",
+              "type": "number"
+            },
+            {
+              "selector": "rate",
+              "text": "Rate",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Template": 0,
+              "Accounts": 1,
+              "Activated": 2,
+              "Rate": 3
+            },
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "table",
+      "title": "Generation adoption 7d by plan",
+      "description": "ADR 0014 Q2: distinct accounts with generation.accepted by current plan from /adoption. Plan cells below 5 accounts are omitted; the total stays visible.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 0,
+        "y": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url": "/adoption?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "plans",
+          "columns": [
+            {
+              "selector": "plan",
+              "text": "Plan",
+              "type": "string"
+            },
+            {
+              "selector": "accounts",
+              "text": "Accounts",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Plan": 0,
+              "Accounts": 1
+            },
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "table",
+      "title": "Generation outcome by day",
+      "description": "ADR 0014 Q3: terminal generation outcomes per UTC day from /generation. Succeeded, failed and rate stay visible; error cells below 5 accounts are omitted.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 6,
+        "w": 12,
+        "x": 12,
+        "y": 7
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url": "/generation?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "days",
+          "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "succeeded",
+              "text": "Succeeded",
+              "type": "number"
+            },
+            {
+              "selector": "failed",
+              "text": "Failed",
+              "type": "number"
+            },
+            {
+              "selector": "rate",
+              "text": "Rate",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Day": 0,
+              "Succeeded": 1,
+              "Failed": 2,
+              "Rate": 3
+            },
+            "renameByName": {}
+          }
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Quota exhausted by plan/day",
+      "description": "ADR 0014 Q4: distinct accounts that hit the daily generation quota by UTC day from /quota, one target per plan. Day cells below 5 accounts are omitted; the total stays visible.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 0,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "timeseries",
+          "url": "/quota?window=${window}&plan=free",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "days",
+          "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "accounts",
+              "text": "Free accounts",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "B",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "timeseries",
+          "url": "/quota?window=${window}&plan=paid",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "days",
+          "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
+            {
+              "selector": "accounts",
+              "text": "Paid accounts",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Campaign and chat usage weekly",
+      "description": "ADR 0014 Q6: distinct active campaign members and distinct non-deleted chat authors per 7-day bucket from /campaign. Weekly cells below 5 accounts are omitted; the total stays visible.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 12,
+        "x": 12,
+        "y": 13
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "timeseries",
+          "url": "/campaign?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "weeks",
+          "columns": [
+            {
+              "selector": "week",
+              "text": "Week",
+              "type": "timestamp"
+            },
+            {
+              "selector": "campaign_accounts",
+              "text": "Campaign accounts",
+              "type": "number"
+            }
+          ]
+        },
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "B",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "timeseries",
+          "url": "/campaign?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "weeks",
+          "columns": [
+            {
+              "selector": "week",
+              "text": "Week",
+              "type": "timestamp"
+            },
+            {
+              "selector": "chat_accounts",
+              "text": "Chat accounts",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never"
+          },
+          "unit": "short",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "table",
+      "title": "Generation failures by error_code",
+      "description": "ADR 0014 Q3 failure mix: terminal generation.failed events by error_code from /generation. Error cells below 5 accounts are omitted; the total stays visible.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 7,
+        "w": 24,
+        "x": 0,
+        "y": 20
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "table",
+          "url": "/generation?window=${window}",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "errors",
+          "columns": [
+            {
+              "selector": "error_code",
+              "text": "Error code",
+              "type": "string"
+            },
+            {
+              "selector": "failed",
+              "text": "Failed",
+              "type": "number"
+            },
+            {
+              "selector": "accounts",
+              "text": "Accounts",
+              "type": "number"
+            },
+            {
+              "selector": "rate",
+              "text": "Rate",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "align": "auto"
+          }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Rate"
+            },
+            "properties": [
+              {
+                "id": "unit",
+                "value": "percentunit"
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "showHeader": true,
+        "cellHeight": "sm"
+      },
+      "transformations": [
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "indexByName": {
+              "Error code": 0,
+              "Failed": 1,
+              "Accounts": 2,
+              "Rate": 3
+            },
+            "renameByName": {}
+          }
+        }
+      ]
+    }
+  ]
+}
