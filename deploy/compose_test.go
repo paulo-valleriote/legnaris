@@ -560,8 +560,9 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 		}
 	})
 
-	t.Run("Edge: the API key has no committed default and the model default is not a free variant", func(t *testing.T) {
+	t.Run("Edge: the API key has no committed default and the model default is the dated paid model", func(t *testing.T) {
 		assert.Equal(t, "${LLM_API_KEY:-}", worker.Environment["LLM_API_KEY"])
+		assert.Equal(t, "${LLM_MODEL:-deepseek/deepseek-v4.1-flash-1017}", worker.Environment["LLM_MODEL"])
 		assert.NotContains(t, worker.Environment["LLM_MODEL"], ":free")
 	})
 

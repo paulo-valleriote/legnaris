@@ -1050,6 +1050,9 @@ it on:
   and confirm no workspace guardrail blocks the endpoints of `LLM_MODEL`.
 - `LLM_API_KEY` is the OpenRouter key and reaches only the worker.
 - `LLM_MODEL` must never be a `:free` variant; the app refuses to boot on one.
+- The default is `deepseek/deepseek-v4.1-flash-1017`. Rollback: set
+  `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` and redeploy the
+  worker; no code change is needed.
 - Set `GENERATION_ENABLED=true`, redeploy the env, run one generation with a
   test account and watch `legnaris_generation_cap_used` and the F1a alerts.
 

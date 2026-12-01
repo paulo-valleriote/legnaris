@@ -257,7 +257,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 
 ### Configuration and boot checks
 
-`GENERATION_ENABLED` (default false) is the kill switch: the API answers 503 `PROVIDER_UNAVAILABLE` before reserving anything, and the worker does not open the LLM consumer. `GENERATION_DAILY_CAP` (default 200) must not be negative. `LLM_PROVIDER` is `openrouter`; the other keys are `LLM_BASE_URL`, `LLM_API_KEY` (worker only), `LLM_MODEL` (default `deepseek/deepseek-v4.1-flash`), `LLM_TIMEOUT` (default 120 s, which also derives the job lease), `LLM_REASONING_EFFORT` (empty for the provider default, or `none`, `minimal`, `low`, `medium`, `high`, `xhigh`), `LLM_BREAKER_THRESHOLD` (default 5 consecutive outages) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s). The environment check refuses a `:free` model, a non-positive breaker threshold or interval, a negative cap and an unknown effort; building the worker client additionally refuses an unknown provider or a missing key, model or logger, a non-HTTP base URL and a non-positive timeout.
+`GENERATION_ENABLED` (default false) is the kill switch: the API answers 503 `PROVIDER_UNAVAILABLE` before reserving anything, and the worker does not open the LLM consumer. `GENERATION_DAILY_CAP` (default 200) must not be negative. `LLM_PROVIDER` is `openrouter`; the other keys are `LLM_BASE_URL`, `LLM_API_KEY` (worker only), `LLM_MODEL` (default `deepseek/deepseek-v4.1-flash-1017`), `LLM_TIMEOUT` (default 120 s, which also derives the job lease), `LLM_REASONING_EFFORT` (empty for the provider default, or `none`, `minimal`, `low`, `medium`, `high`, `xhigh`), `LLM_BREAKER_THRESHOLD` (default 5 consecutive outages) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s). The environment check refuses a `:free` model, a non-positive breaker threshold or interval, a negative cap and an unknown effort; building the worker client additionally refuses an unknown provider or a missing key, model or logger, a non-HTTP base URL and a non-positive timeout. Rollback is `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` plus a worker redeploy, with no code change.
 
 ## Code map
 
@@ -280,7 +280,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 
 - **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge adds temperature 0; production leaves it unset.
 - **promptfoo** 0.126.0 via `npx`, only in the manual/monthly eval workflow and the local wrapper.
-- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash`), the pinned paid model.
+- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`), the pinned paid model.
 - **RabbitMQ** topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`, publisher confirms and unroutable detection.
 - **MongoDB** transactions for cap, quota and insert and for terminal failure plus refund; sparse unique and TTL indexes.
 - **Prometheus/Grafana** for `legnaris_generation_cap_used`, `..._cap_limit` and `..._cap_used_ratio`, feeding the 80% alert, and for the `legnaris_gen_ai_*` latency, token, cost, invalid-output, schema-retry and breaker series on the `llm-generation` dashboard.

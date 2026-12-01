@@ -315,14 +315,14 @@ func TestMongoStore_CompleteRecordsMetadata(t *testing.T) {
 
 	landed, err := s.Complete(context.Background(), jobA, map[string]any{"name": "Aria"}, generation.Metadata{
 		PromptVersion: "v1+123456789abc",
-		Model:         "deepseek/deepseek-v4.1-flash",
+		Model:         "deepseek/deepseek-v4.1-flash-1017",
 	})
 	require.NoError(t, err)
 	require.True(t, landed)
 
 	raw := readRaw(t, mdb, jobA)
 	assert.Equal(t, "v1+123456789abc", raw["prompt_version"])
-	assert.Equal(t, "deepseek/deepseek-v4.1-flash", raw["model"])
+	assert.Equal(t, "deepseek/deepseek-v4.1-flash-1017", raw["model"])
 }
 
 func TestMongoStore_OldDocumentsReadWithoutMetadata(t *testing.T) {
