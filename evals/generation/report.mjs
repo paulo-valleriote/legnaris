@@ -72,6 +72,31 @@ const gate = problems.length === 0 ? 'PASS' : 'FAIL';
 const modelLabel = models.length > 0 ? models.join(', ') : info.model;
 const versionLabel = versions.length > 0 ? versions.join(', ') : info.prompt_version;
 
+function failureReason(row) {
+  const parts = [];
+  const components = row?.gradingResult?.componentResults;
+  if (Array.isArray(components)) {
+    for (const component of components) {
+      if (component && component.pass === false) {
+        parts.push(component.reason || `${component.assertion?.type ?? 'assertion'} failed`);
+      }
+    }
+  }
+  if (parts.length === 0 && row?.gradingResult?.reason) {
+    parts.push(String(row.gradingResult.reason));
+  }
+  if (parts.length === 0 && row?.error) {
+    parts.push(String(row.error));
+  }
+  if (parts.length === 0 && row?.response?.error) {
+    parts.push(String(row.response.error));
+  }
+  if (parts.length === 0 && row?.failureReason) {
+    parts.push(String(row.failureReason));
+  }
+  return parts.join('; ');
+}
+
 const failed = evalResults.filter((row) => row && row.success === false);
 const lines = [
   '## Generation prompt evals',
@@ -84,8 +109,7 @@ if (failed.length > 0) {
   lines.push('', 'Failures:');
   for (const row of failed) {
     const description = row.testCase?.description ?? row.testCase?.vars?.concept ?? `test ${row.testIdx}`;
-    const reason = row.failureReason ?? row.gradingResult?.reason ?? row.response?.error ?? '';
-    lines.push(`- ${description}: ${reason}`);
+    lines.push(`- ${description}: ${failureReason(row)}`);
   }
 }
 if (problems.length > 0) {
