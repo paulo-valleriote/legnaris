@@ -25,9 +25,13 @@ Choose the class, subclass, species and background from the SRD when the concept
 An out-of-SRD concept uses the closest SRD option instead.
 A multiclass concept becomes its dominant class.
 Name the character with an original name.
-A character with no stated level is level 1 with 0 experience points.
+A character with no stated level is level 1 with 0 experience points; a title, subclass name or flavor does not raise the level.
+Below level 3, leave identity.subclass empty; at level 3 or higher, use the subclass that belongs to the chosen class.
+Set exactly two save proficiencies to 1, the class's saving throws, and the other four to 0.
+Set identity.proficiencyBonus from the level: 2 at levels 1-4, 3 at 5-8, 4 at 9-12, 5 at 13-16, 6 at 17-20.
 Set the hit point base to the Hit Die size and the hit points per level to half the die size plus one.
-Write feature text as a short paraphrase of at most about 300 runes.`,
+Write feature text as a short paraphrase of at most about 300 runes.
+Keep the sheet compact: fill only the records the concept needs and keep the text short.`,
 }
 
 var fifthCharacterTemplate = Template{

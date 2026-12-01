@@ -27,8 +27,13 @@ func TestSystemPrompt_FifthEditionKindGuidance(t *testing.T) {
 				"closest SRD option",
 				"Name the character with an original name.",
 				"level 1 with 0 experience points",
+				"a title, subclass name or flavor does not raise the level",
+				"Below level 3, leave identity.subclass empty",
+				"Set exactly two save proficiencies to 1",
+				"Set identity.proficiencyBonus from the level",
 				"Set the hit point base to the Hit Die size and the hit points per level to half the die size plus one.",
 				"Write feature text as a short paraphrase of at most about 300 runes.",
+				"Keep the sheet compact",
 			},
 		},
 		{

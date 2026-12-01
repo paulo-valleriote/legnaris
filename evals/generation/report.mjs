@@ -10,10 +10,12 @@ if (!Number.isFinite(cap) || cap <= 0) {
 }
 
 let stats = { successes: 0, failures: 0, errors: 0 };
+let evalResults = [];
 if (existsSync(resultsPath)) {
   try {
     const results = JSON.parse(readFileSync(resultsPath, 'utf8'));
     stats = results?.results?.stats ?? stats;
+    evalResults = results?.results?.results ?? [];
   } catch (err) {
     problems.push(`cannot read promptfoo results: ${err.message}`);
   }
@@ -70,6 +72,7 @@ const gate = problems.length === 0 ? 'PASS' : 'FAIL';
 const modelLabel = models.length > 0 ? models.join(', ') : info.model;
 const versionLabel = versions.length > 0 ? versions.join(', ') : info.prompt_version;
 
+const failed = evalResults.filter((row) => row && row.success === false);
 const lines = [
   '## Generation prompt evals',
   '',
@@ -77,6 +80,14 @@ const lines = [
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   `| ${versionLabel} | ${modelLabel} | ${cases} | ${stats.successes ?? 0} | ${stats.failures ?? 0} | ${stats.errors ?? 0} | ${rate.toFixed(1)}% | ${cost.toFixed(4)} | ${gate} |`,
 ];
+if (failed.length > 0) {
+  lines.push('', 'Failures:');
+  for (const row of failed) {
+    const description = row.testCase?.description ?? row.testCase?.vars?.concept ?? `test ${row.testIdx}`;
+    const reason = row.failureReason ?? row.gradingResult?.reason ?? row.response?.error ?? '';
+    lines.push(`- ${description}: ${reason}`);
+  }
+}
 if (problems.length > 0) {
   lines.push('', `Gate failures: ${problems.join('; ')}.`);
 }
