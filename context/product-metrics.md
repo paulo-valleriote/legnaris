@@ -63,15 +63,17 @@ application MongoDB user. No Grafana datasource or Mongo role is added.
   is a known approximation for old cohorts.
 - **Kind/template filters**: `generation.*` payload `kind` and `template_id`.
 - **Suppression**: grouped cells with fewer than 5 accounts return no value
-  (empty), never the number, and a rate is omitted when either side is below 5:
-  plan, template, error code, cohort, quota day and campaign/chat week. An
-  activation plan or template cell is also omitted when its activated count is
-  below 5. Activation day rows are omitted when the day has fewer than 5
-  accounts or fewer than 5 activations. Totals for Q1-Q4 and Q6 and the
-  generation daily succeeded/failed/rate stay visible. The consumer is the
-  operator-only internal Grafana and the account base is small, so masking a
-  total would hide the product signal; the cost is that a suppressed grouped
-  cell can be inferred by subtracting the visible groups from the total.
+  (empty), never the number: plan, template, error code, cohort, quota day and
+  campaign/chat week. An activation plan or template cell is also omitted when
+  its activated count is below 5. Activation day rows are omitted when the day
+  has fewer than 5 accounts or fewer than 5 activations. A retention cohort is
+  omitted only when it has fewer than 5 accounts, so its D1/D7/D28 rates can
+  show small returnee counts; a campaign/chat rate is shown only when both
+  weekly sides are visible. Totals for Q1-Q4 and Q6 and the generation daily
+  succeeded/failed/rate stay visible. The consumer is the operator-only
+  internal Grafana and the account base is small, so masking a total would hide
+  the product signal; the cost is that a suppressed grouped cell can be
+  inferred by subtracting the visible groups from the total.
 - **Retention**: raw `analytics_events` expire 12 months after `occurred_at`;
   no panel may require older data. `users`, `sheets`, `campaigns` and
   `campaign_chat_messages` are read in place and are not copied by this ADR.
@@ -207,11 +209,16 @@ application MongoDB user. No Grafana datasource or Mongo role is added.
 ## Tools & dependencies
 
 Prometheus scrapes the app (`legnaris-app`), the worker (`legnaris-worker`) and
-the relay; Grafana provisions the `prometheus` datasource and every dashboard in
+the relay; Grafana provisions the `prometheus` datasource, the
+`legnaris-analytics` Infinity datasource and every dashboard in
 `deploy/grafana/dashboards/`. The questions above are exposed by
 `backend/internal/analytics/aggregates` on the analytics process listener;
-Grafana reads Prometheus only and no raw collection. The ADR itself is a
-Markdown context file checked by `backend/internal/contextdocs`.
+Grafana reads Prometheus and that endpoint through Infinity, and no raw
+collection. `product-questions` covers Q1, Q1b, Q2, Q3, Q4 and Q6;
+`product-retention` covers Q5. The Infinity plugin is installed from the
+catalog at `4.1.8` and sends `X-Analytics-Token` from
+`ANALYTICS_AGGREGATES_TOKEN`. The ADR itself is a Markdown context file checked
+by `backend/internal/contextdocs`.
 
 ## Known limits
 
