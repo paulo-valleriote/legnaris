@@ -40,6 +40,27 @@ func TestFifthCharacter_Structure(t *testing.T) {
 		}
 	})
 
+	t.Run("Happy path: every class lists its two saving throws", func(t *testing.T) {
+		guidance := tmpl.GuidanceFor(plan.KindCharacter)
+		saves := map[string]string{
+			"Barbarian": "Strength and Constitution",
+			"Bard":      "Dexterity and Charisma",
+			"Cleric":    "Wisdom and Charisma",
+			"Druid":     "Intelligence and Wisdom",
+			"Fighter":   "Strength and Constitution",
+			"Monk":      "Strength and Dexterity",
+			"Paladin":   "Wisdom and Charisma",
+			"Ranger":    "Strength and Dexterity",
+			"Rogue":     "Dexterity and Intelligence",
+			"Sorcerer":  "Constitution and Charisma",
+			"Warlock":   "Wisdom and Charisma",
+			"Wizard":    "Intelligence and Wisdom",
+		}
+		for class, pair := range saves {
+			assert.Containsf(t, guidance, class+" "+pair, "guidance is missing the saving throws for %s", class)
+		}
+	})
+
 	t.Run("Happy path: identity enters the level and derives the proficiency bonus", func(t *testing.T) {
 		identity := tmpl.Fields[fifthIdentitySection].Children
 

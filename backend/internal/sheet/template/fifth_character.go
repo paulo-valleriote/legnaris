@@ -20,7 +20,7 @@ const (
 )
 
 var fifthCharacterPromptGuidance = map[plan.SheetKind]string{
-	plan.KindCharacter: `The subject is a player character with one class and its SRD subclass.
+	plan.KindCharacter: `The subject is a player character with one class and, at level 3 or higher, its SRD subclass.
 Choose the class, subclass, species and background from the SRD when the concept fits them.
 An out-of-SRD concept uses the closest SRD option instead.
 A multiclass concept becomes its dominant class.
