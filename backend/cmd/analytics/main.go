@@ -55,13 +55,11 @@ func run(ctx context.Context, cfg env.Env) error {
 	}
 
 	metrics := analytics.NewMetrics()
-	mux := http.NewServeMux()
-	mux.Handle("/metrics", metrics.Handler())
 	if cfg.Variables.AnalyticsAggregatesToken == "" {
 		cfg.Logger.Warn(ctx, "analytics aggregates endpoint disabled: ANALYTICS_AGGREGATES_TOKEN is empty",
 			logger.Attribute{Key: "endpoint", Value: analyticsaggregates.PathPrefix})
 	}
-	mux.Handle(analyticsaggregates.PathPrefix, analyticsaggregates.NewHandler(
+	mux := analyticsMux(metrics.Handler(), analyticsaggregates.NewHandler(
 		analyticsaggregates.NewMongoStore(mdb),
 		analyticsaggregates.Options{Token: cfg.Variables.AnalyticsAggregatesToken},
 	))
@@ -82,6 +80,13 @@ func run(ctx context.Context, cfg env.Env) error {
 		Prefetch: cfg.Variables.AnalyticsPrefetch,
 	}, service, metrics, cfg.Logger)
 	return consumer.Run(ctx)
+}
+
+func analyticsMux(metrics http.Handler, aggregates http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", metrics)
+	mux.Handle(analyticsaggregates.PathPrefix, aggregates)
+	return mux
 }
 
 func serveMetrics(addr string, handler http.Handler) (func(context.Context) error, error) {
