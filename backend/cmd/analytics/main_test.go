@@ -24,13 +24,13 @@ func TestAnalyticsMuxMountsTheInternalAggregatesPath(t *testing.T) {
 		analyticsaggregates.Options{Token: "test-token"},
 	))
 
-	request := httptest.NewRequest(http.MethodGet, "/internal/analytics/activation", nil)
+	request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/internal/analytics/activation", nil)
 	request.Header.Set(analyticsaggregates.TokenHeader, "test-token")
 	response := httptest.NewRecorder()
 	mux.ServeHTTP(response, request)
 	require.Equal(t, http.StatusOK, response.Code)
 
-	missing := httptest.NewRequest(http.MethodGet, "/internal/analytics/activation", nil)
+	missing := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/internal/analytics/activation", nil)
 	response = httptest.NewRecorder()
 	mux.ServeHTTP(response, missing)
 	assert.Equal(t, http.StatusNotFound, response.Code)
