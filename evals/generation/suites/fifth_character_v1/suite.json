@@ -1,0 +1,5 @@
+{
+  "template_id": "fifth_character_v1",
+  "kind": "character",
+  "assertion": "../../assertions/sheet.js"
+}
