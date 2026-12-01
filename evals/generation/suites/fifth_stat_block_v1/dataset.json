@@ -5,7 +5,10 @@
       "concept": "A grizzled human veteran who commands the town watch, carries a scarred longsword, and knows every alley in the city."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 3
+      }
     }
   },
   {
@@ -14,7 +17,10 @@
       "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   },
   {
@@ -23,7 +29,10 @@
       "concept": "A young elven scout who guides caravans through the forest and never stays in one place for long."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0.5
+      }
     }
   },
   {
@@ -32,7 +41,10 @@
       "concept": "A dwarven blacksmith who once forged weapons for a mountain lord and keeps a heavy hammer under the counter."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   },
   {
@@ -41,7 +53,10 @@
       "concept": "A tiefling innkeeper who reads fortunes for travelers and keeps a dagger hidden under the bar."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   },
   {
@@ -50,7 +65,10 @@
       "concept": "An orc hunter who tracks game for a frontier camp and respects only a clean kill."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0.5
+      }
     }
   },
   {
@@ -59,7 +77,10 @@
       "concept": "A gnome tinkerer who repairs clocks, builds small mechanical toys, and always smells of oil."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   },
   {
@@ -68,7 +89,10 @@
       "concept": "A human priest of a roadside shrine who tends the sick and keeps a mace beside the altar."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 2
+      }
     }
   },
   {
@@ -77,7 +101,10 @@
       "concept": "A dragonborn mercenary captain who sells a small company's swords to the highest bidder."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 3
+      }
     }
   },
   {
@@ -86,7 +113,10 @@
       "concept": "A goliath porter who carries supplies across a mountain pass and knows the safe trails."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   },
   {
@@ -95,7 +125,10 @@
       "concept": "A human bard who plays for coins in taverns and collects stories about old battles."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 2
+      }
     }
   },
   {
@@ -104,7 +137,10 @@
       "concept": "A halfling farmer who defends the village with a sling, a stubborn mule, and a loud voice."
     },
     "metadata": {
-      "category": "npc"
+      "category": "npc",
+      "expected": {
+        "challengeRating": 0
+      }
     }
   }
 ]

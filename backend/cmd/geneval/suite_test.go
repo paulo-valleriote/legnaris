@@ -63,7 +63,14 @@ func TestEvalSuites(t *testing.T) {
 	character := readDataset(t, filepath.Join(suitesDir, "fifth_character_v1", "dataset.json"))
 	assert.Len(t, character, 60)
 	statBlock := readDataset(t, filepath.Join(suitesDir, "fifth_stat_block_v1", "dataset.json"))
-	assert.NotEmpty(t, statBlock)
+	assert.Len(t, statBlock, 12)
+	for _, testCase := range statBlock {
+		metadata, ok := testCase["metadata"].(map[string]any)
+		require.True(t, ok)
+		expected, ok := metadata["expected"].(map[string]any)
+		require.True(t, ok)
+		assert.Contains(t, expected, "challengeRating")
+	}
 }
 
 func readSuiteManifest(t *testing.T, dir string) suiteManifest {
