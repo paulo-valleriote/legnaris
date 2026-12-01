@@ -91,6 +91,7 @@ func TestHandlerQuestions(t *testing.T) {
 		{name: "Happy path: quota accepts a plan", path: "/internal/analytics/quota?plan=free", wantWindow: aggregates.Window7d, wantPlan: "free"},
 		{name: "Happy path: retention is fixed at 12 months", path: "/internal/analytics/retention", wantWindow: aggregates.WindowRetention},
 		{name: "Edge: retention ignores a valid window", path: "/internal/analytics/retention?window=7d", wantWindow: aggregates.WindowRetention},
+		{name: "Edge: retention accepts its own window label", path: "/internal/analytics/retention?window=12mo", wantWindow: aggregates.WindowRetention},
 		{name: "Happy path: campaign accepts 28d", path: "/internal/analytics/campaign?window=28d", wantWindow: aggregates.Window28d},
 	}
 	for _, test := range tests {

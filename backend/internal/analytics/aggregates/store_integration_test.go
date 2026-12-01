@@ -21,7 +21,7 @@ import (
 )
 
 var (
-	fixedTestNow = time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
+	fixedTestNow = time.Date(2026, 11, 30, 12, 0, 0, 123456789, time.UTC)
 	uuidPattern  = regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`)
 	labelPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 	datePattern  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
@@ -117,28 +117,28 @@ func setupActivation(t *testing.T, f fixture) {
 	t.Helper()
 	number := 1
 	for index := 0; index < 5; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-4*time.Hour), "")
-		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-3*time.Hour))
+		id := insertUser(t, f, number, "free", f.now.Add(-28*time.Hour), "")
+		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-27*time.Hour))
 		number++
 	}
 	for index := 0; index < 2; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-4*time.Hour), "")
-		insertSheet(t, f, number, id, "other_v1", f.now.Add(-4*time.Hour+30*time.Hour))
+		id := insertUser(t, f, number, "free", f.now.Add(-28*time.Hour), "")
+		insertSheet(t, f, number, id, "other_v1", f.now.Add(-28*time.Hour+30*time.Hour))
 		number++
 	}
 	for index := 0; index < 2; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-5*time.Hour), "")
-		insertSheet(t, f, number, id, "rare_v1", f.now.Add(-4*time.Hour))
+		id := insertUser(t, f, number, "free", f.now.Add(-29*time.Hour), "")
+		insertSheet(t, f, number, id, "rare_v1", f.now.Add(-28*time.Hour))
 		number++
 	}
 	for index := 0; index < 5; index++ {
-		id := insertUser(t, f, number, "paid", f.now.Add(-3*time.Hour), "")
-		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-2*time.Hour))
+		id := insertUser(t, f, number, "paid", f.now.Add(-27*time.Hour), "")
+		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-26*time.Hour))
 		number++
 	}
-	insertUser(t, f, number, "paid", f.now.Add(-3*time.Hour), "")
+	insertUser(t, f, number, "paid", f.now.Add(-27*time.Hour), "")
 	number++
-	insertUser(t, f, number, "free", f.now.Add(-2*time.Hour), "deleting")
+	insertUser(t, f, number, "free", f.now.Add(-26*time.Hour), "deleting")
 	number++
 	id := insertUser(t, f, number, "free", f.now.Add(-72*time.Hour), "")
 	insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-71*time.Hour))
@@ -164,6 +164,24 @@ func assertActivation24h(t *testing.T, result any) {
 	assert.Equal(t, int64(15), response.Templates[0].Accounts)
 	assert.Equal(t, int64(10), response.Templates[0].Activated)
 	assert.InDelta(t, 10.0/15.0, response.Templates[0].Rate, 0.0001)
+
+	require.Len(t, response.Days, 1)
+	day := response.Days[0]
+	assert.Equal(t, "2026-11-29", day.Day)
+	assert.Equal(t, int64(15), day.Accounts)
+	assert.Equal(t, int64(12), day.Activated)
+	assert.InDelta(t, 0.8, day.Rate, 0.0001)
+	require.Len(t, day.Plans, 2)
+	assert.Equal(t, "free", day.Plans[0].Plan)
+	assert.Equal(t, int64(9), day.Plans[0].Accounts)
+	assert.Equal(t, int64(7), day.Plans[0].Activated)
+	assert.Equal(t, "paid", day.Plans[1].Plan)
+	assert.Equal(t, int64(6), day.Plans[1].Accounts)
+	assert.Equal(t, int64(5), day.Plans[1].Activated)
+	require.Len(t, day.Templates, 1)
+	assert.Equal(t, "fifth_character_v1", day.Templates[0].TemplateID)
+	assert.Equal(t, int64(15), day.Templates[0].Accounts)
+	assert.Equal(t, int64(10), day.Templates[0].Activated)
 }
 
 func assertActivation7d(t *testing.T, result any) {
@@ -177,6 +195,10 @@ func assertActivation7d(t *testing.T, result any) {
 	assert.Equal(t, int64(8), response.Plans[0].Activated)
 	require.Len(t, response.Templates, 1)
 	assert.Equal(t, int64(11), response.Templates[0].Activated)
+	require.Len(t, response.Days, 1)
+	assert.Equal(t, "2026-11-29", response.Days[0].Day)
+	assert.Equal(t, int64(15), response.Days[0].Accounts)
+	assert.Equal(t, int64(12), response.Days[0].Activated)
 }
 
 func assertActivation28dPlan(t *testing.T, result any) {
@@ -281,6 +303,18 @@ func assertGeneration7d(t *testing.T, result any) {
 	assert.Equal(t, int64(5), response.Errors[0].Accounts)
 	assert.Equal(t, "provider_unavailable", response.Errors[1].ErrorCode)
 	assert.Equal(t, int64(5), response.Errors[1].Accounts)
+
+	require.Len(t, response.Days, 1)
+	day := response.Days[0]
+	assert.Equal(t, "2026-11-30", day.Day)
+	assert.Equal(t, int64(8), day.Succeeded)
+	assert.Equal(t, int64(13), day.Failed)
+	assert.InDelta(t, 8.0/21.0, day.Rate, 0.0001)
+	require.Len(t, day.Errors, 2)
+	assert.Equal(t, "invalid_output", day.Errors[0].ErrorCode)
+	assert.Equal(t, int64(5), day.Errors[0].Accounts)
+	assert.Equal(t, "provider_unavailable", day.Errors[1].ErrorCode)
+	assert.Equal(t, int64(5), day.Errors[1].Accounts)
 }
 
 func assertGeneration28d(t *testing.T, result any) {

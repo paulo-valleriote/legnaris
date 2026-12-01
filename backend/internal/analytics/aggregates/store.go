@@ -10,6 +10,7 @@ import (
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
+	"go.mongodb.org/mongo-driver/v2/mongo/options"
 )
 
 const (
@@ -37,25 +38,26 @@ const (
 	fieldDeleted    = "deleted"
 	fieldActivated  = "activated"
 
-	stageMatch     = "$match"
-	stageGroup     = "$group"
-	stageGte       = "$gte"
-	stageLte       = "$lte"
-	stageLt        = "$lt"
-	stageNin       = "$nin"
-	stageAddFields = "$addFields"
-	stageIfNull    = "$ifNull"
-	stageSort      = "$sort"
-	stageProject   = "$project"
-	stageCond      = "$cond"
-	stageAnd       = "$and"
-	stageAdd       = "$add"
-	stageFacet     = "$facet"
-	stageSum       = "$sum"
-	stageIn        = "$in"
-	stageCount     = "$count"
-	stageUnwind    = "$unwind"
-	stageLookup    = "$lookup"
+	stageMatch        = "$match"
+	stageGroup        = "$group"
+	stageGte          = "$gte"
+	stageLte          = "$lte"
+	stageLt           = "$lt"
+	stageNin          = "$nin"
+	stageAddFields    = "$addFields"
+	stageIfNull       = "$ifNull"
+	stageSort         = "$sort"
+	stageProject      = "$project"
+	stageCond         = "$cond"
+	stageAnd          = "$and"
+	stageAdd          = "$add"
+	stageFacet        = "$facet"
+	stageSum          = "$sum"
+	stageIn           = "$in"
+	stageCount        = "$count"
+	stageUnwind       = "$unwind"
+	stageLookup       = "$lookup"
+	stageDateToString = "$dateToString"
 
 	keyTotal    = "total"
 	keyDays     = "days"
@@ -65,6 +67,13 @@ const (
 	keyFrom     = "from"
 	keyTimezone = "timezone"
 	keyWeekVar  = "$$week"
+	keyCode     = "code"
+	keyFormat   = "format"
+	keyFailed   = "failed"
+
+	expressionActivated = "$activated"
+
+	mongoDayFormat = "%Y-%m-%d"
 
 	timezoneUTC = "UTC"
 	unitDay     = "day"
@@ -138,6 +147,21 @@ type activationFacet struct {
 		TemplateID string `bson:"_id"`
 		Activated  int64  `bson:"activated"`
 	} `bson:"templates"`
+	Days []struct {
+		ID struct {
+			Day  string `bson:"day"`
+			Plan string `bson:"plan"`
+		} `bson:"_id"`
+		Accounts  int64 `bson:"accounts"`
+		Activated int64 `bson:"activated"`
+	} `bson:"days"`
+	DayTemplates []struct {
+		ID struct {
+			Day        string `bson:"day"`
+			TemplateID string `bson:"template_id"`
+		} `bson:"_id"`
+		Activated int64 `bson:"activated"`
+	} `bson:"day_templates"`
 }
 
 func (s *MongoStore) activation(ctx context.Context, request Request) (ActivationResponse, error) {
@@ -156,6 +180,7 @@ func (s *MongoStore) activation(ctx context.Context, request Request) (Activatio
 		Plan:      request.Plan,
 		Plans:     make([]ActivationRow, 0),
 		Templates: make([]TemplateRow, 0),
+		Days:      make([]ActivationDayRow, 0),
 	}
 	if len(facets) == 0 {
 		return response, nil
@@ -194,18 +219,95 @@ func (s *MongoStore) activation(ctx context.Context, request Request) (Activatio
 	sort.Slice(response.Templates, func(i, j int) bool {
 		return response.Templates[i].TemplateID < response.Templates[j].TemplateID
 	})
+
+	response.Days = activationDays(facet)
 	return response, nil
 }
 
+func activationDays(facet activationFacet) []ActivationDayRow {
+	days := make(map[string]*ActivationDayRow, len(facet.Days))
+	order := make([]string, 0, len(facet.Days))
+	for _, row := range facet.Days {
+		day, found := days[row.ID.Day]
+		if !found {
+			day = &ActivationDayRow{
+				Day:       row.ID.Day,
+				Plans:     make([]ActivationRow, 0),
+				Templates: make([]TemplateRow, 0),
+			}
+			days[row.ID.Day] = day
+			order = append(order, row.ID.Day)
+		}
+		day.Accounts += row.Accounts
+		day.Activated += row.Activated
+		if row.Accounts < minimumCell || row.Activated < minimumCell {
+			continue
+		}
+		day.Plans = append(day.Plans, ActivationRow{
+			Plan:      row.ID.Plan,
+			Accounts:  row.Accounts,
+			Activated: row.Activated,
+			Rate:      ratio(row.Activated, row.Accounts),
+		})
+	}
+	for _, row := range facet.DayTemplates {
+		day, found := days[row.ID.Day]
+		if !found || day.Accounts < minimumCell || row.Activated < minimumCell {
+			continue
+		}
+		day.Templates = append(day.Templates, TemplateRow{
+			TemplateID: row.ID.TemplateID,
+			Accounts:   day.Accounts,
+			Activated:  row.Activated,
+			Rate:       ratio(row.Activated, day.Accounts),
+		})
+	}
+	sort.Strings(order)
+	rows := make([]ActivationDayRow, 0, len(order))
+	for _, key := range order {
+		day := days[key]
+		if day.Accounts < minimumCell || day.Activated < minimumCell {
+			continue
+		}
+		day.Rate = ratio(day.Activated, day.Accounts)
+		sort.Slice(day.Plans, func(i, j int) bool {
+			return day.Plans[i].Plan < day.Plans[j].Plan
+		})
+		sort.Slice(day.Templates, func(i, j int) bool {
+			return day.Templates[i].TemplateID < day.Templates[j].TemplateID
+		})
+		rows = append(rows, *day)
+	}
+	return rows
+}
+
+func activationRange(request Request) (time.Time, time.Time) {
+	now := request.Now.UTC()
+	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	days := 1
+	if request.Window == Window7d {
+		days = 7
+	}
+	if request.Window == Window28d {
+		days = 28
+	}
+	return end.AddDate(0, 0, -days), end
+}
+
 func activationPipeline(request Request) mongo.Pipeline {
-	start := request.Window.start(request.Now)
+	start, end := activationRange(request)
 	pipeline := mongo.Pipeline{
 		{{Key: stageMatch, Value: bson.D{
-			{Key: fieldCreatedAt, Value: bson.D{{Key: stageGte, Value: start}, {Key: stageLte, Value: request.Now}}},
+			{Key: fieldCreatedAt, Value: bson.D{{Key: stageGte, Value: start}, {Key: stageLt, Value: end}}},
 			{Key: fieldStatus, Value: bson.D{{Key: stageNin, Value: bson.A{statusDeleting, statusDeletionDead}}}},
 		}}},
 		{{Key: stageAddFields, Value: bson.D{
 			{Key: fieldPlan, Value: bson.D{{Key: stageIfNull, Value: bson.A{"$" + fieldPlan, planFree}}}},
+			{Key: fieldDay, Value: bson.D{{Key: stageDateToString, Value: bson.D{
+				{Key: keyFormat, Value: mongoDayFormat},
+				{Key: keyDate, Value: "$" + fieldCreatedAt},
+				{Key: keyTimezone, Value: timezoneUTC},
+			}}}},
 		}}},
 	}
 	if request.Plan != "" {
@@ -244,6 +346,7 @@ func activationProjectStage() bson.D {
 	}
 	return bson.D{{Key: stageProject, Value: bson.D{
 		{Key: fieldPlan, Value: 1},
+		{Key: fieldDay, Value: 1},
 		{Key: fieldTemplateID, Value: firstSheet(fieldTemplateID)},
 		{Key: fieldActivated, Value: bson.D{{Key: stageCond, Value: bson.A{
 			bson.D{{Key: stageAnd, Value: bson.A{
@@ -262,14 +365,14 @@ func activationFacetStage() bson.D {
 			{{Key: stageGroup, Value: bson.D{
 				{Key: fieldID, Value: nil},
 				{Key: fieldAccounts, Value: bson.D{{Key: stageSum, Value: 1}}},
-				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: "$activated"}}},
+				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: expressionActivated}}},
 			}}},
 		}},
 		{Key: "plans", Value: mongo.Pipeline{
 			{{Key: stageGroup, Value: bson.D{
 				{Key: fieldID, Value: "$" + fieldPlan},
 				{Key: fieldAccounts, Value: bson.D{{Key: stageSum, Value: 1}}},
-				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: "$activated"}}},
+				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: expressionActivated}}},
 			}}},
 		}},
 		{Key: "templates", Value: mongo.Pipeline{
@@ -279,6 +382,29 @@ func activationFacetStage() bson.D {
 			}}},
 			{{Key: stageGroup, Value: bson.D{
 				{Key: fieldID, Value: "$" + fieldTemplateID},
+				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: 1}}},
+			}}},
+		}},
+		{Key: keyDays, Value: mongo.Pipeline{
+			{{Key: stageGroup, Value: bson.D{
+				{Key: fieldID, Value: bson.D{
+					{Key: fieldDay, Value: "$" + fieldDay},
+					{Key: fieldPlan, Value: "$" + fieldPlan},
+				}},
+				{Key: fieldAccounts, Value: bson.D{{Key: stageSum, Value: 1}}},
+				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: expressionActivated}}},
+			}}},
+		}},
+		{Key: "day_templates", Value: mongo.Pipeline{
+			{{Key: stageMatch, Value: bson.D{
+				{Key: fieldActivated, Value: 1},
+				{Key: fieldTemplateID, Value: bson.D{{Key: stageNin, Value: bson.A{nil, ""}}}},
+			}}},
+			{{Key: stageGroup, Value: bson.D{
+				{Key: fieldID, Value: bson.D{
+					{Key: fieldDay, Value: "$" + fieldDay},
+					{Key: fieldTemplateID, Value: "$" + fieldTemplateID},
+				}},
 				{Key: fieldActivated, Value: bson.D{{Key: stageSum, Value: 1}}},
 			}}},
 		}},
@@ -391,6 +517,21 @@ type generationFacet struct {
 		Failed    int64  `bson:"failed"`
 		Accounts  int64  `bson:"accounts"`
 	} `bson:"errors"`
+	Days []struct {
+		ID struct {
+			Day  string `bson:"day"`
+			Type string `bson:"type"`
+		} `bson:"_id"`
+		Count int64 `bson:"n"`
+	} `bson:"days"`
+	DayErrors []struct {
+		ID struct {
+			Day  string `bson:"day"`
+			Code string `bson:"code"`
+		} `bson:"_id"`
+		Failed   int64 `bson:"failed"`
+		Accounts int64 `bson:"accounts"`
+	} `bson:"day_errors"`
 }
 
 func (s *MongoStore) generation(ctx context.Context, request Request) (GenerationResponse, error) {
@@ -407,6 +548,7 @@ func (s *MongoStore) generation(ctx context.Context, request Request) (Generatio
 		Question: string(QuestionGeneration),
 		Window:   string(request.Window),
 		Errors:   make([]GenerationFailure, 0),
+		Days:     make([]GenerationDayRow, 0),
 	}
 	if len(facets) == 0 {
 		return response, nil
@@ -435,7 +577,53 @@ func (s *MongoStore) generation(ctx context.Context, request Request) (Generatio
 	sort.Slice(response.Errors, func(i, j int) bool {
 		return response.Errors[i].ErrorCode < response.Errors[j].ErrorCode
 	})
+
+	response.Days = generationDays(facets[0])
 	return response, nil
+}
+
+func generationDays(facet generationFacet) []GenerationDayRow {
+	days := make(map[string]*GenerationDayRow, len(facet.Days))
+	for _, row := range facet.Days {
+		day, found := days[row.ID.Day]
+		if !found {
+			day = &GenerationDayRow{Day: row.ID.Day, Errors: make([]GenerationFailure, 0)}
+			days[row.ID.Day] = day
+		}
+		switch row.ID.Type {
+		case analytics.TypeGenerationSucceeded:
+			day.Succeeded = row.Count
+		case analytics.TypeGenerationFailed:
+			day.Failed = row.Count
+		}
+	}
+	for _, row := range facet.DayErrors {
+		day, found := days[row.ID.Day]
+		if !found || row.Accounts < minimumCell {
+			continue
+		}
+		day.Errors = append(day.Errors, GenerationFailure{
+			ErrorCode: row.ID.Code,
+			Failed:    row.Failed,
+			Accounts:  row.Accounts,
+			Rate:      ratio(row.Failed, day.Succeeded+day.Failed),
+		})
+	}
+	order := make([]string, 0, len(days))
+	for key := range days {
+		order = append(order, key)
+	}
+	sort.Strings(order)
+	rows := make([]GenerationDayRow, 0, len(order))
+	for _, key := range order {
+		day := days[key]
+		day.Rate = ratio(day.Succeeded, day.Succeeded+day.Failed)
+		sort.Slice(day.Errors, func(i, j int) bool {
+			return day.Errors[i].ErrorCode < day.Errors[j].ErrorCode
+		})
+		rows = append(rows, *day)
+	}
+	return rows
 }
 
 func generationPipeline(request Request) mongo.Pipeline {
@@ -443,6 +631,13 @@ func generationPipeline(request Request) mongo.Pipeline {
 		{{Key: stageMatch, Value: bson.D{
 			{Key: fieldType, Value: bson.D{{Key: stageIn, Value: bson.A{analytics.TypeGenerationSucceeded, analytics.TypeGenerationFailed}}}},
 			{Key: fieldOccurredAt, Value: bson.D{{Key: stageGte, Value: request.Window.start(request.Now)}, {Key: stageLte, Value: request.Now}}},
+		}}},
+		{{Key: stageAddFields, Value: bson.D{
+			{Key: fieldDay, Value: bson.D{{Key: stageDateToString, Value: bson.D{
+				{Key: keyFormat, Value: mongoDayFormat},
+				{Key: keyDate, Value: "$" + fieldOccurredAt},
+				{Key: keyTimezone, Value: timezoneUTC},
+			}}}},
 		}}},
 		{{Key: stageFacet, Value: bson.D{
 			{Key: keyTotal, Value: mongo.Pipeline{
@@ -459,14 +654,46 @@ func generationPipeline(request Request) mongo.Pipeline {
 				}}},
 				{{Key: stageGroup, Value: bson.D{
 					{Key: fieldID, Value: bson.D{
-						{Key: "code", Value: "$data.error_code"},
+						{Key: keyCode, Value: "$data.error_code"},
 						{Key: fieldActor, Value: "$" + fieldActorID},
 					}},
-					{Key: "failed", Value: bson.D{{Key: stageSum, Value: 1}}},
+					{Key: keyFailed, Value: bson.D{{Key: stageSum, Value: 1}}},
 				}}},
 				{{Key: stageGroup, Value: bson.D{
 					{Key: fieldID, Value: "$" + fieldID + ".code"},
-					{Key: "failed", Value: bson.D{{Key: stageSum, Value: "$failed"}}},
+					{Key: keyFailed, Value: bson.D{{Key: stageSum, Value: "$failed"}}},
+					{Key: fieldAccounts, Value: bson.D{{Key: stageSum, Value: 1}}},
+				}}},
+			}},
+			{Key: keyDays, Value: mongo.Pipeline{
+				{{Key: stageGroup, Value: bson.D{
+					{Key: fieldID, Value: bson.D{
+						{Key: fieldDay, Value: "$" + fieldDay},
+						{Key: fieldType, Value: "$" + fieldType},
+					}},
+					{Key: "n", Value: bson.D{{Key: stageSum, Value: 1}}},
+				}}},
+			}},
+			{Key: "day_errors", Value: mongo.Pipeline{
+				{{Key: stageMatch, Value: bson.D{
+					{Key: fieldType, Value: analytics.TypeGenerationFailed},
+					{Key: fieldActorID, Value: bson.D{{Key: stageNin, Value: bson.A{nil, ""}}}},
+					{Key: "data.error_code", Value: bson.D{{Key: stageNin, Value: bson.A{nil, ""}}}},
+				}}},
+				{{Key: stageGroup, Value: bson.D{
+					{Key: fieldID, Value: bson.D{
+						{Key: fieldDay, Value: "$" + fieldDay},
+						{Key: keyCode, Value: "$data.error_code"},
+						{Key: fieldActor, Value: "$" + fieldActorID},
+					}},
+					{Key: keyFailed, Value: bson.D{{Key: stageSum, Value: 1}}},
+				}}},
+				{{Key: stageGroup, Value: bson.D{
+					{Key: fieldID, Value: bson.D{
+						{Key: fieldDay, Value: "$" + fieldID + "." + fieldDay},
+						{Key: keyCode, Value: "$" + fieldID + ".code"},
+					}},
+					{Key: keyFailed, Value: bson.D{{Key: stageSum, Value: "$failed"}}},
 					{Key: fieldAccounts, Value: bson.D{{Key: stageSum, Value: 1}}},
 				}}},
 			}},
@@ -543,8 +770,8 @@ func quotaPipeline(request Request) mongo.Pipeline {
 	pipeline = append(pipeline, planLookupStages(request.Plan)...)
 	pipeline = append(pipeline,
 		bson.D{{Key: stageAddFields, Value: bson.D{
-			{Key: fieldDay, Value: bson.D{{Key: "$dateToString", Value: bson.D{
-				{Key: "format", Value: "%Y-%m-%d"},
+			{Key: fieldDay, Value: bson.D{{Key: stageDateToString, Value: bson.D{
+				{Key: keyFormat, Value: mongoDayFormat},
 				{Key: keyDate, Value: "$" + fieldOccurredAt},
 				{Key: keyTimezone, Value: timezoneUTC},
 			}}}},
@@ -598,7 +825,7 @@ type retentionRow struct {
 
 func (s *MongoStore) retention(ctx context.Context, request Request) (RetentionResponse, error) {
 	cutoff := request.Now.Add(-retentionPeriod)
-	cursor, err := s.events.Aggregate(ctx, retentionPipeline(cutoff, request.Now))
+	cursor, err := s.events.Aggregate(ctx, retentionPipeline(cutoff, request.Now), options.Aggregate().SetAllowDiskUse(true))
 	if err != nil {
 		return RetentionResponse{}, fmt.Errorf("aggregate retention: %w", err)
 	}
@@ -735,13 +962,14 @@ func (s *MongoStore) campaign(ctx context.Context, request Request) (CampaignRes
 }
 
 func campaignBuckets(request Request) []time.Time {
+	now := request.Now.UTC().Truncate(time.Millisecond)
 	count := 1
 	if request.Window == Window28d {
 		count = 4
 	}
 	buckets := make([]time.Time, 0, count)
 	for index := count - 1; index >= 0; index-- {
-		buckets = append(buckets, request.Now.Add(-time.Duration(index+1)*7*24*time.Hour).UTC())
+		buckets = append(buckets, now.Add(-time.Duration(index+1)*7*24*time.Hour))
 	}
 	return buckets
 }

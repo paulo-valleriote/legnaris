@@ -61,7 +61,7 @@ var questionSpecs = map[Question]questionSpec{
 	QuestionAdoption:   {defaultWindow: Window7d, windows: []Window{Window7d, Window28d}, allowPlan: true},
 	QuestionGeneration: {defaultWindow: Window7d, windows: []Window{Window7d, Window28d}},
 	QuestionQuota:      {defaultWindow: Window7d, windows: []Window{Window7d, Window28d}, allowPlan: true},
-	QuestionRetention:  {defaultWindow: WindowRetention, windows: []Window{Window24h, Window7d, Window28d}, fixedWindow: true},
+	QuestionRetention:  {defaultWindow: WindowRetention, windows: []Window{WindowRetention, Window24h, Window7d, Window28d}, fixedWindow: true},
 	QuestionCampaign:   {defaultWindow: Window7d, windows: []Window{Window7d, Window28d}},
 }
 

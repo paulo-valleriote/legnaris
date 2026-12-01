@@ -112,9 +112,9 @@ public API router and the compose service publishes no port.
 
 | Question | Path | `window` (UTC) | Rows |
 | --- | --- | --- | --- |
-| Q1 activation | `/internal/analytics/activation` | `24h` (default), `7d`, `28d` | `total`, `plans`, `templates` |
+| Q1 activation | `/internal/analytics/activation` | `24h` (default), `7d`, `28d` | `total`, `plans`, `templates`, `days` |
 | Q2 adoption | `/internal/analytics/adoption` | `7d` (default), `28d` | `total`, `plans` |
-| Q3 generation | `/internal/analytics/generation` | `7d` (default), `28d` | `total`, `errors` |
+| Q3 generation | `/internal/analytics/generation` | `7d` (default), `28d` | `total`, `errors`, `days` |
 | Q4 quota | `/internal/analytics/quota` | `7d` (default), `28d` | `total`, `days` |
 | Q5 retention | `/internal/analytics/retention` | fixed 12 months | `cohorts` |
 | Q6 campaign | `/internal/analytics/campaign` | `7d` (default), `28d` | `total`, `weeks` |
@@ -123,15 +123,17 @@ public API router and the compose service publishes no port.
 the rows and the total. No other query parameter, collection name or free-form
 filter is accepted. An unknown question is 404; an unsupported `window`, a
 `plan` on another question, an empty or repeated value, or any unknown
-parameter is 400 and no Mongo query runs. Retention accepts `window` for client
-symmetry but ignores its value.
+parameter is 400 and no Mongo query runs. Retention accepts `window` (`12mo`,
+`24h`, `7d` or `28d`) for client symmetry but ignores its value.
 
 **Authentication.** The service sends `X-Analytics-Token: <token>`; there is no
 bearer option. `ANALYTICS_AGGREGATES_TOKEN` is an optional environment key
 (commented in `deploy/.env.example`). The comparison is constant time. A
 missing or wrong token is 404, identical to an unknown question, and an empty
 configuration disables every route (404) with a boot warning. The token is not
-a Mongo credential and is never placed in a Grafana datasource.
+a Mongo credential. The service process reads it from its own environment; the
+Grafana Infinity datasource holds the same value as a secure header and is the
+only consumer.
 
 **Limits.** The endpoint has its own in-process limiter: 60 requests per minute
 for the whole `aggregates` key, independent of the API limits. The 61st request
@@ -144,7 +146,11 @@ no offset, arbitrary aggregation or proxy parameter.
 **Suppression and fields.** A grouped cell with fewer than 5 accounts is
 omitted (or its optional field is absent); grouped rates are omitted when either
 side is below 5. The total row is always returned for Q1-Q4 and Q6. Q5 omits the
-whole small cohort and has no total. Responses contain only aggregate numbers
+whole small cohort and has no total. Activation day rows follow the cell rule: a
+day with fewer than 5 accounts or fewer than 5 activations is omitted, and each
+day keeps its own plan and template splits. Generation day rows carry event
+counts and per-day error rows, which are suppressed below 5 accounts. Responses
+contain only aggregate numbers
 and fixed labels: `question`, `window`, `plan`, `template_id`, `error_code`,
 `day`, `week`, `accounts`, `activated`, `succeeded`, `failed`,
 `generation_accounts`, `campaign_accounts`, `chat_accounts`, `rate`, `d1`,
@@ -154,13 +160,17 @@ never leave the store. Content type is `application/json`; an internal error
 is a generic 500 and never includes the Mongo error.
 
 **Definitions.** Plan is the current `users.plan` (missing means `free`); there
-is no plan history. Activation is accounts with `users.created_at` in the
-window (deleting/deletion-dead excluded) and `min(sheets.created_at)` in
-`[created_at, created_at+24h]`; the template denominator is every account in
-the window, as ADR Q1b says. Adoption counts distinct non-null `actor_id` with
+is no plan history. Activation uses the complete UTC days of the window and
+excludes the current day until its 24-hour conversion window closes; the
+account is counted when `users.created_at` is in the day (deleting/deletion-dead
+excluded) and `min(sheets.created_at)` is in
+`[created_at, created_at+24h]`, with one row per day, plan and template; the
+template denominator is every account created that day, as ADR Q1b says.
+Adoption counts distinct non-null `actor_id` with
 `generation.accepted`. Generation counts terminal `generation.succeeded` and
 `generation.failed` events; the error rows count distinct actors and the rate
-uses all terminal events. Quota counts distinct actors with
+uses all terminal events, and the `days` rows split the same outcomes by UTC
+day. Quota counts distinct actors with
 `quota.exhausted` and `data.quota_kind = generation_daily` by UTC day and plan;
 its denominator is the distinct actors with a `generation.*` event in the same
 window. Retention takes the first action per actor in the last 12 months,

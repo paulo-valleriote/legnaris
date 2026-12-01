@@ -1,10 +1,20 @@
 package aggregates
 
 type ActivationResponse struct {
-	Question  string          `json:"question"`
-	Window    string          `json:"window"`
-	Plan      string          `json:"plan,omitempty"`
-	Total     ActivationTotal `json:"total"`
+	Question  string             `json:"question"`
+	Window    string             `json:"window"`
+	Plan      string             `json:"plan,omitempty"`
+	Total     ActivationTotal    `json:"total"`
+	Plans     []ActivationRow    `json:"plans"`
+	Templates []TemplateRow      `json:"templates"`
+	Days      []ActivationDayRow `json:"days"`
+}
+
+type ActivationDayRow struct {
+	Day       string          `json:"day"`
+	Accounts  int64           `json:"accounts"`
+	Activated int64           `json:"activated"`
+	Rate      float64         `json:"rate"`
 	Plans     []ActivationRow `json:"plans"`
 	Templates []TemplateRow   `json:"templates"`
 }
@@ -51,6 +61,15 @@ type GenerationResponse struct {
 	Window   string              `json:"window"`
 	Total    GenerationTotal     `json:"total"`
 	Errors   []GenerationFailure `json:"errors"`
+	Days     []GenerationDayRow  `json:"days"`
+}
+
+type GenerationDayRow struct {
+	Day       string              `json:"day"`
+	Succeeded int64               `json:"succeeded"`
+	Failed    int64               `json:"failed"`
+	Rate      float64             `json:"rate"`
+	Errors    []GenerationFailure `json:"errors"`
 }
 
 type GenerationTotal struct {
