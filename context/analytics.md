@@ -160,8 +160,8 @@ never leave the store. Content type is `application/json`; an internal error
 is a generic 500 and never includes the Mongo error.
 
 **Definitions.** Plan is the current `users.plan` (missing means `free`); there
-is no plan history. Activation uses the complete UTC days of the window and
-excludes the current day until its 24-hour conversion window closes; the
+is no plan history. Activation uses only UTC days whose 24-hour conversion
+window has closed, so the newest cohort is the day before yesterday; the
 account is counted when `users.created_at` is in the day (deleting/deletion-dead
 excluded) and `min(sheets.created_at)` is in
 `[created_at, created_at+24h]`, with one row per day, plan and template; the
@@ -280,8 +280,8 @@ Grafana datasource, no Mongo role and no raw-collection access.
   creation time and can lag the quota day across a UTC midnight (LGN-551).
 - The aggregate endpoint is per process: its 60-second cache and 60/minute
   limiter are not shared, and a restart starts both empty.
-- Activation uses a rolling window, so accounts created in the last hours may
-  not have had the full 24 hours to create their first Sheet.
+- Activation shows only cohorts whose 24-hour window has closed, so the newest
+  day is the day before yesterday and today/yesterday are intentionally absent.
 - `users.plan` and campaign membership have no history; both are read at query
   time.
 - Retention shows a cohort only after its D28 day has closed

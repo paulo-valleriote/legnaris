@@ -117,28 +117,28 @@ func setupActivation(t *testing.T, f fixture) {
 	t.Helper()
 	number := 1
 	for index := 0; index < 5; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-28*time.Hour), "")
-		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-27*time.Hour))
+		id := insertUser(t, f, number, "free", f.now.Add(-52*time.Hour), "")
+		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-51*time.Hour))
 		number++
 	}
 	for index := 0; index < 2; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-28*time.Hour), "")
+		id := insertUser(t, f, number, "free", f.now.Add(-52*time.Hour), "")
 		insertSheet(t, f, number, id, "other_v1", f.now.Add(-28*time.Hour+30*time.Hour))
 		number++
 	}
 	for index := 0; index < 2; index++ {
-		id := insertUser(t, f, number, "free", f.now.Add(-29*time.Hour), "")
-		insertSheet(t, f, number, id, "rare_v1", f.now.Add(-28*time.Hour))
+		id := insertUser(t, f, number, "free", f.now.Add(-53*time.Hour), "")
+		insertSheet(t, f, number, id, "rare_v1", f.now.Add(-52*time.Hour))
 		number++
 	}
 	for index := 0; index < 5; index++ {
-		id := insertUser(t, f, number, "paid", f.now.Add(-27*time.Hour), "")
-		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-26*time.Hour))
+		id := insertUser(t, f, number, "paid", f.now.Add(-51*time.Hour), "")
+		insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-50*time.Hour))
 		number++
 	}
-	insertUser(t, f, number, "paid", f.now.Add(-27*time.Hour), "")
+	insertUser(t, f, number, "paid", f.now.Add(-51*time.Hour), "")
 	number++
-	insertUser(t, f, number, "free", f.now.Add(-26*time.Hour), "deleting")
+	insertUser(t, f, number, "free", f.now.Add(-50*time.Hour), "deleting")
 	number++
 	id := insertUser(t, f, number, "free", f.now.Add(-72*time.Hour), "")
 	insertSheet(t, f, number, id, "fifth_character_v1", f.now.Add(-71*time.Hour))
@@ -167,7 +167,7 @@ func assertActivation24h(t *testing.T, result any) {
 
 	require.Len(t, response.Days, 1)
 	day := response.Days[0]
-	assert.Equal(t, "2026-11-29", day.Day)
+	assert.Equal(t, "2026-11-28", day.Day)
 	assert.Equal(t, int64(15), day.Accounts)
 	assert.Equal(t, int64(12), day.Activated)
 	assert.InDelta(t, 0.8, day.Rate, 0.0001)
@@ -196,7 +196,7 @@ func assertActivation7d(t *testing.T, result any) {
 	require.Len(t, response.Templates, 1)
 	assert.Equal(t, int64(11), response.Templates[0].Activated)
 	require.Len(t, response.Days, 1)
-	assert.Equal(t, "2026-11-29", response.Days[0].Day)
+	assert.Equal(t, "2026-11-28", response.Days[0].Day)
 	assert.Equal(t, int64(15), response.Days[0].Accounts)
 	assert.Equal(t, int64(12), response.Days[0].Activated)
 }
@@ -564,6 +564,36 @@ func TestIntegration_Suppression(t *testing.T) {
 			test.assert(t, result)
 		})
 	}
+}
+
+func TestIntegration_ActivationOnlyClosedCohorts(t *testing.T) {
+	db := dbtest.Database(t)
+	now := time.Date(2026, 11, 30, 0, 30, 0, 123456789, time.UTC)
+	f := fixture{db: db, ctx: context.Background(), now: now}
+
+	closed := time.Date(2026, 11, 28, 20, 0, 0, 123456789, time.UTC)
+	for index := 1; index <= 5; index++ {
+		id := insertUser(t, f, index, "free", closed, "")
+		insertSheet(t, f, index, id, "fifth_character_v1", closed.Add(time.Hour))
+	}
+	open := time.Date(2026, 11, 29, 20, 0, 0, 123456789, time.UTC)
+	id := insertUser(t, f, 6, "free", open, "")
+	insertSheet(t, f, 6, id, "fifth_character_v1", open.Add(time.Hour))
+
+	result, err := aggregates.NewMongoStore(db).Query(context.Background(), aggregates.Request{
+		Question: aggregates.QuestionActivation,
+		Window:   aggregates.Window24h,
+		Now:      now,
+	})
+	require.NoError(t, err)
+	response, ok := result.(aggregates.ActivationResponse)
+	require.True(t, ok)
+	assert.Equal(t, int64(5), response.Total.Accounts)
+	assert.Equal(t, int64(5), response.Total.Activated)
+	require.Len(t, response.Days, 1)
+	assert.Equal(t, "2026-11-28", response.Days[0].Day)
+	assert.Equal(t, int64(5), response.Days[0].Accounts)
+	assert.Equal(t, int64(5), response.Days[0].Activated)
 }
 
 func TestIntegration_HandlerResponses(t *testing.T) {

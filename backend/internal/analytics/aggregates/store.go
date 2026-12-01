@@ -283,7 +283,7 @@ func activationDays(facet activationFacet) []ActivationDayRow {
 
 func activationRange(request Request) (time.Time, time.Time) {
 	now := request.Now.UTC()
-	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	end := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC).AddDate(0, 0, -1)
 	days := 1
 	if request.Window == Window7d {
 		days = 7
