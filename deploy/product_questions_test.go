@@ -88,6 +88,14 @@ func infinityDatasource(t *testing.T, file string) grafanaDatasources {
 	return doc
 }
 
+func keys(values map[string]bool) []string {
+	out := make([]string, 0, len(values))
+	for key := range values {
+		out = append(out, key)
+	}
+	return out
+}
+
 func readInfinityDashboard(t *testing.T, name string) (infinityDashboard, []byte) {
 	t.Helper()
 	file := filepath.Join(dashboardsDir, name+".json")
@@ -142,7 +150,8 @@ func TestInfinityPluginInstall(t *testing.T) {
 	prodGrafana := prod.Services["grafana"].Environment
 
 	t.Run("Happy path: both Grafana services pin the signed catalog plugin", func(t *testing.T) {
-		assert.Equal(t, infinityPlugin+" "+infinityVersion, prodGrafana["GF_INSTALL_PLUGINS"])
+		assert.Equal(t, infinityPlugin+"@"+infinityVersion, prodGrafana["GF_PLUGINS_PREINSTALL"])
+		assert.NotContains(t, prodGrafana, "GF_INSTALL_PLUGINS")
 		assert.Contains(t, prod.Services["grafana"].Volumes, "./grafana/provisioning:/etc/grafana/provisioning:ro")
 		assert.Contains(t, prod.Services["grafana"].Volumes, "./grafana/dashboards:/var/lib/grafana/dashboards:ro")
 
@@ -150,7 +159,8 @@ func TestInfinityPluginInstall(t *testing.T) {
 		require.NoError(t, err)
 		var dev composeDoc
 		require.NoError(t, yaml.Unmarshal(raw, &dev))
-		assert.Equal(t, infinityPlugin+" "+infinityVersion, dev.Services["grafana"].Environment["GF_INSTALL_PLUGINS"])
+		assert.Equal(t, infinityPlugin+"@"+infinityVersion, dev.Services["grafana"].Environment["GF_PLUGINS_PREINSTALL"])
+		assert.NotContains(t, dev.Services["grafana"].Environment, "GF_INSTALL_PLUGINS")
 		assert.Contains(t, string(raw), "host.docker.internal:host-gateway")
 	})
 
@@ -267,9 +277,12 @@ func TestInfinityDashboards(t *testing.T) {
 				roots[target.RootSelector] = true
 			}
 		}
-		for _, root := range []string{"days", "templates", "plans", "errors", "weeks"} {
+		for _, root := range []string{"days", "plans", "weeks"} {
 			assert.True(t, roots[root], "missing root selector %s", root)
 		}
+		expressions := strings.Join(keys(roots), "\n")
+		assert.Contains(t, expressions, "$d.templates")
+		assert.Contains(t, expressions, "$d.errors")
 	})
 
 	t.Run("Happy path: the window variable drives the fixed windows", func(t *testing.T) {

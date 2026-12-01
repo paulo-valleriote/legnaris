@@ -38,7 +38,7 @@
       "id": 1,
       "type": "table",
       "title": "Activation 24h by plan",
-      "description": "ADR 0014 Q1: activation by completed UTC day from /activation, one target per current plan. Days below 5 accounts or 5 activations are omitted; the plan total stays visible.",
+      "description": "ADR 0014 Q1: activation by completed UTC day from /activation, one target per current plan. Days below 5 accounts or 5 activations are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -187,7 +187,7 @@
       "id": 2,
       "type": "table",
       "title": "Activation 24h by template",
-      "description": "ADR 0014 Q1b: window totals by first Sheet template from /activation. Template cells below 5 accounts or 5 activations are omitted; the daily plan split is in Q1.",
+      "description": "ADR 0014 Q1b: daily activation by first Sheet template from /activation. Template cells below 5 accounts or 5 activations are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -213,8 +213,13 @@
           "url_options": {
             "method": "GET"
           },
-          "root_selector": "templates",
+          "root_selector": "$reduce(days, function($acc, $d){ $append($acc, $map($d.templates, function($t){ {'day': $d.day, 'template_id': $t.template_id, 'accounts': $t.accounts, 'activated': $t.activated, 'rate': $t.rate} })) }, [])",
           "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
             {
               "selector": "template_id",
               "text": "Template",
@@ -269,10 +274,11 @@
           "options": {
             "excludeByName": {},
             "indexByName": {
-              "Template": 0,
-              "Accounts": 1,
-              "Activated": 2,
-              "Rate": 3
+              "Day": 0,
+              "Template": 1,
+              "Accounts": 2,
+              "Activated": 3,
+              "Rate": 4
             },
             "renameByName": {}
           }
@@ -283,7 +289,7 @@
       "id": 3,
       "type": "table",
       "title": "Generation adoption 7d by plan",
-      "description": "ADR 0014 Q2: distinct accounts with generation.accepted by current plan from /adoption. Plan cells below 5 accounts are omitted; the total stays visible.",
+      "description": "ADR 0014 Q2: distinct accounts with generation.accepted by current plan from /adoption. Plan cells below 5 accounts are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -450,7 +456,7 @@
       "id": 5,
       "type": "timeseries",
       "title": "Quota exhausted by plan/day",
-      "description": "ADR 0014 Q4: distinct accounts that hit the daily generation quota by UTC day from /quota, one target per plan. Day cells below 5 accounts are omitted; the total stays visible.",
+      "description": "ADR 0014 Q4: distinct accounts that hit the daily generation quota by UTC day from /quota, one target per plan. Day cells below 5 accounts are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -549,7 +555,7 @@
       "id": 6,
       "type": "timeseries",
       "title": "Campaign and chat usage weekly",
-      "description": "ADR 0014 Q6: distinct active campaign members and distinct non-deleted chat authors per 7-day bucket from /campaign. Weekly cells below 5 accounts are omitted; the total stays visible.",
+      "description": "ADR 0014 Q6: distinct active campaign members and distinct non-deleted chat authors per 7-day bucket from /campaign. Weekly cells below 5 accounts are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -648,7 +654,7 @@
       "id": 7,
       "type": "table",
       "title": "Generation failures by error_code",
-      "description": "ADR 0014 Q3 failure mix: terminal generation.failed events by error_code from /generation. Error cells below 5 accounts are omitted; the total stays visible.",
+      "description": "ADR 0014 Q3 failure mix: terminal generation.failed events by error_code and UTC day from /generation. Error cells below 5 accounts are omitted.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
@@ -674,8 +680,13 @@
           "url_options": {
             "method": "GET"
           },
-          "root_selector": "errors",
+          "root_selector": "$reduce(days, function($acc, $d){ $append($acc, $map($d.errors, function($e){ {'day': $d.day, 'error_code': $e.error_code, 'failed': $e.failed, 'accounts': $e.accounts, 'rate': $e.rate} })) }, [])",
           "columns": [
+            {
+              "selector": "day",
+              "text": "Day",
+              "type": "timestamp"
+            },
             {
               "selector": "error_code",
               "text": "Error code",
@@ -730,10 +741,11 @@
           "options": {
             "excludeByName": {},
             "indexByName": {
-              "Error code": 0,
-              "Failed": 1,
-              "Accounts": 2,
-              "Rate": 3
+              "Day": 0,
+              "Error code": 1,
+              "Failed": 2,
+              "Accounts": 3,
+              "Rate": 4
             },
             "renameByName": {}
           }

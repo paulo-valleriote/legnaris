@@ -325,7 +325,8 @@ application's broker account cannot sign in to it (see "RabbitMQ provisioning").
 - **Grafana version (LGN-552)**: both the production and dev compose pin
   `grafana/grafana:12.4.16`. The Infinity datasource needs Grafana >=11.6, and
   12.4 is the fixed line still receiving security patches. Provisioning,
-  dashboards, alerts and `GF_INSTALL_PLUGINS` are unchanged.
+  dashboards and alerts are unchanged; the Infinity plugin is added through
+  `GF_PLUGINS_PREINSTALL` by LGN-553.
   **Rollback is not a tag flip**: stop Grafana, restore the `grafana_data`
   volume (SQLite `grafana.db`) from the backup taken before the upgrade, then
   start the previous `11.4.0` tag. A downgrade against a database migrated by
@@ -582,7 +583,7 @@ docker compose logs -f analytics
   need to be uncommented. The token is never a Mongo password.
 - **Grafana Infinity (LGN-553)**: Grafana installs
   `yesoreyeram-infinity-datasource 4.1.8` from the catalog with
-  `GF_INSTALL_PLUGINS` (signed, no unsigned allow-list) and provisions
+  `GF_PLUGINS_PREINSTALL` (signed, no unsigned allow-list) and provisions
   `legnaris-analytics` from `grafana/provisioning/datasources/infinity.yml`,
   base URL `http://analytics:9102/internal/analytics`, allowed host
   `http://analytics:9102`, header `X-Analytics-Token` from
