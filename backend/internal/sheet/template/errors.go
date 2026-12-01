@@ -275,6 +275,7 @@ var (
 	ErrGameSystemDuplicateID       = errors.New("game system id is declared twice")
 	ErrGameSystemFieldMissing      = errors.New("game system has an empty required field")
 	ErrGameSystemNoticePathInvalid = errors.New("game system notice path is not a same-origin path")
+	ErrGameSystemClassSavesInvalid = errors.New("game system class saving throws are invalid")
 	ErrGameSystemUnknown           = errors.New("template references an unknown game system")
 )
 

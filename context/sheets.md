@@ -459,16 +459,17 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   Sheet before the action, and spending a Hit Point Die stays a Roll where the player enters the
   HP gained and the die spent.
 
-- **Generation metadata (5E)** — both Templates declare per-kind prompt guidance: the character
+- **Generation metadata (5E)** — both Templates declare per-kind prompt guidance; the 5E
+  Character text is generated from the declared rules rather than copied values. The character
   asks for an SRD class and, at level 3 or higher, its subclass, an original name, level 1 with 0
   XP when the concept states none, a Hit Point base equal to the Hit Die size and per level half
   the die plus one, and text at most about 300 runes. It also says that experience, mastery, a
   title or flavor never raises the level, that the subclass stays empty below level 3, that
-  exactly two save proficiencies are
-  set from the class's two saving throws (listed per class), that the proficiency bonus follows
-  the level, and that the sheet stays compact; the stat block asks for
-  an SRD or original creature and takes the challenge rating from the concept. The `fifth` Game system supplies the brief, the allowed
-  class, subclass, species, background and condition names, and a denylist of product and setting
+  exactly two save proficiencies are set from the class's two saving throws (listed per class),
+  that the proficiency bonus follows the level, and that the sheet stays compact; the stat block
+  asks for an SRD or original creature and takes the challenge rating from the concept. The
+  `fifth` Game system supplies the brief, the allowed class, subclass, species, background and
+  condition names, the two saving throws for each class, and a denylist of product and setting
   terms (including `race`); boot rejects an unknown or unaccepted guidance kind and empty text.
   Record lists carry `MaxRecords`: the character caps attacks at 6, inventory at 20, features and
   feats at 15, spells at 30 and resources at 6; the stat block caps traits, actions, bonus actions,
@@ -480,10 +481,13 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   with the subclass available from level 3, and requires the class enum to equal the allowed
   classes in order and the subclass enum to equal the allowed subclasses plus the empty option.
   The save-proficiency rule lists the six `saves.<ability>.prof` flags and requires exactly two on.
-  Hit points are generated from `combat.hp.base` (1–20) and `combat.hp.perLevel` (0–20) on the
-  character, and `hitPoints.count` (1–20) and `hitPoints.size` (4–20) on the stat block. Boot
-  rejects a bad enum value or rule shape, a class/subclass enum that drifts from the Game system,
-  and a save rule that does not ask for one to all of its distinct flagged paths.
+  The proficiency-bonus rule declares the `identity.proficiencyBonus` path, base 2 and step 4, and
+  the generated guidance turns it into the level bands. Hit points are generated from
+  `combat.hp.base` (1–20) and `combat.hp.perLevel` (0–20) on the character, and `hitPoints.count`
+  (1–20) and `hitPoints.size` (4–20) on the stat block. Boot rejects a bad enum value or rule
+  shape, a class/subclass enum that drifts from the Game system, a save rule that does not ask for
+  one to all of its distinct flagged paths, a proficiency rule without a bounded level or number
+  path, and a class-save table that does not cover every class with two distinct abilities.
 
 The character's Record Sections use the generic list contract below: one Record Row per
 `<list>.<id>`, a flat shape and the per-Record exclusive groups. The Template Section dice are the
