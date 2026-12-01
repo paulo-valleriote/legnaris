@@ -25,9 +25,9 @@ Choose the class, subclass, species and background from the SRD when the concept
 An out-of-SRD concept uses the closest SRD option instead.
 A multiclass concept becomes its dominant class.
 Name the character with an original name.
-A character with no stated level is level 1 with 0 experience points; a title, subclass name or flavor does not raise the level.
+A character with no stated numeric level is always level 1 with 0 experience points; experience, mastery, a title, subclass name or flavor never raises the level.
 Below level 3, leave identity.subclass empty; at level 3 or higher, use the subclass that belongs to the chosen class.
-Set exactly two save proficiencies to 1, the class's saving throws, and the other four to 0.
+Set exactly two save proficiencies to 1, the class's saving throws, and the other four to 0: Barbarian Strength and Constitution; Bard Dexterity and Charisma; Cleric Wisdom and Charisma; Druid Intelligence and Wisdom; Fighter Strength and Constitution; Monk Strength and Dexterity; Paladin Wisdom and Charisma; Ranger Strength and Dexterity; Rogue Dexterity and Intelligence; Sorcerer Constitution and Charisma; Warlock Wisdom and Charisma; Wizard Intelligence and Wisdom.
 Set identity.proficiencyBonus from the level: 2 at levels 1-4, 3 at 5-8, 4 at 9-12, 5 at 13-16, 6 at 17-20.
 Set the hit point base to the Hit Die size and the hit points per level to half the die size plus one.
 Write feature text as a short paraphrase of at most about 300 runes.

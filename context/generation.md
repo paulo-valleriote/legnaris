@@ -143,11 +143,11 @@ read from `GameSystems.Brief` through the Template's `GameSystemID`; the fifth e
 back to the shared `PromptGuidance`. The 5E Character guidance is keyed to the character kind and
 names its subject; it sends an out-of-SRD concept to the closest SRD option, turns a multiclass
 concept into its dominant class, names the character with an original name, starts a character
-with no stated level at level 1 with 0 experience points and asks for feature text as a short
-paraphrase of at most about 300 runes. It also says that a title, subclass name or flavor does
-not raise the level, that the subclass stays empty below level 3, that exactly two save
-proficiencies are set to 1, that the proficiency bonus follows the level, and that the sheet
-stays compact. The 5E Stat Block guidance is keyed to NPC and enemy; it
+with no stated numeric level at level 1 with 0 experience points and asks for feature text as a short
+paraphrase of at most about 300 runes. It also says that experience, mastery, a title or flavor
+never raises the level, that the subclass stays empty below level 3, that exactly two save
+proficiencies are set to 1 from the class's two saving throws (listed per class), that the
+proficiency bonus follows the level, and that the sheet stays compact. The 5E Stat Block guidance is keyed to NPC and enemy; it
 sends an out-of-SRD concept to the closest SRD option, turns a monster outside the SRD into an
 original creature, names a creature with an SRD or an original name, leans NPCs on SRD non-player
 character stat blocks and enemies on SRD monsters, takes the challenge rating from the concept and

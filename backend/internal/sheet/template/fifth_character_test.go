@@ -28,9 +28,11 @@ func TestFifthCharacter_Structure(t *testing.T) {
 	t.Run("Happy path: the character guidance states the level, subclass, save and compact rules", func(t *testing.T) {
 		guidance := tmpl.GuidanceFor(plan.KindCharacter)
 		for _, rule := range []string{
-			"a title, subclass name or flavor does not raise the level",
+			"experience, mastery, a title, subclass name or flavor never raises the level",
 			"Below level 3, leave identity.subclass empty",
 			"Set exactly two save proficiencies to 1",
+			"Cleric Wisdom and Charisma",
+			"Paladin Wisdom and Charisma",
 			"Set identity.proficiencyBonus from the level",
 			"Keep the sheet compact",
 		} {
