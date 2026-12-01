@@ -80,7 +80,7 @@
             "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "always"
           },
           "unit": "percentunit",
           "min": 0

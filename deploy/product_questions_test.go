@@ -52,6 +52,13 @@ type infinityDashboard struct {
 			Type string `json:"type"`
 			UID  string `json:"uid"`
 		} `json:"datasource"`
+		FieldConfig struct {
+			Defaults struct {
+				Custom struct {
+					ShowPoints string `json:"showPoints"`
+				} `json:"custom"`
+			} `json:"defaults"`
+		} `json:"fieldConfig"`
 		Targets []struct {
 			RefID        string `json:"refId"`
 			Type         string `json:"type"`
@@ -252,6 +259,21 @@ func TestInfinityDashboards(t *testing.T) {
 			}
 		})
 	}
+
+	t.Run("Happy path: every timeseries draws isolated points", func(t *testing.T) {
+		for _, name := range []string{questionsDashboard, retentionDashboard} {
+			dashboard, _ := readInfinityDashboard(t, name)
+			found := 0
+			for _, panel := range dashboard.Panels {
+				if panel.Type != "timeseries" {
+					continue
+				}
+				found++
+				assert.Equal(t, "always", panel.FieldConfig.Defaults.Custom.ShowPoints, "panel %q", panel.Title)
+			}
+			assert.NotZero(t, found, "dashboard %s has no timeseries panel", name)
+		}
+	})
 
 	t.Run("Happy path: the panels quote the ADR questions and their suppression", func(t *testing.T) {
 		questions, _ := readInfinityDashboard(t, questionsDashboard)

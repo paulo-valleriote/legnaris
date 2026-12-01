@@ -532,7 +532,7 @@
             "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "always"
           },
           "unit": "short",
           "min": 0
@@ -631,7 +631,7 @@
             "lineInterpolation": "linear",
             "lineWidth": 2,
             "fillOpacity": 10,
-            "showPoints": "never"
+            "showPoints": "always"
           },
           "unit": "short",
           "min": 0
