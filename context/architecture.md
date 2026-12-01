@@ -172,9 +172,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   `INVALID_JSON` rather than a controller-specific error.
 - **API versioning** — every product and operator route is registered twice:
   canonical `/v1/...` and a 90-day unversioned alias. The aliases carry
-  `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, log a warning
-  and increment `legnaris_http_deprecated_requests_total{route}`; the limiter
-  keys stay path-independent, so an alias and `/v1` share one bucket. `GET
+  `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and increment
+  `legnaris_http_deprecated_requests_total{route}`; the limiter keys stay
+  path-independent, so an alias and `/v1` share one bucket. `GET
   /health`, `/ready`, `/metrics`, `POST /csp-report`, `GET /realtime/ws` and
   `POST /billing/webhook` stay unversioned (the WebSocket already versions its
   protocol and the Stripe URL is external). `api/openapi.yaml` is the
@@ -240,7 +240,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/migrate-sheet-kinds/main.go` | One-off migration for sheet kinds, pending event payloads and counters. |
 | `backend/cmd/markdown-check/main.go` | Markdown allow-list check used by CI and the Claude Code `Write` hook. |
 | `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers; it wires no email-verification hook since the Free trial was removed. |
-| `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers, warning and metric. |
+| `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers and metric. |
 | `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml`. |
 | `api/openapi.yaml` | hand-written OpenAPI 3.1 contract, version 1.0.0. |
 | `backend/internal/app/openapi.yaml` | embedded copy of `api/openapi.yaml`; a test keeps the bytes identical. |
