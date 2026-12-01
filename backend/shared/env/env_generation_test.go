@@ -99,7 +99,7 @@ func TestValidateGenerationDailyCap(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			cfg := Env{Variables: Variables{
 				GenerationDailyCap:      tc.cap,
-				LLMModel:                "deepseek/deepseek-v4.1-flash",
+				LLMModel:                "deepseek/deepseek-v4.1-flash-1017",
 				LLMBreakerThreshold:     5,
 				LLMBreakerProbeInterval: time.Minute,
 			}}

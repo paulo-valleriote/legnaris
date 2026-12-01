@@ -164,7 +164,7 @@ const (
 	defaultDisposableEmailCheck    = true
 	defaultLLMProvider             = "openrouter"
 	defaultLLMBaseURL              = "https://openrouter.ai/api/v1"
-	defaultLLMModel                = "deepseek/deepseek-v4.1-flash"
+	defaultLLMModel                = "deepseek/deepseek-v4.1-flash-1017"
 	defaultLLMBreakerThreshold     = 5
 	defaultLLMBreakerProbeInterval = 60 * time.Second
 	DefaultLLMTimeout              = 120 * time.Second

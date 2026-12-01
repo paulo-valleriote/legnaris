@@ -12,7 +12,7 @@ import (
 )
 
 const (
-	testGenAIModel   = "deepseek/deepseek-v4.1-flash"
+	testGenAIModel   = "deepseek/deepseek-v4.1-flash-1017"
 	testPrompt       = "v1+0123456789ab"
 	testGenAILatency = 1500 * time.Millisecond
 )
@@ -36,11 +36,11 @@ func TestGenerationAttemptMetrics(t *testing.T) {
 		body := scrapeMetrics(t, e)
 
 		for _, want := range []string{
-			`legnaris_gen_ai_client_operation_duration_seconds_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab",result="success"} 1`,
-			`legnaris_gen_ai_client_token_usage_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash",gen_ai_token_type="input",prompt_version="v1+0123456789ab"} 1`,
-			`legnaris_gen_ai_client_token_usage_sum{gen_ai_response_model="deepseek/deepseek-v4.1-flash",gen_ai_token_type="input",prompt_version="v1+0123456789ab"} 11`,
-			`legnaris_gen_ai_client_token_usage_sum{gen_ai_response_model="deepseek/deepseek-v4.1-flash",gen_ai_token_type="output",prompt_version="v1+0123456789ab"} 7`,
-			`legnaris_gen_ai_cost_usd_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab"} 0.001234`,
+			`legnaris_gen_ai_client_operation_duration_seconds_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab",result="success"} 1`,
+			`legnaris_gen_ai_client_token_usage_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",gen_ai_token_type="input",prompt_version="v1+0123456789ab"} 1`,
+			`legnaris_gen_ai_client_token_usage_sum{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",gen_ai_token_type="input",prompt_version="v1+0123456789ab"} 11`,
+			`legnaris_gen_ai_client_token_usage_sum{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",gen_ai_token_type="output",prompt_version="v1+0123456789ab"} 7`,
+			`legnaris_gen_ai_cost_usd_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab"} 0.001234`,
 		} {
 			assert.Containsf(t, body, want, "expected %q in /metrics output, got:\n%s", want, body)
 		}
@@ -58,7 +58,7 @@ func TestGenerationAttemptMetrics(t *testing.T) {
 
 		body := scrapeMetrics(t, e)
 
-		assert.Contains(t, body, `legnaris_gen_ai_cost_unknown_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab"} 1`)
+		assert.Contains(t, body, `legnaris_gen_ai_cost_unknown_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab"} 1`)
 		assert.NotContains(t, body, "legnaris_gen_ai_cost_usd_total")
 	})
 
@@ -72,7 +72,7 @@ func TestGenerationAttemptMetrics(t *testing.T) {
 
 		body := scrapeMetrics(t, e)
 
-		assert.Contains(t, body, `legnaris_gen_ai_cost_unknown_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab"} 1`)
+		assert.Contains(t, body, `legnaris_gen_ai_cost_unknown_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab"} 1`)
 		assert.NotContains(t, body, "legnaris_gen_ai_cost_usd_total")
 	})
 
@@ -97,7 +97,7 @@ func TestGenerationAttemptMetrics(t *testing.T) {
 
 		body := scrapeMetrics(t, e)
 
-		assert.Contains(t, body, `legnaris_gen_ai_client_operation_duration_seconds_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab",result="error"} 1`)
+		assert.Contains(t, body, `legnaris_gen_ai_client_operation_duration_seconds_count{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab",result="error"} 1`)
 	})
 }
 
@@ -112,8 +112,8 @@ func TestGenerationOutputMetrics(t *testing.T) {
 
 		body := scrapeMetrics(t, e)
 
-		assert.Contains(t, body, `legnaris_gen_ai_invalid_output_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab"} 2`)
-		assert.Contains(t, body, `legnaris_gen_ai_schema_retry_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash",prompt_version="v1+0123456789ab"} 1`)
+		assert.Contains(t, body, `legnaris_gen_ai_invalid_output_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab"} 2`)
+		assert.Contains(t, body, `legnaris_gen_ai_schema_retry_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab"} 1`)
 	})
 
 	t.Run("Edge: a missing model is reported as unknown", func(t *testing.T) {

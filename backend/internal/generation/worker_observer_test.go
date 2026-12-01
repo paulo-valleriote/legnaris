@@ -13,7 +13,7 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-const attemptModel = "deepseek/deepseek-v4.1-flash"
+const attemptModel = "deepseek/deepseek-v4.1-flash-1017"
 
 func promptVersionMatcher(version string) bool {
 	return strings.HasPrefix(version, "v1+") && len(version) == len("v1+")+12
