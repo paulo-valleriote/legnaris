@@ -460,10 +460,11 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   HP gained and the die spent.
 
 - **Generation metadata (5E)** — both Templates declare per-kind prompt guidance: the character
-  asks for an SRD class and subclass, an original name, level 1 with 0 XP when the concept states
-  none, a Hit Point base equal to the Hit Die size and per level half the die plus one, and text
-  at most about 300 runes. It also says that experience, mastery, a title or flavor never raises
-  the level, that the subclass stays empty below level 3, that exactly two save proficiencies are
+  asks for an SRD class and, at level 3 or higher, its subclass, an original name, level 1 with 0
+  XP when the concept states none, a Hit Point base equal to the Hit Die size and per level half
+  the die plus one, and text at most about 300 runes. It also says that experience, mastery, a
+  title or flavor never raises the level, that the subclass stays empty below level 3, that
+  exactly two save proficiencies are
   set from the class's two saving throws (listed per class), that the proficiency bonus follows
   the level, and that the sheet stays compact; the stat block asks for
   an SRD or original creature and takes the challenge rating from the concept. The `fifth` Game system supplies the brief, the allowed

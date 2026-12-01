@@ -38,6 +38,11 @@ func TestFifthCharacter_Structure(t *testing.T) {
 		} {
 			assert.Contains(t, guidance, rule)
 		}
+		assert.Contains(t, guidance, "The subject is a player character with one class.")
+		assert.Contains(t, guidance, "Choose the class, species and background")
+		assert.NotContains(t, guidance, "Choose the class, subclass")
+		assert.NotContains(t, guidance, "one class and its SRD subclass")
+		assert.NotContains(t, guidance, "one class and, at level 3 or higher, its SRD subclass")
 	})
 
 	t.Run("Happy path: every class lists its two saving throws", func(t *testing.T) {

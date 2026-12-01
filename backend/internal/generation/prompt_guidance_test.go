@@ -22,7 +22,7 @@ func TestSystemPrompt_FifthEditionKindGuidance(t *testing.T) {
 			name:       "Happy path: the 5E Character guidance addresses the character",
 			templateID: "fifth_character_v1",
 			kind:       plan.KindCharacter,
-			subject:    "The subject is a player character with one class and, at level 3 or higher, its SRD subclass.",
+			subject:    "The subject is a player character with one class.",
 			rules: []string{
 				"closest SRD option",
 				"Name the character with an original name.",
