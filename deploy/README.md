@@ -408,8 +408,9 @@ while the repository file keeps them for the route coverage test. `GET /health`,
 | `/v1/templates/{id}` | GET |
 | `/v1/templates/{id}/preview` | POST |
 
-The web client stays on the aliases during the window; its migration to `/v1`
-is a separate Front-End card before the Sunset date.
+The web client calls only the `/v1` routes (LGN-555), so it never touches the
+aliases and `legnaris_http_deprecated_requests_total` stays at zero for its
+traffic. The aliases stay for other consumers until the Sunset date.
 ## 11. CORS (web client → API)
 
 The app allows origins from `CORS_ALLOWED_ORIGINS` (default in `.env.example`:
