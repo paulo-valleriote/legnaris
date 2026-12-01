@@ -241,7 +241,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/markdown-check/main.go` | Markdown allow-list check used by CI and the Claude Code `Write` hook. |
 | `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers; it wires no email-verification hook since the Free trial was removed. |
 | `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers and metric. |
-| `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml`. |
+| `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml` without the admin paths or the components only they use. |
 | `api/openapi.yaml` | hand-written OpenAPI 3.1 contract, version 1.0.0. |
 | `backend/internal/app/openapi.yaml` | embedded copy of `api/openapi.yaml`; a test keeps the bytes identical. |
 | `backend/internal/app/router.go` | Process-wide middleware, route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |

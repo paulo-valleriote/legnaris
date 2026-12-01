@@ -24,8 +24,8 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	router.IPExtractor = modules.ClientIP
 
 	router.Use(middleware.RequestID())
-	router.Use(adminOptionsMask)
 	router.Use(cors.Middleware(deps.Variables.CORSOrigins))
+	router.Use(adminOptionsMask)
 	router.Use(httpMetrics.Middleware)
 	router.Use(middleware.RequestLogger())
 	router.Use(middleware.Recover())
@@ -92,7 +92,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 		auth.AdminGate(modules.Auth.TokenManager, deps.Variables.AdminUserIDs, modules.activeAccounts()),
 		limitUser,
 	}
-	versions.register("/admin", adminMiddleware, func(group *echo.Group) {
+	versions.registerWithAliasAfter("/admin", adminMiddleware, func(group *echo.Group) {
 		group.GET("/users/:id", modules.Admin.Controller.ViewByID)
 		group.GET("/users", modules.Admin.Controller.ViewByEmail)
 		group.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,

@@ -26,6 +26,12 @@ func (v versionedRouter) register(prefix string, middleware []echo.MiddlewareFun
 	register(v.router.Group(prefix, aliasMiddleware...))
 }
 
+func (v versionedRouter) registerWithAliasAfter(prefix string, middleware []echo.MiddlewareFunc, register func(*echo.Group)) {
+	register(v.router.Group(APIVersionPrefix+prefix, middleware...))
+	aliasMiddleware := append(append([]echo.MiddlewareFunc{}, middleware...), v.aliasMiddleware)
+	register(v.router.Group(prefix, aliasMiddleware...))
+}
+
 func deprecatedAlias(observer *metrics.Metrics) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {

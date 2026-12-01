@@ -131,6 +131,7 @@ func TestOpenAPIServedWithoutAdminRoutes(t *testing.T) {
 	require.Equal(t, http.StatusOK, rec.Code)
 	body, err := io.ReadAll(rec.Body)
 	require.NoError(t, err)
+	assert.NotContains(t, strings.ToLower(string(body)), "admin", "the public spec must not mention the admin API at all")
 	assert.NotContains(t, string(body), "/admin")
 	assert.Contains(t, string(body), "/sheets")
 	assert.Contains(t, rec.Header().Get("Content-Type"), "yaml")
@@ -140,6 +141,68 @@ func TestOpenAPIServedWithoutAdminRoutes(t *testing.T) {
 	paths := served["paths"].(map[string]any)
 	for path := range paths {
 		assert.False(t, strings.HasPrefix(path, "/admin"), "public spec must not expose %s", path)
+	}
+
+	components := served["components"].(map[string]any)
+	schemas := components["schemas"].(map[string]any)
+	refs := map[string]bool{}
+	collectSchemaRefTargets(served["paths"], refs)
+	for name := range refs {
+		assert.Contains(t, schemas, name, "served spec has a dangling $ref")
+	}
+	for name := range schemas {
+		assert.NotContains(t, strings.ToLower(name), "admin", "public spec must not expose admin schema %s", name)
+	}
+}
+
+func TestAdminRoutesDoNotLeakThroughTheAlias(t *testing.T) {
+	router, _ := newWiringRouter(t)
+
+	for _, method := range []string{http.MethodGet, http.MethodPost, http.MethodOptions} {
+		unknown := doAuthRequest(t, router, "", method, "/zzz", "")
+		require.Equal(t, http.StatusNotFound, unknown.Code, "unknown %s /zzz", method)
+
+		for _, path := range []string{"/admin/users", "/v1/admin/users", "/admin/zzz", "/v1/admin/zzz"} {
+			t.Run(method+" "+path, func(t *testing.T) {
+				rec := doAuthRequest(t, router, "", method, path, "")
+				assert.Equal(t, unknown.Code, rec.Code)
+				assert.Equal(t, unknown.Body.String(), rec.Body.String())
+				assert.Equal(t, comparableHeaders(unknown.Header()), comparableHeaders(rec.Header()),
+					"admin paths must look like unknown paths before the gate")
+				assert.Empty(t, rec.Header().Get("Deprecation"))
+				assert.Empty(t, rec.Header().Get("Sunset"))
+			})
+		}
+	}
+}
+
+func comparableHeaders(header http.Header) map[string]string {
+	comparable := make(map[string]string, len(header))
+	for key, values := range header {
+		if strings.EqualFold(key, "X-Request-Id") {
+			continue
+		}
+		comparable[strings.ToLower(key)] = strings.Join(values, "\x00")
+	}
+	return comparable
+}
+
+func collectSchemaRefTargets(value any, refs map[string]bool) {
+	switch node := value.(type) {
+	case map[string]any:
+		for key, child := range node {
+			if key == "$ref" {
+				if ref, ok := child.(string); ok && strings.HasPrefix(ref, "#/components/schemas/") {
+					refs[strings.TrimPrefix(ref, "#/components/schemas/")] = true
+				}
+				continue
+			}
+			collectSchemaRefTargets(child, refs)
+		}
+	case []any:
+		for _, child := range node {
+			collectSchemaRefTargets(child, refs)
+		}
 	}
 }
 
