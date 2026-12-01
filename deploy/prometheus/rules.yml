@@ -134,7 +134,7 @@ groups:
       # on two days of the week. Nothing is broken; the operator decides whether to
       # switch the Turnstile gate on.
       - alert: EmailRegisterBurstTooLarge
-        expr: sum(increase(legnaris_http_requests_total{job="legnaris-app", method="POST", path="/auth/register", status="429"}[24h])) > on() group_left() legnaris:email_pipeline:threshold_register_429s
+        expr: sum(increase(legnaris_http_requests_total{job="legnaris-app", method="POST", path=~"(/v1)?/auth/register", status="429"}[24h])) > on() group_left() legnaris:email_pipeline:threshold_register_429s
         for: 5m
         labels:
           severity: medium

@@ -22,6 +22,7 @@ type Metrics struct {
 	registry                 *prometheus.Registry
 	requestDuration          *prometheus.HistogramVec
 	requestsTotal            *prometheus.CounterVec
+	deprecatedRequests       *prometheus.CounterVec
 	requestsInFlight         prometheus.Gauge
 	authLoginFailures        prometheus.Counter
 	authRefreshReuseDetected prometheus.Counter
@@ -264,6 +265,16 @@ func New() *Metrics {
 		Help:      "Sensitive actions refused for step-up, by action and reason.",
 	}, []string{"action", "reason"})
 
+	deprecatedRequests := prometheus.NewCounterVec(
+		prometheus.CounterOpts{
+			Namespace: metricsNamespace,
+			Subsystem: httpSubsystem,
+			Name:      "deprecated_requests_total",
+			Help:      "Requests served through a deprecated unversioned API alias.",
+		},
+		[]string{"route"},
+	)
+
 	requestsInFlight := prometheus.NewGauge(prometheus.GaugeOpts{
 		Namespace: metricsNamespace,
 		Subsystem: httpSubsystem,
@@ -401,7 +412,7 @@ func New() *Metrics {
 		Help:      "Share of accounts whose earliest Sheet was saved within 24 hours, from 0 to 1.",
 	})
 
-	registry.MustRegister(requestDuration, requestsTotal, requestsInFlight, authLoginFailures, authRefreshReuseDetected, authRateLimited, cspReports, eventsDropped,
+	registry.MustRegister(requestDuration, requestsTotal, deprecatedRequests, requestsInFlight, authLoginFailures, authRefreshReuseDetected, authRateLimited, cspReports, eventsDropped,
 		emailOutboxBacklog, emailPublishTotal, emailDeadTotal,
 		emailSendTotal, emailSendDuration, emailExpiredTotal,
 		emailBreakerOpen, emailBreakerOpened,
@@ -423,6 +434,7 @@ func New() *Metrics {
 		registry:                 registry,
 		requestDuration:          requestDuration,
 		requestsTotal:            requestsTotal,
+		deprecatedRequests:       deprecatedRequests,
 		requestsInFlight:         requestsInFlight,
 		authLoginFailures:        authLoginFailures,
 		authRefreshReuseDetected: authRefreshReuseDetected,
@@ -498,6 +510,13 @@ func (m *Metrics) CSPReportReported(effectiveDirective, disposition string) {
 
 func (m *Metrics) EventDropped(eventType, reason string) {
 	m.eventsDropped.WithLabelValues(eventType, reason).Inc()
+}
+
+func (m *Metrics) DeprecatedRoute(route string) {
+	if route == "" {
+		route = "unmatched"
+	}
+	m.deprecatedRequests.WithLabelValues(route).Inc()
 }
 
 func (m *Metrics) Middleware(next echo.HandlerFunc) echo.HandlerFunc {

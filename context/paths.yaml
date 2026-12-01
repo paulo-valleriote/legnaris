@@ -27,6 +27,9 @@ paths:
   - target: backend/internal/analytics/amqp
     kind: directory
     context: analytics
+  - target: api
+    kind: directory
+    context: architecture
   - target: backend/internal/app
     kind: directory
     context: architecture

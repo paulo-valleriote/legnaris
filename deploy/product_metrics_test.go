@@ -101,7 +101,7 @@ func TestProductOverviewDashboard(t *testing.T) {
 		} {
 			assert.Contains(t, queries, series)
 		}
-		assert.Contains(t, queries, `path="/generations"`)
+		assert.Contains(t, queries, `path=~"(/v1)?/generations"`)
 		assert.Contains(t, queries, `status="429"`)
 	})
 

@@ -170,6 +170,18 @@ and `failed_total`, labelled by queue, are the operational contract.
   `{"error": {"code", "message", "details?"}}`. Request bodies are capped at
   1 MiB, unknown fields and trailing data are rejected, and malformed JSON is
   `INVALID_JSON` rather than a controller-specific error.
+- **API versioning** — every product and operator route is registered twice:
+  canonical `/v1/...` and a 90-day unversioned alias. The aliases carry
+  `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and increment
+  `legnaris_http_deprecated_requests_total{route}`; the limiter keys stay
+  path-independent, so an alias and `/v1` share one bucket. `GET
+  /health`, `/ready`, `/metrics`, `POST /csp-report`, `GET /realtime/ws` and
+  `POST /billing/webhook` stay unversioned (the WebSocket already versions its
+  protocol and the Stripe URL is external). `api/openapi.yaml` is the
+  hand-written OpenAPI 3.1 contract, version `1.0.0`, also served at
+  `GET /v1/openapi.yaml`; a CI test enumerates the router and fails on a route
+  without an operation or an operation without a route, except the explicit
+  exception list.
 - **Errors** — services and controllers produce `apperr.Error` with a settled
   `Code`, a user-facing message and either no cause or a lower-layer typed
   error. The handler maps the code to the status, defaults an unmapped code to
@@ -228,6 +240,10 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/migrate-sheet-kinds/main.go` | One-off migration for sheet kinds, pending event payloads and counters. |
 | `backend/cmd/markdown-check/main.go` | Markdown allow-list check used by CI and the Claude Code `Write` hook. |
 | `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers; it wires no email-verification hook since the Free trial was removed. |
+| `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers and metric. |
+| `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml` without the admin paths or the components only they use. |
+| `api/openapi.yaml` | hand-written OpenAPI 3.1 contract, version 1.0.0. |
+| `backend/internal/app/openapi.yaml` | embedded copy of `api/openapi.yaml`; a test keeps the bytes identical. |
 | `backend/internal/app/router.go` | Process-wide middleware, route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |
 | `backend/internal/app/funnel.go` | Public home funnel handler: validates the `visit` or `cta_click` event and increments the aggregated counter, with no cookie, identifier or stored record. |
 | `backend/internal/app/ratelimit.go` | Per-route guard middleware: address, account and user keys, refusal and metric hook. |

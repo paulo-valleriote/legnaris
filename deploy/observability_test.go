@@ -148,7 +148,7 @@ var pipelineAlerts = []expectedAlert{
 	{
 		name: "EmailRegisterBurstTooLarge", severity: "medium",
 		series: []string{"legnaris_http_requests_total"},
-		reads:  []string{`job="legnaris-app"`, `method="POST"`, `path="/auth/register"`, `status="429"`, "[24h]"},
+		reads:  []string{`job="legnaris-app"`, `method="POST"`, `path=~"(/v1)?/auth/register"`, `status="429"`, "[24h]"},
 	},
 	{
 		name: "EmailCapReachedEarly", severity: "medium",

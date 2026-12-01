@@ -24,21 +24,27 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	router.IPExtractor = modules.ClientIP
 
 	router.Use(middleware.RequestID())
-	router.Use(adminOptionsMask)
 	router.Use(cors.Middleware(deps.Variables.CORSOrigins))
+	router.Use(adminOptionsMask)
 	router.Use(httpMetrics.Middleware)
 	router.Use(middleware.RequestLogger())
 	router.Use(middleware.Recover())
 
 	httpMetrics.Register(router)
 
+	versions := newVersionedRouter(router, deprecatedAlias(httpMetrics))
+
 	funnelController := NewFunnelController(httpMetrics)
-	router.POST("/funnel/home", funnelController.Home, funnelRateLimit(modules.PublicLimiter))
+	versions.register("/funnel", nil, func(group *echo.Group) {
+		group.POST("/home", funnelController.Home, funnelRateLimit(modules.PublicLimiter))
+	})
 
 	probes := router.Group("")
 	health.RegisterHealthRoutes(probes)
 	health.RegisterReadyRoute(probes, modules.Readiness, deps.Variables.DatabasePingTimeout)
-	registerAuthRoutes(router.Group("/auth"), modules, deps.Variables.CORSOrigins, httpMetrics)
+	versions.register("/auth", nil, func(group *echo.Group) {
+		registerAuthRoutes(group, modules, deps.Variables.CORSOrigins, httpMetrics)
+	})
 
 	registerCSPReportRoute(router, deps, modules.PublicLimiter, httpMetrics)
 
@@ -46,51 +52,65 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	requireActive := auth.RejectDeleting(modules.activeAccounts())
 	limitUser := userRateLimit(modules.UserLimiter)
 
-	templatesGroup := router.Group("/templates", requireAuth, requireActive, limitUser)
-	modules.Template.Controller.RegisterRoutes(templatesGroup)
-	modules.Sheet.Controller.RegisterTemplatePreviewRoute(templatesGroup)
+	versions.register("/templates", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.Template.Controller.RegisterRoutes(group)
+		modules.Sheet.Controller.RegisterTemplatePreviewRoute(group)
+	})
 
-	sheetsGroup := router.Group("/sheets", requireAuth, requireActive, limitUser)
-	modules.Sheet.Controller.RegisterRoutes(sheetsGroup)
-	modules.Campaign.Controller.RegisterSheetRoutes(sheetsGroup)
+	versions.register("/sheets", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.Sheet.Controller.RegisterRoutes(group)
+		modules.Campaign.Controller.RegisterSheetRoutes(group)
+	})
 
-	campaignsGroup := router.Group("/campaigns", requireAuth, requireActive, limitUser)
-	modules.Campaign.Controller.RegisterRoutes(campaignsGroup, rateLimit(modules.Campaign.JoinIPLimiter, nil, httpMetrics))
-	campaignsGroup.GET("/:id/chat/messages", modules.Chat.Controller.History)
+	versions.register("/campaigns", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.Campaign.Controller.RegisterRoutes(group, rateLimit(modules.Campaign.JoinIPLimiter, nil, httpMetrics))
+		group.GET("/:id/chat/messages", modules.Chat.Controller.History)
+	})
 
-	realtimeGroup := router.Group("/realtime", requireAuth, requireActive, limitUser)
-	realtimeGroup.POST("/ticket", modules.Realtime.Controller.IssueTicket)
+	versions.register("/realtime", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		group.POST("/ticket", modules.Realtime.Controller.IssueTicket)
+	})
 	router.GET("/realtime/ws", modules.Realtime.Controller.Connect, requireAllowedOrigin(deps.Variables.CORSOrigins))
 
-	generationGroup := router.Group("/generations", requireAuth, requireActive)
-	modules.Generation.Controller.RegisterRoutes(generationGroup, modules.Generation.CreateLimiter, modules.Generation.ReadLimiter)
+	versions.register("/generations", []echo.MiddlewareFunc{requireAuth, requireActive}, func(group *echo.Group) {
+		modules.Generation.Controller.RegisterRoutes(group, modules.Generation.CreateLimiter, modules.Generation.ReadLimiter)
+	})
 
-	llmConsentGroup := router.Group("/me/llm-consent", requireAuth, requireActive, limitUser)
-	modules.LLMConsent.Controller.RegisterRoutes(llmConsentGroup)
-	meGroup := router.Group("/me", requireAuth, requireActive, limitUser)
-	modules.Plan.RegisterRoutes(meGroup)
+	versions.register("/me/llm-consent", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.LLMConsent.Controller.RegisterRoutes(group)
+	})
+	versions.register("/me", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.Plan.RegisterRoutes(group)
+	})
 
-	billingGroup := router.Group("/billing", requireAuth, requireActive, limitUser)
-	modules.Billing.Controller.RegisterRoutes(billingGroup)
+	versions.register("/billing", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.Billing.Controller.RegisterRoutes(group)
+	})
 	router.POST("/billing/webhook", modules.Billing.Webhook.Receive)
 
-	adminGroup := router.Group("/admin",
+	adminMiddleware := []echo.MiddlewareFunc{
 		auth.AdminGate(modules.Auth.TokenManager, deps.Variables.AdminUserIDs, modules.activeAccounts()),
 		limitUser,
-	)
-	adminGroup.GET("/users/:id", modules.Admin.Controller.ViewByID)
-	adminGroup.GET("/users", modules.Admin.Controller.ViewByEmail)
-	adminGroup.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,
-		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-	adminGroup.POST("/users/:id/comp", modules.Admin.Controller.GrantComp,
-		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-	adminGroup.POST("/users/:id/comp/revoke", modules.Admin.Controller.RevokeComp,
-		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-	adminGroup.POST("/users/:id/refund", modules.Admin.Controller.Refund,
-		auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-	adminGroup.Any("/*", modules.Admin.Controller.NotFound)
+	}
+	versions.registerWithAliasAfter("/admin", adminMiddleware, func(group *echo.Group) {
+		group.GET("/users/:id", modules.Admin.Controller.ViewByID)
+		group.GET("/users", modules.Admin.Controller.ViewByEmail)
+		group.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,
+			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+		group.POST("/users/:id/comp", modules.Admin.Controller.GrantComp,
+			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+		group.POST("/users/:id/comp/revoke", modules.Admin.Controller.RevokeComp,
+			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+		group.POST("/users/:id/refund", modules.Admin.Controller.Refund,
+			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+		group.Any("/*", modules.Admin.Controller.NotFound)
+	})
 
-	router.GET("/licenses", modules.License.Controller.List)
+	versions.register("/licenses", nil, func(group *echo.Group) {
+		group.GET("", modules.License.Controller.List)
+	})
+
+	router.GET(APIVersionPrefix+"/openapi.yaml", openAPISpecHandler())
 
 	return router
 }
@@ -141,7 +161,9 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 func adminOptionsMask(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c *echo.Context) error {
 		path := c.Request().URL.Path
-		if c.Request().Method == http.MethodOptions && (path == "/admin" || strings.HasPrefix(path, "/admin/")) {
+		if c.Request().Method == http.MethodOptions &&
+			(path == "/admin" || strings.HasPrefix(path, "/admin/") ||
+				path == "/v1/admin" || strings.HasPrefix(path, "/v1/admin/")) {
 			return apperr.NewError(apperr.CodeNotFound, "not found", nil)
 		}
 		return next(c)

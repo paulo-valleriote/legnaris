@@ -10,6 +10,8 @@
 
 # `make build` output (go build ./backend/cmd/api.go)
 /api
+!/api/
+!/api/openapi.yaml
 
 # Test binary, built with `go test -c`
 *.test
