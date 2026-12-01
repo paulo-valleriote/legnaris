@@ -77,7 +77,7 @@ describe('authenticated transport', () => {
     const { session, refresh } = sessionHarness();
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(200);
     expect(inner.requests).toHaveLength(1);
@@ -90,7 +90,7 @@ describe('authenticated transport', () => {
     const { session, refresh, onUnauthorized } = sessionHarness({ token: null });
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(401);
     expect(inner.requests[0].headers['Authorization']).toBeUndefined();
@@ -98,8 +98,14 @@ describe('authenticated transport', () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 
-  it('Edge: /health and the public /auth/* paths carry no Bearer and can never start a refresh', async () => {
-    const paths = ['/health', '/auth/register', '/auth/login', '/auth/refresh', '/auth/logout'];
+  it('Edge: /health and the public /v1/auth/* paths carry no Bearer and can never start a refresh', async () => {
+    const paths = [
+      '/health',
+      '/v1/auth/register',
+      '/v1/auth/login',
+      '/v1/auth/refresh',
+      '/v1/auth/logout',
+    ];
 
     for (const path of paths) {
       const inner = recordingInner([UNAUTHORIZED]);
@@ -115,7 +121,7 @@ describe('authenticated transport', () => {
   });
 
   it('Happy path: the step-up paths under /auth carry the Bearer and can refresh', async () => {
-    for (const path of ['/auth/step-up', '/auth/step-up/verify']) {
+    for (const path of ['/v1/auth/step-up', '/v1/auth/step-up/verify']) {
       const inner = recordingInner([OK, OK]);
       const { session, refresh } = sessionHarness();
       const transport = createAuthenticatedTransport({ inner: inner.transport, session });
@@ -133,7 +139,7 @@ describe('authenticated transport', () => {
     const { session, refresh } = sessionHarness();
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/auth/step-up`, 'POST'));
+    const response = await transport(request(`${BASE_URL}/v1/auth/step-up`, 'POST'));
 
     expect(response.status).toBe(200);
     expect(inner.requests).toHaveLength(2);
@@ -146,7 +152,7 @@ describe('authenticated transport', () => {
     const { session, refresh } = sessionHarness();
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(200);
     expect(inner.requests).toHaveLength(2);
@@ -159,7 +165,7 @@ describe('authenticated transport', () => {
     const { session, refresh, onUnauthorized } = sessionHarness();
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(401);
     expect(inner.requests).toHaveLength(2);
@@ -172,7 +178,7 @@ describe('authenticated transport', () => {
     const { session, onUnauthorized } = sessionHarness({ refresh: async () => null });
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(401);
     expect(inner.requests).toHaveLength(1);
@@ -187,7 +193,7 @@ describe('authenticated transport', () => {
     });
     const transport = createAuthenticatedTransport({ inner: inner.transport, session });
 
-    await expect(transport(request(`${BASE_URL}/sheets/1`))).rejects.toBe(failure);
+    await expect(transport(request(`${BASE_URL}/v1/sheets/1`))).rejects.toBe(failure);
 
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
@@ -205,7 +211,7 @@ describe('authenticated transport', () => {
       session: harness.session,
     });
 
-    const response = await transport(request(`${BASE_URL}/sheets/1`));
+    const response = await transport(request(`${BASE_URL}/v1/sheets/1`));
 
     expect(response.status).toBe(401);
     expect(inner.requests).toHaveLength(1);
@@ -226,8 +232,8 @@ describe('authenticated transport', () => {
     const innerFake = createDeferredTransport();
     const transport = createAuthenticatedTransport({ inner: innerFake.transport, session });
 
-    const first = transport(request(`${BASE_URL}/sheets/1`));
-    const second = transport(request(`${BASE_URL}/sheets/2`));
+    const first = transport(request(`${BASE_URL}/v1/sheets/1`));
+    const second = transport(request(`${BASE_URL}/v1/sheets/2`));
     await vi.waitFor(() => expect(innerFake.attempts).toBe(2));
 
     innerFake.resolve(UNAUTHORIZED);

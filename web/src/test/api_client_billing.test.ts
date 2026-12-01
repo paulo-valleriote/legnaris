@@ -22,7 +22,7 @@ describe('billing checkout client (LGN-215, LGN-210 contract)', () => {
 
     expect(fake.lastRequest).toMatchObject({
       method: 'POST',
-      url: `${baseUrl}/billing/checkout`,
+      url: `${baseUrl}/v1/billing/checkout`,
       credentials: 'omit',
     });
     expect(fake.lastRequest?.body).toBeUndefined();
@@ -81,7 +81,7 @@ describe('billing portal client (LGN-215, LGN-212 contract)', () => {
 
     await expect(clientWith(fake).openPortal()).resolves.toBe(PORTAL_URL);
 
-    expect(fake.lastRequest).toMatchObject({ method: 'POST', url: `${baseUrl}/billing/portal` });
+    expect(fake.lastRequest).toMatchObject({ method: 'POST', url: `${baseUrl}/v1/billing/portal` });
     expect(fake.attempts).toBe(1);
   });
 
@@ -108,7 +108,7 @@ describe('billing refund client (LGN-215, LGN-213 contract)', () => {
 
     await expect(clientWith(fake).requestRefund()).resolves.toBeUndefined();
 
-    expect(fake.lastRequest).toMatchObject({ method: 'POST', url: `${baseUrl}/billing/refund` });
+    expect(fake.lastRequest).toMatchObject({ method: 'POST', url: `${baseUrl}/v1/billing/refund` });
     expect(fake.attempts).toBe(1);
   });
 
@@ -154,7 +154,7 @@ describe('billing step-up client (LGN-446 contract)', () => {
 
     expect(fake.lastRequest).toMatchObject({
       method: 'POST',
-      url: `${baseUrl}/auth/step-up`,
+      url: `${baseUrl}/v1/auth/step-up`,
       body: JSON.stringify({ action: 'billing_refund' }),
     });
   });
@@ -168,7 +168,7 @@ describe('billing step-up client (LGN-446 contract)', () => {
 
     expect(fake.lastRequest).toMatchObject({
       method: 'POST',
-      url: `${baseUrl}/auth/step-up/verify`,
+      url: `${baseUrl}/v1/auth/step-up/verify`,
       body: JSON.stringify({ challenge_id: 'challenge-1', code: '123456' }),
     });
   });

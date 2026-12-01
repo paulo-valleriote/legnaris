@@ -2,6 +2,7 @@ import { decodeEnvelope } from './envelope';
 import { classifyDomainFailure, offlineFailure } from './error_mapper';
 import { DefensiveParseFailure, DomainFailure } from './errors';
 import type { HttpMethod, HttpRequest, HttpResponse, Transport } from './transport';
+import { versionedPath } from './version';
 
 export const DEFAULT_REQUEST_TIMEOUT_MS = 5000;
 
@@ -79,7 +80,7 @@ export function createCaller(options: CallerOptions): RequestCaller {
     const timer = setTimeout(() => controller.abort(), timeoutMs);
 
     const request: HttpRequest = {
-      url: `${baseUrl}${path}`,
+      url: `${baseUrl}${versionedPath(path)}`,
       method,
       headers: {
         ...(body === undefined ? {} : { 'content-type': 'application/json' }),

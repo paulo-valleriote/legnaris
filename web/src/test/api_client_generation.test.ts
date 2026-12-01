@@ -33,7 +33,7 @@ describe('api client generation operations', () => {
 
     expect(id).toBe(generationId);
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/generations`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/generations`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({
       template_id: 'fantasy_v1',
       kind: 'character',
@@ -90,7 +90,7 @@ describe('api client generation operations', () => {
     expect(generation.templateId).toBe('fantasy_v1');
     expect(generation.values).toEqual({ stats: { strength: 12 } });
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/generations/${generationId}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/generations/${generationId}`);
   });
 
   it('Edge: getGeneration decodes a failed generation with its error code and no values', async () => {
@@ -126,7 +126,7 @@ describe('api client generation operations', () => {
 
     expect(result).toEqual({ sheetId: 'sheet-1' });
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/generations/${generationId}/accept`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/generations/${generationId}/accept`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({
       sheet_name: 'Aragorn',
       values: { stats: { strength: 14 } },
@@ -149,7 +149,7 @@ describe('api client generation operations', () => {
 
     expect(result).toEqual(cascade);
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/templates/fantasy_v1/preview`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/templates/fantasy_v1/preview`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({
       data: { stats: { strength: 14 } },
     });
@@ -161,7 +161,7 @@ describe('api client generation operations', () => {
     await client.grantLlmConsent('2');
 
     expect(fake.lastRequest?.method).toBe('PUT');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/me/llm-consent`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/me/llm-consent`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({ version: '2' });
   });
 

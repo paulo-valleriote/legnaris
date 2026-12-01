@@ -7,7 +7,7 @@ import { resetHomeVisitReport } from '../landing/funnel_beacon';
 import { renderApp } from './render';
 import { rollName } from './dice_names';
 
-const FUNNEL_URL = 'http://api.test/funnel/home';
+const FUNNEL_URL = 'http://api.test/v1/funnel/home';
 
 function stubBeacon(accepted = true) {
   const beacon = vi.fn(() => accepted);

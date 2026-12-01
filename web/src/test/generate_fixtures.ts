@@ -1,3 +1,4 @@
+import { apiPath } from './fake_transport';
 import { screen } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { createApiClient } from '../api/client';
@@ -38,7 +39,7 @@ export function routed(routes: Record<string, Responder>) {
   const requests: HttpRequest[] = [];
   const transport: Transport = (request) => {
     requests.push(request);
-    const key = `${request.method} ${new URL(request.url).pathname}`;
+    const key = `${request.method} ${apiPath(request.url)}`;
     const entry = routes[key];
     if (entry === undefined) {
       return Promise.reject(new Error(`unscripted ${key}`));
@@ -49,9 +50,8 @@ export function routed(routes: Record<string, Responder>) {
 }
 
 export function countOf(requests: readonly HttpRequest[], method: string, path: string): number {
-  return requests.filter(
-    (request) => request.method === method && new URL(request.url).pathname === path,
-  ).length;
+  return requests.filter((request) => request.method === method && apiPath(request.url) === path)
+    .length;
 }
 
 export function renderGenerate(routes: Record<string, Responder>, state?: unknown) {

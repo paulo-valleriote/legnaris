@@ -32,7 +32,7 @@ describe('api client: joinCampaign (LGN-200)', () => {
     await expect(client.joinCampaign({ code: CODE })).resolves.toEqual(CAMPAIGN);
 
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe('http://api.test/campaigns/join');
+    expect(fake.lastRequest?.url).toBe('http://api.test/v1/campaigns/join');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ code: CODE });
   });
 
@@ -81,7 +81,7 @@ describe('api client: joinCampaign (LGN-200)', () => {
 
     expect(invite).toEqual(parseCampaignInvite(INVITE_WIRE));
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`http://api.test/campaigns/invite/${CODE}`);
+    expect(fake.lastRequest?.url).toBe(`http://api.test/v1/campaigns/invite/${CODE}`);
   });
 
   it('Happy path: posts the password to the invite preview route', async () => {
@@ -90,7 +90,7 @@ describe('api client: joinCampaign (LGN-200)', () => {
     await client.previewCampaignInvite(CODE, 'correct horse');
 
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`http://api.test/campaigns/invite/${CODE}/preview`);
+    expect(fake.lastRequest?.url).toBe(`http://api.test/v1/campaigns/invite/${CODE}/preview`);
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ password: 'correct horse' });
   });
 

@@ -21,7 +21,7 @@ describe('setLayout', () => {
     expect(stored).toEqual({ sectionOrder: [], pinned: ['a.x'] });
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('PUT');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${SHEET}/layout`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${SHEET}/layout`);
     expect(fake.lastRequest?.credentials).toBe('omit');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ layout: { pinned: ['a.x'] } });
   });
@@ -46,7 +46,7 @@ describe('setLayout', () => {
 
     await clientWith(fake).setLayout('a/b?c', null);
 
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/a%2Fb%3Fc/layout`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/a%2Fb%3Fc/layout`);
   });
 
   it('Edge: a write is never repeated when the transport fails', async () => {

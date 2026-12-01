@@ -240,7 +240,7 @@ describe('pinned contract captures', () => {
     expect(decoded.id).toBe(sheetId);
     expect(decoded.name).toBe('Capture Hero');
     expect(decoded.createdAt).toBeTypeOf('string');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}${sheetGet.request.path}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1${sheetGet.request.path}`);
   });
 
   it('Happy path: the update pair sends one change and returns only recalculated effects', async () => {

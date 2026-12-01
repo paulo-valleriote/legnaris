@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
 import type { HttpRequest, Transport } from '../api/transport';
 import { message } from '../l10n/strings';
-import { errorOutcome, successOutcome } from './fake_transport';
+import { apiPath, errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 import { SHEET_ID, sheetPayload, templateDetailPayload } from './sheet_fixtures';
 
@@ -17,7 +17,7 @@ function scriptedDel(
   const requests: HttpRequest[] = [];
   const transport: Transport = (request) => {
     requests.push(request);
-    const path = new URL(request.url).pathname;
+    const path = apiPath(request.url);
 
     if (request.method === 'DELETE' && path === `/sheets/${SHEET_ID}`) {
       return Promise.resolve(deleteResponse);

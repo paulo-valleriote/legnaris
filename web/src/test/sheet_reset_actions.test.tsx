@@ -19,7 +19,7 @@ import {
 import { createCapabilitiesStub } from './capabilities_stub';
 import { fantasySheetPayload, fantasyTemplatePayload, FANTASY_SHEET_ID } from './fantasy_fixtures';
 import { CAMPAIGN_ID, baseRoutes, clientFor, ok, scripted } from './campaign_helpers';
-import { createFakeTransport, errorOutcome, successOutcome } from './fake_transport';
+import { apiPath, createFakeTransport, errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 
 const BASE_URL = 'http://api.test';
@@ -286,7 +286,7 @@ describe('reset actions on the generic form', () => {
     await waitFor(() => expect(stub.resetRequests()).toHaveLength(2));
     const refreshedAt = stub.requests.findIndex(
       (request, index) =>
-        index >= before && request.method === 'GET' && new URL(request.url).pathname === SHEET_URL,
+        index >= before && request.method === 'GET' && apiPath(request.url) === SHEET_URL,
     );
     const retriedAt = stub.requests.findIndex(
       (request, index) => index >= before && request.method === 'POST',

@@ -19,7 +19,7 @@ describe('resetSheet', () => {
     expect(cascade).toEqual({ stats: { level: 4 } });
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${SHEET}/resets/rest`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${SHEET}/resets/rest`);
     expect(fake.lastRequest?.credentials).toBe('omit');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ request_id: REQUEST });
   });
@@ -29,7 +29,7 @@ describe('resetSheet', () => {
 
     await clientWith(fake).resetSheet('a/b?c', 'rest/now', REQUEST);
 
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/a%2Fb%3Fc/resets/rest%2Fnow`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/a%2Fb%3Fc/resets/rest%2Fnow`);
   });
 
   it('Edge: an empty cascade decodes to an empty object', async () => {

@@ -25,7 +25,7 @@ describe('sheet import client (LGN-451 contract)', () => {
     expect(created.id).toBe(SHEET_ID);
     expect(fake.lastRequest).toMatchObject({
       method: 'POST',
-      url: `${baseUrl}/sheets/import`,
+      url: `${baseUrl}/v1/sheets/import`,
       body: DOCUMENT,
       headers: { 'content-type': 'application/json' },
     });
