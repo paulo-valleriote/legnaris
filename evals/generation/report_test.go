@@ -53,7 +53,7 @@ func TestReportFailureReason(t *testing.T) {
 		t.Fatalf("write ledger: %v", err)
 	}
 
-	cmd := exec.Command(node, "report.mjs", resultsPath, ledgerPath,
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
 		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00")
 	out, err := cmd.CombinedOutput()
 	var exitErr *exec.ExitError
