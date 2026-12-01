@@ -143,8 +143,11 @@ read from `GameSystems.Brief` through the Template's `GameSystemID`; the fifth e
 back to the shared `PromptGuidance`. The 5E Character guidance is keyed to the character kind and
 names its subject; it sends an out-of-SRD concept to the closest SRD option, turns a multiclass
 concept into its dominant class, names the character with an original name, starts a character
-with no stated level at level 1 with 0 experience points and asks for feature text as a short
-paraphrase of at most about 300 runes. The 5E Stat Block guidance is keyed to NPC and enemy; it
+with no stated numeric level at level 1 with 0 experience points and asks for feature text as a short
+paraphrase of at most about 300 runes. It also says that experience, mastery, a title or flavor
+never raises the level, that the subclass stays empty below level 3, that exactly two save
+proficiencies are set to 1 from the class's two saving throws (listed per class), that the
+proficiency bonus follows the level, and that the sheet stays compact. The 5E Stat Block guidance is keyed to NPC and enemy; it
 sends an out-of-SRD concept to the closest SRD option, turns a monster outside the SRD into an
 original creature, names a creature with an SRD or an original name, leans NPCs on SRD non-player
 character stat blocks and enemies on SRD monsters, takes the challenge rating from the concept and
@@ -239,7 +242,8 @@ per-case adherence assertions; the dataset states the expected class, species an
 wherever the concept does, and always an expected level, defaulting to 1 when the concept names
 none. An execution with no cases fails. It runs only from
 `.github/workflows/prompt-evals.yml`, which is manual and monthly and never triggered by a pull
-request; the job summary shows the prompt version, model, counts, pass rate and cost. At the US$
+request; the job summary shows the prompt version, model, counts, pass rate and cost,
+and lists each failed case with its assertion reason. At the US$
 1.00 cap, a monthly run costs at most US$ 1 per month. Locally, export `LLM_API_KEY` (or put it in
 `.env`) and run `./evals/generation/run.sh`; `LLM_MODEL` overrides the model and
 `EVAL_MAX_COST_USD` the cap. The workflow reads the `OPENROUTER_API_KEY` secret and fails with a

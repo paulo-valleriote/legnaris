@@ -25,6 +25,47 @@ func TestFifthCharacter_Structure(t *testing.T) {
 		assert.ElementsMatch(t, groupKeys(tmpl.Fields), tmpl.SectionOrder)
 	})
 
+	t.Run("Happy path: the character guidance states the level, subclass, save and compact rules", func(t *testing.T) {
+		guidance := tmpl.GuidanceFor(plan.KindCharacter)
+		for _, rule := range []string{
+			"experience, mastery, a title, subclass name or flavor never raises the level",
+			"Below level 3, leave identity.subclass empty",
+			"Set exactly two save proficiencies to 1",
+			"Cleric Wisdom and Charisma",
+			"Paladin Wisdom and Charisma",
+			"Set identity.proficiencyBonus from the level",
+			"Keep the sheet compact",
+		} {
+			assert.Contains(t, guidance, rule)
+		}
+		assert.Contains(t, guidance, "The subject is a player character with one class.")
+		assert.Contains(t, guidance, "Choose the class, species and background")
+		assert.NotContains(t, guidance, "Choose the class, subclass")
+		assert.NotContains(t, guidance, "one class and its SRD subclass")
+		assert.NotContains(t, guidance, "one class and, at level 3 or higher, its SRD subclass")
+	})
+
+	t.Run("Happy path: every class lists its two saving throws", func(t *testing.T) {
+		guidance := tmpl.GuidanceFor(plan.KindCharacter)
+		saves := map[string]string{
+			"Barbarian": "Strength and Constitution",
+			"Bard":      "Dexterity and Charisma",
+			"Cleric":    "Wisdom and Charisma",
+			"Druid":     "Intelligence and Wisdom",
+			"Fighter":   "Strength and Constitution",
+			"Monk":      "Strength and Dexterity",
+			"Paladin":   "Wisdom and Charisma",
+			"Ranger":    "Strength and Dexterity",
+			"Rogue":     "Dexterity and Intelligence",
+			"Sorcerer":  "Constitution and Charisma",
+			"Warlock":   "Wisdom and Charisma",
+			"Wizard":    "Intelligence and Wisdom",
+		}
+		for class, pair := range saves {
+			assert.Containsf(t, guidance, class+" "+pair, "guidance is missing the saving throws for %s", class)
+		}
+	})
+
 	t.Run("Happy path: identity enters the level and derives the proficiency bonus", func(t *testing.T) {
 		identity := tmpl.Fields[fifthIdentitySection].Children
 

@@ -1,0 +1,87 @@
+package generation
+
+import (
+	"encoding/json"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestReportFailureReason(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	results := map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 0, "failures": 2, "errors": 0},
+			"results": []any{
+				map[string]any{
+					"success":       false,
+					"testCase":      map[string]any{"description": "classic/09-human-druid"},
+					"failureReason": 2,
+					"gradingResult": map[string]any{
+						"pass": false,
+						"componentResults": []any{
+							map[string]any{"pass": true, "reason": "sheet is valid JSON"},
+							map[string]any{
+								"pass":      false,
+								"reason":    `subclass "Circle of the Land" should be ""`,
+								"assertion": map[string]any{"type": "javascript"},
+							},
+						},
+					},
+				},
+				map[string]any{
+					"success":  false,
+					"testCase": map[string]any{"description": "classic/16-human-cleric"},
+					"error":    "geneval: output rejected after 3 attempts: saves.strength: must have exactly 2 save proficiencies",
+				},
+			},
+		},
+	}
+	writeJSON(t, resultsPath, results)
+
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	if err := os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write ledger: %v", err)
+	}
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00")
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if err != nil && !errors.As(err, &exitErr) {
+		t.Fatalf("run report: %v\n%s", err, out)
+	}
+
+	report := string(out)
+	for _, want := range []string{
+		`classic/09-human-druid: subclass "Circle of the Land" should be ""`,
+		`classic/16-human-cleric: geneval: output rejected after 3 attempts: saves.strength: must have exactly 2 save proficiencies`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+	if strings.Contains(report, "classic/09-human-druid: 2") {
+		t.Fatalf("report printed the numeric failure code instead of the assertion reason:\n%s", report)
+	}
+}
+
+func writeJSON(t *testing.T, path string, value any) {
+	t.Helper()
+	encoded, err := json.Marshal(value)
+	if err != nil {
+		t.Fatalf("encode fixture: %v", err)
+	}
+	if err := os.WriteFile(path, encoded, 0o600); err != nil {
+		t.Fatalf("write fixture: %v", err)
+	}
+}
