@@ -143,14 +143,20 @@ reused even if rows changed, and the cache is not shared between processes.
 Every query is bounded by the table window (12 months for retention); there is
 no offset, arbitrary aggregation or proxy parameter.
 
-**Suppression and fields.** A grouped cell with fewer than 5 accounts is
-omitted (or its optional field is absent); grouped rates are omitted when either
-side is below 5. The total row is always returned for Q1-Q4 and Q6. Q5 omits the
-whole small cohort and has no total. Activation day rows follow the cell rule: a
-day with fewer than 5 accounts or fewer than 5 activations is omitted, and each
-day keeps its own plan and template splits. Generation day rows carry event
-counts and per-day error rows, which are suppressed below 5 accounts. Responses
-contain only aggregate numbers
+**Suppression and fields.** Grouped cells with fewer than 5 accounts are
+omitted (or their optional field is absent), and a rate is omitted when either
+side is below 5: plan, template, error code, cohort, quota day and campaign/chat
+week. An activation plan or template cell is also omitted when its activated
+count is below 5. The total row is always returned for Q1-Q4 and Q6 and is not
+suppressed. Q5 omits the whole small cohort and has no total. Activation day
+rows are omitted when the day has fewer than 5 accounts or fewer than 5
+activations, and each day keeps its own plan and template splits. Generation day
+rows always carry succeeded, failed and rate; the per-day error rows are
+suppressed below 5 accounts. The consumer is the operator-only internal Grafana
+and the account base is small, so the totals stay visible; the limitation is
+that a suppressed grouped cell can be inferred by subtracting the visible groups
+from the total.
+Responses contain only aggregate numbers
 and fixed labels: `question`, `window`, `plan`, `template_id`, `error_code`,
 `day`, `week`, `accounts`, `activated`, `succeeded`, `failed`,
 `generation_accounts`, `campaign_accounts`, `chat_accounts`, `rate`, `d1`,

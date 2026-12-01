@@ -560,14 +560,23 @@ docker compose logs -f analytics
   not route it. Send `X-Analytics-Token`; a missing or wrong token is 404, an
   empty `ANALYTICS_AGGREGATES_TOKEN` disables every route with a boot warning,
   and the limiter answers 429 with `Retry-After` after 60 requests/minute.
-  Successful answers are cached for 60 seconds. Cells below 5 accounts are
-  suppressed and the total remains. The endpoint reads `analytics_events`,
-  `users`, `sheets`, `campaigns` and `campaign_chat_messages` with the
-  application Mongo user; it adds no Grafana MongoDB datasource, no raw
-  collection access and no Mongo role. To enable it, uncomment
-  `ANALYTICS_AGGREGATES_TOKEN` in `deploy/.env.example` and add the same key to
-  `PRODUCTION_ENV` in the same change; while commented it is not part of the
-  required key set. The token is never a Mongo password.
+  Successful answers are cached for 60 seconds. Grouped cells below 5 accounts
+  are suppressed (plan, template, error code, cohort, quota day and
+  campaign/chat week) and a rate is omitted when either side is below 5; an
+  activation plan or template cell is also omitted when its activated count is
+  below 5, activation day rows are omitted when the day has fewer than 5
+  accounts or activations, and totals for Q1-Q4 and Q6 plus the generation
+  daily succeeded/failed/rate remain. The consumer is the operator-only
+  internal Grafana and the account base is small, so the totals stay visible;
+  the limitation is that a suppressed grouped cell can be inferred by
+  subtracting the visible groups from the total. The endpoint reads
+  `analytics_events`, `users`, `sheets`, `campaigns` and
+  `campaign_chat_messages` with the application Mongo user; it adds no Grafana
+  MongoDB datasource, no raw collection access and no Mongo role. The Grafana
+  Infinity datasource reads this endpoint with `X-Analytics-Token`. To enable
+  it, add `ANALYTICS_AGGREGATES_TOKEN` to `PRODUCTION_ENV`; the commented key in
+  `deploy/.env.example` is already accepted by the config check and does not
+  need to be uncommented. The token is never a Mongo password.
 - **When the queue grows**: check `analytics.events` consumers in the RabbitMQ
   console and `docker compose logs analytics`. Messages in `analytics.dead`
   carry the original body and the reason is in `analytics_dead_total`; the

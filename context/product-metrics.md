@@ -19,8 +19,8 @@ window, source, filters, exclusions and the panel that answers it.
   it is marked pending and stays out of the 457 dashboard. LGN-459 already
   supplies `generation.*` and `quota.exhausted`; adding a second counter would
   duplicate the event and create two definitions.
-- **No individual row.** Every panel is an aggregate. A cell with fewer than 5
-  accounts is shown empty, never as a number, and no panel groups by user,
+- **No individual row.** Every panel is an aggregate. A grouped cell with fewer
+  than 5 accounts is shown empty, never as a number, and no panel groups by user,
   e-mail, username, IP, Sheet name or any `data` field not named here.
 - **UTC and fixed windows.** Days and cohorts are UTC, windows are 7 and 28
   days, and aggregation is daily; a dashboard and a notebook cannot disagree
@@ -62,8 +62,16 @@ application MongoDB user. No Grafana datasource or Mongo role is added.
 - **Plan**: current `users.plan` (`free` or `paid`). No plan history exists; this
   is a known approximation for old cohorts.
 - **Kind/template filters**: `generation.*` payload `kind` and `template_id`.
-- **Suppression**: if a grouped cell has fewer than 5 accounts, return no value
-  (empty), not the number. This applies to every count and rate.
+- **Suppression**: grouped cells with fewer than 5 accounts return no value
+  (empty), never the number, and a rate is omitted when either side is below 5:
+  plan, template, error code, cohort, quota day and campaign/chat week. An
+  activation plan or template cell is also omitted when its activated count is
+  below 5. Activation day rows are omitted when the day has fewer than 5
+  accounts or fewer than 5 activations. Totals for Q1-Q4 and Q6 and the
+  generation daily succeeded/failed/rate stay visible. The consumer is the
+  operator-only internal Grafana and the account base is small, so masking a
+  total would hide the product signal; the cost is that a suppressed grouped
+  cell can be inferred by subtracting the visible groups from the total.
 - **Retention**: raw `analytics_events` expire 12 months after `occurred_at`;
   no panel may require older data. `users`, `sheets`, `campaigns` and
   `campaign_chat_messages` are read in place and are not copied by this ADR.
