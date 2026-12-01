@@ -171,9 +171,11 @@ application MongoDB user. No Grafana datasource or Mongo role is added.
   W, how many returned on day 1, day 7 and day 28?
 - **Formula**: cohort = accounts with `min(occurred_at)` in W; retained Dn =
   accounts in the cohort with at least one `analytics_events` row on the UTC day
-  exactly n days after the cohort start; rate = retained Dn / cohort size.
-- **Window**: weekly cohort; D1, D7 and D28 exact days; only cohorts with the
-  full n days are shown.
+  exactly n days after the day of that member's first action; rate = retained Dn
+  / cohort size.
+- **Window**: weekly cohort by the Monday of the first action; D1, D7 and D28
+  exact days after each member's first-action day; a cohort appears only after
+  its last member's D28 day has closed (`cohort start + 35 days`).
 - **Source**: `analytics_events` (460). "Action" is any event with an
   `actor_id`; there is no separate session event.
 - **Exclusions**: anonymized rows (null `actor_id`) are excluded from both

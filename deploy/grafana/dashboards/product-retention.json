@@ -22,7 +22,7 @@
       "id": 1,
       "type": "timeseries",
       "title": "Retention D1/D7/D28 by weekly cohort",
-      "description": "ADR 0014 Q5: first-action weekly cohorts and the share that returned on the exact D1, D7 and D28 UTC day from /retention. Cohorts below 5 accounts are omitted and only closed D28 cohorts appear.",
+      "description": "ADR 0014 Q5: weekly cohorts and the share of members that returned on the exact D1, D7 and D28 UTC day after their first action from /retention. Cohorts below 5 accounts are omitted and only closed D28 cohorts appear.",
       "datasource": {
         "type": "yesoreyeram-infinity-datasource",
         "uid": "legnaris-analytics"
