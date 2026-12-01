@@ -25,6 +25,19 @@ func TestFifthCharacter_Structure(t *testing.T) {
 		assert.ElementsMatch(t, groupKeys(tmpl.Fields), tmpl.SectionOrder)
 	})
 
+	t.Run("Happy path: the character guidance states the level, subclass, save and compact rules", func(t *testing.T) {
+		guidance := tmpl.GuidanceFor(plan.KindCharacter)
+		for _, rule := range []string{
+			"a title, subclass name or flavor does not raise the level",
+			"Below level 3, leave identity.subclass empty",
+			"Set exactly two save proficiencies to 1",
+			"Set identity.proficiencyBonus from the level",
+			"Keep the sheet compact",
+		} {
+			assert.Contains(t, guidance, rule)
+		}
+	})
+
 	t.Run("Happy path: identity enters the level and derives the proficiency bonus", func(t *testing.T) {
 		identity := tmpl.Fields[fifthIdentitySection].Children
 
