@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"legnaris/backend/internal/analytics"
+	analyticsaggregates "legnaris/backend/internal/analytics/aggregates"
 	analyticsamqp "legnaris/backend/internal/analytics/amqp"
 	emailamqp "legnaris/backend/internal/email/amqp"
 	"legnaris/backend/shared/db"
@@ -54,7 +55,15 @@ func run(ctx context.Context, cfg env.Env) error {
 	}
 
 	metrics := analytics.NewMetrics()
-	shutdownMetrics, err := serveMetrics(cfg.Variables.AnalyticsMetricsAddr, metrics.Handler())
+	if cfg.Variables.AnalyticsAggregatesToken == "" {
+		cfg.Logger.Warn(ctx, "analytics aggregates endpoint disabled: ANALYTICS_AGGREGATES_TOKEN is empty",
+			logger.Attribute{Key: "endpoint", Value: analyticsaggregates.PathPrefix})
+	}
+	mux := analyticsMux(metrics.Handler(), analyticsaggregates.NewHandler(
+		analyticsaggregates.NewMongoStore(mdb),
+		analyticsaggregates.Options{Token: cfg.Variables.AnalyticsAggregatesToken},
+	))
+	shutdownMetrics, err := serveMetrics(cfg.Variables.AnalyticsMetricsAddr, mux)
 	if err != nil {
 		return err
 	}
@@ -71,6 +80,13 @@ func run(ctx context.Context, cfg env.Env) error {
 		Prefetch: cfg.Variables.AnalyticsPrefetch,
 	}, service, metrics, cfg.Logger)
 	return consumer.Run(ctx)
+}
+
+func analyticsMux(metrics http.Handler, aggregates http.Handler) http.Handler {
+	mux := http.NewServeMux()
+	mux.Handle("/metrics", metrics)
+	mux.Handle(analyticsaggregates.PathPrefix, aggregates)
+	return mux
 }
 
 func serveMetrics(addr string, handler http.Handler) (func(context.Context) error, error) {

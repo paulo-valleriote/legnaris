@@ -531,8 +531,8 @@ queue to `generation.*`, `quota.exhausted` and `user.deleted` on
 `legnaris.events`, stores each envelope in the `analytics_events` collection
 with a 12-month TTL on `occurred_at`, and moves malformed, unknown or
 repeatedly failing messages to `analytics.dead`. It writes with the application
-MongoDB user; the read-only `legnaris_analytics` account is only for Grafana
-(LGN-460).
+MongoDB user; there is no separate read-only analytics Mongo account and no
+Grafana raw-collection datasource (LGN-460).
 
 ```bash
 docker compose up -d analytics
@@ -541,7 +541,8 @@ docker compose logs -f analytics
 
 - **Variables** (all optional, defaults shown): `DATABASE_URI` and
   `DATABASE_NAME` (the application database), `RABBITMQ_URL` (`legnaris`
-  vhost), `ANALYTICS_PREFETCH` (`10`) and `ANALYTICS_METRICS_ADDR` (`:9102`).
+  vhost), `ANALYTICS_PREFETCH` (`10`), `ANALYTICS_METRICS_ADDR` (`:9102`) and
+  `ANALYTICS_AGGREGATES_TOKEN` (empty, which disables the aggregate endpoint).
   The queue is declared by this process; it is safe to start it before the API
   publishes the first event.
 - **Sink**: `analytics_events` keeps the flattened envelope (`_id`, `type`,
@@ -553,6 +554,30 @@ docker compose logs -f analytics
   `analytics_duplicate_total`, `analytics_dead_total{reason}` and
   `analytics_anonymized_total`. Prometheus scrapes
   `legnaris-prod-analytics-1:9102` (staging uses the matching name).
+- **Internal aggregate endpoint (LGN-460)**: the same listener serves
+  `GET /internal/analytics/<activation|adoption|generation|quota|retention|campaign>`
+  with the fixed `window`/`plan` contract in `context/analytics.md`. It is
+  internal-only: the compose service publishes no port and the public API does
+  not route it. Send `X-Analytics-Token`; a missing or wrong token is 404, an
+  empty `ANALYTICS_AGGREGATES_TOKEN` disables every route with a boot warning,
+  and the limiter answers 429 with `Retry-After` after 60 requests/minute.
+  Successful answers are cached for 60 seconds. Grouped cells below 5 accounts
+  are suppressed (plan, template, error code, cohort, quota day and
+  campaign/chat week) and a rate is omitted when either side is below 5; an
+  activation plan or template cell is also omitted when its activated count is
+  below 5, activation day rows are omitted when the day has fewer than 5
+  accounts or activations, and totals for Q1-Q4 and Q6 plus the generation
+  daily succeeded/failed/rate remain. The consumer is the operator-only
+  internal Grafana and the account base is small, so the totals stay visible;
+  the limitation is that a suppressed grouped cell can be inferred by
+  subtracting the visible groups from the total. The endpoint reads
+  `analytics_events`, `users`, `sheets`, `campaigns` and
+  `campaign_chat_messages` with the application Mongo user; it adds no Grafana
+  MongoDB datasource, no raw collection access and no Mongo role. The Grafana
+  Infinity datasource reads this endpoint with `X-Analytics-Token`. To enable
+  it, add `ANALYTICS_AGGREGATES_TOKEN` to `PRODUCTION_ENV`; the commented key in
+  `deploy/.env.example` is already accepted by the config check and does not
+  need to be uncommented. The token is never a Mongo password.
 - **When the queue grows**: check `analytics.events` consumers in the RabbitMQ
   console and `docker compose logs analytics`. Messages in `analytics.dead`
   carry the original body and the reason is in `analytics_dead_total`; the
