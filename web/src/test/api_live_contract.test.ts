@@ -35,14 +35,14 @@ async function authenticate(baseUrl: string): Promise<string> {
   const email = `live-${suffix}@example.test`;
   const password = 'live-suite-password-1';
 
-  const registered = await browserFetch(`${baseUrl}/auth/register`, {
+  const registered = await browserFetch(`${baseUrl}/v1/auth/register`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, username: `live${suffix}`, password }),
   });
   expect(registered.status).toBe(201);
 
-  const loggedIn = await browserFetch(`${baseUrl}/auth/login`, {
+  const loggedIn = await browserFetch(`${baseUrl}/v1/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ email, password }),

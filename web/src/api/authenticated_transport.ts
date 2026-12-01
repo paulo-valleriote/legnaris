@@ -12,9 +12,11 @@ export interface AuthenticatedTransportInput {
   readonly session: SessionDelegate;
 }
 
+import { API_VERSION_PREFIX } from './version';
+
 const HEALTH_PATH = '/health';
-const AUTH_PREFIX = '/auth/';
-const STEP_UP_PREFIX = '/auth/step-up';
+const AUTH_PREFIX = `${API_VERSION_PREFIX}/auth/`;
+const STEP_UP_PREFIX = `${API_VERSION_PREFIX}/auth/step-up`;
 
 function isPublicPath(url: string): boolean {
   let pathname: string;

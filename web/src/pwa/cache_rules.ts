@@ -1,5 +1,7 @@
 export const AUTH_PATH_PREFIX = '/auth';
 
+const VERSIONED_AUTH_PATH_PREFIX = '/v1/auth';
+
 export const RUNTIME_CONFIG_PATH = '/config.json';
 
 export const RUNTIME_CACHE_NAME = 'pwa-runtime-static';
@@ -13,7 +15,12 @@ export function isAuthPath(url: string): boolean {
   } catch {
     return false;
   }
-  return pathname === AUTH_PATH_PREFIX || pathname.startsWith(`${AUTH_PATH_PREFIX}/`);
+  return (
+    pathname === AUTH_PATH_PREFIX ||
+    pathname.startsWith(`${AUTH_PATH_PREFIX}/`) ||
+    pathname === VERSIONED_AUTH_PATH_PREFIX ||
+    pathname.startsWith(`${VERSIONED_AUTH_PATH_PREFIX}/`)
+  );
 }
 
 export interface CacheableRequest {

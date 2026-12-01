@@ -106,7 +106,7 @@ describe('runtime config entrypoint script', () => {
   });
 
   it('Happy path: quotes and backslashes in apiBaseUrl stay escaped in valid JSON', () => {
-    const value = 'https://api.example.test/"quoted"\\path';
+    const value = 'https://api.example.test/v1/"quoted"\\path';
 
     const result = run({ API_BASE_URL: value });
 

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
 import type { HttpResponse, Transport } from '../api/transport';
 import { message, messageWith } from '../l10n/strings';
-import { errorOutcome, successOutcome } from './fake_transport';
+import { apiPath, errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 import { SHEET_ID, sheetPayload, templateDetailPayload } from './sheet_fixtures';
 
@@ -27,7 +27,7 @@ function scriptedImports(initial: HttpResponse | (() => Promise<HttpResponse>)):
   let answer: HttpResponse | (() => Promise<HttpResponse>) = initial;
 
   const transport: Transport = (request) => {
-    const path = new URL(request.url).pathname;
+    const path = apiPath(request.url);
 
     if (request.method === 'POST' && path === '/sheets/import') {
       imports.push(request.body ?? '');

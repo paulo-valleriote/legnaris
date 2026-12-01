@@ -261,6 +261,64 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     expect(criticalViolations(results)).toEqual([]);
   });
 
+  test('every API call the app makes carries the /v1 prefix and the operational routes do not', async ({
+    page,
+  }) => {
+    const calls: string[] = [];
+    page.on('request', (request) => {
+      const url = new URL(request.url());
+      if (request.resourceType() === 'document') {
+        return;
+      }
+      const path = url.pathname.replace(/^\/v1(?=\/)/, '');
+      if (
+        /^\/(auth|templates|sheets|campaigns|generations|me|billing|realtime|funnel|health)/.test(
+          path,
+        )
+      ) {
+        calls.push(url.pathname);
+      }
+    });
+
+    await page.route('**/auth/refresh', (route) =>
+      route.fulfill({
+        status: 401,
+        json: { error: { code: 'UNAUTHORIZED', message: 'no cookie' } },
+      }),
+    );
+    await page.route('**/auth/login', (route) =>
+      route.fulfill({
+        json: { data: { access_token: 'e2e-access-token', token_type: 'Bearer', expires_in: 900 } },
+      }),
+    );
+    await page.route('**/me/plan', (route) =>
+      route.fulfill({
+        json: {
+          data: {
+            plan: 'free',
+            sheets: {
+              character: { used: 0, limit: 3 },
+              npc: { used: 0, limit: 3 },
+              enemy: { used: 0, limit: 3 },
+            },
+          },
+        },
+      }),
+    );
+    await page.route('**/templates', (route) => route.fulfill({ json: { data: CATALOG } }));
+
+    await page.goto('/sign-in');
+    await page.getByLabel('Email').fill('a@b.test');
+    await page.getByLabel('Password').fill('secret');
+    await page.getByRole('button', { name: 'Sign in' }).click();
+    await expect(page.getByTestId('catalog')).toBeVisible();
+
+    const unversioned = calls.filter((path) => !path.startsWith('/v1/') && path !== '/health');
+    expect(unversioned).toEqual([]);
+    expect(calls.some((path) => path.startsWith('/v1/auth/login'))).toBe(true);
+    expect(calls.some((path) => path.startsWith('/v1/templates'))).toBe(true);
+  });
+
   test('the code step renders the code surface, names the address and the lifetime, and completes', async ({
     page,
   }) => {

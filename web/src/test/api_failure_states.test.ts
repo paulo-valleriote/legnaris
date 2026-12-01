@@ -58,7 +58,7 @@ describe('failure states out of the client', () => {
 
   it('Edge: the offline failure carries no identifier-bearing text from the transport', async () => {
     const fake = createFakeTransport({
-      failure: new Error(`request to ${baseUrl}/sheets/secret-id failed`),
+      failure: new Error(`request to ${baseUrl}/v1/sheets/secret-id failed`),
     });
 
     const failure = (await clientWith(fake)

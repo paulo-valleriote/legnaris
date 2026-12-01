@@ -16,7 +16,7 @@ describe('revoke LLM consent (LGN-195)', () => {
     await expect(clientWith(fake).revokeLlmConsent()).resolves.toBeUndefined();
 
     expect(fake.lastRequest?.method).toBe('DELETE');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/me/llm-consent`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/me/llm-consent`);
     expect(fake.lastRequest?.body).toBeUndefined();
     expect(fake.lastRequest?.credentials).toBe('omit');
     expect(fake.attempts).toBe(1);

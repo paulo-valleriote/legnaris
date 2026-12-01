@@ -52,7 +52,7 @@ describe('api client operations', () => {
 
     expect(payload.map((entry) => entry.id)).toEqual(['fantasy_v1']);
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/templates`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/templates`);
   });
 
   it('Happy path: getTemplate reads GET /templates/:id and decodes the detail', async () => {
@@ -61,7 +61,7 @@ describe('api client operations', () => {
 
     expect(payload.name).toBe('Fantasy RPG');
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/templates/fantasy_v1`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/templates/fantasy_v1`);
   });
 
   it('Happy path: createSheet posts exactly the template identifier and the sheet name', async () => {
@@ -74,7 +74,7 @@ describe('api client operations', () => {
 
     expect(payload.name).toBe('Aragorn');
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets`);
     expect(fake.lastRequest?.headers).toEqual({ 'content-type': 'application/json' });
     expect(fake.lastRequest?.body).toBe(
       JSON.stringify({ template_id: 'fantasy_v1', kind: 'character', sheet_name: 'Aragorn' }),
@@ -92,7 +92,7 @@ describe('api client operations', () => {
 
     expect(payload.templateId).toBe('fantasy_v1');
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/01a0f967-f42b-710e-851f-8f293a634921`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/01a0f967-f42b-710e-851f-8f293a634921`);
     expect(fake.lastRequest?.headers).toEqual({});
   });
 
@@ -102,7 +102,7 @@ describe('api client operations', () => {
 
     expect(payload).toEqual({ modifiers: { dexterityMod: 3 } });
     expect(fake.lastRequest?.method).toBe('PATCH');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/sheet-1`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/sheet-1`);
     expect(fake.lastRequest?.body).toBe(JSON.stringify({ data: { stats: { dexterity: 12 } } }));
     expect(Object.keys(JSON.parse(fake.lastRequest?.body ?? '{}'))).toEqual(['data']);
   });
@@ -123,7 +123,7 @@ describe('api client operations', () => {
 
     expect(payload).toEqual({ derived: { armorClass: 13 } });
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/sheet-1/preview`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/sheet-1/preview`);
     expect(fake.lastRequest?.body).toBe(JSON.stringify({ data: { stats: { dexterity: 16 } } }));
   });
 
@@ -131,7 +131,7 @@ describe('api client operations', () => {
     const fake = createFakeTransport(successOutcome(sheetPayload));
     await clientWith(fake).getSheet('a/b c?d');
 
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${encodeURIComponent('a/b c?d')}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${encodeURIComponent('a/b c?d')}`);
   });
 
   it('Edge: no read carries a request body, so none carries a content type', async () => {
@@ -235,7 +235,7 @@ describe('api client own-sheet operations', () => {
     expect(payload.id).toBe(sheetPayload.id);
     expect(payload.name).toBe('Aragorn');
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets`);
     expect(fake.lastRequest?.body).toBeUndefined();
     expect(fake.lastRequest?.credentials).toBe('omit');
     expect(fake.attempts).toBe(1);
@@ -247,7 +247,7 @@ describe('api client own-sheet operations', () => {
     await expect(clientWith(fake).deleteSheet(sheetPayload.id)).resolves.toBeUndefined();
 
     expect(fake.lastRequest?.method).toBe('DELETE');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${sheetPayload.id}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${sheetPayload.id}`);
     expect(fake.lastRequest?.body).toBeUndefined();
     expect(fake.attempts).toBe(1);
   });
@@ -257,7 +257,7 @@ describe('api client own-sheet operations', () => {
 
     await clientWith(fake).deleteSheet('a/b c?d');
 
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${encodeURIComponent('a/b c?d')}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${encodeURIComponent('a/b c?d')}`);
   });
 
   it('Error: a 404 on getMySheet classifies as notFound', async () => {

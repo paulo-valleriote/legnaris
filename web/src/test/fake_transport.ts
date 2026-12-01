@@ -108,3 +108,8 @@ export function withPlanUsage(
     return inner(request);
   };
 }
+
+export function apiPath(url: string): string {
+  const pathname = new URL(url, 'http://client.invalid').pathname;
+  return pathname.replace(/^\/v1(?=\/)/, '');
+}

@@ -193,7 +193,7 @@ describe('realtimeSocketUrl', () => {
   });
 
   it('Edge: drops a base path and a query', () => {
-    expect(realtimeSocketUrl('https://api.example.test/v1?x=1')).toBe(
+    expect(realtimeSocketUrl('https://api.example.test/v1/v1?x=1')).toBe(
       'wss://api.example.test/realtime/ws',
     );
   });

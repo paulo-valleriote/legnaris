@@ -49,7 +49,7 @@ function renderJoin(options: JoinOptions = {}) {
   const transport: Transport = (request) => {
     requests.push(request);
     const url = new URL(request.url);
-    const path = url.pathname;
+    const path = url.pathname.replace(/^\/v1(?=\/)/, '');
     if (path === `/campaigns/invite/${CODE}` && request.method === 'GET') {
       return Promise.resolve(options.invite ?? successOutcome(INVITE));
     }
@@ -88,7 +88,8 @@ function renderJoin(options: JoinOptions = {}) {
 
 function joinBody(requests: readonly HttpRequest[]) {
   const request = requests.find(
-    (entry) => entry.method === 'POST' && new URL(entry.url).pathname === JOIN,
+    (entry) =>
+      entry.method === 'POST' && new URL(entry.url).pathname.replace(/^\/v1(?=\/)/, '') === JOIN,
   );
   return request === undefined ? undefined : JSON.parse(request.body ?? '{}');
 }

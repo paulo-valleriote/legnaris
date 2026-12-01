@@ -35,7 +35,7 @@ describe('patchSheet with a Dice block', () => {
     expect(cascade).toEqual({ attrs: { mod: 2 } });
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('PATCH');
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/${SHEET}`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/${SHEET}`);
     expect(fake.lastRequest?.credentials).toBe('omit');
     expect(fake.lastRequest?.body).toBe(
       '{"data":{"attrs":{"str":14}},"dice":{"section":{"attrs":"1d20"},"row":{"attrs.init":"2d6"}}}',

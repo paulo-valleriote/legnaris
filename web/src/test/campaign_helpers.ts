@@ -115,7 +115,7 @@ export function scripted(routes: readonly Route[]): Scripted {
 
   const transport: Transport = async (request) => {
     const url = new URL(request.url);
-    const pathname = url.pathname.replace(/^\/api/, '');
+    const pathname = url.pathname.replace(/^\/api/, '').replace(/^\/v1(?=\/)/, '');
     exchanges.push({ method: request.method, path: pathname, request });
     const route = routes.find(
       (candidate) => candidate.method === request.method && candidate.path === pathname,

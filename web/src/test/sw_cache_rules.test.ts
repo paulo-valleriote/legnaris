@@ -38,7 +38,7 @@ describe('service-worker cache exclusion rules', () => {
     },
     {
       name: 'Edge: the public template catalog on the API origin is never cacheable',
-      request: { ...STATIC_GET, url: 'https://api.legnaris.test/templates' },
+      request: { ...STATIC_GET, url: 'https://api.legnaris.test/v1/templates' },
       expected: false,
     },
     {
@@ -97,6 +97,10 @@ describe('service-worker cache exclusion rules', () => {
   it('Edge: the /auth prefix match is exact — a longer path is not excluded', () => {
     expect(isAuthPath('/auth')).toBe(true);
     expect(isAuthPath('/auth/')).toBe(true);
+    expect(isAuthPath('/v1/auth/refresh')).toBe(true);
+    expect(isAuthPath('/v1/auth')).toBe(true);
+    expect(isAuthPath('/v1/authenticate')).toBe(false);
+    expect(isAuthPath('/v1/sheets')).toBe(false);
     expect(isAuthPath('/authenticate')).toBe(false);
     expect(isAuthPath('/sheets')).toBe(false);
   });

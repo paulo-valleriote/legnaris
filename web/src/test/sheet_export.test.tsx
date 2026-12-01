@@ -6,7 +6,7 @@ import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import type * as ExportFile from '../sheet/export_file';
 import { message } from '../l10n/strings';
 import { downloadJson } from '../sheet/export_file';
-import { errorOutcome, successOutcome } from './fake_transport';
+import { apiPath, errorOutcome, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 import { SHEET_ID, sheetPayload, templateDetailPayload } from './sheet_fixtures';
 
@@ -37,7 +37,7 @@ function scriptedSheet(initial: ExportRoute): ScriptedExport {
 
   const transport: Transport = (request) => {
     requests.push(request);
-    const path = new URL(request.url).pathname;
+    const path = apiPath(request.url);
 
     if (path === `/sheets/${SHEET_ID}/export`) {
       return typeof exported === 'function' ? exported() : Promise.resolve(exported);
@@ -95,7 +95,7 @@ describe('sheet export action (LGN-450)', () => {
     );
     expect(script.requests.at(-1)).toMatchObject({
       method: 'GET',
-      url: `${BASE_URL}/sheets/${SHEET_ID}/export`,
+      url: `${BASE_URL}/v1/sheets/${SHEET_ID}/export`,
     });
   });
 

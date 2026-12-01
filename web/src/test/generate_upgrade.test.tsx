@@ -1,3 +1,4 @@
+import { apiPath } from './fake_transport';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -55,7 +56,7 @@ function fakeTransport(routes: Record<string, Responder>) {
   const requests: HttpRequest[] = [];
   const transport: Transport = (request) => {
     requests.push(request);
-    const key = `${request.method} ${new URL(request.url).pathname}`;
+    const key = `${request.method} ${apiPath(request.url)}`;
     const responder = routes[key];
     if (responder === undefined) {
       return Promise.reject(new Error(`unscripted ${key}`));
@@ -69,9 +70,8 @@ function fakeTransport(routes: Record<string, Responder>) {
 }
 
 function countOf(requests: readonly HttpRequest[], method: string, path: string): number {
-  return requests.filter(
-    (request) => request.method === method && new URL(request.url).pathname === path,
-  ).length;
+  return requests.filter((request) => request.method === method && apiPath(request.url) === path)
+    .length;
 }
 
 function renderWith(routes: Record<string, Responder>) {

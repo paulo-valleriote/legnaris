@@ -29,7 +29,7 @@ describe('sheet export client (LGN-450 contract)', () => {
 
     expect(fake.lastRequest).toMatchObject({
       method: 'GET',
-      url: `${baseUrl}/sheets/sheet-1/export`,
+      url: `${baseUrl}/v1/sheets/sheet-1/export`,
       credentials: 'omit',
     });
     expect(fake.attempts).toBe(1);
@@ -53,7 +53,7 @@ describe('sheet export client (LGN-450 contract)', () => {
 
     await clientWith(fake).exportSheet('a/b');
 
-    expect(fake.lastRequest?.url).toBe(`${baseUrl}/sheets/a%2Fb/export`);
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/sheets/a%2Fb/export`);
   });
 
   it('Error: a typed refusal keeps its code and is not repeated', async () => {

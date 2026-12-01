@@ -26,7 +26,7 @@ describe('api client: sheet campaigns (LGN-529)', () => {
     ]);
 
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`http://api.test/sheets/${SHEET_ID}/campaigns`);
+    expect(fake.lastRequest?.url).toBe(`http://api.test/v1/sheets/${SHEET_ID}/campaigns`);
   });
 
   it('Edge: no campaign returns an empty list', async () => {

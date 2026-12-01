@@ -71,7 +71,7 @@ describe('campaign API client (LGN-218)', () => {
     const summaries = await client.listCampaigns();
 
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${BASE}/campaigns`);
+    expect(fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns`);
     expect(summaries).toEqual([
       expect.objectContaining({ id: CAMPAIGN_ID, viewerRole: 'player', viewerOwner: false }),
     ]);
@@ -95,7 +95,7 @@ describe('campaign API client (LGN-218)', () => {
     const campaign = await client.createCampaign({ name: 'Ember Coast', templateId: 'dnd5e' });
 
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE}/campaigns`);
+    expect(fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns`);
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({
       name: 'Ember Coast',
       template_id: 'dnd5e',
@@ -128,7 +128,7 @@ describe('campaign API client (LGN-218)', () => {
 
       expect(fake.lastRequest?.method).toBe('POST');
       expect(fake.lastRequest?.url).toBe(
-        `${BASE}/campaigns/${CAMPAIGN_ID}/members/${USER_ID}/${suffix}`,
+        `${BASE}/v1/campaigns/${CAMPAIGN_ID}/members/${USER_ID}/${suffix}`,
       );
     },
   );
@@ -139,7 +139,7 @@ describe('campaign API client (LGN-218)', () => {
     await client.removeMember(CAMPAIGN_ID, USER_ID);
 
     expect(fake.lastRequest?.url).toBe(
-      `${BASE}/campaigns/${CAMPAIGN_ID}/members/${USER_ID}/remove`,
+      `${BASE}/v1/campaigns/${CAMPAIGN_ID}/members/${USER_ID}/remove`,
     );
   });
 
@@ -147,7 +147,7 @@ describe('campaign API client (LGN-218)', () => {
     const leave = clientWith({ status: 204, body: '' });
     await leave.client.leaveCampaign(CAMPAIGN_ID);
     expect(leave.fake.lastRequest?.method).toBe('POST');
-    expect(leave.fake.lastRequest?.url).toBe(`${BASE}/campaigns/${CAMPAIGN_ID}/leave`);
+    expect(leave.fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns/${CAMPAIGN_ID}/leave`);
 
     const remove = clientWith({
       status: 202,
@@ -155,7 +155,7 @@ describe('campaign API client (LGN-218)', () => {
     });
     await remove.client.deleteCampaign(CAMPAIGN_ID);
     expect(remove.fake.lastRequest?.method).toBe('DELETE');
-    expect(remove.fake.lastRequest?.url).toBe(`${BASE}/campaigns/${CAMPAIGN_ID}`);
+    expect(remove.fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns/${CAMPAIGN_ID}`);
   });
 
   it('Error: deleting a campaign as a player returns CAMPAIGN_FORBIDDEN', async () => {
@@ -170,13 +170,13 @@ describe('campaign API client (LGN-218)', () => {
     const link = clientWith(successOutcome(CAMPAIGN_VIEW));
     await link.client.linkCharacter(CAMPAIGN_ID, SHEET_ID);
     expect(link.fake.lastRequest?.method).toBe('PUT');
-    expect(link.fake.lastRequest?.url).toBe(`${BASE}/campaigns/${CAMPAIGN_ID}/character`);
+    expect(link.fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns/${CAMPAIGN_ID}/character`);
     expect(JSON.parse(link.fake.lastRequest?.body ?? '')).toEqual({ sheet_id: SHEET_ID });
 
     const unlink = clientWith(successOutcome(CAMPAIGN_VIEW));
     await unlink.client.unlinkCharacter(CAMPAIGN_ID);
     expect(unlink.fake.lastRequest?.method).toBe('DELETE');
-    expect(unlink.fake.lastRequest?.url).toBe(`${BASE}/campaigns/${CAMPAIGN_ID}/character`);
+    expect(unlink.fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns/${CAMPAIGN_ID}/character`);
   });
 
   it('Error: linking a sheet of another template returns TEMPLATE_MISMATCH', async () => {
@@ -210,7 +210,7 @@ describe('campaign API client (LGN-218)', () => {
 
     const sheets = await client.listCampaignSheets(CAMPAIGN_ID);
 
-    expect(fake.lastRequest?.url).toBe(`${BASE}/campaigns/${CAMPAIGN_ID}/sheets`);
+    expect(fake.lastRequest?.url).toBe(`${BASE}/v1/campaigns/${CAMPAIGN_ID}/sheets`);
     expect(sheets).toEqual([expect.objectContaining({ id: SHEET_ID, ownerId: USER_ID })]);
   });
 
