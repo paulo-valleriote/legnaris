@@ -13,8 +13,10 @@ generation counter, queue a refund. Every write appends an `admin_audit` row.
   `Sunset: Sun, 28 Feb 2027 00:00:00 GMT` and the shared limiter bucket. Those
   alias headers and the deprecated-request metric are applied only after the
   gate accepts the request, so an anonymous probe of `/admin/*` gets the same
-  status, body and headers as an unknown path. The
-  OpenAPI contract is `api/openapi.yaml`; its public copy at
+  status, body and headers as an unknown path. The web client calls only the
+  `/v1` routes (LGN-555), so its traffic never reaches an alias and never raises
+  that metric, while the aliases remain for other consumers until the Sunset.
+  The OpenAPI contract is `api/openapi.yaml`; its public copy at
   `GET /v1/openapi.yaml` omits every `/admin` path and every component used only
   by them, while the repository file keeps both for the route coverage test.
 - **API only** over a UI because the surface is small and rarely used, and a UI
