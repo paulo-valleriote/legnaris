@@ -187,8 +187,9 @@ day. Quota counts distinct actors with
 its denominator is the distinct actors with a `generation.*` event in the same
 window. Retention takes the first action per actor in the last 12 months,
 buckets it into Monday UTC cohort weeks, and measures D1/D7/D28 on the exact
-days after the cohort start; a cohort appears only after its D28 day has
-closed. Campaign uses trailing 7-day buckets ending at query time (four for
+days after each member's first-action day; a cohort appears only after the last
+member's D28 day has closed, which is cohort start + 35 days (the Sunday of the
+cohort week plus 28 days and one closing day). Campaign uses trailing 7-day buckets ending at query time (four for
 `28d`), labels each bucket by its start date, counts distinct current members
 of `status = active` campaigns and distinct non-deleted chat authors, and keeps
 the total across the window. Current membership and plan are the approximations
@@ -296,7 +297,7 @@ Grafana datasource, no Mongo role and no raw-collection access.
   day is the day before yesterday and today/yesterday are intentionally absent.
 - `users.plan` and campaign membership have no history; both are read at query
   time.
-- Retention shows a cohort only after its D28 day has closed
-  (`cohort start + 29 days`), so the newest week is intentionally absent.
+- Retention shows a cohort only after the last possible D28 day has closed
+  (`cohort start + 35 days`), so the newest week is intentionally absent.
 - There is no raw MongoDB datasource, plugin or dashboard in LGN-460; a future
   dashboard must consume this endpoint, not the collections.

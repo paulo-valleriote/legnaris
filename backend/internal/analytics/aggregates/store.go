@@ -844,7 +844,7 @@ func (s *MongoStore) retention(ctx context.Context, request Request) (RetentionR
 		if cohort.Before(cutoff) || row.Accounts < minimumCell {
 			continue
 		}
-		if cohort.AddDate(0, 0, 29).After(request.Now) {
+		if cohort.AddDate(0, 0, 35).After(request.Now) {
 			continue
 		}
 		response.Cohorts = append(response.Cohorts, RetentionCohort{
@@ -869,7 +869,7 @@ func retentionPipeline(cutoff, now time.Time) mongo.Pipeline {
 	retained := func(days int) bson.D {
 		return bson.D{{Key: stageIn, Value: bson.A{
 			bson.D{{Key: "$dateAdd", Value: bson.D{
-				{Key: "startDate", Value: "$cohort"},
+				{Key: "startDate", Value: "$first_day"},
 				{Key: keyUnit, Value: unitDay},
 				{Key: "amount", Value: days},
 			}}},
@@ -887,6 +887,7 @@ func retentionPipeline(cutoff, now time.Time) mongo.Pipeline {
 			{Key: keyDays, Value: bson.D{{Key: "$addToSet", Value: day("$" + fieldOccurredAt)}}},
 		}}},
 		{{Key: stageProject, Value: bson.D{
+			{Key: "first_day", Value: day("$first")},
 			{Key: "cohort", Value: bson.D{{Key: "$dateTrunc", Value: bson.D{
 				{Key: keyDate, Value: day("$first")},
 				{Key: keyUnit, Value: unitWeek},

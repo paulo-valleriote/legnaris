@@ -432,6 +432,59 @@ func assertRetention(t *testing.T, result any) {
 	assert.InDelta(t, 0.2, cohort.D28, 0.0001)
 }
 
+func TestIntegration_RetentionWaitsForTheWholeCohortWindow(t *testing.T) {
+	db := dbtest.Database(t)
+	f := fixture{db: db, ctx: context.Background(), now: time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC)}
+	store := aggregates.NewMongoStore(db)
+
+	number := 1
+	monday := time.Date(2026, 11, 2, 10, 0, 0, 0, time.UTC)
+	for index := 0; index < 4; index++ {
+		actor := testID(number)
+		insertEvent(t, f, number, "generation.succeeded", actor, monday, bson.D{})
+		number++
+		insertEvent(t, f, number, "generation.succeeded", actor, monday.AddDate(0, 0, 1), bson.D{})
+		number++
+		insertEvent(t, f, number, "generation.succeeded", actor, monday.AddDate(0, 0, 7), bson.D{})
+		number++
+		insertEvent(t, f, number, "generation.succeeded", actor, monday.AddDate(0, 0, 28), bson.D{})
+		number++
+	}
+	sunday := time.Date(2026, 11, 8, 10, 0, 0, 0, time.UTC)
+	actor := testID(number)
+	insertEvent(t, f, number, "generation.succeeded", actor, sunday, bson.D{})
+	number++
+	insertEvent(t, f, number, "generation.succeeded", actor, sunday.AddDate(0, 0, 1), bson.D{})
+	number++
+	insertEvent(t, f, number, "generation.succeeded", actor, sunday.AddDate(0, 0, 7), bson.D{})
+	number++
+	insertEvent(t, f, number, "generation.succeeded", actor, sunday.AddDate(0, 0, 28), bson.D{})
+
+	query := func(now time.Time) aggregates.RetentionResponse {
+		t.Helper()
+		result, err := store.Query(context.Background(), aggregates.Request{
+			Question: aggregates.QuestionRetention,
+			Window:   aggregates.WindowRetention,
+			Now:      now,
+		})
+		require.NoError(t, err)
+		response, ok := result.(aggregates.RetentionResponse)
+		require.True(t, ok)
+		return response
+	}
+
+	before := query(time.Date(2026, 12, 6, 23, 59, 0, 0, time.UTC))
+	assert.Empty(t, before.Cohorts)
+
+	atBoundary := query(time.Date(2026, 12, 7, 0, 0, 0, 0, time.UTC))
+	require.Len(t, atBoundary.Cohorts, 1)
+	assert.Equal(t, "2026-11-02", atBoundary.Cohorts[0].Week)
+	assert.Equal(t, int64(5), atBoundary.Cohorts[0].Accounts)
+	assert.InDelta(t, 1.0, atBoundary.Cohorts[0].D1, 0.0001)
+	assert.InDelta(t, 1.0, atBoundary.Cohorts[0].D7, 0.0001)
+	assert.InDelta(t, 1.0, atBoundary.Cohorts[0].D28, 0.0001)
+}
+
 func setupCampaign(t *testing.T, f fixture) {
 	t.Helper()
 	members := make([]bson.D, 0, 6)
