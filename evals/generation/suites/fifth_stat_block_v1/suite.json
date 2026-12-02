@@ -1,0 +1,5 @@
+{
+  "template_id": "fifth_stat_block_v1",
+  "kind": "npc",
+  "assertion": "../../assertions/stat_block.js"
+}

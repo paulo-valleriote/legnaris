@@ -110,7 +110,7 @@ func validDraftObject(t *testing.T) map[string]any {
 	t.Helper()
 	tmpl, dag, err := loadDefaultTemplate()
 	require.NoError(t, err)
-	raw, err := generation.OutputSchema(tmpl, evalKind)
+	raw, err := generation.OutputSchema(tmpl, defaultEvalKind)
 	require.NoError(t, err)
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(raw, &schema))
@@ -147,9 +147,9 @@ func validDraftObject(t *testing.T) map[string]any {
 	require.NoError(t, err)
 	parsed, err := generation.ParseOutput(rawObject)
 	require.NoError(t, err)
-	expanded, err := generation.Expand(tmpl, evalKind, parsed)
+	expanded, err := generation.Expand(tmpl, defaultEvalKind, parsed)
 	require.NoError(t, err)
-	_, err = generation.Assemble(tmpl, dag, evalKind, expanded)
+	_, err = generation.Assemble(tmpl, dag, defaultEvalKind, expanded)
 	require.NoError(t, err)
 	return object
 }
@@ -200,6 +200,36 @@ func TestRunInfo(t *testing.T) {
 		assert.Equal(t, openrouter.DefaultModel, info.Model)
 		assert.True(t, strings.HasPrefix(info.PromptVersion, "v1+"))
 		assert.Len(t, info.PromptVersion, len("v1+")+12)
+	})
+}
+
+func TestRunInfoSelectsTemplateAndKind(t *testing.T) {
+	t.Run("Happy path: the stat block template and npc kind are reported", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info", "--template", "fifth_stat_block_v1", "--kind", "npc"}, getenv(map[string]string{}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+		require.Zero(t, code, stderr.String())
+		var info evalInfo
+		require.NoError(t, json.Unmarshal(stdout.Bytes(), &info))
+		assert.Equal(t, "fifth_stat_block_v1", info.TemplateID)
+		assert.Equal(t, "npc", info.Kind)
+	})
+	t.Run("Error: a kind the template does not accept is refused", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info", "--template", "fifth_character_v1", "--kind", "npc"}, getenv(map[string]string{}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+		require.Equal(t, 1, code)
+		assert.Contains(t, stderr.String(), "does not accept kind")
+	})
+	t.Run("Error: an unknown template is refused", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info", "--template", "missing_v1"}, getenv(map[string]string{}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+		require.Equal(t, 1, code)
+		assert.Contains(t, stderr.String(), "is not in the registry")
 	})
 }
 
@@ -352,7 +382,7 @@ func TestRunOpenRouterRoundTrip(t *testing.T) {
 
 func TestDataset(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
-	data, err := os.ReadFile(filepath.Join(root, "evals", "generation", "dataset.json"))
+	data, err := os.ReadFile(filepath.Join(root, "evals", "generation", "suites", "fifth_character_v1", "dataset.json"))
 	require.NoError(t, err)
 	var tests []struct {
 		Description string            `json:"description"`
@@ -386,12 +416,13 @@ func TestDataset(t *testing.T) {
 
 func TestHarnessConfig(t *testing.T) {
 	root := filepath.Join("..", "..", "..")
-	t.Run("Happy path: the config checks JSON and coherence with one serial provider call", func(t *testing.T) {
-		data, err := os.ReadFile(filepath.Join(root, "evals", "generation", "promptfooconfig.yaml"))
+	t.Run("Happy path: the runner generates a config that checks JSON and coherence with one serial provider call", func(t *testing.T) {
+		data, err := os.ReadFile(filepath.Join(root, "evals", "generation", "run.sh"))
 		require.NoError(t, err)
 		text := string(data)
-		assert.Contains(t, text, "exec: ./exec-provider.sh")
-		assert.Contains(t, text, "file://assertions/sheet.js")
+		assert.Contains(t, text, "exec: $root/evals/generation/exec-provider.sh")
+		assert.Contains(t, text, "value: file://$assertion_path")
+		assert.Contains(t, text, "- type: is-json")
 		assert.Contains(t, text, "maxConcurrency: 1")
 		assert.Contains(t, text, "cache: false")
 	})

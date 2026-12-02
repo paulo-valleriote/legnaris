@@ -29,7 +29,7 @@ import (
 const (
 	defaultMaxCostUSD = 1.00
 	defaultLedgerName = "legnaris-generation-eval-cost.jsonl"
-	evalKind          = plan.KindCharacter
+	defaultEvalKind   = plan.KindCharacter
 )
 
 type clientFactory func(openrouter.Config) (llm.Client, error)
@@ -75,16 +75,23 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	flags := flag.NewFlagSet("geneval", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	infoOnly := flags.Bool("info", false, "print the prompt version, model and template without calling the provider")
+	templateID := flags.String("template", "", "template id; empty uses the default template")
+	kindFlag := flags.String("kind", string(defaultEvalKind), "sheet kind")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
 
-	tmpl, dag, err := loadDefaultTemplate()
+	kind := plan.SheetKind(strings.TrimSpace(*kindFlag))
+	tmpl, dag, err := loadTemplate(*templateID)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
 		return 1
 	}
-	system, err := generation.SystemPrompt(tmpl, evalKind)
+	if !tmpl.AcceptsKind(kind) {
+		_, _ = fmt.Fprintf(stderr, "geneval: template %q does not accept kind %q\n", tmpl.ID, kind)
+		return 1
+	}
+	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
 		return 1
@@ -95,7 +102,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	if *infoOnly {
 		encoded, err := json.Marshal(evalInfo{
 			TemplateID:    tmpl.ID,
-			Kind:          string(evalKind),
+			Kind:          string(kind),
 			Model:         model,
 			PromptVersion: version,
 		})
@@ -133,7 +140,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		return 1
 	}
 
-	values, err := draft(context.Background(), client, tmpl, dag, concept, ledgerPath, version, model, maxCost)
+	values, err := draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
 		return 1
@@ -148,27 +155,32 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 }
 
 func loadDefaultTemplate() (*template.Template, *template.DAG, error) {
+	return loadTemplate("")
+}
+
+func loadTemplate(id string) (*template.Template, *template.DAG, error) {
 	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
 	if err != nil {
 		return nil, nil, fmt.Errorf("build template registry: %w", err)
 	}
-	defaultID := ""
-	for _, tmpl := range template.DefaultTemplates() {
-		if tmpl.Default {
-			defaultID = tmpl.ID
-			break
+	if id == "" {
+		for _, tmpl := range template.DefaultTemplates() {
+			if tmpl.Default {
+				id = tmpl.ID
+				break
+			}
 		}
 	}
-	if defaultID == "" {
+	if id == "" {
 		return nil, nil, errors.New("no default template")
 	}
-	tmpl, ok := registry.FetchByID(defaultID)
+	tmpl, ok := registry.FetchByID(id)
 	if !ok {
-		return nil, nil, fmt.Errorf("default template %q is not in the registry", defaultID)
+		return nil, nil, fmt.Errorf("template %q is not in the registry", id)
 	}
-	dag, ok := registry.DAG(defaultID)
+	dag, ok := registry.DAG(id)
 	if !ok {
-		return nil, nil, fmt.Errorf("default template %q has no DAG", defaultID)
+		return nil, nil, fmt.Errorf("template %q has no DAG", id)
 	}
 	return tmpl, dag, nil
 }
@@ -219,12 +231,12 @@ func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 	return parsed, nil
 }
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept, ledgerPath, promptVersion, model string, maxCost float64) (map[string]any, error) {
-	system, err := generation.SystemPrompt(tmpl, evalKind)
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept, ledgerPath, promptVersion, model string, maxCost float64) (map[string]any, error) {
+	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
 	}
-	schema, err := generation.OutputSchema(tmpl, evalKind)
+	schema, err := generation.OutputSchema(tmpl, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -236,7 +248,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		}
 		resp, err := client.Generate(ctx, llm.Request{
 			System:      system,
-			Prompt:      generation.UserPrompt(evalKind, concept, problems),
+			Prompt:      generation.UserPrompt(kind, concept, problems),
 			Schema:      schema,
 			MaxTokens:   generation.MaxOutputTokens,
 			Temperature: &temperature,
@@ -271,12 +283,12 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 			problems = outputProblems(err)
 			continue
 		}
-		expanded, err := generation.Expand(tmpl, evalKind, object)
+		expanded, err := generation.Expand(tmpl, kind, object)
 		if err != nil {
 			problems = outputProblems(err)
 			continue
 		}
-		values, err := generation.Assemble(tmpl, dag, evalKind, expanded)
+		values, err := generation.Assemble(tmpl, dag, kind, expanded)
 		if err != nil {
 			return nil, err
 		}

@@ -234,24 +234,30 @@ a Sheet and period; the compound sparse index `{sheet_id, created_at}` backs it.
 
 ### Prompt evals
 
-`evals/generation` holds the prompt eval: a synthetic dataset of 60 concepts across classes,
-species, backgrounds, levels, multiclass, out-of-SRD, non-English and edge cases, the promptfoo
-configuration and assertions, and the `run.sh` wrapper. `backend/cmd/geneval` is the bridge: it
-loads the default Template, builds the same system prompt, output schema, validation and assembly
-as the worker, sends temperature 0 and prints the assembled sheet. It retries an invalid output
-twice with the problems, like production. The cost ledger records each call's `usage.cost`; a
-missing cost or a total above US$ 1.00 writes a block file and aborts the run, never treating
-unknown as zero. The gate requires 90% of the cases to pass the JSON, structural-coherence and
-per-case adherence assertions; the dataset states the expected class, species and background
-wherever the concept does, and always an expected level, defaulting to 1 when the concept names
-none. An execution with no cases fails. It runs only from
+`evals/generation` holds the prompt evals. Each active Template with generatable fields has a
+suite under `evals/generation/suites/<template_id>/`: `suite.json` names the template, the sheet
+kind and the assertion file, and `dataset.json` holds the concepts. The 5E Character suite keeps
+the synthetic dataset of 60 concepts across classes, species, backgrounds, levels, multiclass,
+out-of-SRD, non-English and edge cases; the 5E Stat Block suite has its own NPC dataset and
+assertion. `backend/cmd/geneval` is the bridge: `--template` and `--kind` select the Template and
+sheet kind, and it builds the same system prompt, output schema, validation and assembly as the
+worker, sends temperature 0 and prints the assembled sheet. It retries an invalid output twice
+with the problems, like production. The runner `./evals/generation/run.sh` runs every suite, or
+only the one named by `EVAL_SUITE` (or the first argument). Each suite has its own cost ledger and
+summary row; the ledger records each call's `usage.cost`, and a missing cost or a total above
+`EVAL_MAX_COST_USD` (US$ 1.00 by default, per suite) writes a block file and aborts that suite,
+never treating unknown as zero. Every suite uses the same 90% gate over its cases: the JSON,
+structural-coherence and per-case adherence assertions; the 5E Character dataset states the
+expected class, species and background wherever the concept does, and always an expected level,
+defaulting to 1 when the concept names none. An execution with no cases fails. A test in
+`backend/cmd/geneval` fails when an active Template with generatable fields has no suite. The
+runner prints a summary per suite with the prompt version, model, counts, pass rate and cost, and
+lists each failed case with its assertion reason. It runs only from
 `.github/workflows/prompt-evals.yml`, which is manual and monthly and never triggered by a pull
-request; the job summary shows the prompt version, model, counts, pass rate and cost,
-and lists each failed case with its assertion reason. At the US$
-1.00 cap, a monthly run costs at most US$ 1 per month. Locally, export `LLM_API_KEY` (or put it in
-`.env`) and run `./evals/generation/run.sh`; `LLM_MODEL` overrides the model and
-`EVAL_MAX_COST_USD` the cap. The workflow reads the `OPENROUTER_API_KEY` secret and fails with a
-clear message when it is absent.
+request; at the default cap a monthly run costs at most US$ 1 per active suite. Locally, export
+`LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/run.sh [suite]`; `LLM_MODEL`
+overrides the model and `EVAL_MAX_COST_USD` the cap. The workflow reads the `OPENROUTER_API_KEY`
+secret and fails with a clear message when it is absent.
 
 ### Template metadata
 
@@ -274,8 +280,8 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 - `backend/internal/sheet` — `create_values.go` (accept) and `limits.go` (limit check and slot reservation).
 - `backend/internal/sheet/template` — generation metadata, name leaf, seeding and the registry.
 - `backend/internal/app` — `generation.go`, `llm_consent.go`, `plan.go`, `router.go` and `bootstrap.go`.
-- `backend/cmd/worker` — builds the LLM client, registry, worker and consumer when generation is enabled; `backend/cmd/relay` runs the sweeper queues; `backend/cmd/geneval` is the prompt-eval bridge over the default Template.
-- `evals/generation` — synthetic concept dataset, promptfoo configuration and assertions, cost/report scripts and the eval wrapper.
+- `backend/cmd/worker` — builds the LLM client, registry, worker and consumer when generation is enabled; `backend/cmd/relay` runs the sweeper queues; `backend/cmd/geneval` is the prompt-eval bridge over the selected Template and sheet kind.
+- `evals/generation` — per-template eval suites (template/kind manifest, dataset and assertion), the shared promptfoo runner, and the cost/report scripts.
 - `backend/shared/db/indexes.go`, `backend/shared/env/env.go`, `backend/shared/apperr/err.go` and `backend/internal/platform/{breaker,metrics}` — indexes, config, error codes, circuit breaker and cap gauges.
 - `web/src/generate` — concept screen, consent modal, polling, preview editing and accept; the review draws the Template name with its notice link through `web/src/catalog/template_name.tsx`; `generation_flow.ts` holds the pure length and wait rules; `web/src/api` holds the calls, models and error-kind mapping. A draft with a non-empty `identity.name` shows that name as the read-only Sheet name with the `generate.nameFromCharacter` hint, because accept uses it over the typed name; without one the typed or suggested name is used.
 - `deploy/.env.example`, `deploy/docker-compose.yml` and `deploy/prometheus/rules-f1a.yml` — keys, process placement and the 80% alert.

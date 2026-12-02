@@ -23,25 +23,82 @@ trap cleanup EXIT
 go build -trimpath -o "$work/geneval" ./backend/cmd/geneval
 
 export GENEVAL_BIN="$work/geneval"
-export EVAL_COST_LEDGER="$work/cost.jsonl"
 export EVAL_MAX_COST_USD="${EVAL_MAX_COST_USD:-1.00}"
 
-info="$("$GENEVAL_BIN" -info)"
-
-set +e
-PROMPTFOO_PASS_RATE_THRESHOLD=90 npx --yes promptfoo@0.126.0 eval \
-  -c evals/generation/promptfooconfig.yaml \
-  --no-cache --no-progress-bar --no-write --no-share -j 1 \
-  -o "$work/results.json"
-eval_status=$?
-set -e
-
-set +e
-node evals/generation/report.mjs "$work/results.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD"
-report_status=$?
-set -e
-
-if [[ "$eval_status" -ne 0 ]]; then
-  exit "$eval_status"
+suites=()
+if [[ -n "${1:-${EVAL_SUITE:-}}" ]]; then
+  suites+=("${1:-${EVAL_SUITE:-}}")
+else
+  for dir in "$root"/evals/generation/suites/*/; do
+    [[ -d "$dir" ]] || continue
+    suites+=("$(basename "$dir")")
+  done
 fi
-exit "$report_status"
+if [[ "${#suites[@]}" -eq 0 ]]; then
+  printf 'no eval suites found under evals/generation/suites\n' >&2
+  exit 1
+fi
+
+status=0
+for suite in "${suites[@]}"; do
+  suite_dir="$root/evals/generation/suites/$suite"
+  if [[ ! -f "$suite_dir/suite.json" || ! -f "$suite_dir/dataset.json" ]]; then
+    printf 'eval suite %q needs suite.json and dataset.json\n' "$suite" >&2
+    status=1
+    continue
+  fi
+
+  manifest="$(node -e 'const s = require(process.argv[1]); process.stdout.write([s.template_id, s.kind, s.assertion].join("\t"));' "$suite_dir/suite.json")"
+  IFS=$'\t' read -r template_id kind assertion <<<"$manifest"
+  if [[ -z "$template_id" || -z "$kind" || -z "$assertion" ]]; then
+    printf 'eval suite %q has an incomplete manifest\n' "$suite" >&2
+    status=1
+    continue
+  fi
+
+  export GENEVAL_TEMPLATE="$template_id"
+  export GENEVAL_KIND="$kind"
+  export EVAL_COST_LEDGER="$work/cost-$suite.jsonl"
+
+  info="$("$GENEVAL_BIN" --template "$template_id" --kind "$kind" -info)"
+  assertion_path="$suite_dir/$assertion"
+  config="$work/promptfooconfig-$suite.yaml"
+  cat >"$config" <<YAML
+description: Legnaris generation evals - $suite
+prompts:
+  - '{{concept}}'
+providers:
+  - id: 'exec: $root/evals/generation/exec-provider.sh'
+    label: legnaris-generation-$suite
+tests: file://$suite_dir/dataset.json
+defaultTest:
+  assert:
+    - type: is-json
+    - type: javascript
+      value: file://$assertion_path
+evaluateOptions:
+  cache: false
+  maxConcurrency: 1
+  timeoutMs: 420000
+YAML
+
+  set +e
+  PROMPTFOO_PASS_RATE_THRESHOLD=90 npx --yes promptfoo@0.126.0 eval \
+    -c "$config" \
+    --no-cache --no-progress-bar --no-write --no-share -j 1 \
+    -o "$work/results-$suite.json"
+  eval_status=$?
+  set -e
+
+  printf '\n### Eval suite: %s (%s, %s)\n' "$suite" "$template_id" "$kind"
+  set +e
+  node evals/generation/report.mjs "$work/results-$suite.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD"
+  report_status=$?
+  set -e
+
+  if [[ "$eval_status" -ne 0 || "$report_status" -ne 0 ]]; then
+    status=1
+  fi
+done
+
+exit "$status"
