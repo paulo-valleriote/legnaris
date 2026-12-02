@@ -421,7 +421,8 @@ paths:
   /auth/challenge/resend:
     post:
       tags: [auth]
-      summary: POST /auth/challenge/resend
+      summary: Resend the verification code of a sign-up challenge
+      operationId: resendSignUpChallenge
       security: []
       requestBody:
         required: true
@@ -431,11 +432,15 @@ paths:
               $ref: "#/components/schemas/ChallengeResendRequest"
       responses:
         "202":
-          description: Success
+          description: Resend cooldown
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ResendResult"
         "400":
           description: Error
           content:
@@ -443,6 +448,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Error
           content:
             application/json:
@@ -451,7 +472,8 @@ paths:
   /auth/challenge/verify:
     post:
       tags: [auth]
-      summary: POST /auth/challenge/verify
+      summary: Exchange a sign-up verification code for a session
+      operationId: verifySignUpChallenge
       security: []
       requestBody:
         required: true
@@ -461,24 +483,38 @@ paths:
               $ref: "#/components/schemas/ChallengeVerifyRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "202":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -487,22 +523,43 @@ paths:
   /auth/csrf:
     get:
       tags: [auth]
-      summary: GET /auth/csrf
+      summary: Issue a CSRF token for the current refresh session
+      operationId: getCSRFToken
       security: []
       responses:
         "200":
-          description: Success
+          description: CSRF token issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CSRFToken"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -511,7 +568,8 @@ paths:
   /auth/login:
     post:
       tags: [auth]
-      summary: POST /auth/login
+      summary: Sign in with email and password
+      operationId: login
       security: []
       requestBody:
         required: true
@@ -521,24 +579,54 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "202":
-          description: Success
+          description: Email verification required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChallengeIssued"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Error
           content:
             application/json:
@@ -547,18 +635,29 @@ paths:
   /auth/logout:
     post:
       tags: [auth]
-      summary: POST /auth/logout
+      summary: Revoke the refresh-token family and clear its cookies
+      operationId: logout
       security: []
       responses:
         "204":
           description: No content
-        "400":
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -567,124 +666,8 @@ paths:
   /auth/me:
     delete:
       tags: [auth]
-      summary: DELETE /auth/me
-      responses:
-        "202":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-    get:
-      tags: [auth]
-      summary: GET /auth/me
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /auth/me/deletion:
-    post:
-      tags: [auth]
-      summary: POST /auth/me/deletion
+      summary: Delete the account with an emailed confirmation code
+      operationId: deleteAccount
       requestBody:
         required: true
         content:
@@ -693,11 +676,15 @@ paths:
               $ref: "#/components/schemas/DeleteAccountRequest"
       responses:
         "202":
-          description: Success
+          description: Deletion accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DeletionStatus"
         "400":
           description: Error
           content:
@@ -710,31 +697,98 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
+    get:
+      tags: [auth]
+      summary: Read the signed-in account profile
+      operationId: getCurrentAccount
+      responses:
+        "200":
+          description: Account profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "401":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/me/deletion:
+    post:
+      tags: [auth]
+      summary: Email a confirmation code to start account deletion
+      operationId: requestAccountDeletion
+      responses:
+        "202":
+          description: Deletion challenge issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChallengeIssued"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -749,7 +803,8 @@ paths:
   /auth/password/forgot:
     post:
       tags: [auth]
-      summary: POST /auth/password/forgot
+      summary: Email a password-reset code when the account exists
+      operationId: requestPasswordReset
       security: []
       requestBody:
         required: true
@@ -759,11 +814,15 @@ paths:
               $ref: "#/components/schemas/ForgotPasswordRequest"
       responses:
         "202":
-          description: Success
+          description: Email accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DeliveryAccepted"
         "400":
           description: Error
           content:
@@ -771,6 +830,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -779,7 +848,8 @@ paths:
   /auth/password/reset:
     post:
       tags: [auth]
-      summary: POST /auth/password/reset
+      summary: Set a new password with the emailed reset code
+      operationId: resetPassword
       security: []
       requestBody:
         required: true
@@ -789,18 +859,44 @@ paths:
               $ref: "#/components/schemas/ResetPasswordRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -809,22 +905,43 @@ paths:
   /auth/refresh:
     post:
       tags: [auth]
-      summary: POST /auth/refresh
+      summary: Rotate the refresh token and issue a new session
+      operationId: refreshSession
       security: []
       responses:
         "200":
-          description: Success
+          description: Session rotated
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -833,7 +950,8 @@ paths:
   /auth/register:
     post:
       tags: [auth]
-      summary: POST /auth/register
+      summary: Create an account and email a verification code
+      operationId: registerAccount
       security: []
       requestBody:
         required: true
@@ -843,18 +961,44 @@ paths:
               $ref: "#/components/schemas/RegisterRequest"
       responses:
         "201":
-          description: Success
+          description: Account created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RegisterResult"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -863,7 +1007,8 @@ paths:
   /auth/step-up:
     post:
       tags: [auth]
-      summary: POST /auth/step-up
+      summary: Email a step-up code for a sensitive action
+      operationId: issueStepUp
       requestBody:
         required: true
         content:
@@ -872,11 +1017,15 @@ paths:
               $ref: "#/components/schemas/StepUpRequest"
       responses:
         "202":
-          description: Success
+          description: Step-up challenge issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StepUpChallenge"
         "400":
           description: Error
           content:
@@ -901,19 +1050,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -928,7 +1075,8 @@ paths:
   /auth/step-up/verify:
     post:
       tags: [auth]
-      summary: POST /auth/step-up/verify
+      summary: Exchange a step-up code for a single-action token
+      operationId: verifyStepUp
       requestBody:
         required: true
         content:
@@ -937,11 +1085,15 @@ paths:
               $ref: "#/components/schemas/StepUpVerifyRequest"
       responses:
         "200":
-          description: Success
+          description: Step-up token issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StepUpToken"
         "400":
           description: Error
           content:
@@ -966,25 +1118,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4407,6 +4551,70 @@ components:
     FreeForm:
       type: object
       additionalProperties: true
+    Session:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer}
+    ChallengeIssued:
+      type: object
+      required: [challenge_id, expires_in, resend_after]
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+    RegisterResult:
+      type: object
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+        delivery: {type: string, enum: [deferred]}
+    CSRFToken:
+      type: object
+      required: [csrf_token]
+      properties:
+        csrf_token: {type: string}
+    UserProfile:
+      type: object
+      required: [id, email, username, email_verified, created_at]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+        username: {type: string}
+        email_verified: {type: boolean}
+        created_at: {type: string, format: date-time}
+    DeletionStatus:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [deleting]}
+    ResendResult:
+      type: object
+      required: [resend_after]
+      properties:
+        resend_after: {type: integer}
+    DeliveryAccepted:
+      type: object
+      required: [delivery]
+      properties:
+        delivery: {type: string, enum: [email]}
+    StepUpChallenge:
+      type: object
+      required: [challenge_id, expires_in, resend_after, email_masked]
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+        email_masked: {type: string}
+    StepUpToken:
+      type: object
+      required: [step_up_token, expires_in]
+      properties:
+        step_up_token: {type: string}
+        expires_in: {type: integer}
     RegisterRequest:
       type: object
       required: [email, username, password]
@@ -4422,14 +4630,14 @@ components:
         password: {type: string, format: password}
     ChallengeVerifyRequest:
       type: object
+      required: [challenge_id, code]
       properties:
-        email: {type: string, format: email}
         challenge_id: {type: string}
         code: {type: string}
     ChallengeResendRequest:
       type: object
+      required: [challenge_id]
       properties:
-        email: {type: string, format: email}
         challenge_id: {type: string}
     ForgotPasswordRequest:
       type: object

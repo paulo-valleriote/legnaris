@@ -16,20 +16,6 @@ var openAPIPending = map[string]bool{
 	"post /admin/users/{id}/comp/revoke":            true,
 	"post /admin/users/{id}/quota/reset":            true,
 	"post /admin/users/{id}/refund":                 true,
-	"post /auth/challenge/resend":                   true,
-	"post /auth/challenge/verify":                   true,
-	"get /auth/csrf":                                true,
-	"post /auth/login":                              true,
-	"post /auth/logout":                             true,
-	"delete /auth/me":                               true,
-	"get /auth/me":                                  true,
-	"post /auth/me/deletion":                        true,
-	"post /auth/password/forgot":                    true,
-	"post /auth/password/reset":                     true,
-	"post /auth/refresh":                            true,
-	"post /auth/register":                           true,
-	"post /auth/step-up":                            true,
-	"post /auth/step-up/verify":                     true,
 	"post /billing/cancel":                          true,
 	"post /billing/checkout":                        true,
 	"post /billing/portal":                          true,
@@ -86,7 +72,22 @@ var openAPIPending = map[string]bool{
 	"post /templates/{id}/preview":                  true,
 }
 
-var openAPIExpectedErrors = map[string][]string{}
+var openAPIExpectedErrors = map[string][]string{
+	"post /auth/challenge/resend": {"400", "429", "500", "503"},
+	"post /auth/challenge/verify": {"400", "401", "429", "500"},
+	"get /auth/csrf":              {"401", "403", "429", "500"},
+	"post /auth/login":            {"400", "401", "429", "500", "503"},
+	"post /auth/logout":           {"403", "429", "500"},
+	"delete /auth/me":             {"400", "401", "429", "500"},
+	"get /auth/me":                {"401", "429", "500"},
+	"post /auth/me/deletion":      {"401", "403", "429", "500", "503"},
+	"post /auth/password/forgot":  {"400", "429", "500"},
+	"post /auth/password/reset":   {"400", "401", "422", "429", "500"},
+	"post /auth/refresh":          {"401", "403", "429", "500"},
+	"post /auth/register":         {"400", "409", "422", "429", "500"},
+	"post /auth/step-up":          {"400", "401", "403", "404", "429", "500", "503"},
+	"post /auth/step-up/verify":   {"400", "401", "403", "404", "429", "500"},
+}
 
 func TestOpenAPIResponseContracts(t *testing.T) {
 	_, raw := loadOpenAPI(t)
