@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import type { Page } from '@playwright/test';
+import type { Download, Page } from '@playwright/test';
 import { seedSession } from './auth_seed';
 import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
 
@@ -46,7 +46,7 @@ async function seedRoutes(page: Page): Promise<void> {
   await page.route('**/sheets/*/campaigns', (route) => route.fulfill({ json: { data: [] } }));
 }
 
-async function readDownload(file: import('@playwright/test').Download): Promise<string> {
+async function readDownload(file: Download): Promise<string> {
   const stream = await file.createReadStream();
   const chunks: Buffer[] = [];
   for await (const chunk of stream) {
