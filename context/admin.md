@@ -162,8 +162,9 @@ resolved client address. There is no update or delete path; boot indexes
   `scripts/hooks/`. Its `web` path filter includes `testdata/templates/**`,
   because the web image test compares the vendored 5E template with that golden.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
-  monthly only, never on a pull request; it reads the `OPENROUTER_API_KEY`
-  secret and fails when the 90% gate or the US$ 1.00 cost cap is not met.
+  monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
+  refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
+  fails when a suite misses the 90% gate or the US$ 1.00 per-suite cost cap.
 
 ## Tools & dependencies
 
