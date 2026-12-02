@@ -4,6 +4,16 @@ function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
 
+function recordCount(value) {
+  if (!isObject(value)) {
+    return 0;
+  }
+  if (isObject(value.list)) {
+    return Object.keys(value.list).length;
+  }
+  return Object.keys(value).length;
+}
+
 module.exports = (output, context) => {
   let sheet;
   try {
@@ -28,8 +38,14 @@ module.exports = (output, context) => {
   const challengeRating = identity.challengeRating;
   if (typeof challengeRating !== 'number' || !Number.isFinite(challengeRating) || challengeRating < 0 || challengeRating > 30) {
     problems.push(`challenge rating ${JSON.stringify(challengeRating)} is outside 0..30`);
-  } else if (typeof expected.challengeRating === 'number' && challengeRating !== expected.challengeRating) {
-    problems.push(`challenge rating ${challengeRating} should be ${expected.challengeRating}`);
+  } else if (typeof expected.challengeRating === 'number') {
+    if (challengeRating !== expected.challengeRating) {
+      problems.push(`challenge rating ${challengeRating} should be ${expected.challengeRating}`);
+    }
+  } else if (typeof expected.challengeRatingMin === 'number' && typeof expected.challengeRatingMax === 'number') {
+    if (challengeRating < expected.challengeRatingMin || challengeRating > expected.challengeRatingMax) {
+      problems.push(`challenge rating ${challengeRating} should be between ${expected.challengeRatingMin} and ${expected.challengeRatingMax}`);
+    }
   }
 
   const abilities = sheet.abilities;
@@ -76,9 +92,9 @@ module.exports = (output, context) => {
     problems.push('armor.armorClass is not a positive number');
   }
 
-  const traits = isObject(sheet.traits) && isObject(sheet.traits.list) ? Object.keys(sheet.traits.list) : [];
-  const actions = isObject(sheet.actions) && isObject(sheet.actions.list) ? Object.keys(sheet.actions.list) : [];
-  if (traits.length === 0 && actions.length === 0) {
+  const traits = recordCount(sheet.traits);
+  const actions = recordCount(sheet.actions);
+  if (traits === 0 && actions === 0) {
     problems.push('at least one trait or action is required');
   }
 

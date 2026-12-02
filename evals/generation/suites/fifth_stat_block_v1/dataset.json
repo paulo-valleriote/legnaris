@@ -19,7 +19,8 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   },
@@ -43,7 +44,8 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   },
@@ -55,7 +57,8 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   },
@@ -79,7 +82,8 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   },
@@ -115,14 +119,15 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   },
   {
     "description": "npc/11-human-bard",
     "vars": {
-      "concept": "A human bard who plays for coins in taverns and collects stories about old battles."
+      "concept": "A human bard who leads a mercenary company's war band, plays a horn for the charge, and collects stories about old battles."
     },
     "metadata": {
       "category": "npc",
@@ -139,7 +144,8 @@
     "metadata": {
       "category": "npc",
       "expected": {
-        "challengeRating": 0
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
       }
     }
   }

@@ -69,7 +69,10 @@ func TestEvalSuites(t *testing.T) {
 		require.True(t, ok)
 		expected, ok := metadata["expected"].(map[string]any)
 		require.True(t, ok)
-		assert.Contains(t, expected, "challengeRating")
+		_, exact := expected["challengeRating"]
+		_, min := expected["challengeRatingMin"]
+		_, max := expected["challengeRatingMax"]
+		assert.True(t, exact || (min && max), "case %v needs a challenge rating expectation", testCase["description"])
 	}
 }
 
