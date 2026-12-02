@@ -29,10 +29,20 @@ func TestInitVariablesLLMDefaults(t *testing.T) {
 	assert.Equal(t, "https://openrouter.ai/api/v1", vars.LLMBaseURL)
 	assert.Empty(t, vars.LLMAPIKey)
 	assert.Equal(t, "deepseek/deepseek-v4.1-flash-1017", vars.LLMModel)
-	assert.Empty(t, vars.LLMReasoningEffort)
+	assert.Equal(t, "none", vars.LLMReasoningEffort)
 	assert.Equal(t, 120*time.Second, vars.LLMTimeout)
 	assert.Equal(t, 5, vars.LLMBreakerThreshold)
 	assert.Equal(t, 60*time.Second, vars.LLMBreakerProbeInterval)
+}
+
+func TestInitVariablesLLMEmptyReasoningEffortUsesNone(t *testing.T) {
+	unsetLLMEnv(t)
+	t.Setenv("LLM_REASONING_EFFORT", "")
+	t.Setenv("DATABASE_URI", "mongodb://localhost")
+	t.Setenv("JWT_SECRET", "secret")
+	t.Setenv("EMAIL_CODE_SECRET", "secret")
+
+	assert.Equal(t, "none", initTestVariables().LLMReasoningEffort)
 }
 
 func TestInitVariablesLLMOverrides(t *testing.T) {

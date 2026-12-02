@@ -255,7 +255,8 @@ runner prints a summary per suite with the suite label (template and kind), prom
 counts, pass rate and cost, and lists each failed case with its assertion reason. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
 budget (the 2026-12-02 scheduled run 46781678968 scored 31/60 with 29 errors and cost US$
-0.1045). The monthly cron (`0 6 1 * *`) is kept by decision; a manual dispatch needs authorization,
+0.1045). The app's own default is also `none`, so a worker without the variable does not fall back
+to the provider default. The monthly cron (`0 6 1 * *`) is kept by decision; a manual dispatch needs authorization,
 and no pull request triggers it. The workflow refuses an empty `vars.LLM_EVAL_MODEL` and a missing
 `OPENROUTER_API_KEY`. Each suite keeps its own US$ 1.00 cap and the job has a 60-minute timeout;
 the 5E Character suite takes about 13 minutes and the stat block about 2, so both fit, and a
@@ -272,7 +273,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 
 ### Configuration and boot checks
 
-`GENERATION_ENABLED` (default false) is the kill switch: the API answers 503 `PROVIDER_UNAVAILABLE` before reserving anything, and the worker does not open the LLM consumer. `GENERATION_DAILY_CAP` (default 200) must not be negative. `LLM_PROVIDER` is `openrouter`; the other keys are `LLM_BASE_URL`, `LLM_API_KEY` (worker only), `LLM_MODEL` (default `deepseek/deepseek-v4.1-flash-1017`), `LLM_TIMEOUT` (default 120 s, which also derives the job lease), `LLM_REASONING_EFFORT` (empty for the provider default, or `none`, `minimal`, `low`, `medium`, `high`, `xhigh`), `LLM_BREAKER_THRESHOLD` (default 5 consecutive outages) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s). The environment check refuses a `:free` model, a non-positive breaker threshold or interval, a negative cap and an unknown effort; building the worker client additionally refuses an unknown provider or a missing key, model or logger, a non-HTTP base URL and a non-positive timeout. Rollback is `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` plus a worker redeploy, with no code change.
+`GENERATION_ENABLED` (default false) is the kill switch: the API answers 503 `PROVIDER_UNAVAILABLE` before reserving anything, and the worker does not open the LLM consumer. `GENERATION_DAILY_CAP` (default 200) must not be negative. `LLM_PROVIDER` is `openrouter`; the other keys are `LLM_BASE_URL`, `LLM_API_KEY` (worker only), `LLM_MODEL` (default `deepseek/deepseek-v4.1-flash-1017`), `LLM_TIMEOUT` (default 120 s, which also derives the job lease), `LLM_REASONING_EFFORT` (default `none`; `minimal`, `low`, `medium`, `high`, `xhigh` override it, and an empty value normalizes to `none`), `LLM_BREAKER_THRESHOLD` (default 5 consecutive outages) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s). The environment check refuses a `:free` model, a non-positive breaker threshold or interval, a negative cap and an unknown effort; building the worker client additionally refuses an unknown provider or a missing key, model or logger, a non-HTTP base URL and a non-positive timeout. Rollback is `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` plus a worker redeploy, with no code change.
 
 ## Code map
 

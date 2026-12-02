@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -23,6 +24,14 @@ import (
 
 const generationShutdownTimeout = 5 * time.Second
 
+func generationReasoningEffort(value string) string {
+	value = strings.TrimSpace(value)
+	if value == "" {
+		return env.DefaultLLMReasoningEffort
+	}
+	return value
+}
+
 type generationRunner interface {
 	Run(ctx context.Context) error
 }
@@ -34,7 +43,7 @@ func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generatio
 		BaseURL:         vars.LLMBaseURL,
 		APIKey:          vars.LLMAPIKey,
 		Model:           vars.LLMModel,
-		ReasoningEffort: vars.LLMReasoningEffort,
+		ReasoningEffort: generationReasoningEffort(vars.LLMReasoningEffort),
 		Timeout:         vars.LLMTimeout,
 		Logger:          cfg.Logger,
 	})

@@ -566,6 +566,10 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 		assert.NotContains(t, worker.Environment["LLM_MODEL"], ":free")
 	})
 
+	t.Run("Edge: the worker defaults reasoning off", func(t *testing.T) {
+		assert.Equal(t, "${LLM_REASONING_EFFORT:-none}", worker.Environment["LLM_REASONING_EFFORT"])
+	})
+
 	t.Run("Edge: the worker still does not wait for the store", func(t *testing.T) {
 		_, present := worker.DependsOn["mongodb"]
 		assert.False(t, present, "e-mail delivery must keep running while Mongo is down")
@@ -577,6 +581,7 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 		example := string(raw)
 		assert.Contains(t, example, "\nGENERATION_ENABLED=false\n")
 		assert.Contains(t, example, "\nLLM_API_KEY=replace_me\n")
+		assert.Contains(t, example, "# LLM_REASONING_EFFORT=none")
 		for _, key := range []string{"GENERATION_DAILY_CAP", "LLM_MODEL", "LLM_TIMEOUT", "LLM_REASONING_EFFORT", "GENERATION_CREATE_RATE_LIMIT_ATTEMPTS"} {
 			assert.Containsf(t, example, "\n# "+key+"=", "%s must be documented as optional", key)
 		}
