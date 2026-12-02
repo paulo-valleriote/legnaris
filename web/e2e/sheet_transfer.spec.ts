@@ -90,9 +90,9 @@ test.describe('moving a sheet in and out of the app', () => {
   });
 
   test('a person imports a sheet document and opens the imported sheet', async ({ page }) => {
+
     await seedRoutes(page);
 
-    // The generic route is registered first so the import route below wins.
     await page.route('**/sheets/*', (route) => {
       if (route.request().resourceType() === 'document') {
         return route.fallback();
