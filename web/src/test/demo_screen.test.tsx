@@ -27,6 +27,7 @@ async function visitDemo(session: 'authenticated' | 'unauthenticated' = 'unauthe
   const view = renderApp(DEMO_PATH, { session });
   await waitFor(() => expect(screen.queryByTestId('auth-restoring')).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByTestId('landing-demo-sheet')).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByTestId('landing-demo-loading')).not.toBeInTheDocument());
   return view;
 }
 
@@ -52,7 +53,9 @@ describe('demo page', () => {
     await visitDemo();
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Ysolde Ashgrave' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Ysolde Ashgrave' }),
+    ).toBeInTheDocument();
   });
 
   it('Happy path: Back to home returns to the landing', async () => {
