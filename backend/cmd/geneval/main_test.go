@@ -446,5 +446,22 @@ func TestHarnessConfig(t *testing.T) {
 		assert.NotContains(t, text, "0 6 * * *")
 		assert.NotContains(t, text, "pull_request")
 		assert.Contains(t, text, "OPENROUTER_API_KEY")
+		assert.Contains(t, text, "Require the eval model")
+		assert.Contains(t, text, "LLM_EVAL_MODEL: ${{ vars.LLM_EVAL_MODEL }}")
+		assert.Contains(t, text, "if [ -z \"$LLM_EVAL_MODEL\" ]")
+		assert.Contains(t, text, "LLM_REASONING_EFFORT: none")
+		assert.Contains(t, text, "EVAL_MAX_COST_USD: \"1.00\"")
+		assert.Contains(t, text, "timeout-minutes: 60")
+	})
+}
+
+func TestClientConfigReasoningEffort(t *testing.T) {
+	t.Run("Happy path: the eval reasoning effort reaches the client config", func(t *testing.T) {
+		cfg, err := clientConfig(getenv(map[string]string{
+			"LLM_API_KEY":          "test-key",
+			"LLM_REASONING_EFFORT": "none",
+		}), "deepseek-v4.1-flash")
+		require.NoError(t, err)
+		assert.Equal(t, "none", cfg.ReasoningEffort)
 	})
 }

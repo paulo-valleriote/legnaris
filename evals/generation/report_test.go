@@ -63,6 +63,7 @@ func TestReportFailureReason(t *testing.T) {
 
 	report := string(out)
 	for _, want := range []string{
+		`Suite: fifth_character_v1 (character)`,
 		`classic/09-human-druid: subclass "Circle of the Land" should be ""`,
 		`classic/16-human-cleric: geneval: output rejected after 3 attempts: saves.strength: must have exactly 2 save proficiencies`,
 	} {

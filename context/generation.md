@@ -251,13 +251,18 @@ structural-coherence and per-case adherence assertions; the 5E Character dataset
 expected class, species and background wherever the concept does, and always an expected level,
 defaulting to 1 when the concept names none. An execution with no cases fails. A test in
 `backend/cmd/geneval` fails when an active Template with generatable fields has no suite. The
-runner prints a summary per suite with the prompt version, model, counts, pass rate and cost, and
-lists each failed case with its assertion reason. It runs only from
-`.github/workflows/prompt-evals.yml`, which is manual and monthly and never triggered by a pull
-request; at the default cap a monthly run costs at most US$ 1 per active suite. Locally, export
-`LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/run.sh [suite]`; `LLM_MODEL`
-overrides the model and `EVAL_MAX_COST_USD` the cap. The workflow reads the `OPENROUTER_API_KEY`
-secret and fails with a clear message when it is absent.
+runner prints a summary per suite with the suite label (template and kind), prompt version, model,
+counts, pass rate and cost, and lists each failed case with its assertion reason. The workflow pins
+`LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
+budget (the 2026-12-02 scheduled run 46781678968 scored 31/60 with 29 errors and cost US$
+0.1045). The monthly cron (`0 6 1 * *`) is kept by decision; a manual dispatch needs authorization,
+and no pull request triggers it. The workflow refuses an empty `vars.LLM_EVAL_MODEL` and a missing
+`OPENROUTER_API_KEY`. Each suite keeps its own US$ 1.00 cap and the job has a 60-minute timeout;
+the 5E Character suite takes about 13 minutes and the stat block about 2, so both fit, and a
+normal monthly run costs about US$ 0.08-0.11, well under the cap. The 90% gate is unchanged.
+Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/run.sh [suite]`;
+`LLM_MODEL` overrides the model and `EVAL_MAX_COST_USD` the cap. The workflow reads the
+`OPENROUTER_API_KEY` secret and fails with a clear message when it is absent.
 
 ### Template metadata
 
