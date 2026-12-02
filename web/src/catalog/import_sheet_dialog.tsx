@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
 import type { ChangeEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { DomainFailure } from '../api/errors';
 import type { Sheet } from '../api/models/sheet';
+import { PLANS_PATH } from '../app/routes';
 import { useApiClient } from '../app/providers';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
@@ -16,7 +17,6 @@ import './import_sheet.css';
 
 export interface ImportSheetDialogProps {
   readonly onClose: () => void;
-  readonly onLimitReached: () => void;
 }
 
 interface PickedFile {
@@ -29,7 +29,7 @@ function isJsonName(name: string): boolean {
   return name.toLowerCase().endsWith('.json');
 }
 
-export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialogProps) {
+export function ImportSheetDialog({ onClose }: ImportSheetDialogProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -99,8 +99,6 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
         setSubmitting(false);
         if (cause instanceof DomainFailure && cause.code === 'SHEET_LIMIT_REACHED') {
           void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-          onLimitReached();
-          return;
         }
         setFailure(importFailure(cause));
       });
@@ -204,6 +202,11 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
               <p className="lg-import__field" data-testid="import-field">
                 {failure.field}
               </p>
+            )}
+            {failure.limit === false || failure.limit === undefined ? null : (
+              <Link className="lg-notice__link" to={PLANS_PATH}>
+                {message('common.seePlans')}
+              </Link>
             )}
           </div>
         )}

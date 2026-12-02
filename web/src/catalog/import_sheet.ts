@@ -9,6 +9,7 @@ const UNKNOWN_FIELD_PREFIX = 'field does not exist: ';
 export interface ImportFailure {
   readonly copy: string;
   readonly field?: string;
+  readonly limit?: boolean;
 }
 
 function numberList(value: unknown): readonly number[] {
@@ -60,7 +61,7 @@ export function importFailure(cause: unknown): ImportFailure {
     case 'SHEET_NAME_TOO_LONG':
       return { copy: message('import.nameTooLong') };
     case 'SHEET_LIMIT_REACHED':
-      return { copy: message('import.limit') };
+      return { copy: message('import.limit'), limit: true };
     default:
       return { copy: failureCopy(cause) };
   }

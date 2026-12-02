@@ -12,6 +12,7 @@ import { useApiClient } from '../app/providers';
 import { isSheetLimitReached } from '../api/models/plan';
 import type { SheetKind } from '../api/models/plan';
 import { isFreePlan } from '../generate/generation_flow';
+import { PLANS_PATH } from '../app/routes';
 import { UpgradeDialog } from '../generate/upgrade_dialog';
 import type { MessageKey } from '../l10n/strings';
 import { message, messageWith } from '../l10n/strings';
@@ -341,8 +342,16 @@ export function CreateSheetDialog({
             </Select>
           )}
           {limitReached ? (
-            <Notice tone="warning" live="off" id={LIMIT_NOTICE_ID}>
-              {message('sheet.limitReached')}
+            <Notice
+              tone="warning"
+              live="off"
+              action={
+                <Link className="lg-notice__link" to={PLANS_PATH}>
+                  {message('common.seePlans')}
+                </Link>
+              }
+            >
+              <span id={LIMIT_NOTICE_ID}>{message('sheet.limitReached')}</span>
             </Notice>
           ) : null}
           {isLinking ? (

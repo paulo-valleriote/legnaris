@@ -444,6 +444,16 @@
   flex: none;
 }
 
+.lg-notice__link {
+  font-size: var(--lg-type-15);
+  color: var(--lg-color-link);
+  text-underline-offset: var(--lg-underline-offset);
+}
+
+.lg-notice__link:hover {
+  color: var(--lg-color-link-hover);
+}
+
 .lg-state {
   display: flex;
   flex-wrap: wrap;
