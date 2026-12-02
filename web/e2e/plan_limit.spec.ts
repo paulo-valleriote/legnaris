@@ -85,7 +85,9 @@ test.describe('the free plan limit', () => {
     expect(creates).toHaveLength(0);
   });
 
-  test('the import keeps its dialog with the limit copy and the plans link', async ({ page }) => {
+  test('the import closes on the limit and the upgrade window leads to the plans', async ({
+    page,
+  }) => {
     const { imports } = await seedLimit(page);
 
     await page.goto('/');
@@ -97,14 +99,11 @@ test.describe('the free plan limit', () => {
     });
     await page.getByRole('button', { name: 'Import sheet' }).click();
 
-    await expect(page.getByTestId('import-error')).toContainText(
-      'Your plan has no free slot for this kind of sheet.',
-    );
-    await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
-      'href',
-      '/plans',
-    );
-    await page.getByRole('link', { name: 'Compare plans' }).click();
+    const upgrade = page.getByRole('dialog', { name: 'Your sheet slots are full' });
+    await expect(upgrade).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'Import a sheet' })).toHaveCount(0);
+
+    await page.getByRole('link', { name: 'See plans' }).click();
 
     await expect(page).toHaveURL(/\/plans$/);
     expect(imports).toHaveLength(1);

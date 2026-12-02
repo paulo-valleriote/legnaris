@@ -1113,8 +1113,9 @@ external name wins over the name leaf. The catalog header offers `Import JSON`, 
 chosen name and size are shown, and on success the dialog stays with a confirmation carrying the sheet name and two ways out, `Open the sheet` and `Go to my sheets` (nothing pending, nothing auto-opened). A rejection keeps the dialog with its
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
 version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLATE_MISMATCH`,
-`SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` keeps the
-dialog with the limit copy and a `Compare plans` link to `/plans` (LGN-564). There is no merge or idempotency: every import
+`SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` closes the
+import and opens the same upgrade dialog the create flow uses; that dialog's `See plans` button leads to
+`/plans` (LGN-564). There is no merge or idempotency: every import
 creates another sheet.
 
 ## Code map
