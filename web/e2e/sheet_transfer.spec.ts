@@ -90,7 +90,6 @@ test.describe('moving a sheet in and out of the app', () => {
   });
 
   test('a person imports a sheet document and opens the imported sheet', async ({ page }) => {
-
     await seedRoutes(page);
 
     await page.route('**/sheets/*', (route) => {
