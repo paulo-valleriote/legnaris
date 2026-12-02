@@ -115,7 +115,18 @@ describe('the theme store (LGN-482 coverage)', () => {
     expect(listener).toHaveBeenCalledTimes(2);
   });
 
-  it('Edge: an unknown stored value and a throwing storage fall back to the default', () => {
+  it('Edge: an unknown stored value is ignored and the system decides', () => {
+    const match = mediaQuery(true);
+    const storage = memoryStorage({ [THEME_STORAGE_KEY]: 'sepia' });
+    const element = root();
+    const store = createThemeStore({ storage, matchMedia: () => match.media, root: element });
+
+    expect(store.getSnapshot()).toBe('dark');
+    expect(element.dataset.theme).toBe('dark');
+    expect(storage.writes).toEqual([]);
+  });
+
+  it('Edge: a storage that throws on read and write keeps the page working', () => {
     const broken: ThemeStorage = {
       getItem: () => {
         throw new Error('blocked');
