@@ -122,6 +122,17 @@ func TestOpenAPIResponseContracts(t *testing.T) {
 
 	seenIDs := map[string]string{}
 	for key, op := range ops {
+		id := openAPIOperationID(op)
+		if id == "" {
+			continue
+		}
+		if previous, ok := seenIDs[id]; ok {
+			t.Errorf("operation %q reuses operationId %q from %q", key, id, previous)
+			continue
+		}
+		seenIDs[id] = key
+	}
+	for key, op := range ops {
 		pending := openAPIPending[key]
 		typed := openAPITypedSuccess(doc, op) && openAPIDescriptiveSummary(key, op) && openAPIOperationID(op) != ""
 		if pending {
@@ -137,13 +148,8 @@ func TestOpenAPIResponseContracts(t *testing.T) {
 		if !openAPIDescriptiveSummary(key, op) {
 			t.Errorf("operation %q needs a descriptive summary", key)
 		}
-		id := openAPIOperationID(op)
-		if id == "" {
+		if openAPIOperationID(op) == "" {
 			t.Errorf("operation %q needs an operationId", key)
-		} else if previous, ok := seenIDs[id]; ok {
-			t.Errorf("operation %q reuses operationId %q from %q", key, id, previous)
-		} else {
-			seenIDs[id] = key
 		}
 		expected, ok := openAPIExpectedErrors[key]
 		if !ok || len(expected) == 0 {
@@ -202,7 +208,7 @@ func openAPITypedSuccess(doc map[string]any, op map[string]any) bool {
 		}
 		content, ok := response["content"].(map[string]any)
 		if !ok {
-			return true
+			return false
 		}
 		media, ok := content["application/json"].(map[string]any)
 		if !ok {
