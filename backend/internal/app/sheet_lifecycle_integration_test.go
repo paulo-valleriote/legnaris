@@ -62,6 +62,11 @@ func TestIntegration_SheetLifecycle(t *testing.T) {
 		`{"data":{"identity":{"challengeRating":5},"hitPoints":{"count":3,"size":8}}}`)
 	require.Equal(t, http.StatusOK, npcEdit.Code, npcEdit.Body.String())
 
+	npcFetched := fetchFifthSheet(t, h, token, npc.ID)
+	assert.InDelta(t, 5.0, nestedNumber(t, npcFetched.Data, "identity", "challengeRating"), 1e-9)
+	assert.InDelta(t, 3.0, nestedNumber(t, npcFetched.Data, "hitPoints", "count"), 1e-9)
+	assert.InDelta(t, 8.0, nestedNumber(t, npcFetched.Data, "hitPoints", "size"), 1e-9)
+
 	npcExportRec := doAuthRequest(t, h, token, http.MethodGet, "/sheets/"+npc.ID+"/export", "")
 	require.Equal(t, http.StatusOK, npcExportRec.Code, npcExportRec.Body.String())
 
@@ -79,4 +84,7 @@ func TestIntegration_SheetLifecycle(t *testing.T) {
 	assert.Equal(t, imported.Data.Name, importedRead.Name)
 	assert.Equal(t, imported.Data.TemplateID, importedRead.TemplateID)
 	assert.Equal(t, imported.Data.Kind, importedRead.Kind)
+	assert.InDelta(t, 5.0, nestedNumber(t, importedRead.Data, "identity", "challengeRating"), 1e-9)
+	assert.InDelta(t, 3.0, nestedNumber(t, importedRead.Data, "hitPoints", "count"), 1e-9)
+	assert.InDelta(t, 8.0, nestedNumber(t, importedRead.Data, "hitPoints", "size"), 1e-9)
 }
