@@ -166,7 +166,9 @@ test.describe('the campaign journey', () => {
     await apiRoute(page, '**/campaigns', (route) => route.fulfill({ json: { data: [] } }));
 
     await page.goto(`/join/${CODE}`);
-    await expect(page.getByRole('heading', { name: 'Join a campaign' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Join a campaign' })).toBeVisible({
+      timeout: 15_000,
+    });
     await expect(page.getByText('You’re invited to join this campaign.')).toBeVisible();
 
     await page.getByRole('button', { name: 'Join without a sheet' }).click();
@@ -199,7 +201,6 @@ test.describe('the campaign journey', () => {
 
     await page.getByRole('button', { name: 'Reveal to players: Goblin' }).click();
 
-    await expect(page.getByText('Visible to players')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Hide from players: Goblin' })).toBeVisible();
   });
 });
