@@ -52,7 +52,17 @@ var (
 	ErrClassSubclassInvalid = errors.New("class and subclass rule is invalid")
 
 	ErrSaveProficiencyInvalid = errors.New("save proficiency rule is invalid")
+
+	ErrProficiencyBonusInvalid = errors.New("proficiency bonus rule is invalid")
+
+	ErrCharacterGuidanceInvalid = errors.New("character guidance rules are invalid")
 )
+
+type ProficiencyBonusRule struct {
+	Path []string `bson:"path"`
+	Base int      `bson:"base"`
+	Step int      `bson:"step"`
+}
 
 type ClassSubclassRule struct {
 	Class         []string `bson:"class"`
@@ -71,6 +81,9 @@ func ValidateGenerationMetadata(tmpl Template) error {
 		return err
 	}
 	if err := validateSaveProficiencies(tmpl); err != nil {
+		return err
+	}
+	if err := validateProficiencyBonus(tmpl); err != nil {
 		return err
 	}
 	return validateGenerationGroup(tmpl.Fields, Path{})
@@ -160,6 +173,28 @@ func validateSaveProficiencies(tmpl Template) error {
 		if leaf == nil || leaf.Type != fieldTypeNumber || !leaf.Flag || !leaf.Generatable {
 			return fmt.Errorf("%w: %q must resolve to a generatable flagged number", ErrSaveProficiencyInvalid, key)
 		}
+	}
+	return nil
+}
+
+func validateProficiencyBonus(tmpl Template) error {
+	rule := tmpl.ProficiencyBonus
+	if rule == nil {
+		return nil
+	}
+	if rule.Base < 1 || rule.Step < 1 {
+		return fmt.Errorf("%w: base and step must be positive", ErrProficiencyBonusInvalid)
+	}
+	if tmpl.ClassSubclass == nil {
+		return fmt.Errorf("%w: a level rule is required", ErrProficiencyBonusInvalid)
+	}
+	level := generatedLeafAt(tmpl.Fields, tmpl.ClassSubclass.Level)
+	if level == nil || level.Type != fieldTypeNumber || level.Max == nil || *level.Max < 1 {
+		return fmt.Errorf("%w: level must be a bounded number", ErrProficiencyBonusInvalid)
+	}
+	leaf := generatedLeafAt(tmpl.Fields, rule.Path)
+	if leaf == nil || leaf.Type != fieldTypeNumber {
+		return fmt.Errorf("%w: path %q must resolve to a number", ErrProficiencyBonusInvalid, strings.Join(rule.Path, "."))
 	}
 	return nil
 }
