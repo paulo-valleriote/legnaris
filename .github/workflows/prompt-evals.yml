@@ -3,6 +3,7 @@ name: Prompt evals
 on:
   workflow_dispatch:
   schedule:
+    # Monthly on the first at 06:00 UTC, with reasoning off for the eval; a manual dispatch needs authorization.
     - cron: '0 6 1 * *'
 
 permissions:
@@ -33,8 +34,18 @@ jobs:
             echo "::error::OPENROUTER_API_KEY is not configured. Add it as a repository secret before running the eval."
             exit 1
           fi
+      - name: Require the eval model
+        env:
+          LLM_EVAL_MODEL: ${{ vars.LLM_EVAL_MODEL }}
+        run: |
+          if [ -z "$LLM_EVAL_MODEL" ]; then
+            echo "::error::vars.LLM_EVAL_MODEL is not configured. Set the repository variable before running the eval."
+            exit 1
+          fi
       - name: Run generation evals
         env:
           LLM_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_EVAL_MODEL }}
+          LLM_REASONING_EFFORT: none
+          EVAL_MAX_COST_USD: "1.00"
         run: ./evals/generation/run.sh

@@ -98,8 +98,11 @@ function failureReason(row) {
 }
 
 const failed = evalResults.filter((row) => row && row.success === false);
+const suiteLabel = `${info.template_id} (${info.kind})`;
 const lines = [
   '## Generation prompt evals',
+  '',
+  `Suite: ${suiteLabel}`,
   '',
   '| Prompt version | Model | Cases | Passed | Failed | Errors | Pass rate | Cost (USD) | Gate |',
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
