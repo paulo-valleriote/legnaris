@@ -38,7 +38,7 @@ async function apiRoute(
 }
 
 test.describe('the billing journey', () => {
-  test('a free account subscribes and comes back while the plan is confirmed', async ({ page }) => {
+  test('a free account starts the checkout and lands on the provider page', async ({ page }) => {
     await seedSession(page);
     let checkoutCalled = false;
 
@@ -109,7 +109,7 @@ test.describe('the billing journey', () => {
     );
     await apiRoute(page, '**/billing/refund', (route) => {
       refundCalled += 1;
-      return route.fulfill({ status: 204, body: '' });
+      return route.fulfill({ status: 202, json: { data: { status: 'requested' } } });
     });
 
     await page.goto('/plans');
