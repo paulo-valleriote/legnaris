@@ -102,6 +102,24 @@ func TestRun_GenerationRunsBesideEmailAndCleansUp(t *testing.T) {
 	assert.True(t, broker.closed)
 }
 
+func TestGenerationReasoningEffort(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{name: "Happy path: an empty effort defaults to none", value: "", want: "none"},
+		{name: "Happy path: whitespace defaults to none", value: "  ", want: "none"},
+		{name: "Happy path: an explicit effort is kept", value: "low", want: "low"},
+		{name: "Happy path: none is kept", value: "none", want: "none"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, generationReasoningEffort(tc.value))
+		})
+	}
+}
+
 func TestBuildGeneration(t *testing.T) {
 	tests := []struct {
 		name    string

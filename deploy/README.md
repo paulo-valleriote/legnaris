@@ -1053,6 +1053,8 @@ it on:
 - The default is `deepseek/deepseek-v4.1-flash-1017`. Rollback: set
   `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` and redeploy the
   worker; no code change is needed.
+- `LLM_REASONING_EFFORT` defaults to `none`; leave it unset or set `none` unless
+  a deliberate override is needed.
 - Set `GENERATION_ENABLED=true`, redeploy the env, run one generation with a
   test account and watch `legnaris_generation_cap_used` and the F1a alerts.
 

@@ -164,7 +164,8 @@ so Drafts stay hidden.
   whole file as one GitHub environment secret; rotation is editing it and
   redeploying. `LLM_MODEL` defaults to `deepseek/deepseek-v4.1-flash-1017`; an
   explicit value wins, and rollback is setting the previous id
-  `deepseek/deepseek-v4.1-flash` before a worker redeploy. `APP_ENV` is the one key that changes a domain rule: the API
+  `deepseek/deepseek-v4.1-flash` before a worker redeploy. `LLM_REASONING_EFFORT`
+  defaults to `none`; an explicit value overrides it. `APP_ENV` is the one key that changes a domain rule: the API
   passes it as an explicit option into the Template registry and the Sheet and
   Generation services, and only a trimmed, case-insensitive `development` lets
   Draft Templates through. The production API sets no `APP_ENV` and therefore

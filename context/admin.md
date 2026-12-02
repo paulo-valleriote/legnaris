@@ -77,6 +77,7 @@ sequenceDiagram
 - **Generation breaker keys (LGN-448).** `LLM_BREAKER_THRESHOLD` (default 5) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s) are optional deploy keys, commented in `deploy/.env.example` and passed only to the worker. The environment check refuses non-positive values; the breaker opens after that many consecutive provider outages, admits one probe after the interval, closes on its success and fails a job fast as `provider_unavailable` while open.
 
 - **Default generation model (LGN-556).** `LLM_MODEL` defaults to `deepseek/deepseek-v4.1-flash-1017` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit `LLM_MODEL` in `PRODUCTION_ENV` still wins. Rollback is setting `LLM_MODEL=deepseek/deepseek-v4.1-flash` and redeploying the worker; the app refuses a `:free` variant.
+- **Default reasoning effort (LGN-562).** `LLM_REASONING_EFFORT` defaults to `none` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit value still wins. The worker normalizes an empty value to `none`, so a missing setting never falls back to the provider's reasoning budget.
 
 - **Grafana 12.4.16 (LGN-552).** Both `deploy/docker-compose.yml` and
   `deploy/docker-compose.dev-observability.yml` pin `grafana/grafana:12.4.16`,
