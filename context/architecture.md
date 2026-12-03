@@ -222,6 +222,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   `STEPUP_ENABLED` flag is parsed with the environment and refuses to boot in
   production or staging when off; `step_up_grants` adds a unique token hash and
   an expiry TTL, and `STEP_UP_REQUIRED`/`STEP_UP_INVALID` are settled 403 codes.
+  Checkout and portal return the hosted URL with its expiry; cancel and refund
+  answer 202 with the queued status.
   limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by
   canonical email beside the auth IP bucket, and `/auth/password/reset` uses the
   auth IP bucket; liveness, readiness and metrics never take a limiter.
