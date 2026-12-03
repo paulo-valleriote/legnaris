@@ -17,10 +17,6 @@ var openAPIPending = map[string]bool{
 	"post /admin/users/{id}/quota/reset": true,
 	"post /admin/users/{id}/refund":      true,
 	"post /funnel/home":                  true,
-	"get /licenses":                      true,
-	"delete /me/llm-consent":             true,
-	"put /me/llm-consent":                true,
-	"get /me/plan":                       true,
 	"post /realtime/ticket":              true,
 }
 
@@ -71,6 +67,10 @@ var openAPIExpectedErrors = map[string][]string{
 	"post /generations":                             {"400", "401", "403", "409", "429", "500", "503"},
 	"get /generations/{id}":                         {"400", "401", "403", "404", "429", "500"},
 	"post /generations/{id}/accept":                 {"400", "401", "403", "404", "409", "422", "429", "500"},
+	"get /licenses":                                 {"500"},
+	"delete /me/llm-consent":                        {"401", "403", "429", "500"},
+	"put /me/llm-consent":                           {"400", "401", "403", "404", "429", "500"},
+	"get /me/plan":                                  {"401", "403", "429", "500"},
 	"get /sheets":                                   {"401", "403", "404", "429", "500"},
 	"post /sheets":                                  {"400", "401", "403", "404", "409", "422", "429", "500"},
 	"post /sheets/import":                           {"400", "401", "403", "404", "409", "422", "429", "500"},
