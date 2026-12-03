@@ -171,6 +171,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   1 MiB, unknown fields and trailing data are rejected, and malformed JSON is
   `INVALID_JSON` rather than a controller-specific error. Linked-sheet reads
   expose the sheet version as `ETag` and answer `If-None-Match` with `304`.
+  Generations queue with `202 {id}` and accept idempotently: `201` when it
+  creates the sheet, `200` when that generation was already accepted.
 - **API versioning** — every product and operator route is registered twice:
   canonical `/v1/...` and a 90-day unversioned alias. The aliases carry
   `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and increment
