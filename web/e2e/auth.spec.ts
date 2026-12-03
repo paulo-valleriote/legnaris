@@ -308,10 +308,17 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     await page.route('**/templates', (route) => route.fulfill({ json: { data: CATALOG } }));
 
     await page.goto('/sign-in');
+    const templatesLoaded = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/v1/templates' &&
+        response.request().method() === 'GET',
+      { timeout: 15_000 },
+    );
     await page.getByLabel('Email').fill('a@b.test');
     await page.getByLabel('Password').fill('secret');
     await page.getByRole('button', { name: 'Sign in' }).click();
     await expect(page.getByTestId('catalog')).toBeVisible();
+    await templatesLoaded;
 
     const unversioned = calls.filter((path) => !path.startsWith('/v1/') && path !== '/health');
     expect(unversioned).toEqual([]);
