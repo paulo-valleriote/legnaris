@@ -4,6 +4,8 @@ import (
 	"context"
 	"crypto/rand"
 	"encoding/hex"
+	"errors"
+	"fmt"
 	"log/slog"
 	"os"
 	"testing"
@@ -23,6 +25,8 @@ const databaseNamePrefix = "legnaris_test_"
 
 const dropTimeout = 10 * time.Second
 
+var processDB processState[*mongo.Client]
+
 func Client(t testing.TB) *mongo.Client {
 	t.Helper()
 
@@ -30,31 +34,42 @@ func Client(t testing.TB) *mongo.Client {
 		t.Skip("DATABASE_URI is not set — skipping integration test")
 	}
 
-	cfg := env.NewEnv(logger.NewLogger(slog.LevelError))
-	database, err := db.InitMongo(cfg)
+	client, err := processDB.get(t.Context(), establishDatabase)
 	if err != nil {
 		t.Fatalf("DATABASE_URI is set but mongo is unusable: %v", err)
 	}
-	t.Cleanup(func() {
-		closeCtx, cancel := context.WithTimeout(context.Background(), cfg.Variables.DatabaseCloseTimeout)
-		defer cancel()
-		_ = database.Close(closeCtx)
-	})
+	return client
+}
+
+func establishDatabase(ctx context.Context) (*mongo.Client, error) {
+	cfg := env.NewEnv(logger.NewLogger(slog.LevelError))
+	database, err := db.InitMongo(cfg)
+	if err != nil {
+		return nil, fmt.Errorf("DATABASE_URI is set but mongo is unusable: %w", err)
+	}
 
 	var hello bson.M
-	err = database.Client.Database("admin").
-		RunCommand(context.Background(), bson.D{{Key: "hello", Value: 1}}).
-		Decode(&hello)
-	if err != nil {
-		t.Fatalf("mongo hello failed: %v", err)
+	if err := database.Client.Database("admin").
+		RunCommand(ctx, bson.D{{Key: "hello", Value: 1}}).
+		Decode(&hello); err != nil {
+		closeDatabase(database, cfg)
+		return nil, fmt.Errorf("mongo hello failed: %w", err)
 	}
 	if _, ok := hello["setName"]; !ok {
-		t.Fatal("mongodb is not a replica set member")
+		closeDatabase(database, cfg)
+		return nil, errors.New("mongodb is not a replica set member")
 	}
-	if err := waitForPrimary(context.Background(), mongoPrimaryProbe(database.Client), primaryWaitTimeout, primaryPollInterval); err != nil {
-		t.Fatalf("mongo primary did not become writable: %v", err)
+	if err := waitForPrimary(ctx, mongoPrimaryProbe(database.Client), primaryWaitTimeout, primaryPollInterval); err != nil {
+		closeDatabase(database, cfg)
+		return nil, fmt.Errorf("mongo primary did not become writable: %w", err)
 	}
-	return database.Client
+	return database.Client, nil
+}
+
+func closeDatabase(database *db.Database, cfg env.Env) {
+	closeCtx, cancel := context.WithTimeout(context.Background(), cfg.Variables.DatabaseCloseTimeout)
+	defer cancel()
+	_ = database.Close(closeCtx)
 }
 
 func Database(t testing.TB) *mongo.Database {
