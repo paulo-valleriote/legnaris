@@ -177,7 +177,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   campaign usage, consent and billing), and `GET /licenses` is public. Admin
   reads and writes return the same account views and result statuses as the
   service; the comp request uses `planId`/`expiresAt`, and unknown admin paths
-  answer the masked 404.
+  answer the masked 404. `POST /realtime/ticket` returns a one-time ticket and
+  its expiry; the WebSocket handshake consumes it.
 - **API versioning** — every product and operator route is registered twice:
   canonical `/v1/...` and a 90-day unversioned alias. The aliases carry
   `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and increment
