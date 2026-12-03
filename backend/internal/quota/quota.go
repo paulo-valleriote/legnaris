@@ -52,11 +52,11 @@ func (s *Service) ReserveDaily(ctx context.Context, userID string) (string, erro
 
 	ok, err := s.store.ReserveDaily(ctx, userID, dayUTC, day.Add(usageRetention))
 	if err != nil {
-		return "", apperr.NewError(apperr.CodeInternal, MsgQuotaUnavailable, fmt.Errorf("reserve daily: %w", err))
+		return dayUTC, apperr.NewError(apperr.CodeInternal, MsgQuotaUnavailable, fmt.Errorf("reserve daily: %w", err))
 	}
 	if !ok {
 		retryAfter := day.Add(24 * time.Hour).Sub(now)
-		return "", apperr.NewError(apperr.CodeQuotaExceeded, MsgDailyQuotaExceeded, nil).WithRetryAfter(retryAfter)
+		return dayUTC, apperr.NewError(apperr.CodeQuotaExceeded, MsgDailyQuotaExceeded, nil).WithRetryAfter(retryAfter)
 	}
 	return dayUTC, nil
 }
