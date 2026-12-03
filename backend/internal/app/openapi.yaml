@@ -3498,12 +3498,6 @@ paths:
                 properties:
                   data:
                     $ref: "#/components/schemas/SheetDTO"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "401":
           description: Error
           content:
@@ -3585,10 +3579,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflict
-          headers:
-            Retry-After:
-              description: Seconds until the retry can succeed
-              schema: {type: integer}
           content:
             application/json:
               schema:
@@ -3663,10 +3653,6 @@ paths:
                 $ref: "#/components/schemas/Error"
         "409":
           description: Conflict
-          headers:
-            Retry-After:
-              description: Seconds until the retry can succeed
-              schema: {type: integer}
           content:
             application/json:
               schema:
