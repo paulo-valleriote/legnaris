@@ -95,14 +95,10 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	versions.registerWithAliasAfter("/admin", adminMiddleware, func(group *echo.Group) {
 		group.GET("/users/:id", modules.Admin.Controller.ViewByID)
 		group.GET("/users", modules.Admin.Controller.ViewByEmail)
-		group.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota,
-			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-		group.POST("/users/:id/comp", modules.Admin.Controller.GrantComp,
-			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-		group.POST("/users/:id/comp/revoke", modules.Admin.Controller.RevokeComp,
-			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
-		group.POST("/users/:id/refund", modules.Admin.Controller.Refund,
-			auth.RequireStepUp(modules.Auth.Service, auth.StepUpActionAdminWrite))
+		group.POST("/users/:id/quota/reset", modules.Admin.Controller.ResetQuota)
+		group.POST("/users/:id/comp", modules.Admin.Controller.GrantComp)
+		group.POST("/users/:id/comp/revoke", modules.Admin.Controller.RevokeComp)
+		group.POST("/users/:id/refund", modules.Admin.Controller.Refund)
 		group.Any("/*", modules.Admin.Controller.NotFound)
 	})
 

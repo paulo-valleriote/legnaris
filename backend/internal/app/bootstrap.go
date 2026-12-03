@@ -371,7 +371,7 @@ func NewModules(
 		billingStore,
 		adminTx,
 	)
-	adminController := NewAdminController(adminService)
+	adminController := NewAdminController(adminService).WithStepUp(authService)
 
 	return &Modules{
 		Template: TemplateModule{
