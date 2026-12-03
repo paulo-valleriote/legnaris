@@ -1114,7 +1114,8 @@ chosen name and size are shown, and on success the dialog stays with a confirmat
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
 version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLATE_MISMATCH`,
 `SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` closes the
-import and opens the same upgrade dialog the create flow uses. There is no merge or idempotency: every import
+import and opens the same upgrade dialog the create flow uses; that dialog's `See plans` button leads to
+`/plans` (LGN-564). There is no merge or idempotency: every import
 creates another sheet.
 
 ## Code map
@@ -1155,7 +1156,8 @@ Web:
 - `web/src/catalog/catalog_screen.tsx`, `create_sheet_dialog.tsx`, `queries.ts` — catalog, create dialog (a caller that passes `onCreated` keeps it open and receives the created Sheet; otherwise it opens `/sheets/:id`),
   creation surface and query keys; the surface offers only the Template's `kinds`, preselects the
   first and shows a single kind without a choice, with the limit, Generate link and submit
-  following the selected kind; a Template with a Game system shows its compatibility label as plain
+  following the selected kind; at the limit the notice carries a `Compare plans` link to `/plans`
+  and the Create action stays disabled (LGN-564); a Template with a Game system shows its compatibility label as plain
   text in the catalog entry and the dialog, with no attribution link. On Free the dialog's
   `Generate with AI` entry carries a Pro badge and opens the upgrade dialog (see
   [web-client](web-client.md)). The same dialog serves the Campaign screen through optional

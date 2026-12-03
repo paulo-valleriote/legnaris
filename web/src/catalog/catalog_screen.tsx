@@ -9,10 +9,10 @@ import { Button } from '../ui/button';
 import { ArrowRightIcon } from '../ui/icons';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
+import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { CreateSheetDialog } from './create_sheet_dialog';
 import { ImportSheetDialog } from './import_sheet_dialog';
 import { LicenseBadge, licenseLabel } from './license_badge';
-import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { ResumeNotice } from './resume_notice';
 import { useCatalog } from './queries';
 import './catalog.css';
@@ -122,8 +122,8 @@ function CatalogBody({ phase, onRetry, onOpen }: CatalogBodyProps) {
 export function CatalogScreen() {
   const query = useCatalog();
   const [openTemplateId, setOpenTemplateId] = useState<string | undefined>(undefined);
-  const [importOpen, setImportOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
   const phase = resolveCatalogPhase(query);
 
   const handleRetry = useCallback(() => {

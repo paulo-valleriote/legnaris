@@ -185,7 +185,7 @@ describe('catalog import action (LGN-451)', () => {
     expect(failure).toHaveTextContent('1');
   });
 
-  it('Edge: a plan limit closes the import and offers the upgrade', async () => {
+  it('Edge: a plan limit closes the import and offers the upgrade with its plans link', async () => {
     const script = scriptedImports(errorOutcome('SHEET_LIMIT_REACHED', 'no slot', 409));
     const { user, input } = await openImport(script);
 
@@ -196,8 +196,10 @@ describe('catalog import action (LGN-451)', () => {
       name: message('generate.upgrade.sheetLimitTitle'),
     });
     expect(upgrade).toHaveTextContent(message('generate.upgrade.sheetLimitBody'));
-    expect(upgrade).not.toHaveTextContent(message('generate.upgrade.title'));
     expect(screen.queryByRole('dialog', { name: message('import.title') })).toBeNull();
+    expect(
+      screen.getByRole('link', { name: message('generate.upgrade.seePlans') }),
+    ).toHaveAttribute('href', '/plans');
   });
 
   it('Edge: while the file is being sent the submit is busy and a second press sends nothing', async () => {

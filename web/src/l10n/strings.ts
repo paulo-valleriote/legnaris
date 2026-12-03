@@ -9,6 +9,7 @@ export const messages = {
   'common.notNow': 'Not now',
   'common.loading': 'Loading…',
   'common.signingOut': 'Signing out…',
+  'common.seePlans': 'Compare plans',
   'common.signOutFailed': 'Sign-out failed. Try again.',
   'kind.npc': 'NPC',
   'kind.enemy': 'Enemy',

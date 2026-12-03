@@ -93,6 +93,10 @@ describe('creation surface plan allowance (LGN-183)', () => {
       'true',
     );
     expect(screen.getAllByText(message('sheet.limitReached'))).toHaveLength(1);
+    expect(screen.getByRole('link', { name: message('common.seePlans') })).toHaveAttribute(
+      'href',
+      '/plans',
+    );
     expect(fake.requests.filter((request) => request.method === 'POST')).toHaveLength(0);
   });
 
