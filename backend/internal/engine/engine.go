@@ -10,15 +10,17 @@ import (
 	"github.com/expr-lang/expr/vm"
 )
 
-var allowedFormulaFunctions = map[string]struct{}{
-	"abs":    {},
-	"ceil":   {},
-	"clamp":  {},
-	"floor":  {},
-	"lookup": {},
-	"max":    {},
-	"min":    {},
-	"round":  {},
+type formulaFunction func(params ...any) (any, error)
+
+var allowedFormulaFunctions = map[string]formulaFunction{
+	"abs":    absFunc,
+	"ceil":   ceilFunc,
+	"clamp":  clampFunc,
+	"floor":  floorFunc,
+	"lookup": lookupFunc,
+	"max":    maxFunc,
+	"min":    minFunc,
+	"round":  roundFunc,
 }
 
 type functionVisitor struct {
@@ -50,19 +52,11 @@ type FormulaEngine struct {
 }
 
 func NewFormulaEngine() *FormulaEngine {
-	return &FormulaEngine{
-		compileOptions: []expr.Option{
-			expr.DisableAllBuiltins(),
-			expr.Function("abs", absFunc),
-			expr.Function("ceil", ceilFunc),
-			expr.Function("clamp", clampFunc),
-			expr.Function("floor", floorFunc),
-			expr.Function("lookup", lookupFunc),
-			expr.Function("max", maxFunc),
-			expr.Function("min", minFunc),
-			expr.Function("round", roundFunc),
-		},
+	options := []expr.Option{expr.DisableAllBuiltins()}
+	for name, fn := range allowedFormulaFunctions {
+		options = append(options, expr.Function(name, fn))
 	}
+	return &FormulaEngine{compileOptions: options}
 }
 
 func (fe *FormulaEngine) Compile(formula string, mockEnv map[string]any) (*vm.Program, error) {

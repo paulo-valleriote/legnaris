@@ -204,7 +204,9 @@ never marks values as unsaved and `Ctrl+S` saves nothing.
 
 The engine exposes only `abs(v)`, `ceil(v)`, `clamp(x, lo, hi)`, `floor(v)`, `lookup(x, k1, v1, k2, v2, ...)`,
 `max(a, b)`, `min(a, b)` and `round(v)`; every expr-lang builtin is disabled, so a formula cannot
-call `now`, `len`, `toJSON`, string/collection helpers, trigonometry or random. Every argument is
+call `now`, `len`, `toJSON`, string/collection helpers, trigonometry or random. The whitelist map is
+the single registration source: `NewFormulaEngine` registers exactly its entries, so a name cannot
+be allowed by the visitor and missing at runtime, or vice versa. Every argument is
 coerced to `float64`, so int and float literals and field values mix freely and every result is a
 float; a non-numeric argument is a typed engine error. `abs`, `ceil`, `floor` and `round` take one
 argument, `round` goes half away from zero, and `min`/`max` take exactly two. `clamp` takes three
