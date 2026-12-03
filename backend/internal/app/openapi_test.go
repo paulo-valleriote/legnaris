@@ -302,5 +302,5 @@ func TestOpenAPIContractDetails(t *testing.T) {
 	response := export["responses"].(map[string]any)["200"].(map[string]any)
 	assert.Contains(t, response, "headers")
 	content := response["content"].(map[string]any)["application/json"].(map[string]any)
-	assert.Equal(t, "#/components/schemas/FreeForm", content["schema"].(map[string]any)["$ref"])
+	assert.Equal(t, "#/components/schemas/ExportDocument", content["schema"].(map[string]any)["$ref"])
 }
