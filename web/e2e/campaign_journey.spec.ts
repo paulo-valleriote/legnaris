@@ -165,13 +165,13 @@ test.describe('the campaign journey', () => {
     });
     await apiRoute(page, '**/campaigns', (route) => route.fulfill({ json: { data: [] } }));
 
-    await page.goto(`/join/${CODE}`);
     const inviteLoaded = page.waitForResponse(
       (response) =>
         new URL(response.url()).pathname.startsWith('/v1/campaigns/invite/') &&
         response.request().method() === 'GET',
       { timeout: 15_000 },
     );
+    await page.goto(`/join/${CODE}`);
     await inviteLoaded;
     await expect(page.getByRole('region', { name: 'Join a campaign' })).toBeVisible({
       timeout: 15_000,
