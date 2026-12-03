@@ -9,9 +9,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-var openAPIPending = map[string]bool{
-	"post /funnel/home": true,
-}
+var openAPIPending = map[string]bool{}
 
 var openAPIExpectedErrors = map[string][]string{
 	"get /admin/users":                              {"404", "429", "500"},
@@ -63,6 +61,7 @@ var openAPIExpectedErrors = map[string][]string{
 	"put /campaigns/{id}/password":                  {"400", "401", "403", "404", "409", "429", "500"},
 	"get /campaigns/{id}/sheets":                    {"400", "401", "403", "404", "429", "500"},
 	"get /campaigns/{id}/sheets/{sheetId}":          {"400", "401", "403", "404", "429", "500"},
+	"post /funnel/home":                             {"400", "429", "500"},
 	"post /generations":                             {"400", "401", "403", "404", "409", "429", "500", "503"},
 	"get /generations/{id}":                         {"400", "401", "403", "404", "429", "500"},
 	"post /generations/{id}/accept":                 {"400", "401", "403", "404", "409", "422", "429", "500"},
