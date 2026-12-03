@@ -3299,85 +3299,33 @@ paths:
   /licenses:
     get:
       tags: [licenses]
-      summary: GET /licenses
+      summary: List the license notices shipped with the product
+      operationId: listLicenses
       security: []
       responses:
         "200":
-          description: Success
+          description: License sections
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LicenseSection"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
   /me/llm-consent:
-    delete:
-      tags: [me]
-      summary: DELETE /me/llm-consent
-      responses:
-        "204":
-          description: No content
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     put:
       tags: [me]
-      summary: PUT /me/llm-consent
+      summary: Record LLM consent for the paid plan
+      operationId: grantLLMConsent
       requestBody:
         required: true
         content:
@@ -3411,47 +3359,29 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /me/plan:
-    get:
+    delete:
       tags: [me]
-      summary: GET /me/plan
+      summary: Revoke LLM consent and delete open generations
+      operationId: revokeLLMConsent
       responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+        "204":
+          description: No content
         "401":
           description: Error
           content:
@@ -3464,31 +3394,61 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
+  /me/plan:
+    get:
+      tags: [me]
+      summary: Read the plan, quota, usage and consent state of the signed-in account
+      operationId: getPlan
+      responses:
+        "200":
+          description: Account plan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanView"
+        "401":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -5084,6 +5044,62 @@ components:
       required: [status]
       properties:
         status: {type: string, enum: [requested]}
+    PlanGenerations:
+      type: object
+      required: [used, remaining, resets_at]
+      properties:
+        used: {type: integer}
+        remaining: {type: integer}
+        resets_at: {type: string, format: date-time}
+    PlanSheetUsage:
+      type: object
+      required: [used, limit]
+      properties:
+        used: {type: integer}
+        limit: {type: integer}
+    PlanOwnedCampaigns:
+      type: object
+      required: [used, limit]
+      properties:
+        used: {type: integer}
+        limit: {type: integer}
+    PlanView:
+      type: object
+      required: [plan, llm_consent_required, active_generation_id, llm_consent_at, llm_consent_version]
+      properties:
+        plan: {type: string, enum: [free, paid]}
+        generations:
+          $ref: "#/components/schemas/PlanGenerations"
+        sheets:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/PlanSheetUsage"
+        owned_campaigns:
+          $ref: "#/components/schemas/PlanOwnedCampaigns"
+        llm_consent_required: {type: boolean}
+        active_generation_id:
+          type: [string, "null"]
+        llm_consent_at:
+          type: [string, "null"]
+          format: date-time
+        llm_consent_version:
+          type: [string, "null"]
+        subscription_status: {type: string}
+        current_period_end: {type: string, format: date-time}
+        cancel_at_period_end: {type: boolean}
+        payment_issue: {type: boolean}
+        refund_eligible: {type: boolean}
+        refund_state: {type: string}
+    LicenseSection:
+      type: object
+      required: [id, title, notice, reserved_material]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        notice: {type: string}
+        attribution: {type: string}
+        changes: {type: string}
+        reserved_material: {type: string}
     RegisterRequest:
       type: object
       required: [email, username, password]
