@@ -50,7 +50,7 @@ type TemplateSource interface {
 }
 
 type Quota interface {
-	ReserveDaily(ctx context.Context, userID string) (string, error)
+	ReserveDaily(ctx context.Context, userID string, now time.Time) (string, error)
 	RefundDaily(ctx context.Context, userID, dayUTC string) error
 }
 

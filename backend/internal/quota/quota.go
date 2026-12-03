@@ -42,11 +42,11 @@ func NewService(store Store, now func() time.Time) *Service {
 	return &Service{store: store, now: now}
 }
 
-func (s *Service) ReserveDaily(ctx context.Context, userID string) (string, error) {
+func (s *Service) ReserveDaily(ctx context.Context, userID string, now time.Time) (string, error) {
 	if err := validateUserID(userID); err != nil {
 		return "", err
 	}
-	now := s.now().UTC()
+	now = now.UTC()
 	day := dayStart(now)
 	dayUTC := day.Format(dayLayout)
 

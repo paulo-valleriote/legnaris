@@ -157,7 +157,7 @@ func (s *Service) reserveAndInsert(ctx context.Context, doc *Document) error {
 const quotaRetention = 48 * time.Hour
 
 func (s *Service) reserveQuota(ctx context.Context, doc *Document) error {
-	day, err := s.deps.Quota.ReserveDaily(ctx, doc.UserID)
+	day, err := s.deps.Quota.ReserveDaily(ctx, doc.UserID, doc.CreatedAt)
 	if day != "" {
 		doc.Quota = Reservation{Kind: ReservationDaily, DayUTC: day}
 	}
