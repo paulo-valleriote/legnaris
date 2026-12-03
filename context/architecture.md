@@ -181,7 +181,10 @@ and `failed_total`, labelled by queue, are the operational contract.
   hand-written OpenAPI 3.1 contract, version `1.0.0`, also served at
   `GET /v1/openapi.yaml`; a CI test enumerates the router and fails on a route
   without an operation or an operation without a route, except the explicit
-  exception list.
+  exception list. Each operation declares its real success payload and the
+  error statuses its handler returns; the contract test requires typed fields,
+  a per-operation error set and a unique `operationId`, so a new route starts
+  on an explicit pending list instead of the generic `Success` envelope.
 - **Errors** — services and controllers produce `apperr.Error` with a settled
   `Code`, a user-facing message and either no cause or a lower-layer typed
   error. The handler maps the code to the status, defaults an unmapped code to
