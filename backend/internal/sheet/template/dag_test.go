@@ -922,7 +922,7 @@ func TestRecalculate_DerivedFieldUpdate(t *testing.T) {
 	require.NoError(t, err)
 
 	assert.InDelta(t, float64(8.0), cascadingEffects["derived.dmg"], 1e-9)
-	assert.InDelta(t, float64(8.0), cascadingEffects["derived.dmg"], 1e-9)
+	assert.Equal(t, map[string]any{"derived.dmg": 8.0}, cascadingEffects)
 }
 
 func TestRecalculate_MinAndLookup(t *testing.T) {
