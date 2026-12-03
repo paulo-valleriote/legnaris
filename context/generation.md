@@ -126,7 +126,7 @@ the exact timings and the missing `latency_ms` on sweeper failures.
 
 ### Quotas
 
-Paid accounts spend 30 per UTC day. Only a paid Plan may generate: a Free request is refused before any reservation with 403 `PLAN_UPGRADE_REQUIRED`. The quota is reserved in the job's insert transaction and refunded when a job ends `failed` (provider, invalid output, expired lease or exhausted publish). Schema and transport retries are free, republishing is free, and regenerating is a new job that spends one. The global cap defaults to 200 jobs per UTC day (`GENERATION_DAILY_CAP`) and is shared by every kind and Plan.
+Paid accounts spend 30 per UTC day. Only a paid Plan may generate: a Free request is refused before any reservation with 403 `PLAN_UPGRADE_REQUIRED`. The quota is reserved in the job's insert transaction and refunded when a job ends `failed` (provider, invalid output, expired lease or exhausted publish). Schema and transport retries are free, republishing is free, and regenerating is a new job that spends one. The global cap defaults to 200 jobs per UTC day (`GENERATION_DAILY_CAP`) and is shared by every kind and Plan. The reservation returns the UTC day it checked even when the quota is exhausted; the `quota.exhausted` event publishes that day (from `quota.day_utc`), not the request timestamp, so a request that crosses UTC midnight reports the day actually charged.
 
 ### Consent and legal copies
 

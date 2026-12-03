@@ -150,7 +150,7 @@ func TestServiceReserveDaily(t *testing.T) {
 			appErr := appErrOf(t, err, tc.wantCode)
 			assert.Equal(t, tc.wantStatus, appErr.HttpStatus())
 			assert.Equal(t, tc.wantRetry, appErr.RetryAfter)
-			assert.Empty(t, day)
+			assert.Equal(t, tc.wantDay, day)
 		})
 	}
 

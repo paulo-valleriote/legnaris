@@ -68,7 +68,7 @@ func assertAcceptedEvent(t *testing.T, ev events.Event, generationID, templateID
 }
 
 func TestCreate_QuotaExhaustedEvent(t *testing.T) {
-	t.Run("Happy path: the daily quota refusal emits quota.exhausted after the rollback", func(t *testing.T) {
+	t.Run("Happy path: the quota day wins at the UTC turn", func(t *testing.T) {
 		f := newFixture(t, defaultCfg())
 		gatesPass(f, plan.KindCharacter)
 		f.runInline()
@@ -76,7 +76,7 @@ func TestCreate_QuotaExhaustedEvent(t *testing.T) {
 		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
 		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).
-			Return("", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
+			Return("2026-11-15", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
 
 		_, err := f.svc.Create(context.Background(), generation.CreateCommand{
 			UserID: userID, TemplateID: templateID, Kind: "character", Concept: validText,
@@ -94,8 +94,31 @@ func TestCreate_QuotaExhaustedEvent(t *testing.T) {
 		assert.Equal(t, int64(0), ev.AggregateVersion)
 		assert.Equal(t, map[string]any{
 			"quota_kind": "generation_daily",
-			"day":        "2026-11-14",
+			"day":        "2026-11-15",
 		}, eventData(t, ev))
+	})
+
+	t.Run("Edge: an empty quota day falls back to the request day", func(t *testing.T) {
+		f := newFixture(t, defaultCfg())
+		gatesPass(f, plan.KindCharacter)
+		f.runInline()
+		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil).Once()
+		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
+		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).
+			Return("", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
+
+		_, err := f.svc.Create(context.Background(), generation.CreateCommand{
+			UserID: userID, TemplateID: templateID, Kind: "character", Concept: validText,
+		})
+		requireCode(t, err, apperr.CodeQuotaExceeded, 429)
+
+		seen := f.events.all()
+		require.Len(t, seen, 1)
+		assert.Equal(t, map[string]any{
+			"quota_kind": "generation_daily",
+			"day":        "2026-11-14",
+		}, eventData(t, seen[0]))
 	})
 
 	t.Run("Edge: the global generation cap emits no quota.exhausted", func(t *testing.T) {
