@@ -13,57 +13,41 @@ paths:
   /admin/users:
     get:
       tags: [admin]
-      summary: GET /admin/users
+      summary: Look up one account by email for an operator
+      operationId: getAdminUserByEmail
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema: {type: string}
       responses:
         "200":
-          description: Success
+          description: Account view
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminView"
         "404":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -78,57 +62,36 @@ paths:
           type: string
     get:
       tags: [admin]
-      summary: GET /admin/users/{id}
+      summary: Read one account by id for an operator
+      operationId: getAdminUser
       responses:
         "200":
-          description: Success
+          description: Account view
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminView"
         "404":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -143,7 +106,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/comp
+      summary: Grant a paid comp subscription to an account
+      operationId: grantAdminComp
       requestBody:
         required: true
         content:
@@ -152,18 +116,16 @@ paths:
               $ref: "#/components/schemas/AdminCompRequest"
       responses:
         "201":
-          description: Success
+          description: Comp granted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminGrantCompResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -187,19 +149,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -214,7 +174,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/comp/revoke
+      summary: Revoke the live comp subscription of an account
+      operationId: revokeAdminComp
       requestBody:
         required: true
         content:
@@ -223,18 +184,16 @@ paths:
               $ref: "#/components/schemas/AdminReasonRequest"
       responses:
         "200":
-          description: Success
+          description: Comp revoked
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminRevokeCompResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -258,19 +217,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -285,7 +242,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/quota/reset
+      summary: Reset the daily generation quota of an account
+      operationId: resetAdminUserQuota
       requestBody:
         required: true
         content:
@@ -294,18 +252,16 @@ paths:
               $ref: "#/components/schemas/AdminReasonRequest"
       responses:
         "200":
-          description: Success
+          description: Quota reset
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminResetQuotaResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -329,19 +285,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -356,7 +310,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/refund
+      summary: Request a refund for an account's paid invoice
+      operationId: refundAdminUser
       requestBody:
         required: true
         content:
@@ -365,18 +320,16 @@ paths:
               $ref: "#/components/schemas/AdminRefundRequest"
       responses:
         "202":
-          description: Success
+          description: Refund requested
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminRefundResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -400,19 +353,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -5100,6 +5051,66 @@ components:
         attribution: {type: string}
         changes: {type: string}
         reserved_material: {type: string}
+    AdminUser:
+      type: object
+      required: [id, email]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+    AdminSubscription:
+      type: object
+      required: [id, plan_id, provider, status, current_period_end]
+      properties:
+        id: {type: string}
+        plan_id: {type: string}
+        provider: {type: string}
+        status: {type: string}
+        current_period_end:
+          type: [string, "null"]
+          format: date-time
+    AdminQuota:
+      type: object
+      required: [limit, used, remaining, resets_at]
+      properties:
+        limit: {type: integer}
+        used: {type: integer}
+        remaining: {type: integer}
+        resets_at: {type: string, format: date-time}
+    AdminView:
+      type: object
+      required: [user, plan, subscription, daily_quota]
+      properties:
+        user:
+          $ref: "#/components/schemas/AdminUser"
+        plan: {type: string}
+        subscription:
+          oneOf:
+            - $ref: "#/components/schemas/AdminSubscription"
+            - type: "null"
+        daily_quota:
+          $ref: "#/components/schemas/AdminQuota"
+    AdminResetQuotaResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [reset]}
+    AdminGrantCompResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [granted]}
+        subscription:
+          $ref: "#/components/schemas/AdminSubscription"
+    AdminRevokeCompResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [canceled]}
+    AdminRefundResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [requested]}
     RegisterRequest:
       type: object
       required: [email, username, password]
@@ -5249,10 +5260,10 @@ components:
         version: {type: string}
     AdminCompRequest:
       type: object
-      required: [plan_id, reason]
+      required: [planId, expiresAt, reason]
       properties:
-        plan_id: {type: string}
-        expires_at: {type: string, format: date-time}
+        planId: {type: string}
+        expiresAt: {type: string, format: date-time}
         reason: {type: string}
     AdminReasonRequest:
       type: object
