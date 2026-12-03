@@ -166,14 +166,30 @@ test.describe('the campaign journey', () => {
     await apiRoute(page, '**/campaigns', (route) => route.fulfill({ json: { data: [] } }));
 
     await page.goto(`/join/${CODE}`);
-    await expect(page.getByRole('heading', { name: 'Join a campaign' })).toBeVisible({
+    const inviteLoaded = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname.startsWith('/v1/campaigns/invite/') &&
+        response.request().method() === 'GET',
+      { timeout: 15_000 },
+    );
+    await inviteLoaded;
+    await expect(page.getByRole('region', { name: 'Join a campaign' })).toBeVisible({
       timeout: 15_000,
     });
     await expect(page.getByText('You’re invited to join this campaign.')).toBeVisible();
 
+    const joinSent = page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/v1/campaigns/join' &&
+        response.request().method() === 'POST',
+      { timeout: 15_000 },
+    );
     await page.getByRole('button', { name: 'Join without a sheet' }).click();
+    await joinSent;
 
-    await expect(page.getByRole('heading', { name: 'Ember Coast' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Ember Coast' })).toBeVisible({
+      timeout: 15_000,
+    });
     expect(joined).toContain(CODE);
     await expect(page.getByText('You joined Ember Coast.')).toBeVisible();
   });
