@@ -11,6 +11,7 @@ import (
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/template"
+	"legnaris/backend/internal/sheet/templateerr"
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/idgen"
 	"legnaris/backend/shared/logger"
@@ -307,8 +308,9 @@ func translateAcceptErr(err error) error {
 func (s *Service) requireTemplate(ctx context.Context, templateID string, kind plan.SheetKind) error {
 	tmpl, err := s.deps.Templates.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: templateID})
 	if err != nil {
+		mapped := templateerr.Map(err)
 		var appErr *apperr.Error
-		if errors.As(err, &appErr) {
+		if errors.As(mapped, &appErr) {
 			return appErr
 		}
 		return apperr.NewError(apperr.CodeInternal, MsgUnavailable, err)
