@@ -1137,14 +1137,19 @@ paths:
   /billing/cancel:
     post:
       tags: [billing]
-      summary: POST /billing/cancel
+      summary: Schedule cancellation at the end of the paid period
+      operationId: cancelSubscription
       responses:
         "202":
-          description: Success
+          description: Cancellation scheduled
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CancelResult"
         "400":
           description: Error
           content:
@@ -1169,19 +1174,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -1196,14 +1199,19 @@ paths:
   /billing/checkout:
     post:
       tags: [billing]
-      summary: POST /billing/checkout
+      summary: Create or reuse a hosted checkout session for the paid plan
+      operationId: createCheckoutSession
       responses:
         "200":
-          description: Success
+          description: Checkout session
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CheckoutView"
         "400":
           description: Error
           content:
@@ -1222,25 +1230,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "429":
+        "500":
           description: Error
           content:
             application/json:
@@ -1255,14 +1261,19 @@ paths:
   /billing/portal:
     post:
       tags: [billing]
-      summary: POST /billing/portal
+      summary: Create a hosted billing portal session
+      operationId: createBillingPortal
       responses:
         "200":
-          description: Success
+          description: Portal session
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PortalView"
         "400":
           description: Error
           content:
@@ -1287,19 +1298,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -1314,14 +1323,19 @@ paths:
   /billing/refund:
     post:
       tags: [billing]
-      summary: POST /billing/refund
+      summary: Queue a refund of the first paid invoice when eligible
+      operationId: requestRefund
       responses:
         "202":
-          description: Success
+          description: Refund requested
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RefundResult"
         "400":
           description: Error
           content:
@@ -1340,31 +1354,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -5051,6 +5057,27 @@ components:
       required: [sheet_id]
       properties:
         sheet_id: {type: string}
+    CheckoutView:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: {type: string, format: uri}
+        expires_at: {type: string, format: date-time}
+    PortalView:
+      type: object
+      required: [url]
+      properties:
+        url: {type: string, format: uri}
+    CancelResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [cancel_requested]}
+    RefundResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [requested]}
     RegisterRequest:
       type: object
       required: [email, username, password]
