@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { createApiClient } from '../api/client';
 import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { errorOutcome, successOutcome } from './fake_transport';
+import { fantasyTemplate } from './template_fixture';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 
@@ -18,9 +19,7 @@ export const TEMPLATE_ID = 'fantasy_v1';
 export const TEMPLATE_NAME = 'Fantasy Template';
 
 export function capturedTemplates(): unknown[] {
-  const raw = readFileSync(path.resolve(here, '../api/fixtures/templates.json'), 'utf8');
-  const capture = JSON.parse(raw) as { response: { body: { data: unknown[] } } };
-  return capture.response.body.data;
+  return [fantasyTemplate()];
 }
 
 export function capturedSheet(): Record<string, unknown> {

@@ -8,6 +8,7 @@ import { DefensiveParseFailure, DomainFailure } from '../api/errors';
 import type { FieldSchema } from '../api/models/template';
 import type { FieldNode } from '../api/models/template';
 import { createFakeTransport } from './fake_transport';
+import { fantasyTemplate, TEMPLATE_CAPTURE_PROVENANCE } from './template_fixture';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixturesDir = path.resolve(here, '../api/fixtures');
@@ -22,8 +23,6 @@ interface Capture {
 
 const fixtureNames = [
   'health',
-  'templates',
-  'template_detail',
   'sheet_create_request',
   'sheet_create',
   'sheet_get',
@@ -50,9 +49,28 @@ function loadCapture(name: string): Capture {
   return JSON.parse(readFileSync(path.join(fixturesDir, `${name}.json`), 'utf8')) as Capture;
 }
 
+function generatedCapture(
+  operation: string,
+  request: { method: string; path: string },
+  body: unknown,
+): Capture {
+  return {
+    operation,
+    provenance: TEMPLATE_CAPTURE_PROVENANCE,
+    request,
+    response: { status: 200, body: { data: body } },
+  };
+}
+
 const health = loadCapture('health');
-const templates = loadCapture('templates');
-const templateDetail = loadCapture('template_detail');
+const templates = generatedCapture('template_catalog', { method: 'GET', path: '/templates' }, [
+  fantasyTemplate(),
+]);
+const templateDetail = generatedCapture(
+  'template_detail',
+  { method: 'GET', path: '/templates/fantasy_v1' },
+  fantasyTemplate(),
+);
 const sheetCreateRequest = loadCapture('sheet_create_request');
 const sheetCreate = loadCapture('sheet_create');
 const sheetGet = loadCapture('sheet_get');
