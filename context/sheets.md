@@ -325,7 +325,9 @@ A refused creation or generation is 400 `INVALID_REQUEST` before any plan slot, 
 reservation, and the message names the reason: a Draft outside development says the Template is
 not available in this environment, a Retired Template says it is retired and cannot start new
 sheets (or generations). Duplicating a Retired Template is allowed because it follows the
-existing-Sheet rule.
+existing-Sheet rule. A malformed Template slug is 400 `INVALID_REQUEST`; a well-formed slug that
+is not registered is 404 `NOT_FOUND` (`template not found`), through the shared
+`internal/sheet/templateerr` mapping.
 The Draft 404 is public only: `Registry.FetchByID` and `Registry.DAG` return every state, so an
 existing Sheet's recalculation, rolls, Dice validation, layout and Reset actions never depend on
 the environment.
