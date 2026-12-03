@@ -8,11 +8,7 @@ import { DefensiveParseFailure, DomainFailure } from '../api/errors';
 import type { FieldSchema } from '../api/models/template';
 import type { FieldNode } from '../api/models/template';
 import { createFakeTransport } from './fake_transport';
-import {
-  fantasyTemplate,
-  fantasyTemplateSections,
-  TEMPLATE_CAPTURE_PROVENANCE,
-} from './template_fixture';
+import { fantasyTemplate, TEMPLATE_CAPTURE_PROVENANCE } from './template_fixture';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixturesDir = path.resolve(here, '../api/fixtures');
@@ -196,7 +192,19 @@ describe('pinned contract captures', () => {
     expect(fantasy).toBeDefined();
     expect(fantasy?.default).toBe(true);
     expect(fantasy?.kinds).toEqual(['character', 'npc', 'enemy']);
-    expect(Object.keys(fantasy?.fields ?? {})).toEqual([...fantasyTemplateSections()]);
+    expect(Object.keys(fantasy?.fields ?? {})).toEqual([
+      'identity',
+      'stats',
+      'modifiers',
+      'saves',
+      'skills',
+      'combat',
+      'attacks',
+      'spells',
+      'derived',
+      'rules',
+      'config',
+    ]);
   });
 
   it('Happy path: the detail capture carries groups, formulas, dependencies and derived leaves', async () => {
