@@ -185,6 +185,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   error statuses its handler returns; the contract test requires typed fields,
   a per-operation error set and a unique `operationId`, so a new route starts
   on an explicit pending list instead of the generic `Success` envelope.
+  Responses that are maps by nature, such as the recalculated sheet fields,
+  use a named schema whose `additionalProperties` is itself a schema; the
+  generic `FreeForm` still does not count as typed.
 - **Errors** — services and controllers produce `apperr.Error` with a settled
   `Code`, a user-facing message and either no cause or a lower-layer typed
   error. The handler maps the code to the status, defaults an unmapped code to
