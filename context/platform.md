@@ -329,9 +329,13 @@ Coverage is measured on the race CI job with `-coverprofile`; `scripts/coverage-
 excluding the generated `mocks/` packages and the `billingtest/` helpers and fails below 80%. The
 November 2026 baseline was 87.5% of real statements; after #325/#329 the gate measures 87.1%
 (60.6% if generated mocks are naively counted in either tree); `make coverage` reproduces it with `DATABASE_URI`.
-Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().isWritablePrimary`; the
-race job also raises the ping, server-selection and connect timeouts, so a transient election or a
-loaded runner fails with an explicit error instead of a flaky package.
+Before a suite touches MongoDB, `dbtest.Client` establishes one client and waits up to 60 s for
+`hello().isWritablePrimary` per test process; every later `Client`/`Database` reuses that client.
+A real failure is memoized, so later tests fail fast with the same message; a caller cancellation
+(for example `t.Context()` ending) interrupts the establishment without poisoning the process, and
+the next caller retries. `Adopt` and the cleanup drop keep `context.Background()` with their own
+timeout. The race job also raises the ping, server-selection and connect timeouts, so a transient
+election or a loaded runner fails with an explicit error instead of a flaky package.
 
 The shared sweeper's `QueueSpec` takes an optional `RetryDelay(attempt)` that moves
 `next_attempt_at` forward; nil keeps the immediate next pass. `event_outbox` uses its own
