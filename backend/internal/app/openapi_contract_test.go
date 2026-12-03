@@ -10,17 +10,17 @@ import (
 )
 
 var openAPIPending = map[string]bool{
-	"get /admin/users":                   true,
-	"get /admin/users/{id}":              true,
-	"post /admin/users/{id}/comp":        true,
-	"post /admin/users/{id}/comp/revoke": true,
-	"post /admin/users/{id}/quota/reset": true,
-	"post /admin/users/{id}/refund":      true,
-	"post /funnel/home":                  true,
-	"post /realtime/ticket":              true,
+	"post /funnel/home":     true,
+	"post /realtime/ticket": true,
 }
 
 var openAPIExpectedErrors = map[string][]string{
+	"get /admin/users":                              {"404", "429", "500"},
+	"get /admin/users/{id}":                         {"404", "429", "500"},
+	"post /admin/users/{id}/comp":                   {"400", "403", "404", "409", "429", "500"},
+	"post /admin/users/{id}/comp/revoke":            {"400", "403", "404", "409", "429", "500"},
+	"post /admin/users/{id}/quota/reset":            {"400", "403", "404", "409", "429", "500"},
+	"post /admin/users/{id}/refund":                 {"400", "403", "404", "409", "429", "500"},
 	"post /auth/challenge/resend":                   {"400", "429", "500", "503"},
 	"post /auth/challenge/verify":                   {"400", "401", "429", "500"},
 	"get /auth/csrf":                                {"401", "403", "429", "500"},
