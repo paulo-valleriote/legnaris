@@ -3067,7 +3067,8 @@ paths:
   /generations:
     post:
       tags: [generations]
-      summary: POST /generations
+      summary: Queue an AI character generation for a paid account
+      operationId: createGeneration
       requestBody:
         required: true
         content:
@@ -3076,11 +3077,15 @@ paths:
               $ref: "#/components/schemas/GenerationCreateRequest"
       responses:
         "202":
-          description: Success
+          description: Generation queued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationCreated"
         "400":
           description: Error
           content:
@@ -3099,25 +3104,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "429":
+        "500":
           description: Error
           content:
             application/json:
@@ -3138,14 +3141,19 @@ paths:
           type: string
     get:
       tags: [generations]
-      summary: GET /generations/{id}
+      summary: Read one generation owned by the signed-in user
+      operationId: getGeneration
       responses:
         "200":
-          description: Success
+          description: Generation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationView"
         "400":
           description: Error
           content:
@@ -3170,25 +3178,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3203,7 +3203,8 @@ paths:
           type: string
     post:
       tags: [generations]
-      summary: POST /generations/{id}/accept
+      summary: Turn a succeeded generation into a sheet
+      operationId: acceptGeneration
       requestBody:
         required: true
         content:
@@ -3212,17 +3213,25 @@ paths:
               $ref: "#/components/schemas/GenerationAcceptRequest"
       responses:
         "200":
-          description: Success
+          description: Already accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationAccepted"
         "201":
-          description: Success
+          description: Sheet created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationAccepted"
         "400":
           description: Error
           content:
@@ -3260,12 +3269,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -5014,6 +5027,30 @@ components:
           items:
             $ref: "#/components/schemas/ChatMessage"
         has_more: {type: boolean}
+    GenerationCreated:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+    GenerationView:
+      type: object
+      required: [id, status, kind, template_id, suggested_name, created_at]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [queued, running, succeeded, failed, accepted]}
+        kind: {type: string, enum: [character, npc, enemy]}
+        template_id: {type: string}
+        values:
+          $ref: "#/components/schemas/SheetData"
+        error_code: {type: string}
+        suggested_name:
+          type: [string, "null"]
+        created_at: {type: string, format: date-time}
+    GenerationAccepted:
+      type: object
+      required: [sheet_id]
+      properties:
+        sheet_id: {type: string}
     RegisterRequest:
       type: object
       required: [email, username, password]
