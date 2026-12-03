@@ -232,6 +232,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   `STEPUP_ENABLED` flag is parsed with the environment and refuses to boot in
   production or staging when off; `step_up_grants` adds a unique token hash and
   an expiry TTL, and `STEP_UP_REQUIRED`/`STEP_UP_INVALID` are settled 403 codes.
+  Admin writes consume the `admin_write` grant in the controller after request
+  and target validation, so a 400, 404 or deterministic 409 does not burn it.
   Checkout and portal return the hosted URL with its expiry; cancel and refund
   answer 202 with the queued status.
   limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by

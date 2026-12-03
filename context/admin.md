@@ -183,6 +183,12 @@ resolved client address. There is no update or delete path; boot indexes
   subscription or a comp.
 - Production exposure still relies on the operator network; the per-admin
   step-up is implemented for every write with the single `admin_write` action.
+  The controller consumes the grant only after the admin gate, request
+  validation (reason, plan, expiry, target) and the deterministic target
+  pre-check: a 400, 404 or deterministic 409 never burns it. A 500 or the
+  comp-changed race after the consume may still burn the grant, because the
+  consume stays before the mutation; the transaction re-checks the target
+  optimistically. The route middleware no longer consumes the grant.
 - No role model, per-action permission or read auditing; the allow-list is
   all-or-nothing and only changes on restart.
 - Raw database reads go through Mongo Express at `ops/mongo`, read-only on

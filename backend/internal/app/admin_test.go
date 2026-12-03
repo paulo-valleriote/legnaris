@@ -34,16 +34,18 @@ func (a adminTestActive) EnsureActive(context.Context, string) error {
 }
 
 type adminTestStepUp struct {
-	valid string
+	valid    string
+	consumed int
 }
 
-func (s adminTestStepUp) ConsumeStepUp(_ context.Context, _, _, token string) error {
+func (s *adminTestStepUp) ConsumeStepUp(_ context.Context, _, _, token string) error {
 	switch {
 	case strings.TrimSpace(token) == "":
 		return apperr.NewError(apperr.CodeStepUpRequired, auth.MsgStepUpRequired, nil)
 	case token != s.valid:
 		return apperr.NewError(apperr.CodeStepUpInvalid, auth.MsgStepUpInvalid, nil)
 	}
+	s.consumed++
 	return nil
 }
 
@@ -77,6 +79,22 @@ func (s *adminTestService) ResetQuota(_ context.Context, command admin.ResetQuot
 	return s.resetResult, s.resetErr
 }
 
+func (s *adminTestService) PrecheckResetQuota(context.Context, admin.ResetQuotaCommand) error {
+	return s.resetErr
+}
+
+func (s *adminTestService) PrecheckGrantComp(context.Context, admin.GrantCompCommand) error {
+	return s.grantErr
+}
+
+func (s *adminTestService) PrecheckRevokeComp(context.Context, admin.RevokeCompCommand) error {
+	return s.revokeErr
+}
+
+func (s *adminTestService) PrecheckRefund(context.Context, admin.RefundCommand) error {
+	return s.refundErr
+}
+
 func (s *adminTestService) GrantComp(_ context.Context, command admin.GrantCompCommand) (admin.GrantCompResult, error) {
 	s.grantCmd = command
 	return s.grantResult, s.grantErr
@@ -92,24 +110,24 @@ func (s *adminTestService) Refund(_ context.Context, command admin.RefundCommand
 	return s.refundResult, s.refundErr
 }
 
-func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActive) (*echo.Echo, auth.TokenManager, adminTestStepUp) {
+func newAdminTestRouter(t *testing.T, service AdminService, active adminTestActive) (*echo.Echo, auth.TokenManager, *adminTestStepUp) {
 	t.Helper()
 	now := time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC)
 	tokens, err := auth.NewTokenManager("admin-test-secret", time.Hour, auth.Clock(func() time.Time { return now }))
 	require.NoError(t, err)
-	stepUp := adminTestStepUp{valid: "good-token"}
+	stepUp := &adminTestStepUp{valid: "good-token"}
 
 	router := echo.New()
 	router.HTTPErrorHandler = HTTPErrorHandler
 	router.Use(middleware.RequestID())
-	controller := NewAdminController(service)
+	controller := NewAdminController(service).WithStepUp(stepUp)
 	group := router.Group("/admin", auth.AdminGate(tokens, []string{adminTestAdminID}, active))
 	group.GET("/users/:id", controller.ViewByID)
 	group.GET("/users", controller.ViewByEmail)
-	group.POST("/users/:id/quota/reset", controller.ResetQuota, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
-	group.POST("/users/:id/comp", controller.GrantComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
-	group.POST("/users/:id/comp/revoke", controller.RevokeComp, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
-	group.POST("/users/:id/refund", controller.Refund, auth.RequireStepUp(stepUp, auth.StepUpActionAdminWrite))
+	group.POST("/users/:id/quota/reset", controller.ResetQuota)
+	group.POST("/users/:id/comp", controller.GrantComp)
+	group.POST("/users/:id/comp/revoke", controller.RevokeComp)
+	group.POST("/users/:id/refund", controller.Refund)
 	group.Any("/*", controller.NotFound)
 	return router, tokens, stepUp
 }
@@ -289,6 +307,98 @@ func TestAdminRoutes_Comp(t *testing.T) {
 		assert.JSONEq(t, `{"data":{"status":"canceled"}}`, recorder.Body.String())
 		assert.Equal(t, "abuse", service.revokeCmd.Reason)
 	})
+}
+
+func TestAdminWrites_StepUpConsumption(t *testing.T) {
+	tests := []struct {
+		name       string
+		path       string
+		body       string
+		setError   func(*adminTestService, error)
+		setSuccess func(*adminTestService)
+		wantStatus int
+	}{
+		{
+			name: "Happy path: quota reset consumes once",
+			path: "/admin/users/" + adminTestTargetID + "/quota/reset",
+			body: `{"reason":"support"}`,
+			setError: func(service *adminTestService, err error) {
+				service.resetErr = err
+			},
+			setSuccess: func(service *adminTestService) {
+				service.resetResult = admin.ResetQuotaResult{Status: "reset"}
+			},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name: "Happy path: comp grant consumes once",
+			path: "/admin/users/" + adminTestTargetID + "/comp",
+			body: `{"planId":"paid","expiresAt":"2027-01-01T00:00:00Z","reason":"support"}`,
+			setError: func(service *adminTestService, err error) {
+				service.grantErr = err
+			},
+			setSuccess: func(service *adminTestService) {
+				service.grantResult = admin.GrantCompResult{Status: "granted"}
+			},
+			wantStatus: http.StatusCreated,
+		},
+		{
+			name: "Happy path: comp revoke consumes once",
+			path: "/admin/users/" + adminTestTargetID + "/comp/revoke",
+			body: `{"reason":"abuse"}`,
+			setError: func(service *adminTestService, err error) {
+				service.revokeErr = err
+			},
+			setSuccess: func(service *adminTestService) {
+				service.revokeResult = admin.RevokeCompResult{Status: "canceled"}
+			},
+			wantStatus: http.StatusOK,
+		},
+		{
+			name: "Happy path: refund consumes once",
+			path: "/admin/users/" + adminTestTargetID + "/refund",
+			body: `{"override":false,"reason":"goodwill"}`,
+			setError: func(service *adminTestService, err error) {
+				service.refundErr = err
+			},
+			setSuccess: func(service *adminTestService) {
+				service.refundResult = admin.RefundResult{Status: "requested"}
+			},
+			wantStatus: http.StatusAccepted,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			service := &adminTestService{}
+			tt.setSuccess(service)
+			router, tokens, stepUp := newAdminTestRouter(t, service, adminTestActive{})
+			admin := adminToken(t, tokens, adminTestAdminID)
+
+			malformed := doAdminRequest(t, router, http.MethodPost, tt.path, admin, "", `{"reason":`)
+			assert.Equal(t, http.StatusBadRequest, malformed.Code)
+			assert.Zero(t, stepUp.consumed)
+
+			tt.setError(service, apperr.NewError(apperr.CodeNotFound, "user not found", nil))
+			missing := doAdminRequest(t, router, http.MethodPost, tt.path, admin, "good-token", tt.body)
+			assert.Equal(t, http.StatusNotFound, missing.Code)
+			assert.Zero(t, stepUp.consumed)
+
+			tt.setError(service, apperr.NewError(apperr.CodeConflict, "deterministic conflict", nil))
+			conflict := doAdminRequest(t, router, http.MethodPost, tt.path, admin, "good-token", tt.body)
+			assert.Equal(t, http.StatusConflict, conflict.Code)
+			assert.Zero(t, stepUp.consumed)
+
+			tt.setError(service, nil)
+			forbidden := doAdminRequest(t, router, http.MethodPost, tt.path, admin, "", tt.body)
+			assert.Equal(t, http.StatusForbidden, forbidden.Code)
+			assert.Zero(t, stepUp.consumed)
+
+			success := doAdminRequest(t, router, http.MethodPost, tt.path, admin, "good-token", tt.body)
+			assert.Equal(t, tt.wantStatus, success.Code)
+			assert.Equal(t, 1, stepUp.consumed)
+		})
+	}
 }
 
 func TestAdminRoutes_Refund(t *testing.T) {
