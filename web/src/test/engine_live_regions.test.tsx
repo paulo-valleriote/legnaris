@@ -11,12 +11,17 @@ import { SheetFieldControl } from '../engine/field_control';
 import { SheetForm } from '../engine/sheet_form';
 import { createFakeTransport, successOutcome } from './fake_transport';
 import { renderApp } from './render';
+import { templateFromSheetData } from './template_fixture';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const LIVE_SELECTOR = '[aria-live], [role="status"], [role="alert"], [role="log"], output';
 const BASE_URL = 'http://api.test';
 
 function capture(name: string): Record<string, unknown> {
+  if (name === 'template_detail') {
+    const sheet = capture('sheet_get');
+    return templateFromSheetData(sheet['data'] as Record<string, unknown>, { derivedLeaves: 12 });
+  }
   const file = path.join(here, '..', 'api', 'fixtures', `${name}.json`);
   const parsed = JSON.parse(readFileSync(file, 'utf8')) as {
     response: { body: { data: Record<string, unknown> } };
