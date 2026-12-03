@@ -3408,20 +3408,19 @@ paths:
   /realtime/ticket:
     post:
       tags: [realtime]
-      summary: POST /realtime/ticket
+      summary: Issue a short-lived one-time ticket for the realtime WebSocket
+      operationId: issueRealtimeTicket
       responses:
         "200":
-          description: Success
+          description: Realtime ticket
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RealtimeTicket"
         "401":
           description: Error
           content:
@@ -3434,31 +3433,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -5111,6 +5096,12 @@ components:
       required: [status]
       properties:
         status: {type: string, enum: [requested]}
+    RealtimeTicket:
+      type: object
+      required: [ticket, expires_at]
+      properties:
+        ticket: {type: string}
+        expires_at: {type: string, format: date-time}
     RegisterRequest:
       type: object
       required: [email, username, password]

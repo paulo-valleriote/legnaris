@@ -10,8 +10,7 @@ import (
 )
 
 var openAPIPending = map[string]bool{
-	"post /funnel/home":     true,
-	"post /realtime/ticket": true,
+	"post /funnel/home": true,
 }
 
 var openAPIExpectedErrors = map[string][]string{
@@ -71,6 +70,7 @@ var openAPIExpectedErrors = map[string][]string{
 	"delete /me/llm-consent":                        {"401", "403", "429", "500"},
 	"put /me/llm-consent":                           {"400", "401", "403", "404", "429", "500"},
 	"get /me/plan":                                  {"401", "403", "429", "500"},
+	"post /realtime/ticket":                         {"401", "403", "429", "500"},
 	"get /sheets":                                   {"401", "403", "404", "429", "500"},
 	"post /sheets":                                  {"400", "401", "403", "404", "409", "422", "429", "500"},
 	"post /sheets/import":                           {"400", "401", "403", "404", "409", "422", "429", "500"},
