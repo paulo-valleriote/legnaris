@@ -108,7 +108,7 @@ that draft into a Sheet. The state is not exposed to the client; see [sheets](sh
 
 Statuses are `queued`, `running`, `succeeded`, `failed` and `accepted`. Failure codes stored on the document are `publish_failed`, `provider_unavailable`, `provider_failed`, `invalid_output`, `template_unavailable` and `lease_expired`.
 
-API errors: `INVALID_REQUEST` and `INVALID_JSON` 400; `UNAUTHORIZED` 401; `LLM_CONSENT_REQUIRED` 403; `PLAN_UPGRADE_REQUIRED` 403 for a Free account requesting a generation or accepting consent; `NOT_FOUND` 404; `SHEET_LIMIT_REACHED` 409 with `{kind, limit}`; `SHEET_NAME_INVALID` 422 for a blank accept name; `GENERATION_IN_PROGRESS` 409; `CONFLICT` 409 for an accept that is not ready; `QUOTA_EXCEEDED` 429 and `GENERATION_CAP_REACHED` 503 with `Retry-After` until the next UTC midnight; `PROVIDER_UNAVAILABLE` 503 for the kill switch or no eligible provider; `VALIDATION` 400 for a consent version mismatch.
+API errors: `INVALID_REQUEST` and `INVALID_JSON` 400; a malformed template slug is `INVALID_REQUEST` 400 before any reservation; `UNAUTHORIZED` 401; `LLM_CONSENT_REQUIRED` 403; `PLAN_UPGRADE_REQUIRED` 403 for a Free account requesting a generation or accepting consent; `NOT_FOUND` 404, including a well-formed but unknown template slug (`template not found`); `SHEET_LIMIT_REACHED` 409 with `{kind, limit}`; `SHEET_NAME_INVALID` 422 for a blank accept name; `GENERATION_IN_PROGRESS` 409; `CONFLICT` 409 for an accept that is not ready; `QUOTA_EXCEEDED` 429 and `GENERATION_CAP_REACHED` 503 with `Retry-After` until the next UTC midnight; `PROVIDER_UNAVAILABLE` 503 for the kill switch or no eligible provider; `VALIDATION` 400 for a consent version mismatch.
 
 ### Analytics events
 

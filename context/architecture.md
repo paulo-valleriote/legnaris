@@ -193,7 +193,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   generic `FreeForm` still does not count as typed.
 - **Errors** — services and controllers produce `apperr.Error` with a settled
   `Code`, a user-facing message and either no cause or a lower-layer typed
-  error. The handler maps the code to the status, defaults an unmapped code to
+  error. Template lookup errors share one mapping (`internal/sheet/templateerr`):
+  a malformed slug is 400 `INVALID_REQUEST`, an unknown slug is 404
+  `NOT_FOUND`, and any other lookup failure stays 500 `INTERNAL_ERROR`. The handler maps the code to the status, defaults an unmapped code to
   500, and keeps `RetryAfter` on the response. A new code joins the status
   switch in `shared/apperr` and the generated `testdata/apperr/codes.json`
   artifact; 422 examples are `TEMPLATE_MISMATCH`, `SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID`,
