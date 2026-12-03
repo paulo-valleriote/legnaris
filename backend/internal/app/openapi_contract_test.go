@@ -54,39 +54,39 @@ var openAPIPending = map[string]bool{
 	"put /me/llm-consent":                           true,
 	"get /me/plan":                                  true,
 	"post /realtime/ticket":                         true,
-	"get /sheets":                                   true,
-	"post /sheets":                                  true,
-	"post /sheets/import":                           true,
-	"get /sheets/owned":                             true,
-	"delete /sheets/{id}":                           true,
-	"get /sheets/{id}":                              true,
-	"patch /sheets/{id}":                            true,
-	"get /sheets/{id}/campaigns":                    true,
-	"post /sheets/{id}/duplicate":                   true,
-	"get /sheets/{id}/export":                       true,
-	"put /sheets/{id}/layout":                       true,
-	"post /sheets/{id}/preview":                     true,
-	"post /sheets/{id}/resets/{actionId}":           true,
-	"get /templates":                                true,
-	"get /templates/{id}":                           true,
-	"post /templates/{id}/preview":                  true,
 }
 
 var openAPIExpectedErrors = map[string][]string{
-	"post /auth/challenge/resend": {"400", "429", "500", "503"},
-	"post /auth/challenge/verify": {"400", "401", "429", "500"},
-	"get /auth/csrf":              {"401", "403", "429", "500"},
-	"post /auth/login":            {"400", "401", "429", "500", "503"},
-	"post /auth/logout":           {"403", "429", "500"},
-	"delete /auth/me":             {"400", "401", "429", "500"},
-	"get /auth/me":                {"401", "429", "500"},
-	"post /auth/me/deletion":      {"401", "403", "429", "500", "503"},
-	"post /auth/password/forgot":  {"400", "429", "500"},
-	"post /auth/password/reset":   {"400", "401", "422", "429", "500"},
-	"post /auth/refresh":          {"401", "403", "429", "500"},
-	"post /auth/register":         {"400", "409", "422", "429", "500"},
-	"post /auth/step-up":          {"400", "401", "403", "404", "429", "500", "503"},
-	"post /auth/step-up/verify":   {"400", "401", "403", "404", "429", "500"},
+	"post /auth/challenge/resend":         {"400", "429", "500", "503"},
+	"post /auth/challenge/verify":         {"400", "401", "429", "500"},
+	"get /auth/csrf":                      {"401", "403", "429", "500"},
+	"post /auth/login":                    {"400", "401", "429", "500", "503"},
+	"post /auth/logout":                   {"403", "429", "500"},
+	"delete /auth/me":                     {"400", "401", "429", "500"},
+	"get /auth/me":                        {"401", "429", "500"},
+	"post /auth/me/deletion":              {"401", "403", "429", "500", "503"},
+	"post /auth/password/forgot":          {"400", "429", "500"},
+	"post /auth/password/reset":           {"400", "401", "422", "429", "500"},
+	"post /auth/refresh":                  {"401", "403", "429", "500"},
+	"post /auth/register":                 {"400", "409", "422", "429", "500"},
+	"post /auth/step-up":                  {"400", "401", "403", "404", "429", "500", "503"},
+	"post /auth/step-up/verify":           {"400", "401", "403", "404", "429", "500"},
+	"get /sheets":                         {"401", "403", "404", "429", "500"},
+	"post /sheets":                        {"400", "401", "403", "404", "409", "422", "429", "500"},
+	"post /sheets/import":                 {"400", "401", "403", "404", "409", "422", "429", "500"},
+	"get /sheets/owned":                   {"400", "401", "403", "429", "500"},
+	"delete /sheets/{id}":                 {"400", "401", "403", "404", "429", "500"},
+	"get /sheets/{id}":                    {"400", "401", "403", "404", "429", "500"},
+	"patch /sheets/{id}":                  {"400", "401", "403", "404", "409", "429", "500"},
+	"get /sheets/{id}/campaigns":          {"400", "401", "403", "404", "429", "500"},
+	"post /sheets/{id}/duplicate":         {"400", "401", "403", "404", "422", "429", "500"},
+	"get /sheets/{id}/export":             {"400", "401", "403", "404", "429", "500"},
+	"put /sheets/{id}/layout":             {"400", "401", "403", "404", "429", "500"},
+	"post /sheets/{id}/preview":           {"400", "401", "403", "404", "429", "500"},
+	"post /sheets/{id}/resets/{actionId}": {"400", "401", "403", "404", "409", "429", "500"},
+	"get /templates":                      {"401", "403", "429", "500"},
+	"get /templates/{id}":                 {"400", "401", "403", "404", "429", "500"},
+	"post /templates/{id}/preview":        {"400", "401", "403", "404", "429", "500"},
 }
 
 func TestOpenAPIResponseContracts(t *testing.T) {
@@ -242,11 +242,26 @@ func openAPISchemaHasFields(doc map[string]any, schema map[string]any) bool {
 	if properties, ok := resolved["properties"].(map[string]any); ok && len(properties) > 0 {
 		return true
 	}
+	if values, ok := resolved["additionalProperties"].(map[string]any); ok && len(values) > 0 {
+		return true
+	}
 	if resolved["type"] == "array" {
 		items, ok := resolved["items"].(map[string]any)
 		return ok && openAPISchemaHasFields(doc, items)
 	}
 	return false
+}
+
+func TestOpenAPIMapSchemasAreTypedButFreeFormIsNot(t *testing.T) {
+	_, raw := loadOpenAPI(t)
+
+	var doc map[string]any
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+
+	assert.True(t, openAPISchemaHasFields(doc, map[string]any{"$ref": "#/components/schemas/SheetEffects"}),
+		"a map schema with typed additionalProperties counts as a real response")
+	assert.False(t, openAPISchemaHasFields(doc, map[string]any{"$ref": "#/components/schemas/FreeForm"}),
+		"the generic FreeForm escape hatch is not a typed response")
 }
 
 func openAPIResolveSchema(doc map[string]any, schema map[string]any) map[string]any {
