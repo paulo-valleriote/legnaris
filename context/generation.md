@@ -284,10 +284,12 @@ each tagged with its language. `./evals/generation/repetition.sh` builds `geneva
 ledger and the US$ 1.00 cap per block, writes every sample under
 `evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
 `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
-`REPETITION_MAX_COST_USD` changes the cap. The report computes pairwise Jaccard over the free
-choices per category (Character: spells, skills, features and equipment; stat block: skills,
-features/traits, actions and resources), excludes names fixed by the concept or declared in the
-dataset's `fixed` lists, and reports the repeated-name rate by suite and language. It has no
+`REPETITION_MAX_COST_USD` changes the cap. `REPETITION_RESUME=1` reuses non-empty sample files
+and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
+an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
+over the free choices per category (Character: spells, skills, features and equipment; stat
+block: skills, features/traits, actions and resources), excludes names fixed by the concept or
+declared in the dataset's `fixed` lists, and reports the repeated-name rate by suite and language. It has no
 quality gate: a nonzero exit means a sample failed to generate, not that a metric crossed a
 threshold. `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
 after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with

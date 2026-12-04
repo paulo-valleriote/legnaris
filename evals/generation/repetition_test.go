@@ -241,14 +241,16 @@ func TestRepetitionStatBlockReport(t *testing.T) {
 	conceptDir := filepath.Join(dir, "samples", "enemy", "enemy-01")
 	require.NoError(t, os.MkdirAll(conceptDir, 0o755))
 	writeJSON(t, filepath.Join(conceptDir, "sample-01.json"), map[string]any{
-		"skills":  map[string]any{"perception": map[string]any{"rank": 1}},
-		"traits":  map[string]any{"list": map[string]any{"a": map[string]any{"name": "Keen Smell"}}},
-		"actions": map[string]any{"list": map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Claw"}}},
+		"skills":    map[string]any{"perception": map[string]any{"rank": 1}},
+		"traits":    map[string]any{"a": map[string]any{"name": "Keen Smell"}},
+		"actions":   map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Claw"}},
+		"resources": map[string]any{"a": map[string]any{"name": "Rampage"}},
 	})
 	writeJSON(t, filepath.Join(conceptDir, "sample-02.json"), map[string]any{
-		"skills":  map[string]any{"perception": map[string]any{"rank": 1}},
-		"traits":  map[string]any{"list": map[string]any{"a": map[string]any{"name": "Keen Smell"}}},
-		"actions": map[string]any{"list": map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Tail"}}},
+		"skills":    map[string]any{"perception": map[string]any{"rank": 1}},
+		"traits":    map[string]any{"a": map[string]any{"name": "Keen Smell"}},
+		"actions":   map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Tail"}},
+		"resources": map[string]any{"a": map[string]any{"name": "Rampage"}, "b": map[string]any{"name": "Relentless"}},
 	})
 
 	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, filepath.Join(dir, "samples"), dir)
@@ -260,7 +262,7 @@ func TestRepetitionStatBlockReport(t *testing.T) {
 		`| enemy | Skills | 1 | 1.000 | 50.0% |`,
 		`| enemy | Features | 1 | 1.000 | 50.0% |`,
 		`| enemy | Actions | 1 | 0.000 | 0.0% |`,
-		`| enemy | Resources | 0 | n/a | n/a |`,
+		`| enemy | Resources | 1 | 0.500 | 33.3% |`,
 	} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)

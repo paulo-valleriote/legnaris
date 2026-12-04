@@ -31,15 +31,15 @@ const CATEGORIES = {
   ],
   npc: [
     { key: 'skills', label: 'Skills', extract: (sheet) => skillNames(sheet?.skills) },
-    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits?.list) },
-    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions?.list) },
-    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources?.list) },
+    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits) },
+    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions) },
+    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources) },
   ],
   enemy: [
     { key: 'skills', label: 'Skills', extract: (sheet) => skillNames(sheet?.skills) },
-    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits?.list) },
-    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions?.list) },
-    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources?.list) },
+    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits) },
+    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions) },
+    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources) },
   ],
 };
 
@@ -47,7 +47,14 @@ function recordNames(value) {
   if (!value || typeof value !== 'object') {
     return [];
   }
-  const records = Array.isArray(value) ? value : Object.values(value);
+  let records;
+  if (Array.isArray(value)) {
+    records = value;
+  } else if (value.list && typeof value.list === 'object') {
+    records = Object.values(value.list);
+  } else {
+    records = Object.values(value);
+  }
   return records
     .map((record) => record?.name)
     .filter((name) => typeof name === 'string' && name.trim() !== '');

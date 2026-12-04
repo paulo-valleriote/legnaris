@@ -63,6 +63,10 @@ while IFS=$'\t' read -r block template kind id concept samples; do
   fi
   for ((sample = 1; sample <= samples; sample++)); do
     output="$(printf '%s/sample-%02d.json' "$sample_dir" "$sample")"
+    if [[ "${REPETITION_RESUME:-0}" == "1" && -s "$output" ]]; then
+      rm -f "$output.error"
+      continue
+    fi
     if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" "$concept" >"$output" 2>"$output.error"; then
       rm -f "$output.error"
     else
