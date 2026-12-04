@@ -55,7 +55,7 @@ jobs:
           LLM_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           LLM_MODEL: ${{ vars.LLM_EVAL_MODEL }}
           LLM_REASONING_EFFORT: none
-          REPETITION_BLOCKS: ${{ inputs.blocks }}
+          REPETITION_BLOCKS: ${{ github.event.inputs.blocks }}
           REPETITION_MAX_COST_USD: "1.00"
         run: ./evals/generation/repetition.sh
       - name: Upload repetition artifacts
