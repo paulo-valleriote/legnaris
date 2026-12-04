@@ -149,6 +149,17 @@ function readSheet(path) {
   }
 }
 
+function readInfo(path) {
+  if (!existsSync(path)) {
+    return {};
+  }
+  try {
+    return JSON.parse(readFileSync(path, 'utf8'));
+  } catch {
+    return {};
+  }
+}
+
 function ledgerCost(path) {
   if (!existsSync(path)) {
     return { known: 0, unknown: 0, total: 0 };
@@ -239,6 +250,7 @@ for (const block of blocks) {
       id: concept.id,
       concept: concept.concept,
       profile: concept.profile ?? '',
+      language: concept.language ?? 'en',
       samples: Number(block.samples ?? 0),
       valid_samples: sheets.length,
       failures,
@@ -253,6 +265,15 @@ for (const block of blocks) {
   }
   failedSamples += expectedSamples - validSamples;
   const cost = ledgerCost(join(outputDir, `cost-${block.id}.jsonl`));
+  const info = readInfo(join(outputDir, `info-${block.id}.json`));
+  const languageNames = [...new Set(concepts.map((concept) => concept.language))].sort();
+  const languages = Object.fromEntries(languageNames.map((language) => {
+    const subset = concepts.filter((concept) => concept.language === language);
+    return [language, {
+      concepts: subset.length,
+      categories: Object.fromEntries(categories.map((category) => [category.key, aggregate(subset, category.key)])),
+    }];
+  }));
   blockResults.push({
     id: block.id,
     template_id: block.template_id,
@@ -263,13 +284,19 @@ for (const block of blocks) {
     valid_samples: validSamples,
     failures: expectedSamples - validSamples,
     cost,
+    prompt_version: info.prompt_version ?? 'unknown',
+    model: info.model ?? 'unknown',
     categories: Object.fromEntries(categories.map((category) => [category.key, aggregate(concepts, category.key)])),
+    languages,
     details: concepts,
   });
 }
 
+const commit = process.env.EVAL_COMMIT ?? 'unknown';
 const lines = [
   '## Repetition evals (Jaccard)',
+  '',
+  `Commit: ${commit}`,
   '',
   `Blocks: ${blockResults.map((block) => block.id).join(', ')}`,
   '',
@@ -278,6 +305,10 @@ const lines = [
 ];
 for (const block of blockResults) {
   lines.push(`| ${block.id} | ${block.concepts} | ${block.valid_samples}/${block.expected_samples} | ${block.failures} | ${formatCost(block.cost)} | ${cap.toFixed(2)} |`);
+}
+lines.push('', '| Block | Prompt version | Model |', '| --- | --- | --- |');
+for (const block of blockResults) {
+  lines.push(`| ${block.id} | ${block.prompt_version} | ${block.model} |`);
 }
 lines.push(
   '',
@@ -290,6 +321,19 @@ for (const block of blockResults) {
     lines.push(`| ${block.id} | ${category.label} | ${result.concepts} | ${formatJaccard(result.mean_jaccard)} | ${formatRate(result.repeated_name_rate)} |`);
   }
 }
+lines.push(
+  '',
+  '| Block | Language | Category | Concepts | Mean Jaccard | Repeated names |',
+  '| --- | --- | --- | --- | --- | --- |',
+);
+for (const block of blockResults) {
+  for (const language of Object.keys(block.languages).sort()) {
+    for (const category of CATEGORIES[block.kind]) {
+      const result = block.languages[language].categories[category.key];
+      lines.push(`| ${block.id} | ${language} | ${category.label} | ${result.concepts} | ${formatJaccard(result.mean_jaccard)} | ${formatRate(result.repeated_name_rate)} |`);
+    }
+  }
+}
 if (failedSamples > 0) {
   lines.push('', `Failed samples: ${failedSamples}. See the sample-*.error files under the artifact directory.`);
 }
@@ -297,6 +341,6 @@ const report = `${lines.join('\n')}\n`;
 
 mkdirSync(outputDir, { recursive: true });
 writeFileSync(join(outputDir, 'repetition-report.md'), report);
-writeFileSync(join(outputDir, 'repetition-report.json'), `${JSON.stringify({ cost_cap_usd: cap, blocks: blockResults }, null, 2)}\n`);
+writeFileSync(join(outputDir, 'repetition-report.json'), `${JSON.stringify({ schema_version: 1, commit, cost_cap_usd: cap, blocks: blockResults }, null, 2)}\n`);
 process.stdout.write(report);
 process.exitCode = failedSamples > 0 ? 1 : 0;

@@ -279,17 +279,21 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 ### Repetition evals
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character
-concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts.
-`./evals/generation/repetition.sh` builds `geneval`, keeps one cost ledger and the US$ 1.00 cap
-per block, writes every sample under `evals/generation/.artifacts/repetition-<timestamp>/samples/`,
-and runs `repetition.mjs`. `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
+concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts,
+each tagged with its language. `./evals/generation/repetition.sh` builds `geneval`, keeps one cost
+ledger and the US$ 1.00 cap per block, writes every sample under
+`evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
+`REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
 `REPETITION_MAX_COST_USD` changes the cap. The report computes pairwise Jaccard over the free
 choices per category (Character: spells, skills, features and equipment; stat block: skills,
 features/traits, actions and resources), excludes names fixed by the concept or declared in the
-dataset's `fixed` lists, and reports the repeated-name rate. It has no quality gate: a nonzero
-exit means a sample failed to generate, not that a metric crossed a threshold. The
-`Repetition evals` workflow is `workflow_dispatch` only and is never scheduled or triggered by a
-pull request.
+dataset's `fixed` lists, and reports the repeated-name rate by suite and language. It has no
+quality gate: a nonzero exit means a sample failed to generate, not that a metric crossed a
+threshold. `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
+after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with
+the Jaccard averages and round-to-round noise by suite and language, commit, prompt versions,
+model, cost and the -20% target. The `Repetition evals` workflow is `workflow_dispatch` only and
+is never scheduled or triggered by a pull request.
 
 ### Template metadata
 
@@ -313,7 +317,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 - `backend/internal/sheet/template` — generation metadata, name leaf, seeding and the registry.
 - `backend/internal/app` — `generation.go`, `llm_consent.go`, `plan.go`, `router.go` and `bootstrap.go`.
 - `backend/cmd/worker` — builds the LLM client, registry, worker and consumer when generation is enabled; `backend/cmd/relay` runs the sweeper queues; `backend/cmd/geneval` is the prompt-eval bridge over the selected Template and sheet kind.
-- `evals/generation` — per-template eval suites (template/kind manifest, dataset and assertion), the shared promptfoo runner, the cost/report scripts, and the on-demand repetition dataset, runner and Jaccard report.
+- `evals/generation` — per-template eval suites (template/kind manifest, dataset and assertion), the shared promptfoo runner, the cost/report scripts, and the on-demand repetition dataset, runner, Jaccard report and two-round baseline.
 - `backend/shared/db/indexes.go`, `backend/shared/env/env.go`, `backend/shared/apperr/err.go` and `backend/internal/platform/{breaker,metrics}` — indexes, config, error codes, circuit breaker and cap gauges.
 - `web/src/generate` — concept screen, consent modal, polling, preview editing and accept; the review draws the Template name with its notice link through `web/src/catalog/template_name.tsx`; `generation_flow.ts` holds the pure length and wait rules; `web/src/api` holds the calls, models and error-kind mapping. A draft with a non-empty `identity.name` shows that name as the read-only Sheet name with the `generate.nameFromCharacter` hint, because accept uses it over the typed name; without one the typed or suggested name is used.
 - `deploy/.env.example`, `deploy/docker-compose.yml` and `deploy/prometheus/rules-f1a.yml` — keys, process placement and the 80% alert.

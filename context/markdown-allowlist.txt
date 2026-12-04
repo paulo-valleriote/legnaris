@@ -17,3 +17,4 @@ docs/legal/*.md
 web/src/legal/*.md
 .claude/skills/**
 .github/pull_request_template.md
+evals/generation/baselines/repetition/README.md

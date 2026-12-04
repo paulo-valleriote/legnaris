@@ -57,6 +57,10 @@ while IFS=$'\t' read -r block template kind id concept samples; do
   sample_dir="$work/samples/$block/$id"
   mkdir -p "$sample_dir"
   ledger="$work/cost-$block.jsonl"
+  info="$work/info-$block.json"
+  if [[ ! -f "$info" ]]; then
+    "$bin" --template "$template" --kind "$kind" -info >"$info"
+  fi
   for ((sample = 1; sample <= samples; sample++)); do
     output="$(printf '%s/sample-%02d.json' "$sample_dir" "$sample")"
     if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" "$concept" >"$output" 2>"$output.error"; then
