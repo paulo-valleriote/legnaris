@@ -85,6 +85,17 @@ function percentile(values, p) {
 
 const cases = Number(stats.successes ?? 0) + Number(stats.failures ?? 0) + Number(stats.errors ?? 0);
 const rate = cases > 0 ? (Number(stats.successes ?? 0) * 100) / cases : 0;
+function structurallyValid(row) {
+  const components = row?.gradingResult?.componentResults;
+  if (!Array.isArray(components)) {
+    return row?.success === true;
+  }
+  const component = components.find((item) => item?.assertion?.type === 'is-json');
+  return component ? component.pass === true : row?.success === true;
+}
+const structuralCases = evalResults.length;
+const structuralPassed = evalResults.filter(structurallyValid).length;
+const structuralRate = structuralCases > 0 ? (structuralPassed * 100) / structuralCases : null;
 const known = entries.filter((entry) => entry.known === true && typeof entry.cost_usd === 'number');
 const unknown = entries.filter((entry) => entry.known !== true);
 const cost = known.reduce((sum, entry) => sum + entry.cost_usd, 0);
@@ -183,7 +194,7 @@ lines.push(
   `| Latency p95 (ms) | ${latencyP95 === null ? 'n/a' : latencyP95.toFixed(0)} |`,
   `| Repair rate | ${repairRate === null ? 'n/a' : repairRate.toFixed(1) + '%'} |`,
   `| Final failure rate | ${failureRate === null ? 'n/a' : failureRate.toFixed(1) + '%'} |`,
-  `| Structural legality | ${rate.toFixed(1)}% |`,
+  `| Structural legality | ${structuralRate === null ? 'n/a' : structuralRate.toFixed(1) + '%'} |`,
 );
 
 if (failed.length > 0) {
