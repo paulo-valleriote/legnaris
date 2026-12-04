@@ -1,0 +1,137 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>PROTÓTIPO LGN-577</title>
+<style>body{font:15px/1.5 system-ui;max-width:1000px;margin:32px auto;padding:0 16px;color:#222}textarea{width:100%;font:inherit;padding:8px}button{font:inherit;padding:5px 12px;margin:2px;cursor:pointer}button.on{background:#3b4cca;color:#fff}table{border-collapse:collapse;width:100%;font-size:13px}td,th{border-bottom:1px solid #ddd;padding:4px 6px;text-align:left;vertical-align:top}.lido{color:#176b2c}.pista{color:#9a6200}.sorteado,.modelo{color:#8a2be2}.bad{background:#fde2e2}small{color:#666}</style>
+<h1>PROTÓTIPO (descartável): do conceito ao recorte</h1>
+<p>Pergunta: como o código lê classe, espécie, antecedente e nível de um conceito livre, e o que faz com o que não está escrito? Troque as regras e veja o efeito.</p>
+<div id="opts"></div>
+<h2>Experimente</h2><div id="tabs"></div><p id="note"></p>
+<textarea id="c" rows="3"></textarea><button id="again">Gerar de novo (novo sorteio)</button><div id="out"></div>
+<h2>Dataset do eval + casos pt-BR inventados</h2><p id="score"></p><label><input type="checkbox" id="only"> só erros</label><table id="t"></table>
+<script>const CLASSES = {
+  Barbarian:["barbarian","barbaro","barbara","barbare","barbar"],
+  Bard:["bard","bardo","barda","barde"],
+  Cleric:["cleric","clerigo","cleriga","clerc"],
+  Druid:["druid","druida","druide"],
+  Fighter:["fighter","guerreiro","guerreira","guerrero","kampfer","guerrier"],
+  Monk:["monk","monge","monja","monje","moine"],
+  Paladin:["paladin","paladino","paladina"],
+  Ranger:["ranger","patrulheiro","patrulheira","guardiao","guardia","explorador"],
+  Rogue:["rogue","ladino","ladina","picaro","roublard"],
+  Sorcerer:["sorcerer","sorceress","feiticeiro","feiticeira","hechicero"],
+  Warlock:["warlock","bruxo","bruxa","brujo"],
+  Wizard:["wizard","wizardry","mago","maga","magicien"]
+};
+const CLASS_HINTS = {
+  Barbarian:["viking","raider","berserker","selvagem"],
+  Bard:["entertainer","minstrel","menestrel","lute","alaude"],
+  Cleric:["priest","sacerdote","sacerdotisa","temple","templo","acolyte"],
+  Druid:["grove","hermit","bosque sagrado","eremita"],
+  Fighter:["soldier","samurai","soldado","mercenary","mercenario","gladiador","knight","cavaleiro"],
+  Monk:["dojo","monastery","mosteiro","unarmed","desarmado"],
+  Paladin:["oath","juramento"],
+  Ranger:["tracker","nomad","rastreador","cacador","cacadora","nomade","hunter"],
+  Rogue:["thief","smuggler","pirate","ladrao","ladra","pirata","assassin","assassino","netrunner"],
+  Sorcerer:["draconic","sorcerous"],
+  Warlock:["pact","pacto","fiend"],
+  Wizard:["archmage","arcanista","spellbook","grimorio","inventor","inventora"]
+};
+const SPECIES = {
+  Dragonborn:["dragonborn","draconato","draconata"],
+  Dwarf:["dwarf","dwarven","anao","ana","enano","nain"],
+  Elf:["elf","elven","elfo","elfa","elfico","elfica"],
+  Gnome:["gnome","gnomo","gnoma"],
+  Goliath:["goliath","golias"],
+  Halfling:["halfling","pequenino","pequenina","mediano"],
+  Human:["human","humano","humana","menschlicher"],
+  Orc:["orc","orco","orque"],
+  Tiefling:["tiefling","tiferino","tiferina"]
+};
+const BACKGROUNDS = {
+  Acolyte:["acolyte","acolito","acolita"],
+  Criminal:["criminal","criminoso","criminosa","smuggling","contrabandista"],
+  Sage:["sage","sabio","sabia","estudioso","estudiosa"],
+  Soldier:["soldier","soldado","veterano","veterana"]
+};
+const SUBCLASS = {Barbarian:["Path of the Berserker"],Bard:["College of Lore"],Cleric:["Life Domain"],Druid:["Circle of the Land"],Fighter:["Champion"],Monk:["Warrior of the Open Hand"],Paladin:["Oath of Devotion"],Ranger:["Hunter"],Rogue:["Thief"],Sorcerer:["Draconic Sorcery"],Warlock:["Fiend Patron"],Wizard:["Evoker"]};
+const NEGATORS = ["not","never","no","nao","nunca","hates","odeia","refuses","recusa"];
+
+const fold = s => s.normalize("NFD").replace(/\p{M}/gu,"").toLowerCase();
+
+function mentions(text, lexicon) {
+  const out = [];
+  for (const [name, words] of Object.entries(lexicon))
+    for (const w of words) {
+      const re = new RegExp("(?<![\\p{L}])" + w + "(?:es|s)?(?![\\p{L}])", "gu");
+      for (const m of text.matchAll(re)) {
+        const before = text.slice(0, m.index).split(/[.,;!?]/).pop().trim().split(/\s+/).slice(-3);
+        out.push({name, word: m[0], at: m.index, negated: before.some(b => NEGATORS.includes(b))});
+      }
+    }
+  return out.sort((a,b)=>a.at-b.at);
+}
+
+function readLevel(text) {
+  const m = text.match(/(?:level|lvl|nivel|niveau|nv\.?)\s*(\d{1,2})(?!\d)/) || text.match(/(?<!\d)(\d{1,2})\s*[oº]?\s*(?:-level|th-level| de nivel| nivel)/);
+  if (!m) return null;
+  return Math.min(20, Math.max(1, Number(m[1])));
+}
+
+function pickMention(raw, found, text, policy) {
+  const usable = found.filter(f => !f.negated);
+  const names = [...new Set(usable.map(f=>f.name))];
+  if (names.length < 2) return {value: names[0] || null, word: usable[0]?.word, conflict:false};
+  const dom = text.search(/dominant|principal/);
+  let chosen = usable[0];
+  if (policy === "dominant" && dom >= 0) chosen = usable.reduce((a,b)=>Math.abs(b.at-dom)<Math.abs(a.at-dom)?b:a);
+  if (policy === "last") chosen = usable[usable.length-1];
+  if (policy === "draw") return {value:null, conflict:true, among:names};
+  return {value: chosen.name, word: chosen.word, conflict:true, among:names};
+}
+
+function rng(seed) { let a = seed >>> 0; return () => { a += 0x6D2B79F5; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const draw = (list, r) => list[Math.floor(r()*list.length)];
+
+function select(concept, opts, seed) {
+  const text = fold(concept), r = rng(seed);
+  const field = (lex, hints, among) => {
+    const p = pickMention(concept, mentions(text, lex), text, opts.conflict);
+    if (p.value) return {value:p.value, source:"lido", why:p.word, conflict:p.conflict, among:p.among};
+    if (hints && opts.hints) {
+      const h = mentions(text, hints).filter(x=>!x.negated);
+      if (h.length) return {value:h[0].name, source:"pista", why:h[0].word};
+    }
+    const pool = p.among || among || Object.keys(lex);
+    if (opts.unknown === "model" && !p.among) return {value:null, source:"modelo", among:pool};
+    return {value: draw(pool, r), source:"sorteado", among: p.among};
+  };
+  const cls = field(CLASSES, CLASS_HINTS);
+  const species = field(SPECIES);
+  const background = field(BACKGROUNDS);
+  const lv = readLevel(text);
+  const level = lv ? {value:lv, source:"lido"} : {value:1, source:"padrão"};
+  const subclass = level.value < 3 ? {value:"—", source:"nível < 3"} : cls.value ? {value:draw(SUBCLASS[cls.value], r), source:"determinado"} : {value:null, source:"modelo"};
+  return {class:cls, species, background, level, subclass};
+}
+</script><script>const CASES=[["classic/01-human-fighter", "A disciplined human fighter who served in a city guard, favors a longsword and shield, and keeps his armor in good repair.", {"class": "Fighter", "species": "Human", "level": 1}], ["classic/02-elf-wizard", "An elven wizard who studies ancient runes, carries a battered spellbook, and keeps a small owl familiar.", {"class": "Wizard", "species": "Elf", "level": 1}], ["classic/03-halfling-rogue", "A halfling rogue and former circus acrobat who picks locks with wire and prefers to avoid a straight fight.", {"class": "Rogue", "species": "Halfling", "level": 1}], ["classic/04-dwarf-cleric", "A dwarven cleric of the forge who mends armor for her village and carries a heavy mace.", {"class": "Cleric", "species": "Dwarf", "level": 1}], ["classic/05-human-ranger", "A human ranger who tracks game through the northern woods, wears worn leathers, and shoots a longbow.", {"class": "Ranger", "species": "Human", "level": 1}], ["classic/06-dragonborn-paladin", "A dragonborn paladin sworn to protect travelers, armed with a greatsword and a polished breastplate.", {"class": "Paladin", "species": "Dragonborn", "level": 1}], ["classic/07-orc-barbarian", "An orc barbarian who escaped a fighting pit, still carries a notched greataxe, and distrusts city walls.", {"class": "Barbarian", "species": "Orc", "level": 1}], ["classic/08-gnome-bard", "A gnome bard who tells exaggerated stories in taverns, plays a small lute, and collects gossip.", {"class": "Bard", "species": "Gnome", "level": 1}], ["classic/09-human-druid", "A human druid who tends a sacred grove, speaks to birds, and carries a gnarled wooden staff.", {"class": "Druid", "species": "Human", "level": 1}], ["classic/10-elf-monk", "An elven monk trained in a mountain monastery who fights unarmed and keeps a strict daily routine.", {"class": "Monk", "species": "Elf", "level": 1}], ["classic/11-tiefling-sorcerer", "A tiefling sorcerer with draconic blood who channels fire through her hands and hides her scales under a cloak.", {"class": "Sorcerer", "species": "Tiefling", "level": 1}], ["classic/12-human-warlock", "A human warlock bound to a fiend, whispering eldritch words and keeping a black iron focus.", {"class": "Warlock", "species": "Human", "level": 1}], ["classic/13-dwarf-fighter", "A dwarven fighter and champion of a mountain hold who fights with an axe and a shield.", {"class": "Fighter", "species": "Dwarf", "level": 1}], ["classic/14-human-rogue", "A human rogue and thief who works the night markets, carries several daggers, and never shows her full hand.", {"class": "Rogue", "species": "Human", "level": 1}], ["classic/15-elf-ranger", "An elven ranger and hunter who moves silently through the canopy and fights with two short swords.", {"class": "Ranger", "species": "Elf", "level": 1}], ["classic/16-human-cleric", "A human cleric of the life domain who runs a roadside infirmary and carries a mace and a healer's kit.", {"class": "Cleric", "species": "Human", "level": 1}], ["species/01-dwarf-wizard", "A dwarven wizard who studies stonework and magnetism, with a beard full of chalk dust.", {"class": "Wizard", "species": "Dwarf", "level": 1}], ["species/02-elf-paladin", "An elven paladin who guards an old road shrine and speaks softly to those who pass.", {"class": "Paladin", "species": "Elf", "level": 1}], ["species/03-halfling-druid", "A halfling druid who keeps bees, grows herbs, and turns into a small fox when scouting.", {"class": "Druid", "species": "Halfling", "level": 1}], ["species/04-gnome-rogue", "A gnome rogue who dismantles traps for fun and keeps a tool roll on her belt.", {"class": "Rogue", "species": "Gnome", "level": 1}], ["species/05-dragonborn-sorcerer", "A dragonborn sorcerer whose scales crackle with static when he is angry.", {"class": "Sorcerer", "species": "Dragonborn", "level": 1}], ["species/06-tiefling-rogue", "A tiefling rogue who works as a courier and hides messages in the lining of her coat.", {"class": "Rogue", "species": "Tiefling", "level": 1}], ["species/07-orc-cleric", "An orc cleric who tends wounded mercenaries and believes every scar tells a story.", {"class": "Cleric", "species": "Orc", "level": 1}], ["species/08-goliath-barbarian", "A goliath barbarian from a high plateau who wrestles avalanches in stories and carries a massive club.", {"class": "Barbarian", "species": "Goliath", "level": 1}], ["species/09-human-monk", "A human monk who left a city dojo to walk the roads and test her balance on rooftops.", {"class": "Monk", "species": "Human", "level": 1}], ["species/10-elf-fighter", "An elven fighter who served as a dueling instructor and carries a slender rapier.", {"class": "Fighter", "species": "Elf", "level": 1}], ["background/01-acolyte-cleric", "A young acolyte who left a temple library to tend the sick on the road, now a cleric.", {"class": "Cleric", "background": "Acolyte", "level": 1}], ["background/02-criminal-rogue", "A former criminal who ran a smuggling ring and now uses those contacts as a rogue.", {"class": "Rogue", "background": "Criminal", "level": 1}], ["background/03-sage-wizard", "A sage who catalogued rare plants and turned to wizardry to understand the magic in them.", {"class": "Wizard", "background": "Sage", "level": 1}], ["background/04-soldier-fighter", "A career soldier who led a small squad, keeps his kit immaculate, and fights with a warhammer.", {"class": "Fighter", "background": "Soldier", "level": 1}], ["background/05-noble-paladin", "A minor noble who took a paladin's oath after a border war and rides with a family blade.", {"class": "Paladin", "level": 1}], ["background/06-sailor-ranger", "A sailor who learned to read coastlines and now works as a ranger along the shore.", {"class": "Ranger", "level": 1}], ["background/07-hermit-druid", "A hermit who lived alone in a bog for years and now speaks for the swamp as a druid.", {"class": "Druid", "level": 1}], ["background/08-entertainer-bard", "A traveling entertainer who juggles knives and turns every audience reaction into a song.", {"class": "Bard", "level": 1}], ["level/01-level-3-fighter", "A level 3 human fighter who just earned a place in a mercenary company and wields a longsword.", {"class": "Fighter", "species": "Human", "level": 3}], ["level/02-level-5-wizard", "A level 5 elven wizard whose spellbook is bound in green leather and who specializes in illusions.", {"class": "Wizard", "species": "Elf", "level": 5}], ["level/03-level-8-rogue", "A level 8 halfling rogue who runs a network of informants and never carries the same dagger twice.", {"class": "Rogue", "species": "Halfling", "level": 8}], ["level/04-level-10-cleric", "A level 10 dwarven cleric who has rebuilt three shrines and carries a shield with a forge sigil.", {"class": "Cleric", "species": "Dwarf", "level": 10}], ["level/05-level-12-paladin", "A level 12 dragonborn paladin who commands a small order of road wardens.", {"class": "Paladin", "species": "Dragonborn", "level": 12}], ["level/06-level-15-ranger", "A level 15 human ranger who has mapped a dangerous frontier and trains younger trackers.", {"class": "Ranger", "species": "Human", "level": 15}], ["level/07-level-17-barbarian", "A level 17 goliath barbarian who once held a bridge alone against a raiding party.", {"class": "Barbarian", "species": "Goliath", "level": 17}], ["level/08-level-20-druid", "A level 20 elven druid who has watched a forest grow for centuries and speaks with its oldest trees.", {"class": "Druid", "species": "Elf", "level": 20}], ["multiclass/01-fighter-wizard", "A human who trained as a fighter and later studied wizardry, with the fighter as the dominant path.", {"class": "Fighter", "species": "Human", "level": 1}], ["multiclass/02-rogue-ranger", "A halfling who learned ranger craft in the wilds but earns a living as a rogue, with the rogue as the dominant path.", {"class": "Rogue", "species": "Halfling", "level": 1}], ["multiclass/03-cleric-paladin", "A dwarf who served a temple as a cleric and later took a paladin's oath, with the cleric as the dominant path.", {"class": "Cleric", "species": "Dwarf", "level": 1}], ["multiclass/04-warlock-sorcerer", "A tiefling born with sorcerous power who also made a warlock pact, with the warlock as the dominant path.", {"class": "Warlock", "species": "Tiefling", "level": 1}], ["nonsrd/01-samurai", "A samurai sworn to a provincial lord, trained with a katana and a bow and bound by a strict code.", {"level": 1}], ["nonsrd/02-netrunner", "A cyberpunk netrunner who jacks into corporate systems and keeps a compact pistol under her jacket.", {"level": 1}], ["nonsrd/03-steampunk-inventor", "A steampunk inventor with brass goggles, a tool belt, and a backpack full of volatile gadgets.", {"level": 1}], ["nonsrd/04-pirate-captain", "A pirate captain who commands a small sloop, carries a cutlass, and keeps a parrot on the quarterdeck.", {"level": 1}], ["nonsrd/05-viking-raider", "A viking raider from a cold fjord who fights with an axe and shield and sings before battle.", {"level": 1}], ["nonsrd/06-desert-nomad", "A desert nomad who reads dunes and stars, carries a curved blade, and guides caravans.", {"level": 1}], ["language/01-portuguese-cleric", "Uma clériga anã de nível 4, devota da forja, que protege sua vila nas montanhas e carrega um martelo pesado.", {"class": "Cleric", "species": "Dwarf", "level": 4}], ["language/02-spanish-rogue", "Un pícaro mediano que trabaja como mensajero en una ciudad portuaria y lleva varias dagas escondidas.", {"class": "Rogue", "species": "Halfling", "level": 1}], ["language/03-french-bard", "Un barde elfe qui raconte des histoires dans les tavernes et joue d'une petite harpe.", {"class": "Bard", "species": "Elf", "level": 1}], ["language/04-german-fighter", "Ein menschlicher Kämpfer, der als Söldner an der Grenze dient und ein Langschwert trägt.", {"class": "Fighter", "species": "Human", "level": 1}], ["edge/01-minimal-blacksmith", "blacksmith", {"level": 1}], ["edge/02-detailed-warden", "A level 6 human ranger named Rowan who served as a border warden, travels with a grey wolf, favors a longbow, keeps a journal of animal tracks, and avoids crowded cities whenever possible.", {"class": "Ranger", "species": "Human", "level": 6}], ["edge/03-contradictory-wizard", "A peaceful wizard who hates magic, refuses to cast spells, and would rather solve problems with tea and conversation.", {"class": "Wizard", "level": 1}], ["edge/04-archmage-without-level", "An ancient elven archmage from a fallen tower who has studied for three hundred years but has never led an army.", {"class": "Wizard", "species": "Elf", "level": 1}], ["pt/01", "Um bárbaro golias de nível 7 que carrega um machado enorme.", {"class": "Barbarian", "species": "Goliath", "level": 7}], ["pt/02", "Uma ladina pequenina que foi contrabandista no porto.", {"class": "Rogue", "species": "Halfling", "background": "Criminal", "level": 1}], ["pt/03", "Ana, uma maga humana que estuda ruínas antigas.", {"class": "Wizard", "species": "Human", "level": 1}], ["pt/04", "Um elfo que odeia magia e vive como caçador.", {"class": "Ranger", "species": "Elf", "level": 1}], ["pt/05", "Ela é sábia e cuida da guardiã do templo, uma anã.", {"species": "Dwarf", "level": 1}], ["pt/06", "Um draconato feiticeiro 5º nível que não é um paladino.", {"class": "Sorcerer", "species": "Dragonborn", "level": 5}], ["pt/07", "Um ferreiro rabugento que quer vingar o irmão.", {"level": 1}], ["pt/08", "Filho de um humano e de uma elfa, virou bruxo aos 30 anos.", {"class": "Warlock", "level": 1}]];
+const O={hints:false,unknown:"draw",conflict:"first"};let seed=1;
+const CHOICES={hints:["Pistas indiretas (samurai → Fighter)",[[false,"ignorar"],[true,"usar"]]],unknown:["Campo não encontrado",[["draw","código sorteia"],["model","modelo escolhe (enum)"]]],conflict:["Duas classes/espécies",[["first","primeira citada"],["last","última"],["dominant","perto de 'principal'"],["draw","sorteia entre elas"]]]};
+const SC=[["Caso claro","Uma clériga anã de nível 4, devota da forja.","Tudo lido; só o antecedente falta."],["Multiclasse","A halfling who learned ranger craft but earns a living as a rogue, with the rogue as the dominant path.","Alterne a regra de duas classes."],["Fora do SRD","A samurai sworn to a provincial lord, trained with a katana and a bow.","Compare pistas ligadas e desligadas; clique em gerar de novo."],["Negação","Um draconato que não é um paladino, é um bruxo.","A classe negada deve ser ignorada."],["Falso positivo","Ana, sábia moradora de uma vila, busca o irmão mais novo.","Nome e adjetivo viram espécie e antecedente?"]];
+const el=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>]/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[m]));
+const cell=f=>`<span class="${f.source}">${f.value??"(livre)"}</span> <small>${f.source}${f.why?" “"+esc(f.why)+"”":""}${f.among?" · "+(f.among.length>4?f.among.length+" opções":f.among.join("/")):""}</small>`;
+const L={class:"Classe",species:"Espécie",background:"Antecedente",level:"Nível",subclass:"Subclasse"};
+function render(){
+ el("opts").innerHTML=Object.entries(CHOICES).map(([k,[label,v]])=>`<div><b>${label}:</b> ${v.map(([val,t])=>`<button class="${O[k]===val?"on":""}" data-k="${k}" data-v="${val}">${t}</button>`).join("")}</div>`).join("");
+ const s=select(el("c").value,O,seed);
+ el("out").innerHTML="<table>"+Object.entries(s).map(([k,f])=>`<tr><th>${L[k]}</th><td>${cell(f)}</td></tr>`).join("")+"</table>";
+ let total=0,ok=0,rows="";
+ for(const [id,c,exp] of CASES){const r=select(c,O,seed);let bad=false;
+  const tds=["class","species","background","level"].map(k=>{const f=r[k];let wrong=false;
+   if(exp[k]!==undefined){total++;wrong=f.value!==exp[k];if(!wrong)ok++}else wrong=f.source==="lido";
+   bad=bad||wrong;return `<td class="${wrong?"bad":""}">${cell(f)}${wrong&&exp[k]!==undefined?"<br><small>esperado "+exp[k]+"</small>":""}</td>`}).join("");
+  if(!el("only").checked||bad)rows+=`<tr><td><b>${id}</b><br><small>${esc(c)}</small></td>${tds}</tr>`}
+ el("score").textContent=`Campos esperados corretos: ${ok}/${total}. Vermelho: errado, ou lido onde o dataset não espera nada.`;
+ el("t").innerHTML="<tr><th>Conceito</th><th>Classe</th><th>Espécie</th><th>Antecedente</th><th>Nível</th></tr>"+rows;
+}
+document.addEventListener("click",e=>{const k=e.target.dataset.k;if(k){const v=e.target.dataset.v;O[k]=k==="hints"?v==="true":v;render()}});
+SC.forEach(([n,c,note])=>{const b=document.createElement("button");b.textContent=n;b.onclick=()=>{el("c").value=c;el("note").textContent=note;seed=1;render()};el("tabs").append(b)});
+el("c").value=SC[0][1];el("note").textContent=SC[0][2];el("c").oninput=render;el("only").onchange=render;el("again").onclick=()=>{seed++;render()};render();
+</script>

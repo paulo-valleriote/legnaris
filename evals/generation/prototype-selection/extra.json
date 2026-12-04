@@ -1,0 +1,10 @@
+[
+["pt/01","Um bárbaro golias de nível 7 que carrega um machado enorme.",{"class":"Barbarian","species":"Goliath","level":7}],
+["pt/02","Uma ladina pequenina que foi contrabandista no porto.",{"class":"Rogue","species":"Halfling","background":"Criminal","level":1}],
+["pt/03","Ana, uma maga humana que estuda ruínas antigas.",{"class":"Wizard","species":"Human","level":1}],
+["pt/04","Um elfo que odeia magia e vive como caçador.",{"class":"Ranger","species":"Elf","level":1}],
+["pt/05","Ela é sábia e cuida da guardiã do templo, uma anã.",{"species":"Dwarf","level":1}],
+["pt/06","Um draconato feiticeiro 5º nível que não é um paladino.",{"class":"Sorcerer","species":"Dragonborn","level":5}],
+["pt/07","Um ferreiro rabugento que quer vingar o irmão.",{"level":1}],
+["pt/08","Filho de um humano e de uma elfa, virou bruxo aos 30 anos.",{"class":"Warlock","level":1}]
+]
