@@ -241,7 +241,7 @@ the synthetic dataset of 60 concepts across classes, species, backgrounds, level
 out-of-SRD, non-English and edge cases; the 5E Stat Block suite has its own NPC dataset and
 assertion. `backend/cmd/geneval` is the bridge: `--template` and `--kind` select the Template and
 sheet kind, and it builds the same system prompt, output schema, validation and assembly as the
-worker, sends temperature 0 and prints the assembled sheet. It retries an invalid output twice
+worker, sends temperature 1.0 (`generation.Temperature`) and prints the assembled sheet. It retries an invalid output twice
 with the problems, like production. The runner `./evals/generation/run.sh` runs every suite, or
 only the one named by `EVAL_SUITE` (or the first argument). Each suite has its own cost ledger and
 summary row; the ledger records each call's `usage.cost`, and a missing cost or a total above
@@ -252,7 +252,12 @@ expected class, species and background wherever the concept does, and always an 
 defaulting to 1 when the concept names none. An execution with no cases fails. A test in
 `backend/cmd/geneval` fails when an active Template with generatable fields has no suite. The
 runner prints a summary per suite with the suite label (template and kind), prompt version, model,
-counts, pass rate and cost, and lists each failed case with its assertion reason. The workflow pins
+counts, pass rate and cost, and lists each failed case with its assertion reason. It also writes one
+JSONL trace entry per attempt with the commit, prompt version, model, raw output, assembled sheet,
+latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final failure
+rate and structural legality; those metrics are reported only. `evals/generation/baselines/` holds
+the committed synthetic baseline; other runs are uploaded as the `generation-eval-<run_id>` CI
+artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
 budget (the 2026-12-02 scheduled run 46781678968 scored 31/60 with 29 errors and cost US$
 0.1045). The app's own default is also `none`, so a worker without the variable does not fall back
@@ -294,7 +299,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 
 ## Tools & dependencies
 
-- **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge adds temperature 0; production leaves it unset.
+- **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge and production both send temperature 1.0 from `generation.Temperature`.
 - **promptfoo** 0.126.0 via `npx`, only in the manual/monthly eval workflow and the local wrapper.
 - **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`), the pinned paid model.
 - **RabbitMQ** topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`, publisher confirms and unroutable detection.

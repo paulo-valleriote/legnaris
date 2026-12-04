@@ -49,3 +49,10 @@ jobs:
           LLM_REASONING_EFFORT: none
           EVAL_MAX_COST_USD: "1.00"
         run: ./evals/generation/run.sh
+      - name: Upload eval artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: generation-eval-${{ github.run_id }}
+          path: evals/generation/.artifacts
+          if-no-files-found: warn

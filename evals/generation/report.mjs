@@ -1,6 +1,6 @@
 import { appendFileSync, existsSync, readFileSync } from 'node:fs';
 
-const [resultsPath, ledgerPath, infoJSON, capRaw] = process.argv.slice(2);
+const [resultsPath, ledgerPath, infoJSON, capRaw, tracePath] = process.argv.slice(2);
 const info = JSON.parse(infoJSON);
 const cap = Number(capRaw);
 const problems = [];
@@ -37,6 +37,52 @@ if (existsSync(ledgerPath)) {
   }
 }
 
+const traceEntries = [];
+let traceMissing = false;
+if (tracePath) {
+  if (existsSync(tracePath)) {
+    for (const line of readFileSync(tracePath, 'utf8').split('\n')) {
+      if (line.trim() === '') {
+        continue;
+      }
+      try {
+        traceEntries.push(JSON.parse(line));
+      } catch (err) {
+        problems.push(`cannot read eval trace: ${err.message}`);
+      }
+    }
+  } else {
+    traceMissing = true;
+  }
+}
+
+const traceCases = new Map();
+for (const entry of traceEntries) {
+  const key = entry.concept ?? `attempt-${entry.attempt ?? 0}`;
+  let item = traceCases.get(key);
+  if (!item) {
+    item = { attempts: 0, latency: 0, success: false };
+    traceCases.set(key, item);
+  }
+  item.attempts = Math.max(item.attempts, Number(entry.attempt ?? 0));
+  item.latency += Number(entry.latency_ms ?? 0);
+  if (entry.status === 'success') {
+    item.success = true;
+  }
+}
+const traceCasesList = [...traceCases.values()];
+const successfulCases = traceCasesList.filter((item) => item.success).length;
+const repairCases = traceCasesList.filter((item) => item.attempts > 1).length;
+const failedCases = traceCasesList.filter((item) => !item.success).length;
+const latencies = traceCasesList.map((item) => item.latency).sort((a, b) => a - b);
+function percentile(values, p) {
+  if (values.length === 0) {
+    return null;
+  }
+  const index = Math.max(0, Math.ceil(p * values.length) - 1);
+  return values[Math.min(index, values.length - 1)];
+}
+
 const cases = Number(stats.successes ?? 0) + Number(stats.failures ?? 0) + Number(stats.errors ?? 0);
 const rate = cases > 0 ? (Number(stats.successes ?? 0) * 100) / cases : 0;
 const known = entries.filter((entry) => entry.known === true && typeof entry.cost_usd === 'number');
@@ -66,6 +112,21 @@ if (cases > 0 && rate < 90) {
 }
 if (versions.length > 1) {
   problems.push(`more than one prompt version was recorded: ${versions.join(', ')}`);
+}
+
+if (tracePath && traceMissing) {
+  problems.push('the eval trace file is missing');
+}
+if (tracePath && traceEntries.length === 0 && cases > 0) {
+  problems.push('the eval trace has no entries');
+}
+if (tracePath) {
+  for (const entry of traceEntries) {
+    if (entry.commit === 'unknown') {
+      problems.push('the eval trace has no commit');
+      break;
+    }
+  }
 }
 
 const gate = problems.length === 0 ? 'PASS' : 'FAIL';
@@ -108,6 +169,23 @@ const lines = [
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   `| ${versionLabel} | ${modelLabel} | ${cases} | ${stats.successes ?? 0} | ${stats.failures ?? 0} | ${stats.errors ?? 0} | ${rate.toFixed(1)}% | ${cost.toFixed(4)} | ${gate} |`,
 ];
+const costPerSheet = successfulCases > 0 ? cost / successfulCases : null;
+const repairRate = traceCasesList.length > 0 ? (repairCases * 100) / traceCasesList.length : null;
+const failureRate = traceCasesList.length > 0 ? (failedCases * 100) / traceCasesList.length : null;
+const latencyP50 = percentile(latencies, 0.5);
+const latencyP95 = percentile(latencies, 0.95);
+lines.push(
+  '',
+  '| Metric | Value |',
+  '| --- | --- |',
+  `| Cost per sheet (USD) | ${costPerSheet === null ? 'n/a' : costPerSheet.toFixed(4)} |`,
+  `| Latency p50 (ms) | ${latencyP50 === null ? 'n/a' : latencyP50.toFixed(0)} |`,
+  `| Latency p95 (ms) | ${latencyP95 === null ? 'n/a' : latencyP95.toFixed(0)} |`,
+  `| Repair rate | ${repairRate === null ? 'n/a' : repairRate.toFixed(1) + '%'} |`,
+  `| Final failure rate | ${failureRate === null ? 'n/a' : failureRate.toFixed(1) + '%'} |`,
+  `| Structural legality | ${rate.toFixed(1)}% |`,
+);
+
 if (failed.length > 0) {
   lines.push('', 'Failures:');
   for (const row of failed) {

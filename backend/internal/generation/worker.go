@@ -143,13 +143,15 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	}
 	meta := Metadata{PromptVersion: PromptVersion(system)}
 
+	temperature := Temperature
 	var problems []string
 	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
 		req := llm.Request{
-			System:    system,
-			Prompt:    UserPrompt(kind, doc.Concept, problems),
-			Schema:    schema,
-			MaxTokens: MaxOutputTokens,
+			System:      system,
+			Prompt:      UserPrompt(kind, doc.Concept, problems),
+			Schema:      schema,
+			MaxTokens:   MaxOutputTokens,
+			Temperature: &temperature,
 		}
 		resp, code := w.call(ctx, req, meta.PromptVersion)
 		if code != "" {
