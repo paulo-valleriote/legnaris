@@ -528,3 +528,28 @@ test.describe('dice controls keep the value column on one guide', () => {
     });
   }
 });
+
+test.describe('the landing sticky sign-up bar', () => {
+  test('at 390 px it appears after scrolling and links to sign-up', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    await expect(page.getByRole('link', { name: 'Try the live sheet' })).toBeVisible();
+    const bar = page.getByTestId('landing-sticky-cta');
+    await page.mouse.wheel(0, 4000);
+    await expect(bar).toHaveClass(/lg-landing__sticky--shown/);
+    await expect(bar).toBeVisible();
+    await expect(bar.getByRole('link', { name: 'Create your character sheet' })).toHaveAttribute(
+      'href',
+      '/sign-up?start=fifth',
+    );
+  });
+
+  test('at 1280 px the bar stays out of the layout', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 });
+    await page.goto('/');
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    await expect(page.getByTestId('landing-sticky-cta')).toBeHidden();
+  });
+});

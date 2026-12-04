@@ -5,6 +5,7 @@ import { message } from '../l10n/strings';
 import { DEMO_PATH } from '../app/routes';
 import { resetHomeVisitReport } from '../landing/funnel_beacon';
 import { renderApp } from './render';
+import { showStickyBar } from './sticky_bar';
 import { rollName } from './dice_names';
 
 const FUNNEL_URL = 'http://api.test/v1/funnel/home';
@@ -102,7 +103,7 @@ describe('landing funnel counters', () => {
     beacon.mockClear();
 
     await user.click(
-      within(screen.getByTestId('landing-sticky-cta')).getByRole('link', {
+      within(showStickyBar(screen.getByTestId('landing-sticky-cta'))).getByRole('link', {
         name: message('landing.create'),
       }),
     );
