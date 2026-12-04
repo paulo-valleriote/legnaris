@@ -72,7 +72,7 @@ while IFS=$'\t' read -r block template kind id concept samples; do
 done <"$rows"
 
 set +e
-node evals/generation/repetition.mjs "$manifest" "$work/samples" "$work"
+node evals/generation/repetition.mjs "$manifest" "$work/samples" "$work" "$blocks" "$cap"
 status=$?
 set -e
 printf '\nRepetition artifacts: %s\n' "$work"

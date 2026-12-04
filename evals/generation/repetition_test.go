@@ -42,6 +42,25 @@ func TestRepetitionReport(t *testing.T) {
 					},
 				},
 			},
+			map[string]any{
+				"id":          "enemy",
+				"template_id": "fifth_stat_block_v1",
+				"kind":        "enemy",
+				"samples":     2,
+				"concepts": []any{
+					map[string]any{
+						"id":      "enemy-01",
+						"profile": "vague",
+						"concept": "A test beast.",
+						"fixed": map[string]any{
+							"skills":    []string{},
+							"features":  []string{},
+							"actions":   []string{},
+							"resources": []string{},
+						},
+					},
+				},
+			},
 		},
 	})
 
@@ -87,13 +106,13 @@ func TestRepetitionReport(t *testing.T) {
 	ledgerPath := filepath.Join(dir, "cost-character.jsonl")
 	require.NoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
 
-	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, samplesDir, dir)
+	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, samplesDir, dir, "character", "0.50")
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
 
 	report := string(out)
 	for _, want := range []string{
-		`| character | 1 | 2/2 | 0 | 0.0100 | 1.00 |`,
+		`| character | 1 | 2/2 | 0 | 0.0100 | 0.50 |`,
 		`| character | Spells | 1 | 0.500 | 33.3% |`,
 		`| character | Skills | 1 | 0.000 | 0.0% |`,
 		`| character | Features | 1 | 0.500 | 33.3% |`,
@@ -102,6 +121,9 @@ func TestRepetitionReport(t *testing.T) {
 		if !strings.Contains(report, want) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)
 		}
+	}
+	if strings.Contains(report, "| enemy |") {
+		t.Fatalf("report included an unselected block:\n%s", report)
 	}
 
 	encoded, err := os.ReadFile(filepath.Join(dir, "repetition-report.json"))

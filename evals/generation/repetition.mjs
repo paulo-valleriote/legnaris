@@ -194,17 +194,27 @@ function formatCost(cost) {
 const manifestPath = process.argv[2];
 const samplesDir = process.argv[3];
 const outputDir = process.argv[4] ?? process.cwd();
+const blocksFilter = process.argv[5] ?? 'all';
+const capArg = process.argv[6];
 if (!manifestPath || !samplesDir) {
-  process.stderr.write('usage: repetition.mjs <cases.json> <samples-dir> [output-dir]\n');
+  process.stderr.write('usage: repetition.mjs <cases.json> <samples-dir> [output-dir] [blocks] [cap-usd]\n');
   process.exit(2);
 }
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-const cap = Number(manifest.cost_cap_usd ?? 1);
+const selectedBlocks = new Set(String(blocksFilter).split(',').map((value) => value.trim()).filter(Boolean));
+const blocks = (manifest.blocks ?? []).filter((block) => selectedBlocks.has('all') || selectedBlocks.has(block.id));
+if (blocks.length === 0) {
+  throw new Error(`no blocks match ${JSON.stringify(blocksFilter)}`);
+}
+const cap = capArg !== undefined && capArg !== '' ? Number(capArg) : Number(manifest.cost_cap_usd ?? 1);
+if (!Number.isFinite(cap) || cap <= 0) {
+  throw new Error(`invalid cost cap ${JSON.stringify(capArg ?? manifest.cost_cap_usd)}`);
+}
 const blockResults = [];
 let failedSamples = 0;
 
-for (const block of manifest.blocks ?? []) {
+for (const block of blocks) {
   const categories = CATEGORIES[block.kind];
   if (!categories) {
     throw new Error(`unknown block kind ${JSON.stringify(block.kind)}`);
