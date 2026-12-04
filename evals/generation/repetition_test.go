@@ -125,6 +125,14 @@ func TestRepetitionReport(t *testing.T) {
 	if strings.Contains(report, "| enemy |") {
 		t.Fatalf("report included an unselected block:\n%s", report)
 	}
+	if strings.Count(report, "| Block | Category | Concepts | Mean Jaccard | Repeated names |") != 1 {
+		t.Fatalf("report has a duplicated category header:\n%s", report)
+	}
+	promptTable := strings.Index(report, "| Block | Prompt version | Model |")
+	categoryTable := strings.Index(report, "| Block | Category | Concepts | Mean Jaccard | Repeated names |")
+	if promptTable < 0 || categoryTable < 0 || promptTable > categoryTable {
+		t.Fatalf("the prompt/model table is not before the category table:\n%s", report)
+	}
 
 	encoded, err := os.ReadFile(filepath.Join(dir, "repetition-report.json"))
 	require.NoError(t, err)

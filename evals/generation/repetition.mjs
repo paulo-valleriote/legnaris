@@ -306,11 +306,6 @@ const lines = [
 for (const block of blockResults) {
   lines.push(`| ${block.id} | ${block.concepts} | ${block.valid_samples}/${block.expected_samples} | ${block.failures} | ${formatCost(block.cost)} | ${cap.toFixed(2)} |`);
 }
-lines.push(
-  '',
-  '| Block | Category | Concepts | Mean Jaccard | Repeated names |',
-  '| --- | --- | --- | --- | --- |',
-);
 lines.push('', '| Block | Prompt version | Model |', '| --- | --- | --- |');
 for (const block of blockResults) {
   lines.push(`| ${block.id} | ${block.prompt_version} | ${block.model} |`);
