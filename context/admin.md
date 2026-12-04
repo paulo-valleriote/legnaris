@@ -162,6 +162,9 @@ resolved client address. There is no update or delete path; boot indexes
   `MultiEdit`. Its `go-lint` job also runs every hook test suite under
   `scripts/hooks/`. Its `web` path filter includes `testdata/templates/**`,
   because the web image test compares the vendored 5E template with that golden.
+  Pull requests authored by `dependabot[bot]` skip only the `context docs
+  updated` and `PR title carries a Jira key` jobs; the gate and every code suite
+  still run, and a human PR missing either check still fails.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
   monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
   refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
