@@ -24,7 +24,7 @@ func TestReportFailureReason(t *testing.T) {
 			"results": []any{
 				map[string]any{
 					"success":       false,
-					"testCase":      map[string]any{"description": "classic/09-human-druid"},
+					"testCase":      map[string]any{"description": "classic/09-human-druid", "metadata": map[string]any{"language": "en"}},
 					"failureReason": 2,
 					"gradingResult": map[string]any{
 						"pass": false,
@@ -40,7 +40,7 @@ func TestReportFailureReason(t *testing.T) {
 				},
 				map[string]any{
 					"success":  false,
-					"testCase": map[string]any{"description": "classic/16-human-cleric"},
+					"testCase": map[string]any{"description": "classic/16-human-cleric", "metadata": map[string]any{"language": "en"}},
 					"error":    "geneval: output rejected after 3 attempts: saves.strength: must have exactly 2 save proficiencies",
 				},
 			},
@@ -76,6 +76,52 @@ func TestReportFailureReason(t *testing.T) {
 	}
 }
 
+func TestReportLanguageMetrics(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	results := map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 3, "failures": 1, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "en/01", "metadata": map[string]any{"language": "en"}}},
+				map[string]any{"success": true, "testCase": map[string]any{"description": "en/02", "metadata": map[string]any{"language": "en"}}},
+				map[string]any{"success": true, "testCase": map[string]any{"description": "ptbr/01", "metadata": map[string]any{"language": "pt-BR"}}},
+				map[string]any{"success": false, "testCase": map[string]any{"description": "ptbr/02", "metadata": map[string]any{"language": "pt-BR"}}},
+			},
+		},
+	}
+	writeJSON(t, resultsPath, results)
+
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	if err := os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write ledger: %v", err)
+	}
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00")
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if err != nil && !errors.As(err, &exitErr) {
+		t.Fatalf("run report: %v\n%s", err, out)
+	}
+
+	report := string(out)
+	for _, want := range []string{
+		`| Language | Cases | Passed | Failed | Errors | Pass rate |`,
+		`| en | 2 | 2 | 0 | 0 | 100.0% |`,
+		`| pt-BR | 2 | 1 | 1 | 0 | 50.0% |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
 func writeJSON(t *testing.T, path string, value any) {
 	t.Helper()
 	encoded, err := json.Marshal(value)
@@ -100,14 +146,16 @@ func TestReportStructuralLegality(t *testing.T) {
 			"stats": map[string]any{"successes": 1, "failures": 1, "errors": 0},
 			"results": []any{
 				map[string]any{
-					"success": true,
+					"success":  true,
+					"testCase": map[string]any{"description": "case", "metadata": map[string]any{"language": "en"}},
 					"gradingResult": map[string]any{"componentResults": []any{
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},
 					}},
 				},
 				map[string]any{
-					"success": false,
+					"success":  false,
+					"testCase": map[string]any{"description": "case", "metadata": map[string]any{"language": "en"}},
 					"gradingResult": map[string]any{"componentResults": []any{
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
 						map[string]any{"pass": false, "assertion": map[string]any{"type": "javascript"}},
@@ -163,14 +211,16 @@ func TestReportMetrics(t *testing.T) {
 			"stats": map[string]any{"successes": 2, "failures": 0, "errors": 0},
 			"results": []any{
 				map[string]any{
-					"success": true,
+					"success":  true,
+					"testCase": map[string]any{"description": "case", "metadata": map[string]any{"language": "en"}},
 					"gradingResult": map[string]any{"componentResults": []any{
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},
 					}},
 				},
 				map[string]any{
-					"success": true,
+					"success":  true,
+					"testCase": map[string]any{"description": "case", "metadata": map[string]any{"language": "en"}},
 					"gradingResult": map[string]any{"componentResults": []any{
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
 						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},

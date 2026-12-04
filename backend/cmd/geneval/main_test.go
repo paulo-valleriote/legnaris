@@ -389,25 +389,27 @@ func TestDataset(t *testing.T) {
 		Vars        map[string]string `json:"vars"`
 		Metadata    struct {
 			Category string         `json:"category"`
+			Language string         `json:"language"`
 			Expected map[string]any `json:"expected"`
 		} `json:"metadata"`
 	}
 	require.NoError(t, json.Unmarshal(data, &tests))
 
-	require.Len(t, tests, 60)
+	require.Len(t, tests, 79)
 	seen := map[string]bool{}
 	categories := map[string]int{}
 	for _, test := range tests {
 		require.NotEmpty(t, test.Description)
 		require.NotEmpty(t, test.Vars["concept"])
 		require.NotEmpty(t, test.Metadata.Category)
+		require.NotEmpty(t, test.Metadata.Language)
 		require.NotNil(t, test.Metadata.Expected)
 		require.Contains(t, test.Metadata.Expected, "level")
 		require.False(t, seen[test.Description], "duplicate description %q", test.Description)
 		seen[test.Description] = true
 		categories[test.Metadata.Category]++
 	}
-	assert.Equal(t, 60, categories["classic"]+categories["species"]+categories["background"]+categories["level"]+categories["multiclass"]+categories["nonsrd"]+categories["language"]+categories["edge"])
+	assert.Equal(t, 79, categories["classic"]+categories["species"]+categories["background"]+categories["level"]+categories["multiclass"]+categories["nonsrd"]+categories["language"]+categories["edge"])
 	assert.NotZero(t, categories["classic"])
 	assert.NotZero(t, categories["edge"])
 	assert.NotZero(t, categories["language"])

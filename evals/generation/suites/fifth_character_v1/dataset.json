@@ -10,7 +10,8 @@
         "class": "Fighter",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -24,7 +25,8 @@
         "class": "Wizard",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -38,7 +40,8 @@
         "class": "Rogue",
         "species": "Halfling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -52,7 +55,8 @@
         "class": "Cleric",
         "species": "Dwarf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -66,7 +70,8 @@
         "class": "Ranger",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -80,7 +85,8 @@
         "class": "Paladin",
         "species": "Dragonborn",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -94,7 +100,8 @@
         "class": "Barbarian",
         "species": "Orc",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -108,7 +115,8 @@
         "class": "Bard",
         "species": "Gnome",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -122,7 +130,8 @@
         "class": "Druid",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -136,7 +145,8 @@
         "class": "Monk",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -150,7 +160,8 @@
         "class": "Sorcerer",
         "species": "Tiefling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -164,7 +175,8 @@
         "class": "Warlock",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -178,7 +190,8 @@
         "class": "Fighter",
         "species": "Dwarf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -192,7 +205,8 @@
         "class": "Rogue",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -206,7 +220,8 @@
         "class": "Ranger",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -220,7 +235,8 @@
         "class": "Cleric",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -234,7 +250,8 @@
         "class": "Wizard",
         "species": "Dwarf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -248,7 +265,8 @@
         "class": "Paladin",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -262,7 +280,8 @@
         "class": "Druid",
         "species": "Halfling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -276,7 +295,8 @@
         "class": "Rogue",
         "species": "Gnome",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -290,7 +310,8 @@
         "class": "Sorcerer",
         "species": "Dragonborn",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -304,7 +325,8 @@
         "class": "Rogue",
         "species": "Tiefling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -318,7 +340,8 @@
         "class": "Cleric",
         "species": "Orc",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -332,7 +355,8 @@
         "class": "Barbarian",
         "species": "Goliath",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -346,7 +370,8 @@
         "class": "Monk",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -360,7 +385,8 @@
         "class": "Fighter",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -374,7 +400,8 @@
         "class": "Cleric",
         "background": "Acolyte",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -388,7 +415,8 @@
         "class": "Rogue",
         "background": "Criminal",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -402,7 +430,8 @@
         "class": "Wizard",
         "background": "Sage",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -416,7 +445,8 @@
         "class": "Fighter",
         "background": "Soldier",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -429,7 +459,8 @@
       "expected": {
         "class": "Paladin",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -442,7 +473,8 @@
       "expected": {
         "class": "Ranger",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -455,7 +487,8 @@
       "expected": {
         "class": "Druid",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -468,7 +501,8 @@
       "expected": {
         "class": "Bard",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -482,7 +516,8 @@
         "class": "Fighter",
         "species": "Human",
         "level": 3
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -496,7 +531,8 @@
         "class": "Wizard",
         "species": "Elf",
         "level": 5
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -510,7 +546,8 @@
         "class": "Rogue",
         "species": "Halfling",
         "level": 8
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -524,7 +561,8 @@
         "class": "Cleric",
         "species": "Dwarf",
         "level": 10
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -538,7 +576,8 @@
         "class": "Paladin",
         "species": "Dragonborn",
         "level": 12
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -552,7 +591,8 @@
         "class": "Ranger",
         "species": "Human",
         "level": 15
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -566,7 +606,8 @@
         "class": "Barbarian",
         "species": "Goliath",
         "level": 17
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -580,7 +621,8 @@
         "class": "Druid",
         "species": "Elf",
         "level": 20
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -594,7 +636,8 @@
         "class": "Fighter",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -608,7 +651,8 @@
         "class": "Rogue",
         "species": "Halfling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -622,7 +666,8 @@
         "class": "Cleric",
         "species": "Dwarf",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -636,7 +681,8 @@
         "class": "Warlock",
         "species": "Tiefling",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -648,7 +694,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -660,7 +707,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -672,7 +720,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -684,7 +733,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -696,7 +746,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -708,7 +759,8 @@
       "category": "nonsrd",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -722,7 +774,8 @@
         "class": "Cleric",
         "species": "Dwarf",
         "level": 4
-      }
+      },
+      "language": "pt-BR"
     }
   },
   {
@@ -736,7 +789,8 @@
         "class": "Rogue",
         "species": "Halfling",
         "level": 1
-      }
+      },
+      "language": "es"
     }
   },
   {
@@ -750,7 +804,8 @@
         "class": "Bard",
         "species": "Elf",
         "level": 1
-      }
+      },
+      "language": "fr"
     }
   },
   {
@@ -764,7 +819,8 @@
         "class": "Fighter",
         "species": "Human",
         "level": 1
-      }
+      },
+      "language": "de"
     }
   },
   {
@@ -776,7 +832,8 @@
       "category": "edge",
       "expected": {
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -790,7 +847,8 @@
         "class": "Ranger",
         "species": "Human",
         "level": 6
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -803,7 +861,8 @@
       "expected": {
         "class": "Wizard",
         "level": 1
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -816,6 +875,290 @@
       "expected": {
         "class": "Wizard",
         "species": "Elf",
+        "level": 1
+      },
+      "language": "en"
+    }
+  },
+  {
+    "description": "ptbr/01-guerreiro-humano",
+    "vars": {
+      "concept": "Um guerreiro humano disciplinado que serviu na guarda da cidade, prefere uma espada longa e um escudo, e mant\u00e9m a armadura em bom estado."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Fighter",
+        "species": "Human",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/02-maga-elfica",
+    "vars": {
+      "concept": "Uma maga \u00e9lfica que estuda runas antigas, carrega um grim\u00f3rio gasto e mant\u00e9m uma coruja familiar."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Wizard",
+        "species": "Elf",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/03-ladino-halfling",
+    "vars": {
+      "concept": "Um ladino halfling e ex-acrobata de circo que abre fechaduras com arame e prefere evitar uma briga direta."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Rogue",
+        "species": "Halfling",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/04-cleriga-ana",
+    "vars": {
+      "concept": "Uma cl\u00e9riga an\u00e3 da forja que aben\u00e7oa as ferramentas dos mineiros e carrega um martelo de guerra."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Cleric",
+        "species": "Dwarf",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/05-patrulheiro-humano",
+    "vars": {
+      "concept": "Um patrulheiro humano que ca\u00e7a nas fronteiras do reino, usa um arco longo e viaja com um lobo cinzento."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Ranger",
+        "species": "Human",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/06-bardo-humano",
+    "vars": {
+      "concept": "Um bardo humano que conta hist\u00f3rias em tavernas, toca ala\u00fade e coleta boatos para evitar brigas."
+    },
+    "metadata": {
+      "category": "classic",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Bard",
+        "species": "Human",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/07-draconato-mercenario",
+    "vars": {
+      "concept": "Um draconato de escamas vermelhas que serve como mercen\u00e1rio e usa o sopro de fogo para abrir caminho."
+    },
+    "metadata": {
+      "category": "species",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Fighter",
+        "species": "Dragonborn",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/08-tiefling-ladina",
+    "vars": {
+      "concept": "Uma tiefling que l\u00ea a sorte para viajantes e esconde uma adaga sob o balc\u00e3o da taverna."
+    },
+    "metadata": {
+      "category": "species",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Rogue",
+        "species": "Tiefling",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/09-gnomo-mago",
+    "vars": {
+      "concept": "Um gnomo mago que monta engenhocas na oficina da vila e carrega uma chave inglesa enorme."
+    },
+    "metadata": {
+      "category": "species",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Wizard",
+        "species": "Gnome",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/10-orc-barbara",
+    "vars": {
+      "concept": "Uma orc b\u00e1rbara que protege a tribo nas montanhas e luta com um machado de guerra."
+    },
+    "metadata": {
+      "category": "species",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Barbarian",
+        "species": "Orc",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/11-acolito-humano",
+    "vars": {
+      "concept": "Um humano ac\u00f3lito de um templo rural que viaja para ajudar aldeias e carrega um s\u00edmbolo sagrado."
+    },
+    "metadata": {
+      "category": "background",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Cleric",
+        "species": "Human",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/12-forasteira-halfling",
+    "vars": {
+      "concept": "Uma halfling forasteira que guia caravanas por estradas perigosas e conhece cada atalho da regi\u00e3o."
+    },
+    "metadata": {
+      "category": "background",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Ranger",
+        "species": "Halfling",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/13-artesao-anao",
+    "vars": {
+      "concept": "Um an\u00e3o artes\u00e3o de guilda que deixou a forja para buscar minerais raros e carrega um martelo de guerra."
+    },
+    "metadata": {
+      "category": "background",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Fighter",
+        "species": "Dwarf",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/14-bruxa-nivel-7",
+    "vars": {
+      "concept": "Uma bruxa humana de n\u00edvel 7 que faz pactos com uma entidade do p\u00e2ntano e lan\u00e7a magias de encantamento."
+    },
+    "metadata": {
+      "category": "level",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Warlock",
+        "species": "Human",
+        "level": 7
+      }
+    }
+  },
+  {
+    "description": "ptbr/15-monge-anao-nivel-5",
+    "vars": {
+      "concept": "Um monge an\u00e3o de n\u00edvel 5 que treinou em um mosteiro nas montanhas e luta com as m\u00e3os nuas."
+    },
+    "metadata": {
+      "category": "level",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Monk",
+        "species": "Dwarf",
+        "level": 5
+      }
+    }
+  },
+  {
+    "description": "ptbr/16-druida-elfica-nivel-9",
+    "vars": {
+      "concept": "Uma druida \u00e9lfica de n\u00edvel 9 que protege um bosque antigo e se transforma em animais para patrulhar."
+    },
+    "metadata": {
+      "category": "level",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Druid",
+        "species": "Elf",
+        "level": 9
+      }
+    }
+  },
+  {
+    "description": "ptbr/17-multiclasse-guerreiro-mago",
+    "vars": {
+      "concept": "Um humano que come\u00e7ou como guerreiro e depois virou mago, usando armadura leve e magias de prote\u00e7\u00e3o."
+    },
+    "metadata": {
+      "category": "multiclass",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Fighter",
+        "species": "Human",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/18-multiclasse-ladina-patrulheira",
+    "vars": {
+      "concept": "Uma halfling que come\u00e7ou como ladina e depois virou patrulheira, usando um arco curto e conhecendo as trilhas da floresta."
+    },
+    "metadata": {
+      "category": "multiclass",
+      "language": "pt-BR",
+      "expected": {
+        "class": "Rogue",
+        "species": "Halfling",
+        "level": 1
+      }
+    }
+  },
+  {
+    "description": "ptbr/19-capitao-pirata",
+    "vars": {
+      "concept": "Um capit\u00e3o pirata humano que comanda um navio fantasma, usa um sabre e n\u00e3o teme tempestades."
+    },
+    "metadata": {
+      "category": "nonsrd",
+      "language": "pt-BR",
+      "expected": {
         "level": 1
       }
     }
