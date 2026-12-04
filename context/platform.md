@@ -262,7 +262,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   applies the stylesheets to its accessibility computation, so a unit test that
   needs the phone-only sticky bar visible sets that width-dependent style itself,
   and the browser suite proves the real widths.
-- **Playwright 1.64** with Chromium and `@axe-core/playwright`, covering
+- **Playwright 1.65** with Chromium and `@axe-core/playwright`, covering
   accessibility, PWA installability and offline, security headers, responsive
   layout and auth. Screenshot comparison was removed: baselines failed on every
   visual change and anti-aliasing noise without catching regressions.
