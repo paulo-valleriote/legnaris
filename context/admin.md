@@ -169,6 +169,8 @@ resolved client address. There is no update or delete path; boot indexes
   monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
   refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
   fails when a suite misses the 90% gate or the US$ 1.00 per-suite cost cap.
+  The workflow uploads the suite results, traces and reports from
+  `evals/generation/.artifacts/` as the `generation-eval-<run_id>` artifact.
 
 ## Tools & dependencies
 

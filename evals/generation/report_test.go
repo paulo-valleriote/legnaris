@@ -86,3 +86,133 @@ func writeJSON(t *testing.T, path string, value any) {
 		t.Fatalf("write fixture: %v", err)
 	}
 }
+
+func TestReportStructuralLegality(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 1, "failures": 1, "errors": 0},
+			"results": []any{
+				map[string]any{
+					"success": true,
+					"gradingResult": map[string]any{"componentResults": []any{
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},
+					}},
+				},
+				map[string]any{
+					"success": false,
+					"gradingResult": map[string]any{"componentResults": []any{
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
+						map[string]any{"pass": false, "assertion": map[string]any{"type": "javascript"}},
+					}},
+				},
+			},
+		},
+	})
+
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	if err := os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write ledger: %v", err)
+	}
+
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := strings.Join([]string{
+		`{"commit":"abc123","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"a","attempt":1,"status":"success","latency_ms":100}`,
+		`{"commit":"abc123","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"b","attempt":1,"status":"success","latency_ms":100}`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(tracePath, []byte(trace), 0o600); err != nil {
+		t.Fatalf("write trace: %v", err)
+	}
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if err != nil && !errors.As(err, &exitErr) {
+		t.Fatalf("run report: %v\n%s", err, out)
+	}
+
+	report := string(out)
+	for _, want := range []string{
+		`| 50.0% | 0.0100 | FAIL |`,
+		`| Structural legality | 100.0% |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
+func TestReportMetrics(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 2, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{
+					"success": true,
+					"gradingResult": map[string]any{"componentResults": []any{
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},
+					}},
+				},
+				map[string]any{
+					"success": true,
+					"gradingResult": map[string]any{"componentResults": []any{
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "is-json"}},
+						map[string]any{"pass": true, "assertion": map[string]any{"type": "javascript"}},
+					}},
+				},
+			},
+		},
+	})
+
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	if err := os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.02}`+"\n"), 0o600); err != nil {
+		t.Fatalf("write ledger: %v", err)
+	}
+
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := strings.Join([]string{
+		`{"commit":"abc123","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"a","attempt":1,"status":"success","latency_ms":100}`,
+		`{"commit":"abc123","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"b","attempt":1,"status":"repair","latency_ms":100}`,
+		`{"commit":"abc123","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"b","attempt":2,"status":"success","latency_ms":200}`,
+	}, "\n") + "\n"
+	if err := os.WriteFile(tracePath, []byte(trace), 0o600); err != nil {
+		t.Fatalf("write trace: %v", err)
+	}
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("run report: %v\n%s", err, out)
+	}
+
+	report := string(out)
+	for _, want := range []string{
+		`| Cost per sheet (USD) | 0.0100 |`,
+		`| Latency p50 (ms) | 100 |`,
+		`| Latency p95 (ms) | 300 |`,
+		`| Repair rate | 50.0% |`,
+		`| Final failure rate | 0.0% |`,
+		`| Structural legality | 100.0% |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}

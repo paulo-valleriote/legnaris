@@ -255,7 +255,7 @@ func TestRunDraft(t *testing.T) {
 		assert.NotEmpty(t, entries[0].PromptVersion)
 		require.Len(t, client.requests, 1)
 		require.NotNil(t, client.requests[0].Temperature)
-		assert.InDelta(t, 0, *client.requests[0].Temperature, 1e-9)
+		assert.InDelta(t, 1.0, *client.requests[0].Temperature, 1e-9)
 	})
 
 	t.Run("Edge: an invalid output is retried before the valid one", func(t *testing.T) {
@@ -372,7 +372,7 @@ func TestRunOpenRouterRoundTrip(t *testing.T) {
 		var values map[string]any
 		require.NoError(t, json.Unmarshal(stdout.Bytes(), &values))
 		assert.Contains(t, gotBody, "temperature")
-		assert.InDelta(t, 0, gotBody["temperature"], 1e-9)
+		assert.InDelta(t, 1.0, gotBody["temperature"], 1e-9)
 		entries := readLedger(t, env["EVAL_COST_LEDGER"])
 		require.Len(t, entries, 1)
 		require.NotNil(t, entries[0].CostUSD)
@@ -463,5 +463,36 @@ func TestClientConfigReasoningEffort(t *testing.T) {
 		}), "deepseek-v4.1-flash")
 		require.NoError(t, err)
 		assert.Equal(t, "none", cfg.ReasoningEffort)
+	})
+}
+
+func TestRunTrace(t *testing.T) {
+	t.Run("Happy path: a generation writes the trace with commit, prompt, model and assembled sheet", func(t *testing.T) {
+		env := baseEnv(t)
+		tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+		env["EVAL_TRACE_PATH"] = tracePath
+		env["EVAL_COMMIT"] = "abc123"
+		client := &fakeClient{results: []fakeResult{{resp: draftResponse(t, ptrFloat(0.001))}}}
+
+		code, stdout, stderr := runWithClient(t, env, client, "a veteran city guard")
+		require.Zero(t, code, stderr)
+		require.NotEmpty(t, stdout)
+
+		data, err := os.ReadFile(tracePath)
+		require.NoError(t, err)
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+		assert.Equal(t, "abc123", entry.Commit)
+		assert.Equal(t, "fifth_character_v1", entry.TemplateID)
+		assert.Equal(t, "character", entry.Kind)
+		assert.Equal(t, "a veteran city guard", entry.Concept)
+		assert.Equal(t, 1, entry.Attempt)
+		assert.Equal(t, "success", entry.Status)
+		assert.NotEmpty(t, entry.PromptVersion)
+		assert.NotEmpty(t, entry.Model)
+		assert.NotEmpty(t, entry.RawOutput)
+		assert.NotNil(t, entry.AssembledSheet)
+		assert.NotNil(t, entry.CostUSD)
+		assert.GreaterOrEqual(t, entry.LatencyMS, int64(0))
 	})
 }

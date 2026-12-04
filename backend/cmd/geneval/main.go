@@ -49,6 +49,23 @@ type costEntry struct {
 	At            string   `json:"at"`
 }
 
+type traceEntry struct {
+	Commit         string         `json:"commit"`
+	PromptVersion  string         `json:"prompt_version"`
+	Model          string         `json:"model"`
+	TemplateID     string         `json:"template_id"`
+	Kind           string         `json:"kind"`
+	Concept        string         `json:"concept"`
+	Attempt        int            `json:"attempt"`
+	Status         string         `json:"status"`
+	RawOutput      string         `json:"raw_output,omitempty"`
+	AssembledSheet map[string]any `json:"assembled_sheet,omitempty"`
+	Error          string         `json:"error,omitempty"`
+	CostUSD        *float64       `json:"cost_usd,omitempty"`
+	LatencyMS      int64          `json:"latency_ms"`
+	At             string         `json:"at"`
+}
+
 type discardLogger struct{}
 
 func (discardLogger) Info(context.Context, string, ...logger.Attribute) {}
@@ -140,7 +157,12 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		return 1
 	}
 
-	values, err := draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost)
+	tracePath := strings.TrimSpace(getenv("EVAL_TRACE_PATH"))
+	commit := strings.TrimSpace(getenv("EVAL_COMMIT"))
+	if commit == "" {
+		commit = "unknown"
+	}
+	values, err := draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost, tracePath, commit)
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
 		return 1
@@ -231,7 +253,14 @@ func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 	return parsed, nil
 }
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept, ledgerPath, promptVersion, model string, maxCost float64) (map[string]any, error) {
+const (
+	traceStatusSuccess = "success"
+	traceStatusRepair  = "repair"
+	traceStatusFailed  = "failed"
+	traceStatusError   = "error"
+)
+
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
@@ -240,12 +269,13 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	if err != nil {
 		return nil, err
 	}
-	temperature := 0.0
+	temperature := generation.Temperature
 	problems := []string(nil)
 	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
 		if err := spendAllowed(ledgerPath, maxCost); err != nil {
 			return nil, err
 		}
+		startedAt := time.Now()
 		resp, err := client.Generate(ctx, llm.Request{
 			System:      system,
 			Prompt:      generation.UserPrompt(kind, concept, problems),
@@ -253,48 +283,121 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 			MaxTokens:   generation.MaxOutputTokens,
 			Temperature: &temperature,
 		})
-		if err != nil {
-			return nil, err
-		}
-		cost, known := resp.Usage.Cost()
-		responseModel := resp.Model
-		if responseModel == "" {
-			responseModel = model
-		}
-		if err := recordCost(ledgerPath, costEntry{
-			Model:         responseModel,
+		latencyMS := time.Since(startedAt).Milliseconds()
+		entry := traceEntry{
+			Commit:        commit,
 			PromptVersion: promptVersion,
-			CostUSD:       costPointer(cost, known),
-			Known:         known,
+			Model:         model,
+			TemplateID:    tmpl.ID,
+			Kind:          string(kind),
+			Concept:       concept,
+			Attempt:       attempt + 1,
+			LatencyMS:     latencyMS,
 			At:            time.Now().UTC().Format(time.RFC3339),
-		}); err != nil {
+		}
+		if err != nil {
+			return nil, traceError(tracePath, entry, err)
+		}
+		if err := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, &entry); err != nil {
+			return nil, traceError(tracePath, entry, err)
+		}
+		values, retry, err := buildValues(tmpl, dag, kind, resp.Output)
+		if err != nil {
+			if retry {
+				entry.Status = traceStatusRepair
+				entry.Error = err.Error()
+				if traceErr := recordTrace(tracePath, entry); traceErr != nil {
+					return nil, traceErr
+				}
+				problems = outputProblems(err)
+				continue
+			}
+			entry.Status = traceStatusFailed
+			entry.Error = err.Error()
+			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
+				return nil, traceErr
+			}
 			return nil, err
 		}
-		if !known {
-			return nil, block(ledgerPath, fmt.Sprintf("cost is unknown for model %s", responseModel))
-		}
-		if total, _, err := ledgerTotal(ledgerPath); err != nil {
-			return nil, err
-		} else if total > maxCost {
-			return nil, block(ledgerPath, fmt.Sprintf("cost cap %.4f USD exceeded by total %.4f USD", maxCost, total))
-		}
-		object, err := generation.ParseOutput(resp.Output)
-		if err != nil {
-			problems = outputProblems(err)
-			continue
-		}
-		expanded, err := generation.Expand(tmpl, kind, object)
-		if err != nil {
-			problems = outputProblems(err)
-			continue
-		}
-		values, err := generation.Assemble(tmpl, dag, kind, expanded)
-		if err != nil {
+		entry.Status = traceStatusSuccess
+		entry.AssembledSheet = values
+		if err := recordTrace(tracePath, entry); err != nil {
 			return nil, err
 		}
 		return values, nil
 	}
-	return nil, fmt.Errorf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
+	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
+	if err := recordTrace(tracePath, traceEntry{
+		Commit:        commit,
+		PromptVersion: promptVersion,
+		Model:         model,
+		TemplateID:    tmpl.ID,
+		Kind:          string(kind),
+		Concept:       concept,
+		Attempt:       generation.MaxSchemaRetries + 1,
+		Status:        traceStatusFailed,
+		Error:         finalError,
+		At:            time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		return nil, err
+	}
+	return nil, fmt.Errorf("%s", finalError)
+}
+
+func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, resp llm.Response, entry *traceEntry) error {
+	cost, known := resp.Usage.Cost()
+	responseModel := resp.Model
+	if responseModel == "" {
+		responseModel = model
+	}
+	entry.Model = responseModel
+	entry.RawOutput = string(resp.Output)
+	entry.CostUSD = costPointer(cost, known)
+	if err := recordCost(ledgerPath, costEntry{
+		Model:         responseModel,
+		PromptVersion: promptVersion,
+		CostUSD:       costPointer(cost, known),
+		Known:         known,
+		At:            time.Now().UTC().Format(time.RFC3339),
+	}); err != nil {
+		return err
+	}
+	if !known {
+		return block(ledgerPath, fmt.Sprintf("cost is unknown for model %s", responseModel))
+	}
+	total, _, err := ledgerTotal(ledgerPath)
+	if err != nil {
+		return err
+	}
+	if total > maxCost {
+		return block(ledgerPath, fmt.Sprintf("cost cap %.4f USD exceeded by total %.4f USD", maxCost, total))
+	}
+	return nil
+}
+
+func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, output []byte) (map[string]any, bool, error) {
+	object, err := generation.ParseOutput(output)
+	if err != nil {
+		return nil, true, err
+	}
+	expanded, err := generation.Expand(tmpl, kind, object)
+	if err != nil {
+		return nil, true, err
+	}
+	values, err := generation.Assemble(tmpl, dag, kind, expanded)
+	if err != nil {
+		return nil, false, err
+	}
+	return values, false, nil
+}
+
+func traceError(path string, entry traceEntry, cause error) error {
+	entry.Status = traceStatusError
+	entry.Error = cause.Error()
+	if err := recordTrace(path, entry); err != nil {
+		return err
+	}
+	return cause
 }
 
 func costPointer(cost float64, known bool) *float64 {
@@ -380,6 +483,29 @@ func recordCost(path string, entry costEntry) error {
 	}
 	if closeErr != nil {
 		return fmt.Errorf("close cost ledger: %w", closeErr)
+	}
+	return nil
+}
+
+func recordTrace(path string, entry traceEntry) error {
+	if path == "" {
+		return nil
+	}
+	encoded, err := json.Marshal(entry)
+	if err != nil {
+		return fmt.Errorf("encode eval trace: %w", err)
+	}
+	file, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return fmt.Errorf("open eval trace: %w", err)
+	}
+	_, writeErr := file.Write(append(encoded, '\n'))
+	closeErr := file.Close()
+	if writeErr != nil {
+		return fmt.Errorf("write eval trace: %w", writeErr)
+	}
+	if closeErr != nil {
+		return fmt.Errorf("close eval trace: %w", closeErr)
 	}
 	return nil
 }

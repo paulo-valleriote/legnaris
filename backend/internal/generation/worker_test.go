@@ -179,6 +179,7 @@ func TestWorkerProcess_Happy(t *testing.T) {
 		f.expectClaim(dailyReservation)
 		f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
 			return req.MaxTokens == generation.MaxOutputTokens &&
+				req.Temperature != nil && *req.Temperature == generation.Temperature &&
 				strings.Contains(req.Prompt, "<concept>") &&
 				strings.Contains(req.Prompt, secretConcept) &&
 				strings.Contains(req.System, "identity.name") &&

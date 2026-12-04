@@ -39,6 +39,7 @@ const (
 	TransportRetries = 1
 	TransportBackoff = 500 * time.Millisecond
 	MaxOutputTokens  = 8000
+	Temperature      = 1.0
 	ReapInterval     = 10 * time.Second
 
 	leaseMargin = 20 * time.Second
