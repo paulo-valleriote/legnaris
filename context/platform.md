@@ -238,6 +238,10 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   (`web/.nvmrc`). Both are pinned so a local run and CI compile the same code.
 - **github.com/coder/websocket v1.8.15** for the API-side WebSocket upgrade and
   control frames; the only runtime dependency added for the Campaign chat.
+- **@tanstack/react-query 5.108.4** for the client data layer, pinned in
+  `web/package.json` and `web/dependency-allowlist.json`; when a screen mounts
+  with an entry it cannot reuse as fresh, it refetches the Template and the
+  Sheet's Campaign list, so the action bar can repaint one fetch later (LGN-569).
 - **golangci-lint v2.13** with the error, vet, static analysis, unused code,
   complexity (15), duplication (150 tokens) and repeated-literal linters, plus
   **gofmt** and **`go mod tidy -diff`**. Tests are exempt from the size linters

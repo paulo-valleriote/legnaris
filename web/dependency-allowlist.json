@@ -27,7 +27,7 @@
     },
     {
       "name": "@tanstack/react-query",
-      "version": "5.104.3"
+      "version": "5.108.4"
     },
     {
       "name": "@testing-library/dom",
