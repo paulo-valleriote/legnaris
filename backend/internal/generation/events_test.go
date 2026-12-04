@@ -75,7 +75,7 @@ func TestCreate_QuotaExhaustedEvent(t *testing.T) {
 		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil).Once()
 		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
-		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).
 			Return("2026-11-15", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
 
 		_, err := f.svc.Create(context.Background(), generation.CreateCommand{
@@ -105,7 +105,7 @@ func TestCreate_QuotaExhaustedEvent(t *testing.T) {
 		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil).Once()
 		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
-		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).
 			Return("", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
 
 		_, err := f.svc.Create(context.Background(), generation.CreateCommand{

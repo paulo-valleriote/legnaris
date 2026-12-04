@@ -141,7 +141,7 @@ func TestServiceReserveDaily(t *testing.T) {
 				Return(tc.reserved, tc.storeErr).
 				Once()
 
-			day, err := svc.ReserveDaily(sessionCtx(), validUserID)
+			day, err := svc.ReserveDaily(sessionCtx(), validUserID, tc.now)
 			if tc.wantCode == "" {
 				require.NoError(t, err)
 				assert.Equal(t, tc.wantDay, day)
@@ -157,7 +157,7 @@ func TestServiceReserveDaily(t *testing.T) {
 	for _, tc := range invalidUserIDs {
 		t.Run("Edge: invalid id ("+tc.name+") is refused before storage", func(t *testing.T) {
 			svc, _ := newService(t, time.Now())
-			_, err := svc.ReserveDaily(context.Background(), tc.id)
+			_, err := svc.ReserveDaily(context.Background(), tc.id, time.Now())
 			requireAppErr(t, err, apperr.CodeUnauthorized)
 		})
 	}

@@ -76,7 +76,7 @@ func TestCreate_Happy(t *testing.T) {
 			f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil)
 			f.observer.EXPECT().GenerationCapUsage(1, 10)
 			f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil)
-			f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return(tc.wantDay, nil)
+			f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return(tc.wantDay, nil)
 
 			var inserted generation.Document
 			f.store.EXPECT().Insert(mock.Anything, mock.Anything).RunAndReturn(
@@ -143,7 +143,7 @@ func TestCreate_SanitizesConcept(t *testing.T) {
 			f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil)
 			f.observer.EXPECT().GenerationCapUsage(1, 10)
 			f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil)
-			f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil)
+			f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil)
 
 			var inserted generation.Document
 			f.store.EXPECT().Insert(mock.Anything, mock.Anything).RunAndReturn(
@@ -179,7 +179,7 @@ func TestCreate_PublishFailureStillAccepts(t *testing.T) {
 			f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil)
 			f.observer.EXPECT().GenerationCapUsage(1, 10)
 			f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil)
-			f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil)
+			f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil)
 			f.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil)
 			f.publisher.EXPECT().Publish(mock.Anything, mock.Anything).Return(tc.publishErr)
 
@@ -211,7 +211,7 @@ func TestCreate_CapBoundary(t *testing.T) {
 			f.observer.EXPECT().GenerationCapUsage(10, 10)
 			f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil)
 			if tc.ok {
-				f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil)
+				f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil)
 				f.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil)
 				f.publisher.EXPECT().Publish(mock.Anything, mock.Anything).Return(nil)
 			}
@@ -413,7 +413,7 @@ func TestCreate_SharedQuotaAcrossKinds(t *testing.T) {
 		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil).Once()
 		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
-		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil).Once()
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil).Once()
 		f.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Once()
 		f.publisher.EXPECT().Publish(mock.Anything, mock.Anything).Return(nil).Once()
 
@@ -439,7 +439,7 @@ func TestCreate_SharedQuotaAcrossKinds(t *testing.T) {
 		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil).Once()
 		f.observer.EXPECT().GenerationCapUsage(1, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
-		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil).Once()
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil).Once()
 		f.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Once()
 		f.publisher.EXPECT().Publish(mock.Anything, mock.Anything).Return(nil).Once()
 
@@ -452,7 +452,7 @@ func TestCreate_SharedQuotaAcrossKinds(t *testing.T) {
 		f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(2, true, nil).Once()
 		f.observer.EXPECT().GenerationCapUsage(2, 10).Once()
 		f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil).Once()
-		f.quota.EXPECT().ReserveDaily(mock.Anything, userID).
+		f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).
 			Return("", apperr.NewError(apperr.CodeQuotaExceeded, "quota exceeded", nil)).Once()
 
 		_, err = f.svc.Create(context.Background(), generation.CreateCommand{
@@ -478,7 +478,7 @@ func TestCreateWorkerAcceptFlowsForEveryKind(t *testing.T) {
 			f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil)
 			f.observer.EXPECT().GenerationCapUsage(1, 10)
 			f.plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Paid, nil)
-			f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil)
+			f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil)
 
 			var inserted generation.Document
 			f.store.EXPECT().Insert(mock.Anything, mock.Anything).RunAndReturn(

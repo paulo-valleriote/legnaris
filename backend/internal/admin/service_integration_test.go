@@ -43,7 +43,7 @@ func TestAdminService_QuotaResetIntegration(t *testing.T) {
 	quotaStore := quota.NewMongoStore(mdb)
 	quotaService := quota.NewService(quotaStore, func() time.Time { return now })
 	for range 3 {
-		_, err := quotaService.ReserveDaily(ctx, targetID)
+		_, err := quotaService.ReserveDaily(ctx, targetID, now)
 		require.NoError(t, err)
 	}
 	auditStore := admin.NewMongoAuditStore(mdb)
@@ -82,7 +82,7 @@ func TestAdminService_QuotaResetIntegration(t *testing.T) {
 
 	t.Run("Error: an audit failure rolls the quota reset back", func(t *testing.T) {
 		for range 2 {
-			_, err := quotaService.ReserveDaily(ctx, targetID)
+			_, err := quotaService.ReserveDaily(ctx, targetID, now)
 			require.NoError(t, err)
 		}
 		failing := admin.NewService(accounts, billing.NewMongoStore(mdb), quotaService, quotaService,
