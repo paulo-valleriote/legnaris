@@ -60,5 +60,5 @@ deploy/vps/ci_key.pub
 SECURITY_POSTURE.md
 DEVELOPER_RECOMMENDATIONS.md
 
-# Generation eval artifacts, uploaded by the prompt-evals workflow
+# Generation eval artifacts, uploaded by the prompt-evals workflow and the on-demand repetition runs
 evals/generation/.artifacts/

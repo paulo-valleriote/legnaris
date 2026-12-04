@@ -1,0 +1,237 @@
+package generation
+
+import (
+	"encoding/json"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestRepetitionReport(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	manifestPath := filepath.Join(dir, "cases.json")
+	writeJSON(t, manifestPath, map[string]any{
+		"cost_cap_usd": 1.0,
+		"blocks": []any{
+			map[string]any{
+				"id":          "character",
+				"template_id": "fifth_character_v1",
+				"kind":        "character",
+				"samples":     2,
+				"concepts": []any{
+					map[string]any{
+						"id":      "concept-01",
+						"profile": "specific",
+						"concept": "A test adventurer.",
+						"fixed": map[string]any{
+							"spells":    []string{"Shield"},
+							"skills":    []string{},
+							"features":  []string{},
+							"equipment": []string{"Spellbook"},
+						},
+					},
+				},
+			},
+		},
+	})
+
+	samplesDir := filepath.Join(dir, "samples")
+	conceptDir := filepath.Join(samplesDir, "character", "concept-01")
+	require.NoError(t, os.MkdirAll(conceptDir, 0o755))
+	writeJSON(t, filepath.Join(conceptDir, "sample-01.json"), map[string]any{
+		"spells": map[string]any{"list": map[string]any{
+			"a": map[string]any{"name": "Fireball"},
+			"b": map[string]any{"name": "Shield"},
+		}},
+		"skills": map[string]any{
+			"arcana":  map[string]any{"rank": 1},
+			"stealth": map[string]any{"rank": 0},
+		},
+		"features": map[string]any{"list": map[string]any{
+			"a": map[string]any{"name": "Arcane Recovery"},
+		}},
+		"inventory": map[string]any{"items": map[string]any{
+			"a": map[string]any{"name": "Spellbook"},
+			"b": map[string]any{"name": "Dagger"},
+		}},
+	})
+	writeJSON(t, filepath.Join(conceptDir, "sample-02.json"), map[string]any{
+		"spells": map[string]any{"list": map[string]any{
+			"a": map[string]any{"name": "Fireball"},
+			"b": map[string]any{"name": "Magic Missile"},
+		}},
+		"skills": map[string]any{
+			"arcana":  map[string]any{"rank": 0},
+			"stealth": map[string]any{"rank": 1},
+		},
+		"features": map[string]any{"list": map[string]any{
+			"a": map[string]any{"name": "Arcane Recovery"},
+			"b": map[string]any{"name": "Alert"},
+		}},
+		"inventory": map[string]any{"items": map[string]any{
+			"a": map[string]any{"name": "Spellbook"},
+			"b": map[string]any{"name": "Rope"},
+		}},
+	})
+
+	ledgerPath := filepath.Join(dir, "cost-character.jsonl")
+	require.NoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, samplesDir, dir)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	report := string(out)
+	for _, want := range []string{
+		`| character | 1 | 2/2 | 0 | 0.0100 | 1.00 |`,
+		`| character | Spells | 1 | 0.500 | 33.3% |`,
+		`| character | Skills | 1 | 0.000 | 0.0% |`,
+		`| character | Features | 1 | 0.500 | 33.3% |`,
+		`| character | Equipment | 1 | 0.000 | 0.0% |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+
+	encoded, err := os.ReadFile(filepath.Join(dir, "repetition-report.json"))
+	require.NoError(t, err)
+	var result struct {
+		Blocks []struct {
+			Categories map[string]struct {
+				MeanJaccard float64 `json:"mean_jaccard"`
+			} `json:"categories"`
+		} `json:"blocks"`
+	}
+	require.NoError(t, json.Unmarshal(encoded, &result))
+	require.Len(t, result.Blocks, 1)
+	assert.InDelta(t, 0.5, result.Blocks[0].Categories["spells"].MeanJaccard, 1e-9)
+	assert.FileExists(t, filepath.Join(dir, "repetition-report.md"))
+}
+
+func TestRepetitionCases(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("repetition", "cases.json"))
+	require.NoError(t, err)
+	var manifest struct {
+		CostCapUSD float64 `json:"cost_cap_usd"`
+		Blocks     []struct {
+			ID         string `json:"id"`
+			TemplateID string `json:"template_id"`
+			Kind       string `json:"kind"`
+			Samples    int    `json:"samples"`
+			Concepts   []struct {
+				ID      string         `json:"id"`
+				Profile string         `json:"profile"`
+				Concept string         `json:"concept"`
+				Fixed   map[string]any `json:"fixed"`
+			} `json:"concepts"`
+		} `json:"blocks"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &manifest))
+	assert.InDelta(t, 1.0, manifest.CostCapUSD, 1e-9)
+
+	expected := map[string]struct {
+		template string
+		kind     string
+		concepts int
+	}{
+		"character": {template: "fifth_character_v1", kind: "character", concepts: 10},
+		"npc":       {template: "fifth_stat_block_v1", kind: "npc", concepts: 5},
+		"enemy":     {template: "fifth_stat_block_v1", kind: "enemy", concepts: 5},
+	}
+	require.Len(t, manifest.Blocks, len(expected))
+	for _, block := range manifest.Blocks {
+		want, ok := expected[block.ID]
+		require.True(t, ok, "unexpected block %q", block.ID)
+		assert.Equal(t, want.template, block.TemplateID)
+		assert.Equal(t, want.kind, block.Kind)
+		assert.Equal(t, 10, block.Samples)
+		require.Len(t, block.Concepts, want.concepts)
+		vague := 0
+		for _, concept := range block.Concepts {
+			assert.NotEmpty(t, concept.ID)
+			assert.NotEmpty(t, concept.Concept)
+			assert.NotNil(t, concept.Fixed)
+			if concept.Profile == "vague" {
+				vague++
+			}
+		}
+		if block.ID == "character" {
+			assert.Equal(t, 5, vague)
+			assert.Equal(t, 5, len(block.Concepts)-vague)
+		}
+	}
+}
+
+func TestRepetitionStatBlockReport(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	manifestPath := filepath.Join(dir, "cases.json")
+	writeJSON(t, manifestPath, map[string]any{
+		"cost_cap_usd": 1.0,
+		"blocks": []any{
+			map[string]any{
+				"id":          "enemy",
+				"template_id": "fifth_stat_block_v1",
+				"kind":        "enemy",
+				"samples":     2,
+				"concepts": []any{
+					map[string]any{
+						"id":      "enemy-01",
+						"profile": "specific",
+						"concept": "A test beast.",
+						"fixed": map[string]any{
+							"skills":    []string{},
+							"features":  []string{},
+							"actions":   []string{"Bite"},
+							"resources": []string{},
+						},
+					},
+				},
+			},
+		},
+	})
+
+	conceptDir := filepath.Join(dir, "samples", "enemy", "enemy-01")
+	require.NoError(t, os.MkdirAll(conceptDir, 0o755))
+	writeJSON(t, filepath.Join(conceptDir, "sample-01.json"), map[string]any{
+		"skills":  map[string]any{"perception": map[string]any{"rank": 1}},
+		"traits":  map[string]any{"list": map[string]any{"a": map[string]any{"name": "Keen Smell"}}},
+		"actions": map[string]any{"list": map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Claw"}}},
+	})
+	writeJSON(t, filepath.Join(conceptDir, "sample-02.json"), map[string]any{
+		"skills":  map[string]any{"perception": map[string]any{"rank": 1}},
+		"traits":  map[string]any{"list": map[string]any{"a": map[string]any{"name": "Keen Smell"}}},
+		"actions": map[string]any{"list": map[string]any{"a": map[string]any{"name": "Bite"}, "b": map[string]any{"name": "Tail"}}},
+	})
+
+	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, filepath.Join(dir, "samples"), dir)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+
+	report := string(out)
+	for _, want := range []string{
+		`| enemy | Skills | 1 | 1.000 | 50.0% |`,
+		`| enemy | Features | 1 | 1.000 | 50.0% |`,
+		`| enemy | Actions | 1 | 0.000 | 0.0% |`,
+		`| enemy | Resources | 0 | n/a | n/a |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
