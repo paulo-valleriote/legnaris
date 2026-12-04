@@ -25,15 +25,22 @@ func TestEvalSuites(t *testing.T) {
 	entries, err := os.ReadDir(suitesDir)
 	require.NoError(t, err)
 
-	suites := make(map[string]suiteManifest, len(entries))
+	type evalSuite struct {
+		name     string
+		manifest suiteManifest
+		dataset  []map[string]any
+	}
+	suites := make([]evalSuite, 0, len(entries))
 	for _, entry := range entries {
 		if !entry.IsDir() {
 			continue
 		}
 		dir := filepath.Join(suitesDir, entry.Name())
-		manifest := readSuiteManifest(t, dir)
-		assert.Equal(t, entry.Name(), manifest.TemplateID)
-		suites[entry.Name()] = manifest
+		suites = append(suites, evalSuite{
+			name:     entry.Name(),
+			manifest: readSuiteManifest(t, dir),
+			dataset:  readDataset(t, filepath.Join(dir, "dataset.json")),
+		})
 	}
 
 	templates := template.DefaultTemplates()
@@ -43,28 +50,75 @@ func TestEvalSuites(t *testing.T) {
 		if tmpl.State != template.StateActive || !templateHasGeneratableFields(tmpl) {
 			continue
 		}
-		manifest, ok := suites[tmpl.ID]
-		if !ok {
+		found := false
+		for _, suite := range suites {
+			if suite.manifest.TemplateID != tmpl.ID {
+				continue
+			}
+			found = true
+			assert.Truef(t, tmpl.AcceptsKind(plan.SheetKind(suite.manifest.Kind)), "suite %q kind %q is not accepted by template %q", suite.name, suite.manifest.Kind, tmpl.ID)
+			assert.NotEmptyf(t, suite.dataset, "suite %q has an empty eval dataset", suite.name)
+			assert.FileExistsf(t, filepath.Join(suitesDir, suite.name, suite.manifest.Assertion), "suite %q assertion is missing", suite.name)
+		}
+		if !found {
 			t.Errorf("template %q has generatable fields but no eval suite", tmpl.ID)
-			continue
-		}
-		assert.Truef(t, tmpl.AcceptsKind(plan.SheetKind(manifest.Kind)), "template %q does not accept kind %q", tmpl.ID, manifest.Kind)
-		dataset := readDataset(t, filepath.Join(suitesDir, tmpl.ID, "dataset.json"))
-		assert.NotEmptyf(t, dataset, "template %q has an empty eval dataset", tmpl.ID)
-		assert.FileExistsf(t, filepath.Join(suitesDir, tmpl.ID, manifest.Assertion), "template %q assertion is missing", tmpl.ID)
-	}
-
-	for id := range suites {
-		if _, ok := known[id]; !ok {
-			t.Errorf("eval suite %q has no template", id)
 		}
 	}
 
-	character := readDataset(t, filepath.Join(suitesDir, "fifth_character_v1", "dataset.json"))
-	assert.Len(t, character, 60)
-	statBlock := readDataset(t, filepath.Join(suitesDir, "fifth_stat_block_v1", "dataset.json"))
-	assert.Len(t, statBlock, 12)
-	for _, testCase := range statBlock {
+	for _, suite := range suites {
+		if _, ok := known[suite.manifest.TemplateID]; !ok {
+			t.Errorf("eval suite %q has no template", suite.name)
+		}
+		assertLanguageCoverage(t, suite.name, suite.dataset)
+	}
+
+	character := datasetByName(t, suitesDir, "fifth_character_v1")
+	assert.Len(t, character, 79)
+	statBlock := datasetByName(t, suitesDir, "fifth_stat_block_v1")
+	assert.Len(t, statBlock, 16)
+	assertChallengeRatingExpectations(t, statBlock)
+	enemy := datasetByName(t, suitesDir, "fifth_enemy_v1")
+	assert.Len(t, enemy, 12)
+	assertChallengeRatingExpectations(t, enemy)
+	categories := map[string]int{}
+	for _, testCase := range enemy {
+		metadata, ok := testCase["metadata"].(map[string]any)
+		require.True(t, ok)
+		category, ok := metadata["category"].(string)
+		require.True(t, ok)
+		categories[category]++
+	}
+	assert.Equal(t, 4, categories["srd"])
+	assert.Equal(t, 4, categories["nonsrd"])
+	assert.Equal(t, 4, categories["original"])
+}
+
+func datasetByName(t *testing.T, suitesDir, name string) []map[string]any {
+	t.Helper()
+	return readDataset(t, filepath.Join(suitesDir, name, "dataset.json"))
+}
+
+func assertLanguageCoverage(t *testing.T, name string, dataset []map[string]any) {
+	t.Helper()
+	require.NotEmpty(t, dataset)
+	ptbr := 0
+	for _, testCase := range dataset {
+		metadata, ok := testCase["metadata"].(map[string]any)
+		require.True(t, ok, "suite %q case %v has no metadata", name, testCase["description"])
+		language, ok := metadata["language"].(string)
+		require.True(t, ok && language != "", "suite %q case %v has no language", name, testCase["description"])
+		if language == "pt-BR" {
+			ptbr++
+		}
+	}
+	share := float64(ptbr) / float64(len(dataset))
+	assert.GreaterOrEqualf(t, share, 0.2, "suite %q has %.1f%% pt-BR cases", name, share*100)
+	assert.LessOrEqualf(t, share, 0.3, "suite %q has %.1f%% pt-BR cases", name, share*100)
+}
+
+func assertChallengeRatingExpectations(t *testing.T, dataset []map[string]any) {
+	t.Helper()
+	for _, testCase := range dataset {
 		metadata, ok := testCase["metadata"].(map[string]any)
 		require.True(t, ok)
 		expected, ok := metadata["expected"].(map[string]any)

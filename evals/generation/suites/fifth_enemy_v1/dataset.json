@@ -1,0 +1,162 @@
+[
+  {
+    "description": "enemy/01-goblin-scout",
+    "vars": {
+      "concept": "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road."
+    },
+    "metadata": {
+      "category": "srd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 0.25
+      }
+    }
+  },
+  {
+    "description": "enemy/03-young-green-dragon",
+    "vars": {
+      "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas on intruders."
+    },
+    "metadata": {
+      "category": "srd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 8
+      }
+    }
+  },
+  {
+    "description": "enemy/04-troll",
+    "vars": {
+      "concept": "A troll that regenerates unless its wounds are burned, wielding a club and driven by hunger."
+    },
+    "metadata": {
+      "category": "srd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 5
+      }
+    }
+  },
+  {
+    "description": "enemy/05-beholder",
+    "vars": {
+      "concept": "A beholder floating in a sunken vault, each eye ray aimed at a different intruder."
+    },
+    "metadata": {
+      "category": "nonsrd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 13
+      }
+    }
+  },
+  {
+    "description": "enemy/07-displacer-beast",
+    "vars": {
+      "concept": "A displacer beast that stalks a forest road, its tentacles and shifting illusion making it hard to hit."
+    },
+    "metadata": {
+      "category": "nonsrd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 3
+      }
+    }
+  },
+  {
+    "description": "enemy/08-umber-hulk",
+    "vars": {
+      "concept": "An umber hulk that tunnels beneath a mine and confuses miners with its gaze."
+    },
+    "metadata": {
+      "category": "nonsrd",
+      "language": "en",
+      "expected": {
+        "challengeRating": 5
+      }
+    }
+  },
+  {
+    "description": "enemy/10-mire-warden",
+    "vars": {
+      "concept": "A mire warden, a hulking plant creature of root and bog that guards a drowned shrine and drags intruders into the mud."
+    },
+    "metadata": {
+      "category": "original",
+      "language": "en",
+      "expected": {
+        "challengeRatingMin": 5,
+        "challengeRatingMax": 7
+      }
+    }
+  },
+  {
+    "description": "enemy/12-hollow-knight",
+    "vars": {
+      "concept": "A hollow knight, an empty suit of black armor animated by a mourning spirit, that challenges travelers to a duel."
+    },
+    "metadata": {
+      "category": "original",
+      "language": "en",
+      "expected": {
+        "challengeRatingMin": 4,
+        "challengeRatingMax": 6
+      }
+    }
+  },
+  {
+    "description": "enemy/13-urso-coruja",
+    "vars": {
+      "concept": "Um urso-coruja que ca\u00e7a ao anoitecer perto de ru\u00ednas antigas, um predador emplumado com garras e um grito estridente."
+    },
+    "metadata": {
+      "category": "srd",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRating": 3
+      }
+    }
+  },
+  {
+    "description": "enemy/14-devorador-de-mentes",
+    "vars": {
+      "concept": "Um devorador de mentes que escraviza uma vila e se alimenta de pensamentos, cercado por servos."
+    },
+    "metadata": {
+      "category": "nonsrd",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRating": 7
+      }
+    }
+  },
+  {
+    "description": "enemy/15-viuva-de-cinzas",
+    "vars": {
+      "concept": "Uma vi\u00fava de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
+    },
+    "metadata": {
+      "category": "original",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRatingMin": 3,
+        "challengeRatingMax": 5
+      }
+    }
+  },
+  {
+    "description": "enemy/11-clockwork-sentry",
+    "vars": {
+      "concept": "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive."
+    },
+    "metadata": {
+      "category": "original",
+      "language": "en",
+      "expected": {
+        "challengeRatingMin": 2,
+        "challengeRatingMax": 4
+      }
+    }
+  }
+]

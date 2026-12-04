@@ -8,7 +8,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 3
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -21,7 +22,8 @@
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -33,7 +35,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 0.5
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -46,7 +49,8 @@
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -59,7 +63,8 @@
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -71,7 +76,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 0.5
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -84,7 +90,8 @@
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -96,7 +103,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 2
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -108,7 +116,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 3
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -121,7 +130,8 @@
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -133,7 +143,8 @@
       "category": "npc",
       "expected": {
         "challengeRating": 2
-      }
+      },
+      "language": "en"
     }
   },
   {
@@ -143,6 +154,62 @@
     },
     "metadata": {
       "category": "npc",
+      "expected": {
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
+      },
+      "language": "en"
+    }
+  },
+  {
+    "description": "npc/13-veterinaria-halfling",
+    "vars": {
+      "concept": "Uma veterin\u00e1ria halfling que cuida dos animais da vila e conhece cada rumor do mercado."
+    },
+    "metadata": {
+      "category": "npc",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
+      }
+    }
+  },
+  {
+    "description": "npc/14-sargento-humano",
+    "vars": {
+      "concept": "Um sargento humano experiente que comanda a guarda da cidade e carrega uma espada longa."
+    },
+    "metadata": {
+      "category": "npc",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRating": 3
+      }
+    }
+  },
+  {
+    "description": "npc/15-herbalista-elfica",
+    "vars": {
+      "concept": "Uma herbalista \u00e9lfica que vende rem\u00e9dios em uma barraca e conhece cada erva da floresta."
+    },
+    "metadata": {
+      "category": "npc",
+      "language": "pt-BR",
+      "expected": {
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 0.25
+      }
+    }
+  },
+  {
+    "description": "npc/16-ferreiro-anao",
+    "vars": {
+      "concept": "Um ferreiro an\u00e3o que j\u00e1 forjou armas para um senhor da montanha e mant\u00e9m um martelo pesado atr\u00e1s do balc\u00e3o."
+    },
+    "metadata": {
+      "category": "npc",
+      "language": "pt-BR",
       "expected": {
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25

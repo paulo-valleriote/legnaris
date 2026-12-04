@@ -234,12 +234,16 @@ a Sheet and period; the compound sparse index `{sheet_id, created_at}` backs it.
 
 ### Prompt evals
 
-`evals/generation` holds the prompt evals. Each active Template with generatable fields has a
-suite under `evals/generation/suites/<template_id>/`: `suite.json` names the template, the sheet
-kind and the assertion file, and `dataset.json` holds the concepts. The 5E Character suite keeps
-the synthetic dataset of 60 concepts across classes, species, backgrounds, levels, multiclass,
-out-of-SRD, non-English and edge cases; the 5E Stat Block suite has its own NPC dataset and
-assertion. `backend/cmd/geneval` is the bridge: `--template` and `--kind` select the Template and
+`evals/generation` holds the prompt evals. Each active Template with generatable fields has at
+least one suite under `evals/generation/suites/<suite>/`: `suite.json` names the template, the
+sheet kind and the assertion file, and `dataset.json` holds the concepts. The 5E Character suite
+keeps the synthetic dataset of 79 concepts across classes, species, backgrounds, levels,
+multiclass, out-of-SRD, non-English and edge cases; the 5E Stat Block suite has its own NPC
+dataset and assertion, and the 5E Enemy suite reuses the Stat Block template with kind `enemy`
+and 12 concepts split evenly across SRD, out-of-SRD and original creatures, each with an expected
+challenge rating or range. Every suite keeps about 25% of its concepts in pt-BR with translated
+game terms; the other language cases stay in English, Spanish, French and German.
+`backend/cmd/geneval` is the bridge: `--template` and `--kind` select the Template and
 sheet kind, and it builds the same system prompt, output schema, validation and assembly as the
 worker, sends temperature 1.0 (`generation.Temperature`) and prints the assembled sheet. It retries an invalid output twice
 with the problems, like production. The runner `./evals/generation/run.sh` runs every suite, or
@@ -250,14 +254,16 @@ never treating unknown as zero. Every suite uses the same 90% gate over its case
 structural-coherence and per-case adherence assertions; the 5E Character dataset states the
 expected class, species and background wherever the concept does, and always an expected level,
 defaulting to 1 when the concept names none. An execution with no cases fails. A test in
-`backend/cmd/geneval` fails when an active Template with generatable fields has no suite. The
-runner prints a summary per suite with the suite label (template and kind), prompt version, model,
-counts, pass rate and cost, and lists each failed case with its assertion reason. It also writes one
-JSONL trace entry per attempt with the commit, prompt version, model, raw output, assembled sheet,
-latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final failure
-rate and structural legality (the `is-json` assertion); those metrics are reported only. `evals/generation/baselines/` holds
-the committed synthetic baseline; other runs are uploaded as the `generation-eval-<run_id>` CI
-artifact from `evals/generation/.artifacts/`. The workflow pins
+`backend/cmd/geneval` fails when an active Template with generatable fields has no suite, checks
+that every case declares its language and that pt-BR stays near 25% per suite, and checks the
+enemy CR expectations. The runner prints a summary per suite with the suite label (template and
+kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
+failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
+one JSONL trace entry per attempt with the commit, prompt version, model, raw output, assembled
+sheet, latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final
+failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
+`evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
+the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
 budget (the 2026-12-02 scheduled run 46781678968 scored 31/60 with 29 errors and cost US$
 0.1045). The app's own default is also `none`, so a worker without the variable does not fall back

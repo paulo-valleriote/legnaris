@@ -96,6 +96,33 @@ function structurallyValid(row) {
 const structuralCases = evalResults.length;
 const structuralPassed = evalResults.filter(structurallyValid).length;
 const structuralRate = structuralCases > 0 ? (structuralPassed * 100) / structuralCases : null;
+const languageStats = new Map();
+let missingLanguages = 0;
+for (const row of evalResults) {
+  const metadata = row?.testCase?.metadata;
+  const language = typeof metadata?.language === 'string' && metadata.language !== '' ? metadata.language : '';
+  if (language === '') {
+    missingLanguages++;
+    continue;
+  }
+  let item = languageStats.get(language);
+  if (!item) {
+    item = { cases: 0, passed: 0, failed: 0, errors: 0 };
+    languageStats.set(language, item);
+  }
+  item.cases++;
+  if (row?.success === true) {
+    item.passed++;
+    continue;
+  }
+  item.failed++;
+  if (row?.error || row?.response?.error) {
+    item.errors++;
+  }
+}
+if (missingLanguages > 0) {
+  problems.push(`${missingLanguages} case(s) have no language metadata`);
+}
 const known = entries.filter((entry) => entry.known === true && typeof entry.cost_usd === 'number');
 const unknown = entries.filter((entry) => entry.known !== true);
 const cost = known.reduce((sum, entry) => sum + entry.cost_usd, 0);
@@ -197,6 +224,18 @@ lines.push(
   `| Structural legality | ${structuralRate === null ? 'n/a' : structuralRate.toFixed(1) + '%'} |`,
 );
 
+const languageRows = [...languageStats.entries()].sort(([left], [right]) => left.localeCompare(right));
+if (languageRows.length > 0) {
+  lines.push(
+    '',
+    '| Language | Cases | Passed | Failed | Errors | Pass rate |',
+    '| --- | --- | --- | --- | --- | --- |',
+  );
+  for (const [language, item] of languageRows) {
+    const languageRate = item.cases > 0 ? (item.passed * 100) / item.cases : 0;
+    lines.push(`| ${language} | ${item.cases} | ${item.passed} | ${item.failed} | ${item.errors} | ${languageRate.toFixed(1)}% |`);
+  }
+}
 if (failed.length > 0) {
   lines.push('', 'Failures:');
   for (const row of failed) {
