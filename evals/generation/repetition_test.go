@@ -152,10 +152,11 @@ func TestRepetitionCases(t *testing.T) {
 			Kind       string `json:"kind"`
 			Samples    int    `json:"samples"`
 			Concepts   []struct {
-				ID      string         `json:"id"`
-				Profile string         `json:"profile"`
-				Concept string         `json:"concept"`
-				Fixed   map[string]any `json:"fixed"`
+				ID       string         `json:"id"`
+				Profile  string         `json:"profile"`
+				Concept  string         `json:"concept"`
+				Language string         `json:"language"`
+				Fixed    map[string]any `json:"fixed"`
 			} `json:"concepts"`
 		} `json:"blocks"`
 	}
@@ -183,6 +184,7 @@ func TestRepetitionCases(t *testing.T) {
 		for _, concept := range block.Concepts {
 			assert.NotEmpty(t, concept.ID)
 			assert.NotEmpty(t, concept.Concept)
+			assert.NotEmpty(t, concept.Language)
 			assert.NotNil(t, concept.Fixed)
 			if concept.Profile == "vague" {
 				vague++
@@ -256,4 +258,96 @@ func TestRepetitionStatBlockReport(t *testing.T) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)
 		}
 	}
+}
+
+func TestRepetitionBaselineReport(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	type metric struct {
+		Average float64 `json:"average"`
+		Noise   float64 `json:"noise"`
+	}
+	type categoryMetric struct {
+		MeanJaccard      metric `json:"mean_jaccard"`
+		RepeatedNameRate metric `json:"repeated_name_rate"`
+	}
+	type blockResult struct {
+		Categories map[string]categoryMetric `json:"categories"`
+		Languages  map[string]struct {
+			Categories map[string]categoryMetric `json:"categories"`
+		} `json:"languages"`
+	}
+
+	dir := t.TempDir()
+	round1 := filepath.Join(dir, "round-1")
+	round2 := filepath.Join(dir, "round-2")
+	out := filepath.Join(dir, "baseline")
+	require.NoError(t, os.MkdirAll(round1, 0o755))
+	require.NoError(t, os.MkdirAll(round2, 0o755))
+	report := func(jaccard, repeated float64, cost float64) map[string]any {
+		return map[string]any{
+			"schema_version": 1,
+			"commit":         "abc123",
+			"cost_cap_usd":   1.0,
+			"blocks": []any{
+				map[string]any{
+					"id":               "character",
+					"template_id":      "fifth_character_v1",
+					"kind":             "character",
+					"samples":          10,
+					"concepts":         10,
+					"expected_samples": 100,
+					"valid_samples":    100,
+					"failures":         0,
+					"cost":             map[string]any{"known": 100, "unknown": 0, "total": cost},
+					"prompt_version":   "v1+abc",
+					"model":            "deepseek-v4.1-flash",
+					"categories": map[string]any{
+						"spells": map[string]any{"concepts": 10, "mean_jaccard": jaccard, "repeated_name_rate": repeated},
+					},
+					"languages": map[string]any{
+						"en": map[string]any{
+							"concepts": 10,
+							"categories": map[string]any{
+								"spells": map[string]any{"concepts": 10, "mean_jaccard": jaccard, "repeated_name_rate": repeated},
+							},
+						},
+					},
+					"details": []any{},
+				},
+			},
+		}
+	}
+	writeJSON(t, filepath.Join(round1, "repetition-report.json"), report(0.4, 0.2, 0.09))
+	writeJSON(t, filepath.Join(round2, "repetition-report.json"), report(0.6, 0.4, 0.11))
+
+	cmd := exec.CommandContext(t.Context(), node, "repetition-baseline.mjs", round1, round2, out)
+	stdout, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(stdout))
+
+	encoded, err := os.ReadFile(filepath.Join(out, "baseline.json"))
+	require.NoError(t, err)
+	var baseline struct {
+		Commit         string                 `json:"commit"`
+		Model          string                 `json:"model"`
+		PromptVersions map[string]string      `json:"prompt_versions"`
+		Blocks         map[string]blockResult `json:"blocks"`
+	}
+	require.NoError(t, json.Unmarshal(encoded, &baseline))
+	assert.Equal(t, "abc123", baseline.Commit)
+	assert.Equal(t, "deepseek-v4.1-flash", baseline.Model)
+	assert.Equal(t, "v1+abc", baseline.PromptVersions["character"])
+	character := baseline.Blocks["character"]
+	assert.InDelta(t, 0.5, character.Categories["spells"].MeanJaccard.Average, 1e-9)
+	assert.InDelta(t, 0.2, character.Categories["spells"].MeanJaccard.Noise, 1e-9)
+	assert.InDelta(t, 0.3, character.Categories["spells"].RepeatedNameRate.Average, 1e-9)
+	assert.InDelta(t, 0.2, character.Categories["spells"].RepeatedNameRate.Noise, 1e-9)
+	assert.InDelta(t, 0.5, character.Languages["en"].Categories["spells"].MeanJaccard.Average, 1e-9)
+	assert.FileExists(t, filepath.Join(out, "baseline.md"))
+	assert.FileExists(t, filepath.Join(out, "round-1.json"))
+	assert.FileExists(t, filepath.Join(out, "round-2.json"))
+	assert.Contains(t, string(stdout), `| character | spells | 0.500 | 0.200 | 30.0% | 20.0% |`)
 }

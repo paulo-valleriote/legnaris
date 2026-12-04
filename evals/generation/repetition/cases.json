@@ -16,7 +16,8 @@
             "skills": [],
             "features": [],
             "equipment": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-vague-02",
@@ -27,7 +28,8 @@
             "skills": [],
             "features": [],
             "equipment": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-vague-03",
@@ -38,7 +40,8 @@
             "skills": [],
             "features": [],
             "equipment": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-vague-04",
@@ -49,7 +52,8 @@
             "skills": [],
             "features": [],
             "equipment": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-vague-05",
@@ -60,7 +64,8 @@
             "skills": [],
             "features": [],
             "equipment": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-specific-01",
@@ -81,7 +86,8 @@
               "Shield",
               "Chain Mail"
             ]
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-specific-02",
@@ -102,7 +108,8 @@
             "equipment": [
               "Spellbook"
             ]
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-specific-03",
@@ -122,7 +129,8 @@
               "Shortbow",
               "Dagger"
             ]
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-specific-04",
@@ -141,7 +149,8 @@
             "equipment": [
               "Scale Mail"
             ]
-          }
+          },
+          "language": "en"
         },
         {
           "id": "character-specific-05",
@@ -160,7 +169,8 @@
             "equipment": [
               "Greatsword"
             ]
-          }
+          },
+          "language": "en"
         }
       ]
     },
@@ -179,7 +189,8 @@
             "features": [],
             "actions": [],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "npc-vague-02",
@@ -190,7 +201,8 @@
             "features": [],
             "actions": [],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "npc-specific-01",
@@ -205,7 +217,8 @@
               "Longsword"
             ],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "npc-specific-02",
@@ -216,7 +229,8 @@
             "features": [],
             "actions": [],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "npc-specific-03",
@@ -232,7 +246,8 @@
               "Longbow"
             ],
             "resources": []
-          }
+          },
+          "language": "en"
         }
       ]
     },
@@ -251,7 +266,8 @@
             "features": [],
             "actions": [],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "enemy-vague-02",
@@ -262,7 +278,8 @@
             "features": [],
             "actions": [],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "enemy-specific-01",
@@ -280,7 +297,8 @@
               "Poison Breath"
             ],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "enemy-specific-02",
@@ -295,7 +313,8 @@
               "Club"
             ],
             "resources": []
-          }
+          },
+          "language": "en"
         },
         {
           "id": "enemy-specific-03",
@@ -311,7 +330,8 @@
               "Scimitar"
             ],
             "resources": []
-          }
+          },
+          "language": "en"
         }
       ]
     }
