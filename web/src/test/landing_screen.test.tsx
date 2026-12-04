@@ -6,6 +6,7 @@ import { message, messages } from '../l10n/strings';
 import { DEMO_PATH, PRIVACY_PATH, SRD_PATH } from '../app/routes';
 import { signUpCtaPath } from '../landing/start_intent';
 import { renderApp } from './render';
+import { showStickyBar } from './sticky_bar';
 
 async function visit(path: string) {
   const view = renderApp(path, { session: 'unauthenticated' });
@@ -395,7 +396,7 @@ describe('landing conversion', () => {
   it('Edge: the mobile sticky CTA is a sign-up action present for narrow viewports', async () => {
     await visit('/');
 
-    const sticky = screen.getByTestId('landing-sticky-cta');
+    const sticky = showStickyBar(screen.getByTestId('landing-sticky-cta'));
     expect(within(sticky).getByRole('link', { name: message('landing.create') })).toHaveAttribute(
       'href',
       FIFTH_SIGN_UP_PATH,
@@ -414,7 +415,7 @@ describe('landing conversion', () => {
       }),
     ).toHaveAttribute('href', FIFTH_SIGN_UP_PATH);
     expect(
-      within(screen.getByTestId('landing-sticky-cta')).getByRole('link', {
+      within(showStickyBar(screen.getByTestId('landing-sticky-cta'))).getByRole('link', {
         name: message('landing.create'),
       }),
     ).toHaveAttribute('href', FIFTH_SIGN_UP_PATH);

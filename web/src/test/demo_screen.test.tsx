@@ -8,6 +8,7 @@ import { DECLARED_ROUTES, DEMO_PATH, LANDING_PATH, SRD_PATH } from '../app/route
 import { message } from '../l10n/strings';
 import { signUpCtaPath } from '../landing/start_intent';
 import { renderApp } from './render';
+import { showStickyBar } from './sticky_bar';
 import { rollName } from './dice_names';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -204,11 +205,10 @@ describe('demo page', () => {
     await visitDemo();
     await user.click(screen.getByRole('button', { name: rollName('Wisdom modifier') }));
 
-    expect(screen.getByTestId('landing-sticky-cta')).toHaveClass('lg-landing__sticky--shown');
+    const sticky = showStickyBar(screen.getByTestId('landing-sticky-cta'));
+    expect(sticky).toHaveClass('lg-landing__sticky--shown');
     expect(
-      within(screen.getByTestId('landing-sticky-cta')).getByRole('link', {
-        name: message('landing.demoCtaAction'),
-      }),
+      within(sticky).getByRole('link', { name: message('landing.demoCtaAction') }),
     ).toHaveAttribute('href', FIFTH_SIGN_UP_PATH);
   });
 

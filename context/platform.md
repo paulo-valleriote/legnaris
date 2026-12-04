@@ -257,8 +257,11 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   tooling pins live in `web/package.json` and `web/dependency-allowlist.json`:
   Prettier 3.10.2, typescript-eslint 8.74.0, eslint-config-prettier 10.1.9,
   `@testing-library/user-event` 14.6.13 and `@types/react` 19.3.3 (LGN-567).
-- **Vitest 5** with jsdom, Testing Library and `@vitest/coverage-v8`; coverage
-  thresholds (about 90% of lines and statements) fail on a regression.
+- **Vitest 5** with jsdom 31, Testing Library and `@vitest/coverage-v8`; coverage
+  thresholds (about 90% of lines and statements) fail on a regression. jsdom 31
+  applies the stylesheets to its accessibility computation, so a unit test that
+  needs the phone-only sticky bar visible sets that width-dependent style itself,
+  and the browser suite proves the real widths.
 - **Playwright 1.64** with Chromium and `@axe-core/playwright`, covering
   accessibility, PWA installability and offline, security headers, responsive
   layout and auth. Screenshot comparison was removed: baselines failed on every
