@@ -1,0 +1,319 @@
+{
+  "cost_cap_usd": 1.0,
+  "blocks": [
+    {
+      "id": "character",
+      "template_id": "fifth_character_v1",
+      "kind": "character",
+      "samples": 10,
+      "concepts": [
+        {
+          "id": "character-vague-01",
+          "profile": "vague",
+          "concept": "A wandering adventurer looking for work and a warm meal.",
+          "fixed": {
+            "spells": [],
+            "skills": [],
+            "features": [],
+            "equipment": []
+          }
+        },
+        {
+          "id": "character-vague-02",
+          "profile": "vague",
+          "concept": "A quiet traveler who keeps to the back roads and avoids attention.",
+          "fixed": {
+            "spells": [],
+            "skills": [],
+            "features": [],
+            "equipment": []
+          }
+        },
+        {
+          "id": "character-vague-03",
+          "profile": "vague",
+          "concept": "A young hero eager to prove themselves after a hard childhood.",
+          "fixed": {
+            "spells": [],
+            "skills": [],
+            "features": [],
+            "equipment": []
+          }
+        },
+        {
+          "id": "character-vague-04",
+          "profile": "vague",
+          "concept": "A retired soldier who took up the adventuring life again.",
+          "fixed": {
+            "spells": [],
+            "skills": [],
+            "features": [],
+            "equipment": []
+          }
+        },
+        {
+          "id": "character-vague-05",
+          "profile": "vague",
+          "concept": "A curious scholar who left the library to see the world.",
+          "fixed": {
+            "spells": [],
+            "skills": [],
+            "features": [],
+            "equipment": []
+          }
+        },
+        {
+          "id": "character-specific-01",
+          "profile": "specific",
+          "concept": "A level 3 human fighter named Bran who wields a longsword and a shield, wears chain mail, and has the Soldier background.",
+          "fixed": {
+            "spells": [],
+            "skills": [
+              "Athletics",
+              "Intimidation"
+            ],
+            "features": [
+              "Action Surge",
+              "Second Wind"
+            ],
+            "equipment": [
+              "Longsword",
+              "Shield",
+              "Chain Mail"
+            ]
+          }
+        },
+        {
+          "id": "character-specific-02",
+          "profile": "specific",
+          "concept": "A level 5 elven wizard named Elara who casts Fireball and Mage Armor, carries a spellbook, and has the Sage background.",
+          "fixed": {
+            "spells": [
+              "Fireball",
+              "Mage Armor"
+            ],
+            "skills": [
+              "Arcana",
+              "History"
+            ],
+            "features": [
+              "Arcane Recovery"
+            ],
+            "equipment": [
+              "Spellbook"
+            ]
+          }
+        },
+        {
+          "id": "character-specific-03",
+          "profile": "specific",
+          "concept": "A level 1 halfling rogue named Pip with the Criminal background who uses a shortbow and a dagger and picks locks.",
+          "fixed": {
+            "spells": [],
+            "skills": [
+              "Deception",
+              "Stealth"
+            ],
+            "features": [
+              "Sneak Attack",
+              "Thieves' Cant"
+            ],
+            "equipment": [
+              "Shortbow",
+              "Dagger"
+            ]
+          }
+        },
+        {
+          "id": "character-specific-04",
+          "profile": "specific",
+          "concept": "A level 9 dwarf cleric named Dagna of the Life Domain who casts Cure Wounds and Spiritual Weapon and wears scale mail.",
+          "fixed": {
+            "spells": [
+              "Cure Wounds",
+              "Spiritual Weapon"
+            ],
+            "skills": [],
+            "features": [
+              "Disciple of Life",
+              "Channel Divinity"
+            ],
+            "equipment": [
+              "Scale Mail"
+            ]
+          }
+        },
+        {
+          "id": "character-specific-05",
+          "profile": "specific",
+          "concept": "A level 12 dragonborn paladin named Arjhan with the Soldier background who uses a greatsword and casts Divine Smite.",
+          "fixed": {
+            "spells": [],
+            "skills": [
+              "Athletics",
+              "Intimidation"
+            ],
+            "features": [
+              "Divine Smite",
+              "Lay on Hands"
+            ],
+            "equipment": [
+              "Greatsword"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc",
+      "template_id": "fifth_stat_block_v1",
+      "kind": "npc",
+      "samples": 10,
+      "concepts": [
+        {
+          "id": "npc-vague-01",
+          "profile": "vague",
+          "concept": "A friendly tavern keeper in a busy port.",
+          "fixed": {
+            "skills": [],
+            "features": [],
+            "actions": [],
+            "resources": []
+          }
+        },
+        {
+          "id": "npc-vague-02",
+          "profile": "vague",
+          "concept": "A grim gravedigger who works the old cemetery.",
+          "fixed": {
+            "skills": [],
+            "features": [],
+            "actions": [],
+            "resources": []
+          }
+        },
+        {
+          "id": "npc-specific-01",
+          "profile": "specific",
+          "concept": "A retired human veteran who commands the town watch, carries a longsword, and wears chain mail.",
+          "fixed": {
+            "skills": [
+              "Perception"
+            ],
+            "features": [],
+            "actions": [
+              "Longsword"
+            ],
+            "resources": []
+          }
+        },
+        {
+          "id": "npc-specific-02",
+          "profile": "specific",
+          "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village.",
+          "fixed": {
+            "skills": [],
+            "features": [],
+            "actions": [],
+            "resources": []
+          }
+        },
+        {
+          "id": "npc-specific-03",
+          "profile": "specific",
+          "concept": "A young elven scout who guides caravans through the forest, uses a longbow, and moves quietly.",
+          "fixed": {
+            "skills": [
+              "Stealth",
+              "Survival"
+            ],
+            "features": [],
+            "actions": [
+              "Longbow"
+            ],
+            "resources": []
+          }
+        }
+      ]
+    },
+    {
+      "id": "enemy",
+      "template_id": "fifth_stat_block_v1",
+      "kind": "enemy",
+      "samples": 10,
+      "concepts": [
+        {
+          "id": "enemy-vague-01",
+          "profile": "vague",
+          "concept": "A hungry predator that stalks the forest at night.",
+          "fixed": {
+            "skills": [],
+            "features": [],
+            "actions": [],
+            "resources": []
+          }
+        },
+        {
+          "id": "enemy-vague-02",
+          "profile": "vague",
+          "concept": "A restless spirit bound to a ruined chapel.",
+          "fixed": {
+            "skills": [],
+            "features": [],
+            "actions": [],
+            "resources": []
+          }
+        },
+        {
+          "id": "enemy-specific-01",
+          "profile": "specific",
+          "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas.",
+          "fixed": {
+            "skills": [
+              "Perception",
+              "Stealth"
+            ],
+            "features": [
+              "Amphibious"
+            ],
+            "actions": [
+              "Poison Breath"
+            ],
+            "resources": []
+          }
+        },
+        {
+          "id": "enemy-specific-02",
+          "profile": "specific",
+          "concept": "A troll that regenerates unless its wounds are burned and attacks with a club.",
+          "fixed": {
+            "skills": [],
+            "features": [
+              "Regeneration"
+            ],
+            "actions": [
+              "Club"
+            ],
+            "resources": []
+          }
+        },
+        {
+          "id": "enemy-specific-03",
+          "profile": "specific",
+          "concept": "A goblin scout with a shortbow and a jagged blade that ambushes travelers.",
+          "fixed": {
+            "skills": [
+              "Stealth"
+            ],
+            "features": [],
+            "actions": [
+              "Shortbow",
+              "Scimitar"
+            ],
+            "resources": []
+          }
+        }
+      ]
+    }
+  ]
+}

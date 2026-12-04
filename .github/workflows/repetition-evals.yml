@@ -1,0 +1,67 @@
+name: Repetition evals
+
+on:
+  workflow_dispatch:
+    inputs:
+      blocks:
+        description: Blocks to run
+        required: true
+        default: all
+        type: choice
+        options:
+          - all
+          - character
+          - npc
+          - enemy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: repetition-evals
+  cancel-in-progress: false
+
+jobs:
+  repetition:
+    name: generation repetition eval
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24'
+      - name: Require the OpenRouter secret
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::error::OPENROUTER_API_KEY is not configured. Add it as a repository secret before running the repetition eval."
+            exit 1
+          fi
+      - name: Require the eval model
+        env:
+          LLM_EVAL_MODEL: ${{ vars.LLM_EVAL_MODEL }}
+        run: |
+          if [ -z "$LLM_EVAL_MODEL" ]; then
+            echo "::error::LLM_EVAL_MODEL is not configured. Set the repository variable before running the repetition eval."
+            exit 1
+          fi
+      - name: Run repetition evals
+        env:
+          LLM_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          LLM_MODEL: ${{ vars.LLM_EVAL_MODEL }}
+          LLM_REASONING_EFFORT: none
+          REPETITION_BLOCKS: ${{ github.event.inputs.blocks }}
+          REPETITION_MAX_COST_USD: "1.00"
+        run: ./evals/generation/repetition.sh
+      - name: Upload repetition artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: repetition-evals-${{ github.run_id }}
+          path: evals/generation/.artifacts
+          if-no-files-found: warn

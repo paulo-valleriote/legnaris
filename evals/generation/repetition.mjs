@@ -1,0 +1,302 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const SKILL_LABELS = {
+  acrobatics: 'Acrobatics',
+  animalHandling: 'Animal Handling',
+  arcana: 'Arcana',
+  athletics: 'Athletics',
+  deception: 'Deception',
+  history: 'History',
+  insight: 'Insight',
+  intimidation: 'Intimidation',
+  investigation: 'Investigation',
+  medicine: 'Medicine',
+  nature: 'Nature',
+  perception: 'Perception',
+  performance: 'Performance',
+  persuasion: 'Persuasion',
+  religion: 'Religion',
+  sleightOfHand: 'Sleight of Hand',
+  stealth: 'Stealth',
+  survival: 'Survival',
+};
+
+const CATEGORIES = {
+  character: [
+    { key: 'spells', label: 'Spells', extract: (sheet) => recordNames(sheet?.spells?.list) },
+    { key: 'skills', label: 'Skills', extract: (sheet) => skillNames(sheet?.skills) },
+    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.features?.list) },
+    { key: 'equipment', label: 'Equipment', extract: (sheet) => recordNames(sheet?.inventory?.items) },
+  ],
+  npc: [
+    { key: 'skills', label: 'Skills', extract: (sheet) => skillNames(sheet?.skills) },
+    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits?.list) },
+    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions?.list) },
+    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources?.list) },
+  ],
+  enemy: [
+    { key: 'skills', label: 'Skills', extract: (sheet) => skillNames(sheet?.skills) },
+    { key: 'features', label: 'Features', extract: (sheet) => recordNames(sheet?.traits?.list) },
+    { key: 'actions', label: 'Actions', extract: (sheet) => recordNames(sheet?.actions?.list) },
+    { key: 'resources', label: 'Resources', extract: (sheet) => recordNames(sheet?.resources?.list) },
+  ],
+};
+
+function recordNames(value) {
+  if (!value || typeof value !== 'object') {
+    return [];
+  }
+  const records = Array.isArray(value) ? value : Object.values(value);
+  return records
+    .map((record) => record?.name)
+    .filter((name) => typeof name === 'string' && name.trim() !== '');
+}
+
+function skillNames(skills) {
+  if (!skills || typeof skills !== 'object') {
+    return [];
+  }
+  return Object.entries(skills)
+    .filter(([, value]) => Number(value?.rank) > 0)
+    .map(([key]) => SKILL_LABELS[key] ?? key);
+}
+
+function normalizeName(value) {
+  return String(value).trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function appearsInConcept(name, concept) {
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`(^|[^\\p{L}\\p{N}])${escaped}([^\\p{L}\\p{N}]|$)`, 'iu').test(concept);
+}
+
+function fixedNames(fixed, key) {
+  const values = fixed?.[key];
+  return Array.isArray(values) ? values.map(normalizeName).filter((value) => value !== '') : [];
+}
+
+function freeNames(names, fixed, concept) {
+  return names.filter((name) => {
+    const normalized = normalizeName(name);
+    if (fixed.some((value) => normalized === value || normalized.includes(value))) {
+      return false;
+    }
+    return !appearsInConcept(name, concept);
+  });
+}
+
+function jaccard(left, right) {
+  const first = new Set(left.map(normalizeName));
+  const second = new Set(right.map(normalizeName));
+  if (first.size === 0 && second.size === 0) {
+    return null;
+  }
+  let intersection = 0;
+  for (const value of first) {
+    if (second.has(value)) {
+      intersection++;
+    }
+  }
+  const union = first.size + second.size - intersection;
+  return union === 0 ? null : intersection / union;
+}
+
+function summarizeSets(sets) {
+  const pairs = [];
+  for (let left = 0; left < sets.length; left++) {
+    for (let right = left + 1; right < sets.length; right++) {
+      const value = jaccard(sets[left], sets[right]);
+      if (value !== null) {
+        pairs.push(value);
+      }
+    }
+  }
+  const occurrences = sets.flat();
+  const unique = new Set(occurrences.map(normalizeName)).size;
+  return {
+    jaccard: pairs.length > 0 ? pairs.reduce((sum, value) => sum + value, 0) / pairs.length : null,
+    pairs: pairs.length,
+    repeated_name_rate: occurrences.length > 0 ? (occurrences.length - unique) / occurrences.length : null,
+    occurrences: occurrences.length,
+    unique_names: unique,
+  };
+}
+
+function aggregate(concepts, key) {
+  const jaccards = concepts
+    .map((concept) => concept.categories[key].jaccard)
+    .filter((value) => typeof value === 'number');
+  const repeats = concepts
+    .map((concept) => concept.categories[key].repeated_name_rate)
+    .filter((value) => typeof value === 'number');
+  return {
+    concepts: jaccards.length,
+    mean_jaccard: jaccards.length > 0 ? jaccards.reduce((sum, value) => sum + value, 0) / jaccards.length : null,
+    repeated_name_rate: repeats.length > 0 ? repeats.reduce((sum, value) => sum + value, 0) / repeats.length : null,
+  };
+}
+
+function readSheet(path) {
+  if (!existsSync(path)) {
+    return null;
+  }
+  try {
+    const parsed = JSON.parse(readFileSync(path, 'utf8'));
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function ledgerCost(path) {
+  if (!existsSync(path)) {
+    return { known: 0, unknown: 0, total: 0 };
+  }
+  let known = 0;
+  let unknown = 0;
+  let total = 0;
+  for (const line of readFileSync(path, 'utf8').split('\n')) {
+    if (line.trim() === '') {
+      continue;
+    }
+    try {
+      const entry = JSON.parse(line);
+      if (entry.known === true && typeof entry.cost_usd === 'number') {
+        known++;
+        total += entry.cost_usd;
+      } else {
+        unknown++;
+      }
+    } catch {
+      unknown++;
+    }
+  }
+  return { known, unknown, total };
+}
+
+function formatRate(value) {
+  return value === null ? 'n/a' : `${(value * 100).toFixed(1)}%`;
+}
+
+function formatJaccard(value) {
+  return value === null ? 'n/a' : value.toFixed(3);
+}
+
+function formatCost(cost) {
+  if (cost.known === 0 && cost.unknown === 0) {
+    return 'n/a';
+  }
+  const base = cost.total.toFixed(4);
+  return cost.unknown > 0 ? `${base} (+${cost.unknown} unknown)` : base;
+}
+
+const manifestPath = process.argv[2];
+const samplesDir = process.argv[3];
+const outputDir = process.argv[4] ?? process.cwd();
+const blocksFilter = process.argv[5] ?? 'all';
+const capArg = process.argv[6];
+if (!manifestPath || !samplesDir) {
+  process.stderr.write('usage: repetition.mjs <cases.json> <samples-dir> [output-dir] [blocks] [cap-usd]\n');
+  process.exit(2);
+}
+
+const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+const selectedBlocks = new Set(String(blocksFilter).split(',').map((value) => value.trim()).filter(Boolean));
+const blocks = (manifest.blocks ?? []).filter((block) => selectedBlocks.has('all') || selectedBlocks.has(block.id));
+if (blocks.length === 0) {
+  throw new Error(`no blocks match ${JSON.stringify(blocksFilter)}`);
+}
+const cap = capArg !== undefined && capArg !== '' ? Number(capArg) : Number(manifest.cost_cap_usd ?? 1);
+if (!Number.isFinite(cap) || cap <= 0) {
+  throw new Error(`invalid cost cap ${JSON.stringify(capArg ?? manifest.cost_cap_usd)}`);
+}
+const blockResults = [];
+let failedSamples = 0;
+
+for (const block of blocks) {
+  const categories = CATEGORIES[block.kind];
+  if (!categories) {
+    throw new Error(`unknown block kind ${JSON.stringify(block.kind)}`);
+  }
+  const concepts = [];
+  let validSamples = 0;
+  const expectedSamples = (block.concepts?.length ?? 0) * Number(block.samples ?? 0);
+  for (const concept of block.concepts ?? []) {
+    const sheets = [];
+    let failures = 0;
+    for (let sample = 1; sample <= Number(block.samples ?? 0); sample++) {
+      const path = join(samplesDir, block.id, concept.id, `sample-${String(sample).padStart(2, '0')}.json`);
+      const sheet = readSheet(path);
+      if (sheet === null) {
+        failures++;
+        continue;
+      }
+      sheets.push(sheet);
+    }
+    validSamples += sheets.length;
+    const result = {
+      id: concept.id,
+      concept: concept.concept,
+      profile: concept.profile ?? '',
+      samples: Number(block.samples ?? 0),
+      valid_samples: sheets.length,
+      failures,
+      categories: {},
+    };
+    for (const category of categories) {
+      const fixed = fixedNames(concept.fixed, category.key);
+      const sets = sheets.map((sheet) => freeNames(category.extract(sheet), fixed, concept.concept));
+      result.categories[category.key] = summarizeSets(sets);
+    }
+    concepts.push(result);
+  }
+  failedSamples += expectedSamples - validSamples;
+  const cost = ledgerCost(join(outputDir, `cost-${block.id}.jsonl`));
+  blockResults.push({
+    id: block.id,
+    template_id: block.template_id,
+    kind: block.kind,
+    samples: Number(block.samples ?? 0),
+    concepts: concepts.length,
+    expected_samples: expectedSamples,
+    valid_samples: validSamples,
+    failures: expectedSamples - validSamples,
+    cost,
+    categories: Object.fromEntries(categories.map((category) => [category.key, aggregate(concepts, category.key)])),
+    details: concepts,
+  });
+}
+
+const lines = [
+  '## Repetition evals (Jaccard)',
+  '',
+  `Blocks: ${blockResults.map((block) => block.id).join(', ')}`,
+  '',
+  '| Block | Concepts | Samples | Failed samples | Cost (USD) | Cap (USD) |',
+  '| --- | --- | --- | --- | --- | --- |',
+];
+for (const block of blockResults) {
+  lines.push(`| ${block.id} | ${block.concepts} | ${block.valid_samples}/${block.expected_samples} | ${block.failures} | ${formatCost(block.cost)} | ${cap.toFixed(2)} |`);
+}
+lines.push(
+  '',
+  '| Block | Category | Concepts | Mean Jaccard | Repeated names |',
+  '| --- | --- | --- | --- | --- |',
+);
+for (const block of blockResults) {
+  for (const category of CATEGORIES[block.kind]) {
+    const result = block.categories[category.key];
+    lines.push(`| ${block.id} | ${category.label} | ${result.concepts} | ${formatJaccard(result.mean_jaccard)} | ${formatRate(result.repeated_name_rate)} |`);
+  }
+}
+if (failedSamples > 0) {
+  lines.push('', `Failed samples: ${failedSamples}. See the sample-*.error files under the artifact directory.`);
+}
+const report = `${lines.join('\n')}\n`;
+
+mkdirSync(outputDir, { recursive: true });
+writeFileSync(join(outputDir, 'repetition-report.md'), report);
+writeFileSync(join(outputDir, 'repetition-report.json'), `${JSON.stringify({ cost_cap_usd: cap, blocks: blockResults }, null, 2)}\n`);
+process.stdout.write(report);
+process.exitCode = failedSamples > 0 ? 1 : 0;
