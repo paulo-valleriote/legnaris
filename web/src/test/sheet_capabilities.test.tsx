@@ -77,7 +77,9 @@ describe('the six-capability fixture through the generic form', () => {
     });
 
     await screen.findByTestId('sheet-name');
-    expect(screen.getByRole('button', { name: CAPABILITIES_ACTION_LABEL })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('button', { name: CAPABILITIES_ACTION_LABEL }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
     expect(recordRows()).toHaveLength(2);
     expect(screen.getByRole('checkbox', { name: 'Inspired' })).toBeChecked();

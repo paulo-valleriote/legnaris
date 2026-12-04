@@ -61,7 +61,7 @@ describe('the password reset request (LGN-445)', () => {
       '/sign-in',
     );
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe('http://api.test/auth/password/forgot');
+    expect(fake.lastRequest?.url).toBe('http://api.test/v1/auth/password/forgot');
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ email: 'a@b.test' });
   });
 

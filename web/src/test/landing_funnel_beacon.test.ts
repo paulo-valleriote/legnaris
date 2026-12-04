@@ -15,7 +15,7 @@ describe('home funnel beacon', () => {
 
     reportHomeFunnel('http://api.test', 'visit', sink);
 
-    expect(sink.beacon).toHaveBeenCalledWith('http://api.test/funnel/home', '{"event":"visit"}');
+    expect(sink.beacon).toHaveBeenCalledWith('http://api.test/v1/funnel/home', '{"event":"visit"}');
     expect(sink.keepalive).not.toHaveBeenCalled();
   });
 
@@ -25,7 +25,7 @@ describe('home funnel beacon', () => {
     reportHomeFunnel('http://api.test', 'cta_click', sink);
 
     expect(sink.beacon).toHaveBeenCalledWith(
-      'http://api.test/funnel/home',
+      'http://api.test/v1/funnel/home',
       '{"event":"cta_click"}',
     );
     expect(sink.keepalive).not.toHaveBeenCalled();
@@ -37,7 +37,7 @@ describe('home funnel beacon', () => {
     reportCtaClick('http://api.test', sink);
 
     expect(sink.beacon).toHaveBeenCalledWith(
-      'http://api.test/funnel/home',
+      'http://api.test/v1/funnel/home',
       '{"event":"cta_click"}',
     );
     expect(sink.keepalive).not.toHaveBeenCalled();
@@ -48,7 +48,7 @@ describe('home funnel beacon', () => {
 
     reportHomeFunnel('http://api.test///', 'visit', sink);
 
-    expect(sink.beacon).toHaveBeenCalledWith('http://api.test/funnel/home', '{"event":"visit"}');
+    expect(sink.beacon).toHaveBeenCalledWith('http://api.test/v1/funnel/home', '{"event":"visit"}');
   });
 
   it('Edge: a refused beacon falls back to a keepalive request', () => {
@@ -56,6 +56,9 @@ describe('home funnel beacon', () => {
 
     reportHomeFunnel('http://api.test', 'visit', sink);
 
-    expect(sink.keepalive).toHaveBeenCalledWith('http://api.test/funnel/home', '{"event":"visit"}');
+    expect(sink.keepalive).toHaveBeenCalledWith(
+      'http://api.test/v1/funnel/home',
+      '{"event":"visit"}',
+    );
   });
 });

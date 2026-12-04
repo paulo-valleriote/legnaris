@@ -91,7 +91,7 @@ describe('sheet preview store', () => {
 
     const state = store.getState();
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/sheets/${SHEET_ID}/preview`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/sheets/${SHEET_ID}/preview`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({
       data: { identity: { level: 4 } },
     });

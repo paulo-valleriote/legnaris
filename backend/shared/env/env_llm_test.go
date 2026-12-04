@@ -28,11 +28,21 @@ func TestInitVariablesLLMDefaults(t *testing.T) {
 	assert.Equal(t, "openrouter", vars.LLMProvider)
 	assert.Equal(t, "https://openrouter.ai/api/v1", vars.LLMBaseURL)
 	assert.Empty(t, vars.LLMAPIKey)
-	assert.Equal(t, "deepseek/deepseek-v4.1-flash", vars.LLMModel)
-	assert.Empty(t, vars.LLMReasoningEffort)
+	assert.Equal(t, "deepseek/deepseek-v4.1-flash-1017", vars.LLMModel)
+	assert.Equal(t, "none", vars.LLMReasoningEffort)
 	assert.Equal(t, 120*time.Second, vars.LLMTimeout)
 	assert.Equal(t, 5, vars.LLMBreakerThreshold)
 	assert.Equal(t, 60*time.Second, vars.LLMBreakerProbeInterval)
+}
+
+func TestInitVariablesLLMEmptyReasoningEffortUsesNone(t *testing.T) {
+	unsetLLMEnv(t)
+	t.Setenv("LLM_REASONING_EFFORT", "")
+	t.Setenv("DATABASE_URI", "mongodb://localhost")
+	t.Setenv("JWT_SECRET", "secret")
+	t.Setenv("EMAIL_CODE_SECRET", "secret")
+
+	assert.Equal(t, "none", initTestVariables().LLMReasoningEffort)
 }
 
 func TestInitVariablesLLMOverrides(t *testing.T) {
@@ -100,7 +110,7 @@ func TestInitVariablesLLMBreakerInvalidValuesUseDefaults(t *testing.T) {
 func TestEnvValidateLLMBreaker(t *testing.T) {
 	valid := func() Env {
 		return Env{Variables: Variables{
-			LLMModel:                "deepseek/deepseek-v4.1-flash",
+			LLMModel:                "deepseek/deepseek-v4.1-flash-1017",
 			LLMBreakerThreshold:     5,
 			LLMBreakerProbeInterval: time.Minute,
 		}}
@@ -158,9 +168,8 @@ func TestValidateLLMModel(t *testing.T) {
 		model   string
 		wantErr bool
 	}{
-		{name: "Happy path: pinned paid model passes", model: "deepseek/deepseek-v4.1-flash", wantErr: false},
-		{name: "Happy path: dated paid variant passes", model: "deepseek/deepseek-v4.1-flash-1017", wantErr: false},
-		{name: "Edge: :free suffix is refused", model: "deepseek/deepseek-v4.1-flash:free", wantErr: true},
+		{name: "Happy path: pinned paid model passes", model: "deepseek/deepseek-v4.1-flash-1017", wantErr: false},
+		{name: "Edge: :free suffix is refused", model: "deepseek/deepseek-v4.1-flash-1017:free", wantErr: true},
 		{name: "Edge: :free suffix on another vendor is refused", model: "meta/llama:free", wantErr: true},
 		{name: "Edge: free word without the suffix passes", model: "free/model", wantErr: false},
 		{name: "Edge: empty model passes the boot check and fails at the adapter", model: "", wantErr: false},
@@ -180,14 +189,14 @@ func TestValidateLLMModel(t *testing.T) {
 
 func TestEnvValidateRejectsFreeLLMModel(t *testing.T) {
 	e := newTestEnv()
-	e.Variables.LLMModel = "deepseek/deepseek-v4.1-flash:free"
+	e.Variables.LLMModel = "deepseek/deepseek-v4.1-flash-1017:free"
 
 	err := e.Validate()
 	require.Error(t, err, "boot must fail when LLM_MODEL is a :free variant")
 	assert.Contains(t, err.Error(), "LLM_MODEL must not be a :free model variant")
 	assert.NotContains(t, err.Error(), "ADR")
 
-	e.Variables.LLMModel = "deepseek/deepseek-v4.1-flash"
+	e.Variables.LLMModel = "deepseek/deepseek-v4.1-flash-1017"
 	require.NoError(t, e.Validate())
 }
 

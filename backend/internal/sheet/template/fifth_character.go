@@ -19,68 +19,73 @@ const (
 	fifthSaveProficiencyCount = 2
 )
 
-var fifthCharacterPromptGuidance = map[plan.SheetKind]string{
-	plan.KindCharacter: `The subject is a player character with one class and its SRD subclass.
-Choose the class, subclass, species and background from the SRD when the concept fits them.
-An out-of-SRD concept uses the closest SRD option instead.
-A multiclass concept becomes its dominant class.
-Name the character with an original name.
-A character with no stated level is level 1 with 0 experience points.
-Set the hit point base to the Hit Die size and the hit points per level to half the die size plus one.
-Write feature text as a short paraphrase of at most about 300 runes.`,
+var fifthProficiencyBonusRule = &ProficiencyBonusRule{
+	Path: []string{fifthIdentitySection, fieldNameProficiencyBonus},
+	Base: 2,
+	Step: 4,
 }
 
-var fifthCharacterTemplate = Template{
-	ID:                   fifthCharacterID,
-	Name:                 "5E Character",
-	State:                StateActive,
-	License:              license.CCBY4,
-	Default:              true,
-	Kinds:                []plan.SheetKind{plan.KindCharacter},
-	GameSystemID:         GameSystemFifth,
-	PromptGuidanceByKind: fifthCharacterPromptGuidance,
-	NameLeaf:             fifthNameLeaf,
-	Fields: FieldGroup{
-		fifthIdentitySection:     {Children: fifthCharacterIdentityGroup(), Order: fifthCharacterIdentityOrder},
-		fifthAbilitiesSection:    {Children: fifthAbilitiesGroup(), Order: fifthAbilitiesOrder()},
-		fifthSavesSection:        {Children: fifthSavesGroup(), Order: fifthAbilitiesOrder()},
-		fifthSkillsSection:       {Children: fifthSkillsGroup(true), Order: fifthSkillKeys()},
-		fifthExhaustionSection:   {Children: fifthExhaustionGroup(), Order: fifthExhaustionOrder},
-		fifthPassiveSection:      {Children: fifthPassiveGroup(), Order: fifthPassiveOrder},
-		fifthArmorSection:        {Children: fifthArmorGroup(false), Order: fifthArmorOrder(false)},
-		fifthHitDiceSection:      {Children: fifthHitDiceGroup(), Order: fifthHitDiceOrder()},
-		fifthSpellcastingSection: {Children: fifthSpellcastingGroup(), Order: fifthSpellcastingOrder()},
-		fifthCombatSection:       {Children: fifthCharacterCombatGroup(), Order: fifthCombatOrder},
-		fifthStatusSection:       {Children: fifthCharacterStatusGroup(), Order: fifthStatusOrder},
-		fifthCoinsSection:        {Children: fifthCharacterCoinsGroup(), Order: fifthCoinsOrder},
-		fifthAttacksSection:      {Children: fifthAttacksGroup(), Order: fifthAttacksOrder},
-		fifthInventorySection:    {Children: fifthInventoryGroup(), Order: fifthInventoryOrder},
-		fifthFeaturesSection:     {Children: fifthFeaturesGroup(), Order: fifthFeaturesOrder},
-		fifthSpellsSection:       {Children: fifthSpellsGroup(), Order: fifthSpellsOrder},
-		fifthResourcesSection:    {Children: fifthResourcesGroup(), Order: fifthResourcesOrder},
-	},
-	SectionOrder: []string{
-		fifthIdentitySection, fifthAbilitiesSection, fifthSavesSection,
-		fifthSkillsSection, fifthExhaustionSection, fifthPassiveSection, fifthArmorSection,
-		fifthHitDiceSection, fifthSpellcastingSection,
-		fifthCombatSection, fifthStatusSection, fifthCoinsSection,
-		fifthAttacksSection, fifthInventorySection, fifthFeaturesSection,
-		fifthSpellsSection, fifthResourcesSection,
-	},
-	SectionDice:    fifthCheckDice(),
-	RowDice:        fifthCharacterRowDice(),
-	NotD20Sections: []string{fifthHitDiceSection},
-	ClassSubclass: &ClassSubclassRule{
-		Class:         []string{fifthIdentitySection, fifthClassKey},
-		Subclass:      []string{fifthIdentitySection, fifthSubclassKey},
-		Level:         []string{fifthIdentitySection, fifthLevelKey},
-		SubclassLevel: fifthSubclassMinLevel,
-	},
-	SaveProficiencies: &SaveProficiencyRule{
-		Paths:    fifthSaveProficiencyPaths(),
-		Required: fifthSaveProficiencyCount,
-	},
-	Actions: fifthCharacterRestActions(),
+var fifthCharacterTemplate = newFifthCharacterTemplate()
+
+func newFifthCharacterTemplate() Template {
+	tmpl := Template{
+		ID:           fifthCharacterID,
+		Name:         "5E Character",
+		State:        StateActive,
+		License:      license.CCBY4,
+		Default:      true,
+		Kinds:        []plan.SheetKind{plan.KindCharacter},
+		GameSystemID: GameSystemFifth,
+		NameLeaf:     fifthNameLeaf,
+		Fields: FieldGroup{
+			fifthIdentitySection:     {Children: fifthCharacterIdentityGroup(), Order: fifthCharacterIdentityOrder},
+			fifthAbilitiesSection:    {Children: fifthAbilitiesGroup(), Order: fifthAbilitiesOrder()},
+			fifthSavesSection:        {Children: fifthSavesGroup(), Order: fifthAbilitiesOrder()},
+			fifthSkillsSection:       {Children: fifthSkillsGroup(true), Order: fifthSkillKeys()},
+			fifthExhaustionSection:   {Children: fifthExhaustionGroup(), Order: fifthExhaustionOrder},
+			fifthPassiveSection:      {Children: fifthPassiveGroup(), Order: fifthPassiveOrder},
+			fifthArmorSection:        {Children: fifthArmorGroup(false), Order: fifthArmorOrder(false)},
+			fifthHitDiceSection:      {Children: fifthHitDiceGroup(), Order: fifthHitDiceOrder()},
+			fifthSpellcastingSection: {Children: fifthSpellcastingGroup(), Order: fifthSpellcastingOrder()},
+			fifthCombatSection:       {Children: fifthCharacterCombatGroup(), Order: fifthCombatOrder},
+			fifthStatusSection:       {Children: fifthCharacterStatusGroup(), Order: fifthStatusOrder},
+			fifthCoinsSection:        {Children: fifthCharacterCoinsGroup(), Order: fifthCoinsOrder},
+			fifthAttacksSection:      {Children: fifthAttacksGroup(), Order: fifthAttacksOrder},
+			fifthInventorySection:    {Children: fifthInventoryGroup(), Order: fifthInventoryOrder},
+			fifthFeaturesSection:     {Children: fifthFeaturesGroup(), Order: fifthFeaturesOrder},
+			fifthSpellsSection:       {Children: fifthSpellsGroup(), Order: fifthSpellsOrder},
+			fifthResourcesSection:    {Children: fifthResourcesGroup(), Order: fifthResourcesOrder},
+		},
+		SectionOrder: []string{
+			fifthIdentitySection, fifthAbilitiesSection, fifthSavesSection,
+			fifthSkillsSection, fifthExhaustionSection, fifthPassiveSection, fifthArmorSection,
+			fifthHitDiceSection, fifthSpellcastingSection,
+			fifthCombatSection, fifthStatusSection, fifthCoinsSection,
+			fifthAttacksSection, fifthInventorySection, fifthFeaturesSection,
+			fifthSpellsSection, fifthResourcesSection,
+		},
+		SectionDice:    fifthCheckDice(),
+		RowDice:        fifthCharacterRowDice(),
+		NotD20Sections: []string{fifthHitDiceSection},
+		ClassSubclass: &ClassSubclassRule{
+			Class:         []string{fifthIdentitySection, fifthClassKey},
+			Subclass:      []string{fifthIdentitySection, fifthSubclassKey},
+			Level:         []string{fifthIdentitySection, fifthLevelKey},
+			SubclassLevel: fifthSubclassMinLevel,
+		},
+		SaveProficiencies: &SaveProficiencyRule{
+			Paths:    fifthSaveProficiencyPaths(),
+			Required: fifthSaveProficiencyCount,
+		},
+		ProficiencyBonus: fifthProficiencyBonusRule,
+		Actions:          fifthCharacterRestActions(),
+	}
+	guidance, err := tmpl.CharacterGuidance(defaultGameSystems)
+	if err != nil {
+		panic(fmt.Sprintf("fifth character guidance: %v", err))
+	}
+	tmpl.PromptGuidanceByKind = map[plan.SheetKind]string{plan.KindCharacter: guidance}
+	return tmpl
 }
 
 func fifthSaveProficiencyPaths() [][]string {
@@ -109,7 +114,7 @@ func fifthCharacterIdentityGroup() FieldGroup {
 	jack.Schema.Flag = true
 	proficiency := calcField(
 		"Proficiency bonus",
-		fmt.Sprintf("2 + floor((%s - 1) / 4)", Path{fifthIdentitySection, fifthLevelKey}.EngineKey()),
+		fmt.Sprintf("%d + floor((%s - 1) / %d)", fifthProficiencyBonusRule.Base, Path{fifthIdentitySection, fifthLevelKey}.EngineKey(), fifthProficiencyBonusRule.Step),
 		[]string{fifthIdentitySection, fifthLevelKey},
 	)
 

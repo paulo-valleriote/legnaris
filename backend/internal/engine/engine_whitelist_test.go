@@ -1,11 +1,20 @@
 package engine
 
 import (
+	"maps"
+	"slices"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestAllowedFormulaFunctions(t *testing.T) {
+	assert.Equal(t,
+		[]string{"abs", "ceil", "clamp", "floor", "lookup", "max", "min", "round"},
+		slices.Sorted(maps.Keys(allowedFormulaFunctions)),
+	)
+}
 
 func TestCompileWhitelist(t *testing.T) {
 	eng := NewFormulaEngine()

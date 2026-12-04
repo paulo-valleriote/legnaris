@@ -5,7 +5,7 @@ import (
 	"net/http"
 	"strings"
 
-	"legnaris/backend/internal/sheet/template"
+	"legnaris/backend/internal/sheet/templateerr"
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/json"
 
@@ -49,14 +49,5 @@ func decodeError(err error) error {
 }
 
 func templateError(err error) error {
-	if err == nil {
-		return nil
-	}
-	if errors.Is(err, template.ErrTemplateIDNotProvided) || errors.Is(err, template.ErrTemplateIDInvalid) {
-		return apperr.NewError(apperr.CodeInvalidRequest, err.Error(), nil)
-	}
-	if errors.Is(err, template.ErrTemplateNotFound) {
-		return apperr.NewError(apperr.CodeNotFound, "template not found", err)
-	}
-	return err
+	return templateerr.Map(err)
 }

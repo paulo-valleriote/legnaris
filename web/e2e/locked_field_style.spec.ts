@@ -48,8 +48,7 @@ test('the same value draws the edit box once editing starts', async ({ page }) =
   const locked = await fieldStyle(input);
 
   await page.getByRole('button', { name: 'Edit sheet' }).click();
-  const editing = await fieldStyle(input);
 
-  expect(editing.border).not.toBe(locked.border);
-  expect(editing.background).not.toBe(locked.background);
+  await expect.poll(async () => (await fieldStyle(input)).border).not.toBe(locked.border);
+  await expect.poll(async () => (await fieldStyle(input)).background).not.toBe(locked.background);
 });

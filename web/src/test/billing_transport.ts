@@ -1,3 +1,4 @@
+import { apiPath } from './fake_transport';
 import { createApiClient } from '../api/client';
 import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 
@@ -68,7 +69,7 @@ export function scriptedBilling(script: BillingScript) {
 
   const transport: Transport = (request) => {
     requests.push(request);
-    const path = new URL(request.url).pathname;
+    const path = apiPath(request.url);
 
     if (request.method === 'GET' && path === '/me/plan') {
       const outcome = script.plans[Math.min(planReads, script.plans.length - 1)];

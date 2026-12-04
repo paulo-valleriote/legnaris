@@ -13,57 +13,41 @@ paths:
   /admin/users:
     get:
       tags: [admin]
-      summary: GET /admin/users
+      summary: Look up one account by email for an operator
+      operationId: getAdminUserByEmail
+      parameters:
+        - name: email
+          in: query
+          required: true
+          schema: {type: string}
       responses:
         "200":
-          description: Success
+          description: Account view
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminView"
         "404":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -78,57 +62,36 @@ paths:
           type: string
     get:
       tags: [admin]
-      summary: GET /admin/users/{id}
+      summary: Read one account by id for an operator
+      operationId: getAdminUser
       responses:
         "200":
-          description: Success
+          description: Account view
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminView"
         "404":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -143,7 +106,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/comp
+      summary: Grant a paid comp subscription to an account
+      operationId: grantAdminComp
       requestBody:
         required: true
         content:
@@ -152,18 +116,16 @@ paths:
               $ref: "#/components/schemas/AdminCompRequest"
       responses:
         "201":
-          description: Success
+          description: Comp granted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminGrantCompResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -187,19 +149,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -214,7 +174,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/comp/revoke
+      summary: Revoke the live comp subscription of an account
+      operationId: revokeAdminComp
       requestBody:
         required: true
         content:
@@ -223,18 +184,16 @@ paths:
               $ref: "#/components/schemas/AdminReasonRequest"
       responses:
         "200":
-          description: Success
+          description: Comp revoked
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminRevokeCompResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -258,19 +217,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -285,7 +242,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/quota/reset
+      summary: Reset the daily generation quota of an account
+      operationId: resetAdminUserQuota
       requestBody:
         required: true
         content:
@@ -294,18 +252,16 @@ paths:
               $ref: "#/components/schemas/AdminReasonRequest"
       responses:
         "200":
-          description: Success
+          description: Quota reset
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminResetQuotaResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -329,19 +285,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -356,7 +310,8 @@ paths:
           type: string
     post:
       tags: [admin]
-      summary: POST /admin/users/{id}/refund
+      summary: Request a refund for an account's paid invoice
+      operationId: refundAdminUser
       requestBody:
         required: true
         content:
@@ -365,18 +320,16 @@ paths:
               $ref: "#/components/schemas/AdminRefundRequest"
       responses:
         "202":
-          description: Success
+          description: Refund requested
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/AdminRefundResult"
         "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
           description: Error
           content:
             application/json:
@@ -400,19 +353,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -421,7 +372,8 @@ paths:
   /auth/challenge/resend:
     post:
       tags: [auth]
-      summary: POST /auth/challenge/resend
+      summary: Resend the verification code of a sign-up challenge
+      operationId: resendSignUpChallenge
       security: []
       requestBody:
         required: true
@@ -431,11 +383,15 @@ paths:
               $ref: "#/components/schemas/ChallengeResendRequest"
       responses:
         "202":
-          description: Success
+          description: Resend cooldown
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ResendResult"
         "400":
           description: Error
           content:
@@ -443,6 +399,22 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Error
           content:
             application/json:
@@ -451,7 +423,8 @@ paths:
   /auth/challenge/verify:
     post:
       tags: [auth]
-      summary: POST /auth/challenge/verify
+      summary: Exchange a sign-up verification code for a session
+      operationId: verifySignUpChallenge
       security: []
       requestBody:
         required: true
@@ -461,24 +434,38 @@ paths:
               $ref: "#/components/schemas/ChallengeVerifyRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "202":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -487,22 +474,43 @@ paths:
   /auth/csrf:
     get:
       tags: [auth]
-      summary: GET /auth/csrf
+      summary: Issue a CSRF token for the current refresh session
+      operationId: getCSRFToken
       security: []
       responses:
         "200":
-          description: Success
+          description: CSRF token issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CSRFToken"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -511,7 +519,8 @@ paths:
   /auth/login:
     post:
       tags: [auth]
-      summary: POST /auth/login
+      summary: Sign in with email and password
+      operationId: login
       security: []
       requestBody:
         required: true
@@ -521,24 +530,54 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "202":
-          description: Success
+          description: Email verification required
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChallengeIssued"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
           description: Error
           content:
             application/json:
@@ -547,18 +586,29 @@ paths:
   /auth/logout:
     post:
       tags: [auth]
-      summary: POST /auth/logout
+      summary: Revoke the refresh-token family and clear its cookies
+      operationId: logout
       security: []
       responses:
         "204":
           description: No content
-        "400":
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -567,124 +617,8 @@ paths:
   /auth/me:
     delete:
       tags: [auth]
-      summary: DELETE /auth/me
-      responses:
-        "202":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-    get:
-      tags: [auth]
-      summary: GET /auth/me
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /auth/me/deletion:
-    post:
-      tags: [auth]
-      summary: POST /auth/me/deletion
+      summary: Delete the account with an emailed confirmation code
+      operationId: deleteAccount
       requestBody:
         required: true
         content:
@@ -693,11 +627,15 @@ paths:
               $ref: "#/components/schemas/DeleteAccountRequest"
       responses:
         "202":
-          description: Success
+          description: Deletion accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DeletionStatus"
         "400":
           description: Error
           content:
@@ -710,31 +648,98 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "403":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
+    get:
+      tags: [auth]
+      summary: Read the signed-in account profile
+      operationId: getCurrentAccount
+      responses:
+        "200":
+          description: Account profile
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/UserProfile"
+        "401":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /auth/me/deletion:
+    post:
+      tags: [auth]
+      summary: Email a confirmation code to start account deletion
+      operationId: requestAccountDeletion
+      responses:
+        "202":
+          description: Deletion challenge issued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/ChallengeIssued"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -749,7 +754,8 @@ paths:
   /auth/password/forgot:
     post:
       tags: [auth]
-      summary: POST /auth/password/forgot
+      summary: Email a password-reset code when the account exists
+      operationId: requestPasswordReset
       security: []
       requestBody:
         required: true
@@ -759,11 +765,15 @@ paths:
               $ref: "#/components/schemas/ForgotPasswordRequest"
       responses:
         "202":
-          description: Success
+          description: Email accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DeliveryAccepted"
         "400":
           description: Error
           content:
@@ -771,6 +781,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -779,7 +799,8 @@ paths:
   /auth/password/reset:
     post:
       tags: [auth]
-      summary: POST /auth/password/reset
+      summary: Set a new password with the emailed reset code
+      operationId: resetPassword
       security: []
       requestBody:
         required: true
@@ -789,18 +810,44 @@ paths:
               $ref: "#/components/schemas/ResetPasswordRequest"
       responses:
         "200":
-          description: Success
+          description: Session issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -809,22 +856,43 @@ paths:
   /auth/refresh:
     post:
       tags: [auth]
-      summary: POST /auth/refresh
+      summary: Rotate the refresh token and issue a new session
+      operationId: refreshSession
       security: []
       responses:
         "200":
-          description: Success
+          description: Session rotated
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/Session"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -833,7 +901,8 @@ paths:
   /auth/register:
     post:
       tags: [auth]
-      summary: POST /auth/register
+      summary: Create an account and email a verification code
+      operationId: registerAccount
       security: []
       requestBody:
         required: true
@@ -843,18 +912,44 @@ paths:
               $ref: "#/components/schemas/RegisterRequest"
       responses:
         "201":
-          description: Success
+          description: Account created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RegisterResult"
         "400":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "422":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -863,7 +958,8 @@ paths:
   /auth/step-up:
     post:
       tags: [auth]
-      summary: POST /auth/step-up
+      summary: Email a step-up code for a sensitive action
+      operationId: issueStepUp
       requestBody:
         required: true
         content:
@@ -872,11 +968,15 @@ paths:
               $ref: "#/components/schemas/StepUpRequest"
       responses:
         "202":
-          description: Success
+          description: Step-up challenge issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StepUpChallenge"
         "400":
           description: Error
           content:
@@ -901,19 +1001,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -928,7 +1026,8 @@ paths:
   /auth/step-up/verify:
     post:
       tags: [auth]
-      summary: POST /auth/step-up/verify
+      summary: Exchange a step-up code for a single-action token
+      operationId: verifyStepUp
       requestBody:
         required: true
         content:
@@ -937,11 +1036,15 @@ paths:
               $ref: "#/components/schemas/StepUpVerifyRequest"
       responses:
         "200":
-          description: Success
+          description: Step-up token issued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/StepUpToken"
         "400":
           description: Error
           content:
@@ -966,25 +1069,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -993,14 +1088,19 @@ paths:
   /billing/cancel:
     post:
       tags: [billing]
-      summary: POST /billing/cancel
+      summary: Schedule cancellation at the end of the paid period
+      operationId: cancelSubscription
       responses:
         "202":
-          description: Success
+          description: Cancellation scheduled
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CancelResult"
         "400":
           description: Error
           content:
@@ -1025,19 +1125,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -1052,14 +1150,19 @@ paths:
   /billing/checkout:
     post:
       tags: [billing]
-      summary: POST /billing/checkout
+      summary: Create or reuse a hosted checkout session for the paid plan
+      operationId: createCheckoutSession
       responses:
         "200":
-          description: Success
+          description: Checkout session
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CheckoutView"
         "400":
           description: Error
           content:
@@ -1078,25 +1181,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "429":
+        "500":
           description: Error
           content:
             application/json:
@@ -1111,14 +1212,19 @@ paths:
   /billing/portal:
     post:
       tags: [billing]
-      summary: POST /billing/portal
+      summary: Create a hosted billing portal session
+      operationId: createBillingPortal
       responses:
         "200":
-          description: Success
+          description: Portal session
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PortalView"
         "400":
           description: Error
           content:
@@ -1143,19 +1249,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -1170,14 +1274,19 @@ paths:
   /billing/refund:
     post:
       tags: [billing]
-      summary: POST /billing/refund
+      summary: Queue a refund of the first paid invoice when eligible
+      operationId: requestRefund
       responses:
         "202":
-          description: Success
+          description: Refund requested
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RefundResult"
         "400":
           description: Error
           content:
@@ -1196,31 +1305,23 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1229,20 +1330,21 @@ paths:
   /campaigns:
     get:
       tags: [campaigns]
-      summary: GET /campaigns
+      summary: List the active campaigns the signed-in user belongs to
+      operationId: listMyCampaigns
       responses:
         "200":
-          description: Success
+          description: Campaigns
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/CampaignSummary"
         "401":
           description: Error
           content:
@@ -1255,31 +1357,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1287,7 +1375,8 @@ paths:
                 $ref: "#/components/schemas/Error"
     post:
       tags: [campaigns]
-      summary: POST /campaigns
+      summary: Create a campaign and become its owner
+      operationId: createCampaign
       requestBody:
         required: true
         content:
@@ -1296,11 +1385,15 @@ paths:
               $ref: "#/components/schemas/CampaignCreateRequest"
       responses:
         "201":
-          description: Success
+          description: Campaign created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -1319,31 +1412,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1358,14 +1437,19 @@ paths:
           type: string
     get:
       tags: [campaigns]
-      summary: GET /campaigns/invite/{code}
+      summary: Preview an invite code before joining
+      operationId: previewInvite
       responses:
         "200":
-          description: Success
+          description: Invite preview
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/InvitePreview"
         "400":
           description: Error
           content:
@@ -1390,25 +1474,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1423,20 +1499,25 @@ paths:
           type: string
     post:
       tags: [campaigns]
-      summary: POST /campaigns/invite/{code}/preview
+      summary: Preview an invite code with its password
+      operationId: previewInviteWithPassword
       requestBody:
-        required: true
+        required: false
         content:
           application/json:
             schema:
               $ref: "#/components/schemas/CampaignInvitePreviewRequest"
       responses:
         "200":
-          description: Success
+          description: Invite preview
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/InvitePreview"
         "400":
           description: Error
           content:
@@ -1461,25 +1542,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1488,7 +1561,8 @@ paths:
   /campaigns/join:
     post:
       tags: [campaigns]
-      summary: POST /campaigns/join
+      summary: Join a campaign by invite code, optionally linking a sheet
+      operationId: joinCampaign
       requestBody:
         required: true
         content:
@@ -1497,11 +1571,15 @@ paths:
               $ref: "#/components/schemas/CampaignJoinRequest"
       responses:
         "200":
-          description: Success
+          description: Campaign membership
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -1539,12 +1617,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1557,76 +1639,76 @@ paths:
         required: true
         schema:
           type: string
-    delete:
-      tags: [campaigns]
-      summary: DELETE /campaigns/{id}
-      responses:
-        "202":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     get:
       tags: [campaigns]
-      summary: GET /campaigns/{id}
+      summary: Read a campaign the signed-in user belongs to
+      operationId: getCampaign
       responses:
         "200":
-          description: Success
+          description: Campaign
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "304":
-          description: Not modified
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [campaigns]
+      summary: Start deletion of a campaign as its owner
+      operationId: deleteCampaign
+      responses:
+        "202":
+          description: Deletion accepted
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/DeletionStatus"
         "400":
           description: Error
           content:
@@ -1657,19 +1739,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1682,67 +1762,10 @@ paths:
         required: true
         schema:
           type: string
-    delete:
-      tags: [campaigns]
-      summary: DELETE /campaigns/{id}/character
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     put:
       tags: [campaigns]
-      summary: PUT /campaigns/{id}/character
+      summary: Link the signed-in player's character sheet
+      operationId: linkCharacter
       requestBody:
         required: true
         content:
@@ -1751,11 +1774,15 @@ paths:
               $ref: "#/components/schemas/CampaignCharacterRequest"
       responses:
         "200":
-          description: Success
+          description: Campaign with the linked sheet
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -1793,12 +1820,77 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+    delete:
+      tags: [campaigns]
+      summary: Unlink the signed-in player's character sheet
+      operationId: unlinkCharacter
+      responses:
+        "200":
+          description: Campaign without the sheet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -1813,14 +1905,28 @@ paths:
           type: string
     get:
       tags: [campaigns]
-      summary: GET /campaigns/{id}/chat/messages
+      summary: Read chat history before a cursor
+      operationId: listChatHistory
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: {type: integer, minimum: 1}
+        - name: before
+          in: query
+          required: false
+          schema: {type: string}
       responses:
         "200":
-          description: Success
+          description: Chat page
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignChatHistory"
         "400":
           description: Error
           content:
@@ -1845,25 +1951,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1878,14 +1976,19 @@ paths:
           type: string
     post:
       tags: [campaigns]
-      summary: POST /campaigns/{id}/invite/rotate
+      summary: Rotate the invite code as a game master
+      operationId: rotateInviteCode
       responses:
         "200":
-          description: Success
+          description: Campaign with the new invite code
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -1916,19 +2019,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -1943,7 +2044,8 @@ paths:
           type: string
     post:
       tags: [campaigns]
-      summary: POST /campaigns/{id}/leave
+      summary: Leave a campaign as a player
+      operationId: leaveCampaign
       responses:
         "204":
           description: No content
@@ -1977,89 +2079,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /campaigns/{id}/members/{userId}/demote:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-      - name: userId
-        in: path
-        required: true
-        schema:
-          type: string
-    post:
-      tags: [campaigns]
-      summary: POST /campaigns/{id}/members/{userId}/demote
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2079,14 +2109,19 @@ paths:
           type: string
     post:
       tags: [campaigns]
-      summary: POST /campaigns/{id}/members/{userId}/promote
+      summary: Promote a player to game master
+      operationId: promoteMember
       responses:
         "200":
-          description: Success
+          description: Campaign with the new roles
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -2117,19 +2152,90 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /campaigns/{id}/members/{userId}/demote:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: userId
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [campaigns]
+      summary: Demote a game master to player
+      operationId: demoteMember
+      responses:
+        "200":
+          description: Campaign with the new roles
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2149,14 +2255,19 @@ paths:
           type: string
     post:
       tags: [campaigns]
-      summary: POST /campaigns/{id}/members/{userId}/remove
+      summary: Remove a member from the campaign
+      operationId: removeMember
       responses:
         "200":
-          description: Success
+          description: Campaign without the member
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -2187,19 +2298,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2214,14 +2323,21 @@ paths:
           type: string
     get:
       tags: [campaigns]
-      summary: GET /campaigns/{id}/npcs
+      summary: List the NPC and enemy links visible to the viewer
+      operationId: listNpcLinks
       responses:
         "200":
-          description: Success
+          description: NPC links
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/NpcLinkView"
         "400":
           description: Error
           content:
@@ -2246,25 +2362,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2272,7 +2380,8 @@ paths:
                 $ref: "#/components/schemas/Error"
     put:
       tags: [campaigns]
-      summary: PUT /campaigns/{id}/npcs
+      summary: Link an NPC or enemy sheet as a game master
+      operationId: linkNpc
       requestBody:
         required: true
         content:
@@ -2281,11 +2390,15 @@ paths:
               $ref: "#/components/schemas/CampaignNpcRequest"
       responses:
         "200":
-          description: Success
+          description: Linked NPC
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NpcLinkView"
         "400":
           description: Error
           content:
@@ -2323,12 +2436,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2346,9 +2463,80 @@ paths:
         required: true
         schema:
           type: string
+    get:
+      tags: [campaigns]
+      summary: Read a linked NPC sheet as a game master
+      operationId: getNpcSheet
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: {type: string}
+      responses:
+        "200":
+          description: NPC sheet
+          headers:
+            ETag:
+              description: Entity tag of the sheet version
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
+        "304":
+          description: Not modified
+          headers:
+            ETag:
+              description: Entity tag of the sheet version
+              schema: {type: string}
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     delete:
       tags: [campaigns]
-      summary: DELETE /campaigns/{id}/npcs/{sheetId}
+      summary: Unlink an NPC or enemy sheet as a game master
+      operationId: unlinkNpc
       responses:
         "204":
           description: No content
@@ -2382,79 +2570,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-    get:
-      tags: [campaigns]
-      summary: GET /campaigns/{id}/npcs/{sheetId}
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "304":
-          description: Not modified
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2472,74 +2598,21 @@ paths:
         required: true
         schema:
           type: string
-    delete:
-      tags: [campaigns]
-      summary: DELETE /campaigns/{id}/npcs/{sheetId}/reveal
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     put:
       tags: [campaigns]
-      summary: PUT /campaigns/{id}/npcs/{sheetId}/reveal
+      summary: Reveal a linked NPC to the players
+      operationId: revealNpc
       responses:
         "200":
-          description: Success
+          description: Revealed NPC
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NpcLinkView"
         "400":
           description: Error
           content:
@@ -2570,19 +2643,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [campaigns]
+      summary: Hide a revealed NPC from the players
+      operationId: hideNpc
+      responses:
+        "200":
+          description: Hidden NPC
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/NpcLinkView"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2595,67 +2727,10 @@ paths:
         required: true
         schema:
           type: string
-    delete:
-      tags: [campaigns]
-      summary: DELETE /campaigns/{id}/password
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     put:
       tags: [campaigns]
-      summary: PUT /campaigns/{id}/password
+      summary: Set the campaign join password as a game master
+      operationId: setCampaignPassword
       requestBody:
         required: true
         content:
@@ -2664,11 +2739,15 @@ paths:
               $ref: "#/components/schemas/CampaignPasswordRequest"
       responses:
         "200":
-          description: Success
+          description: Campaign with the password set
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
         "400":
           description: Error
           content:
@@ -2699,19 +2778,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    delete:
+      tags: [campaigns]
+      summary: Clear the campaign join password as a game master
+      operationId: clearCampaignPassword
+      responses:
+        "200":
+          description: Campaign without the password
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/CampaignView"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2726,14 +2864,21 @@ paths:
           type: string
     get:
       tags: [campaigns]
-      summary: GET /campaigns/{id}/sheets
+      summary: List the character sheets linked to the campaign
+      operationId: listLinkedSheets
       responses:
         "200":
-          description: Success
+          description: Linked sheets
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LinkedSheetSummary"
         "400":
           description: Error
           content:
@@ -2758,25 +2903,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2796,16 +2933,34 @@ paths:
           type: string
     get:
       tags: [campaigns]
-      summary: GET /campaigns/{id}/sheets/{sheetId}
+      summary: Read one character sheet linked to the campaign
+      operationId: getLinkedSheet
+      parameters:
+        - name: If-None-Match
+          in: header
+          required: false
+          schema: {type: string}
       responses:
         "200":
-          description: Success
+          description: Linked sheet
+          headers:
+            ETag:
+              description: Entity tag of the sheet version
+              schema: {type: string}
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
         "304":
           description: Not modified
+          headers:
+            ETag:
+              description: Entity tag of the sheet version
+              schema: {type: string}
         "400":
           description: Error
           content:
@@ -2830,25 +2985,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -2857,8 +3004,15 @@ paths:
   /funnel/home:
     post:
       tags: [funnel]
-      summary: POST /funnel/home
+      summary: Record a landing-page visit or CTA click
+      operationId: recordFunnelEvent
       security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FunnelEventRequest"
       responses:
         "204":
           description: No content
@@ -2869,6 +3023,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -2877,7 +3041,8 @@ paths:
   /generations:
     post:
       tags: [generations]
-      summary: POST /generations
+      summary: Queue an AI character generation for a paid account
+      operationId: createGeneration
       requestBody:
         required: true
         content:
@@ -2886,11 +3051,15 @@ paths:
               $ref: "#/components/schemas/GenerationCreateRequest"
       responses:
         "202":
-          description: Success
+          description: Generation queued
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationCreated"
         "400":
           description: Error
           content:
@@ -2921,13 +3090,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "429":
+        "500":
           description: Error
           content:
             application/json:
@@ -2948,14 +3121,19 @@ paths:
           type: string
     get:
       tags: [generations]
-      summary: GET /generations/{id}
+      summary: Read one generation owned by the signed-in user
+      operationId: getGeneration
       responses:
         "200":
-          description: Success
+          description: Generation
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationView"
         "400":
           description: Error
           content:
@@ -2980,25 +3158,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3013,7 +3183,8 @@ paths:
           type: string
     post:
       tags: [generations]
-      summary: POST /generations/{id}/accept
+      summary: Turn a succeeded generation into a sheet
+      operationId: acceptGeneration
       requestBody:
         required: true
         content:
@@ -3022,17 +3193,25 @@ paths:
               $ref: "#/components/schemas/GenerationAcceptRequest"
       responses:
         "200":
-          description: Success
+          description: Already accepted
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationAccepted"
         "201":
-          description: Success
+          description: Sheet created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/GenerationAccepted"
         "400":
           description: Error
           content:
@@ -3070,12 +3249,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3084,85 +3267,33 @@ paths:
   /licenses:
     get:
       tags: [licenses]
-      summary: GET /licenses
+      summary: List the license notices shipped with the product
+      operationId: listLicenses
       security: []
       responses:
         "200":
-          description: Success
+          description: License sections
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/LicenseSection"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
   /me/llm-consent:
-    delete:
-      tags: [me]
-      summary: DELETE /me/llm-consent
-      responses:
-        "204":
-          description: No content
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
     put:
       tags: [me]
-      summary: PUT /me/llm-consent
+      summary: Record LLM consent for the paid plan
+      operationId: grantLLMConsent
       requestBody:
         required: true
         content:
@@ -3196,25 +3327,52 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "422":
+    delete:
+      tags: [me]
+      summary: Revoke LLM consent and delete open generations
+      operationId: revokeLLMConsent
+      responses:
+        "204":
+          description: No content
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3223,20 +3381,19 @@ paths:
   /me/plan:
     get:
       tags: [me]
-      summary: GET /me/plan
+      summary: Read the plan, quota, usage and consent state of the signed-in account
+      operationId: getPlan
       responses:
         "200":
-          description: Success
+          description: Account plan
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/PlanView"
         "401":
           description: Error
           content:
@@ -3249,31 +3406,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3282,20 +3425,19 @@ paths:
   /realtime/ticket:
     post:
       tags: [realtime]
-      summary: POST /realtime/ticket
+      summary: Issue a short-lived one-time ticket for the realtime WebSocket
+      operationId: issueRealtimeTicket
       responses:
         "200":
-          description: Success
+          description: Realtime ticket
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/RealtimeTicket"
         "401":
           description: Error
           content:
@@ -3308,31 +3450,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3341,20 +3469,19 @@ paths:
   /sheets:
     get:
       tags: [sheets]
-      summary: GET /sheets
+      summary: Fetch the most recently updated sheet of the signed-in user
+      operationId: getMySheet
       responses:
         "200":
-          description: Success
+          description: Sheet
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
         "401":
           description: Error
           content:
@@ -3373,25 +3500,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3399,7 +3518,8 @@ paths:
                 $ref: "#/components/schemas/Error"
     post:
       tags: [sheets]
-      summary: POST /sheets
+      summary: Create a sheet from a catalog template
+      operationId: createSheet
       requestBody:
         required: true
         content:
@@ -3408,11 +3528,15 @@ paths:
               $ref: "#/components/schemas/SheetCreateRequest"
       responses:
         "201":
-          description: Success
+          description: Sheet created
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
         "400":
           description: Error
           content:
@@ -3438,7 +3562,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Error
+          description: Conflict
           content:
             application/json:
               schema:
@@ -3450,12 +3574,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3464,7 +3592,8 @@ paths:
   /sheets/import:
     post:
       tags: [sheets]
-      summary: POST /sheets/import
+      summary: Import a sheet exported by another account
+      operationId: importSheet
       requestBody:
         required: true
         content:
@@ -3473,11 +3602,15 @@ paths:
               $ref: "#/components/schemas/SheetImportRequest"
       responses:
         "201":
-          description: Success
+          description: Sheet imported
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
         "400":
           description: Error
           content:
@@ -3503,7 +3636,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
-          description: Error
+          description: Conflict
           content:
             application/json:
               schema:
@@ -3515,12 +3648,16 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3529,14 +3666,26 @@ paths:
   /sheets/owned:
     get:
       tags: [sheets]
-      summary: GET /sheets/owned
+      summary: List the signed-in user's sheets of one kind
+      operationId: listOwnedSheets
+      parameters:
+        - name: kind
+          in: query
+          required: true
+          schema: {type: string, enum: [character, npc, enemy]}
       responses:
         "200":
-          description: Success
+          description: Owned sheets
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SheetDTO"
         "400":
           description: Error
           content:
@@ -3555,31 +3704,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -3592,9 +3727,136 @@ paths:
         required: true
         schema:
           type: string
+    get:
+      tags: [sheets]
+      summary: Read one sheet owned by the signed-in user
+      operationId: getSheet
+      responses:
+        "200":
+          description: Sheet
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+    patch:
+      tags: [sheets]
+      summary: Apply field changes and return the recalculated fields
+      operationId: updateSheet
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SheetUpdateRequest"
+      responses:
+        "200":
+          description: Recalculated fields
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetEffects"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Conflict
+          headers:
+            Retry-After:
+              description: Seconds until the retry can succeed
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
     delete:
       tags: [sheets]
-      summary: DELETE /sheets/{id}
+      summary: Delete a sheet and release its plan slot
+      operationId: deleteSheet
       responses:
         "204":
           description: No content
@@ -3622,416 +3884,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-    get:
-      tags: [sheets]
-      summary: GET /sheets/{id}
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-    patch:
-      tags: [sheets]
-      summary: PATCH /sheets/{id}
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SheetUpdateRequest"
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /sheets/{id}/campaigns:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-    get:
-      tags: [sheets]
-      summary: GET /sheets/{id}/campaigns
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /sheets/{id}/duplicate:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-    post:
-      tags: [sheets]
-      summary: POST /sheets/{id}/duplicate
-      responses:
-        "201":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /sheets/{id}/export:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-    get:
-      tags: [sheets]
-      summary: GET /sheets/{id}/export
-      responses:
-        "200":
-          description: Raw exported sheet document
+          description: Rate limited
           headers:
-            Content-Disposition:
-              schema: {type: string}
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/FreeForm"
-        "400":
-          description: Error
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-  /sheets/{id}/layout:
-    parameters:
-      - name: id
-        in: path
-        required: true
-        schema:
-          type: string
-    put:
-      tags: [sheets]
-      summary: PUT /sheets/{id}/layout
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              $ref: "#/components/schemas/SheetLayoutRequest"
-      responses:
-        "200":
-          description: Success
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "401":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "403":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "429":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4046,20 +3909,25 @@ paths:
           type: string
     post:
       tags: [sheets]
-      summary: POST /sheets/{id}/preview
+      summary: Preview field changes without saving the sheet
+      operationId: previewSheetUpdate
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FreeForm"
+              $ref: "#/components/schemas/SheetPreviewRequest"
       responses:
         "200":
-          description: Success
+          description: Recalculated fields
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetEffects"
         "400":
           description: Error
           content:
@@ -4084,25 +3952,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4122,20 +3982,25 @@ paths:
           type: string
     post:
       tags: [sheets]
-      summary: POST /sheets/{id}/resets/{actionId}
+      summary: Run a template reset action on a sheet
+      operationId: resetSheetAction
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FreeForm"
+              $ref: "#/components/schemas/SheetResetRequest"
       responses:
         "200":
-          description: Success
+          description: Applied fields
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetEffects"
         "400":
           description: Error
           content:
@@ -4161,6 +4026,140 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "409":
+          description: Conflict
+          headers:
+            Retry-After:
+              description: Seconds until the retry can succeed
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sheets/{id}/layout:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    put:
+      tags: [sheets]
+      summary: Replace the saved section order and pinned fields
+      operationId: setSheetLayout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SheetLayoutRequest"
+      responses:
+        "200":
+          description: Saved layout
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetLayoutResponse"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sheets/{id}/duplicate:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: Copy an NPC or enemy sheet within the plan limit
+      operationId: duplicateSheet
+      responses:
+        "201":
+          description: Sheet duplicated
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetDTO"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
           description: Error
           content:
             application/json:
@@ -4173,12 +4172,142 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
         "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+  /sheets/{id}/export:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [sheets]
+      summary: Download the portable JSON export of one sheet
+      operationId: exportSheet
+      responses:
+        "200":
+          description: Export document
+          headers:
+            Content-Disposition:
+              description: Attachment name for the downloaded JSON file
+              schema: {type: string}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportDocument"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sheets/{id}/campaigns:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [sheets]
+      summary: List the campaigns a sheet belongs to
+      operationId: listSheetCampaigns
+      responses:
+        "200":
+          description: Sheet campaigns
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/SheetCampaign"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
           description: Error
           content:
             application/json:
@@ -4187,20 +4316,21 @@ paths:
   /templates:
     get:
       tags: [templates]
-      summary: GET /templates
+      summary: List the catalog templates available to the account
+      operationId: listTemplates
       responses:
         "200":
-          description: Success
+          description: Catalog templates
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
-        "400":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: "#/components/schemas/TemplateDTO"
         "401":
           description: Error
           content:
@@ -4213,31 +4343,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "404":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4252,14 +4368,19 @@ paths:
           type: string
     get:
       tags: [templates]
-      summary: GET /templates/{id}
+      summary: Read one catalog template
+      operationId: getTemplate
       responses:
         "200":
-          description: Success
+          description: Catalog template
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/TemplateDTO"
         "400":
           description: Error
           content:
@@ -4284,25 +4405,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4317,20 +4430,25 @@ paths:
           type: string
     post:
       tags: [templates]
-      summary: POST /templates/{id}/preview
+      summary: Preview derived fields for a template without a sheet
+      operationId: previewTemplate
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/FreeForm"
+              $ref: "#/components/schemas/TemplatePreviewRequest"
       responses:
         "200":
-          description: Success
+          description: Recalculated fields
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Success"
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/SheetEffects"
         "400":
           description: Error
           content:
@@ -4355,25 +4473,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "409":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
-        "422":
-          description: Error
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/Error"
         "429":
-          description: Error
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
-        "503":
+        "500":
           description: Error
           content:
             application/json:
@@ -4407,6 +4517,613 @@ components:
     FreeForm:
       type: object
       additionalProperties: true
+    Session:
+      type: object
+      required: [access_token, token_type, expires_in]
+      properties:
+        access_token: {type: string}
+        token_type: {type: string, enum: [Bearer]}
+        expires_in: {type: integer}
+    ChallengeIssued:
+      type: object
+      required: [challenge_id, expires_in, resend_after]
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+    RegisterResult:
+      type: object
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+        delivery: {type: string, enum: [deferred]}
+    CSRFToken:
+      type: object
+      required: [csrf_token]
+      properties:
+        csrf_token: {type: string}
+    UserProfile:
+      type: object
+      required: [id, email, username, email_verified, created_at]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+        username: {type: string}
+        email_verified: {type: boolean}
+        created_at: {type: string, format: date-time}
+    DeletionStatus:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [deleting]}
+    ResendResult:
+      type: object
+      required: [resend_after]
+      properties:
+        resend_after: {type: integer}
+    DeliveryAccepted:
+      type: object
+      required: [delivery]
+      properties:
+        delivery: {type: string, enum: [email]}
+    StepUpChallenge:
+      type: object
+      required: [challenge_id, expires_in, resend_after, email_masked]
+      properties:
+        challenge_id: {type: string}
+        expires_in: {type: integer}
+        resend_after: {type: integer}
+        email_masked: {type: string}
+    StepUpToken:
+      type: object
+      required: [step_up_token, expires_in]
+      properties:
+        step_up_token: {type: string}
+        expires_in: {type: integer}
+    SheetData:
+      type: object
+      additionalProperties: true
+    Layout:
+      type: object
+      properties:
+        section_order:
+          type: array
+          items: {type: string}
+        pinned:
+          type: array
+          items: {type: string}
+    Dice:
+      type: object
+      required: [section, row]
+      properties:
+        section:
+          type: object
+          additionalProperties: {type: [string, "null"]}
+        row:
+          type: object
+          additionalProperties: {type: [string, "null"]}
+    SheetDTO:
+      type: object
+      required: [id, template_id, kind, name, data, dice, created_at, updated_at]
+      properties:
+        id: {type: string}
+        template_id: {type: string}
+        kind: {type: string, enum: [character, npc, enemy]}
+        name: {type: string}
+        data:
+          $ref: "#/components/schemas/SheetData"
+        layout:
+          oneOf:
+            - $ref: "#/components/schemas/Layout"
+            - type: "null"
+        dice:
+          $ref: "#/components/schemas/Dice"
+        campaign_id:
+          type: [string, "null"]
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    SheetEffects:
+      type: object
+      description: Nested sheet fields recalculated by the change, keyed by field path.
+      additionalProperties:
+        $ref: "#/components/schemas/SheetEffectValue"
+    SheetEffectValue:
+      oneOf:
+        - $ref: "#/components/schemas/SheetEffects"
+        - type: number
+        - type: string
+        - type: boolean
+        - type: "null"
+    SheetLayoutResponse:
+      type: object
+      required: [layout]
+      properties:
+        layout:
+          oneOf:
+            - $ref: "#/components/schemas/Layout"
+            - type: "null"
+    ImportSheet:
+      type: object
+      required: [template_id, kind, name]
+      properties:
+        template_id: {type: string}
+        kind: {type: string, enum: [character, npc, enemy]}
+        name: {type: string}
+        data:
+          $ref: "#/components/schemas/SheetData"
+        layout:
+          oneOf:
+            - $ref: "#/components/schemas/Layout"
+            - type: "null"
+        dice:
+          oneOf:
+            - $ref: "#/components/schemas/Dice"
+            - type: "null"
+        created_at: {type: string}
+        updated_at: {type: string}
+    ExportDocument:
+      type: object
+      required: [schema_version, exported_at, sheet]
+      properties:
+        schema_version: {type: integer, enum: [1]}
+        exported_at: {type: string, format: date-time}
+        sheet:
+          $ref: "#/components/schemas/ExportSheet"
+    ExportSheet:
+      type: object
+      required: [template_id, kind, name, data, dice, created_at, updated_at]
+      properties:
+        template_id: {type: string}
+        kind: {type: string, enum: [character, npc, enemy]}
+        name: {type: string}
+        data:
+          $ref: "#/components/schemas/SheetData"
+        layout:
+          oneOf:
+            - $ref: "#/components/schemas/Layout"
+            - type: "null"
+        dice:
+          $ref: "#/components/schemas/Dice"
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    SheetCampaign:
+      type: object
+      required: [id, name, role]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        role: {type: string, enum: [gm, player]}
+    TemplateDTO:
+      type: object
+      required: [id, name, license, fields, default]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        license: {type: string}
+        kinds:
+          type: array
+          items: {type: string, enum: [character, npc, enemy]}
+        game_system:
+          $ref: "#/components/schemas/TemplateGameSystem"
+        fields:
+          $ref: "#/components/schemas/TemplateFieldGroup"
+        default: {type: boolean}
+        dice:
+          $ref: "#/components/schemas/TemplateDice"
+        actions:
+          type: array
+          items:
+            $ref: "#/components/schemas/TemplateAction"
+    TemplateGameSystem:
+      type: object
+      required: [id, name, compatibility_label, notice]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        compatibility_label: {type: string}
+        notice:
+          type: object
+          required: [label, path]
+          properties:
+            label: {type: string}
+            path: {type: string}
+    TemplateFieldGroup:
+      type: object
+      additionalProperties:
+        $ref: "#/components/schemas/TemplateFieldNode"
+    TemplateFieldNode:
+      type: object
+      properties:
+        schema:
+          $ref: "#/components/schemas/TemplateFieldSchema"
+        children:
+          $ref: "#/components/schemas/TemplateFieldGroup"
+        list:
+          $ref: "#/components/schemas/TemplateList"
+        label: {type: string}
+        columns:
+          type: array
+          items: {type: string}
+    TemplateFieldSchema:
+      type: object
+      required: [type, label, is_editable, default]
+      properties:
+        type: {type: string}
+        label: {type: string}
+        formula: {type: string}
+        depends_on:
+          type: array
+          items:
+            type: array
+            items: {type: string}
+        is_editable: {type: boolean}
+        default: {type: number}
+        exclusive_group: {type: string}
+        option_label: {type: string}
+        column_label: {type: string}
+        generatable: {type: boolean}
+        generatable_kinds:
+          type: array
+          items: {type: string, enum: [character, npc, enemy]}
+        prefer_default: {type: boolean}
+        flag: {type: boolean}
+        min: {type: number}
+        max: {type: number}
+        max_length: {type: integer}
+        aggregate:
+          type: object
+          required: [list, field, op]
+          properties:
+            list: {type: string}
+            field: {type: string}
+            op: {type: string}
+    TemplateList:
+      type: object
+      required: [label, capacity, shape]
+      properties:
+        label: {type: string}
+        columns:
+          type: array
+          items: {type: string}
+        capacity: {type: integer}
+        shape:
+          $ref: "#/components/schemas/TemplateFieldGroup"
+        dice: {type: string}
+        not_d20: {type: boolean}
+    TemplateDice:
+      type: object
+      properties:
+        section:
+          type: object
+          additionalProperties: {type: string}
+        row:
+          type: object
+          additionalProperties: {type: string}
+        not_d20:
+          type: object
+          properties:
+            section:
+              type: array
+              items: {type: string}
+            row:
+              type: array
+              items: {type: string}
+    TemplateAction:
+      type: object
+      required: [id, label, assignments]
+      properties:
+        id: {type: string}
+        label: {type: string}
+        assignments:
+          type: array
+          items:
+            type: object
+            required: [target, expression]
+            properties:
+              target: {type: string}
+              expression: {type: string}
+              filter: {type: string}
+    GameSystem:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string}
+        name: {type: string}
+    CampaignMemberView:
+      type: object
+      required: [user_id, username, character_name, role, owner, joined_at]
+      properties:
+        user_id: {type: string}
+        username: {type: string}
+        character_name: {type: string}
+        role: {type: string, enum: [gm, player]}
+        owner: {type: boolean}
+        joined_at: {type: string, format: date-time}
+    CampaignView:
+      type: object
+      required: [id, name, scope_name, template_ids, status, version, gm_count, player_count, viewer_user_id, viewer_role, viewer_owner, members, created_at, updated_at]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        game_system:
+          $ref: "#/components/schemas/GameSystem"
+        template_id: {type: string}
+        scope_name: {type: string}
+        template_ids:
+          type: array
+          items: {type: string}
+        status: {type: string, enum: [active, deleting, deletion_dead]}
+        version: {type: integer}
+        gm_count: {type: integer}
+        player_count: {type: integer}
+        viewer_user_id: {type: string}
+        viewer_role: {type: string, enum: [gm, player]}
+        viewer_owner: {type: boolean}
+        invite_code: {type: string}
+        password_set: {type: boolean}
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/CampaignMemberView"
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    CampaignSummary:
+      type: object
+      required: [id, name, scope_name, template_ids, version, viewer_role, viewer_owner, updated_at]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        game_system:
+          $ref: "#/components/schemas/GameSystem"
+        template_id: {type: string}
+        scope_name: {type: string}
+        template_ids:
+          type: array
+          items: {type: string}
+        version: {type: integer}
+        viewer_role: {type: string, enum: [gm, player]}
+        viewer_owner: {type: boolean}
+        updated_at: {type: string, format: date-time}
+    InvitePreview:
+      type: object
+      required: [name, gm_username, scope_name, template_ids, password_required, player_count, already_member]
+      properties:
+        name: {type: string}
+        gm_username: {type: string}
+        game_system:
+          $ref: "#/components/schemas/GameSystem"
+        template_id: {type: string}
+        scope_name: {type: string}
+        template_ids:
+          type: array
+          items: {type: string}
+        password_required: {type: boolean}
+        player_count: {type: integer}
+        already_member: {type: boolean}
+    LinkedSheetSummary:
+      type: object
+      required: [id, name, template_id, owner_id, updated_at]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        template_id: {type: string}
+        owner_id: {type: string}
+        updated_at: {type: string, format: date-time}
+    NpcLinkView:
+      type: object
+      required: [id, sheet_id, name, kind, owner_id, owner_name, revealed, linked_at, is_owner]
+      properties:
+        id: {type: string}
+        sheet_id: {type: string}
+        name: {type: string}
+        kind: {type: string, enum: [npc, enemy]}
+        owner_id: {type: string}
+        owner_name: {type: string}
+        revealed: {type: boolean}
+        linked_at: {type: string, format: date-time}
+        is_owner: {type: boolean}
+    ChatAuthor:
+      type: object
+      required: [user_id, username, role, deleted]
+      properties:
+        user_id: {type: string}
+        username: {type: string}
+        role: {type: string}
+        deleted: {type: boolean}
+    ChatMessage:
+      type: object
+      required: [id, campaign_id, author, text, created_at, deleted]
+      properties:
+        id: {type: string}
+        campaign_id: {type: string}
+        author:
+          $ref: "#/components/schemas/ChatAuthor"
+        text: {type: string}
+        created_at: {type: string, format: date-time}
+        deleted: {type: boolean}
+    CampaignChatHistory:
+      type: object
+      required: [campaign_id, messages, has_more]
+      properties:
+        campaign_id: {type: string}
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/ChatMessage"
+        has_more: {type: boolean}
+    GenerationCreated:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+    GenerationView:
+      type: object
+      required: [id, status, kind, template_id, suggested_name, created_at]
+      properties:
+        id: {type: string}
+        status: {type: string, enum: [queued, running, succeeded, failed, accepted]}
+        kind: {type: string, enum: [character, npc, enemy]}
+        template_id: {type: string}
+        values:
+          $ref: "#/components/schemas/SheetData"
+        error_code: {type: string}
+        suggested_name:
+          type: [string, "null"]
+        created_at: {type: string, format: date-time}
+    GenerationAccepted:
+      type: object
+      required: [sheet_id]
+      properties:
+        sheet_id: {type: string}
+    CheckoutView:
+      type: object
+      required: [url, expires_at]
+      properties:
+        url: {type: string, format: uri}
+        expires_at: {type: string, format: date-time}
+    PortalView:
+      type: object
+      required: [url]
+      properties:
+        url: {type: string, format: uri}
+    CancelResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [cancel_requested]}
+    RefundResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [requested]}
+    PlanGenerations:
+      type: object
+      required: [used, remaining, resets_at]
+      properties:
+        used: {type: integer}
+        remaining: {type: integer}
+        resets_at: {type: string, format: date-time}
+    PlanSheetUsage:
+      type: object
+      required: [used, limit]
+      properties:
+        used: {type: integer}
+        limit: {type: integer}
+    PlanOwnedCampaigns:
+      type: object
+      required: [used, limit]
+      properties:
+        used: {type: integer}
+        limit: {type: integer}
+    PlanView:
+      type: object
+      required: [plan, llm_consent_required, active_generation_id, llm_consent_at, llm_consent_version]
+      properties:
+        plan: {type: string, enum: [free, paid]}
+        generations:
+          $ref: "#/components/schemas/PlanGenerations"
+        sheets:
+          type: object
+          additionalProperties:
+            $ref: "#/components/schemas/PlanSheetUsage"
+        owned_campaigns:
+          $ref: "#/components/schemas/PlanOwnedCampaigns"
+        llm_consent_required: {type: boolean}
+        active_generation_id:
+          type: [string, "null"]
+        llm_consent_at:
+          type: [string, "null"]
+          format: date-time
+        llm_consent_version:
+          type: [string, "null"]
+        subscription_status: {type: string}
+        current_period_end: {type: string, format: date-time}
+        cancel_at_period_end: {type: boolean}
+        payment_issue: {type: boolean}
+        refund_eligible: {type: boolean}
+        refund_state: {type: string}
+    LicenseSection:
+      type: object
+      required: [id, title, notice, reserved_material]
+      properties:
+        id: {type: string}
+        title: {type: string}
+        notice: {type: string}
+        attribution: {type: string}
+        changes: {type: string}
+        reserved_material: {type: string}
+    AdminUser:
+      type: object
+      required: [id, email]
+      properties:
+        id: {type: string}
+        email: {type: string, format: email}
+    AdminSubscription:
+      type: object
+      required: [id, plan_id, provider, status, current_period_end]
+      properties:
+        id: {type: string}
+        plan_id: {type: string}
+        provider: {type: string}
+        status: {type: string}
+        current_period_end:
+          type: [string, "null"]
+          format: date-time
+    AdminQuota:
+      type: object
+      required: [limit, used, remaining, resets_at]
+      properties:
+        limit: {type: integer}
+        used: {type: integer}
+        remaining: {type: integer}
+        resets_at: {type: string, format: date-time}
+    AdminView:
+      type: object
+      required: [user, plan, subscription, daily_quota]
+      properties:
+        user:
+          $ref: "#/components/schemas/AdminUser"
+        plan: {type: string}
+        subscription:
+          oneOf:
+            - $ref: "#/components/schemas/AdminSubscription"
+            - type: "null"
+        daily_quota:
+          $ref: "#/components/schemas/AdminQuota"
+    AdminResetQuotaResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [reset]}
+    AdminGrantCompResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [granted]}
+        subscription:
+          $ref: "#/components/schemas/AdminSubscription"
+    AdminRevokeCompResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [canceled]}
+    AdminRefundResult:
+      type: object
+      required: [status]
+      properties:
+        status: {type: string, enum: [requested]}
+    RealtimeTicket:
+      type: object
+      required: [ticket, expires_at]
+      properties:
+        ticket: {type: string}
+        expires_at: {type: string, format: date-time}
+    FunnelEventRequest:
+      type: object
+      required: [event]
+      properties:
+        event: {type: string, enum: [visit, cta_click]}
     RegisterRequest:
       type: object
       required: [email, username, password]
@@ -4422,14 +5139,14 @@ components:
         password: {type: string, format: password}
     ChallengeVerifyRequest:
       type: object
+      required: [challenge_id, code]
       properties:
-        email: {type: string, format: email}
         challenge_id: {type: string}
         code: {type: string}
     ChallengeResendRequest:
       type: object
+      required: [challenge_id]
       properties:
-        email: {type: string, format: email}
         challenge_id: {type: string}
     ForgotPasswordRequest:
       type: object
@@ -4465,25 +5182,44 @@ components:
       required: [template_id, kind, sheet_name]
       properties:
         template_id: {type: string}
-        kind: {type: string}
+        kind: {type: string, enum: [character, npc, enemy]}
         sheet_name: {type: string}
         campaign_id: {type: string}
     SheetImportRequest:
       type: object
-      required: [sheet]
+      required: [schema_version, sheet]
       properties:
-        schema_version: {type: integer}
-        exported_at: {type: string}
-        sheet: {type: object, additionalProperties: true}
+        schema_version: {type: integer, enum: [1]}
+        exported_at: {type: string, format: date-time}
+        sheet:
+          $ref: "#/components/schemas/ImportSheet"
     SheetUpdateRequest:
       type: object
       properties:
-        data: {type: object, additionalProperties: true}
-        dice: {type: object, additionalProperties: true}
+        data:
+          $ref: "#/components/schemas/SheetData"
+        dice:
+          $ref: "#/components/schemas/Dice"
+    SheetPreviewRequest:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SheetData"
+    SheetResetRequest:
+      type: object
+      required: [request_id]
+      properties:
+        request_id: {type: string}
     SheetLayoutRequest:
       type: object
       properties:
-        layout: {type: object, additionalProperties: true}
+        layout:
+          $ref: "#/components/schemas/Layout"
+    TemplatePreviewRequest:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SheetData"
     CampaignCreateRequest:
       type: object
       required: [name]
@@ -4493,6 +5229,7 @@ components:
         template_id: {type: string}
     CampaignJoinRequest:
       type: object
+      required: [code]
       properties:
         code: {type: string}
         password: {type: string}
@@ -4503,14 +5240,17 @@ components:
         password: {type: string}
     CampaignCharacterRequest:
       type: object
+      required: [sheet_id]
       properties:
         sheet_id: {type: string}
     CampaignNpcRequest:
       type: object
+      required: [sheet_id]
       properties:
         sheet_id: {type: string}
     CampaignPasswordRequest:
       type: object
+      required: [password]
       properties:
         password: {type: string}
     GenerationCreateRequest:
@@ -4533,10 +5273,10 @@ components:
         version: {type: string}
     AdminCompRequest:
       type: object
-      required: [plan_id, reason]
+      required: [planId, expiresAt, reason]
       properties:
-        plan_id: {type: string}
-        expires_at: {type: string, format: date-time}
+        planId: {type: string}
+        expiresAt: {type: string, format: date-time}
         reason: {type: string}
     AdminReasonRequest:
       type: object

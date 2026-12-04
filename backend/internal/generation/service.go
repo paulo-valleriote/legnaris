@@ -11,6 +11,7 @@ import (
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/template"
+	"legnaris/backend/internal/sheet/templateerr"
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/idgen"
 	"legnaris/backend/shared/logger"
@@ -156,12 +157,11 @@ func (s *Service) reserveAndInsert(ctx context.Context, doc *Document) error {
 const quotaRetention = 48 * time.Hour
 
 func (s *Service) reserveQuota(ctx context.Context, doc *Document) error {
-	day, err := s.deps.Quota.ReserveDaily(ctx, doc.UserID)
-	if err != nil {
-		return err
+	day, err := s.deps.Quota.ReserveDaily(ctx, doc.UserID, doc.CreatedAt)
+	if day != "" {
+		doc.Quota = Reservation{Kind: ReservationDaily, DayUTC: day}
 	}
-	doc.Quota = Reservation{Kind: ReservationDaily, DayUTC: day}
-	return nil
+	return err
 }
 
 func translateInsertErr(err error) error {
@@ -269,7 +269,11 @@ func (s *Service) publishQuotaExhausted(doc *Document, err error) {
 	if !errors.As(err, &appErr) || appErr.Code != apperr.CodeQuotaExceeded {
 		return
 	}
-	publishQuotaExhaustedEvent(s.deps.Events, doc.UserID, dayKey(doc.CreatedAt))
+	day := doc.Quota.DayUTC
+	if day == "" {
+		day = dayKey(doc.CreatedAt)
+	}
+	publishQuotaExhaustedEvent(s.deps.Events, doc.UserID, day)
 }
 
 func (s *Service) markAccepted(userID, id string) sheet.AfterInsertHook {
@@ -307,8 +311,9 @@ func translateAcceptErr(err error) error {
 func (s *Service) requireTemplate(ctx context.Context, templateID string, kind plan.SheetKind) error {
 	tmpl, err := s.deps.Templates.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: templateID})
 	if err != nil {
+		mapped := templateerr.Map(err)
 		var appErr *apperr.Error
-		if errors.As(err, &appErr) {
+		if errors.As(mapped, &appErr) {
 			return appErr
 		}
 		return apperr.NewError(apperr.CodeInternal, MsgUnavailable, err)

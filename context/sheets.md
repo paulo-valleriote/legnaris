@@ -204,7 +204,9 @@ never marks values as unsaved and `Ctrl+S` saves nothing.
 
 The engine exposes only `abs(v)`, `ceil(v)`, `clamp(x, lo, hi)`, `floor(v)`, `lookup(x, k1, v1, k2, v2, ...)`,
 `max(a, b)`, `min(a, b)` and `round(v)`; every expr-lang builtin is disabled, so a formula cannot
-call `now`, `len`, `toJSON`, string/collection helpers, trigonometry or random. Every argument is
+call `now`, `len`, `toJSON`, string/collection helpers, trigonometry or random. The whitelist map is
+the single registration source: `NewFormulaEngine` registers exactly its entries, so a name cannot
+be allowed by the visitor and missing at runtime, or vice versa. Every argument is
 coerced to `float64`, so int and float literals and field values mix freely and every result is a
 float; a non-numeric argument is a typed engine error. `abs`, `ceil`, `floor` and `round` take one
 argument, `round` goes half away from zero, and `min`/`max` take exactly two. `clamp` takes three
@@ -325,7 +327,9 @@ A refused creation or generation is 400 `INVALID_REQUEST` before any plan slot, 
 reservation, and the message names the reason: a Draft outside development says the Template is
 not available in this environment, a Retired Template says it is retired and cannot start new
 sheets (or generations). Duplicating a Retired Template is allowed because it follows the
-existing-Sheet rule.
+existing-Sheet rule. A malformed Template slug is 400 `INVALID_REQUEST`; a well-formed slug that
+is not registered is 404 `NOT_FOUND` (`template not found`), through the shared
+`internal/sheet/templateerr` mapping.
 The Draft 404 is public only: `Registry.FetchByID` and `Registry.DAG` return every state, so an
 existing Sheet's recalculation, rolls, Dice validation, layout and Reset actions never depend on
 the environment.
@@ -459,12 +463,17 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   Sheet before the action, and spending a Hit Point Die stays a Roll where the player enters the
   HP gained and the die spent.
 
-- **Generation metadata (5E)** — both Templates declare per-kind prompt guidance: the character
-  asks for an SRD class and subclass, an original name, level 1 with 0 XP when the concept states
-  none, a Hit Point base equal to the Hit Die size and per level half the die plus one, and text
-  at most about 300 runes; the stat block asks for an SRD or original creature and takes the
-  challenge rating from the concept. The `fifth` Game system supplies the brief, the allowed
-  class, subclass, species, background and condition names, and a denylist of product and setting
+- **Generation metadata (5E)** — both Templates declare per-kind prompt guidance; the 5E
+  Character text is generated from the declared rules rather than copied values. The character
+  asks for an SRD class and, at level 3 or higher, its subclass, an original name, level 1 with 0
+  XP when the concept states none, a Hit Point base equal to the Hit Die size and per level half
+  the die plus one, and text at most about 300 runes. It also says that experience, mastery, a
+  title or flavor never raises the level, that the subclass stays empty below level 3, that
+  exactly two save proficiencies are set from the class's two saving throws (listed per class),
+  that the proficiency bonus follows the level, and that the sheet stays compact; the stat block
+  asks for an SRD or original creature and takes the challenge rating from the concept. The
+  `fifth` Game system supplies the brief, the allowed class, subclass, species, background and
+  condition names, the two saving throws for each class, and a denylist of product and setting
   terms (including `race`); boot rejects an unknown or unaccepted guidance kind and empty text.
   Record lists carry `MaxRecords`: the character caps attacks at 6, inventory at 20, features and
   feats at 15, spells at 30 and resources at 6; the stat block caps traits, actions, bonus actions,
@@ -476,10 +485,13 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   with the subclass available from level 3, and requires the class enum to equal the allowed
   classes in order and the subclass enum to equal the allowed subclasses plus the empty option.
   The save-proficiency rule lists the six `saves.<ability>.prof` flags and requires exactly two on.
-  Hit points are generated from `combat.hp.base` (1–20) and `combat.hp.perLevel` (0–20) on the
-  character, and `hitPoints.count` (1–20) and `hitPoints.size` (4–20) on the stat block. Boot
-  rejects a bad enum value or rule shape, a class/subclass enum that drifts from the Game system,
-  and a save rule that does not ask for one to all of its distinct flagged paths.
+  The proficiency-bonus rule declares the `identity.proficiencyBonus` path, base 2 and step 4, and
+  the generated guidance turns it into the level bands. Hit points are generated from
+  `combat.hp.base` (1–20) and `combat.hp.perLevel` (0–20) on the character, and `hitPoints.count`
+  (1–20) and `hitPoints.size` (4–20) on the stat block. Boot rejects a bad enum value or rule
+  shape, a class/subclass enum that drifts from the Game system, a save rule that does not ask for
+  one to all of its distinct flagged paths, a proficiency rule without a bounded level or number
+  path, and a class-save table that does not cover every class with two distinct abilities.
 
 The character's Record Sections use the generic list contract below: one Record Row per
 `<list>.<id>`, a flat shape and the per-Record exclusive groups. The Template Section dice are the
@@ -1106,7 +1118,8 @@ chosen name and size are shown, and on success the dialog stays with a confirmat
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
 version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLATE_MISMATCH`,
 `SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID` and `SHEET_NAME_TOO_LONG`. `409 SHEET_LIMIT_REACHED` closes the
-import and opens the same upgrade dialog the create flow uses. There is no merge or idempotency: every import
+import and opens the same upgrade dialog the create flow uses; that dialog's `See plans` button leads to
+`/plans` (LGN-564). There is no merge or idempotency: every import
 creates another sheet.
 
 ## Code map
@@ -1147,7 +1160,8 @@ Web:
 - `web/src/catalog/catalog_screen.tsx`, `create_sheet_dialog.tsx`, `queries.ts` — catalog, create dialog (a caller that passes `onCreated` keeps it open and receives the created Sheet; otherwise it opens `/sheets/:id`),
   creation surface and query keys; the surface offers only the Template's `kinds`, preselects the
   first and shows a single kind without a choice, with the limit, Generate link and submit
-  following the selected kind; a Template with a Game system shows its compatibility label as plain
+  following the selected kind; at the limit the notice carries a `Compare plans` link to `/plans`
+  and the Create action stays disabled (LGN-564); a Template with a Game system shows its compatibility label as plain
   text in the catalog entry and the dialog, with no attribution link. On Free the dialog's
   `Generate with AI` entry carries a Pro badge and opens the upgrade dialog (see
   [web-client](web-client.md)). The same dialog serves the Campaign screen through optional

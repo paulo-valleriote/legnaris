@@ -55,7 +55,8 @@ function wire(sheet: SheetFixture) {
 
 function kindOf(request: HttpRequest): string | null {
   const url = new URL(request.url);
-  return url.pathname === '/sheets/owned' ? url.searchParams.get('kind') : null;
+  const path = url.pathname.replace(/^\/v1(?=\/)/, '');
+  return path === '/sheets/owned' ? url.searchParams.get('kind') : null;
 }
 
 function scripted(

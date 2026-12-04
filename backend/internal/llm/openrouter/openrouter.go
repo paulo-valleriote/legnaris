@@ -21,7 +21,7 @@ import (
 
 const (
 	DefaultBaseURL = "https://openrouter.ai/api/v1"
-	DefaultModel   = "deepseek/deepseek-v4.1-flash"
+	DefaultModel   = "deepseek/deepseek-v4.1-flash-1017"
 )
 
 var (

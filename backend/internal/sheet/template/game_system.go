@@ -30,6 +30,7 @@ type GameSystem struct {
 	Notice             GameSystemNotice
 	Brief              string
 	AllowedNames       GameSystemNames
+	ClassSaves         map[string][]string
 	Denylist           []string
 }
 
@@ -60,6 +61,21 @@ var fifthEditionNames = GameSystemNames{
 	},
 }
 
+var fifthEditionClassSaves = map[string][]string{
+	"Barbarian": {abilityStrength, abilityConstitution},
+	"Bard":      {abilityDexterity, abilityCharisma},
+	"Cleric":    {abilityWisdom, abilityCharisma},
+	"Druid":     {abilityIntelligence, abilityWisdom},
+	"Fighter":   {abilityStrength, abilityConstitution},
+	"Monk":      {abilityStrength, abilityDexterity},
+	"Paladin":   {abilityWisdom, abilityCharisma},
+	"Ranger":    {abilityStrength, abilityDexterity},
+	"Rogue":     {abilityDexterity, abilityIntelligence},
+	"Sorcerer":  {abilityConstitution, abilityCharisma},
+	"Warlock":   {abilityWisdom, abilityCharisma},
+	"Wizard":    {abilityIntelligence, abilityWisdom},
+}
+
 var fifthEditionDenylist = []string{
 	"Dungeons & Dragons",
 	"D&D",
@@ -86,6 +102,7 @@ var defaultGameSystemList = []GameSystem{
 		Notice:             GameSystemNotice{Label: "SRD 5.2.1", Path: "/srd"},
 		Brief:              fifthEditionBrief,
 		AllowedNames:       fifthEditionNames,
+		ClassSaves:         fifthEditionClassSaves,
 		Denylist:           fifthEditionDenylist,
 	},
 }
@@ -158,8 +175,20 @@ func (g GameSystems) Denylist(id string) ([]string, bool) {
 
 func (s GameSystem) clone() GameSystem {
 	s.AllowedNames = s.AllowedNames.clone()
+	s.ClassSaves = cloneClassSaves(s.ClassSaves)
 	s.Denylist = slices.Clone(s.Denylist)
 	return s
+}
+
+func cloneClassSaves(saves map[string][]string) map[string][]string {
+	if saves == nil {
+		return nil
+	}
+	cloned := make(map[string][]string, len(saves))
+	for class, pair := range saves {
+		cloned[class] = slices.Clone(pair)
+	}
+	return cloned
 }
 
 func (n GameSystemNames) clone() GameSystemNames {
@@ -180,6 +209,45 @@ func validateGameSystem(system GameSystem) error {
 	}
 	if !isSameOriginPath(system.Notice.Path) {
 		return fmt.Errorf("%w: %q", ErrGameSystemNoticePathInvalid, system.Notice.Path)
+	}
+	if len(system.ClassSaves) > 0 {
+		if err := validateClassSaves(system.AllowedNames.Classes, system.ClassSaves); err != nil {
+			return fmt.Errorf("%w: %w", ErrGameSystemClassSavesInvalid, err)
+		}
+	}
+	return nil
+}
+
+func validateClassSaves(classes []string, saves map[string][]string) error {
+	validAbility := make(map[string]bool, len(abilities))
+	for _, ability := range abilities {
+		validAbility[ability.key] = true
+	}
+	knownClass := make(map[string]bool, len(classes))
+	for _, class := range classes {
+		knownClass[class] = true
+	}
+	for class := range saves {
+		if !knownClass[class] {
+			return fmt.Errorf("class %q is not in the class list", class)
+		}
+	}
+	for _, class := range classes {
+		pair, ok := saves[class]
+		if !ok {
+			return fmt.Errorf("class %q has no saving throws", class)
+		}
+		if len(pair) != 2 {
+			return fmt.Errorf("class %q has %d saving throws", class, len(pair))
+		}
+		if pair[0] == pair[1] {
+			return fmt.Errorf("class %q repeats %q", class, pair[0])
+		}
+		for _, key := range pair {
+			if !validAbility[key] {
+				return fmt.Errorf("class %q has unknown ability %q", class, key)
+			}
+		}
 	}
 	return nil
 }

@@ -141,6 +141,97 @@ func (s *Service) ResetQuota(ctx context.Context, command ResetQuotaCommand) (Re
 	return ResetQuotaResult{Status: "reset"}, nil
 }
 
+func (s *Service) PrecheckResetQuota(ctx context.Context, command ResetQuotaCommand) error {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return userNotFound()
+	}
+	if _, err := normalizeReason(command.Reason); err != nil {
+		return err
+	}
+	return s.precheckTarget(ctx, command.TargetUserID)
+}
+
+func (s *Service) PrecheckGrantComp(ctx context.Context, command GrantCompCommand) error {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return userNotFound()
+	}
+	if _, err := normalizeReason(command.Reason); err != nil {
+		return err
+	}
+	if command.PlanID != plan.IDPaid || plan.Lookup(command.PlanID).ID != plan.IDPaid {
+		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompPlanInvalid, nil)
+	}
+	now := s.now().UTC()
+	if !command.ExpiresAt.UTC().After(now.Add(compMinimumExpiry)) {
+		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooSoon, nil)
+	}
+	if err := s.precheckTarget(ctx, command.TargetUserID); err != nil {
+		return err
+	}
+	live, found, err := s.comps.FindLive(ctx, command.TargetUserID)
+	if err != nil {
+		return internalError(err)
+	}
+	if found && (live.Provider != billing.ProviderComp || live.CurrentPeriodEnd == nil || live.CurrentPeriodEnd.After(now)) {
+		return compConflict(MsgCompLiveExists)
+	}
+	return nil
+}
+
+func (s *Service) PrecheckRevokeComp(ctx context.Context, command RevokeCompCommand) error {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return userNotFound()
+	}
+	if _, err := normalizeReason(command.Reason); err != nil {
+		return err
+	}
+	if err := s.precheckTarget(ctx, command.TargetUserID); err != nil {
+		return err
+	}
+	_, found, err := s.comps.LatestComp(ctx, command.TargetUserID)
+	if err != nil {
+		return internalError(err)
+	}
+	if !found {
+		return compConflict(MsgCompNotFound)
+	}
+	return nil
+}
+
+func (s *Service) PrecheckRefund(ctx context.Context, command RefundCommand) error {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
+		return userNotFound()
+	}
+	if _, err := normalizeReason(command.Reason); err != nil {
+		return err
+	}
+	if err := s.precheckTarget(ctx, command.TargetUserID); err != nil {
+		return err
+	}
+	live, found, err := s.refunds.FindLive(ctx, command.TargetUserID)
+	if err != nil {
+		return internalError(err)
+	}
+	if !found {
+		return refundDenied(billing.ReasonNotSubscribed)
+	}
+	if denial := billing.RefundDenial(live, s.now().UTC(), command.Override); denial != "" {
+		return refundDenied(denial)
+	}
+	return nil
+}
+
+func (s *Service) precheckTarget(ctx context.Context, targetID string) error {
+	account, err := s.accounts.FetchByID(ctx, targetID)
+	if err != nil {
+		return accountError(err)
+	}
+	if account.IsDeleting() {
+		return targetDeleting()
+	}
+	return nil
+}
+
 func (s *Service) view(ctx context.Context, account *user.User) (View, error) {
 	view := View{
 		User: UserView{ID: account.ID, Email: account.Email},

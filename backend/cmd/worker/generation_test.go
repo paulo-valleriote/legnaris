@@ -102,6 +102,24 @@ func TestRun_GenerationRunsBesideEmailAndCleansUp(t *testing.T) {
 	assert.True(t, broker.closed)
 }
 
+func TestGenerationReasoningEffort(t *testing.T) {
+	tests := []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{name: "Happy path: an empty effort defaults to none", value: "", want: "none"},
+		{name: "Happy path: whitespace defaults to none", value: "  ", want: "none"},
+		{name: "Happy path: an explicit effort is kept", value: "low", want: "low"},
+		{name: "Happy path: none is kept", value: "none", want: "none"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, generationReasoningEffort(tc.value))
+		})
+	}
+}
+
 func TestBuildGeneration(t *testing.T) {
 	tests := []struct {
 		name    string
@@ -110,7 +128,7 @@ func TestBuildGeneration(t *testing.T) {
 	}{
 		{name: "Error: a missing LLM_API_KEY fails at boot", mutate: func(c *env.Env) { c.Variables.LLMAPIKey = "" }, wantErr: openrouter.ErrMissingAPIKey},
 		{name: "Error: a blank LLM_API_KEY fails at boot", mutate: func(c *env.Env) { c.Variables.LLMAPIKey = "   " }, wantErr: openrouter.ErrMissingAPIKey},
-		{name: "Error: a :free model is refused at boot", mutate: func(c *env.Env) { c.Variables.LLMModel = "deepseek/deepseek-v4.1-flash:free" }, wantErr: openrouter.ErrFreeModel},
+		{name: "Error: a :free model is refused at boot", mutate: func(c *env.Env) { c.Variables.LLMModel = "deepseek/deepseek-v4.1-flash-1017:free" }, wantErr: openrouter.ErrFreeModel},
 		{name: "Error: an invalid reasoning effort is refused at boot", mutate: func(c *env.Env) { c.Variables.LLMReasoningEffort = "turbo" }, wantErr: openrouter.ErrInvalidReasoningEffort},
 		{name: "Error: an unknown provider is refused at boot", mutate: func(c *env.Env) { c.Variables.LLMProvider = "carrier-pigeon" }, wantErr: llmfactory.ErrUnknownProvider},
 		{name: "Error: a missing database is refused after the LLM check", mutate: func(c *env.Env) { c.Variables.DatabaseURI = "" }, wantErr: nil},

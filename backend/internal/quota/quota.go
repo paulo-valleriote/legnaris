@@ -42,21 +42,21 @@ func NewService(store Store, now func() time.Time) *Service {
 	return &Service{store: store, now: now}
 }
 
-func (s *Service) ReserveDaily(ctx context.Context, userID string) (string, error) {
+func (s *Service) ReserveDaily(ctx context.Context, userID string, now time.Time) (string, error) {
 	if err := validateUserID(userID); err != nil {
 		return "", err
 	}
-	now := s.now().UTC()
+	now = now.UTC()
 	day := dayStart(now)
 	dayUTC := day.Format(dayLayout)
 
 	ok, err := s.store.ReserveDaily(ctx, userID, dayUTC, day.Add(usageRetention))
 	if err != nil {
-		return "", apperr.NewError(apperr.CodeInternal, MsgQuotaUnavailable, fmt.Errorf("reserve daily: %w", err))
+		return dayUTC, apperr.NewError(apperr.CodeInternal, MsgQuotaUnavailable, fmt.Errorf("reserve daily: %w", err))
 	}
 	if !ok {
 		retryAfter := day.Add(24 * time.Hour).Sub(now)
-		return "", apperr.NewError(apperr.CodeQuotaExceeded, MsgDailyQuotaExceeded, nil).WithRetryAfter(retryAfter)
+		return dayUTC, apperr.NewError(apperr.CodeQuotaExceeded, MsgDailyQuotaExceeded, nil).WithRetryAfter(retryAfter)
 	}
 	return dayUTC, nil
 }

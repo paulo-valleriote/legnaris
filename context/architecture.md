@@ -169,7 +169,18 @@ and `failed_total`, labelled by queue, are the operational contract.
 - **HTTP shape** — success is `{"data": ...}`; failure is
   `{"error": {"code", "message", "details?"}}`. Request bodies are capped at
   1 MiB, unknown fields and trailing data are rejected, and malformed JSON is
-  `INVALID_JSON` rather than a controller-specific error.
+  `INVALID_JSON` rather than a controller-specific error. Linked-sheet reads
+  expose the sheet version as `ETag` and answer `If-None-Match` with `304`.
+  Generations queue with `202 {id}` and accept idempotently: `201` when it
+  creates the sheet, `200` when that generation was already accepted.
+  `GET /me/plan` is the single account projection (plan, quota, sheet and
+  campaign usage, consent and billing), and `GET /licenses` is public. Admin
+  reads and writes return the same account views and result statuses as the
+  service; the comp request uses `planId`/`expiresAt`, and unknown admin paths
+  answer the masked 404. `POST /realtime/ticket` returns a one-time ticket and
+  its expiry; the WebSocket handshake consumes it. `POST /funnel/home` is the
+  public landing beacon for `visit` and `cta_click`, with no auth and only an IP
+  limiter.
 - **API versioning** — every product and operator route is registered twice:
   canonical `/v1/...` and a 90-day unversioned alias. The aliases carry
   `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and increment
@@ -181,10 +192,18 @@ and `failed_total`, labelled by queue, are the operational contract.
   hand-written OpenAPI 3.1 contract, version `1.0.0`, also served at
   `GET /v1/openapi.yaml`; a CI test enumerates the router and fails on a route
   without an operation or an operation without a route, except the explicit
-  exception list.
+  exception list. Each operation declares its real success payload and the
+  error statuses its handler returns; the contract test requires typed fields,
+  a per-operation error set and a unique `operationId`, so a new route starts
+  on an explicit pending list instead of the generic `Success` envelope.
+  Responses that are maps by nature, such as the recalculated sheet fields,
+  use a named schema whose `additionalProperties` is itself a schema; the
+  generic `FreeForm` still does not count as typed.
 - **Errors** — services and controllers produce `apperr.Error` with a settled
   `Code`, a user-facing message and either no cause or a lower-layer typed
-  error. The handler maps the code to the status, defaults an unmapped code to
+  error. Template lookup errors share one mapping (`internal/sheet/templateerr`):
+  a malformed slug is 400 `INVALID_REQUEST`, an unknown slug is 404
+  `NOT_FOUND`, and any other lookup failure stays 500 `INTERNAL_ERROR`. The handler maps the code to the status, defaults an unmapped code to
   500, and keeps `RetryAfter` on the response. A new code joins the status
   switch in `shared/apperr` and the generated `testdata/apperr/codes.json`
   artifact; 422 examples are `TEMPLATE_MISMATCH`, `SHEET_KIND_MISMATCH`, `SHEET_NAME_INVALID`,
@@ -213,6 +232,10 @@ and `failed_total`, labelled by queue, are the operational contract.
   `STEPUP_ENABLED` flag is parsed with the environment and refuses to boot in
   production or staging when off; `step_up_grants` adds a unique token hash and
   an expiry TTL, and `STEP_UP_REQUIRED`/`STEP_UP_INVALID` are settled 403 codes.
+  Admin writes consume the `admin_write` grant in the controller after request
+  and target validation, so a 400, 404 or deterministic 409 does not burn it.
+  Checkout and portal return the hosted URL with its expiry; cancel and refund
+  answer 202 with the queued status.
   limiter. `POST /auth/password/forgot` adds a one-per-cooldown bucket keyed by
   canonical email beside the auth IP bucket, and `/auth/password/reset` uses the
   auth IP bucket; liveness, readiness and metrics never take a limiter.

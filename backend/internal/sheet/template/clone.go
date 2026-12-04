@@ -15,6 +15,7 @@ func cloneTemplate(tmpl Template) Template {
 	tmpl.PromptGuidanceByKind = maps.Clone(tmpl.PromptGuidanceByKind)
 	tmpl.ClassSubclass = cloneClassSubclassRule(tmpl.ClassSubclass)
 	tmpl.SaveProficiencies = cloneSaveProficiencyRule(tmpl.SaveProficiencies)
+	tmpl.ProficiencyBonus = cloneProficiencyBonusRule(tmpl.ProficiencyBonus)
 	tmpl.Actions = cloneResetActions(tmpl.Actions)
 	return tmpl
 }
@@ -25,6 +26,15 @@ func cloneSaveProficiencyRule(rule *SaveProficiencyRule) *SaveProficiencyRule {
 	}
 	cloned := *rule
 	cloned.Paths = cloneDependsOn(rule.Paths)
+	return &cloned
+}
+
+func cloneProficiencyBonusRule(rule *ProficiencyBonusRule) *ProficiencyBonusRule {
+	if rule == nil {
+		return nil
+	}
+	cloned := *rule
+	cloned.Path = slices.Clone(rule.Path)
 	return &cloned
 }
 

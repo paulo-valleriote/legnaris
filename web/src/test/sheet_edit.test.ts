@@ -366,7 +366,7 @@ describe('sheet edit store', () => {
 
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('PATCH');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/sheets/${SHEET_ID}`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/sheets/${SHEET_ID}`);
     expect(JSON.parse(fake.lastRequest?.body ?? '{}')).toEqual({
       data: { identity: { level: 4, characterName: 'Boromir' } },
     });
@@ -462,7 +462,7 @@ describe('refresh', () => {
     expect(valueAtPath(state.defaults, 'identity.level')).toBe(7);
     expect(isPending(state)).toBe(false);
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/sheets/${SHEET_ID}`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/sheets/${SHEET_ID}`);
   });
 
   it('Edge: unsaved work blocks the refresh, so no request discards it', async () => {

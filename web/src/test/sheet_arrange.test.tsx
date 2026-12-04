@@ -311,7 +311,7 @@ describe('committing', () => {
 
     await waitFor(() => expect(stub.puts()).toHaveLength(1));
     const put = stub.puts()[0];
-    expect(put.url).toBe(`${BASE_URL}/sheets/${SHEET_ID}/layout`);
+    expect(put.url).toBe(`${BASE_URL}/v1/sheets/${SHEET_ID}/layout`);
     expect(JSON.parse(put.body ?? '')).toEqual({
       layout: { pinned: ['gamma.solo', 'alpha.two'] },
     });

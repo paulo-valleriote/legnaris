@@ -1,0 +1,103 @@
+{
+  "uid": "product-retention",
+  "title": "Product retention",
+  "description": "ADR 0014 Q5 through the internal aggregates endpoint: D1/D7/D28 by Monday UTC cohort over the last 12 months.",
+  "tags": [
+    "legnaris",
+    "product",
+    "adr-0014",
+    "infinity"
+  ],
+  "timezone": "utc",
+  "schemaVersion": 39,
+  "version": 1,
+  "editable": true,
+  "refresh": "5m",
+  "time": {
+    "from": "now-12M",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Retention D1/D7/D28 by weekly cohort",
+      "description": "ADR 0014 Q5: weekly cohorts and the share of members that returned on the exact D1, D7 and D28 UTC day after their first action from /retention. Cohorts below 5 accounts are omitted and only closed D28 cohorts appear.",
+      "datasource": {
+        "type": "yesoreyeram-infinity-datasource",
+        "uid": "legnaris-analytics"
+      },
+      "gridPos": {
+        "h": 9,
+        "w": 24,
+        "x": 0,
+        "y": 0
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "yesoreyeram-infinity-datasource",
+            "uid": "legnaris-analytics"
+          },
+          "refId": "A",
+          "type": "json",
+          "parser": "backend",
+          "source": "url",
+          "format": "timeseries",
+          "url": "/retention",
+          "url_options": {
+            "method": "GET"
+          },
+          "root_selector": "cohorts",
+          "columns": [
+            {
+              "selector": "week",
+              "text": "Cohort",
+              "type": "timestamp"
+            },
+            {
+              "selector": "d1",
+              "text": "D1",
+              "type": "number"
+            },
+            {
+              "selector": "d7",
+              "text": "D7",
+              "type": "number"
+            },
+            {
+              "selector": "d28",
+              "text": "D28",
+              "type": "number"
+            }
+          ]
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "drawStyle": "line",
+            "lineInterpolation": "linear",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "always"
+          },
+          "unit": "percentunit",
+          "min": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        }
+      }
+    }
+  ]
+}

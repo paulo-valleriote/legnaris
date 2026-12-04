@@ -10,10 +10,12 @@ if (!Number.isFinite(cap) || cap <= 0) {
 }
 
 let stats = { successes: 0, failures: 0, errors: 0 };
+let evalResults = [];
 if (existsSync(resultsPath)) {
   try {
     const results = JSON.parse(readFileSync(resultsPath, 'utf8'));
     stats = results?.results?.stats ?? stats;
+    evalResults = results?.results?.results ?? [];
   } catch (err) {
     problems.push(`cannot read promptfoo results: ${err.message}`);
   }
@@ -70,13 +72,49 @@ const gate = problems.length === 0 ? 'PASS' : 'FAIL';
 const modelLabel = models.length > 0 ? models.join(', ') : info.model;
 const versionLabel = versions.length > 0 ? versions.join(', ') : info.prompt_version;
 
+function failureReason(row) {
+  const parts = [];
+  const components = row?.gradingResult?.componentResults;
+  if (Array.isArray(components)) {
+    for (const component of components) {
+      if (component && component.pass === false) {
+        parts.push(component.reason || `${component.assertion?.type ?? 'assertion'} failed`);
+      }
+    }
+  }
+  if (parts.length === 0 && row?.gradingResult?.reason) {
+    parts.push(String(row.gradingResult.reason));
+  }
+  if (parts.length === 0 && row?.error) {
+    parts.push(String(row.error));
+  }
+  if (parts.length === 0 && row?.response?.error) {
+    parts.push(String(row.response.error));
+  }
+  if (parts.length === 0 && row?.failureReason) {
+    parts.push(String(row.failureReason));
+  }
+  return parts.join('; ');
+}
+
+const failed = evalResults.filter((row) => row && row.success === false);
+const suiteLabel = `${info.template_id} (${info.kind})`;
 const lines = [
   '## Generation prompt evals',
+  '',
+  `Suite: ${suiteLabel}`,
   '',
   '| Prompt version | Model | Cases | Passed | Failed | Errors | Pass rate | Cost (USD) | Gate |',
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
   `| ${versionLabel} | ${modelLabel} | ${cases} | ${stats.successes ?? 0} | ${stats.failures ?? 0} | ${stats.errors ?? 0} | ${rate.toFixed(1)}% | ${cost.toFixed(4)} | ${gate} |`,
 ];
+if (failed.length > 0) {
+  lines.push('', 'Failures:');
+  for (const row of failed) {
+    const description = row.testCase?.description ?? row.testCase?.vars?.concept ?? `test ${row.testIdx}`;
+    lines.push(`- ${description}: ${failureReason(row)}`);
+  }
+}
 if (problems.length > 0) {
   lines.push('', `Gate failures: ${problems.join('; ')}.`);
 }

@@ -24,6 +24,9 @@ paths:
   - target: backend/internal/analytics
     kind: directory
     context: analytics
+  - target: backend/internal/analytics/aggregates
+    kind: directory
+    context: analytics
   - target: backend/internal/analytics/amqp
     kind: directory
     context: analytics
@@ -229,6 +232,8 @@ paths:
 env:
   - key: ADMIN_USER_IDS
     context: admin
+  - key: ANALYTICS_AGGREGATES_TOKEN
+    context: analytics
   - key: ANALYTICS_METRICS_ADDR
     context: analytics
   - key: ANALYTICS_PREFETCH

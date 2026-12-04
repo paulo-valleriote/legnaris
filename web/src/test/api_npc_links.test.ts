@@ -55,7 +55,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
       isOwner: true,
     });
     expect(fake.lastRequest?.method).toBe('PUT');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs`);
     expect(JSON.parse(fake.lastRequest?.body ?? '')).toEqual({ sheet_id: SHEET_ID });
   });
 
@@ -65,7 +65,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
     await expect(client.unlinkNpc(CAMPAIGN_ID, SHEET_ID)).resolves.toBeUndefined();
 
     expect(fake.lastRequest?.method).toBe('DELETE');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}`);
     expect(fake.lastRequest?.body).toBeUndefined();
   });
 
@@ -79,7 +79,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
     expect(links).toHaveLength(2);
     expect(links[1]?.kind).toBe('enemy');
     expect(fake.lastRequest?.method).toBe('GET');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs`);
   });
 
   it('Happy path: getCampaignNpc sends If-None-Match and reports a 304 as not modified', async () => {
@@ -89,7 +89,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
 
     expect(result).toEqual({ notModified: true });
     expect(fake.lastRequest?.headers).toEqual({ 'if-none-match': '"3.1.gm"' });
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}`);
   });
 
   it('Happy path: getCampaignNpc decodes the sheet and keeps its ETag', async () => {
@@ -115,7 +115,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
     expect(duplicated.name).toBe('Goblin (copy)');
     expect(duplicated.kind).toBe('npc');
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/sheets/${SHEET_ID}/duplicate`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/sheets/${SHEET_ID}/duplicate`);
   });
 
   it('Happy path: revealNpc puts to the reveal path and decodes the revealed link', async () => {
@@ -126,7 +126,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
     expect(link.revealed).toBe(true);
     expect(fake.lastRequest?.method).toBe('PUT');
     expect(fake.lastRequest?.url).toBe(
-      `${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}/reveal`,
+      `${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}/reveal`,
     );
     expect(fake.lastRequest?.body).toBeUndefined();
   });
@@ -139,7 +139,7 @@ describe('api client: NPC and Enemy links (LGN-219)', () => {
     expect(link.revealed).toBe(false);
     expect(fake.lastRequest?.method).toBe('DELETE');
     expect(fake.lastRequest?.url).toBe(
-      `${BASE_URL}/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}/reveal`,
+      `${BASE_URL}/v1/campaigns/${CAMPAIGN_ID}/npcs/${SHEET_ID}/reveal`,
     );
   });
 

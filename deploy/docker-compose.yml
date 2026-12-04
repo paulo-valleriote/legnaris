@@ -455,9 +455,9 @@ services:
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
-      LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4.1-flash}
+      LLM_MODEL: ${LLM_MODEL:-deepseek/deepseek-v4.1-flash-1017}
       LLM_TIMEOUT: ${LLM_TIMEOUT:-120s}
-      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-}
+      LLM_REASONING_EFFORT: ${LLM_REASONING_EFFORT:-none}
       # The generation breaker opens after this many consecutive provider
       # outages and lets one probe through after the interval (LGN-448).
       LLM_BREAKER_THRESHOLD: ${LLM_BREAKER_THRESHOLD:-5}
@@ -500,6 +500,7 @@ services:
       RABBITMQ_URL: ${RABBITMQ_URL:-amqp://legnaris:${RABBITMQ_PASSWORD}@rabbitmq:5672/legnaris}
       ANALYTICS_PREFETCH: ${ANALYTICS_PREFETCH:-10}
       ANALYTICS_METRICS_ADDR: ${ANALYTICS_METRICS_ADDR:-:9102}
+      ANALYTICS_AGGREGATES_TOKEN: ${ANALYTICS_AGGREGATES_TOKEN:-}
     networks:
       - internal
     depends_on:
@@ -599,6 +600,8 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD}
       GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_PLUGINS_PREINSTALL: "yesoreyeram-infinity-datasource@4.1.8"
+      ANALYTICS_AGGREGATES_TOKEN: ${ANALYTICS_AGGREGATES_TOKEN:-}
     volumes:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro

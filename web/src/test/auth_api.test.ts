@@ -96,7 +96,7 @@ describe('auth client operations', () => {
     });
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/register`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/register`);
     expect(fake.lastRequest?.credentials).toBe('include');
     expect(fake.lastRequest?.body).toBe(
       JSON.stringify({ email: 'a@b.test', username: 'aragorn', password: 'secret' }),
@@ -111,7 +111,7 @@ describe('auth client operations', () => {
     expect(outcome.kind).toBe('session');
     expect(fake.attempts).toBe(1);
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/login`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/login`);
     expect(fake.lastRequest?.credentials).toBe('include');
   });
 
@@ -124,8 +124,8 @@ describe('auth client operations', () => {
     await authWith(fake, () => undefined).refresh();
 
     expect(fake.requests.map((request) => `${request.method} ${request.url}`)).toEqual([
-      'GET http://api.test/auth/csrf',
-      'POST http://api.test/auth/refresh',
+      'GET http://api.test/v1/auth/csrf',
+      'POST http://api.test/v1/auth/refresh',
     ]);
     expect(fake.requests[0]?.credentials).toBe('include');
     expect(fake.lastRequest?.headers?.['X-CSRF-Token']).toBe('boot-token');
@@ -157,7 +157,7 @@ describe('auth client operations', () => {
     await authWith(fake, () => 'csrf-value').refresh();
 
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/refresh`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/refresh`);
     expect(fake.lastRequest?.credentials).toBe('include');
     expect(fake.lastRequest?.headers?.['X-CSRF-Token']).toBe('csrf-value');
   });
@@ -168,7 +168,7 @@ describe('auth client operations', () => {
     await expect(authWith(fake, () => 'csrf-value').logout()).resolves.toBeUndefined();
 
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/logout`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/logout`);
     expect(fake.lastRequest?.credentials).toBe('include');
     expect(fake.lastRequest?.headers?.['X-CSRF-Token']).toBe('csrf-value');
   });
@@ -306,7 +306,7 @@ describe('the challenge operations', () => {
 
     expect(body).toEqual({ accessToken: 'access-1', tokenType: 'Bearer', expiresIn: 900 });
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/challenge/verify`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/challenge/verify`);
     expect(fake.lastRequest?.credentials).toBe('include');
     expect(fake.lastRequest?.body).toBe(
       JSON.stringify({ challenge_id: 'challenge-1', code: '042917' }),
@@ -320,7 +320,7 @@ describe('the challenge operations', () => {
 
     expect(result).toEqual({ resendAfter: 60 });
     expect(fake.lastRequest?.method).toBe('POST');
-    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/auth/challenge/resend`);
+    expect(fake.lastRequest?.url).toBe(`${BASE_URL}/v1/auth/challenge/resend`);
     expect(fake.lastRequest?.credentials).toBe('include');
     expect(fake.lastRequest?.body).toBe(JSON.stringify({ challenge_id: 'challenge-1' }));
   });

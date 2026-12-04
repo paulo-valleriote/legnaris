@@ -1,4 +1,5 @@
 import { browserFetch } from '../api/transport';
+import { versionedPath } from '../api/version';
 
 export type HomeFunnelEvent = 'visit' | 'cta_click';
 
@@ -7,7 +8,7 @@ export interface FunnelSink {
   keepalive(url: string, body: string): void;
 }
 
-const FUNNEL_PATH = '/funnel/home';
+const FUNNEL_PATH = versionedPath('/funnel/home');
 
 function funnelUrl(baseUrl: string): string {
   return `${baseUrl.replace(/\/+$/, '')}${FUNNEL_PATH}`;

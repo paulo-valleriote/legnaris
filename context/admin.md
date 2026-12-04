@@ -13,8 +13,10 @@ generation counter, queue a refund. Every write appends an `admin_audit` row.
   `Sunset: Sun, 28 Feb 2027 00:00:00 GMT` and the shared limiter bucket. Those
   alias headers and the deprecated-request metric are applied only after the
   gate accepts the request, so an anonymous probe of `/admin/*` gets the same
-  status, body and headers as an unknown path. The
-  OpenAPI contract is `api/openapi.yaml`; its public copy at
+  status, body and headers as an unknown path. The web client calls only the
+  `/v1` routes (LGN-555), so its traffic never reaches an alias and never raises
+  that metric, while the aliases remain for other consumers until the Sunset.
+  The OpenAPI contract is `api/openapi.yaml`; its public copy at
   `GET /v1/openapi.yaml` omits every `/admin` path and every component used only
   by them, while the repository file keeps both for the route coverage test.
 - **API only** over a UI because the surface is small and rarely used, and a UI
@@ -74,15 +76,20 @@ sequenceDiagram
 
 - **Generation breaker keys (LGN-448).** `LLM_BREAKER_THRESHOLD` (default 5) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s) are optional deploy keys, commented in `deploy/.env.example` and passed only to the worker. The environment check refuses non-positive values; the breaker opens after that many consecutive provider outages, admits one probe after the interval, closes on its success and fails a job fast as `provider_unavailable` while open.
 
+- **Default generation model (LGN-556).** `LLM_MODEL` defaults to `deepseek/deepseek-v4.1-flash-1017` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit `LLM_MODEL` in `PRODUCTION_ENV` still wins. Rollback is setting `LLM_MODEL=deepseek/deepseek-v4.1-flash` and redeploying the worker; the app refuses a `:free` variant.
+- **Default reasoning effort (LGN-562).** `LLM_REASONING_EFFORT` defaults to `none` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit value still wins. The worker normalizes an empty value to `none`, so a missing setting never falls back to the provider's reasoning budget.
+
 - **Grafana 12.4.16 (LGN-552).** Both `deploy/docker-compose.yml` and
   `deploy/docker-compose.dev-observability.yml` pin `grafana/grafana:12.4.16`,
   the fixed version that supports the signed Infinity datasource (>=11.6) and
-  remains in security support. Provisioning, dashboards, alerts and
-  `GF_INSTALL_PLUGINS` do not change. Before the upgrade, stop Grafana and back
+  remains in security support. Provisioning, dashboards and alerts do not
+  change; the Infinity plugin is added through `GF_PLUGINS_PREINSTALL` by
+  LGN-553. Before the upgrade, stop Grafana and back
   up `grafana_data` (SQLite `grafana.db`); a downgrade is not a tag flip: stop
   the new container, restore the backup, then start the previous `11.4.0` tag.
   The production deploy has no automatic rollback for this volume.
 - **Analytics consumer deploy (LGN-459).** The `analytics` compose service runs `/analytics` from the shared image on the internal network only, after MongoDB and RabbitMQ are healthy; it owns `analytics.events` and `analytics.dead` and writes `analytics_events` with the application user. `ANALYTICS_PREFETCH` (default 10) and `ANALYTICS_METRICS_ADDR` (default `:9102`) are optional keys, commented in `deploy/.env.example`; production Prometheus scrapes `legnaris-prod-analytics-1:9102` and staging `legnaris-staging-analytics-1:9102`. A missing or broken service only grows `analytics.events`; it does not block the API or the relay.
+- **Analytics aggregate endpoint (LGN-460).** The same internal listener serves `GET /internal/analytics/<question>` for ADR 0014 Q1-Q6. `ANALYTICS_AGGREGATES_TOKEN` is an optional commented key in `deploy/.env.example`; set it in `PRODUCTION_ENV` only when a consumer exists, without uncommenting the example. Empty disables the routes with a boot warning, and the service sends it as `X-Analytics-Token` (missing/wrong is 404, 60 requests/minute then 429, 60-second cache, grouped cells below 5 accounts suppressed; totals and generation daily counts stay visible). It uses the application Mongo user and existing collections/indexes; there is no separate read-only analytics Mongo user or password, no Grafana MongoDB datasource and no new Mongo role. The Grafana Infinity datasource `legnaris-analytics` reads this endpoint with `X-Analytics-Token`; `product-questions` (Q1, Q1b, Q2, Q3, Q4, Q6) and `product-retention` (Q5) are provisioned from the repository; retention measures D1/D7/D28 from each member's first action and waits until cohort start + 35 days. The plugin is `yesoreyeram-infinity-datasource 4.1.8`, installed from the catalog with `GF_PLUGINS_PREINSTALL`, signed and with no unsigned allow-list. Contract and windows are in `context/analytics.md`.
 
 | Method | Path | Body | Success |
 | --- | --- | --- | --- |
@@ -147,7 +154,7 @@ resolved client address. There is no update or delete path; boot indexes
   `comp_expiry.go` (hourly queue and handler), `plan_sync.go` (shared Free/Paid
   sync and `plan.changed`), `refund.go` (`RefundDenial`, the queue and
   `comp_not_refundable`) and `store_refund.go`.
-- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation` and `product-overview` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, and `product-overview` is the ADR 0014 dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound.
+- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation`, `product-overview`, `product-questions` and `product-retention` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, `product-overview` is the ADR 0014 Prometheus dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound, and `product-questions`/`product-retention` read the internal aggregates endpoint through the `legnaris-analytics` Infinity datasource.
 - `.github/workflows/ci.yml` — the always-running `gate` job checks every
   tracked `.md` against `context/markdown-allowlist.txt` through
   `backend/cmd/markdown-check`; the same command backs the Claude Code
@@ -155,9 +162,13 @@ resolved client address. There is no update or delete path; boot indexes
   `MultiEdit`. Its `go-lint` job also runs every hook test suite under
   `scripts/hooks/`. Its `web` path filter includes `testdata/templates/**`,
   because the web image test compares the vendored 5E template with that golden.
+  Pull requests authored by `dependabot[bot]` skip only the `context docs
+  updated` and `PR title carries a Jira key` jobs; the gate and every code suite
+  still run, and a human PR missing either check still fails.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
-  monthly only, never on a pull request; it reads the `OPENROUTER_API_KEY`
-  secret and fails when the 90% gate or the US$ 1.00 cost cap is not met.
+  monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
+  refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
+  fails when a suite misses the 90% gate or the US$ 1.00 per-suite cost cap.
 
 ## Tools & dependencies
 
@@ -175,6 +186,12 @@ resolved client address. There is no update or delete path; boot indexes
   subscription or a comp.
 - Production exposure still relies on the operator network; the per-admin
   step-up is implemented for every write with the single `admin_write` action.
+  The controller consumes the grant only after the admin gate, request
+  validation (reason, plan, expiry, target) and the deterministic target
+  pre-check: a 400, 404 or deterministic 409 never burns it. A 500 or the
+  comp-changed race after the consume may still burn the grant, because the
+  consume stays before the mutation; the transaction re-checks the target
+  optimistically. The route middleware no longer consumes the grant.
 - No role model, per-action permission or read auditing; the allow-list is
   all-or-nothing and only changes on restart.
 - Raw database reads go through Mongo Express at `ops/mongo`, read-only on

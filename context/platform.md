@@ -27,9 +27,10 @@ scanner or a new CI job is documented here in the same pull request.
 - **One application image, several binaries.** `/app`, `/relay`, `/worker`,
   `/analytics`, `/canonicalize-emails` and `/migrate-sheet-kinds` share a build
   and version because they share domain code; `/analytics` owns the product
-  event consumer and its `ANALYTICS_METRICS_ADDR` (`:9102`) and
-  `ANALYTICS_PREFETCH` (`10`) knobs; cost: a bump rebuilds all and the image is
-  larger.
+  event consumer and its `ANALYTICS_METRICS_ADDR` (`:9102`),
+  `ANALYTICS_PREFETCH` (`10`) and optional `ANALYTICS_AGGREGATES_TOKEN` knobs;
+  the same listener serves the internal aggregate endpoint; cost: a bump
+  rebuilds all and the image is larger.
 - **A single-member MongoDB replica set with a keyfile.** Transactions and
   change streams require a replica set, so production runs `rs0` even on one
   host, and the keyfile turns authorization on. Cost: no failover; the replica
@@ -161,7 +162,10 @@ so Drafts stay hidden.
   `backend/shared/env`; keys and defaults are in `.env.example`,
   `deploy/.env.example` and the owning context files. Production receives the
   whole file as one GitHub environment secret; rotation is editing it and
-  redeploying. `APP_ENV` is the one key that changes a domain rule: the API
+  redeploying. `LLM_MODEL` defaults to `deepseek/deepseek-v4.1-flash-1017`; an
+  explicit value wins, and rollback is setting the previous id
+  `deepseek/deepseek-v4.1-flash` before a worker redeploy. `LLM_REASONING_EFFORT`
+  defaults to `none`; an explicit value overrides it. `APP_ENV` is the one key that changes a domain rule: the API
   passes it as an explicit option into the Template registry and the Sheet and
   Generation services, and only a trimmed, case-insensitive `development` lets
   Draft Templates through. The production API sets no `APP_ENV` and therefore
@@ -234,6 +238,10 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   (`web/.nvmrc`). Both are pinned so a local run and CI compile the same code.
 - **github.com/coder/websocket v1.8.15** for the API-side WebSocket upgrade and
   control frames; the only runtime dependency added for the Campaign chat.
+- **@tanstack/react-query 5.108.4** for the client data layer, pinned in
+  `web/package.json` and `web/dependency-allowlist.json`; when a screen mounts
+  with an entry it cannot reuse as fresh, it refetches the Template and the
+  Sheet's Campaign list, so the action bar can repaint one fetch later (LGN-569).
 - **golangci-lint v2.13** with the error, vet, static analysis, unused code,
   complexity (15), duplication (150 tokens) and repeated-literal linters, plus
   **gofmt** and **`go mod tidy -diff`**. Tests are exempt from the size linters
@@ -245,10 +253,16 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   drift, while generated ones fail to compile when the interface changes.
 - **ESLint 9, Prettier 3, TypeScript 6 and Vite 8**, with the React, hooks,
   accessibility, `no-unsanitized` and security plugins. The anti-XSS and a11y
-  rules are why web lint blocks, and Prettier removes formatting debate.
-- **Vitest 5** with jsdom, Testing Library and `@vitest/coverage-v8`; coverage
-  thresholds (about 90% of lines and statements) fail on a regression.
-- **Playwright 1.64** with Chromium and `@axe-core/playwright`, covering
+  rules are why web lint blocks, and Prettier removes formatting debate. The web
+  tooling pins live in `web/package.json` and `web/dependency-allowlist.json`:
+  Prettier 3.10.2, typescript-eslint 8.74.0, eslint-config-prettier 10.1.9,
+  `@testing-library/user-event` 14.6.13 and `@types/react` 19.3.3 (LGN-567).
+- **Vitest 5** with jsdom 31, Testing Library and `@vitest/coverage-v8`; coverage
+  thresholds (about 90% of lines and statements) fail on a regression. jsdom 31
+  applies the stylesheets to its accessibility computation, so a unit test that
+  needs the phone-only sticky bar visible sets that width-dependent style itself,
+  and the browser suite proves the real widths.
+- **Playwright 1.65** with Chromium and `@axe-core/playwright`, covering
   accessibility, PWA installability and offline, security headers, responsive
   layout and auth. Screenshot comparison was removed: baselines failed on every
   visual change and anti-aliasing noise without catching regressions.
@@ -325,9 +339,13 @@ Coverage is measured on the race CI job with `-coverprofile`; `scripts/coverage-
 excluding the generated `mocks/` packages and the `billingtest/` helpers and fails below 80%. The
 November 2026 baseline was 87.5% of real statements; after #325/#329 the gate measures 87.1%
 (60.6% if generated mocks are naively counted in either tree); `make coverage` reproduces it with `DATABASE_URI`.
-Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().isWritablePrimary`; the
-race job also raises the ping, server-selection and connect timeouts, so a transient election or a
-loaded runner fails with an explicit error instead of a flaky package.
+Before a suite touches MongoDB, `dbtest.Client` establishes one client and waits up to 60 s for
+`hello().isWritablePrimary` per test process; every later `Client`/`Database` reuses that client.
+A real failure is memoized, so later tests fail fast with the same message; a caller cancellation
+(for example `t.Context()` ending) interrupts the establishment without poisoning the process, and
+the next caller retries. `Adopt` and the cleanup drop keep `context.Background()` with their own
+timeout. The race job also raises the ping, server-selection and connect timeouts, so a transient
+election or a loaded runner fails with an explicit error instead of a flaky package.
 
 The shared sweeper's `QueueSpec` takes an optional `RetryDelay(attempt)` that moves
 `next_attempt_at` forward; nil keeps the immediate next pass. `event_outbox` uses its own

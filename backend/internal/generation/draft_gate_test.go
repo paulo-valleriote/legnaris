@@ -85,7 +85,7 @@ func TestCreate_CatalogGenerationGate(t *testing.T) {
 				f.runInline()
 				f.store.EXPECT().ReserveCap(mock.Anything, mock.Anything, 10, mock.Anything).Return(1, true, nil)
 				f.observer.EXPECT().GenerationCapUsage(1, 10)
-				f.quota.EXPECT().ReserveDaily(mock.Anything, userID).Return("2026-11-14", nil)
+				f.quota.EXPECT().ReserveDaily(mock.Anything, userID, mock.Anything).Return("2026-11-14", nil)
 				f.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil)
 				f.publisher.EXPECT().Publish(mock.Anything, mock.Anything).Return(nil).Maybe()
 			}
@@ -108,7 +108,7 @@ func TestCreate_CatalogGenerationGate(t *testing.T) {
 			f.sheets.AssertNotCalled(t, "CheckSheetLimit")
 			f.store.AssertNotCalled(t, "ReserveCap")
 			f.store.AssertNotCalled(t, "Insert")
-			f.quota.AssertNotCalled(t, "ReserveDaily", mock.Anything, mock.Anything)
+			f.quota.AssertNotCalled(t, "ReserveDaily", mock.Anything, mock.Anything, mock.Anything)
 		})
 	}
 }

@@ -47,7 +47,7 @@ describe('ApiClient chat', () => {
     });
 
     expect(script.calls('GET', `/campaigns/${CAMPAIGN_ID}/chat/messages`)[0]?.request.url).toBe(
-      `http://api.test/campaigns/${CAMPAIGN_ID}/chat/messages`,
+      `http://api.test/v1/campaigns/${CAMPAIGN_ID}/chat/messages`,
     );
   });
 
@@ -64,7 +64,7 @@ describe('ApiClient chat', () => {
     await client.listChatMessages(CAMPAIGN_ID, 'a/b c');
 
     expect(script.calls('GET', `/campaigns/${CAMPAIGN_ID}/chat/messages`)[0]?.request.url).toBe(
-      `http://api.test/campaigns/${CAMPAIGN_ID}/chat/messages?before=a%2Fb%20c`,
+      `http://api.test/v1/campaigns/${CAMPAIGN_ID}/chat/messages?before=a%2Fb%20c`,
     );
   });
 });

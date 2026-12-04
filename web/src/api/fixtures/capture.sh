@@ -288,13 +288,9 @@ health_request='{"method":"GET","path":"/health"}'
 status="$(send GET /health '' "$TMP_DIR/health.out")"
 write_response health health "$health_request" "$status" "$TMP_DIR/health.out"
 
-templates_request='{"method":"GET","path":"/templates"}'
-status="$(send GET /templates '' "$TMP_DIR/templates.out")"
-write_response templates template_catalog "$templates_request" "$status" "$TMP_DIR/templates.out"
-
-template_detail_request='{"method":"GET","path":"/templates/fantasy_v1"}'
-status="$(send GET /templates/fantasy_v1 '' "$TMP_DIR/template_detail.out")"
-write_response template_detail template_detail "$template_detail_request" "$status" "$TMP_DIR/template_detail.out"
+# The Template payloads are not captured: the decoder tests build a compact
+# Template from src/test/template_fixture.ts, so no full copy of the response
+# ages here (LGN-487).
 
 create_body="$(jq -nc '{template_id: "fantasy_v1", kind: "character", sheet_name: "Capture Hero"}')"
 create_request="$(jq -nc --argjson body "$create_body" '{method: "POST", path: "/sheets", body: $body}')"

@@ -105,6 +105,7 @@ type Variables struct {
 	GenerationReadRateLimitWindow     time.Duration
 	AnalyticsMetricsAddr              string
 	AnalyticsPrefetch                 int
+	AnalyticsAggregatesToken          string
 }
 
 const (
@@ -163,10 +164,11 @@ const (
 	defaultDisposableEmailCheck    = true
 	defaultLLMProvider             = "openrouter"
 	defaultLLMBaseURL              = "https://openrouter.ai/api/v1"
-	defaultLLMModel                = "deepseek/deepseek-v4.1-flash"
+	defaultLLMModel                = "deepseek/deepseek-v4.1-flash-1017"
 	defaultLLMBreakerThreshold     = 5
 	defaultLLMBreakerProbeInterval = 60 * time.Second
 	DefaultLLMTimeout              = 120 * time.Second
+	DefaultLLMReasoningEffort      = "none"
 
 	defaultGenerationEnabled         = false
 	defaultGenerationDailyCap        = 200
@@ -301,6 +303,10 @@ func (e *Env) initVariables() Variables {
 }
 
 func (e *Env) buildVariables() Variables {
+	reasoningEffort := strings.TrimSpace(e.lookupStringEnv(keyLLMReasoningEffort, ""))
+	if reasoningEffort == "" {
+		reasoningEffort = DefaultLLMReasoningEffort
+	}
 	return Variables{
 		Port:                              e.lookupStringEnv("PORT", defaultPort),
 		AppName:                           e.lookupStringEnv("APP_NAME", defaultAppName),
@@ -377,7 +383,7 @@ func (e *Env) buildVariables() Variables {
 		LLMBaseURL:                        e.lookupStringEnv("LLM_BASE_URL", defaultLLMBaseURL),
 		LLMAPIKey:                         e.lookupStringEnv("LLM_API_KEY", ""),
 		LLMModel:                          e.lookupStringEnv("LLM_MODEL", defaultLLMModel),
-		LLMReasoningEffort:                e.lookupStringEnv(keyLLMReasoningEffort, ""),
+		LLMReasoningEffort:                reasoningEffort,
 		LLMTimeout:                        e.lookupDurationEnv("LLM_TIMEOUT", DefaultLLMTimeout),
 		LLMBreakerThreshold:               e.lookupIntEnv(keyLLMBreakerThreshold, defaultLLMBreakerThreshold),
 		LLMBreakerProbeInterval:           e.lookupDurationEnv(keyLLMBreakerInterval, defaultLLMBreakerProbeInterval),
@@ -389,6 +395,7 @@ func (e *Env) buildVariables() Variables {
 		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
 		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
 		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
+		AnalyticsAggregatesToken:          e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),
 	}
 }
 

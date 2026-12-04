@@ -723,11 +723,13 @@ func TestInitVariablesAnalytics(t *testing.T) {
 		name         string
 		prefetch     string
 		metricsAddr  string
+		token        string
 		wantPrefetch int
 		wantAddr     string
+		wantToken    string
 	}{
-		{name: "Happy path: valid values override the defaults", prefetch: "4", metricsAddr: ":9302", wantPrefetch: 4, wantAddr: ":9302"},
-		{name: "Edge: blank values select the defaults", prefetch: "", metricsAddr: "", wantPrefetch: 10, wantAddr: ":9102"},
+		{name: "Happy path: valid values override the defaults", prefetch: "4", metricsAddr: ":9302", token: "aggregate-secret", wantPrefetch: 4, wantAddr: ":9302", wantToken: "aggregate-secret"},
+		{name: "Edge: blank values select the defaults", prefetch: "", metricsAddr: "", token: "", wantPrefetch: 10, wantAddr: ":9102", wantToken: ""},
 		{name: "Edge: zero falls back to the default", prefetch: "0", wantPrefetch: 10, wantAddr: ":9102"},
 		{name: "Edge: negative falls back to the default", prefetch: "-3", wantPrefetch: 10, wantAddr: ":9102"},
 		{name: "Edge: non-numeric falls back to the default", prefetch: "many", wantPrefetch: 10, wantAddr: ":9102"},
@@ -736,11 +738,13 @@ func TestInitVariablesAnalytics(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Setenv("ANALYTICS_PREFETCH", tc.prefetch)
 			t.Setenv("ANALYTICS_METRICS_ADDR", tc.metricsAddr)
+			t.Setenv("ANALYTICS_AGGREGATES_TOKEN", tc.token)
 
 			vars := env.initVariables()
 
 			require.Equal(t, tc.wantPrefetch, vars.AnalyticsPrefetch)
 			require.Equal(t, tc.wantAddr, vars.AnalyticsMetricsAddr)
+			require.Equal(t, tc.wantToken, vars.AnalyticsAggregatesToken)
 		})
 	}
 }

@@ -61,6 +61,7 @@ type Template struct {
 	PromptGuidanceByKind map[plan.SheetKind]string `bson:"prompt_guidance_by_kind,omitempty"`
 	ClassSubclass        *ClassSubclassRule        `bson:"class_subclass,omitempty"`
 	SaveProficiencies    *SaveProficiencyRule      `bson:"save_proficiencies,omitempty"`
+	ProficiencyBonus     *ProficiencyBonusRule     `bson:"proficiency_bonus,omitempty"`
 	Actions              []ResetAction             `bson:"actions,omitempty"`
 	CreatedAt            time.Time                 `bson:"created_at,omitempty"`
 	UpdatedAt            time.Time                 `bson:"updated_at,omitempty"`

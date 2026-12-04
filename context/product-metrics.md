@@ -12,22 +12,22 @@ window, source, filters, exclusions and the panel that answers it.
 
 - **The source follows the data, not the tool.** The 457 dashboard uses the
   Prometheus series that already exist today. Panels that need per-user events
-  or account joins are specified here and implemented in LGN-460 with the
-  MongoDB read-only datasource; no Mongo panel is shipped before that datasource
-  exists.
+  or account joins are specified here and answered by the LGN-460 internal
+  aggregate endpoint, which reads MongoDB with the application user. Grafana
+  never reads a raw collection.
 - **No new metric just to fill a panel.** If a question has no existing series,
   it is marked pending and stays out of the 457 dashboard. LGN-459 already
   supplies `generation.*` and `quota.exhausted`; adding a second counter would
   duplicate the event and create two definitions.
-- **No individual row.** Every panel is an aggregate. A cell with fewer than 5
-  accounts is shown empty, never as a number, and no panel groups by user,
+- **No individual row.** Every panel is an aggregate. A grouped cell with fewer
+  than 5 accounts is shown empty, never as a number, and no panel groups by user,
   e-mail, username, IP, Sheet name or any `data` field not named here.
 - **UTC and fixed windows.** Days and cohorts are UTC, windows are 7 and 28
   days, and aggregation is daily; a dashboard and a notebook cannot disagree
   because one used local midnight.
 - **Current plan is a known approximation.** `users.plan` has no history, so
-  historical cohorts use the account's plan at query time. The 460 query must
-  label that explicitly; a future plan-history table would remove the caveat.
+  historical cohorts use the account's plan at query time. The 460 contract
+  documents that caveat; a future plan-history table would remove it.
 
 ## Flows
 
@@ -41,9 +41,11 @@ uid and answers the global questions:
 | Generation failure mix (LLM attempts) | success, provider error and invalid-output attempts | `legnaris_gen_ai_client_operation_duration_seconds_count{result}`, `legnaris_gen_ai_invalid_output_total` |
 | Generation refusals (429) | requests refused before a generation job, an upper bound for quota plus rate limit | `legnaris_http_requests_total{method="POST",path="/generations",status="429"}` |
 
-The 460 dashboards, specified below but not shipped in 457, read the MongoDB
-datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
-`campaign_chat_messages`.
+The questions below that are not in 457 are served by the LGN-460 internal
+endpoint (`/internal/analytics/<question>`, see
+[analytics](analytics.md)); the endpoint reads `users`, `sheets`,
+`analytics_events`, `campaigns` and `campaign_chat_messages` with the
+application MongoDB user. No Grafana datasource or Mongo role is added.
 
 ## Contracts
 
@@ -60,8 +62,18 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 - **Plan**: current `users.plan` (`free` or `paid`). No plan history exists; this
   is a known approximation for old cohorts.
 - **Kind/template filters**: `generation.*` payload `kind` and `template_id`.
-- **Suppression**: if a grouped cell has fewer than 5 accounts, return no value
-  (empty), not the number. This applies to every count and rate.
+- **Suppression**: grouped cells with fewer than 5 accounts return no value
+  (empty), never the number: plan, template, error code, cohort, quota day and
+  campaign/chat week. An activation plan or template cell is also omitted when
+  its activated count is below 5. Activation day rows are omitted when the day
+  has fewer than 5 accounts or fewer than 5 activations. A retention cohort is
+  omitted only when it has fewer than 5 accounts, so its D1/D7/D28 rates can
+  show small returnee counts; a campaign/chat rate is shown only when both
+  weekly sides are visible. Totals for Q1-Q4 and Q6 and the generation daily
+  succeeded/failed/rate stay visible. The consumer is the operator-only
+  internal Grafana and the account base is small, so masking a total would hide
+  the product signal; the cost is that a suppressed grouped cell can be
+  inferred by subtracting the visible groups from the total.
 - **Retention**: raw `analytics_events` expire 12 months after `occurred_at`;
   no panel may require older data. `users`, `sheets`, `campaigns` and
   `campaign_chat_messages` are read in place and are not copied by this ADR.
@@ -159,9 +171,11 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
   W, how many returned on day 1, day 7 and day 28?
 - **Formula**: cohort = accounts with `min(occurred_at)` in W; retained Dn =
   accounts in the cohort with at least one `analytics_events` row on the UTC day
-  exactly n days after the cohort start; rate = retained Dn / cohort size.
-- **Window**: weekly cohort; D1, D7 and D28 exact days; only cohorts with the
-  full n days are shown.
+  exactly n days after the day of that member's first action; rate = retained Dn
+  / cohort size.
+- **Window**: weekly cohort by the Monday of the first action; D1, D7 and D28
+  exact days after each member's first-action day; a cohort appears only after
+  its last member's D28 day has closed (`cohort start + 35 days`).
 - **Source**: `analytics_events` (460). "Action" is any event with an
   `actor_id`; there is no separate session event.
 - **Exclusions**: anonymized rows (null `actor_id`) are excluded from both
@@ -197,10 +211,16 @@ datasource: `users`, `sheets`, `analytics_events`, `campaigns` and
 ## Tools & dependencies
 
 Prometheus scrapes the app (`legnaris-app`), the worker (`legnaris-worker`) and
-the relay; Grafana provisions the `prometheus` datasource and every dashboard in
-`deploy/grafana/dashboards/`. The 460 dashboards will use the MongoDB
-datasource from LGN-460, not this ADR. The ADR itself is a Markdown context file
-checked by `backend/internal/contextdocs`.
+the relay; Grafana provisions the `prometheus` datasource, the
+`legnaris-analytics` Infinity datasource and every dashboard in
+`deploy/grafana/dashboards/`. The questions above are exposed by
+`backend/internal/analytics/aggregates` on the analytics process listener;
+Grafana reads Prometheus and that endpoint through Infinity, and no raw
+collection. `product-questions` covers Q1, Q1b, Q2, Q3, Q4 and Q6;
+`product-retention` covers Q5. The Infinity plugin is installed from the
+catalog at `4.1.8` and sends `X-Analytics-Token` from
+`ANALYTICS_AGGREGATES_TOKEN`. The ADR itself is a Markdown context file checked
+by `backend/internal/contextdocs`.
 
 ## Known limits
 
@@ -211,6 +231,7 @@ checked by `backend/internal/contextdocs`.
 - The 457 refusal panel is an upper bound (quota plus rate limit); the exact
   quota count waits for 460.
 - `users.plan` has no history; cohorts use the current plan.
-- Campaign/chat and retention need the 460 datasource and are not shipped here.
+- Campaign/chat and retention are answered by the 460 aggregate endpoint and
+  are not in the 457 dashboard.
 - No new Prometheus series, event or backfill is introduced; a question that
   cannot be answered with the listed source remains pending.

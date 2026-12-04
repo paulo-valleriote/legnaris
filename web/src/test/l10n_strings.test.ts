@@ -2,6 +2,13 @@ import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { authMessages } from '../l10n/domains/auth';
+import { billingMessages } from '../l10n/domains/billing';
+import { campaignsMessages } from '../l10n/domains/campaigns';
+import { commonMessages } from '../l10n/domains/common';
+import { generationMessages } from '../l10n/domains/generation';
+import { landingMessages } from '../l10n/domains/landing';
+import { sheetsMessages } from '../l10n/domains/sheets';
 import { message, messageWith, messages } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 
@@ -161,6 +168,24 @@ describe('translation catalog', () => {
 
   it('Edge: the sheet-cycle copy keys own distinct copy, so none is a silent duplicate', () => {
     expect(withDistinctCopy(sheetCycleKeys)).toEqual([]);
+  });
+});
+
+describe('the copy catalog composition', () => {
+  it('Happy path: the catalog is exactly the union of the domain modules, with no shared key', () => {
+    const domains = [
+      commonMessages,
+      authMessages,
+      sheetsMessages,
+      campaignsMessages,
+      billingMessages,
+      generationMessages,
+      landingMessages,
+    ];
+    const domainKeys = domains.flatMap((domain) => Object.keys(domain));
+
+    expect(domainKeys).toHaveLength(new Set(domainKeys).size);
+    expect(new Set(domainKeys)).toEqual(new Set(Object.keys(messages)));
   });
 });
 

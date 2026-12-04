@@ -202,7 +202,7 @@ describe('sheet creation flow', () => {
 
     const posts = postRequests(fake.requests);
     expect(posts).toHaveLength(1);
-    expect(posts[0].url).toBe(`${BASE_URL}/sheets`);
+    expect(posts[0].url).toBe(`${BASE_URL}/v1/sheets`);
     expect(JSON.parse(posts[0].body ?? '')).toEqual({
       template_id: TEMPLATE_ID,
       kind: 'character',

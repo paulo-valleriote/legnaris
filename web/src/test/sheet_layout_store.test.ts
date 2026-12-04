@@ -164,7 +164,7 @@ describe('commit', () => {
 
     expect(puts(fake)).toHaveLength(1);
     expect(fake.requests).toHaveLength(1);
-    expect(puts(fake)[0].url).toBe(`http://api.test/sheets/${SHEET}/layout`);
+    expect(puts(fake)[0].url).toBe(`http://api.test/v1/sheets/${SHEET}/layout`);
     expect(JSON.parse(puts(fake)[0].body ?? '')).toEqual({ layout: stored });
     const state = layoutStore.getState();
     expect(isArranging(state)).toBe(false);

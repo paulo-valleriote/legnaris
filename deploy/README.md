@@ -325,7 +325,8 @@ application's broker account cannot sign in to it (see "RabbitMQ provisioning").
 - **Grafana version (LGN-552)**: both the production and dev compose pin
   `grafana/grafana:12.4.16`. The Infinity datasource needs Grafana >=11.6, and
   12.4 is the fixed line still receiving security patches. Provisioning,
-  dashboards, alerts and `GF_INSTALL_PLUGINS` are unchanged.
+  dashboards and alerts are unchanged; the Infinity plugin is added through
+  `GF_PLUGINS_PREINSTALL` by LGN-553.
   **Rollback is not a tag flip**: stop Grafana, restore the `grafana_data`
   volume (SQLite `grafana.db`) from the backup taken before the upgrade, then
   start the previous `11.4.0` tag. A downgrade against a database migrated by
@@ -408,8 +409,9 @@ while the repository file keeps them for the route coverage test. `GET /health`,
 | `/v1/templates/{id}` | GET |
 | `/v1/templates/{id}/preview` | POST |
 
-The web client stays on the aliases during the window; its migration to `/v1`
-is a separate Front-End card before the Sunset date.
+The web client calls only the `/v1` routes (LGN-555), so it never touches the
+aliases and `legnaris_http_deprecated_requests_total` stays at zero for its
+traffic. The aliases stay for other consumers until the Sunset date.
 ## 11. CORS (web client → API)
 
 The app allows origins from `CORS_ALLOWED_ORIGINS` (default in `.env.example`:
@@ -530,8 +532,8 @@ queue to `generation.*`, `quota.exhausted` and `user.deleted` on
 `legnaris.events`, stores each envelope in the `analytics_events` collection
 with a 12-month TTL on `occurred_at`, and moves malformed, unknown or
 repeatedly failing messages to `analytics.dead`. It writes with the application
-MongoDB user; the read-only `legnaris_analytics` account is only for Grafana
-(LGN-460).
+MongoDB user; there is no separate read-only analytics Mongo account and no
+Grafana raw-collection datasource (LGN-460).
 
 ```bash
 docker compose up -d analytics
@@ -540,7 +542,8 @@ docker compose logs -f analytics
 
 - **Variables** (all optional, defaults shown): `DATABASE_URI` and
   `DATABASE_NAME` (the application database), `RABBITMQ_URL` (`legnaris`
-  vhost), `ANALYTICS_PREFETCH` (`10`) and `ANALYTICS_METRICS_ADDR` (`:9102`).
+  vhost), `ANALYTICS_PREFETCH` (`10`), `ANALYTICS_METRICS_ADDR` (`:9102`) and
+  `ANALYTICS_AGGREGATES_TOKEN` (empty, which disables the aggregate endpoint).
   The queue is declared by this process; it is safe to start it before the API
   publishes the first event.
 - **Sink**: `analytics_events` keeps the flattened envelope (`_id`, `type`,
@@ -552,6 +555,46 @@ docker compose logs -f analytics
   `analytics_duplicate_total`, `analytics_dead_total{reason}` and
   `analytics_anonymized_total`. Prometheus scrapes
   `legnaris-prod-analytics-1:9102` (staging uses the matching name).
+- **Internal aggregate endpoint (LGN-460)**: the same listener serves
+  `GET /internal/analytics/<activation|adoption|generation|quota|retention|campaign>`
+  with the fixed `window`/`plan` contract in `context/analytics.md`. It is
+  internal-only: the compose service publishes no port and the public API does
+  not route it. Send `X-Analytics-Token`; a missing or wrong token is 404, an
+  empty `ANALYTICS_AGGREGATES_TOKEN` disables every route with a boot warning,
+  and the limiter answers 429 with `Retry-After` after 60 requests/minute.
+  Successful answers are cached for 60 seconds. Grouped cells below 5 accounts
+  are suppressed (plan, template, error code, cohort, quota day and
+  campaign/chat week). An activation plan or template cell is also omitted when
+  its activated count is below 5; activation day rows are omitted when the day
+  has fewer than 5 accounts or activations. A retention cohort is omitted only
+  when it has fewer than 5 accounts, so D1/D7/D28 can show small returnee
+  counts; a campaign/chat rate is shown only when both weekly sides are visible.
+  Totals for Q1-Q4 and Q6 plus the generation daily succeeded/failed/rate
+  remain. The consumer is the operator-only internal Grafana and the account
+  base is small, so the totals stay visible; the limitation is that a
+  suppressed grouped cell can be inferred by subtracting the visible groups
+  from the total. The endpoint reads `analytics_events`,
+  `users`, `sheets`, `campaigns` and `campaign_chat_messages` with the
+  application Mongo user; it adds no Grafana MongoDB datasource, no raw
+  collection access and no Mongo role. The Grafana Infinity datasource reads
+  this endpoint with `X-Analytics-Token`. To enable it, add
+  `ANALYTICS_AGGREGATES_TOKEN` to `PRODUCTION_ENV`; the commented key in
+  `deploy/.env.example` is already accepted by the config check and does not
+  need to be uncommented. The token is never a Mongo password.
+- **Grafana Infinity (LGN-553)**: Grafana installs
+  `yesoreyeram-infinity-datasource 4.1.8` from the catalog with
+  `GF_PLUGINS_PREINSTALL` (signed, no unsigned allow-list) and provisions
+  `legnaris-analytics` from `grafana/provisioning/datasources/infinity.yml`,
+  base URL `http://analytics:9102/internal/analytics`, allowed host
+  `http://analytics:9102`, header `X-Analytics-Token` from
+  `ANALYTICS_AGGREGATES_TOKEN`. `product-questions` covers Q1, Q1b, Q2, Q3, Q4
+  and Q6; `product-retention` covers Q5. The dev observability stack installs
+  the same plugin and points the datasource at `host.docker.internal:9102`; run
+  the analytics process with the same token to see data there. Add the token to
+  `PRODUCTION_ENV` and deploy; an empty token makes the datasource return 404
+  and the panels stay empty. Rollback is the previous Grafana image plus
+  removing the two dashboards and the datasource file; all are provisioned from
+  the repository.
 - **When the queue grows**: check `analytics.events` consumers in the RabbitMQ
   console and `docker compose logs analytics`. Messages in `analytics.dead`
   carry the original body and the reason is in `analytics_dead_total`; the
@@ -1007,6 +1050,11 @@ it on:
   and confirm no workspace guardrail blocks the endpoints of `LLM_MODEL`.
 - `LLM_API_KEY` is the OpenRouter key and reaches only the worker.
 - `LLM_MODEL` must never be a `:free` variant; the app refuses to boot on one.
+- The default is `deepseek/deepseek-v4.1-flash-1017`. Rollback: set
+  `LLM_MODEL=deepseek/deepseek-v4.1-flash` in `PRODUCTION_ENV` and redeploy the
+  worker; no code change is needed.
+- `LLM_REASONING_EFFORT` defaults to `none`; leave it unset or set `none` unless
+  a deliberate override is needed.
 - Set `GENERATION_ENABLED=true`, redeploy the env, run one generation with a
   test account and watch `legnaris_generation_cap_used` and the F1a alerts.
 

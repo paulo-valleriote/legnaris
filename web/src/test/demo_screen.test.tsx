@@ -8,6 +8,7 @@ import { DECLARED_ROUTES, DEMO_PATH, LANDING_PATH, SRD_PATH } from '../app/route
 import { message } from '../l10n/strings';
 import { signUpCtaPath } from '../landing/start_intent';
 import { renderApp } from './render';
+import { showStickyBar } from './sticky_bar';
 import { rollName } from './dice_names';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -27,6 +28,7 @@ async function visitDemo(session: 'authenticated' | 'unauthenticated' = 'unauthe
   const view = renderApp(DEMO_PATH, { session });
   await waitFor(() => expect(screen.queryByTestId('auth-restoring')).not.toBeInTheDocument());
   await waitFor(() => expect(screen.getByTestId('landing-demo-sheet')).toBeInTheDocument());
+  await waitFor(() => expect(screen.queryByTestId('landing-demo-loading')).not.toBeInTheDocument());
   return view;
 }
 
@@ -52,7 +54,9 @@ describe('demo page', () => {
     await visitDemo();
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-    expect(screen.getByRole('heading', { level: 2, name: 'Ysolde Ashgrave' })).toBeInTheDocument();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Ysolde Ashgrave' }),
+    ).toBeInTheDocument();
   });
 
   it('Happy path: Back to home returns to the landing', async () => {
@@ -201,11 +205,10 @@ describe('demo page', () => {
     await visitDemo();
     await user.click(screen.getByRole('button', { name: rollName('Wisdom modifier') }));
 
-    expect(screen.getByTestId('landing-sticky-cta')).toHaveClass('lg-landing__sticky--shown');
+    const sticky = showStickyBar(screen.getByTestId('landing-sticky-cta'));
+    expect(sticky).toHaveClass('lg-landing__sticky--shown');
     expect(
-      within(screen.getByTestId('landing-sticky-cta')).getByRole('link', {
-        name: message('landing.demoCtaAction'),
-      }),
+      within(sticky).getByRole('link', { name: message('landing.demoCtaAction') }),
     ).toHaveAttribute('href', FIFTH_SIGN_UP_PATH);
   });
 

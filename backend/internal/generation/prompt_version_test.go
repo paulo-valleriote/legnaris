@@ -5,9 +5,17 @@ import (
 	"testing"
 
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/plan"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
+
+func TestPromptVersion_FifthCharacterStable(t *testing.T) {
+	prompt, err := generation.SystemPrompt(fifthTemplateFixture(t, "fifth_character_v1"), plan.KindCharacter)
+	require.NoError(t, err)
+	assert.Equal(t, "v1+f92f5dcfb46b", generation.PromptVersion(prompt))
+}
 
 func TestPromptVersion(t *testing.T) {
 	first := generation.PromptVersion("You fill in a sheet.")

@@ -611,3 +611,79 @@ func TestService_Refund(t *testing.T) {
 		assert.Equal(t, map[string]any{"reason": billing.ReasonAlreadyUsed}, appErr.Details)
 	})
 }
+
+func TestService_Prechecks(t *testing.T) {
+	requireCode := func(t *testing.T, err error, code apperr.Code) {
+		t.Helper()
+		require.Error(t, err)
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, code, appErr.Code)
+	}
+
+	t.Run("Happy path: a live target passes every precheck", func(t *testing.T) {
+		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
+		reset := newService(t, accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, &fakeAudit{}, &fakeTransactor{})
+		require.NoError(t, reset.PrecheckResetQuota(context.Background(), admin.ResetQuotaCommand{TargetUserID: targetID, Reason: "support"}))
+
+		grant := newCompService(t, accounts, &fakeComps{}, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+		require.NoError(t, grant.PrecheckGrantComp(context.Background(), admin.GrantCompCommand{
+			TargetUserID: targetID,
+			PlanID:       plan.IDPaid,
+			ExpiresAt:    time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+			Reason:       "support",
+		}))
+
+		revoke := newCompService(t, accounts, &fakeComps{latestFound: true}, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+		require.NoError(t, revoke.PrecheckRevokeComp(context.Background(), admin.RevokeCompCommand{TargetUserID: targetID, Reason: "abuse"}))
+
+		refund := newRefundService(t, accounts, &fakeRefunds{live: paidSubscription(), found: true}, &fakeAudit{}, &fakeTransactor{})
+		require.NoError(t, refund.PrecheckRefund(context.Background(), admin.RefundCommand{TargetUserID: targetID, Reason: "goodwill"}))
+	})
+
+	t.Run("Error: missing and deleting targets are 404 and 409", func(t *testing.T) {
+		missing := newService(t, &fakeAccounts{byID: map[string]*user.User{}}, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, &fakeAudit{}, &fakeTransactor{})
+		requireCode(t, missing.PrecheckResetQuota(context.Background(), admin.ResetQuotaCommand{TargetUserID: targetID, Reason: "x"}), apperr.CodeNotFound)
+
+		deleting := paidAccount()
+		deleting.Status = user.StatusDeleting
+		blocked := newService(t, &fakeAccounts{byID: map[string]*user.User{targetID: deleting}}, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, &fakeAudit{}, &fakeTransactor{})
+		requireCode(t, blocked.PrecheckResetQuota(context.Background(), admin.ResetQuotaCommand{TargetUserID: targetID, Reason: "x"}), apperr.CodeConflict)
+	})
+
+	t.Run("Error: a live non-comp subscription blocks a grant", func(t *testing.T) {
+		periodEnd := time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC)
+		service := newCompService(t,
+			&fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}},
+			&fakeComps{live: billing.Subscription{Provider: "stripe", CurrentPeriodEnd: &periodEnd}, liveFound: true},
+			&fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		err := service.PrecheckGrantComp(context.Background(), admin.GrantCompCommand{
+			TargetUserID: targetID,
+			PlanID:       plan.IDPaid,
+			ExpiresAt:    time.Date(2026, 12, 31, 0, 0, 0, 0, time.UTC),
+			Reason:       "support",
+		})
+		requireCode(t, err, apperr.CodeConflict)
+	})
+
+	t.Run("Error: a missing comp blocks a revoke", func(t *testing.T) {
+		service := newCompService(t,
+			&fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}},
+			&fakeComps{}, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+
+		requireCode(t, service.PrecheckRevokeComp(context.Background(), admin.RevokeCompCommand{TargetUserID: targetID, Reason: "abuse"}), apperr.CodeConflict)
+	})
+
+	t.Run("Error: a missing subscription blocks a refund as not_subscribed", func(t *testing.T) {
+		service := newRefundService(t,
+			&fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}},
+			&fakeRefunds{}, &fakeAudit{}, &fakeTransactor{})
+
+		err := service.PrecheckRefund(context.Background(), admin.RefundCommand{TargetUserID: targetID, Reason: "goodwill"})
+		requireCode(t, err, apperr.CodeRefundNotEligible)
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, map[string]any{"reason": billing.ReasonNotSubscribed}, appErr.Details)
+	})
+}

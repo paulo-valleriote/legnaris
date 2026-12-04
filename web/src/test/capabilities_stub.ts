@@ -1,5 +1,5 @@
 import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
-import { errorOutcome, PAID_PLAN_USAGE, successOutcome } from './fake_transport';
+import { apiPath, errorOutcome, PAID_PLAN_USAGE, successOutcome } from './fake_transport';
 import {
   CAPABILITIES_ACTION_ID,
   CAPABILITIES_SHEET_ID,
@@ -46,7 +46,7 @@ export function createCapabilitiesStub(options: CapabilitiesStubOptions = {}): C
 
   const transport: Transport = (request) => {
     requests.push(request);
-    const path = new URL(request.url).pathname;
+    const path = apiPath(request.url);
 
     if (
       request.method === 'POST' &&
@@ -105,14 +105,11 @@ export function createCapabilitiesStub(options: CapabilitiesStubOptions = {}): C
       requests.filter((request) => request.method === 'POST' && request.url.includes('/resets/')),
     patchRequests: () => requests.filter((request) => request.method === 'PATCH'),
     createRequests: () =>
-      requests.filter(
-        (request) => request.method === 'POST' && new URL(request.url).pathname === '/sheets',
-      ),
+      requests.filter((request) => request.method === 'POST' && apiPath(request.url) === '/sheets'),
     sheetFetches: () =>
       requests.filter(
         (request) =>
-          request.method === 'GET' &&
-          new URL(request.url).pathname === `/sheets/${CAPABILITIES_SHEET_ID}`,
+          request.method === 'GET' && apiPath(request.url) === `/sheets/${CAPABILITIES_SHEET_ID}`,
       ).length,
   };
 }
