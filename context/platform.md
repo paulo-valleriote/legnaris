@@ -249,7 +249,10 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   drift, while generated ones fail to compile when the interface changes.
 - **ESLint 9, Prettier 3, TypeScript 6 and Vite 8**, with the React, hooks,
   accessibility, `no-unsanitized` and security plugins. The anti-XSS and a11y
-  rules are why web lint blocks, and Prettier removes formatting debate.
+  rules are why web lint blocks, and Prettier removes formatting debate. The web
+  tooling pins live in `web/package.json` and `web/dependency-allowlist.json`:
+  Prettier 3.10.2, typescript-eslint 8.74.0, eslint-config-prettier 10.1.9,
+  `@testing-library/user-event` 14.6.13 and `@types/react` 19.3.3 (LGN-567).
 - **Vitest 5** with jsdom, Testing Library and `@vitest/coverage-v8`; coverage
   thresholds (about 90% of lines and statements) fail on a regression.
 - **Playwright 1.64** with Chromium and `@axe-core/playwright`, covering
