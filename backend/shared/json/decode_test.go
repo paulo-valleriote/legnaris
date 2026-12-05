@@ -2,6 +2,7 @@ package json_test
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -83,4 +84,14 @@ func TestDecodeBytes_TrailingDataIsInvalidJSON(t *testing.T) {
 	err := sharedjson.DecodeBytes([]byte(`{"name":"a"} x`), &got)
 	require.ErrorIs(t, err, sharedjson.ErrInvalidJSON)
 	require.ErrorIs(t, err, sharedjson.ErrTrailingData)
+}
+
+func TestDecodeBytesStrictRejectsUnknownFields(t *testing.T) {
+	var target struct {
+		Known string `json:"known"`
+	}
+	err := sharedjson.DecodeBytesStrict([]byte(`{"known":"ok","unknown":1}`), &target)
+	if !errors.Is(err, sharedjson.ErrInvalidJSON) {
+		t.Fatalf("got %v, want an invalid JSON error", err)
+	}
 }

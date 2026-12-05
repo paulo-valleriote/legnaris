@@ -50,6 +50,23 @@ func DecodeBytesUseNumber[T any](body []byte, dst *T) error {
 	return decodeBytes(body, dst, true)
 }
 
+func DecodeBytesStrict[T any](body []byte, dst *T) error {
+	if len(body) > MaxBodySize {
+		return ErrBodyTooLarge
+	}
+
+	dec := encodingJson.NewDecoder(bytes.NewReader(body))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(dst); err != nil {
+		return fmt.Errorf("%w: %w", ErrInvalidJSON, err)
+	}
+
+	if dec.Decode(&struct{}{}) != io.EOF {
+		return fmt.Errorf("%w: %w", ErrInvalidJSON, ErrTrailingData)
+	}
+	return nil
+}
+
 func decodeBytes[T any](body []byte, dst *T, useNumber bool) error {
 	if len(body) > MaxBodySize {
 		return ErrBodyTooLarge

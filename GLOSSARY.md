@@ -12,6 +12,10 @@ _Avoid_: System, ruleset, schema
 A published tabletop RPG with its own rules, such as a specific edition of a fantasy or horror game. A Template that targets a Game system follows that system's rules and uses only openly licensed material from it, with attribution.
 _Avoid_: Ruleset, game, edition
 
+**Content catalog**:
+The versioned names and mechanical data for one Game system that a Template may reference, such as classes, subclasses, species, backgrounds, feats, features, spells and equipment. It is distinct from the catalog of Templates. The current 5E catalog is `srd-5.2.1+1`.
+_Avoid_: Compendium, rules database, SRD dump
+
 **Mechanic family**:
 A kind of core dice mechanic shared by several Game systems, such as percentile roll-under. A Template may follow a Mechanic family instead of a Game system only when no open license covers the system its players want.
 _Avoid_: Generic system, engine type

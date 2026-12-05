@@ -290,7 +290,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/sweeper/sweeper.go` | Queue contract, lease-based claim loop, attempt cap and `dead` transition. |
 | `backend/shared/apperr` | Typed error codes, status mapping and retry metadata. |
 | `backend/shared/idgen` | UUID v7 generation and canonical validation. |
-| `backend/shared/json` | Bounded, strict request decoding and internal byte decoding. |
+| `backend/shared/json` | Bounded, strict request and authored-byte decoding, with a permissive byte decoder for provider payloads. |
 | `backend/shared/logger` | Structured logger, attributes, redaction and truncation. |
 | `backend/shared/response` | Success and error envelopes. |
 | `backend/shared/db` | Mongo connection, indexes, transactions, step hooks and the test fixture. |
