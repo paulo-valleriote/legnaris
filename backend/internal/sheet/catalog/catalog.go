@@ -67,6 +67,16 @@ var damageTypeIDs = map[string]bool{
 
 var spellKindIDs = map[string]bool{"cantrip": true, "spell": true}
 
+var freeCastIDs = map[string]bool{
+	"once_per_long_rest": true, "proficiency_bonus_per_long_rest": true,
+}
+
+var spellSwapIDs = map[string]bool{"wizard_cantrip_on_long_rest": true}
+
+var abilitySourceIDs = map[string]bool{"fiendish_legacy": true}
+
+var deviceSizeIDs = map[string]bool{"tiny": true}
+
 var creatureTypeIDs = map[string]bool{"humanoid": true}
 
 var recoveryAmounts = map[string]bool{
@@ -216,14 +226,27 @@ type Species struct {
 }
 
 type Lineage struct {
-	ID               string         `json:"id"`
-	Name             string         `json:"name"`
-	SpeciesID        string         `json:"species_id"`
-	Traits           []LevelTrait   `json:"traits,omitempty"`
-	Spells           []GrantedSpell `json:"spells,omitempty"`
-	Darkvision       int            `json:"darkvision,omitempty"`
-	Speed            int            `json:"speed,omitempty"`
-	DamageResistance string         `json:"damage_resistance,omitempty"`
+	ID                         string         `json:"id"`
+	Name                       string         `json:"name"`
+	SpeciesID                  string         `json:"species_id"`
+	Traits                     []LevelTrait   `json:"traits,omitempty"`
+	Spells                     []GrantedSpell `json:"spells,omitempty"`
+	SpellcastingAbilityChoices []string       `json:"spellcasting_ability_choices,omitempty"`
+	Device                     *LineageDevice `json:"device,omitempty"`
+	Darkvision                 int            `json:"darkvision,omitempty"`
+	Speed                      int            `json:"speed,omitempty"`
+	DamageResistance           string         `json:"damage_resistance,omitempty"`
+}
+
+type LineageDevice struct {
+	Name            string `json:"name"`
+	Size            string `json:"size"`
+	ArmorClass      int    `json:"armor_class"`
+	HitPoints       int    `json:"hit_points"`
+	DurationHours   int    `json:"duration_hours"`
+	MaxActive       int    `json:"max_active"`
+	CreationMinutes int    `json:"creation_minutes"`
+	Spell           string `json:"spell"`
 }
 
 type LevelTrait struct {
@@ -232,15 +255,21 @@ type LevelTrait struct {
 }
 
 type GrantedSpell struct {
-	Level int    `json:"level"`
-	Name  string `json:"name"`
-	Kind  string `json:"kind"`
+	Level          int    `json:"level"`
+	Name           string `json:"name"`
+	Kind           string `json:"kind"`
+	AlwaysPrepared bool   `json:"always_prepared,omitempty"`
+	FreeCast       string `json:"free_cast,omitempty"`
+	Swap           string `json:"swap,omitempty"`
+	Source         string `json:"source,omitempty"`
+	AbilitySource  string `json:"ability_source,omitempty"`
 }
 
 type SpeciesOption struct {
 	ID         string `json:"id"`
 	Name       string `json:"name"`
 	DamageType string `json:"damage_type,omitempty"`
+	Giant      string `json:"giant,omitempty"`
 }
 
 func Load() (*Data, error) {
@@ -871,6 +900,12 @@ func validateLineage(lineage Lineage) error {
 	if err := validateGrantedSpells(lineage.Spells); err != nil {
 		return err
 	}
+	if err := validateAbilityChoices(lineage.SpellcastingAbilityChoices); err != nil {
+		return err
+	}
+	if err := validateLineageDevice(lineage.Device); err != nil {
+		return err
+	}
 	if len(lineage.Traits) == 0 && len(lineage.Spells) == 0 {
 		return fmt.Errorf("has no traits or spells")
 	}
@@ -882,6 +917,31 @@ func validateLineage(lineage Lineage) error {
 	}
 	if lineage.DamageResistance != "" && !damageTypeIDs[lineage.DamageResistance] {
 		return fmt.Errorf("has invalid damage resistance %q", lineage.DamageResistance)
+	}
+	return nil
+}
+
+func validateAbilityChoices(choices []string) error {
+	seen := make(map[string]bool, len(choices))
+	for _, choice := range choices {
+		if !abilityIDs[choice] || seen[choice] {
+			return fmt.Errorf("invalid or duplicate spellcasting ability %q", choice)
+		}
+		seen[choice] = true
+	}
+	return nil
+}
+
+func validateLineageDevice(device *LineageDevice) error {
+	if device == nil {
+		return nil
+	}
+	if strings.TrimSpace(device.Name) == "" || !deviceSizeIDs[device.Size] {
+		return fmt.Errorf("invalid lineage device %q", device.Name)
+	}
+	if device.ArmorClass <= 0 || device.HitPoints <= 0 || device.DurationHours <= 0 ||
+		device.MaxActive <= 0 || device.CreationMinutes <= 0 || strings.TrimSpace(device.Spell) == "" {
+		return fmt.Errorf("lineage device %q has incomplete mechanics", device.Name)
 	}
 	return nil
 }
@@ -909,14 +969,33 @@ func validateLevelTraits(traits []LevelTrait, allowEmpty bool) error {
 func validateGrantedSpells(spells []GrantedSpell) error {
 	seen := make(map[string]bool, len(spells))
 	for _, spell := range spells {
-		if spell.Level < 1 || spell.Level > 20 || strings.TrimSpace(spell.Name) == "" || !spellKindIDs[spell.Kind] {
-			return fmt.Errorf("invalid granted spell %q", spell.Name)
+		if err := validateGrantedSpell(spell); err != nil {
+			return err
 		}
 		key := fmt.Sprintf("%d:%s", spell.Level, spell.Name)
 		if seen[key] {
 			return fmt.Errorf("granted spell %q is duplicated", spell.Name)
 		}
 		seen[key] = true
+	}
+	return nil
+}
+
+func validateGrantedSpell(spell GrantedSpell) error {
+	if spell.Level < 1 || spell.Level > 20 || strings.TrimSpace(spell.Name) == "" || !spellKindIDs[spell.Kind] {
+		return fmt.Errorf("invalid granted spell %q", spell.Name)
+	}
+	if spell.FreeCast != "" && (!freeCastIDs[spell.FreeCast] || !spell.AlwaysPrepared) {
+		return fmt.Errorf("granted spell %q has an invalid free cast", spell.Name)
+	}
+	if spell.Swap != "" && (!spellSwapIDs[spell.Swap] || spell.Kind != "cantrip") {
+		return fmt.Errorf("granted spell %q has an invalid swap", spell.Name)
+	}
+	if spell.Source != "" && !slugPattern.MatchString(spell.Source) {
+		return fmt.Errorf("granted spell %q has an invalid source", spell.Name)
+	}
+	if spell.AbilitySource != "" && !abilitySourceIDs[spell.AbilitySource] {
+		return fmt.Errorf("granted spell %q has an invalid ability source", spell.Name)
 	}
 	return nil
 }

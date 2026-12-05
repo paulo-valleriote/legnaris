@@ -192,27 +192,33 @@
       "options": [
         {
           "id": "clouds_jaunt",
-          "name": "Cloud's Jaunt"
+          "name": "Cloud's Jaunt",
+          "giant": "Cloud Giant"
         },
         {
           "id": "fires_burn",
-          "name": "Fire's Burn"
+          "name": "Fire's Burn",
+          "giant": "Fire Giant"
         },
         {
           "id": "frosts_chill",
-          "name": "Frost's Chill"
+          "name": "Frost's Chill",
+          "giant": "Frost Giant"
         },
         {
           "id": "hills_tumble",
-          "name": "Hill's Tumble"
+          "name": "Hill's Tumble",
+          "giant": "Hill Giant"
         },
         {
           "id": "stones_endurance",
-          "name": "Stone's Endurance"
+          "name": "Stone's Endurance",
+          "giant": "Stone Giant"
         },
         {
           "id": "storms_thunder",
-          "name": "Storm's Thunder"
+          "name": "Storm's Thunder",
+          "giant": "Storm Giant"
         }
       ]
     },
@@ -330,13 +336,22 @@
         {
           "level": 3,
           "name": "Faerie Fire",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Darkness",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -347,18 +362,28 @@
         {
           "level": 1,
           "name": "Prestidigitation",
-          "kind": "cantrip"
+          "kind": "cantrip",
+          "swap": "wizard_cantrip_on_long_rest"
         },
         {
           "level": 3,
           "name": "Detect Magic",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Misty Step",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -375,13 +400,22 @@
         {
           "level": 3,
           "name": "Longstrider",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Pass without Trace",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -397,8 +431,15 @@
         {
           "level": 1,
           "name": "Speak with Animals",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "proficiency_bonus_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -416,7 +457,28 @@
           "name": "Prestidigitation",
           "kind": "cantrip"
         }
-      ]
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "traits": [
+        {
+          "level": 1,
+          "name": "Clockwork Device"
+        }
+      ],
+      "device": {
+        "name": "Clockwork Device",
+        "size": "tiny",
+        "armor_class": 5,
+        "hit_points": 1,
+        "duration_hours": 8,
+        "max_active": 3,
+        "creation_minutes": 10,
+        "spell": "Prestidigitation"
+      }
     },
     {
       "id": "abyssal",
@@ -430,15 +492,31 @@
           "kind": "cantrip"
         },
         {
+          "level": 1,
+          "name": "Thaumaturgy",
+          "kind": "cantrip",
+          "source": "otherworldly_presence",
+          "ability_source": "fiendish_legacy"
+        },
+        {
           "level": 3,
           "name": "Ray of Sickness",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Hold Person",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -453,15 +531,31 @@
           "kind": "cantrip"
         },
         {
+          "level": 1,
+          "name": "Thaumaturgy",
+          "kind": "cantrip",
+          "source": "otherworldly_presence",
+          "ability_source": "fiendish_legacy"
+        },
+        {
           "level": 3,
           "name": "False Life",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Ray of Enfeeblement",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     },
     {
@@ -476,15 +570,31 @@
           "kind": "cantrip"
         },
         {
+          "level": 1,
+          "name": "Thaumaturgy",
+          "kind": "cantrip",
+          "source": "otherworldly_presence",
+          "ability_source": "fiendish_legacy"
+        },
+        {
           "level": 3,
           "name": "Hellish Rebuke",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         },
         {
           "level": 5,
           "name": "Darkness",
-          "kind": "spell"
+          "kind": "spell",
+          "always_prepared": true,
+          "free_cast": "once_per_long_rest"
         }
+      ],
+      "spellcasting_ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
       ]
     }
   ]

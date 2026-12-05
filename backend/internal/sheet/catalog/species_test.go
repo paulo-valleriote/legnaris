@@ -123,80 +123,94 @@ func TestSpeciesOptions(t *testing.T) {
 		goliath := speciesByID(t, data, "goliath")
 		require.Len(t, goliath.Options, 6)
 		assert.Equal(t, "Cloud's Jaunt", goliath.Options[0].Name)
+		assert.Equal(t, "Cloud Giant", goliath.Options[0].Giant)
 		assert.Equal(t, "Storm's Thunder", goliath.Options[5].Name)
+		assert.Equal(t, "Storm Giant", goliath.Options[5].Giant)
 	})
 }
 
 func TestLineageTable(t *testing.T) {
 	data := MustLoadSpecies()
+	abilities := []string{"intelligence", "wisdom", "charisma"}
 	tests := []struct {
 		id         string
 		speciesID  string
 		darkvision int
 		speed      int
 		resistance string
+		abilities  []string
+		traits     []LevelTrait
+		device     *LineageDevice
 		spells     []GrantedSpell
 	}{
 		{
-			id: "drow", speciesID: "elf", darkvision: 120,
+			id: "drow", speciesID: "elf", darkvision: 120, abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Dancing Lights", Kind: "cantrip"},
-				{Level: 3, Name: "Faerie Fire", Kind: "spell"},
-				{Level: 5, Name: "Darkness", Kind: "spell"},
+				{Level: 3, Name: "Faerie Fire", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Darkness", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 		{
-			id: "high_elf", speciesID: "elf",
+			id: "high_elf", speciesID: "elf", abilities: abilities,
 			spells: []GrantedSpell{
-				{Level: 1, Name: "Prestidigitation", Kind: "cantrip"},
-				{Level: 3, Name: "Detect Magic", Kind: "spell"},
-				{Level: 5, Name: "Misty Step", Kind: "spell"},
+				{Level: 1, Name: "Prestidigitation", Kind: "cantrip", Swap: "wizard_cantrip_on_long_rest"},
+				{Level: 3, Name: "Detect Magic", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Misty Step", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 		{
-			id: "wood_elf", speciesID: "elf", speed: 35,
+			id: "wood_elf", speciesID: "elf", speed: 35, abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Druidcraft", Kind: "cantrip"},
-				{Level: 3, Name: "Longstrider", Kind: "spell"},
-				{Level: 5, Name: "Pass without Trace", Kind: "spell"},
+				{Level: 3, Name: "Longstrider", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Pass without Trace", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 		{
-			id: "forest_gnome", speciesID: "gnome",
+			id: "forest_gnome", speciesID: "gnome", abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Minor Illusion", Kind: "cantrip"},
-				{Level: 1, Name: "Speak with Animals", Kind: "spell"},
+				{Level: 1, Name: "Speak with Animals", Kind: "spell", AlwaysPrepared: true, FreeCast: "proficiency_bonus_per_long_rest"},
 			},
 		},
 		{
-			id: "rock_gnome", speciesID: "gnome",
+			id: "rock_gnome", speciesID: "gnome", abilities: abilities,
+			traits: []LevelTrait{{Level: 1, Name: "Clockwork Device"}},
+			device: &LineageDevice{
+				Name: "Clockwork Device", Size: "tiny", ArmorClass: 5, HitPoints: 1,
+				DurationHours: 8, MaxActive: 3, CreationMinutes: 10, Spell: "Prestidigitation",
+			},
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Mending", Kind: "cantrip"},
 				{Level: 1, Name: "Prestidigitation", Kind: "cantrip"},
 			},
 		},
 		{
-			id: "abyssal", speciesID: "tiefling", resistance: "poison",
+			id: "abyssal", speciesID: "tiefling", resistance: "poison", abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Poison Spray", Kind: "cantrip"},
-				{Level: 3, Name: "Ray of Sickness", Kind: "spell"},
-				{Level: 5, Name: "Hold Person", Kind: "spell"},
+				{Level: 1, Name: "Thaumaturgy", Kind: "cantrip", Source: "otherworldly_presence", AbilitySource: "fiendish_legacy"},
+				{Level: 3, Name: "Ray of Sickness", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Hold Person", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 		{
-			id: "chthonic", speciesID: "tiefling", resistance: "necrotic",
+			id: "chthonic", speciesID: "tiefling", resistance: "necrotic", abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Chill Touch", Kind: "cantrip"},
-				{Level: 3, Name: "False Life", Kind: "spell"},
-				{Level: 5, Name: "Ray of Enfeeblement", Kind: "spell"},
+				{Level: 1, Name: "Thaumaturgy", Kind: "cantrip", Source: "otherworldly_presence", AbilitySource: "fiendish_legacy"},
+				{Level: 3, Name: "False Life", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Ray of Enfeeblement", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 		{
-			id: "infernal", speciesID: "tiefling", resistance: "fire",
+			id: "infernal", speciesID: "tiefling", resistance: "fire", abilities: abilities,
 			spells: []GrantedSpell{
 				{Level: 1, Name: "Fire Bolt", Kind: "cantrip"},
-				{Level: 3, Name: "Hellish Rebuke", Kind: "spell"},
-				{Level: 5, Name: "Darkness", Kind: "spell"},
+				{Level: 1, Name: "Thaumaturgy", Kind: "cantrip", Source: "otherworldly_presence", AbilitySource: "fiendish_legacy"},
+				{Level: 3, Name: "Hellish Rebuke", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
+				{Level: 5, Name: "Darkness", Kind: "spell", AlwaysPrepared: true, FreeCast: "once_per_long_rest"},
 			},
 		},
 	}
@@ -207,6 +221,9 @@ func TestLineageTable(t *testing.T) {
 			assert.Equal(t, test.darkvision, lineage.Darkvision)
 			assert.Equal(t, test.speed, lineage.Speed)
 			assert.Equal(t, test.resistance, lineage.DamageResistance)
+			assert.Equal(t, test.abilities, lineage.SpellcastingAbilityChoices)
+			assert.Equal(t, test.traits, lineage.Traits)
+			assert.Equal(t, test.device, lineage.Device)
 			assert.Equal(t, test.spells, lineage.Spells)
 		})
 	}

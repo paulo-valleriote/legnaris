@@ -1,7 +1,7 @@
 LGN-589 — Content catalog: species and lineages review sample
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: species name, creature type, sizes, speed, traits by level, species options; lineage name, parent species, traits, granted spells, darkvision, speed and damage resistance.
+Check these fields against the official PDF: species name, creature type, sizes, speed, traits by level, species options; lineage name, parent species, traits, spellcasting ability choices, granted spells and their usage metadata, device, darkvision, speed and damage resistance.
 Only names and mechanical data are stored; feature rules text is not part of the catalog. Granted spells are stored by SRD name until the spells entity type supplies ids.
 The cited page numbers are the printed SRD pages checked on 2026-12-05.
 
@@ -71,12 +71,12 @@ Traits:
   L1: Powerful Build
   L5: Large Form
 Options:
-  Cloud's Jaunt
-  Fire's Burn
-  Frost's Chill
-  Hill's Tumble
-  Stone's Endurance
-  Storm's Thunder
+  Cloud's Jaunt [Cloud Giant]
+  Fire's Burn [Fire Giant]
+  Frost's Chill [Frost Giant]
+  Hill's Tumble [Hill Giant]
+  Stone's Endurance [Stone Giant]
+  Storm's Thunder [Storm Giant]
 
 ========================================================================
 Halfling (SRD 5.2.1 p. 86)
@@ -122,49 +122,55 @@ Traits:
 ========================================================================
 Drow lineage (Elf; SRD 5.2.1 p. 85)
 Species: Elf (elf)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Darkvision: 120 ft.
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Dancing Lights (cantrip)
-  L3: Faerie Fire (spell)
-  L5: Darkness (spell)
+  L3: Faerie Fire (spell) [always prepared; free cast once_per_long_rest]
+  L5: Darkness (spell) [always prepared; free cast once_per_long_rest]
 
 ========================================================================
 High Elf lineage (Elf; SRD 5.2.1 p. 85)
 Species: Elf (elf)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Traits:
   none beyond the granted spells
 Granted spells:
-  L1: Prestidigitation (cantrip)
-  L3: Detect Magic (spell)
-  L5: Misty Step (spell)
+  L1: Prestidigitation (cantrip) [swap wizard_cantrip_on_long_rest]
+  L3: Detect Magic (spell) [always prepared; free cast once_per_long_rest]
+  L5: Misty Step (spell) [always prepared; free cast once_per_long_rest]
 
 ========================================================================
 Wood Elf lineage (Elf; SRD 5.2.1 p. 85)
 Species: Elf (elf)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Speed: 35 ft.
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Druidcraft (cantrip)
-  L3: Longstrider (spell)
-  L5: Pass without Trace (spell)
+  L3: Longstrider (spell) [always prepared; free cast once_per_long_rest]
+  L5: Pass without Trace (spell) [always prepared; free cast once_per_long_rest]
 
 ========================================================================
 Forest Gnome lineage (Gnome; SRD 5.2.1 p. 85)
 Species: Gnome (gnome)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Minor Illusion (cantrip)
-  L1: Speak with Animals (spell)
+  L1: Speak with Animals (spell) [always prepared; free cast proficiency_bonus_per_long_rest]
 
 ========================================================================
 Rock Gnome lineage (Gnome; SRD 5.2.1 p. 85)
 Species: Gnome (gnome)
+Spellcasting ability choices: intelligence, wisdom, charisma
+Device: Clockwork Device (size tiny, AC 5, HP 1, duration 8 h, max 3, creation 10 min, spell Prestidigitation)
 Traits:
-  none beyond the granted spells
+  L1: Clockwork Device
 Granted spells:
   L1: Mending (cantrip)
   L1: Prestidigitation (cantrip)
@@ -172,32 +178,38 @@ Granted spells:
 ========================================================================
 Abyssal lineage (Tiefling; SRD 5.2.1 p. 86)
 Species: Tiefling (tiefling)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Damage resistance: poison
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Poison Spray (cantrip)
-  L3: Ray of Sickness (spell)
-  L5: Hold Person (spell)
+  L1: Thaumaturgy (cantrip) [source otherworldly_presence; ability source fiendish_legacy]
+  L3: Ray of Sickness (spell) [always prepared; free cast once_per_long_rest]
+  L5: Hold Person (spell) [always prepared; free cast once_per_long_rest]
 
 ========================================================================
 Chthonic lineage (Tiefling; SRD 5.2.1 p. 86)
 Species: Tiefling (tiefling)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Damage resistance: necrotic
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Chill Touch (cantrip)
-  L3: False Life (spell)
-  L5: Ray of Enfeeblement (spell)
+  L1: Thaumaturgy (cantrip) [source otherworldly_presence; ability source fiendish_legacy]
+  L3: False Life (spell) [always prepared; free cast once_per_long_rest]
+  L5: Ray of Enfeeblement (spell) [always prepared; free cast once_per_long_rest]
 
 ========================================================================
 Infernal lineage (Tiefling; SRD 5.2.1 p. 86)
 Species: Tiefling (tiefling)
+Spellcasting ability choices: intelligence, wisdom, charisma
 Damage resistance: fire
 Traits:
   none beyond the granted spells
 Granted spells:
   L1: Fire Bolt (cantrip)
-  L3: Hellish Rebuke (spell)
-  L5: Darkness (spell)
+  L1: Thaumaturgy (cantrip) [source otherworldly_presence; ability source fiendish_legacy]
+  L3: Hellish Rebuke (spell) [always prepared; free cast once_per_long_rest]
+  L5: Darkness (spell) [always prepared; free cast once_per_long_rest]

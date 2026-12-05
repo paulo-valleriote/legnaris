@@ -288,9 +288,10 @@ classes, the 12 subclasses, 9 species and 8 lineages; the class, subclass and sp
 cross-references. A subclass carries its class, its features by level and its always-prepared spells
 by class level, with an option for the Circle of the Land spell lists; feature text is not stored.
 A species carries its creature type, allowed sizes, speed, traits by level and options (such as the
-Draconic Ancestors or Giant Ancestries); a lineage carries its species, traits, granted spells and
-optional darkvision, speed or damage resistance. Prepared and granted spells are stored by SRD name
-until the spells entity type supplies ids and the cross-reference. A resource carries either `max_by_level` or
+Draconic Ancestors or Giant Ancestries); a lineage carries its species, traits, spellcasting ability
+choices, granted spells with always-prepared/free-cast/swap metadata, an optional device and optional
+darkvision, speed or damage resistance. Prepared and granted spells are stored by SRD name until the
+spells entity type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional
 `limit` (Action Surge is `once_per_turn`). Special recoveries

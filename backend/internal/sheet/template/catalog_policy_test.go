@@ -256,7 +256,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, trait.Name)
 		}
 		for _, option := range entry.Options {
-			values = append(values, option.Name, option.DamageType)
+			values = append(values, option.Name, option.DamageType, option.Giant)
 		}
 		for _, spell := range entry.Spells {
 			values = append(values, spell.Name)
@@ -273,7 +273,10 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, trait.Name)
 		}
 		for _, spell := range lineage.Spells {
-			values = append(values, spell.Name)
+			values = append(values, spell.Name, spell.Source, spell.AbilitySource)
+		}
+		if lineage.Device != nil {
+			values = append(values, lineage.Device.Name, lineage.Device.Spell)
 		}
 		for _, value := range values {
 			if term, denied := deniedTermIn(value, catalogDenylist); denied {
