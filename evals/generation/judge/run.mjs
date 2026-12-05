@@ -17,8 +17,8 @@ const cap = Number(getArg('--cap', '1.00'));
 const outputPath = getArg('--output', '');
 const ledgerPath = getArg('--ledger', '');
 const responsesPath = getArg('--responses', '');
-const rubricPath = new URL('./rubric-v1.md', import.meta.url);
-const promptPath = new URL('./prompt-v1.md', import.meta.url);
+const rubricPath = new URL(getArg('--rubric', './rubric-v1.md'), import.meta.url);
+const promptPath = new URL(getArg('--prompt', './prompt-v1.md'), import.meta.url);
 const schemaPath = new URL('./schema.json', import.meta.url);
 const baseURL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
 
@@ -26,8 +26,9 @@ const rubric = readFileSync(rubricPath, 'utf8');
 const prompt = readFileSync(promptPath, 'utf8');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 const hash = (value) => createHash('sha256').update(value).digest('hex').slice(0, 12);
-const rubricVersion = `rubric-v1+${hash(rubric)}`;
-const promptVersion = `prompt-v1+${hash(prompt)}`;
+const versionName = (url) => url.pathname.split('/').pop().replace(/\.md$/, '');
+const rubricVersion = `${versionName(rubricPath)}+${hash(rubric)}`;
+const promptVersion = `${versionName(promptPath)}+${hash(prompt)}`;
 const system = `${prompt}\n\n## Rubric\n\n${rubric}\n\nReturn only JSON matching the supplied schema.`;
 
 const cases = readFileSync(casesPath, 'utf8')
@@ -114,7 +115,7 @@ async function callModel(item) {
       model,
       provider: { require_parameters: true, allow_fallbacks: true },
       temperature: 0,
-      max_tokens: 2500,
+      max_tokens: 4000,
       reasoning: { effort: 'medium' },
       response_format: { type: 'json_schema', json_schema: { name: 'judge', strict: true, schema } },
       messages: [
@@ -130,9 +131,13 @@ async function callModel(item) {
 function extract(response) {
   const cost = response?.usage?.cost;
   if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) throw new Error('judge response has no known cost');
-  const content = response?.choices?.[0]?.message?.content;
+  const choice = response?.choices?.[0];
+  const content = choice?.message?.content;
   if (typeof content !== 'string' || content.trim() === '') {
-    const error = new Error('judge response has no content');
+    const finish = choice?.finish_reason || 'unknown';
+    const completion = response?.usage?.completion_tokens ?? 'unknown';
+    const reasoning = response?.usage?.completion_tokens_details?.reasoning_tokens ?? 'unknown';
+    const error = new Error(`judge response has no content (finish_reason=${finish}, completion_tokens=${completion}, reasoning_tokens=${reasoning})`);
     error.cost = cost;
     throw error;
   }

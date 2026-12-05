@@ -21,3 +21,11 @@ evals/generation/baselines/repetition/README.md
 evals/generation/judge/README.md
 evals/generation/judge/rubric-v1.md
 evals/generation/judge/prompt-v1.md
+evals/generation/judge/rubric-v2.md
+evals/generation/judge/prompt-v2.md
+evals/generation/judge/rubric-v3.md
+evals/generation/judge/prompt-v3.md
+evals/generation/baselines/judge/calibration/README.md
+evals/generation/baselines/judge/calibration/plan-v3.md
+evals/generation/baselines/judge/calibration/report-*.md
+evals/generation/baselines/judge/calibration/iteration-3/report-*.md

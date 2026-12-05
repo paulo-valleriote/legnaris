@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "commit": "4c76d11ca3c3398c11398c7ab1047f8fc6ea9b0e",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "reasoning_effort": "medium",
+  "temperature": 0,
+  "cap_per_suite_usd": 1.0,
+  "iteration_1": {
+    "rubric": "rubric-v1+1302db90426c",
+    "prompt": "prompt-v1+01c90761e7c4",
+    "split": "tuning",
+    "total_usd": 0.031136
+  },
+  "iteration_2": {
+    "rubric": "rubric-v2+9eef325a499d",
+    "prompt": "prompt-v2+407196ca9088",
+    "tuning_usd": 0.034956,
+    "reserved_partial_usd": 0.012807,
+    "total_usd": 0.047763
+  },
+  "ledger_total_usd": 0.125359,
+  "key_usage": {
+    "before_usd": 0.574754117,
+    "after_usd": 0.696891006,
+    "delta_usd": 0.122136889
+  },
+  "key_remaining_usd": 0.303108994,
+  "notes": [
+    "Only the 20 tuning labels adjusted the rubric and prompt; the reserved labels were validation only.",
+    "R01 was not judged after three attempts with no content in iteration 2; with the 4000-token allowance it was judged on the first attempt in iteration 3.",
+    "Iteration 3 judged all 30 cases with 0 not_judged; tuning specificity was 60.0%, below the 70% target, so specificity is informational and v3 is accepted only for fidelity, coherence and language.",
+    "The ledger total is US$ 0.0032 above the key usage delta because of provider usage update and rounding."
+  ],
+  "iteration_3": {
+    "rubric": "rubric-v3+7b97ddfa258d",
+    "prompt": "prompt-v3+87d33c425a60",
+    "tuning_usd": 0.027878,
+    "reserved_usd": 0.018582,
+    "total_usd": 0.04646,
+    "not_judged": 0,
+    "cap_tuning_usd": 0.18,
+    "cap_reserved_usd": 0.1,
+    "cap_total_usd": 0.28
+  }
+}
