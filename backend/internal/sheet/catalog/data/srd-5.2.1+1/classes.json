@@ -76,8 +76,8 @@
             6
           ],
           "recharge": {
-            "short_rest": "one",
-            "long_rest": "all"
+            "short_rest": "one_use",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -446,7 +446,18 @@
           "gold": 90
         }
       ],
-      "resources": [],
+      "resources": [
+        {
+          "id": "bardic_inspiration",
+          "name": "Bardic Inspiration",
+          "max_ability": "charisma",
+          "max_minimum": 1,
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all_uses"
+          }
+        }
+      ],
       "levels": [
         {
           "level": 1,
@@ -883,7 +894,29 @@
           }
         }
       ],
-      "primary_ability_mode": "and"
+      "primary_ability_mode": "and",
+      "recoveries": [
+        {
+          "id": "font_of_inspiration",
+          "name": "Font of Inspiration",
+          "level": 5,
+          "target": "bardic_inspiration",
+          "triggers": [
+            "short_rest"
+          ],
+          "amount": "all"
+        },
+        {
+          "id": "superior_inspiration",
+          "name": "Superior Inspiration",
+          "level": 18,
+          "target": "bardic_inspiration",
+          "triggers": [
+            "initiative"
+          ],
+          "amount": "to_two"
+        }
+      ]
     },
     {
       "id": "cleric",
@@ -956,8 +989,8 @@
             4
           ],
           "recharge": {
-            "short_rest": "one",
-            "long_rest": "all"
+            "short_rest": "one_use",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -1469,8 +1502,8 @@
             4
           ],
           "recharge": {
-            "short_rest": "one",
-            "long_rest": "all"
+            "short_rest": "one_use",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -1996,8 +2029,69 @@
             4
           ],
           "recharge": {
-            "short_rest": "one",
-            "long_rest": "all"
+            "short_rest": "one_use",
+            "long_rest": "all_uses"
+          }
+        },
+        {
+          "id": "action_surge",
+          "name": "Action Surge",
+          "max_by_level": [
+            0,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2
+          ],
+          "recharge": {
+            "short_rest": "all_uses",
+            "long_rest": "all_uses"
+          },
+          "limit": "once_per_turn"
+        },
+        {
+          "id": "indomitable",
+          "name": "Indomitable",
+          "max_by_level": [
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            0,
+            1,
+            1,
+            1,
+            1,
+            2,
+            2,
+            2,
+            2,
+            3,
+            3,
+            3,
+            3
+          ],
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -2010,7 +2104,9 @@
             "Weapon Mastery"
           ],
           "resources": {
-            "second_wind": 2
+            "second_wind": 2,
+            "action_surge": 0,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 3
@@ -2023,7 +2119,9 @@
             "Tactical Mind"
           ],
           "resources": {
-            "second_wind": 2
+            "second_wind": 2,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 3
@@ -2035,7 +2133,9 @@
             "Fighter Subclass"
           ],
           "resources": {
-            "second_wind": 2
+            "second_wind": 2,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 3
@@ -2047,7 +2147,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 4
@@ -2060,7 +2162,9 @@
             "Tactical Shift"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 4
@@ -2072,7 +2176,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 4
@@ -2084,7 +2190,9 @@
             "Subclass feature"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 4
@@ -2096,7 +2204,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 0
           },
           "limits": {
             "weapon_mastery": 4
@@ -2109,7 +2219,9 @@
             "Tactical Master"
           ],
           "resources": {
-            "second_wind": 3
+            "second_wind": 3,
+            "action_surge": 1,
+            "indomitable": 1
           },
           "limits": {
             "weapon_mastery": 4
@@ -2121,7 +2233,9 @@
             "Subclass feature"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 1
           },
           "limits": {
             "weapon_mastery": 5
@@ -2133,7 +2247,9 @@
             "Two Extra Attacks"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 1
           },
           "limits": {
             "weapon_mastery": 5
@@ -2145,7 +2261,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 1
           },
           "limits": {
             "weapon_mastery": 5
@@ -2158,7 +2276,9 @@
             "Studied Attacks"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 2
           },
           "limits": {
             "weapon_mastery": 5
@@ -2170,7 +2290,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 2
           },
           "limits": {
             "weapon_mastery": 5
@@ -2182,7 +2304,9 @@
             "Subclass feature"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 2
           },
           "limits": {
             "weapon_mastery": 5
@@ -2194,7 +2318,9 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 1,
+            "indomitable": 2
           },
           "limits": {
             "weapon_mastery": 6
@@ -2207,7 +2333,9 @@
             "Indomitable (three uses)"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 2,
+            "indomitable": 3
           },
           "limits": {
             "weapon_mastery": 6
@@ -2219,7 +2347,9 @@
             "Subclass feature"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 2,
+            "indomitable": 3
           },
           "limits": {
             "weapon_mastery": 6
@@ -2231,7 +2361,9 @@
             "Epic Boon"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 2,
+            "indomitable": 3
           },
           "limits": {
             "weapon_mastery": 6
@@ -2243,7 +2375,9 @@
             "Three Extra Attacks"
           ],
           "resources": {
-            "second_wind": 4
+            "second_wind": 4,
+            "action_surge": 2,
+            "indomitable": 3
           },
           "limits": {
             "weapon_mastery": 6
@@ -2322,8 +2456,8 @@
             20
           ],
           "recharge": {
-            "short_rest": "all",
-            "long_rest": "all"
+            "short_rest": "all_uses",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -2682,8 +2816,38 @@
             3
           ],
           "recharge": {
-            "short_rest": "one",
-            "long_rest": "all"
+            "short_rest": "one_use",
+            "long_rest": "all_uses"
+          }
+        },
+        {
+          "id": "lay_on_hands",
+          "name": "Lay On Hands",
+          "max_by_level": [
+            5,
+            10,
+            15,
+            20,
+            25,
+            30,
+            35,
+            40,
+            45,
+            50,
+            55,
+            60,
+            65,
+            70,
+            75,
+            80,
+            85,
+            90,
+            95,
+            100
+          ],
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -2696,7 +2860,8 @@
             "Weapon Mastery"
           ],
           "resources": {
-            "channel_divinity": 0
+            "channel_divinity": 0,
+            "lay_on_hands": 5
           },
           "prepared_spells": 2,
           "spell_slots": {
@@ -2714,7 +2879,8 @@
             "Paladin's Smite"
           ],
           "resources": {
-            "channel_divinity": 0
+            "channel_divinity": 0,
+            "lay_on_hands": 10
           },
           "prepared_spells": 3,
           "spell_slots": {
@@ -2732,7 +2898,8 @@
             "Paladin Subclass"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 15
           },
           "prepared_spells": 4,
           "spell_slots": {
@@ -2749,7 +2916,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 20
           },
           "prepared_spells": 5,
           "spell_slots": {
@@ -2767,7 +2935,8 @@
             "Faithful Steed"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 25
           },
           "prepared_spells": 6,
           "spell_slots": {
@@ -2784,7 +2953,8 @@
             "Aura of Protection"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 30
           },
           "prepared_spells": 6,
           "spell_slots": {
@@ -2801,7 +2971,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 35
           },
           "prepared_spells": 7,
           "spell_slots": {
@@ -2818,7 +2989,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 40
           },
           "prepared_spells": 7,
           "spell_slots": {
@@ -2835,7 +3007,8 @@
             "Abjure Foes"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 45
           },
           "prepared_spells": 9,
           "spell_slots": {
@@ -2852,7 +3025,8 @@
             "Aura of Courage"
           ],
           "resources": {
-            "channel_divinity": 2
+            "channel_divinity": 2,
+            "lay_on_hands": 50
           },
           "prepared_spells": 9,
           "spell_slots": {
@@ -2869,7 +3043,8 @@
             "Radiant Strikes"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 55
           },
           "prepared_spells": 10,
           "spell_slots": {
@@ -2886,7 +3061,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 60
           },
           "prepared_spells": 10,
           "spell_slots": {
@@ -2901,7 +3077,8 @@
           "level": 13,
           "features": [],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 65
           },
           "prepared_spells": 11,
           "spell_slots": {
@@ -2918,7 +3095,8 @@
             "Restoring Touch"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 70
           },
           "prepared_spells": 11,
           "spell_slots": {
@@ -2935,7 +3113,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 75
           },
           "prepared_spells": 12,
           "spell_slots": {
@@ -2952,7 +3131,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 80
           },
           "prepared_spells": 12,
           "spell_slots": {
@@ -2967,7 +3147,8 @@
           "level": 17,
           "features": [],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 85
           },
           "prepared_spells": 14,
           "spell_slots": {
@@ -2984,7 +3165,8 @@
             "Aura Expansion"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 90
           },
           "prepared_spells": 14,
           "spell_slots": {
@@ -3001,7 +3183,8 @@
             "Epic Boon"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 95
           },
           "prepared_spells": 15,
           "spell_slots": {
@@ -3018,7 +3201,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "channel_divinity": 3
+            "channel_divinity": 3,
+            "lay_on_hands": 100
           },
           "prepared_spells": 15,
           "spell_slots": {
@@ -3109,7 +3293,7 @@
           ],
           "recharge": {
             "short_rest": "none",
-            "long_rest": "all"
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -3777,7 +3961,37 @@
           ],
           "recharge": {
             "short_rest": "none",
-            "long_rest": "all"
+            "long_rest": "all_uses"
+          }
+        },
+        {
+          "id": "innate_sorcery",
+          "name": "Innate Sorcery",
+          "max_by_level": [
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2,
+            2
+          ],
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all_uses"
           }
         }
       ],
@@ -3789,7 +4003,8 @@
             "Innate Sorcery"
           ],
           "resources": {
-            "sorcery_points": 0
+            "sorcery_points": 0,
+            "innate_sorcery": 2
           },
           "cantrips": 4,
           "prepared_spells": 2,
@@ -3812,7 +4027,8 @@
             "Metamagic"
           ],
           "resources": {
-            "sorcery_points": 2
+            "sorcery_points": 2,
+            "innate_sorcery": 2
           },
           "cantrips": 4,
           "prepared_spells": 4,
@@ -3834,7 +4050,8 @@
             "Sorcerer Subclass"
           ],
           "resources": {
-            "sorcery_points": 3
+            "sorcery_points": 3,
+            "innate_sorcery": 2
           },
           "cantrips": 4,
           "prepared_spells": 6,
@@ -3856,7 +4073,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "sorcery_points": 4
+            "sorcery_points": 4,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 7,
@@ -3878,7 +4096,8 @@
             "Sorcerous Restoration"
           ],
           "resources": {
-            "sorcery_points": 5
+            "sorcery_points": 5,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 9,
@@ -3900,7 +4119,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "sorcery_points": 6
+            "sorcery_points": 6,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 10,
@@ -3922,7 +4142,8 @@
             "Sorcery Incarnate"
           ],
           "resources": {
-            "sorcery_points": 7
+            "sorcery_points": 7,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 11,
@@ -3944,7 +4165,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "sorcery_points": 8
+            "sorcery_points": 8,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 12,
@@ -3964,7 +4186,8 @@
           "level": 9,
           "features": [],
           "resources": {
-            "sorcery_points": 9
+            "sorcery_points": 9,
+            "innate_sorcery": 2
           },
           "cantrips": 5,
           "prepared_spells": 14,
@@ -3986,7 +4209,8 @@
             "Metamagic"
           ],
           "resources": {
-            "sorcery_points": 10
+            "sorcery_points": 10,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 15,
@@ -4006,7 +4230,8 @@
           "level": 11,
           "features": [],
           "resources": {
-            "sorcery_points": 11
+            "sorcery_points": 11,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 16,
@@ -4028,7 +4253,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "sorcery_points": 12
+            "sorcery_points": 12,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 16,
@@ -4048,7 +4274,8 @@
           "level": 13,
           "features": [],
           "resources": {
-            "sorcery_points": 13
+            "sorcery_points": 13,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 17,
@@ -4070,7 +4297,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "sorcery_points": 14
+            "sorcery_points": 14,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 17,
@@ -4090,7 +4318,8 @@
           "level": 15,
           "features": [],
           "resources": {
-            "sorcery_points": 15
+            "sorcery_points": 15,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 18,
@@ -4112,7 +4341,8 @@
             "Ability Score Improvement"
           ],
           "resources": {
-            "sorcery_points": 16
+            "sorcery_points": 16,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 18,
@@ -4134,7 +4364,8 @@
             "Metamagic"
           ],
           "resources": {
-            "sorcery_points": 17
+            "sorcery_points": 17,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 19,
@@ -4156,7 +4387,8 @@
             "Subclass feature"
           ],
           "resources": {
-            "sorcery_points": 18
+            "sorcery_points": 18,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 20,
@@ -4178,7 +4410,8 @@
             "Epic Boon"
           ],
           "resources": {
-            "sorcery_points": 19
+            "sorcery_points": 19,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 21,
@@ -4200,7 +4433,8 @@
             "Arcane Apotheosis"
           ],
           "resources": {
-            "sorcery_points": 20
+            "sorcery_points": 20,
+            "innate_sorcery": 2
           },
           "cantrips": 6,
           "prepared_spells": 22,
@@ -4217,7 +4451,20 @@
           }
         }
       ],
-      "primary_ability_mode": "and"
+      "primary_ability_mode": "and",
+      "recoveries": [
+        {
+          "id": "sorcerous_restoration",
+          "name": "Sorcerous Restoration",
+          "level": 5,
+          "target": "sorcery_points",
+          "triggers": [
+            "short_rest"
+          ],
+          "amount": "half_level_round_down",
+          "frequency": "once_per_long_rest"
+        }
+      ]
     },
     {
       "id": "warlock",
@@ -4521,7 +4768,20 @@
           "slot_level": 5
         }
       ],
-      "primary_ability_mode": "and"
+      "primary_ability_mode": "and",
+      "recoveries": [
+        {
+          "id": "pact_magic",
+          "name": "Pact Magic",
+          "level": 1,
+          "target": "pact_slots",
+          "triggers": [
+            "short_rest",
+            "long_rest"
+          ],
+          "amount": "all"
+        }
+      ]
     },
     {
       "id": "wizard",
@@ -4938,7 +5198,21 @@
           }
         }
       ],
-      "primary_ability_mode": "and"
+      "primary_ability_mode": "and",
+      "recoveries": [
+        {
+          "id": "arcane_recovery",
+          "name": "Arcane Recovery",
+          "level": 1,
+          "target": "spell_slots",
+          "triggers": [
+            "short_rest"
+          ],
+          "amount": "half_level_round_up",
+          "frequency": "once_per_long_rest",
+          "max_slot_level": 5
+        }
+      ]
     }
   ]
 }

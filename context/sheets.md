@@ -284,8 +284,13 @@ the openly licensed names and mechanical data a Template may reference. It lives
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under
 `data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
 classes; the class names in `game_system.go` derive from it, and `catalog_test.go` checks the
-class count, ids, levels and resources. A resource carries `max_by_level` and an unambiguous
-`{short_rest, long_rest}` amount (`none`, `one` or `all`); weapon training restrictions are
+class count, ids, levels and resources. A resource carries either `max_by_level` or
+`max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
+explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional
+`limit` (Action Surge is `once_per_turn`). Special recoveries
+are separate `recoveries` entries with level, target, trigger, amount, frequency and optional
+slot cap, so an exception never replaces the base recharge (Font of Inspiration, Superior
+Inspiration, Sorcerous Restoration, Pact Magic, Arcane Recovery). Weapon training restrictions are
 explicit objects, not a free-text note. `catalog/review/` keeps the human review sample per entity
 type. Later entity types append files to the same version; an incompatible data change starts
 `srd-5.2.1+2`. The source, license and per-type provenance live in

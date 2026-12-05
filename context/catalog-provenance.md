@@ -45,7 +45,8 @@ official SRD 5.2.1 PDF at
 is `downfallx/dnd-5e-srd-markdown` at commit
 `1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4` (README and LICENSE state CC BY 4.0), checked entity
 by entity against that PDF. The catalog review sample per entity type is under
-`backend/internal/sheet/catalog/review/`; classes are in `classes.txt`. A later entity type may
+`backend/internal/sheet/catalog/review/`; classes are in `classes.txt` (Bard, Paladin, Fighter,
+Sorcerer, Warlock, Wizard, Monk and Rogue). A later entity type may
 append to the same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 

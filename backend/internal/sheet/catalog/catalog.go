@@ -40,12 +40,32 @@ var hitDice = map[int]bool{6: true, 8: true, 10: true, 12: true}
 var primaryAbilityModes = map[string]bool{"and": true, "or": true}
 
 const (
-	rechargeNone = "none"
-	rechargeOne  = "one"
-	rechargeAll  = "all"
+	rechargeNone    = "none"
+	rechargeOneUse  = "one_use"
+	rechargeAllUses = "all_uses"
 )
 
-var rechargeAmounts = map[string]bool{rechargeNone: true, rechargeOne: true, rechargeAll: true}
+var rechargeAmounts = map[string]bool{
+	rechargeNone: true, rechargeOneUse: true, rechargeAllUses: true,
+}
+
+var recoveryTriggers = map[string]bool{
+	"short_rest": true, "long_rest": true, "initiative": true,
+}
+
+var resourceLimits = map[string]bool{"": true, "once_per_turn": true}
+
+var recoveryAmounts = map[string]bool{
+	"all": true, "one": true, "half_level_round_down": true,
+	"half_level_round_up": true, "to_two": true,
+}
+
+var recoveryFrequencies = map[string]bool{"": true, "once_per_long_rest": true}
+
+const (
+	targetPactSlots  = "pact_slots"
+	targetSpellSlots = "spell_slots"
+)
 
 var weaponPropertyIDs = map[string]bool{
 	"ammunition": true, "finesse": true, "heavy": true, "light": true,
@@ -76,6 +96,7 @@ type Class struct {
 	SpellcastingAbility string                       `json:"spellcasting_ability,omitempty"`
 	StartingEquipment   []EquipmentOption            `json:"starting_equipment"`
 	Resources           []Resource                   `json:"resources,omitempty"`
+	Recoveries          []Recovery                   `json:"recoveries,omitempty"`
 	Levels              []ClassLevel                 `json:"levels"`
 }
 
@@ -93,13 +114,27 @@ type EquipmentOption struct {
 type Resource struct {
 	ID         string   `json:"id"`
 	Name       string   `json:"name"`
-	MaxByLevel []int    `json:"max_by_level"`
+	MaxByLevel []int    `json:"max_by_level,omitempty"`
+	MaxAbility string   `json:"max_ability,omitempty"`
+	MaxMinimum int      `json:"max_minimum,omitempty"`
+	Limit      string   `json:"limit,omitempty"`
 	Recharge   Recharge `json:"recharge"`
 }
 
 type Recharge struct {
 	ShortRest string `json:"short_rest"`
 	LongRest  string `json:"long_rest"`
+}
+
+type Recovery struct {
+	ID           string   `json:"id"`
+	Name         string   `json:"name"`
+	Level        int      `json:"level"`
+	Target       string   `json:"target"`
+	Triggers     []string `json:"triggers"`
+	Amount       string   `json:"amount"`
+	Frequency    string   `json:"frequency,omitempty"`
+	MaxSlotLevel int      `json:"max_slot_level,omitempty"`
 }
 
 type WeaponRestriction struct {
@@ -211,7 +246,10 @@ func validateClass(class Class) error {
 	if err := validateResources(class.Resources); err != nil {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
-	if err := validateLevels(class.Levels); err != nil {
+	if err := validateRecoveries(class); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateLevels(class); err != nil {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
 	return nil
@@ -328,7 +366,27 @@ func validateResources(resources []Resource) error {
 		if resource.Recharge.ShortRest == rechargeNone && resource.Recharge.LongRest == rechargeNone {
 			return fmt.Errorf("resource %q never recharges", resource.ID)
 		}
+		if !resourceLimits[resource.Limit] {
+			return fmt.Errorf("resource %q has invalid limit %q", resource.ID, resource.Limit)
+		}
+		if err := validateResourceMax(resource); err != nil {
+			return err
+		}
 		ids[resource.ID] = true
+	}
+	return nil
+}
+
+func validateResourceMax(resource Resource) error {
+	hasLevels := len(resource.MaxByLevel) > 0
+	hasAbility := resource.MaxAbility != ""
+	if hasLevels == hasAbility {
+		return fmt.Errorf("resource %q must have max_by_level or max_ability", resource.ID)
+	}
+	if hasLevels {
+		if resource.MaxMinimum != 0 {
+			return fmt.Errorf("resource %q has a minimum without an ability", resource.ID)
+		}
 		if len(resource.MaxByLevel) != 20 {
 			return fmt.Errorf("resource %q has %d levels, want 20", resource.ID, len(resource.MaxByLevel))
 		}
@@ -337,15 +395,111 @@ func validateResources(resources []Resource) error {
 				return fmt.Errorf("resource %q has a negative maximum", resource.ID)
 			}
 		}
+		return nil
+	}
+	if !abilityIDs[resource.MaxAbility] {
+		return fmt.Errorf("resource %q has invalid max ability %q", resource.ID, resource.MaxAbility)
+	}
+	if resource.MaxMinimum < 0 {
+		return fmt.Errorf("resource %q has a negative minimum", resource.ID)
 	}
 	return nil
 }
 
-func validateLevels(levels []ClassLevel) error {
-	if len(levels) != 20 {
-		return fmt.Errorf("has %d levels, want 20", len(levels))
+func validateRecoveries(class Class) error {
+	ids := make(map[string]bool, len(class.Recoveries))
+	resources := make(map[string]bool, len(class.Resources))
+	for _, resource := range class.Resources {
+		resources[resource.ID] = true
 	}
-	for index, level := range levels {
+	hasPactSlots, hasSpellSlots := classSlotAvailability(class)
+	for _, recovery := range class.Recoveries {
+		if !slugPattern.MatchString(recovery.ID) || ids[recovery.ID] || recovery.Name == "" {
+			return fmt.Errorf("invalid recovery %q", recovery.ID)
+		}
+		if err := validateRecovery(recovery, resources, hasPactSlots, hasSpellSlots); err != nil {
+			return err
+		}
+		ids[recovery.ID] = true
+	}
+	return nil
+}
+
+func classSlotAvailability(class Class) (bool, bool) {
+	hasPactSlots := false
+	hasSpellSlots := false
+	for _, level := range class.Levels {
+		if level.PactSlots > 0 {
+			hasPactSlots = true
+		}
+		if len(level.SpellSlots) > 0 {
+			hasSpellSlots = true
+		}
+	}
+	return hasPactSlots, hasSpellSlots
+}
+
+func validateRecovery(recovery Recovery, resources map[string]bool, hasPactSlots, hasSpellSlots bool) error {
+	if recovery.Level < 1 || recovery.Level > 20 {
+		return fmt.Errorf("recovery %q has level %d", recovery.ID, recovery.Level)
+	}
+	if err := validateRecoveryTarget(recovery, resources, hasPactSlots, hasSpellSlots); err != nil {
+		return err
+	}
+	if err := validateRecoveryTriggers(recovery); err != nil {
+		return err
+	}
+	if !recoveryAmounts[recovery.Amount] {
+		return fmt.Errorf("recovery %q has invalid amount %q", recovery.ID, recovery.Amount)
+	}
+	if !recoveryFrequencies[recovery.Frequency] {
+		return fmt.Errorf("recovery %q has invalid frequency %q", recovery.ID, recovery.Frequency)
+	}
+	if recovery.MaxSlotLevel < 0 || recovery.MaxSlotLevel > 9 {
+		return fmt.Errorf("recovery %q has invalid max slot level %d", recovery.ID, recovery.MaxSlotLevel)
+	}
+	if recovery.MaxSlotLevel > 0 && recovery.Target != targetSpellSlots {
+		return fmt.Errorf("recovery %q sets a slot limit outside spell slots", recovery.ID)
+	}
+	return nil
+}
+
+func validateRecoveryTarget(recovery Recovery, resources map[string]bool, hasPactSlots, hasSpellSlots bool) error {
+	if recovery.Target != targetPactSlots && recovery.Target != targetSpellSlots && !resources[recovery.Target] {
+		return fmt.Errorf("recovery %q targets unknown %q", recovery.ID, recovery.Target)
+	}
+	if recovery.Target == targetPactSlots && !hasPactSlots {
+		return fmt.Errorf("recovery %q targets absent pact slots", recovery.ID)
+	}
+	if recovery.Target == targetSpellSlots && !hasSpellSlots {
+		return fmt.Errorf("recovery %q targets absent spell slots", recovery.ID)
+	}
+	return nil
+}
+
+func validateRecoveryTriggers(recovery Recovery) error {
+	if len(recovery.Triggers) == 0 {
+		return fmt.Errorf("recovery %q has no trigger", recovery.ID)
+	}
+	triggers := make(map[string]bool, len(recovery.Triggers))
+	for _, trigger := range recovery.Triggers {
+		if !recoveryTriggers[trigger] || triggers[trigger] {
+			return fmt.Errorf("recovery %q has invalid or duplicate trigger %q", recovery.ID, trigger)
+		}
+		triggers[trigger] = true
+	}
+	return nil
+}
+
+func validateLevels(class Class) error {
+	if len(class.Levels) != 20 {
+		return fmt.Errorf("has %d levels, want 20", len(class.Levels))
+	}
+	resources := make(map[string]Resource, len(class.Resources))
+	for _, resource := range class.Resources {
+		resources[resource.ID] = resource
+	}
+	for index, level := range class.Levels {
 		if level.Level != index+1 {
 			return fmt.Errorf("level %d is out of order", level.Level)
 		}
@@ -354,6 +508,25 @@ func validateLevels(levels []ClassLevel) error {
 		}
 		if err := validateLevelSpells(level); err != nil {
 			return err
+		}
+		if err := validateLevelResources(level, resources); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateLevelResources(level ClassLevel, resources map[string]Resource) error {
+	for id, value := range level.Resources {
+		resource, ok := resources[id]
+		if !ok {
+			return fmt.Errorf("level %d has unknown resource %q", level.Level, id)
+		}
+		if value < 0 {
+			return fmt.Errorf("level %d has a negative %q value", level.Level, id)
+		}
+		if len(resource.MaxByLevel) == 20 && value > resource.MaxByLevel[level.Level-1] {
+			return fmt.Errorf("level %d %q value %d exceeds its maximum", level.Level, id, value)
 		}
 	}
 	return nil

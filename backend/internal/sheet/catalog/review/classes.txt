@@ -1,53 +1,263 @@
 LGN-589 — Content catalog: classes review sample
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: class name, primary ability (and/or mode), Hit Die, saves, skill choices, weapon/armor training and restrictions, starting equipment, every level 1-20 feature name, cantrips/prepared spells, spell slots (including pact), and resource maxima/recharge.
+Check these fields against the official PDF: class name, primary ability (and/or mode), Hit Die, saves, skill choices, weapon/armor training and restrictions, starting equipment, every level 1-20 feature name, cantrips/prepared spells, spell slots (including pact), resource maxima/recharge, and the special recoveries.
 Only names and mechanical data are stored; feature rules text is not part of the catalog.
+The cited page numbers are the printed SRD pages checked on 2026-12-05.
 
 ========================================================================
-Barbarian
-Primary ability: strength (and)
-Hit Die: d12
-Saves: strength, constitution
-Skill choices: 2 from animalHandling, athletics, intimidation, nature, perception, survival
+Bard (SRD 5.2.1 pp. 31–32)
+Primary ability: charisma (and)
+Hit Die: d8
+Saves: dexterity, charisma
+Skill choices: 3 from acrobatics, animalHandling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleightOfHand, stealth, survival
+Weapon training: simple
+Weapon note: Simple weapons
+Armor training: light
+Tool proficiencies: Choose 3 Musical Instruments (see Equipment)
+Spellcasting ability: charisma
+Starting equipment:
+  A) Leather Armor, 2 Daggers, Musical Instrument of your choice, Entertainer's Pack, and 19 GP
+  B) 90 GP
+Resources:
+  Bardic Inspiration — max: charisma modifier, minimum 1; recharge: short=none, long=all_uses
+Recoveries:
+  Font of Inspiration — level 5; target bardic_inspiration; triggers short_rest; amount all
+  Superior Inspiration — level 18; target bardic_inspiration; triggers initiative; amount to_two
+Levels:
+  L1: Bardic Inspiration, Spellcasting; scaling bardic_die=D6; cantrips=2; prepared_spells=4; slots 1:2, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L2: Expertise, Jack of All Trades; scaling bardic_die=D6; cantrips=2; prepared_spells=5; slots 1:3, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L3: Bard Subclass; scaling bardic_die=D6; cantrips=2; prepared_spells=6; slots 1:4, 2:2, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L4: Ability Score Improvement; scaling bardic_die=D6; cantrips=3; prepared_spells=7; slots 1:4, 2:3, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L5: Font of Inspiration; scaling bardic_die=D8; cantrips=3; prepared_spells=9; slots 1:4, 2:3, 3:2, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L6: Subclass feature; scaling bardic_die=D8; cantrips=3; prepared_spells=10; slots 1:4, 2:3, 3:3, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L7: Countercharm; scaling bardic_die=D8; cantrips=3; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1, 5:0, 6:0, 7:0, 8:0, 9:0
+  L8: Ability Score Improvement; scaling bardic_die=D8; cantrips=3; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2, 5:0, 6:0, 7:0, 8:0, 9:0
+  L9: Expertise; scaling bardic_die=D8; cantrips=3; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1, 6:0, 7:0, 8:0, 9:0
+  L10: Magical Secrets; scaling bardic_die=D10; cantrips=4; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:0, 7:0, 8:0, 9:0
+  L11: (no feature); scaling bardic_die=D10; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L12: Ability Score Improvement; scaling bardic_die=D10; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L13: (no feature); scaling bardic_die=D10; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L14: Subclass feature; scaling bardic_die=D10; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L15: (no feature); scaling bardic_die=D12; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L16: Ability Score Improvement; scaling bardic_die=D12; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L17: (no feature); scaling bardic_die=D12; cantrips=4; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1
+  L18: Superior Inspiration; scaling bardic_die=D12; cantrips=4; prepared_spells=20; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1
+  L19: Epic Boon; scaling bardic_die=D12; cantrips=4; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1
+  L20: Words of Creation; scaling bardic_die=D12; cantrips=4; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1
+
+========================================================================
+Paladin (SRD 5.2.1 pp. 53)
+Primary ability: strength, charisma (and)
+Hit Die: d10
+Saves: wisdom, charisma
+Skill choices: 2 from athletics, insight, intimidation, medicine, persuasion, religion
 Weapon training: simple, martial
 Weapon note: Simple and Martial weapons
-Armor training: light, medium, shields
-Spellcasting ability: none
+Armor training: light, medium, heavy, shields
+Tool proficiencies: none
+Spellcasting ability: charisma
 Starting equipment:
-  A) Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP
-  B) 75 GP
+  A) Chain Mail, Shield, Longsword, 6 Javelins, Holy Symbol, Priest's Pack, and 9 GP
+  B) 150 GP
 Resources:
-  Rages — max by level: 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6; recharge: short=one, long=all
+  Channel Divinity — max by level: 0, 0, 2, 2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3; recharge: short=one_use, long=all_uses
+  Lay On Hands — max by level: 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100; recharge: short=none, long=all_uses
+Recoveries:
+  none
 Levels:
-  L1: Rage, Unarmored Defense, Weapon Mastery; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
-  L2: Danger Sense, Reckless Attack; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
-  L3: Barbarian Subclass, Primal Knowledge; resources rages=3; limits weapon_mastery=2; scaling rage_damage=+2
-  L4: Ability Score Improvement; resources rages=3; limits weapon_mastery=3; scaling rage_damage=+2
-  L5: Extra Attack, Fast Movement; resources rages=3; limits weapon_mastery=3; scaling rage_damage=+2
-  L6: Subclass feature; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
-  L7: Feral Instinct, Instinctive Pounce; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
-  L8: Ability Score Improvement; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
-  L9: Brutal Strike; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+3
-  L10: Subclass feature; resources rages=4; limits weapon_mastery=4; scaling rage_damage=+3
-  L11: Relentless Rage; resources rages=4; limits weapon_mastery=4; scaling rage_damage=+3
-  L12: Ability Score Improvement; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
-  L13: Improved Brutal Strike; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
-  L14: Subclass feature; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
-  L15: Persistent Rage; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
-  L16: Ability Score Improvement; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+4
-  L17: Improved Brutal Strike; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
-  L18: Indomitable Might; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
-  L19: Epic Boon; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
-  L20: Primal Champion; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
+  L1: Lay On Hands, Spellcasting, Weapon Mastery; resources channel_divinity=0, lay_on_hands=5; prepared_spells=2; slots 1:2, 2:0, 3:0, 4:0, 5:0
+  L2: Fighting Style, Paladin's Smite; resources channel_divinity=0, lay_on_hands=10; prepared_spells=3; slots 1:2, 2:0, 3:0, 4:0, 5:0
+  L3: Channel Divinity, Paladin Subclass; resources channel_divinity=2, lay_on_hands=15; prepared_spells=4; slots 1:3, 2:0, 3:0, 4:0, 5:0
+  L4: Ability Score Improvement; resources channel_divinity=2, lay_on_hands=20; prepared_spells=5; slots 1:3, 2:0, 3:0, 4:0, 5:0
+  L5: Extra Attack, Faithful Steed; resources channel_divinity=2, lay_on_hands=25; prepared_spells=6; slots 1:4, 2:2, 3:0, 4:0, 5:0
+  L6: Aura of Protection; resources channel_divinity=2, lay_on_hands=30; prepared_spells=6; slots 1:4, 2:2, 3:0, 4:0, 5:0
+  L7: Subclass feature; resources channel_divinity=2, lay_on_hands=35; prepared_spells=7; slots 1:4, 2:3, 3:0, 4:0, 5:0
+  L8: Ability Score Improvement; resources channel_divinity=2, lay_on_hands=40; prepared_spells=7; slots 1:4, 2:3, 3:0, 4:0, 5:0
+  L9: Abjure Foes; resources channel_divinity=2, lay_on_hands=45; prepared_spells=9; slots 1:4, 2:3, 3:2, 4:0, 5:0
+  L10: Aura of Courage; resources channel_divinity=2, lay_on_hands=50; prepared_spells=9; slots 1:4, 2:3, 3:2, 4:0, 5:0
+  L11: Radiant Strikes; resources channel_divinity=3, lay_on_hands=55; prepared_spells=10; slots 1:4, 2:3, 3:3, 4:0, 5:0
+  L12: Ability Score Improvement; resources channel_divinity=3, lay_on_hands=60; prepared_spells=10; slots 1:4, 2:3, 3:3, 4:0, 5:0
+  L13: (no feature); resources channel_divinity=3, lay_on_hands=65; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1, 5:0
+  L14: Restoring Touch; resources channel_divinity=3, lay_on_hands=70; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1, 5:0
+  L15: Subclass feature; resources channel_divinity=3, lay_on_hands=75; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2, 5:0
+  L16: Ability Score Improvement; resources channel_divinity=3, lay_on_hands=80; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2, 5:0
+  L17: (no feature); resources channel_divinity=3, lay_on_hands=85; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1
+  L18: Aura Expansion; resources channel_divinity=3, lay_on_hands=90; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1
+  L19: Epic Boon; resources channel_divinity=3, lay_on_hands=95; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2
+  L20: Subclass feature; resources channel_divinity=3, lay_on_hands=100; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2
 
 ========================================================================
-Monk
+Fighter (SRD 5.2.1 pp. 47–48)
+Primary ability: strength, dexterity (or)
+Hit Die: d10
+Saves: strength, constitution
+Skill choices: 2 from acrobatics, animalHandling, athletics, history, insight, intimidation, persuasion, perception, survival
+Weapon training: simple, martial
+Weapon note: Simple and Martial weapons
+Armor training: light, medium, heavy, shields
+Tool proficiencies: none
+Spellcasting ability: none
+Starting equipment:
+  A) Chain Mail, Greatsword, Flail, 8 Javelins, Dungeoneer's Pack, and 4 GP
+  B) Studded Leather Armor, Scimitar, Shortsword, Longbow, 20 Arrows, Quiver, Dungeoneer's Pack, and 11 GP
+  C) 155 GP
+Resources:
+  Second Wind — max by level: 2, 2, 2, 3, 3, 3, 3, 3, 3, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4, 4; recharge: short=one_use, long=all_uses
+  Action Surge — max by level: 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2, 2, 2, 2; limit=once_per_turn; recharge: short=all_uses, long=all_uses
+  Indomitable — max by level: 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3; recharge: short=none, long=all_uses
+Recoveries:
+  none
+Levels:
+  L1: Fighting Style, Second Wind, Weapon Mastery; resources action_surge=0, indomitable=0, second_wind=2; limits weapon_mastery=3
+  L2: Action Surge (one use), Tactical Mind; resources action_surge=1, indomitable=0, second_wind=2; limits weapon_mastery=3
+  L3: Fighter Subclass; resources action_surge=1, indomitable=0, second_wind=2; limits weapon_mastery=3
+  L4: Ability Score Improvement; resources action_surge=1, indomitable=0, second_wind=3; limits weapon_mastery=4
+  L5: Extra Attack, Tactical Shift; resources action_surge=1, indomitable=0, second_wind=3; limits weapon_mastery=4
+  L6: Ability Score Improvement; resources action_surge=1, indomitable=0, second_wind=3; limits weapon_mastery=4
+  L7: Subclass feature; resources action_surge=1, indomitable=0, second_wind=3; limits weapon_mastery=4
+  L8: Ability Score Improvement; resources action_surge=1, indomitable=0, second_wind=3; limits weapon_mastery=4
+  L9: Indomitable (one use), Tactical Master; resources action_surge=1, indomitable=1, second_wind=3; limits weapon_mastery=4
+  L10: Subclass feature; resources action_surge=1, indomitable=1, second_wind=4; limits weapon_mastery=5
+  L11: Two Extra Attacks; resources action_surge=1, indomitable=1, second_wind=4; limits weapon_mastery=5
+  L12: Ability Score Improvement; resources action_surge=1, indomitable=1, second_wind=4; limits weapon_mastery=5
+  L13: Indomitable (two uses), Studied Attacks; resources action_surge=1, indomitable=2, second_wind=4; limits weapon_mastery=5
+  L14: Ability Score Improvement; resources action_surge=1, indomitable=2, second_wind=4; limits weapon_mastery=5
+  L15: Subclass feature; resources action_surge=1, indomitable=2, second_wind=4; limits weapon_mastery=5
+  L16: Ability Score Improvement; resources action_surge=1, indomitable=2, second_wind=4; limits weapon_mastery=6
+  L17: Action Surge (two uses), Indomitable (three uses); resources action_surge=2, indomitable=3, second_wind=4; limits weapon_mastery=6
+  L18: Subclass feature; resources action_surge=2, indomitable=3, second_wind=4; limits weapon_mastery=6
+  L19: Epic Boon; resources action_surge=2, indomitable=3, second_wind=4; limits weapon_mastery=6
+  L20: Three Extra Attacks; resources action_surge=2, indomitable=3, second_wind=4; limits weapon_mastery=6
+
+========================================================================
+Sorcerer (SRD 5.2.1 pp. 65–66)
+Primary ability: charisma (and)
+Hit Die: d6
+Saves: constitution, charisma
+Skill choices: 2 from arcana, deception, insight, intimidation, persuasion, religion
+Weapon training: simple
+Weapon note: Simple weapons
+Armor training: none
+Tool proficiencies: none
+Spellcasting ability: charisma
+Starting equipment:
+  A) Spear, 2 Daggers, Arcane Focus (crystal), Dungeoneer's Pack, and 28 GP
+  B) 50 GP
+Resources:
+  Sorcery Points — max by level: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20; recharge: short=none, long=all_uses
+  Innate Sorcery — max by level: 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2; recharge: short=none, long=all_uses
+Recoveries:
+  Sorcerous Restoration — level 5; target sorcery_points; triggers short_rest; amount half_level_round_down; frequency once_per_long_rest
+Levels:
+  L1: Spellcasting, Innate Sorcery; resources innate_sorcery=2, sorcery_points=0; cantrips=4; prepared_spells=2; slots 1:2, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L2: Font of Magic, Metamagic; resources innate_sorcery=2, sorcery_points=2; cantrips=4; prepared_spells=4; slots 1:3, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L3: Sorcerer Subclass; resources innate_sorcery=2, sorcery_points=3; cantrips=4; prepared_spells=6; slots 1:4, 2:2, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L4: Ability Score Improvement; resources innate_sorcery=2, sorcery_points=4; cantrips=5; prepared_spells=7; slots 1:4, 2:3, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L5: Sorcerous Restoration; resources innate_sorcery=2, sorcery_points=5; cantrips=5; prepared_spells=9; slots 1:4, 2:3, 3:2, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L6: Subclass feature; resources innate_sorcery=2, sorcery_points=6; cantrips=5; prepared_spells=10; slots 1:4, 2:3, 3:3, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L7: Sorcery Incarnate; resources innate_sorcery=2, sorcery_points=7; cantrips=5; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1, 5:0, 6:0, 7:0, 8:0, 9:0
+  L8: Ability Score Improvement; resources innate_sorcery=2, sorcery_points=8; cantrips=5; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2, 5:0, 6:0, 7:0, 8:0, 9:0
+  L9: (no feature); resources innate_sorcery=2, sorcery_points=9; cantrips=5; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1, 6:0, 7:0, 8:0, 9:0
+  L10: Metamagic; resources innate_sorcery=2, sorcery_points=10; cantrips=6; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:0, 7:0, 8:0, 9:0
+  L11: (no feature); resources innate_sorcery=2, sorcery_points=11; cantrips=6; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L12: Ability Score Improvement; resources innate_sorcery=2, sorcery_points=12; cantrips=6; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L13: (no feature); resources innate_sorcery=2, sorcery_points=13; cantrips=6; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L14: Subclass feature; resources innate_sorcery=2, sorcery_points=14; cantrips=6; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L15: (no feature); resources innate_sorcery=2, sorcery_points=15; cantrips=6; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L16: Ability Score Improvement; resources innate_sorcery=2, sorcery_points=16; cantrips=6; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L17: Metamagic; resources innate_sorcery=2, sorcery_points=17; cantrips=6; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1
+  L18: Subclass feature; resources innate_sorcery=2, sorcery_points=18; cantrips=6; prepared_spells=20; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1
+  L19: Epic Boon; resources innate_sorcery=2, sorcery_points=19; cantrips=6; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1
+  L20: Arcane Apotheosis; resources innate_sorcery=2, sorcery_points=20; cantrips=6; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1
+
+========================================================================
+Warlock (SRD 5.2.1 pp. 71)
+Primary ability: charisma (and)
+Hit Die: d8
+Saves: wisdom, charisma
+Skill choices: 2 from arcana, deception, history, intimidation, investigation, nature, religion
+Weapon training: simple
+Weapon note: Simple weapons
+Armor training: light
+Tool proficiencies: none
+Spellcasting ability: charisma
+Starting equipment:
+  A) Leather Armor, Sickle, 2 Daggers, Arcane Focus (orb), Book (occult lore), Scholar's Pack, and 15 GP
+  B) 100 GP
+Resources:
+  none in the class table
+Recoveries:
+  Pact Magic — level 1; target pact_slots; triggers short_rest, long_rest; amount all
+Levels:
+  L1: Eldritch Invocations, Pact Magic; limits eldritch_invocations=1; cantrips=2; prepared_spells=2; pact_slots=1; slot_level=1
+  L2: Magical Cunning; limits eldritch_invocations=3; cantrips=2; prepared_spells=3; pact_slots=2; slot_level=1
+  L3: Warlock Subclass; limits eldritch_invocations=3; cantrips=2; prepared_spells=4; pact_slots=2; slot_level=2
+  L4: Ability Score Improvement; limits eldritch_invocations=3; cantrips=3; prepared_spells=5; pact_slots=2; slot_level=2
+  L5: (no feature); limits eldritch_invocations=5; cantrips=3; prepared_spells=6; pact_slots=2; slot_level=3
+  L6: Subclass feature; limits eldritch_invocations=5; cantrips=3; prepared_spells=7; pact_slots=2; slot_level=3
+  L7: (no feature); limits eldritch_invocations=6; cantrips=3; prepared_spells=8; pact_slots=2; slot_level=4
+  L8: Ability Score Improvement; limits eldritch_invocations=6; cantrips=3; prepared_spells=9; pact_slots=2; slot_level=4
+  L9: Contact Patron; limits eldritch_invocations=7; cantrips=3; prepared_spells=10; pact_slots=2; slot_level=5
+  L10: Subclass feature; limits eldritch_invocations=7; cantrips=4; prepared_spells=10; pact_slots=2; slot_level=5
+  L11: Mystic Arcanum (level 6 spell); limits eldritch_invocations=7; cantrips=4; prepared_spells=11; pact_slots=3; slot_level=5
+  L12: Ability Score Improvement; limits eldritch_invocations=8; cantrips=4; prepared_spells=11; pact_slots=3; slot_level=5
+  L13: Mystic Arcanum (level 7 spell); limits eldritch_invocations=8; cantrips=4; prepared_spells=12; pact_slots=3; slot_level=5
+  L14: Subclass feature; limits eldritch_invocations=8; cantrips=4; prepared_spells=12; pact_slots=3; slot_level=5
+  L15: Mystic Arcanum (level 8 spell); limits eldritch_invocations=9; cantrips=4; prepared_spells=13; pact_slots=3; slot_level=5
+  L16: Ability Score Improvement; limits eldritch_invocations=9; cantrips=4; prepared_spells=13; pact_slots=3; slot_level=5
+  L17: Mystic Arcanum (level 9 spell); limits eldritch_invocations=9; cantrips=4; prepared_spells=14; pact_slots=4; slot_level=5
+  L18: (no feature); limits eldritch_invocations=10; cantrips=4; prepared_spells=14; pact_slots=4; slot_level=5
+  L19: Epic Boon; limits eldritch_invocations=10; cantrips=4; prepared_spells=15; pact_slots=4; slot_level=5
+  L20: Eldritch Master; limits eldritch_invocations=10; cantrips=4; prepared_spells=15; pact_slots=4; slot_level=5
+
+========================================================================
+Wizard (SRD 5.2.1 pp. 77)
+Primary ability: intelligence (and)
+Hit Die: d6
+Saves: intelligence, wisdom
+Skill choices: 2 from arcana, history, insight, investigation, medicine, nature, religion
+Weapon training: simple
+Weapon note: Simple weapons
+Armor training: none
+Tool proficiencies: none
+Spellcasting ability: intelligence
+Starting equipment:
+  A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP
+  B) 55 GP
+Resources:
+  none in the class table
+Recoveries:
+  Arcane Recovery — level 1; target spell_slots; triggers short_rest; amount half_level_round_up; frequency once_per_long_rest; max slot level 5
+Levels:
+  L1: Spellcasting, Ritual Adept, Arcane Recovery; cantrips=3; prepared_spells=4; slots 1:2, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L2: Scholar; cantrips=3; prepared_spells=5; slots 1:3, 2:0, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L3: Wizard Subclass; cantrips=3; prepared_spells=6; slots 1:4, 2:2, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L4: Ability Score Improvement; cantrips=4; prepared_spells=7; slots 1:4, 2:3, 3:0, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L5: Memorize Spell; cantrips=4; prepared_spells=9; slots 1:4, 2:3, 3:2, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L6: Subclass feature; cantrips=4; prepared_spells=10; slots 1:4, 2:3, 3:3, 4:0, 5:0, 6:0, 7:0, 8:0, 9:0
+  L7: (no feature); cantrips=4; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1, 5:0, 6:0, 7:0, 8:0, 9:0
+  L8: Ability Score Improvement; cantrips=4; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2, 5:0, 6:0, 7:0, 8:0, 9:0
+  L9: (no feature); cantrips=4; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1, 6:0, 7:0, 8:0, 9:0
+  L10: Subclass feature; cantrips=5; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:0, 7:0, 8:0, 9:0
+  L11: (no feature); cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L12: Ability Score Improvement; cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:0, 8:0, 9:0
+  L13: (no feature); cantrips=5; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L14: Subclass feature; cantrips=5; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:0, 9:0
+  L15: (no feature); cantrips=5; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L16: Ability Score Improvement; cantrips=5; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:0
+  L17: (no feature); cantrips=5; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1
+  L18: Spell Mastery; cantrips=5; prepared_spells=23; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1
+  L19: Epic Boon; cantrips=5; prepared_spells=24; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1
+  L20: Signature Spells; cantrips=5; prepared_spells=25; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1
+
+========================================================================
+Monk (SRD 5.2.1 pp. 50)
 Primary ability: dexterity, wisdom (and)
 Hit Die: d8
 Saves: strength, dexterity
 Skill choices: 2 from acrobatics, athletics, history, insight, religion, stealth
-Weapon training: simple, martial restrictions: {"martial": {"match": "all", "properties": ["light"]}}
+Weapon training: simple, martial
 Weapon note: Simple weapons and Martial weapons that have the Light property
 Armor training: none
 Tool proficiencies: Choose one type of Artisan's Tools or Musical Instrument (see Equipment)
@@ -55,8 +265,11 @@ Spellcasting ability: none
 Starting equipment:
   A) Spear, 5 Daggers, Artisan's Tools or Musical Instrument chosen for the tool proficiency above, Explorer's Pack, and 11 GP
   B) 50 GP
+Weapon restrictions: {"martial": {"match": "all", "properties": ["light"]}}
 Resources:
-  Focus Points — max by level: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20; recharge: short=all, long=all
+  Focus Points — max by level: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20; recharge: short=all_uses, long=all_uses
+Recoveries:
+  none
 Levels:
   L1: Martial Arts, Unarmored Defense; resources focus_points=0; scaling martial_arts=1d6, unarmored_movement=—
   L2: Monk's Focus, Unarmored Movement, Uncanny Metabolism; resources focus_points=2; scaling martial_arts=1d6, unarmored_movement=+10 ft.
@@ -80,38 +293,42 @@ Levels:
   L20: Body and Mind; resources focus_points=20; scaling martial_arts=1d12, unarmored_movement=+30 ft.
 
 ========================================================================
-Wizard
-Primary ability: intelligence (and)
-Hit Die: d6
-Saves: intelligence, wisdom
-Skill choices: 2 from arcana, history, insight, investigation, medicine, nature, religion
-Weapon training: simple
-Weapon note: Simple weapons
-Armor training: none
-Spellcasting ability: intelligence
+Rogue (SRD 5.2.1 pp. 62)
+Primary ability: dexterity (and)
+Hit Die: d8
+Saves: dexterity, intelligence
+Skill choices: 4 from acrobatics, athletics, deception, insight, intimidation, investigation, perception, persuasion, sleightOfHand, stealth
+Weapon training: simple, martial
+Weapon note: Simple weapons and Martial weapons that have the Finesse or Light property
+Armor training: light
+Tool proficiencies: Thieves' Tools
+Spellcasting ability: none
 Starting equipment:
-  A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP
-  B) 55 GP
+  A) Leather Armor, 2 Daggers, Shortsword, Shortbow, 20 Arrows, Quiver, Thieves' Tools, Burglar's Pack, and 8 GP
+  B) 100 GP
+Weapon restrictions: {"martial": {"match": "any", "properties": ["finesse", "light"]}}
 Resources:
   none in the class table
+Recoveries:
+  none
 Levels:
-  L1: Spellcasting, Ritual Adept, Arcane Recovery; cantrips=3; prepared_spells=4; slots 1:2
-  L2: Scholar; cantrips=3; prepared_spells=5; slots 1:3
-  L3: Wizard Subclass; cantrips=3; prepared_spells=6; slots 1:4, 2:2
-  L4: Ability Score Improvement; cantrips=4; prepared_spells=7; slots 1:4, 2:3
-  L5: Memorize Spell; cantrips=4; prepared_spells=9; slots 1:4, 2:3, 3:2
-  L6: Subclass feature; cantrips=4; prepared_spells=10; slots 1:4, 2:3, 3:3
-  L7: ; cantrips=4; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1
-  L8: Ability Score Improvement; cantrips=4; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2
-  L9: ; cantrips=4; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1
-  L10: Subclass feature; cantrips=5; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2
-  L11: ; cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1
-  L12: Ability Score Improvement; cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1
-  L13: ; cantrips=5; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1
-  L14: Subclass feature; cantrips=5; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1
-  L15: ; cantrips=5; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1
-  L16: Ability Score Improvement; cantrips=5; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1
-  L17: ; cantrips=5; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1
-  L18: Spell Mastery; cantrips=5; prepared_spells=23; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1
-  L19: Epic Boon; cantrips=5; prepared_spells=24; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1
-  L20: Signature Spells; cantrips=5; prepared_spells=25; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1
+  L1: Expertise, Sneak Attack, Thieves' Cant, Weapon Mastery; scaling sneak_attack=1d6
+  L2: Cunning Action; scaling sneak_attack=1d6
+  L3: Rogue Subclass, Steady Aim; scaling sneak_attack=2d6
+  L4: Ability Score Improvement; scaling sneak_attack=2d6
+  L5: Cunning Strike, Uncanny Dodge; scaling sneak_attack=3d6
+  L6: Expertise; scaling sneak_attack=3d6
+  L7: Evasion, Reliable Talent; scaling sneak_attack=4d6
+  L8: Ability Score Improvement; scaling sneak_attack=4d6
+  L9: Subclass feature; scaling sneak_attack=5d6
+  L10: Ability Score Improvement; scaling sneak_attack=5d6
+  L11: Improved Cunning Strike; scaling sneak_attack=6d6
+  L12: Ability Score Improvement; scaling sneak_attack=6d6
+  L13: Subclass feature; scaling sneak_attack=7d6
+  L14: Devious Strikes; scaling sneak_attack=7d6
+  L15: Slippery Mind; scaling sneak_attack=8d6
+  L16: Ability Score Improvement; scaling sneak_attack=8d6
+  L17: Subclass feature; scaling sneak_attack=9d6
+  L18: Elusive; scaling sneak_attack=9d6
+  L19: Epic Boon; scaling sneak_attack=10d6
+  L20: Stroke of Luck; scaling sneak_attack=10d6
