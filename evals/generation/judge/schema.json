@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["fidelity", "coherence", "specificity", "language"],
+  "properties": {
+    "fidelity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["justification", "score"],
+      "properties": {
+        "justification": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    },
+    "coherence": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["justification", "score"],
+      "properties": {
+        "justification": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    },
+    "specificity": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["justification", "score"],
+      "properties": {
+        "justification": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    },
+    "language": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["justification", "score"],
+      "properties": {
+        "justification": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 1, "maximum": 3 }
+      }
+    }
+  }
+}
