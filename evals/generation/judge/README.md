@@ -50,9 +50,17 @@ Then:
 ```bash
 node evals/generation/judge/report.mjs \
   --labels evals/generation/baselines/judge/rotulagem-ajuste.csv \
-  --split tuning --iteration 1 \
-  --judges /tmp/judge-character-tuning.jsonl,/tmp/judge-npc-tuning.jsonl,/tmp/judge-enemy-tuning.jsonl
+  --split tuning --iteration 2 \
+  --judges /tmp/judge-character-tuning-v2.jsonl,/tmp/judge-statblock-tuning-v2.jsonl,/tmp/judge-enemy-tuning-v2.jsonl
+
+node evals/generation/judge/report.mjs \
+  --labels evals/generation/baselines/judge/rotulagem-reservadas.csv \
+  --split reserved --iteration 2 \
+  --judges /tmp/judge-character-reserved-v2.jsonl,/tmp/judge-statblock-reserved-v2.jsonl
 ```
+
+The reserved enemy files are intentionally absent: `R01` was `not_judged` and the enemy suite was
+not started, so the partial reserved report uses the two files that exist.
 
 The model is `deepseek/deepseek-v4.1-flash-1017`, reasoning `medium`, temperature `0`. Each note
 records the model, rubric version, prompt version, iteration, suite, scores, cost and status.

@@ -30,9 +30,9 @@ Cost: US$ 0.0350. Fidelity, specificity and language met the target; coherence f
 
 ## Reserved validation — rubric v2 (partial, 5 of 10)
 
-The run stopped at the first error: `R01` returned no content after three attempts and was recorded
-as `not_judged`; the four reserved enemy cases were not run. Only the three character and two
-stat-block cases with a judged score are included.
+`R01` returned no content after three attempts and was recorded as `not_judged`; the stat-block
+suite continued with R04 and R05, and the four reserved enemy cases were not started. Only the
+three character and two stat-block cases with a judged score are included.
 
 | Criterion | Judged | Exact | Exact % | 2-point | 2-point % |
 | --- | --- | --- | --- | --- | --- |
