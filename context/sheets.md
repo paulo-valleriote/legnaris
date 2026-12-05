@@ -404,7 +404,9 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `armor.armorClass` is the chosen base: none 10 + Dex, light base + Dex, medium base + min(Dex, 2)
   (a negative Dex still applies), heavy base, Barbarian 10 + Dex + Con, Monk 10 + Dex + Wis,
   natural base + Dex. The Shield adds +2 to every choice, except that a Monk with a Shield drops
-  the Wisdom and uses 10 + Dex + 2; `armor.misc` stacks on top.
+  the Wisdom and uses 10 + Dex + 2; `armor.misc` stacks on top. The setup draws `armor.base` only
+  while light, medium, heavy or natural armor is chosen, the choices the formula reads it for
+  (LGN-600); none, Barbarian and Monk hide it and keep its value for when it applies again.
 - **Hit Dice** — character only. `hitDice.primary.size` enters the class Hit Die size (4–12,
   default 8), `hitDice.primary.count` = `max(0, level − the extra counts)`, and each pool enters a
   `spent` behind a derived `remaining` = `max(0, count − spent)`: `hitDice.primary.spent`, and
@@ -954,7 +956,9 @@ per-Template code. The fourteen kinds are:
   (`SheetFieldControl`, and one native select per exclusive group); derived leaves read as readouts
   and the title row may show one derived `summary` value. It is the home of every editable leaf no
   other piece draws (identity, armor, movement, hit-point and spellcasting setup, misc bonuses,
-  passive choice, coins).
+  passive choice, coins). An entry may carry `showWhen`, a list of choice flags: the row is drawn
+  only while one of them is on, and it subscribes to those paths so a choice change redraws it at
+  once.
 - `diceFormulas` — a closed disclosure that, once open, draws the generic form with no value
   control, only the Row and Section dice actions, so a formula is edited or rolled without a mode.
 - `textFields` — bound text leaves with their original label, an inline text edit that commits

@@ -115,6 +115,7 @@ function piecePaths(piece: PresetPiece): readonly string[] {
     case 'fields':
       return [
         ...piece.fields.map((field) => field.path),
+        ...piece.fields.flatMap((field) => field.showWhen ?? []),
         ...(piece.summary === undefined ? [] : [piece.summary]),
       ];
     case 'percentSkills':

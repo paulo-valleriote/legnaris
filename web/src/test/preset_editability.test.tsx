@@ -98,6 +98,21 @@ function conditionPaths(config: PresetConfig): Set<string> {
   return paths;
 }
 
+function pathsHiddenUntilAChoiceIsOn(config: PresetConfig): Set<string> {
+  const paths = new Set<string>();
+  for (const piece of config.pieces) {
+    if (piece.kind !== 'fields') {
+      continue;
+    }
+    for (const entry of piece.fields) {
+      if (entry.showWhen !== undefined) {
+        paths.add(entry.path);
+      }
+    }
+  }
+  return paths;
+}
+
 function enabled(element: Element | null): boolean {
   return element instanceof HTMLInputElement || element instanceof HTMLSelectElement
     ? !element.disabled
@@ -178,6 +193,7 @@ describe.each([
   const records = recordLeaves(template, data);
   const pips = pipPaths(config);
   const conditions = conditionPaths(config);
+  const hiddenUntilAChoiceIsOn = pathsHiddenUntilAChoiceIsOn(config);
 
   it('Happy path: every editable leaf of the template has an enabled editing control', () => {
     renderPresetSheet(config, template, sheet);
@@ -186,7 +202,11 @@ describe.each([
       if (!leaf.schema.isEditable) {
         continue;
       }
-      if (pips.has(leaf.path) || conditions.has(leaf.path)) {
+      if (
+        pips.has(leaf.path) ||
+        conditions.has(leaf.path) ||
+        hiddenUntilAChoiceIsOn.has(leaf.path)
+      ) {
         continue;
       }
       if (!enabled(staticControl(leaf.path))) {
