@@ -22,10 +22,17 @@ if [[ -n "$(git status --porcelain)" ]]; then
   exit 1
 fi
 
-stamp="$(date -u +%Y%m%dT%H%M%SZ)"
-work="$root/evals/generation/.artifacts/repetition-baseline-$stamp"
-round1="$work/round-1"
-round2="$work/round-2"
+if [[ -n "${REPETITION_BASELINE_RESUME_DIR:-}" ]]; then
+  work="$REPETITION_BASELINE_RESUME_DIR"
+  round1="$work/round-1"
+  round2="$work/round-2"
+  export REPETITION_RESUME=1
+else
+  stamp="$(date -u +%Y%m%dT%H%M%SZ)"
+  work="$root/evals/generation/.artifacts/repetition-baseline-$stamp"
+  round1="$work/round-1"
+  round2="$work/round-2"
+fi
 mkdir -p "$round1" "$round2"
 
 export REPETITION_BLOCKS=all
