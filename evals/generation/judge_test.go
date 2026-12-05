@@ -156,7 +156,7 @@ func TestJudgeReport(t *testing.T) {
 	judgePath := filepath.Join(dir, "judge.jsonl")
 	var lines []string
 	for _, row := range rows[1:] {
-		id := row[index["ficha_id"]]
+		id := row[0]
 		scores := map[string]any{}
 		for _, field := range []struct{ judge, label string }{
 			{"fidelity", "fidelidade_1_3"}, {"coherence", "coerencia_1_3"},

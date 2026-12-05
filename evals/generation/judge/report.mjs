@@ -7,6 +7,7 @@ const getArg = (name, fallback = '') => {
 };
 const labelsPath = getArg('--labels');
 const split = getArg('--split', 'tuning');
+const iteration = getArg('--iteration', '');
 const judgePaths = getArg('--judges').split(',').map((value) => value.trim()).filter(Boolean);
 const outputPath = getArg('--output');
 if (!labelsPath || judgePaths.length === 0) {
@@ -52,7 +53,9 @@ for (const path of judgePaths) {
   for (const line of readFileSync(path, 'utf8').split('\n')) {
     if (line.trim() === '') continue;
     const item = JSON.parse(line);
-    if (item.split === split) entries.push(item);
+    if (item.split !== split) continue;
+    if (iteration !== '' && String(item.iteration) !== String(iteration)) continue;
+    entries.push(item);
   }
 }
 const criteria = [

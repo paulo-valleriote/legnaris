@@ -112,6 +112,7 @@ async function callModel(item) {
     headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       model,
+      provider: { require_parameters: true, allow_fallbacks: true },
       temperature: 0,
       max_tokens: 2500,
       reasoning: { effort: 'medium' },

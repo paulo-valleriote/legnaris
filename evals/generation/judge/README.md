@@ -27,18 +27,18 @@ No command below was run with the model in this PR. After spend authorization:
 node evals/generation/judge/run.mjs --info --split tuning
 
 LLM_API_KEY="$OPENROUTER_API_KEY" node evals/generation/judge/run.mjs \
-  --suite character --split tuning --iteration 1 \
+  --suite fifth_character_v1 --split tuning --iteration 1 \
   --output /tmp/judge-character-tuning.jsonl \
   --ledger /tmp/judge-character-tuning-cost.jsonl --cap 1.00
 ```
 
-Repeat for `npc` and `enemy` (and for `reserved` only after the tuning iteration is settled).
+Repeat for `fifth_stat_block_v1` and `fifth_enemy_v1` (and for `reserved` only after the tuning iteration is settled).
 Then:
 
 ```bash
 node evals/generation/judge/report.mjs \
   --labels evals/generation/baselines/judge/rotulagem-ajuste.csv \
-  --split tuning \
+  --split tuning --iteration 1 \
   --judges /tmp/judge-character-tuning.jsonl,/tmp/judge-npc-tuning.jsonl,/tmp/judge-enemy-tuning.jsonl
 ```
 
