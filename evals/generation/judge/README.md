@@ -20,8 +20,8 @@ not sent. The 20 **tuning** sheets are the only ones used to adjust the rubric a
   copied unchanged.
 - `../baselines/judge/calibration/` — the 2026-12-05 calibration notes, ledgers, reports and
   spend; `rubric-v2` was not accepted because coherence stayed below the target. `plan-v3.md` and
-  `iteration-3/` hold the authorized v3 run; v3 missed the tuning specificity target, so it is not
-  accepted either.
+  `iteration-3/` hold the authorized v3 run; v3 is accepted for fidelity, coherence and language,
+  with specificity informational.
 
 ## Commands
 
@@ -89,4 +89,5 @@ human and judge scores. The calibration rule is **≥70% exact and ≤5% 2-point
 criterion**. The 20 tuning labels guide rubric/prompt changes; the 10 reserved labels are checked
 only in the final validation. The report is a calibration result, not a product gate. The
 2026-12-05 v3 run judged all 30 cases; tuning specificity was 60%, below the target, while reserved
-met all four criteria, so v3 is not accepted and no further iteration was run.
+met all four criteria. By user decision specificity is informational, so v3 is accepted for
+fidelity, coherence and language; no further iteration was run.

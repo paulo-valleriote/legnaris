@@ -327,8 +327,10 @@ The 2026-12-05 calibration used v1 for iteration 1 and v2 for iteration 2; v2 me
 specificity and language on tuning but coherence fell to 60%, and the partial reserved check
 showed a 20% coherence 2-point divergence, so v2 is not accepted. The authorized v3 run judged
 all 30 sheets with 0 `not_judged`; tuning fidelity, coherence and language passed but specificity
-was 60%, while reserved met all four criteria (coherence 100%). v3 is not accepted on tuning
-specificity and no further iteration was run. `rubric-v3.md` tightens only the coherence anchors;
+was 60%, while reserved met all four criteria (coherence 100%). v3 is accepted for fidelity,
+coherence and language; specificity is informational and uncalibrated, and no further iteration was
+run. `report.mjs` has no calibrated-criteria flag and still prints the threshold result for all
+four criteria, so the acceptance is recorded in the calibration README. `rubric-v3.md` tightens only the coherence anchors;
 `run.mjs` allows 4000 completion tokens and records the finish and token counts when content is
 empty. `run.mjs --rubric` and `--prompt` select a candidate; the plan, raw notes, ledgers and
 reports are under `evals/generation/baselines/judge/calibration/`.

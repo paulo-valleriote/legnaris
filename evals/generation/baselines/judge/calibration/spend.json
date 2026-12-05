@@ -28,7 +28,7 @@
   "notes": [
     "Only the 20 tuning labels adjusted the rubric and prompt; the reserved labels were validation only.",
     "R01 was not judged after three attempts with no content in iteration 2; with the 4000-token allowance it was judged on the first attempt in iteration 3.",
-    "Iteration 3 judged all 30 cases with 0 not_judged; tuning specificity was 60.0%, below the 70% target, so v3 is not accepted.",
+    "Iteration 3 judged all 30 cases with 0 not_judged; tuning specificity was 60.0%, below the 70% target, so specificity is informational and v3 is accepted only for fidelity, coherence and language.",
     "The ledger total is US$ 0.0032 above the key usage delta because of provider usage update and rounding."
   ],
   "iteration_3": {

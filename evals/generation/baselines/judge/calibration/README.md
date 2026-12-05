@@ -71,8 +71,15 @@ diagnostic was not triggered.
 
 Rubric v3 meets fidelity, coherence and language on tuning and all four criteria on reserved, but
 tuning specificity falls to 60% (12/20), below the 70% exact target. The single authorized v3
-execution is complete; calibration is **not accepted on specificity**, and no further iteration was
-run.
+execution is complete. The user accepted v3 for fidelity, coherence and language; specificity
+remains informational and uncalibrated. No further iteration was run.
+
+## Acceptance
+
+On 2026-12-05 the user accepted v3 for fidelity, coherence and language. Specificity is
+informational only: 60.0% exact on tuning and 80.0% on reserved. `report.mjs` has no
+calibrated-criteria flag and still prints the threshold result for all four criteria; the
+acceptance is recorded here and in `context/generation.md`.
 
 ## Spend
 

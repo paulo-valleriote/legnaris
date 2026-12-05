@@ -71,6 +71,7 @@ All 30 cases were judged; `not_judged` was 0 and `R01` was judged on its first a
 | Tuning (20) | 80.0% / 0.0% | 70.0% / 5.0% | 60.0% / 0.0% | 80.0% / 0.0% |
 | Reserved (10) | 80.0% / 0.0% | 100.0% / 0.0% | 80.0% / 0.0% | 80.0% / 0.0% |
 
-Each cell is exact agreement / 2-point divergence. Tuning specificity missed the 70% target, so v3
-is not accepted; the reserved set met every criterion. Spend was US$ 0.027878 tuning plus
+Each cell is exact agreement / 2-point divergence. Tuning specificity missed the 70% target; by
+user decision specificity is informational, and v3 is accepted for fidelity, coherence and language.
+The reserved set met every criterion. Spend was US$ 0.027878 tuning plus
 US$ 0.018582 reserved, US$ 0.046460 total; the key balance after the run was US$ 0.303109.
