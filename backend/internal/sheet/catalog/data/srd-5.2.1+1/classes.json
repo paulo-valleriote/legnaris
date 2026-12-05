@@ -75,7 +75,10 @@
             6,
             6
           ],
-          "recharge": "long_rest"
+          "recharge": {
+            "short_rest": "one",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -385,7 +388,8 @@
             "weapon_mastery": 4
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "bard",
@@ -878,7 +882,8 @@
             "9": 1
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "cleric",
@@ -950,7 +955,10 @@
             4,
             4
           ],
-          "recharge": "short_or_long_rest"
+          "recharge": {
+            "short_rest": "one",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -1385,7 +1393,8 @@
             "9": 1
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "druid",
@@ -1459,7 +1468,10 @@
             4,
             4
           ],
-          "recharge": "short_or_long_rest"
+          "recharge": {
+            "short_rest": "one",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -1898,7 +1910,8 @@
             "9": 1
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "fighter",
@@ -1982,7 +1995,10 @@
             4,
             4
           ],
-          "recharge": "short_or_long_rest"
+          "recharge": {
+            "short_rest": "one",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -2233,7 +2249,8 @@
             "weapon_mastery": 6
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "or"
     },
     {
       "id": "monk",
@@ -2304,7 +2321,10 @@
             19,
             20
           ],
-          "recharge": "short_or_long_rest"
+          "recharge": {
+            "short_rest": "all",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -2576,7 +2596,16 @@
             "focus_points": 20
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and",
+      "weapon_training_restriction": {
+        "martial": {
+          "properties": [
+            "light"
+          ],
+          "match": "all"
+        }
+      }
     },
     {
       "id": "paladin",
@@ -2652,7 +2681,10 @@
             3,
             3
           ],
-          "recharge": "short_or_long_rest"
+          "recharge": {
+            "short_rest": "one",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -2997,7 +3029,8 @@
             "5": 2
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "ranger",
@@ -3074,7 +3107,10 @@
             6,
             6
           ],
-          "recharge": "long_rest"
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -3421,7 +3457,8 @@
             "5": 2
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "rogue",
@@ -3659,7 +3696,17 @@
             "sneak_attack": "10d6"
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and",
+      "weapon_training_restriction": {
+        "martial": {
+          "properties": [
+            "finesse",
+            "light"
+          ],
+          "match": "any"
+        }
+      }
     },
     {
       "id": "sorcerer",
@@ -3728,7 +3775,10 @@
             19,
             20
           ],
-          "recharge": "long_rest"
+          "recharge": {
+            "short_rest": "none",
+            "long_rest": "all"
+          }
         }
       ],
       "levels": [
@@ -4166,7 +4216,8 @@
             "9": 1
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "warlock",
@@ -4469,7 +4520,8 @@
           "pact_slots": 4,
           "slot_level": 5
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     },
     {
       "id": "wizard",
@@ -4885,7 +4937,8 @@
             "9": 1
           }
         }
-      ]
+      ],
+      "primary_ability_mode": "and"
     }
   ]
 }

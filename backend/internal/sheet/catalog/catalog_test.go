@@ -20,6 +20,7 @@ func TestLoadClasses(t *testing.T) {
 	require.True(t, ok)
 	assert.Equal(t, 12, barbarian.HitDie)
 	assert.Equal(t, []string{"strength", "constitution"}, barbarian.Saves)
+	assert.Equal(t, "and", barbarian.PrimaryAbilityMode)
 	assert.Equal(t, 2, barbarian.SkillChoices.Count)
 	assert.Equal(t, []string{"simple", "martial"}, barbarian.WeaponTraining)
 	assert.Equal(t, []string{"light", "medium", "shields"}, barbarian.ArmorTraining)
@@ -27,6 +28,17 @@ func TestLoadClasses(t *testing.T) {
 	assert.Equal(t, "rages", barbarian.Resources[0].ID)
 	assert.Equal(t, 2, barbarian.Resources[0].MaxByLevel[0])
 	assert.Equal(t, 6, barbarian.Resources[0].MaxByLevel[19])
+	assert.Equal(t, Recharge{ShortRest: "one", LongRest: "all"}, barbarian.Resources[0].Recharge)
+
+	fighter, ok := data.ClassByID("fighter")
+	require.True(t, ok)
+	assert.Equal(t, "or", fighter.PrimaryAbilityMode)
+
+	monk, ok := data.ClassByID("monk")
+	require.True(t, ok)
+	assert.Equal(t, WeaponRestriction{Properties: []string{"light"}, Match: "all"}, monk.WeaponRestrictions["martial"])
+	require.Len(t, monk.Resources, 1)
+	assert.Equal(t, Recharge{ShortRest: "all", LongRest: "all"}, monk.Resources[0].Recharge)
 
 	wizard, ok := data.ClassByID("wizard")
 	require.True(t, ok)
@@ -42,6 +54,10 @@ func TestLoadClasses(t *testing.T) {
 	assert.Equal(t, 1, warlock.Levels[0].SlotLevel)
 	assert.Equal(t, 2, warlock.Levels[4].PactSlots)
 	assert.Equal(t, 3, warlock.Levels[4].SlotLevel)
+
+	sorcerer, ok := data.ClassByID("sorcerer")
+	require.True(t, ok)
+	assert.Equal(t, Recharge{ShortRest: "none", LongRest: "all"}, sorcerer.Resources[0].Recharge)
 
 	for _, class := range data.Classes {
 		require.Len(t, class.Levels, 20, class.ID)

@@ -37,6 +37,22 @@ var weaponIDs = map[string]bool{"simple": true, "martial": true}
 
 var hitDice = map[int]bool{6: true, 8: true, 10: true, 12: true}
 
+var primaryAbilityModes = map[string]bool{"and": true, "or": true}
+
+const (
+	rechargeNone = "none"
+	rechargeOne  = "one"
+	rechargeAll  = "all"
+)
+
+var rechargeAmounts = map[string]bool{rechargeNone: true, rechargeOne: true, rechargeAll: true}
+
+var weaponPropertyIDs = map[string]bool{
+	"ammunition": true, "finesse": true, "heavy": true, "light": true,
+	"loading": true, "range": true, "reach": true, "special": true,
+	"thrown": true, "two-handed": true, "versatile": true,
+}
+
 type Data struct {
 	Version string  `json:"version"`
 	Source  string  `json:"source"`
@@ -45,20 +61,22 @@ type Data struct {
 }
 
 type Class struct {
-	ID                  string            `json:"id"`
-	Name                string            `json:"name"`
-	PrimaryAbility      []string          `json:"primary_ability"`
-	HitDie              int               `json:"hit_die"`
-	Saves               []string          `json:"saves"`
-	SkillChoices        SkillChoices      `json:"skill_choices"`
-	ToolProficiencies   string            `json:"tool_proficiencies,omitempty"`
-	WeaponTraining      []string          `json:"weapon_training"`
-	WeaponTrainingNote  string            `json:"weapon_training_note,omitempty"`
-	ArmorTraining       []string          `json:"armor_training"`
-	SpellcastingAbility string            `json:"spellcasting_ability,omitempty"`
-	StartingEquipment   []EquipmentOption `json:"starting_equipment"`
-	Resources           []Resource        `json:"resources,omitempty"`
-	Levels              []ClassLevel      `json:"levels"`
+	ID                  string                       `json:"id"`
+	Name                string                       `json:"name"`
+	PrimaryAbility      []string                     `json:"primary_ability"`
+	PrimaryAbilityMode  string                       `json:"primary_ability_mode"`
+	HitDie              int                          `json:"hit_die"`
+	Saves               []string                     `json:"saves"`
+	SkillChoices        SkillChoices                 `json:"skill_choices"`
+	ToolProficiencies   string                       `json:"tool_proficiencies,omitempty"`
+	WeaponTraining      []string                     `json:"weapon_training"`
+	WeaponTrainingNote  string                       `json:"weapon_training_note,omitempty"`
+	WeaponRestrictions  map[string]WeaponRestriction `json:"weapon_training_restriction,omitempty"`
+	ArmorTraining       []string                     `json:"armor_training"`
+	SpellcastingAbility string                       `json:"spellcasting_ability,omitempty"`
+	StartingEquipment   []EquipmentOption            `json:"starting_equipment"`
+	Resources           []Resource                   `json:"resources,omitempty"`
+	Levels              []ClassLevel                 `json:"levels"`
 }
 
 type SkillChoices struct {
@@ -73,10 +91,20 @@ type EquipmentOption struct {
 }
 
 type Resource struct {
-	ID         string `json:"id"`
-	Name       string `json:"name"`
-	MaxByLevel []int  `json:"max_by_level"`
-	Recharge   string `json:"recharge"`
+	ID         string   `json:"id"`
+	Name       string   `json:"name"`
+	MaxByLevel []int    `json:"max_by_level"`
+	Recharge   Recharge `json:"recharge"`
+}
+
+type Recharge struct {
+	ShortRest string `json:"short_rest"`
+	LongRest  string `json:"long_rest"`
+}
+
+type WeaponRestriction struct {
+	Properties []string `json:"properties"`
+	Match      string   `json:"match"`
 }
 
 type ClassLevel struct {
@@ -98,7 +126,7 @@ func Load() (*Data, error) {
 		return nil, fmt.Errorf("read catalog classes: %w", err)
 	}
 	var data Data
-	if err := sharedjson.DecodeBytes(raw, &data); err != nil {
+	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
 		return nil, fmt.Errorf("decode catalog classes: %w", err)
 	}
 	if err := data.validate(); err != nil {
@@ -196,6 +224,9 @@ func validateClassTraining(class Class) error {
 	if err := validateAbilities("primary ability", class.PrimaryAbility, 1, 2); err != nil {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
+	if !primaryAbilityModes[class.PrimaryAbilityMode] {
+		return fmt.Errorf("class %q has invalid primary ability mode %q", class.ID, class.PrimaryAbilityMode)
+	}
 	if err := validateAbilities("save", class.Saves, 2, 2); err != nil {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
@@ -206,6 +237,9 @@ func validateClassTraining(class Class) error {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
 	if err := validateValues("weapon training", class.WeaponTraining, weaponIDs); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateWeaponRestrictions(class); err != nil {
 		return fmt.Errorf("class %q: %w", class.ID, err)
 	}
 	if class.SpellcastingAbility != "" && !abilityIDs[class.SpellcastingAbility] {
@@ -253,6 +287,28 @@ func validateValues(label string, values []string, allowed map[string]bool) erro
 	return nil
 }
 
+func validateWeaponRestrictions(class Class) error {
+	training := make(map[string]bool, len(class.WeaponTraining))
+	for _, value := range class.WeaponTraining {
+		training[value] = true
+	}
+	for category, restriction := range class.WeaponRestrictions {
+		if !training[category] {
+			return fmt.Errorf("weapon restriction names untrained category %q", category)
+		}
+		if restriction.Match != "all" && restriction.Match != "any" {
+			return fmt.Errorf("weapon restriction %q has invalid match %q", category, restriction.Match)
+		}
+		if len(restriction.Properties) == 0 {
+			return fmt.Errorf("weapon restriction %q has no properties", category)
+		}
+		if err := validateValues("weapon property", restriction.Properties, weaponPropertyIDs); err != nil {
+			return fmt.Errorf("weapon restriction %q: %w", category, err)
+		}
+	}
+	return nil
+}
+
 func validateSkillChoices(choices SkillChoices) error {
 	if choices.Count < 1 || choices.Count > len(choices.From) {
 		return fmt.Errorf("skill choices count %d is outside 1..%d", choices.Count, len(choices.From))
@@ -263,8 +319,14 @@ func validateSkillChoices(choices SkillChoices) error {
 func validateResources(resources []Resource) error {
 	ids := make(map[string]bool, len(resources))
 	for _, resource := range resources {
-		if !slugPattern.MatchString(resource.ID) || ids[resource.ID] || resource.Name == "" || resource.Recharge == "" {
+		if !slugPattern.MatchString(resource.ID) || ids[resource.ID] || resource.Name == "" {
 			return fmt.Errorf("invalid resource %q", resource.ID)
+		}
+		if !rechargeAmounts[resource.Recharge.ShortRest] || !rechargeAmounts[resource.Recharge.LongRest] {
+			return fmt.Errorf("resource %q has an invalid recharge", resource.ID)
+		}
+		if resource.Recharge.ShortRest == rechargeNone && resource.Recharge.LongRest == rechargeNone {
+			return fmt.Errorf("resource %q never recharges", resource.ID)
 		}
 		ids[resource.ID] = true
 		if len(resource.MaxByLevel) != 20 {

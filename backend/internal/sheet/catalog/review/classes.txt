@@ -1,23 +1,24 @@
 LGN-589 — Content catalog: classes review sample
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: class name, primary ability, Hit Die, saves, skill choices, weapon/armor training, starting equipment, every level 1-20 feature name, cantrips/prepared spells, spell slots (including pact), and resource maxima.
+Check these fields against the official PDF: class name, primary ability (and/or mode), Hit Die, saves, skill choices, weapon/armor training and restrictions, starting equipment, every level 1-20 feature name, cantrips/prepared spells, spell slots (including pact), and resource maxima/recharge.
 Only names and mechanical data are stored; feature rules text is not part of the catalog.
 
 ========================================================================
 Barbarian
-Primary ability: strength
+Primary ability: strength (and)
 Hit Die: d12
 Saves: strength, constitution
 Skill choices: 2 from animalHandling, athletics, intimidation, nature, perception, survival
-Weapon training: simple, martial (Simple and Martial weapons)
+Weapon training: simple, martial
+Weapon note: Simple and Martial weapons
 Armor training: light, medium, shields
 Spellcasting ability: none
 Starting equipment:
   A) Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP
   B) 75 GP
 Resources:
-  Rages — max by level: 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6; recharge: long_rest
+  Rages — max by level: 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6; recharge: short=one, long=all
 Levels:
   L1: Rage, Unarmored Defense, Weapon Mastery; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
   L2: Danger Sense, Reckless Attack; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
@@ -41,49 +42,51 @@ Levels:
   L20: Primal Champion; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
 
 ========================================================================
-Bard
-Primary ability: charisma
+Monk
+Primary ability: dexterity, wisdom (and)
 Hit Die: d8
-Saves: dexterity, charisma
-Skill choices: 3 from acrobatics, animalHandling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleightOfHand, stealth, survival
-Weapon training: simple (Simple weapons)
-Armor training: light
-Tool proficiencies: Choose 3 Musical Instruments (see Equipment)
-Spellcasting ability: charisma
+Saves: strength, dexterity
+Skill choices: 2 from acrobatics, athletics, history, insight, religion, stealth
+Weapon training: simple, martial restrictions: {"martial": {"match": "all", "properties": ["light"]}}
+Weapon note: Simple weapons and Martial weapons that have the Light property
+Armor training: none
+Tool proficiencies: Choose one type of Artisan's Tools or Musical Instrument (see Equipment)
+Spellcasting ability: none
 Starting equipment:
-  A) Leather Armor, 2 Daggers, Musical Instrument of your choice, Entertainer's Pack, and 19 GP
-  B) 90 GP
+  A) Spear, 5 Daggers, Artisan's Tools or Musical Instrument chosen for the tool proficiency above, Explorer's Pack, and 11 GP
+  B) 50 GP
 Resources:
-  none in the class table
+  Focus Points — max by level: 0, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20; recharge: short=all, long=all
 Levels:
-  L1: Bardic Inspiration, Spellcasting; cantrips=2; prepared_spells=4; slots 1:2; scaling bardic_die=D6
-  L2: Expertise, Jack of All Trades; cantrips=2; prepared_spells=5; slots 1:3; scaling bardic_die=D6
-  L3: Bard Subclass; cantrips=2; prepared_spells=6; slots 1:4, 2:2; scaling bardic_die=D6
-  L4: Ability Score Improvement; cantrips=3; prepared_spells=7; slots 1:4, 2:3; scaling bardic_die=D6
-  L5: Font of Inspiration; cantrips=3; prepared_spells=9; slots 1:4, 2:3, 3:2; scaling bardic_die=D8
-  L6: Subclass feature; cantrips=3; prepared_spells=10; slots 1:4, 2:3, 3:3; scaling bardic_die=D8
-  L7: Countercharm; cantrips=3; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1; scaling bardic_die=D8
-  L8: Ability Score Improvement; cantrips=3; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2; scaling bardic_die=D8
-  L9: Expertise; cantrips=3; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1; scaling bardic_die=D8
-  L10: Magical Secrets; cantrips=4; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2; scaling bardic_die=D10
-  L11: ; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1; scaling bardic_die=D10
-  L12: Ability Score Improvement; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1; scaling bardic_die=D10
-  L13: ; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1; scaling bardic_die=D10
-  L14: Subclass feature; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1; scaling bardic_die=D10
-  L15: ; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1; scaling bardic_die=D12
-  L16: Ability Score Improvement; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1; scaling bardic_die=D12
-  L17: ; cantrips=4; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1; scaling bardic_die=D12
-  L18: Superior Inspiration; cantrips=4; prepared_spells=20; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1; scaling bardic_die=D12
-  L19: Epic Boon; cantrips=4; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1; scaling bardic_die=D12
-  L20: Words of Creation; cantrips=4; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1; scaling bardic_die=D12
+  L1: Martial Arts, Unarmored Defense; resources focus_points=0; scaling martial_arts=1d6, unarmored_movement=—
+  L2: Monk's Focus, Unarmored Movement, Uncanny Metabolism; resources focus_points=2; scaling martial_arts=1d6, unarmored_movement=+10 ft.
+  L3: Deflect Attacks, Monk Subclass; resources focus_points=3; scaling martial_arts=1d6, unarmored_movement=+10 ft.
+  L4: Ability Score Improvement, Slow Fall; resources focus_points=4; scaling martial_arts=1d6, unarmored_movement=+10 ft.
+  L5: Extra Attack, Stunning Strike; resources focus_points=5; scaling martial_arts=1d8, unarmored_movement=+10 ft.
+  L6: Empowered Strikes, Subclass feature; resources focus_points=6; scaling martial_arts=1d8, unarmored_movement=+15 ft.
+  L7: Evasion; resources focus_points=7; scaling martial_arts=1d8, unarmored_movement=+15 ft.
+  L8: Ability Score Improvement; resources focus_points=8; scaling martial_arts=1d8, unarmored_movement=+15 ft.
+  L9: Acrobatic Movement; resources focus_points=9; scaling martial_arts=1d8, unarmored_movement=+15 ft.
+  L10: Heightened Focus, Self-Restoration; resources focus_points=10; scaling martial_arts=1d8, unarmored_movement=+20 ft.
+  L11: Subclass feature; resources focus_points=11; scaling martial_arts=1d10, unarmored_movement=+20 ft.
+  L12: Ability Score Improvement; resources focus_points=12; scaling martial_arts=1d10, unarmored_movement=+20 ft.
+  L13: Deflect Energy; resources focus_points=13; scaling martial_arts=1d10, unarmored_movement=+20 ft.
+  L14: Disciplined Survivor; resources focus_points=14; scaling martial_arts=1d10, unarmored_movement=+25 ft.
+  L15: Perfect Focus; resources focus_points=15; scaling martial_arts=1d10, unarmored_movement=+25 ft.
+  L16: Ability Score Improvement; resources focus_points=16; scaling martial_arts=1d10, unarmored_movement=+25 ft.
+  L17: Subclass feature; resources focus_points=17; scaling martial_arts=1d12, unarmored_movement=+25 ft.
+  L18: Superior Defense; resources focus_points=18; scaling martial_arts=1d12, unarmored_movement=+30 ft.
+  L19: Epic Boon; resources focus_points=19; scaling martial_arts=1d12, unarmored_movement=+30 ft.
+  L20: Body and Mind; resources focus_points=20; scaling martial_arts=1d12, unarmored_movement=+30 ft.
 
 ========================================================================
 Wizard
-Primary ability: intelligence
+Primary ability: intelligence (and)
 Hit Die: d6
 Saves: intelligence, wisdom
 Skill choices: 2 from arcana, history, insight, investigation, medicine, nature, religion
-Weapon training: simple (Simple weapons)
+Weapon training: simple
+Weapon note: Simple weapons
 Armor training: none
 Spellcasting ability: intelligence
 Starting equipment:
