@@ -284,6 +284,19 @@ func TestContentCatalogDenylist(t *testing.T) {
 			}
 		}
 	}
+
+	backgrounds := catalog.MustLoadBackgrounds()
+	for _, background := range backgrounds.Backgrounds {
+		values := []string{background.Name, background.Feat, background.FeatOption, background.ToolProficiency.Name, background.ToolProficiency.Category}
+		for _, option := range background.Equipment {
+			values = append(values, option.Text)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog background %q contains the denied term %q", background.ID, term)
+			}
+		}
+	}
 }
 
 func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {

@@ -1,0 +1,50 @@
+LGN-589 — Content catalog: backgrounds review sample
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+Check these fields against the official PDF: ability score choices and increase modes, feat and feat option, skill proficiencies, tool proficiency (fixed or choice), and starting equipment A/B.
+Only names and mechanical data are stored; feature rules text is not part of the catalog.
+The cited page number is the printed SRD page checked on 2026-12-05.
+
+========================================================================
+Acolyte (SRD 5.2.1 p. 83)
+Ability scores: intelligence, wisdom, charisma
+Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
+Feat: Magic Initiate (Cleric)
+Skills: insight, religion
+Tool: fixed Calligrapher's Supplies
+Equipment:
+  A) Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, and 8 GP
+  B) 50 GP
+
+========================================================================
+Criminal (SRD 5.2.1 p. 83)
+Ability scores: dexterity, constitution, intelligence
+Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
+Feat: Alert
+Skills: sleightOfHand, stealth
+Tool: fixed Thieves' Tools
+Equipment:
+  A) 2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, and 16 GP
+  B) 50 GP
+
+========================================================================
+Sage (SRD 5.2.1 p. 83)
+Ability scores: constitution, intelligence, wisdom
+Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
+Feat: Magic Initiate (Wizard)
+Skills: arcana, history
+Tool: fixed Calligrapher's Supplies
+Equipment:
+  A) Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, and 8 GP
+  B) 50 GP
+
+========================================================================
+Soldier (SRD 5.2.1 p. 83)
+Ability scores: strength, dexterity, constitution
+Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
+Feat: Savage Attacker
+Skills: athletics, intimidation
+Tool: choose 1 from Gaming Set
+Equipment:
+  A) Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, and 14 GP
+  B) 50 GP
