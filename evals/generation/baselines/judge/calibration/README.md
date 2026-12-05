@@ -47,9 +47,10 @@ Cost: US$ 0.0128. This is a partial validation and is not representative of the 
 
 Rubric v2 improves fidelity (30% to 85%), specificity (40% to 70%) and language (80% to 85%), but
 coherence regresses from 70% to 60% on tuning. The partial reserved check also shows a 20% 2-point
-divergence on coherence, above the 5% target. Calibration is therefore **not accepted**; no rubric
-v3 and no further paid calls were made. A third iteration focused on coherence needs new
-authorization.
+divergence on coherence, above the 5% target. Calibration is therefore **not accepted**; no v3
+run or further paid calls were made. A third iteration focused on coherence is authorized;
+`plan-v3.md` records the exact 30-sheet plan and the US$ 0.28 total cap, and no v3 paid call has
+been made yet.
 
 ## Spend
 

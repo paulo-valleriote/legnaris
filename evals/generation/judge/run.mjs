@@ -115,7 +115,7 @@ async function callModel(item) {
       model,
       provider: { require_parameters: true, allow_fallbacks: true },
       temperature: 0,
-      max_tokens: 2500,
+      max_tokens: 4000,
       reasoning: { effort: 'medium' },
       response_format: { type: 'json_schema', json_schema: { name: 'judge', strict: true, schema } },
       messages: [
@@ -131,9 +131,13 @@ async function callModel(item) {
 function extract(response) {
   const cost = response?.usage?.cost;
   if (typeof cost !== 'number' || !Number.isFinite(cost) || cost < 0) throw new Error('judge response has no known cost');
-  const content = response?.choices?.[0]?.message?.content;
+  const choice = response?.choices?.[0];
+  const content = choice?.message?.content;
   if (typeof content !== 'string' || content.trim() === '') {
-    const error = new Error('judge response has no content');
+    const finish = choice?.finish_reason || 'unknown';
+    const completion = response?.usage?.completion_tokens ?? 'unknown';
+    const reasoning = response?.usage?.completion_tokens_details?.reasoning_tokens ?? 'unknown';
+    const error = new Error(`judge response has no content (finish_reason=${finish}, completion_tokens=${completion}, reasoning_tokens=${reasoning})`);
     error.cost = cost;
     throw error;
   }
