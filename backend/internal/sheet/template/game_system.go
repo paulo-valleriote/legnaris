@@ -42,23 +42,23 @@ type GameSystems struct {
 
 var gameSystemIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
-var fifthEditionNames = GameSystemNames{
-	Classes: catalog.MustLoad().ClassNames(),
-	Subclasses: []string{
-		"Path of the Berserker", "College of Lore", "Life Domain", "Circle of the Land",
-		"Champion", "Warrior of the Open Hand", "Oath of Devotion", "Hunter", "Thief",
-		"Draconic Sorcery", "Fiend Patron", "Evoker",
-	},
-	Species: []string{
-		"Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling",
-	},
-	Backgrounds: []string{"Acolyte", "Criminal", "Sage", "Soldier"},
-	Conditions: []string{
-		"Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled",
-		"Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone",
-		"Restrained", "Stunned", "Unconscious",
-	},
-}
+var fifthEditionNames = func() GameSystemNames {
+	classes := catalog.MustLoad()
+	subclasses := catalog.MustLoadSubclasses()
+	return GameSystemNames{
+		Classes:    classes.ClassNames(),
+		Subclasses: subclasses.SubclassNames(),
+		Species: []string{
+			"Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling",
+		},
+		Backgrounds: []string{"Acolyte", "Criminal", "Sage", "Soldier"},
+		Conditions: []string{
+			"Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled",
+			"Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone",
+			"Restrained", "Stunned", "Unconscious",
+		},
+	}
+}()
 
 var fifthEditionClassSaves = map[string][]string{
 	"Barbarian": {abilityStrength, abilityConstitution},

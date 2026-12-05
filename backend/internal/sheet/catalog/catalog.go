@@ -55,6 +55,8 @@ var recoveryTriggers = map[string]bool{
 
 var resourceLimits = map[string]bool{"": true, "once_per_turn": true}
 
+var spellOptionIDs = map[string]bool{"arid": true, "polar": true, "temperate": true, "tropical": true}
+
 var recoveryAmounts = map[string]bool{
 	"all": true, "one": true, "half_level_round_down": true,
 	"half_level_round_up": true, "to_two": true,
@@ -155,6 +157,33 @@ type ClassLevel struct {
 	Scaling        map[string]string `json:"scaling,omitempty"`
 }
 
+type SubclassData struct {
+	Version    string     `json:"version"`
+	Source     string     `json:"source"`
+	License    string     `json:"license"`
+	Subclasses []Subclass `json:"subclasses"`
+}
+
+type Subclass struct {
+	ID             string            `json:"id"`
+	Name           string            `json:"name"`
+	ClassID        string            `json:"class_id"`
+	Features       []SubclassFeature `json:"features"`
+	SpellOptions   []string          `json:"spell_options,omitempty"`
+	PreparedSpells []PreparedSpell   `json:"prepared_spells,omitempty"`
+}
+
+type SubclassFeature struct {
+	Level int    `json:"level"`
+	Name  string `json:"name"`
+}
+
+type PreparedSpell struct {
+	ClassLevel int    `json:"class_level"`
+	Name       string `json:"name"`
+	Option     string `json:"option,omitempty"`
+}
+
 func Load() (*Data, error) {
 	raw, err := dataFS.ReadFile("data/" + Version + "/classes.json")
 	if err != nil {
@@ -193,6 +222,50 @@ func (data *Data) ClassByID(id string) (Class, bool) {
 		}
 	}
 	return Class{}, false
+}
+
+func LoadSubclasses() (*SubclassData, error) {
+	raw, err := dataFS.ReadFile("data/" + Version + "/subclasses.json")
+	if err != nil {
+		return nil, fmt.Errorf("read catalog subclasses: %w", err)
+	}
+	var data SubclassData
+	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
+		return nil, fmt.Errorf("decode catalog subclasses: %w", err)
+	}
+	classes, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	if err := data.validate(classes); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func MustLoadSubclasses() *SubclassData {
+	data, err := LoadSubclasses()
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func (data *SubclassData) SubclassNames() []string {
+	names := make([]string, 0, len(data.Subclasses))
+	for _, subclass := range data.Subclasses {
+		names = append(names, subclass.Name)
+	}
+	return names
+}
+
+func (data *SubclassData) SubclassByID(id string) (Subclass, bool) {
+	for _, subclass := range data.Subclasses {
+		if subclass.ID == id {
+			return subclass, true
+		}
+	}
+	return Subclass{}, false
 }
 
 func (data *Data) validate() error {
@@ -527,6 +600,133 @@ func validateLevelResources(level ClassLevel, resources map[string]Resource) err
 		}
 		if len(resource.MaxByLevel) == 20 && value > resource.MaxByLevel[level.Level-1] {
 			return fmt.Errorf("level %d %q value %d exceeds its maximum", level.Level, id, value)
+		}
+	}
+	return nil
+}
+
+func (data *SubclassData) validate(classes *Data) error {
+	if data.Version != Version {
+		return fmt.Errorf("subclass catalog version %q does not match %q", data.Version, Version)
+	}
+	if strings.TrimSpace(data.Source) == "" {
+		return fmt.Errorf("subclass catalog source is empty")
+	}
+	if strings.TrimSpace(data.License) == "" {
+		return fmt.Errorf("subclass catalog license is empty")
+	}
+	if len(data.Subclasses) != len(classes.Classes) {
+		return fmt.Errorf("subclass catalog has %d subclasses, want %d", len(data.Subclasses), len(classes.Classes))
+	}
+	classIDs := make(map[string]bool, len(classes.Classes))
+	for _, class := range classes.Classes {
+		classIDs[class.ID] = true
+	}
+	ids := make(map[string]bool, len(data.Subclasses))
+	names := make(map[string]bool, len(data.Subclasses))
+	covered := make(map[string]bool, len(data.Subclasses))
+	for _, subclass := range data.Subclasses {
+		if err := validateSubclassIdentity(subclass, classIDs, ids, names, covered); err != nil {
+			return err
+		}
+		if err := validateSubclass(subclass); err != nil {
+			return fmt.Errorf("subclass %q: %w", subclass.ID, err)
+		}
+		ids[subclass.ID] = true
+		names[subclass.Name] = true
+		covered[subclass.ClassID] = true
+	}
+	return validateSubclassCoverage(classes, covered)
+}
+
+func validateSubclassIdentity(subclass Subclass, classIDs, ids, names, covered map[string]bool) error {
+	if !slugPattern.MatchString(subclass.ID) || ids[subclass.ID] || subclass.Name == "" || names[subclass.Name] {
+		return fmt.Errorf("invalid subclass %q", subclass.ID)
+	}
+	if !classIDs[subclass.ClassID] {
+		return fmt.Errorf("subclass %q names unknown class %q", subclass.ID, subclass.ClassID)
+	}
+	if covered[subclass.ClassID] {
+		return fmt.Errorf("class %q has more than one subclass", subclass.ClassID)
+	}
+	return nil
+}
+
+func validateSubclassCoverage(classes *Data, covered map[string]bool) error {
+	for _, class := range classes.Classes {
+		if !covered[class.ID] {
+			return fmt.Errorf("class %q has no subclass", class.ID)
+		}
+	}
+	return nil
+}
+
+func validateSubclass(subclass Subclass) error {
+	if len(subclass.Features) == 0 {
+		return fmt.Errorf("has no features")
+	}
+	if err := validateSubclassFeatures(subclass.Features); err != nil {
+		return err
+	}
+	options, err := validateSubclassSpellOptions(subclass.SpellOptions)
+	if err != nil {
+		return err
+	}
+	return validateSubclassPreparedSpells(subclass.PreparedSpells, options)
+}
+
+func validateSubclassFeatures(features []SubclassFeature) error {
+	previousLevel := 0
+	seen := make(map[string]bool, len(features))
+	for _, feature := range features {
+		if feature.Level < 1 || feature.Level > 20 || feature.Level < previousLevel {
+			return fmt.Errorf("feature %q has invalid level %d", feature.Name, feature.Level)
+		}
+		key := fmt.Sprintf("%d:%s", feature.Level, feature.Name)
+		if strings.TrimSpace(feature.Name) == "" || seen[key] {
+			return fmt.Errorf("feature %q is empty or duplicated", feature.Name)
+		}
+		seen[key] = true
+		previousLevel = feature.Level
+	}
+	return nil
+}
+
+func validateSubclassSpellOptions(spellOptions []string) (map[string]bool, error) {
+	options := make(map[string]bool, len(spellOptions))
+	for _, option := range spellOptions {
+		if !spellOptionIDs[option] || options[option] {
+			return nil, fmt.Errorf("invalid or duplicate spell option %q", option)
+		}
+		options[option] = true
+	}
+	return options, nil
+}
+
+func validateSubclassPreparedSpells(spells []PreparedSpell, options map[string]bool) error {
+	seen := make(map[string]bool, len(spells))
+	optionSpells := make(map[string]int, len(options))
+	for _, spell := range spells {
+		if spell.ClassLevel < 1 || spell.ClassLevel > 20 || strings.TrimSpace(spell.Name) == "" {
+			return fmt.Errorf("invalid prepared spell %q", spell.Name)
+		}
+		if spell.Option != "" {
+			if !options[spell.Option] {
+				return fmt.Errorf("prepared spell %q has unknown option %q", spell.Name, spell.Option)
+			}
+			optionSpells[spell.Option]++
+		} else if len(options) > 0 {
+			return fmt.Errorf("prepared spell %q has no option", spell.Name)
+		}
+		key := fmt.Sprintf("%s:%d:%s", spell.Option, spell.ClassLevel, spell.Name)
+		if seen[key] {
+			return fmt.Errorf("prepared spell %q is duplicated", spell.Name)
+		}
+		seen[key] = true
+	}
+	for option := range options {
+		if optionSpells[option] == 0 {
+			return fmt.Errorf("spell option %q has no prepared spells", option)
 		}
 	}
 	return nil

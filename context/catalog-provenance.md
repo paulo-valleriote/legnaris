@@ -30,6 +30,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `fifth_character_v1` | cc-by-4.0 | own structure and labels; class, species, background and condition names from the System Reference Document 5.2.1, attributed through `GET /licenses`. |
   | `fifth_stat_block_v1` | cc-by-4.0 | own structure and labels; SRD 5.2.1 names and stat-block vocabulary, attributed through `GET /licenses`. |
   | `srd-5.2.1+1` / `classes` | cc-by-4.0 | Content catalog classes: SRD 5.2.1 names and mechanical class data, converted from the cited Markdown draft and checked against the official PDF; own JSON structure. |
+  | `srd-5.2.1+1` / `subclasses` | cc-by-4.0 | Content catalog subclasses: SRD 5.2.1 names, features by level and always-prepared spells, checked against the official PDF; own JSON structure. |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
@@ -46,7 +47,8 @@ is `downfallx/dnd-5e-srd-markdown` at commit
 `1b4b99dcb786cdd1a2fb26f8acec1551191f1ca4` (README and LICENSE state CC BY 4.0), checked entity
 by entity against that PDF. The catalog review sample per entity type is under
 `backend/internal/sheet/catalog/review/`; classes are in `classes.txt` (Bard, Paladin, Fighter,
-Sorcerer, Warlock, Wizard, Monk and Rogue). A later entity type may
+Sorcerer, Warlock, Wizard, Monk and Rogue), and subclasses are in `subclasses.txt` (all 12). A
+later entity type may
 append to the same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 

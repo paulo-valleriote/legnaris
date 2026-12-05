@@ -231,6 +231,23 @@ func TestContentCatalogDenylist(t *testing.T) {
 			}
 		}
 	}
+
+	subclasses := catalog.MustLoadSubclasses()
+	for _, subclass := range subclasses.Subclasses {
+		values := []string{subclass.Name}
+		for _, feature := range subclass.Features {
+			values = append(values, feature.Name)
+		}
+		values = append(values, subclass.SpellOptions...)
+		for _, spell := range subclass.PreparedSpells {
+			values = append(values, spell.Name)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog subclass %q contains the denied term %q", subclass.ID, term)
+			}
+		}
+	}
 }
 
 func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {
