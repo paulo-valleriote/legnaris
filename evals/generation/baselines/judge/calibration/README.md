@@ -43,14 +43,36 @@ three character and two stat-block cases with a judged score are included.
 
 Cost: US$ 0.0128. This is a partial validation and is not representative of the full reserved set.
 
+## Iteration 3 — rubric v3 (tuning n=20, reserved n=10)
+
+Tuning:
+
+| Criterion | Exact | Exact % | 2-point | 2-point % |
+| --- | --- | --- | --- | --- |
+| Fidelity | 16/20 | 80.0% | 0/20 | 0.0% |
+| Coherence | 14/20 | 70.0% | 1/20 | 5.0% |
+| Specificity | 12/20 | 60.0% | 0/20 | 0.0% |
+| Language | 16/20 | 80.0% | 0/20 | 0.0% |
+
+Reserved:
+
+| Criterion | Exact | Exact % | 2-point | 2-point % |
+| --- | --- | --- | --- | --- |
+| Fidelity | 8/10 | 80.0% | 0/10 | 0.0% |
+| Coherence | 10/10 | 100.0% | 0/10 | 0.0% |
+| Specificity | 8/10 | 80.0% | 0/10 | 0.0% |
+| Language | 8/10 | 80.0% | 0/10 | 0.0% |
+
+Cost: US$ 0.0279 tuning + US$ 0.0186 reserved = US$ 0.0465. All 30 cases were judged;
+`R01` was judged on its first attempt with the 4000-token allowance, so the new `finish_reason`
+diagnostic was not triggered.
+
 ## Outcome
 
-Rubric v2 improves fidelity (30% to 85%), specificity (40% to 70%) and language (80% to 85%), but
-coherence regresses from 70% to 60% on tuning. The partial reserved check also shows a 20% 2-point
-divergence on coherence, above the 5% target. Calibration is therefore **not accepted**; no v3
-run or further paid calls were made. A third iteration focused on coherence is authorized;
-`plan-v3.md` records the exact 30-sheet plan and the US$ 0.28 total cap, and no v3 paid call has
-been made yet.
+Rubric v3 meets fidelity, coherence and language on tuning and all four criteria on reserved, but
+tuning specificity falls to 60% (12/20), below the 70% exact target. The single authorized v3
+execution is complete; calibration is **not accepted on specificity**, and no further iteration was
+run.
 
 ## Spend
 
@@ -58,11 +80,13 @@ been made yet.
 | --- | --- |
 | Iteration 1 tuning | 0.0311 |
 | Iteration 2 tuning | 0.0350 |
-| Reserved partial | 0.0128 |
-| Ledger total | 0.0789 |
-| Key usage delta | 0.0743 |
-| Key balance after | 0.3510 |
+| Iteration 2 reserved partial | 0.0128 |
+| Iteration 3 tuning | 0.0279 |
+| Iteration 3 reserved | 0.0186 |
+| Ledger total | 0.1254 |
+| Key usage delta | 0.1221 |
+| Key balance after | 0.3031 |
 
-The key usage went from US$ 0.574754117 to US$ 0.649040151. The US$ 0.0046 difference from the
+The key usage went from US$ 0.574754117 to US$ 0.696891006. The US$ 0.0032 difference from the
 ledgers is provider usage update and rounding. The per-call notes and ledgers are in
-`iteration-1/` and `iteration-2/`.
+`iteration-1/`, `iteration-2/` and `iteration-3/`.

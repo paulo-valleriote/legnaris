@@ -325,12 +325,13 @@ exact agreement, 2-point divergence and the score distribution per criterion. Th
 rule is ≥70% exact and ≤5% 2-point divergence per criterion; it is reported, not a product gate.
 The 2026-12-05 calibration used v1 for iteration 1 and v2 for iteration 2; v2 met fidelity,
 specificity and language on tuning but coherence fell to 60%, and the partial reserved check
-showed a 20% coherence 2-point divergence, so v2 is not accepted. A third iteration is authorized;
-`rubric-v3.md` tightens only the coherence anchors, `run.mjs` allows 4000 completion tokens and
-records the finish and token counts when content is empty, and `plan-v3.md` sets a US$ 0.28 total
-cap for the 30 tuning and reserved sheets. No v3 paid call has been made. `run.mjs --rubric` and
-`--prompt` select a candidate; raw notes, ledgers and reports are under
-`evals/generation/baselines/judge/calibration/`.
+showed a 20% coherence 2-point divergence, so v2 is not accepted. The authorized v3 run judged
+all 30 sheets with 0 `not_judged`; tuning fidelity, coherence and language passed but specificity
+was 60%, while reserved met all four criteria (coherence 100%). v3 is not accepted on tuning
+specificity and no further iteration was run. `rubric-v3.md` tightens only the coherence anchors;
+`run.mjs` allows 4000 completion tokens and records the finish and token counts when content is
+empty. `run.mjs --rubric` and `--prompt` select a candidate; the plan, raw notes, ledgers and
+reports are under `evals/generation/baselines/judge/calibration/`.
 
 ### Template metadata
 

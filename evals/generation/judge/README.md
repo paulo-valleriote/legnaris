@@ -19,8 +19,9 @@ not sent. The 20 **tuning** sheets are the only ones used to adjust the rubric a
 - `../baselines/judge/rotulagem-ajuste.csv` and `rotulagem-reservadas.csv` — Paulo's labels,
   copied unchanged.
 - `../baselines/judge/calibration/` — the 2026-12-05 calibration notes, ledgers, reports and
-  spend; `rubric-v2` was not accepted because coherence stayed below the target. `plan-v3.md`
-  records the authorized v3 plan and its US$ 0.28 total cap; no v3 paid call was made yet.
+  spend; `rubric-v2` was not accepted because coherence stayed below the target. `plan-v3.md` and
+  `iteration-3/` hold the authorized v3 run; v3 missed the tuning specificity target, so it is not
+  accepted either.
 
 ## Commands
 
@@ -73,9 +74,9 @@ records the model, rubric version, prompt version, iteration, suite, scores, cos
 - Two iterations over 30 sheets = 60 judge calls; at the current OpenRouter price for this model
   that is roughly **US$ 0.02–0.05** total, plus a small retry margin. The hard cap is **US$ 1.00
   per suite per run**, with one ledger per suite. The calibration spent US$ 0.0789 in the ledgers
-  and left about US$ 0.35 on the key; see `../baselines/judge/calibration/spend.json`. The v3 plan
-  raises the completion allowance to 4000 tokens and uses a US$ 0.28 total cap across the tuning
-  and reserved runs.
+  and left about US$ 0.35 on the key; see `../baselines/judge/calibration/spend.json`. The v3 run
+  used a 4000-token completion allowance and a US$ 0.28 total cap; it spent US$ 0.0465 and left
+  US$ 0.3031 on the key.
 - The runner stops on an unknown cost or when the ledger exceeds the cap; it never counts an
   unknown cost as zero.
 - A generation that is missing from the case list is not judged; an invalid judge response is
@@ -86,4 +87,6 @@ records the model, rubric version, prompt version, iteration, suite, scores, cos
 For each criterion, the report shows exact agreement, 2-point divergence and the distribution of
 human and judge scores. The calibration rule is **≥70% exact and ≤5% 2-point divergence per
 criterion**. The 20 tuning labels guide rubric/prompt changes; the 10 reserved labels are checked
-only in the final validation. The report is a calibration result, not a product gate.
+only in the final validation. The report is a calibration result, not a product gate. The
+2026-12-05 v3 run judged all 30 cases; tuning specificity was 60%, below the target, while reserved
+met all four criteria, so v3 is not accepted and no further iteration was run.

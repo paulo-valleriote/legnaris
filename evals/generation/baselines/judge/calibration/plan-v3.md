@@ -1,7 +1,8 @@
 # Judge v3 plan — LGN-588
 
-Status: prepared, no paid call made. Only the 20 tuning labels were used to change the coherence
-anchors; the reserved labels are validation only and were not used to adjust v3.
+Status: executed once on 2026-12-05; no further iteration. Only the 20 tuning labels were used to
+change the coherence anchors; the reserved labels are validation only and were not used to adjust
+v3.
 
 ## What changes
 
@@ -59,3 +60,17 @@ case).
 Run tuning and reserved as separate invocations with one ledger per split. Report both splits with
 `report.mjs` and keep the JSONL, ledgers and reports under
 `evals/generation/baselines/judge/calibration/iteration-3/`.
+
+## Result
+
+All 30 cases were judged; `not_judged` was 0 and `R01` was judged on its first attempt with the
+4000-token allowance, so the new `finish_reason` diagnostic was not triggered.
+
+| Split | Fidelity | Coherence | Specificity | Language |
+| --- | --- | --- | --- | --- |
+| Tuning (20) | 80.0% / 0.0% | 70.0% / 5.0% | 60.0% / 0.0% | 80.0% / 0.0% |
+| Reserved (10) | 80.0% / 0.0% | 100.0% / 0.0% | 80.0% / 0.0% | 80.0% / 0.0% |
+
+Each cell is exact agreement / 2-point divergence. Tuning specificity missed the 70% target, so v3
+is not accepted; the reserved set met every criterion. Spend was US$ 0.027878 tuning plus
+US$ 0.018582 reserved, US$ 0.046460 total; the key balance after the run was US$ 0.303109.

@@ -18,16 +18,28 @@
     "reserved_partial_usd": 0.012807,
     "total_usd": 0.047763
   },
-  "ledger_total_usd": 0.078899,
+  "ledger_total_usd": 0.125359,
   "key_usage": {
     "before_usd": 0.574754117,
-    "after_usd": 0.649040151,
-    "delta_usd": 0.074286034
+    "after_usd": 0.696891006,
+    "delta_usd": 0.122136889
   },
-  "key_remaining_usd": 0.350959849,
+  "key_remaining_usd": 0.303108994,
   "notes": [
     "Only the 20 tuning labels adjusted the rubric and prompt; the reserved labels were validation only.",
-    "R01 was not judged after three attempts with no content; the reserved enemy cases were not run after that error.",
-    "The ledger total is US$ 0.0046 above the key usage delta because of provider usage update and rounding."
-  ]
+    "R01 was not judged after three attempts with no content in iteration 2; with the 4000-token allowance it was judged on the first attempt in iteration 3.",
+    "Iteration 3 judged all 30 cases with 0 not_judged; tuning specificity was 60.0%, below the 70% target, so v3 is not accepted.",
+    "The ledger total is US$ 0.0032 above the key usage delta because of provider usage update and rounding."
+  ],
+  "iteration_3": {
+    "rubric": "rubric-v3+7b97ddfa258d",
+    "prompt": "prompt-v3+87d33c425a60",
+    "tuning_usd": 0.027878,
+    "reserved_usd": 0.018582,
+    "total_usd": 0.04646,
+    "not_judged": 0,
+    "cap_tuning_usd": 0.18,
+    "cap_reserved_usd": 0.1,
+    "cap_total_usd": 0.28
+  }
 }
