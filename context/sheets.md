@@ -254,8 +254,9 @@ and a retired slug or version is never reused.
 ### Armor base
 
 The fifth-edition armor base is a number with a minimum of 0. Generation clears it to 0 when the
-concept has no armor and derives the armor choice/base from a named armor or natural armor; the
-armor-class formula is unchanged. The UI part of the follow-up hides and recalculates the dead
+concept has no armor and derives the armor choice/base from a named armor, natural armor or an
+explicit wearing phrase; mending or keeping armor alone does not select it. The armor-class formula
+is unchanged. The UI part of the follow-up hides and recalculates the dead
 base separately.
 
 ### Game system

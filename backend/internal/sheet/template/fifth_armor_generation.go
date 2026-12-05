@@ -16,11 +16,11 @@ type armorGenerationRule struct {
 }
 
 var armorGenerationRules = []armorGenerationRule{
-	{phrases: []string{"chain mail", "cota de malha", "cota de malhas"}, choice: fifthArmorChoiceHeavyKey, base: 16},
+	{phrases: []string{"half plate", "half-plate", "meia-armadura", "meia armadura"}, choice: fifthArmorChoiceMediumKey, base: 15},
+	{phrases: []string{"plate armor", "plate armour", "plate mail", "full plate", "armadura de placas", "armadura completa"}, choice: fifthArmorChoiceHeavyKey, base: 18},
+	{phrases: []string{"chain mail", "chainmail", "cota de malha", "cota de malhas"}, choice: fifthArmorChoiceHeavyKey, base: 16},
 	{phrases: []string{"splint", "armadura segmentada"}, choice: fifthArmorChoiceHeavyKey, base: 17},
-	{phrases: []string{"plate armor", "full plate", "armadura de placas", "armadura completa"}, choice: fifthArmorChoiceHeavyKey, base: 18},
 	{phrases: []string{"ring mail", "cota de aneis"}, choice: fifthArmorChoiceHeavyKey, base: 14},
-	{phrases: []string{"half plate", "meia-armadura", "meia armadura"}, choice: fifthArmorChoiceMediumKey, base: 15},
 	{phrases: []string{"breastplate", "peitoral", "couraca"}, choice: fifthArmorChoiceMediumKey, base: 14},
 	{phrases: []string{"scale mail", "armadura de escamas"}, choice: fifthArmorChoiceMediumKey, base: 14},
 	{phrases: []string{"chain shirt", "camisa de malha"}, choice: fifthArmorChoiceMediumKey, base: 13},
@@ -32,7 +32,7 @@ var armorGenerationRules = []armorGenerationRule{
 	{phrases: []string{"medium armor", "armadura media"}, choice: fifthArmorChoiceMediumKey, base: 13},
 	{phrases: []string{"light armor", "armadura leve"}, choice: fifthArmorChoiceLightKey, base: 11},
 	{phrases: []string{"natural armor", "armadura natural", "natural armour", "carapace", "carapaca", "shell", "concha"}, choice: fifthArmorChoiceNaturalKey, base: 13},
-	{phrases: []string{"armor", "armadura"}, choice: fifthArmorChoiceHeavyKey, base: 16},
+	{phrases: []string{"wearing armor", "wearing armour", "wears armor", "wears armour", "wear armor", "wear armour", "wore armor", "wore armour", "clad in armor", "clad in armour", "dressed in armor", "dressed in armour", "in armor", "in armour", "suit of armor", "suit of armour", "veste armadura", "vestindo armadura", "vestir armadura", "usa armadura", "usando armadura", "usar armadura", "em armadura", "trajando armadura", "traja armadura"}, choice: fifthArmorChoiceHeavyKey, base: 16},
 }
 
 func NormalizeGenerated(tmpl *Template, dag *DAG, kind plan.SheetKind, concept string, values map[string]any) (map[string]any, error) {
@@ -69,14 +69,13 @@ func normalizeArmorUpdates(tmpl *Template, kind plan.SheetKind, concept string, 
 		matched = false
 	}
 	updates := map[string]any{}
-	shield := conceptMentionsShield(concept)
-	if shield {
+	if conceptMentionsShield(concept) {
 		if _, ok := armor[fifthArmorShieldKey]; ok {
 			updates[fifthArmorShieldKey] = 1.0
 		}
 	}
 	if !matched {
-		return normalizeNoArmor(armor, updates)
+		return normalizeNoArmor(armor, updates, concept)
 	}
 	if choice == fifthArmorChoiceNaturalKey {
 		if current, ok := numberValue(armor[fifthArmorBaseKey]); ok && current > 0 {
@@ -88,13 +87,15 @@ func normalizeArmorUpdates(tmpl *Template, kind plan.SheetKind, concept string, 
 	return map[string]any{fifthArmorSection: updates}
 }
 
-func normalizeNoArmor(armor, updates map[string]any) map[string]any {
-	if numberIsOne(armor[fifthArmorChoiceBarbarianKey]) {
+func normalizeNoArmor(armor, updates map[string]any, concept string) map[string]any {
+	if _, ok := armor[fifthArmorChoiceBarbarianKey]; ok &&
+		(numberIsOne(armor[fifthArmorChoiceBarbarianKey]) || conceptMentionsBarbarian(concept)) {
 		setArmorChoice(armor, updates, fifthArmorChoiceBarbarianKey)
 		updates[fifthArmorBaseKey] = 0.0
 		return map[string]any{fifthArmorSection: updates}
 	}
-	if numberIsOne(armor[fifthArmorChoiceMonkKey]) {
+	if _, ok := armor[fifthArmorChoiceMonkKey]; ok &&
+		(numberIsOne(armor[fifthArmorChoiceMonkKey]) || conceptMentionsMonk(concept)) {
 		setArmorChoice(armor, updates, fifthArmorChoiceMonkKey)
 		updates[fifthArmorBaseKey] = 0.0
 		return map[string]any{fifthArmorSection: updates}
@@ -123,7 +124,7 @@ func armorFromConcept(concept string) (string, float64, bool) {
 	}
 	for _, rule := range armorGenerationRules {
 		for _, phrase := range rule.phrases {
-			if strings.Contains(lower, phrase) {
+			if containsPhrase(lower, phrase) {
 				return rule.choice, rule.base, true
 			}
 		}
@@ -133,16 +134,81 @@ func armorFromConcept(concept string) (string, float64, bool) {
 
 func conceptMentionsShield(concept string) bool {
 	lower := normalizeConcept(concept)
-	return strings.Contains(lower, "shield") || strings.Contains(lower, "escudo")
-}
-
-func conceptHasNoArmor(concept string) bool {
-	for _, phrase := range []string{"no armor", "no armour", "without armor", "without armour", "unarmored", "unarmoured", "sem armadura", "sem armaduras", "sem usar armadura", "nao usa armadura"} {
-		if strings.Contains(concept, phrase) {
+	for _, phrase := range []string{
+		"without a shield", "without shield", "without any shield", "no shield",
+		"not carrying a shield", "does not carry a shield", "unshielded",
+		"sem escudo", "sem um escudo", "sem nenhum escudo", "nao usa escudo",
+		"nao carrega escudo", "nao leva escudo",
+	} {
+		if containsPhrase(lower, phrase) {
+			return false
+		}
+	}
+	for _, phrase := range []string{"shield", "buckler", "escudo", "broquel"} {
+		if containsPhrase(lower, phrase) {
 			return true
 		}
 	}
 	return false
+}
+
+func conceptHasNoArmor(concept string) bool {
+	for _, phrase := range []string{
+		"no armor", "no armour", "without armor", "without armour",
+		"not wearing armor", "not wearing armour", "not in armor", "not in armour",
+		"does not wear armor", "does not wear armour", "doesn't wear armor", "doesn't wear armour",
+		"unarmored", "unarmoured",
+		"sem armadura", "sem armaduras", "sem usar armadura", "nao usa armadura",
+		"nao veste armadura", "nao esta usando armadura", "nao usa armaduras",
+	} {
+		if containsPhrase(concept, phrase) {
+			return true
+		}
+	}
+	return false
+}
+
+func conceptMentionsBarbarian(concept string) bool {
+	return containsAnyPhrase(concept, "barbarian", "barbarians", "barbaro", "barbara", "barbaros", "barbaras")
+}
+
+func conceptMentionsMonk(concept string) bool {
+	return containsAnyPhrase(concept, "monk", "monks", "monge", "monges")
+}
+
+func containsAnyPhrase(text string, phrases ...string) bool {
+	lower := normalizeConcept(text)
+	for _, phrase := range phrases {
+		if containsPhrase(lower, phrase) {
+			return true
+		}
+	}
+	return false
+}
+
+func containsPhrase(text, phrase string) bool {
+	if phrase == "" {
+		return false
+	}
+	for offset := 0; offset <= len(text)-len(phrase); {
+		index := strings.Index(text[offset:], phrase)
+		if index < 0 {
+			return false
+		}
+		index += offset
+		end := index + len(phrase)
+		beforeOK := index == 0 || !isWordByte(text[index-1])
+		afterOK := end == len(text) || !isWordByte(text[end])
+		if beforeOK && afterOK {
+			return true
+		}
+		offset = index + 1
+	}
+	return false
+}
+
+func isWordByte(value byte) bool {
+	return value >= 'a' && value <= 'z' || value >= '0' && value <= '9'
 }
 
 func setArmorChoice(source, updates map[string]any, selected string) {

@@ -303,11 +303,12 @@ is never scheduled or triggered by a pull request.
 
 After the model output is assembled, the fifth-character and stat-block
 templates normalize armor from the concept without another model call. A concept with no armor
-(or an explicit no-armor phrase) selects `choiceNone`, sets `armor.base` to 0 and keeps a
-Barbarian/Monk unarmored-defense choice when present; a named armor or natural armor maps to the
-matching light/medium/heavy/natural choice and base. The armor base schema now allows 0. This
-change is after the `618c2b41` baseline; it changes the fifth-character `prompt_version` from
-`v1+f92f5dcfb46b` to `v1+4c11154da704` because the output schema changed.
+(or an explicit no-armor phrase) selects `choiceNone`, sets `armor.base` to 0 and selects or keeps a
+Barbarian/Monk unarmored-defense choice when the template offers it; a named armor or natural
+armor maps to the matching light/medium/heavy/natural choice and base. A generic armor mention only
+counts with a wearing phrase, so mending or keeping armor does not select it. The armor base schema
+now allows 0. This change is after the `618c2b41` baseline; it changes the fifth-character
+`prompt_version` from `v1+f92f5dcfb46b` to `v1+4c11154da704` because the output schema changed.
 
 ### Template metadata
 
