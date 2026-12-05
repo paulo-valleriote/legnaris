@@ -191,17 +191,21 @@ const setupPieces: readonly PresetPiece[] = [
     key: 'armorSetup',
     title: 'preset.fields.armor',
     summary: 'armor.armorClass',
-    fields: paths(
-      'armor.choiceNone',
-      'armor.choiceLight',
-      'armor.choiceMedium',
-      'armor.choiceHeavy',
-      'armor.choiceBarbarian',
-      'armor.choiceMonk',
-      'armor.base',
-      'armor.shield',
-      'armor.misc',
-    ),
+    fields: [
+      ...paths(
+        'armor.choiceNone',
+        'armor.choiceLight',
+        'armor.choiceMedium',
+        'armor.choiceHeavy',
+        'armor.choiceBarbarian',
+        'armor.choiceMonk',
+      ),
+      {
+        path: 'armor.base',
+        showWhen: ['armor.choiceLight', 'armor.choiceMedium', 'armor.choiceHeavy'],
+      },
+      ...paths('armor.shield', 'armor.misc'),
+    ],
   },
   {
     kind: 'fields',

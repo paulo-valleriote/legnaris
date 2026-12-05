@@ -80,6 +80,24 @@ test.describe('the sheet journey', () => {
     await expect(page.getByText('Unsaved changes: Strength 14 → 16')).toHaveCount(0);
   });
 
+  test('a person sees the armor base only for an armor that uses it', async ({ page }) => {
+    await openSheet(page);
+    await page.getByRole('button', { name: 'Edit sheet' }).click();
+
+    const armor = page.getByTestId('compose-fields-armorSetup');
+    await armor.locator('summary').click();
+
+    const base = armor.locator('[data-field-path="armor.base"]');
+    await expect(base).toHaveCount(0);
+
+    await armor.getByRole('combobox', { name: 'Armor' }).selectOption('armor.choiceLight');
+    await expect(base).toBeVisible();
+    await expect(base.getByRole('textbox', { name: 'Armor class base' })).toHaveValue('10');
+
+    await armor.getByRole('combobox', { name: 'Armor' }).selectOption('armor.choiceMonk');
+    await expect(base).toHaveCount(0);
+  });
+
   test('a person rolls a skill from the play surface and reads the result', async ({ page }) => {
     await openSheet(page);
 

@@ -1,4 +1,4 @@
-import { useCallback, useId, useSyncExternalStore } from 'react';
+import { useCallback, useId, useMemo, useSyncExternalStore } from 'react';
 import { valueAtPath } from '../../../api/models/sheet';
 import {
   EXCLUSIVE_NONE_VALUE,
@@ -20,6 +20,29 @@ type FieldsRow =
 
 function parentPath(path: string): string {
   return path.slice(0, path.lastIndexOf('.'));
+}
+
+function useActiveChoices(conditions: readonly string[]): ReadonlySet<string> {
+  const { store } = usePresetContext();
+  const key = conditions.join('\u0000');
+  const paths = useMemo(() => (key === '' ? [] : key.split('\u0000')), [key]);
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const unsubscribes = paths.map((path) => store.subscribePath(path, listener));
+      return () => {
+        for (const unsubscribe of unsubscribes) {
+          unsubscribe();
+        }
+      };
+    },
+    [store, paths],
+  );
+  const snapshot = useSyncExternalStore(subscribe, () =>
+    paths
+      .filter((path) => exclusiveValueIsOn(valueAtPath(store.getState().data, path)))
+      .join('\u0000'),
+  );
+  return useMemo(() => new Set(snapshot === '' ? [] : snapshot.split('\u0000')), [snapshot]);
 }
 
 export function fieldsRows(
@@ -147,8 +170,18 @@ function SummaryValue({ path }: { readonly path: string }) {
 
 export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
   const { fields } = usePresetContext();
+  const conditions = useMemo(
+    () => [...new Set(piece.fields.flatMap((entry) => entry.showWhen ?? []))],
+    [piece.fields],
+  );
+  const activeChoices = useActiveChoices(conditions);
   const rows = fieldsRows(
-    piece.fields.map((entry) => entry.path),
+    piece.fields
+      .filter(
+        (entry) =>
+          entry.showWhen === undefined || entry.showWhen.some((path) => activeChoices.has(path)),
+      )
+      .map((entry) => entry.path),
     fields,
   );
 
