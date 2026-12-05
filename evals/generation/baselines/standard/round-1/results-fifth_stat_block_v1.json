@@ -1,0 +1,2282 @@
+{
+  "evalId": "eval-vvn-2026-12-04T22:57:58",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-04T22:57:58.690Z",
+    "prompts": [
+      {
+        "id": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "raw": "{{concept}}",
+        "label": "{{concept}}",
+        "provider": "legnaris-generation-fifth_stat_block_v1",
+        "metrics": {
+          "score": 14,
+          "testPassCount": 12,
+          "testFailCount": 4,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 28,
+          "assertFailCount": 4,
+          "totalLatencyMs": 72435,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 16,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "306df147-3315-4369-a6a4-41df0a411a0c",
+        "latencyMs": 4188,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A grizzled human veteran who commands the town watch, carries a scarred longsword, and knows every alley in the city.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":2,\"score\":14},\"dexterity\":{\"mod\":1,\"score\":13},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":3,\"score\":16},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8 + 3\",\"misc\":0,\"name\":\"Longsword\",\"notes\":\"Melee Weapon Attack: +5 to hit, reach 5 ft., one target.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6 + 3\",\"misc\":0,\"name\":\"Crossbow\",\"notes\":\"Ranged Weapon Attack: +3 to hit, range 80/320 ft., one target.\",\"position\":1,\"proficient\":1,\"toHit\":3}},\"armor\":{\"armorClass\":11,\"base\":17,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":18,\"count\":9,\"current\":0,\"maximum\":58,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Town Watch Commander\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":12},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":2},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":1,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":1,\"total\":2},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"City Knowledge\",\"position\":0,\"text\":\"The commander knows every alley and secret passage in the city, and has advantage on Intelligence checks to recall local layouts.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/01-watch-veteran",
+          "vars": {
+            "concept": "A grizzled human veteran who commands the town watch, carries a scarred longsword, and knows every alley in the city."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 3
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A grizzled human veteran who commands the town watch, carries a scarred longsword, and knows every alley in the city."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 3
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "3257956a-4a9f-4f34-9130-e60601dc0d01",
+        "latencyMs": 4582,
+        "namedScores": {},
+        "prompt": {
+          "raw": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":1,\"score\":12},\"constitution\":{\"mod\":1,\"score\":13},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":1,\"score\":12},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":2,\"score\":14}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d6\",\"misc\":2,\"name\":\"Walking Stick\",\"notes\":\"Melee attack with a stick\",\"position\":0,\"proficient\":1,\"toHit\":4},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d4\",\"misc\":2,\"name\":\"Herbal Tonic\",\"notes\":\"Ranged attack with a vial of irritant\",\"position\":1,\"proficient\":1,\"toHit\":6}},\"armor\":{\"armorClass\":14,\"base\":10,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":2,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":25,\"zero\":0},\"hitPoints\":{\"conBonus\":3,\"count\":3,\"current\":0,\"maximum\":13,\"size\":6,\"temp\":0},\"identity\":{\"challengeRating\":0.125,\"name\":\"Elderly Halfling Herbalist\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":14},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":1},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":2}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":2},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":0,\"total\":1},\"history\":{\"misc\":0,\"rank\":0,\"total\":1},\"insight\":{\"misc\":0,\"rank\":1,\"total\":4},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":0,\"rank\":2,\"total\":6},\"nature\":{\"misc\":0,\"rank\":1,\"total\":3},\"perception\":{\"misc\":0,\"rank\":1,\"total\":4},\"performance\":{\"misc\":0,\"rank\":0,\"total\":1},\"persuasion\":{\"misc\":0,\"rank\":1,\"total\":3},\"religion\":{\"misc\":0,\"rank\":0,\"total\":1},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":1,\"total\":4},\"survival\":{\"misc\":0,\"rank\":1,\"total\":4}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":25,\"walkTotal\":25},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Brave\",\"position\":0,\"text\":\"The herbalist has advantage on saving throws against being frightened.\"},\"r00000000000000000000000000000001\":{\"name\":\"Halfling Nimbleness\",\"position\":1,\"text\":\"The herbalist can move through the space of any creature that is of a size larger than hers.\"},\"r00000000000000000000000000000002\":{\"name\":\"Lucky\",\"position\":2,\"text\":\"When the herbalist rolls a 1 on the d20 for an attack roll, ability check, or saving throw, she can reroll the die and must use the new roll.\"},\"r00000000000000000000000000000003\":{\"name\":\"Keen Hearing and Smell\",\"position\":3,\"text\":\"The herbalist has advantage on Wisdom (Perception) checks that rely on hearing or smell.\"},\"r00000000000000000000000000000004\":{\"name\":\"Herbal Remedies\",\"position\":4,\"text\":\"The herbalist can prepare herbal remedies that duplicate the effects of a potion of healing, using 1 hour of work and local plants.\"},\"r00000000000000000000000000000005\":{\"name\":\"Well-Connected\",\"position\":5,\"text\":\"The herbalist knows every rumor in the village and can gather information from locals in 1d4 hours.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/02-halfling-herbalist",
+          "vars": {
+            "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "f9ad8cbd-5f0a-4c69-a7f1-a00b631166c2",
+        "latencyMs": 5704,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A young elven scout who guides caravans through the forest and never stays in one place for long.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":0,\"score\":10},\"dexterity\":{\"mod\":3,\"score\":16},\"intelligence\":{\"mod\":1,\"score\":12},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":1,\"score\":13}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6 + 3\",\"misc\":0,\"name\":\"Shortsword\",\"notes\":\"Melee attack; Slashing damage.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8 + 3\",\"misc\":0,\"name\":\"Longbow\",\"notes\":\"Ranged attack; Piercing damage.\",\"position\":1,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":14,\"base\":14,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":1,\"shield\":0},\"bonusActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Nimble Escape\",\"position\":0,\"text\":\"The scout takes the Disengage or Hide action.\"},\"r00000000000000000000000000000001\":{\"name\":\"Dash\",\"position\":1,\"text\":\"The scout takes the Dash action.\"}},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":100,\"zero\":0},\"hitPoints\":{\"conBonus\":0,\"count\":2,\"current\":0,\"maximum\":9,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.5,\"name\":\"Scout\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":3,\"score\":13},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":15},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":0},\"dexterity\":{\"misc\":0,\"prof\":1,\"total\":5},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":3},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":1},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":2,\"rank\":1,\"total\":5},\"perception\":{\"misc\":2,\"rank\":1,\"total\":5},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":1},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":3},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":3},\"survival\":{\"misc\":2,\"rank\":1,\"total\":5}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Keen Hearing and Sight\",\"position\":0,\"text\":\"The scout has advantage on Wisdom (Perception) checks that rely on hearing or sight.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/03-elf-scout",
+          "vars": {
+            "concept": "A young elven scout who guides caravans through the forest and never stays in one place for long."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 0.5
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A young elven scout who guides caravans through the forest and never stays in one place for long."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 0.5
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "0f9beb17-fb97-4628-a679-7c46fc1c8465",
+        "latencyMs": 4027,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A dwarven blacksmith who once forged weapons for a mountain lord and keeps a heavy hammer under the counter.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":2,\"score\":14},\"dexterity\":{\"mod\":0,\"score\":10},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":2,\"score\":14},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d6+4 bludgeoning\",\"misc\":0,\"name\":\"Light Hammer\",\"notes\":\"Melee or Ranged Attack Roll: +4, reach 5 ft. or range 20/60 ft. One target. Hit: 6 (1d6 + 4) bludgeoning damage.\",\"position\":0,\"proficient\":1,\"toHit\":4}},\"armor\":{\"armorClass\":10,\"base\":12,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":25,\"zero\":0},\"hitPoints\":{\"conBonus\":12,\"count\":6,\"current\":0,\"maximum\":39,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.125,\"name\":\"Mountain Forge Blacksmith\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":0,\"score\":10},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":14},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":2},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":0},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":0,\"total\":2},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":0},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":2,\"rank\":1,\"total\":6},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":1,\"rank\":1,\"total\":4},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":0},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":0},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":20,\"walkTotal\":20},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Forgecraft\",\"position\":0,\"text\":\"The blacksmith has proficiency with smith's tools and knows how to repair and forge metal arms and armor.\"},\"r00000000000000000000000000000001\":{\"name\":\"Dwarven Craft\",\"position\":1,\"text\":\"The blacksmith has darkvision 60 feet and can hold a grudge against those who have wronged the mountain lord.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/04-dwarf-blacksmith",
+          "vars": {
+            "concept": "A dwarven blacksmith who once forged weapons for a mountain lord and keeps a heavy hammer under the counter."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A dwarven blacksmith who once forged weapons for a mountain lord and keeps a heavy hammer under the counter."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "30c6d47a-b008-4084-b7f6-8c765c9c9337",
+        "latencyMs": 4155,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A tiefling innkeeper who reads fortunes for travelers and keeps a dagger hidden under the bar.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":2,\"score\":14},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":1,\"score\":12},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":1,\"score\":13}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d4+2 piercing\",\"misc\":0,\"name\":\"Dagger\",\"notes\":\"Melee or Ranged Attack Roll: +4 to hit, reach 5 ft. or range 20/60 ft., one target.\",\"position\":0,\"proficient\":1,\"toHit\":4},\"r00000000000000000000000000000001\":{\"abilityCharisma\":1,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"\",\"misc\":0,\"name\":\"Fortune Reading\",\"notes\":\"Reads a willing creature's omens during a short rest, granting it advantage on one ability check of its choice within 24\",\"position\":1,\"proficient\":1,\"toHit\":4}},\"armor\":{\"armorClass\":12,\"base\":12,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":50,\"zero\":0},\"hitPoints\":{\"conBonus\":5,\"count\":5,\"current\":0,\"maximum\":27,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.25,\"name\":\"Tiefling Innkeeper\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":12},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":2},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":2,\"rank\":1,\"total\":6},\"history\":{\"misc\":0,\"rank\":0,\"total\":1},\"insight\":{\"misc\":2,\"rank\":1,\"total\":5},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":1},\"perception\":{\"misc\":1,\"rank\":0,\"total\":2},\"performance\":{\"misc\":0,\"rank\":0,\"total\":2},\"persuasion\":{\"misc\":2,\"rank\":1,\"total\":6},\"religion\":{\"misc\":0,\"rank\":0,\"total\":1},\"sleightOfHand\":{\"misc\":2,\"rank\":1,\"total\":6},\"stealth\":{\"misc\":2,\"rank\":0,\"total\":4},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Darkvision\",\"position\":0,\"text\":\"The innkeeper can see in dim light within 60 feet as if it were bright light and in darkness as if it were dim light, discerning colors only as shades of gray.\"},\"r00000000000000000000000000000001\":{\"name\":\"Otherworldly Presence\",\"position\":1,\"text\":\"The innkeeper knows the Thaumaturgy cantrip, using Charisma as the spellcasting ability.\"},\"r00000000000000000000000000000002\":{\"name\":\"Fire Resistance\",\"position\":2,\"text\":\"The innkeeper has Resistance to Fire damage.\"},\"r00000000000000000000000000000003\":{\"name\":\"Fortune Teller\",\"position\":3,\"text\":\"The innkeeper has advantage on ability checks made to read omens or interpret signs.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/05-tiefling-innkeeper",
+          "vars": {
+            "concept": "A tiefling innkeeper who reads fortunes for travelers and keeps a dagger hidden under the bar."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 4,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A tiefling innkeeper who reads fortunes for travelers and keeps a dagger hidden under the bar."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 2 should be 0.5",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 2 should be 0.5",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 2 should be 0.5",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "0b913a01-0c09-446b-94ce-a169dba7c781",
+        "latencyMs": 4080,
+        "namedScores": {},
+        "prompt": {
+          "raw": "An orc hunter who tracks game for a frontier camp and respects only a clean kill.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":9},\"constitution\":{\"mod\":2,\"score\":14},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":-1,\"score\":9},\"strength\":{\"mod\":3,\"score\":16},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d12 + 3\",\"misc\":0,\"name\":\"Greataxe\",\"notes\":\"Melee attack, one target.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6 + 2\",\"misc\":0,\"name\":\"Longbow\",\"notes\":\"Ranged attack, one target, range 150/600 ft.\",\"position\":1,\"proficient\":1,\"toHit\":4},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1 + 3\",\"misc\":0,\"name\":\"Unarmed Strike\",\"notes\":\"Melee attack, one target, bludgeoning damage.\",\"position\":2,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":12,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":450,\"zero\":0},\"hitPoints\":{\"conBonus\":8,\"count\":4,\"current\":0,\"maximum\":34,\"size\":12,\"temp\":0},\"identity\":{\"challengeRating\":2,\"name\":\"Orc Game Tracker\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":15},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":4},\"dexterity\":{\"misc\":0,\"prof\":1,\"total\":4},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-1},\"strength\":{\"misc\":0,\"prof\":1,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-1},\"athletics\":{\"misc\":0,\"rank\":2,\"total\":7},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":-1},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":2,\"total\":3},\"perception\":{\"misc\":0,\"rank\":2,\"total\":5},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":2,\"total\":5}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Ancestral Guidance\",\"position\":0,\"text\":\"Illuminated by a hunting spirit, the tracker can take the Dash action as a bonus action at any time.\"},\"r00000000000000000000000000000001\":{\"name\":\"Keen Track\",\"position\":1,\"text\":\"The tracker has advantage on Insight checks and on Wisdom checks to follow a trail or study signs of game.\"},\"r00000000000000000000000000000002\":{\"name\":\"Clean Kill Ethic\",\"position\":2,\"text\":\"The tracker respects only honest, clean kills and takes no pleasure in cruelty or wasteful slaughter.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "npc/06-orc-hunter",
+          "vars": {
+            "concept": "An orc hunter who tracks game for a frontier camp and respects only a clean kill."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 0.5
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 5,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "An orc hunter who tracks game for a frontier camp and respects only a clean kill."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 0.5
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "d8fe43ec-a7b3-4c88-a3ea-3ce3b0bccdc2",
+        "latencyMs": 3045,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A gnome tinkerer who repairs clocks, builds small mechanical toys, and always smells of oil.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":3,\"score\":16},\"intelligence\":{\"mod\":2,\"score\":15},\"strength\":{\"mod\":-1,\"score\":8},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6+3\",\"misc\":0,\"name\":\"Tinker's Wrench\",\"notes\":\"Melee attack with a wrench or small tool.\",\"position\":0,\"proficient\":0,\"toHit\":3}},\"armor\":{\"armorClass\":13,\"base\":12,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":50,\"zero\":0},\"hitPoints\":{\"conBonus\":4,\"count\":4,\"current\":0,\"maximum\":18,\"size\":6,\"temp\":0},\"identity\":{\"challengeRating\":0.25,\"name\":\"Gnome Tinkerer\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":3,\"score\":13},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":10},\"reactions\":{\"r00000000000000000000000000000000\":{\"name\":\"Skitter Aside\",\"position\":0,\"text\":\"When a creature moves within reach, the gnome can move up to half its speed without provoking opportunity attacks.\"}},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":3},\"intelligence\":{\"misc\":2,\"prof\":1,\"total\":6},\"strength\":{\"misc\":0,\"prof\":0,\"total\":-1},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":3},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":2},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":-1},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":2,\"rank\":1,\"total\":6},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":2},\"perception\":{\"misc\":0,\"rank\":0,\"total\":0},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":2},\"sleightOfHand\":{\"misc\":3,\"rank\":0,\"total\":6},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":3},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":25,\"walkTotal\":25},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Gnome Cunning\",\"position\":0,\"text\":\"The gnome has advantage on Intelligence, Wisdom, and Charisma saving throws against magic.\"},\"r00000000000000000000000000000001\":{\"name\":\"Clockwork Repair\",\"position\":1,\"text\":\"The gnome can spend 10 minutes to repair or patch a small mechanical device, restoring it to working order.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/07-gnome-tinkerer",
+          "vars": {
+            "concept": "A gnome tinkerer who repairs clocks, builds small mechanical toys, and always smells of oil."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 6,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A gnome tinkerer who repairs clocks, builds small mechanical toys, and always smells of oil."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "6b9a0cdb-3ad8-449c-8f23-065939447ac9",
+        "latencyMs": 6482,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A human priest of a roadside shrine who tends the sick and keeps a mace beside the altar.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":1,\"score\":12},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":0,\"score\":10},\"intelligence\":{\"mod\":1,\"score\":13},\"strength\":{\"mod\":1,\"score\":13},\"wisdom\":{\"mod\":3,\"score\":16}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d6+1 Bludgeoning\",\"misc\":3,\"name\":\"Mace\",\"notes\":\"Melee Weapon Attack. On hit, bludgeoning damage.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":1,\"damage\":\"2d6 Radiant\",\"misc\":4,\"name\":\"Radiant Flame\",\"notes\":\"Ranged Spell Attack. On hit, radiant damage.\",\"position\":1,\"proficient\":1,\"toHit\":9}},\"armor\":{\"armorClass\":10,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":450,\"zero\":0},\"hitPoints\":{\"conBonus\":4,\"count\":4,\"current\":0,\"maximum\":22,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":2,\"name\":\"Roadside Shrine Priest\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":0,\"score\":10},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":3,\"name\":\"Healing Word\",\"position\":0,\"recharge\":\"Long Rest\",\"remaining\":3,\"used\":0},\"r00000000000000000000000000000001\":{\"max\":2,\"name\":\"Lesser Restoration\",\"position\":1,\"recharge\":\"Long Rest\",\"remaining\":2,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":1},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":0},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":1},\"wisdom\":{\"misc\":0,\"prof\":1,\"total\":5}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":0},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":3},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":1},\"deception\":{\"misc\":0,\"rank\":0,\"total\":1},\"history\":{\"misc\":0,\"rank\":0,\"total\":1},\"insight\":{\"misc\":0,\"rank\":0,\"total\":3},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":0,\"rank\":1,\"total\":5},\"nature\":{\"misc\":0,\"rank\":0,\"total\":1},\"perception\":{\"misc\":0,\"rank\":0,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":1},\"religion\":{\"misc\":0,\"rank\":1,\"total\":3},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":0},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":0},\"survival\":{\"misc\":0,\"rank\":0,\"total\":3}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Divine Eminence\",\"position\":0,\"text\":\"The priest casts cleric spells using Wisdom as the spellcasting ability. It can cast Healing Word and Lesser Restoration as resources.\"},\"r00000000000000000000000000000001\":{\"name\":\"Shrine Keeper\",\"position\":1,\"text\":\"The priest has advantage on ability checks made to tend the sick, comfort the weary, or recall lore about its shrine.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/08-human-priest",
+          "vars": {
+            "concept": "A human priest of a roadside shrine who tends the sick and keeps a mace beside the altar."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 2
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 7,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A human priest of a roadside shrine who tends the sick and keeps a mace beside the altar."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 2
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "5f478ef3-fbac-4f0d-800a-a8531c7e832e",
+        "latencyMs": 6465,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A dragonborn mercenary captain who sells a small company's swords to the highest bidder.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":2,\"score\":14},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":3,\"score\":17},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8 + 3\",\"misc\":1,\"name\":\"Sword Strike\",\"notes\":\"Attack roll bonus +5, reach 5 ft., one target. On a hit, slashing damage.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6 + 2\",\"misc\":1,\"name\":\"Javelin Throw\",\"notes\":\"Attack roll bonus +4, range 30/120 ft., one target. On a hit, piercing damage.\",\"position\":1,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":12,\"base\":15,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":30,\"count\":10,\"current\":0,\"maximum\":75,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Dragonborn Mercenary Captain\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":12},\"reactions\":{},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":2,\"name\":\"Rallying Shout\",\"position\":0,\"recharge\":\"Short or Long Rest\",\"remaining\":2,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":2},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":3},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":1,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":2},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":1,\"total\":4},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":1,\"total\":2},\"performance\":{\"misc\":0,\"rank\":0,\"total\":2},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":2},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Draconic Ancestry\",\"position\":0,\"text\":\"This dragonborn has draconic ancestry. Choose a damage type at creation; its breath weapon deals that damage.\"},\"r00000000000000000000000000000001\":{\"name\":\"Breath Weapon\",\"position\":1,\"text\":\"When it takes the Attack action, it may replace one attack with a breath weapon in a 15-foot cone or 30-foot line. Each creature in the area makes a DC 12 Dexterity saving throw, taking 2d6 damage on a failed save, or half as much on a successful one.\"},\"r00000000000000000000000000000002\":{\"name\":\"Damage Resistance\",\"position\":2,\"text\":\"It has resistance to the damage type of its draconic ancestry.\"},\"r00000000000000000000000000000003\":{\"name\":\"Tactical Leader\",\"position\":3,\"text\":\"Allies within 30 feet who can see or hear it have advantage on saving throws against being frightened.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/09-dragonborn-mercenary",
+          "vars": {
+            "concept": "A dragonborn mercenary captain who sells a small company's swords to the highest bidder."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 3
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 8,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A dragonborn mercenary captain who sells a small company's swords to the highest bidder."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 3
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 2 should be between 0 and 0.25",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 2 should be between 0 and 0.25",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 2 should be between 0 and 0.25",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "1bf0e088-bedb-486b-b05a-1d4783aba47d",
+        "latencyMs": 2711,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A goliath porter who carries supplies across a mountain pass and knows the safe trails.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":1,\"score\":12},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":2,\"score\":14}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d6+4\",\"misc\":0,\"name\":\"Heavy Pack Slam\",\"notes\":\"Melee attack with a carried load; on a hit, the target is pushed 5 feet.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8+4\",\"misc\":0,\"name\":\"Trail Pick\",\"notes\":\"Melee attack with a climbing tool.\",\"position\":1,\"proficient\":1,\"toHit\":6}},\"armor\":{\"armorClass\":12,\"base\":12,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":1,\"shield\":0},\"bonusActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Sure Footing\",\"position\":0,\"text\":\"The porter moves up to half its speed along difficult mountain terrain without penalty.\"}},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":450,\"zero\":0},\"hitPoints\":{\"conBonus\":45,\"count\":15,\"current\":0,\"maximum\":127,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":2,\"name\":\"Mountain Pass Porter\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":14},\"reactions\":{\"r00000000000000000000000000000000\":{\"name\":\"Brace the Load\",\"position\":0,\"text\":\"When struck by a falling object or avalanche, the porter reduces the damage by 3.\"}},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":3,\"name\":\"Trail Knowledge\",\"position\":0,\"recharge\":\"1 per short rest\",\"remaining\":3,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":5},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":1,\"total\":6},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":2}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":2},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":2,\"total\":8},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":2},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":2},\"nature\":{\"misc\":0,\"rank\":1,\"total\":2},\"perception\":{\"misc\":0,\"rank\":1,\"total\":4},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":2,\"total\":6}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":15,\"climbTotal\":15,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Powerful Build\",\"position\":0,\"text\":\"The porter counts as one size larger when determining its carrying capacity.\"},\"r00000000000000000000000000000001\":{\"name\":\"Mountain Born\",\"position\":1,\"text\":\"The porter has resistance to cold damage and ignores difficult terrain at high altitude.\"},\"r00000000000000000000000000000002\":{\"name\":\"Trailwise\",\"position\":2,\"text\":\"The porter has advantage on Wisdom (Survival) checks to find safe paths through mountains.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "npc/10-goliath-porter",
+          "vars": {
+            "concept": "A goliath porter who carries supplies across a mountain pass and knows the safe trails."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 9,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A goliath porter who carries supplies across a mountain pass and knows the safe trails."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 7 should be 2",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 7 should be 2",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 7 should be 2",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "5ec230fe-7ffc-4fb8-b186-3ba2ff5c1107",
+        "latencyMs": 3932,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A human bard who leads a mercenary company's war band, plays a horn for the charge, and collects stories about old battles.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":3,\"score\":16},\"constitution\":{\"mod\":0,\"score\":10},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":1,\"score\":12},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":-1,\"score\":8}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8 + 2 piercing\",\"misc\":0,\"name\":\"Scimitar\",\"notes\":\"Melee attack roll, reach 5 ft., one target.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6 + 2 piercing\",\"misc\":0,\"name\":\"Shortbow\",\"notes\":\"Ranged attack roll, range 80/320 ft., one target.\",\"position\":1,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000002\":{\"abilityCharisma\":1,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"\",\"misc\":0,\"name\":\"Rally the War Band\",\"notes\":\"The bard plays a horn; up to three allies within 60 ft. that can hear the horn gain 1d6 temporary hit points.\",\"position\":2,\"proficient\":0,\"toHit\":3}},\"armor\":{\"armorClass\":12,\"base\":15,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Battle Story\",\"position\":0,\"text\":\"The bard tells a short tale of a past battle to one ally within 60 ft. that can hear it; that ally has advantage on its next attack roll before the start of the bard's next turn.\"}},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":2900,\"zero\":0},\"hitPoints\":{\"conBonus\":0,\"count\":10,\"current\":0,\"maximum\":45,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":7,\"name\":\"Warband Horncaller\",\"proficiencyBonus\":3},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":12},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":3},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":0},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":-1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":-1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":0,\"total\":3},\"history\":{\"misc\":0,\"rank\":1,\"total\":4},\"insight\":{\"misc\":0,\"rank\":0,\"total\":-1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":3},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":-1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":1},\"perception\":{\"misc\":0,\"rank\":1,\"total\":2},\"performance\":{\"misc\":0,\"rank\":2,\"total\":9},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":3},\"religion\":{\"misc\":0,\"rank\":0,\"total\":1},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":0,\"total\":-1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Horn of the Charge\",\"position\":0,\"text\":\"The bard can use a horn to signal an advance; allies that hear it increase their walking speed by 10 ft. until the end of the bard's next turn.\"},\"r00000000000000000000000000000001\":{\"name\":\"Keeper of Battle Lore\",\"position\":1,\"text\":\"The bard has advantage on History checks about old battles and can usually recall the outcome of a campaign he has heard of.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "npc/11-human-bard",
+          "vars": {
+            "concept": "A human bard who leads a mercenary company's war band, plays a horn for the charge, and collects stories about old battles."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRating": 2
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 10,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A human bard who leads a mercenary company's war band, plays a horn for the charge, and collects stories about old battles."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 2
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "f9d4de40-dac2-447d-a253-a610377be49f",
+        "latencyMs": 5175,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A halfling farmer who defends the village with a sling, a stubborn mule, and a loud voice.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":1,\"score\":12},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":1,\"score\":13}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d4+2\",\"misc\":0,\"name\":\"Sling\",\"notes\":\"Ranged attack, range 30/120 ft.\",\"position\":0,\"proficient\":1,\"toHit\":4}},\"armor\":{\"armorClass\":12,\"base\":10,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":25,\"zero\":0},\"hitPoints\":{\"conBonus\":3,\"count\":3,\"current\":0,\"maximum\":16,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.125,\"name\":\"Village Sling Farmer\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":15},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":1},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":2,\"rank\":1,\"total\":5},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":0,\"total\":1},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":2,\"rank\":1,\"total\":5},\"performance\":{\"misc\":0,\"rank\":0,\"total\":1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":25,\"walkTotal\":25},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Steady Hands\",\"position\":0,\"text\":\"The farmer trained their aim on sling and farms, keeping steady when threatened.\"},\"r00000000000000000000000000000001\":{\"name\":\"Stubborn Shout\",\"position\":1,\"text\":\"The farmer can bellow loudly, alerting the village and steadying an ally with their mule.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/12-halfling-farmer",
+          "vars": {
+            "concept": "A halfling farmer who defends the village with a sling, a stubborn mule, and a loud voice."
+          },
+          "metadata": {
+            "category": "npc",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            },
+            "language": "en"
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 11,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A halfling farmer who defends the village with a sling, a stubborn mule, and a loud voice."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en",
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "76b387fa-45c8-4b9e-874e-bb5701598b88",
+        "latencyMs": 5359,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Uma veterinária halfling que cuida dos animais da vila e conhece cada rumor do mercado.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":1,\"score\":12},\"constitution\":{\"mod\":0,\"score\":10},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":0,\"score\":11},\"strength\":{\"mod\":-1,\"score\":8},\"wisdom\":{\"mod\":2,\"score\":14}},\"actions\":{},\"armor\":{\"armorClass\":12,\"base\":12,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":25,\"zero\":0},\"hitPoints\":{\"conBonus\":0,\"count\":3,\"current\":0,\"maximum\":13,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.125,\"name\":\"Uma, a Veterinária Halfling\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":16},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":1},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":0},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":0,\"total\":-1},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":2}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":1,\"total\":4},\"animalHandling\":{\"misc\":0,\"rank\":2,\"total\":6},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":-1},\"deception\":{\"misc\":0,\"rank\":0,\"total\":1},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":2,\"total\":6},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":2,\"total\":6},\"nature\":{\"misc\":0,\"rank\":2,\"total\":4},\"perception\":{\"misc\":0,\"rank\":2,\"total\":6},\"performance\":{\"misc\":0,\"rank\":0,\"total\":1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":1,\"total\":4}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":25,\"walkTotal\":25},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Brave\",\"position\":0,\"text\":\"Tem vantagem em salvaguardas contra ficar amedrontada.\"},\"r00000000000000000000000000000001\":{\"name\":\"Sortuda\",\"position\":1,\"text\":\"Quando tira um 1 em um ataque, teste de habilidade ou salvaguarda, pode rolar novamente e deve usar o novo resultado.\"},\"r00000000000000000000000000000002\":{\"name\":\"Cuidado com Animais\",\"position\":2,\"text\":\"Tem vantagem em testes de Sabedoria (Lidar com Animais) e pode estabilizar animais moribundos tocando neles.\"},\"r00000000000000000000000000000003\":{\"name\":\"Ouvidos do Mercado\",\"position\":3,\"text\":\"Tem vantagem em testes de Sabedoria (Percepção ou Intuição) para descobrir rumores locais em mercados e tavernas.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/13-veterinaria-halfling",
+          "vars": {
+            "concept": "Uma veterinária halfling que cuida dos animais da vila e conhece cada rumor do mercado."
+          },
+          "metadata": {
+            "category": "npc",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 12,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Uma veterinária halfling que cuida dos animais da vila e conhece cada rumor do mercado."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "3b598862-4b68-4005-91f1-358006fe1019",
+        "latencyMs": 4019,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Um sargento humano experiente que comanda a guarda da cidade e carrega uma espada longa.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":2,\"score\":14},\"dexterity\":{\"mod\":1,\"score\":13},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":3,\"score\":16},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8+2\",\"misc\":0,\"name\":\"Longsword\",\"notes\":\"Attack roll +5, reach 5 ft., one target. Hit: 1d8+3 slashing, or 1d10+3 if held with two hands.\",\"position\":0,\"proficient\":1,\"toHit\":3}},\"armor\":{\"armorClass\":11,\"base\":16,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":20,\"count\":10,\"current\":0,\"maximum\":65,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Veteran City Guard Sergeant\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":10},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":4},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":1,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":1,\"total\":2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":0,\"total\":0},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Commanding Guard\",\"position\":0,\"text\":\"Allies within 30 feet of the sergeant who can see or hear him gain a bonus to saving throws against being frightened.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/14-sargento-humano",
+          "vars": {
+            "concept": "Um sargento humano experiente que comanda a guarda da cidade e carrega uma espada longa."
+          },
+          "metadata": {
+            "category": "npc",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRating": 3
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 13,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Um sargento humano experiente que comanda a guarda da cidade e carrega uma espada longa."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 3
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "b3f26f93-ff69-4a5c-96b4-4cdd62370647",
+        "latencyMs": 3604,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Uma herbalista élfica que vende remédios em uma barraca e conhece cada erva da floresta.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":11},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":1,\"score\":13},\"strength\":{\"mod\":-1,\"score\":9},\"wisdom\":{\"mod\":3,\"score\":16}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6\",\"misc\":2,\"name\":\"Dagger\",\"notes\":\"Melee or ranged weapon attack; 5 ft. or range 20/60 ft.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":1,\"damage\":\"\",\"misc\":5,\"name\":\"Herbal Remedy\",\"notes\":\"Tends a creature with a poultice; it regains 1d4 hit points and gains advantage on saves against poison for 1 hour.\",\"position\":1,\"proficient\":1,\"toHit\":10}},\"armor\":{\"armorClass\":12,\"base\":11,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":50,\"zero\":0},\"hitPoints\":{\"conBonus\":3,\"count\":3,\"current\":0,\"maximum\":16,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":0.25,\"name\":\"Elven Herbalist\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":22},\"reactions\":{},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":3,\"name\":\"Herbal Poultices\",\"position\":0,\"recharge\":\"per day\",\"remaining\":3,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":1},\"strength\":{\"misc\":0,\"prof\":0,\"total\":-1},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":3}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":3},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":1},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":-1},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":1},\"insight\":{\"misc\":0,\"rank\":0,\"total\":3},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":1},\"medicine\":{\"misc\":5,\"rank\":2,\"total\":12},\"nature\":{\"misc\":5,\"rank\":2,\"total\":10},\"perception\":{\"misc\":5,\"rank\":2,\"total\":12},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":1},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":5,\"rank\":2,\"total\":12}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Fey Ancestry\",\"position\":0,\"text\":\"She has advantage on saving throws against being charmed, and magic can't put her to sleep.\"},\"r00000000000000000000000000000001\":{\"name\":\"Keen Senses\",\"position\":1,\"text\":\"She has advantage on Wisdom (Perception) checks that rely on sight, hearing, or smell.\"},\"r00000000000000000000000000000002\":{\"name\":\"Herbal Expertise\",\"position\":2,\"text\":\"She can identify any plant and its properties with a successful Wisdom (Nature) check, and can craft herbal remedies during a short rest.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "npc/15-herbalista-elfica",
+          "vars": {
+            "concept": "Uma herbalista élfica que vende remédios em uma barraca e conhece cada erva da floresta."
+          },
+          "metadata": {
+            "category": "npc",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 14,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Uma herbalista élfica que vende remédios em uma barraca e conhece cada erva da floresta."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 1 should be between 0 and 0.25",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 1 should be between 0 and 0.25",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 1 should be between 0 and 0.25",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "0240ecee-8a1d-4d35-ba49-0b54222df36b",
+        "latencyMs": 4907,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Um ferreiro anão que já forjou armas para um senhor da montanha e mantém um martelo pesado atrás do balcão.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_stat_block_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":8},\"constitution\":{\"mod\":2,\"score\":15},\"dexterity\":{\"mod\":0,\"score\":10},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":3,\"score\":16},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8+3 bludgeoning\",\"misc\":0,\"name\":\"Heavy Smith's Hammer\",\"notes\":\"Melee attack, reach 5 ft., one target.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d6+3 piercing\",\"misc\":0,\"name\":\"Tongs Jab\",\"notes\":\"Melee attack, reach 5 ft., one target.\",\"position\":1,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":12,\"base\":14,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":2,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":200,\"zero\":0},\"hitPoints\":{\"conBonus\":12,\"count\":6,\"current\":0,\"maximum\":39,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":1,\"name\":\"Dwarf Blacksmith\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":0,\"score\":10},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":4},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":0},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":0,\"total\":3},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":0},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":1,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":0},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":0},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":25,\"walkTotal\":25},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Darkvision\",\"position\":0,\"text\":\"Sees 60 feet in dim light as if bright, and in darkness as if dim.\"},\"r00000000000000000000000000000001\":{\"name\":\"Dwarven Resilience\",\"position\":1,\"text\":\"Advantage on saves against poison; resistance to poison damage.\"},\"r00000000000000000000000000000002\":{\"name\":\"Smith's Eye\",\"position\":2,\"text\":\"Can judge a forged metal item's quality and origin with a glance.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "npc/16-ferreiro-anao",
+          "vars": {
+            "concept": "Um ferreiro anão que já forjou armas para um senhor da montanha e mantém um martelo pesado atrás do balcão."
+          },
+          "metadata": {
+            "category": "npc",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRatingMin": 0,
+              "challengeRatingMax": 0.25
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 15,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Um ferreiro anão que já forjou armas para um senhor da montanha e mantém um martelo pesado atrás do balcão."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      }
+    ],
+    "stats": {
+      "successes": 12,
+      "failures": 4,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 16,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 72534,
+      "evaluationDurationMs": 72534
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "Legnaris generation evals - fifth_stat_block_v1",
+    "prompts": [
+      "{{concept}}"
+    ],
+    "providers": [
+      {
+        "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+        "label": "legnaris-generation-fifth_stat_block_v1"
+      }
+    ],
+    "tests": [
+      {
+        "description": "npc/01-watch-veteran",
+        "vars": {
+          "concept": "A grizzled human veteran who commands the town watch, carries a scarred longsword, and knows every alley in the city."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 3
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/02-halfling-herbalist",
+        "vars": {
+          "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/03-elf-scout",
+        "vars": {
+          "concept": "A young elven scout who guides caravans through the forest and never stays in one place for long."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 0.5
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/04-dwarf-blacksmith",
+        "vars": {
+          "concept": "A dwarven blacksmith who once forged weapons for a mountain lord and keeps a heavy hammer under the counter."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/05-tiefling-innkeeper",
+        "vars": {
+          "concept": "A tiefling innkeeper who reads fortunes for travelers and keeps a dagger hidden under the bar."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/06-orc-hunter",
+        "vars": {
+          "concept": "An orc hunter who tracks game for a frontier camp and respects only a clean kill."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 0.5
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/07-gnome-tinkerer",
+        "vars": {
+          "concept": "A gnome tinkerer who repairs clocks, builds small mechanical toys, and always smells of oil."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/08-human-priest",
+        "vars": {
+          "concept": "A human priest of a roadside shrine who tends the sick and keeps a mace beside the altar."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 2
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/09-dragonborn-mercenary",
+        "vars": {
+          "concept": "A dragonborn mercenary captain who sells a small company's swords to the highest bidder."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 3
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/10-goliath-porter",
+        "vars": {
+          "concept": "A goliath porter who carries supplies across a mountain pass and knows the safe trails."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/11-human-bard",
+        "vars": {
+          "concept": "A human bard who leads a mercenary company's war band, plays a horn for the charge, and collects stories about old battles."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRating": 2
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/12-halfling-farmer",
+        "vars": {
+          "concept": "A halfling farmer who defends the village with a sling, a stubborn mule, and a loud voice."
+        },
+        "metadata": {
+          "category": "npc",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          },
+          "language": "en"
+        }
+      },
+      {
+        "description": "npc/13-veterinaria-halfling",
+        "vars": {
+          "concept": "Uma veterinária halfling que cuida dos animais da vila e conhece cada rumor do mercado."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          }
+        }
+      },
+      {
+        "description": "npc/14-sargento-humano",
+        "vars": {
+          "concept": "Um sargento humano experiente que comanda a guarda da cidade e carrega uma espada longa."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 3
+          }
+        }
+      },
+      {
+        "description": "npc/15-herbalista-elfica",
+        "vars": {
+          "concept": "Uma herbalista élfica que vende remédios em uma barraca e conhece cada erva da floresta."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          }
+        }
+      },
+      {
+        "description": "npc/16-ferreiro-anao",
+        "vars": {
+          "concept": "Um ferreiro anão que já forjou armas para um senhor da montanha e mantém um martelo pesado atrás do balcão."
+        },
+        "metadata": {
+          "category": "npc",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 0,
+            "challengeRatingMax": 0.25
+          }
+        }
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "/tmp/legnaris-geneval.rfgMsh/results-fifth_stat_block_v1.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "cache": false,
+      "maxConcurrency": 1,
+      "timeoutMs": 420000
+    },
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "is-json"
+        },
+        {
+          "type": "javascript",
+          "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_stat_block_v1/../../assertions/stat_block.js"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "basePath": "/tmp/legnaris-geneval.rfgMsh"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.126.0",
+    "nodeVersion": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "exportedAt": "2026-12-04T22:59:11.263Z",
+    "evaluationCreatedAt": "2026-12-04T22:57:58.690Z"
+  },
+  "vars": [
+    "concept"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "cache": false,
+    "maxConcurrency": 1,
+    "timeoutMs": 420000,
+    "showProgressBar": false,
+    "repeat": 1
+  }
+}

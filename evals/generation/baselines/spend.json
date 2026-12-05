@@ -1,0 +1,26 @@
+{
+  "schema_version": 1,
+  "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "standard": {
+    "round_1_usd": 0.0986,
+    "round_2_usd": 0.0809,
+    "total_usd": 0.1795
+  },
+  "repetition": {
+    "round_1_usd": 0.1194,
+    "round_2_usd": 0.123996,
+    "total_usd": 0.243396
+  },
+  "ledger_total_usd": 0.422896,
+  "key_usage": {
+    "before_usd": 0.147624796,
+    "after_usd": 0.574754117,
+    "delta_usd": 0.427129321
+  },
+  "notes": [
+    "The key had US$0.1476 of usage before this baseline; the task delta is US$0.4271.",
+    "The suite ledgers sum US$0.4229; the US$0.0042 difference is provider usage update and rounding.",
+    "The one-sample retry cost about US$0.0004."
+  ]
+}

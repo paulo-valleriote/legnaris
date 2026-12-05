@@ -1,0 +1,1741 @@
+{
+  "evalId": "eval-pRV-2026-12-04T23:14:50",
+  "results": {
+    "version": 3,
+    "timestamp": "2026-12-04T23:14:50.467Z",
+    "prompts": [
+      {
+        "id": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "raw": "{{concept}}",
+        "label": "{{concept}}",
+        "provider": "legnaris-generation-fifth_enemy_v1",
+        "metrics": {
+          "score": 11,
+          "testPassCount": 10,
+          "testFailCount": 2,
+          "testErrorCount": 0,
+          "testCacheHitCount": 0,
+          "assertPassCount": 22,
+          "assertFailCount": 2,
+          "totalLatencyMs": 72909,
+          "tokenUsage": {
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "total": 0,
+            "numRequests": 12,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            },
+            "assertions": {
+              "total": 0,
+              "prompt": 0,
+              "completion": 0,
+              "cached": 0,
+              "numRequests": 0,
+              "completionDetails": {
+                "reasoning": 0,
+                "acceptedPrediction": 0,
+                "rejectedPrediction": 0,
+                "cacheReadInputTokens": 0,
+                "cacheCreationInputTokens": 0
+              }
+            }
+          },
+          "namedScores": {},
+          "namedScoresCount": {},
+          "namedScoreWeights": {},
+          "cost": 0
+        }
+      }
+    ],
+    "results": [
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "06f339eb-d8c0-43dc-8cb5-29da1d206cd9",
+        "latencyMs": 3058,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":8},\"constitution\":{\"mod\":0,\"score\":10},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":-1,\"score\":8},\"wisdom\":{\"mod\":-1,\"score\":8}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6+2\",\"misc\":0,\"name\":\"Shortbow\",\"notes\":\"Ranged attack, range 80/320 ft, one target.\",\"position\":0,\"proficient\":1,\"toHit\":4},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6+2\",\"misc\":0,\"name\":\"Scimitar\",\"notes\":\"Melee attack, reach 5 ft, one target.\",\"position\":1,\"proficient\":1,\"toHit\":4}},\"armor\":{\"armorClass\":12,\"base\":15,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Nimble Escape\",\"position\":0,\"text\":\"The goblin takes the Disengage or Hide action.\"}},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":50,\"zero\":0},\"hitPoints\":{\"conBonus\":0,\"count\":2,\"current\":0,\"maximum\":7,\"size\":6,\"temp\":0},\"identity\":{\"challengeRating\":0.25,\"name\":\"Goblin Scout\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":9},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":0},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":0,\"total\":-1},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":-1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":-1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":-1},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":0},\"insight\":{\"misc\":0,\"rank\":0,\"total\":-1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":-1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":0},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":2,\"total\":6},\"survival\":{\"misc\":0,\"rank\":0,\"total\":-1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/01-goblin-scout",
+          "vars": {
+            "concept": "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road."
+          },
+          "metadata": {
+            "category": "srd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 0.25
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 0,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 0.25
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "47bcf123-d889-4c27-a4f5-992775fd0d02",
+        "latencyMs": 6357,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A young green dragon that lairs in a flooded forest and breathes poisonous gas on intruders.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":2,\"score\":15},\"constitution\":{\"mod\":3,\"score\":17},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":2,\"score\":14},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"2d6+4\",\"misc\":0,\"name\":\"Bite\",\"notes\":\"Melee attack: reach 10 ft., one target. Hit: piercing damage plus 1d6 poison damage.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8+4\",\"misc\":0,\"name\":\"Claw\",\"notes\":\"Melee attack: reach 5 ft., one target. Hit: slashing damage.\",\"position\":1,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"0\",\"misc\":0,\"name\":\"Poison Breath\",\"notes\":\"Recharge 5-6. Exhale toxic gas in a 15-foot cone. Each creature there makes a DC 14 Constitution saving throw, taking 7d\",\"position\":2,\"proficient\":0,\"toHit\":4}},\"armor\":{\"armorClass\":12,\"base\":16,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":3900,\"zero\":0},\"hitPoints\":{\"conBonus\":45,\"count\":15,\"current\":0,\"maximum\":127,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":8,\"name\":\"Green Dragon Wyrmling\",\"proficiencyBonus\":3},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":16},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":2},\"constitution\":{\"misc\":2,\"prof\":1,\"total\":8},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":2},\"strength\":{\"misc\":0,\"prof\":0,\"total\":4},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":2},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":4},\"deception\":{\"misc\":0,\"rank\":0,\"total\":2},\"history\":{\"misc\":0,\"rank\":0,\"total\":2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":2},\"perception\":{\"misc\":0,\"rank\":2,\"total\":6},\"performance\":{\"misc\":0,\"rank\":0,\"total\":2},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":2},\"religion\":{\"misc\":0,\"rank\":0,\"total\":2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":2,\"total\":8},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":40,\"flyTotal\":40,\"swim\":40,\"swimTotal\":40,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Amphibious\",\"position\":0,\"text\":\"The green dragon wyrmling can breathe air and water.\"},\"r00000000000000000000000000000001\":{\"name\":\"Lair Dweller\",\"position\":1,\"text\":\"While in its flooded forest lair, the dragon has advantage on Dexterity (Stealth) checks.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/03-young-green-dragon",
+          "vars": {
+            "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas on intruders."
+          },
+          "metadata": {
+            "category": "srd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 8
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 1,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas on intruders."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 8
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "ed8be2c4-7f41-430e-a14f-ee5ef0b802cf",
+        "latencyMs": 4274,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A troll that regenerates unless its wounds are burned, wielding a club and driven by hunger.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-2,\"score\":7},\"constitution\":{\"mod\":5,\"score\":20},\"dexterity\":{\"mod\":1,\"score\":13},\"intelligence\":{\"mod\":-2,\"score\":7},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"2d6\",\"misc\":2,\"name\":\"Fling\",\"notes\":\"Ranged attack using a hurled stone\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"2d8\",\"misc\":2,\"name\":\"Claw\",\"notes\":\"Melee attack with a rending claw\",\"position\":1,\"proficient\":1,\"toHit\":9},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d10\",\"misc\":2,\"name\":\"Bite\",\"notes\":\"Melee attack with a jagged maw\",\"position\":2,\"proficient\":1,\"toHit\":9},\"r00000000000000000000000000000003\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"2d10+4\",\"misc\":4,\"name\":\"Club\",\"notes\":\"Melee attack with a heavy club\",\"position\":3,\"proficient\":1,\"toHit\":11}},\"armor\":{\"armorClass\":11,\"base\":15,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":1800,\"zero\":0},\"hitPoints\":{\"conBonus\":50,\"count\":10,\"current\":0,\"maximum\":115,\"size\":12,\"temp\":0},\"identity\":{\"challengeRating\":5,\"name\":\"Hungry Troll\",\"proficiencyBonus\":3},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":-2,\"prof\":0,\"total\":-4},\"constitution\":{\"misc\":5,\"prof\":0,\"total\":10},\"dexterity\":{\"misc\":1,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":-2,\"prof\":0,\"total\":-4},\"strength\":{\"misc\":4,\"prof\":0,\"total\":8},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-2},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":4},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-2},\"history\":{\"misc\":0,\"rank\":0,\"total\":-2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-2},\"perception\":{\"misc\":3,\"rank\":0,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-2},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Regeneration\",\"position\":0,\"text\":\"The troll regains 10 hit points at the start of its turn unless the damage is acid or fire. If it is at 0 HP and has not suffered fire or acid damage since its last turn, it instead gains 1 HP.\"},\"r00000000000000000000000000000001\":{\"name\":\"Hunger-Driven\",\"position\":1,\"text\":\"The troll has advantage on Perception checks to find creatures, and it prioritizes the nearest food source.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/04-troll",
+          "vars": {
+            "concept": "A troll that regenerates unless its wounds are burned, wielding a club and driven by hunger."
+          },
+          "metadata": {
+            "category": "srd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 5
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 2,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A troll that regenerates unless its wounds are burned, wielding a club and driven by hunger."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 5
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "4990c58a-bb60-4ea1-8341-d29eea128de6",
+        "latencyMs": 11587,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A beholder floating in a sunken vault, each eye ray aimed at a different intruder.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":3,\"score\":16},\"constitution\":{\"mod\":4,\"score\":18},\"dexterity\":{\"mod\":2,\"score\":14},\"intelligence\":{\"mod\":3,\"score\":17},\"strength\":{\"mod\":0,\"score\":10},\"wisdom\":{\"mod\":2,\"score\":15}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"\",\"misc\":0,\"name\":\"Bite\",\"notes\":\"Melee attack, piercing damage.\",\"position\":0,\"proficient\":1,\"toHit\":7},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"\",\"misc\":0,\"name\":\"Eye Rays\",\"notes\":\"Ranged spell attack; roll 1d10 per ray to pick a different magical effect, each aimed at a separate target.\",\"position\":1,\"proficient\":1,\"toHit\":7}},\"armor\":{\"armorClass\":17,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":5,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":10000,\"zero\":0},\"hitPoints\":{\"conBonus\":52,\"count\":13,\"current\":0,\"maximum\":123,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":13,\"name\":\"Sunken Vault Watcher\",\"proficiencyBonus\":5},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Drifting Glare\",\"position\":0,\"text\":\"The watcher floats up to half its speed without provoking opportunity attacks and aims one eye ray.\"},\"r00000000000000000000000000000001\":{\"name\":\"Random Ray\",\"position\":1,\"text\":\"One creature the watcher can see within 90 feet is struck by a randomly chosen eye ray.\"},\"r00000000000000000000000000000002\":{\"name\":\"Threatening Glare\",\"position\":2,\"text\":\"One creature the watcher can see within 60 feet must succeed on a Wisdom save or be frightened until the end of its next turn.\"}},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":22},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":3},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":9},\"dexterity\":{\"misc\":0,\"prof\":1,\"total\":7},\"intelligence\":{\"misc\":0,\"prof\":1,\"total\":8},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":1,\"total\":7}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":2},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":3},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":0,\"total\":3},\"history\":{\"misc\":0,\"rank\":0,\"total\":3},\"insight\":{\"misc\":0,\"rank\":0,\"total\":2},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":3},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":3},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":2},\"nature\":{\"misc\":0,\"rank\":0,\"total\":3},\"perception\":{\"misc\":0,\"rank\":2,\"total\":12},\"performance\":{\"misc\":0,\"rank\":0,\"total\":3},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":3},\"religion\":{\"misc\":0,\"rank\":0,\"total\":3},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":2},\"survival\":{\"misc\":0,\"rank\":0,\"total\":2}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":20,\"flyTotal\":20,\"swim\":0,\"swimTotal\":0,\"walk\":5,\"walkTotal\":5},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Antimagic Cone\",\"position\":0,\"text\":\"At the start of its turn, the watcher chooses a 150-foot cone. The area is a magic-dead zone until the start of its next turn; spells and magic items there fail.\"},\"r00000000000000000000000000000001\":{\"name\":\"Aiming Many Eyes\",\"position\":1,\"text\":\"The watcher can point its eye rays at different creatures at the same time, spreading attacks among intruders.\"},\"r00000000000000000000000000000002\":{\"name\":\"Innate Spellcasting\",\"position\":2,\"text\":\"The watcher casts some spells innately, using Wisdom as the casting ability.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/05-beholder",
+          "vars": {
+            "concept": "A beholder floating in a sunken vault, each eye ray aimed at a different intruder."
+          },
+          "metadata": {
+            "category": "nonsrd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 13
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 3,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A beholder floating in a sunken vault, each eye ray aimed at a different intruder."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 13
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "38c1ff35-d139-4c1c-9078-5ace5654d8b0",
+        "latencyMs": 4279,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A displacer beast that stalks a forest road, its tentacles and shifting illusion making it hard to hit.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":8},\"constitution\":{\"mod\":2,\"score\":15},\"dexterity\":{\"mod\":2,\"score\":15},\"intelligence\":{\"mod\":-2,\"score\":6},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d10 + 4 slashing\",\"misc\":4,\"name\":\"Tentacle\",\"notes\":\"Melee weapon attack, reach 10 ft. one target hit takes the damage.\",\"position\":0,\"proficient\":1,\"toHit\":10},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d10 + 4 slashing\",\"misc\":4,\"name\":\"Tentacle\",\"notes\":\"Melee weapon attack, reach 10 ft. one target hit takes the damage.\",\"position\":1,\"proficient\":1,\"toHit\":10}},\"armor\":{\"armorClass\":12,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":20,\"count\":10,\"current\":0,\"maximum\":75,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Displacer Beast\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":2,\"score\":12},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":17},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":4},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":2},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-2},\"strength\":{\"misc\":0,\"prof\":0,\"total\":4},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":2},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-2},\"athletics\":{\"misc\":4,\"rank\":2,\"total\":12},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":-2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-2},\"perception\":{\"misc\":2,\"rank\":2,\"total\":7},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":2},\"stealth\":{\"misc\":4,\"rank\":2,\"total\":10},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":40,\"walkTotal\":40},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Displacement\",\"position\":0,\"text\":\"Creatures have disadvantage on attack rolls against the displacer beast. This trait is suppressed while the beast is restrained or otherwise incapacitated.\"},\"r00000000000000000000000000000001\":{\"name\":\"Avoidance\",\"position\":1,\"text\":\"If the beast is subjected to an effect that allows a Dexterity saving throw to take only half damage, it instead takes no damage on a success and half damage on a failure.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/07-displacer-beast",
+          "vars": {
+            "concept": "A displacer beast that stalks a forest road, its tentacles and shifting illusion making it hard to hit."
+          },
+          "metadata": {
+            "category": "nonsrd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 3
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 4,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A displacer beast that stalks a forest road, its tentacles and shifting illusion making it hard to hit."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 3
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "1c20d24e-dd73-4677-ae4d-2b8e5b4aa771",
+        "latencyMs": 9329,
+        "namedScores": {},
+        "prompt": {
+          "raw": "An umber hulk that tunnels beneath a mine and confuses miners with its gaze.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":9},\"constitution\":{\"mod\":4,\"score\":18},\"dexterity\":{\"mod\":1,\"score\":13},\"intelligence\":{\"mod\":-2,\"score\":7},\"strength\":{\"mod\":5,\"score\":21},\"wisdom\":{\"mod\":0,\"score\":10}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"3d6 + 5 slashing\",\"misc\":0,\"name\":\"Claw\",\"notes\":\"Melee attack, reach 5 ft.\",\"position\":0,\"proficient\":1,\"toHit\":8},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d10 + 5 piercing\",\"misc\":0,\"name\":\"Mandible\",\"notes\":\"Melee attack, reach 5 ft.\",\"position\":1,\"proficient\":1,\"toHit\":8}},\"armor\":{\"armorClass\":11,\"base\":16,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":1800,\"zero\":0},\"hitPoints\":{\"conBonus\":52,\"count\":13,\"current\":0,\"maximum\":123,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":5,\"name\":\"Umber Hulk\",\"proficiencyBonus\":3},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":10},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":7},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-2},\"strength\":{\"misc\":0,\"prof\":0,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-2},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":-2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-2},\"perception\":{\"misc\":0,\"rank\":0,\"total\":0},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":20,\"burrowTotal\":20,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Confusing Gaze\",\"position\":0,\"text\":\"Each creature within 30 ft. that can see the umber hulk must succeed on a DC 12 Charisma save or take a penalty to its defenses and lose its reactions.\"},\"r00000000000000000000000000000001\":{\"name\":\"Tunneler\",\"position\":1,\"text\":\"The umber hulk can burrow through solid rock, leaving a 10-foot tunnel behind it.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/08-umber-hulk",
+          "vars": {
+            "concept": "An umber hulk that tunnels beneath a mine and confuses miners with its gaze."
+          },
+          "metadata": {
+            "category": "nonsrd",
+            "language": "en",
+            "expected": {
+              "challengeRating": 5
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 5,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "An umber hulk that tunnels beneath a mine and confuses miners with its gaze."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 5
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 3 should be between 5 and 7",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 3 should be between 5 and 7",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 3 should be between 5 and 7",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "1dd15af3-84bd-456d-b930-99b4b49525fc",
+        "latencyMs": 4917,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A mire warden, a hulking plant creature of root and bog that guards a drowned shrine and drags intruders into the mud.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-1,\"score\":8},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":-1,\"score\":8},\"intelligence\":{\"mod\":-2,\"score\":6},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8+4\",\"misc\":0,\"name\":\"Slam\",\"notes\":\"Melee attack, reach 10 ft., one target.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"2d6+4\",\"misc\":0,\"name\":\"Constrict\",\"notes\":\"Melee attack, reach 5 ft., one target. Target is grappled and restrained.\",\"position\":1,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"2d6\",\"misc\":0,\"name\":\"Drag into the Mud\",\"notes\":\"Moves a grappled creature into boggy ground; target is restrained and takes damage.\",\"position\":2,\"proficient\":1,\"toHit\":6}},\"armor\":{\"armorClass\":9,\"base\":14,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":24,\"count\":8,\"current\":0,\"maximum\":68,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Mire Warden\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":-1,\"score\":9},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-1},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":5},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":-1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-2},\"strength\":{\"misc\":0,\"prof\":0,\"total\":4},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":-1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-2},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":6},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-1},\"history\":{\"misc\":0,\"rank\":0,\"total\":-2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-1},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-2},\"perception\":{\"misc\":0,\"rank\":1,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-1},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-1},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":-1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":-1},\"survival\":{\"misc\":0,\"rank\":1,\"total\":3}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":20,\"swimTotal\":20,\"walk\":20,\"walkTotal\":20},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Bog Camouflage\",\"position\":0,\"text\":\"Has advantage on Dexterity (Stealth) checks made in muddy or boggy terrain.\"},\"r00000000000000000000000000000001\":{\"name\":\"Rooted Guard\",\"position\":1,\"text\":\"Resistant to being moved or knocked prone while standing on boggy ground.\"},\"r00000000000000000000000000000002\":{\"name\":\"Engulfing Grasp\",\"position\":2,\"text\":\"Creatures grappled by the warden have disadvantage on escape checks.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "enemy/10-mire-warden",
+          "vars": {
+            "concept": "A mire warden, a hulking plant creature of root and bog that guards a drowned shrine and drags intruders into the mud."
+          },
+          "metadata": {
+            "category": "original",
+            "language": "en",
+            "expected": {
+              "challengeRatingMin": 5,
+              "challengeRatingMax": 7
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 6,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A mire warden, a hulking plant creature of root and bog that guards a drowned shrine and drags intruders into the mud."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 5,
+            "challengeRatingMax": 7
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "08b66b7d-d833-46e3-a41c-7837164d91ee",
+        "latencyMs": 4633,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A hollow knight, an empty suit of black armor animated by a mourning spirit, that challenges travelers to a duel.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":1,\"score\":12},\"intelligence\":{\"mod\":0,\"score\":10},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":1,\"score\":13}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8+4 slashing\",\"misc\":0,\"name\":\"Longsword\",\"notes\":\"Melee attack, reach 5 ft, one target.\",\"position\":0,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d10+4 bludgeoning\",\"misc\":0,\"name\":\"Shield Bash\",\"notes\":\"Melee attack, reach 5 ft, one target; target may be pushed 5 ft.\",\"position\":1,\"proficient\":1,\"toHit\":6},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d6+2 piercing\",\"misc\":0,\"name\":\"Duelist's Lunge\",\"notes\":\"Melee attack, reach 10 ft, one target.\",\"position\":2,\"proficient\":1,\"toHit\":3}},\"armor\":{\"armorClass\":11,\"base\":18,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{\"r00000000000000000000000000000000\":{\"name\":\"Hollow Stride\",\"position\":0,\"text\":\"The knight moves up to half its speed toward a creature it can see without provoking opportunity attacks.\"}},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":1100,\"zero\":0},\"hitPoints\":{\"conBonus\":33,\"count\":11,\"current\":0,\"maximum\":82,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":4,\"name\":\"Grieving Hollow Knight\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{\"r00000000000000000000000000000000\":{\"name\":\"Parry\",\"position\":0,\"text\":\"When hit by a melee attack, the knight adds 2 to its AC against that attack, possibly causing it to miss.\"}},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":5},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":0},\"strength\":{\"misc\":0,\"prof\":1,\"total\":6},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":0},\"athletics\":{\"misc\":0,\"rank\":2,\"total\":8},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":1,\"total\":2},\"insight\":{\"misc\":0,\"rank\":1,\"total\":3},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":0},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":0},\"perception\":{\"misc\":0,\"rank\":1,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":1,\"total\":2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Empty Armor\",\"position\":0,\"text\":\"The knight is a suit of armor animated by a spirit. It does not need to breathe, eat, or sleep, and it is immune to poison damage and the poisoned condition.\"},\"r00000000000000000000000000000001\":{\"name\":\"Mourner's Duel\",\"position\":1,\"text\":\"The knight challenges a foe to single combat. It has advantage on attack rolls against a creature that accepted, and that creature has advantage against it.\"},\"r00000000000000000000000000000002\":{\"name\":\"Grave Chill\",\"position\":2,\"text\":\"A creature that starts its turn frightened by the knight takes 3 (1d6) cold damage.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/12-hollow-knight",
+          "vars": {
+            "concept": "A hollow knight, an empty suit of black armor animated by a mourning spirit, that challenges travelers to a duel."
+          },
+          "metadata": {
+            "category": "original",
+            "language": "en",
+            "expected": {
+              "challengeRatingMin": 4,
+              "challengeRatingMax": 6
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 7,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A hollow knight, an empty suit of black armor animated by a mourning spirit, that challenges travelers to a duel."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 4,
+            "challengeRatingMax": 6
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "65e40795-ea7c-4b53-bfeb-7452226b00f9",
+        "latencyMs": 7664,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Um urso-coruja que caça ao anoitecer perto de ruínas antigas, um predador emplumado com garras e um grito estridente.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-2,\"score\":7},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":1,\"score\":12},\"intelligence\":{\"mod\":-4,\"score\":3},\"strength\":{\"mod\":3,\"score\":17},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"2d6+3\",\"misc\":0,\"name\":\"Garras\",\"notes\":\"Ataque corpo a corpo, alcance 5 pés.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8+1\",\"misc\":0,\"name\":\"Bicada\",\"notes\":\"Ataque corpo a corpo, alcance 5 pés.\",\"position\":1,\"proficient\":1,\"toHit\":3},\"r00000000000000000000000000000002\":{\"abilityCharisma\":0,\"abilityConstitution\":1,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"2d8\",\"misc\":0,\"name\":\"Grito Estridente\",\"notes\":\"Criaturas a até 30 pés fazem teste de Constituição CD 13 ou ficam ensurdecidas até o fim do próximo turno do urso-coruja\",\"position\":2,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":11,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":18,\"count\":6,\"current\":0,\"maximum\":51,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Urso-Coruja das Ruínas\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-2},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":3},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-4},\"strength\":{\"misc\":0,\"prof\":0,\"total\":3},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-4},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":3},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-2},\"history\":{\"misc\":0,\"rank\":0,\"total\":-4},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-4},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-4},\"perception\":{\"misc\":0,\"rank\":1,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-2},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-2},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-4},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":1,\"total\":3},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":20,\"climbTotal\":20,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":40,\"walkTotal\":40},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Visão no Escuro\",\"position\":0,\"text\":\"Enxerga no escuro até 60 pés.\"},\"r00000000000000000000000000000001\":{\"name\":\"Faro Aguçado\",\"position\":1,\"text\":\"Vantagem em testes de Sabedoria (Percepção) baseados em olfato.\"},\"r00000000000000000000000000000002\":{\"name\":\"Voo Silencioso\",\"position\":2,\"text\":\"Vantagem em testes de Destreza (Furtividade) ao caçar ao anoitecer.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/13-urso-coruja",
+          "vars": {
+            "concept": "Um urso-coruja que caça ao anoitecer perto de ruínas antigas, um predador emplumado com garras e um grito estridente."
+          },
+          "metadata": {
+            "category": "srd",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRating": 3
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 8,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Um urso-coruja que caça ao anoitecer perto de ruínas antigas, um predador emplumado com garras e um grito estridente."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 3
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "error": "challenge rating 4 should be 7",
+        "gradingResult": {
+          "pass": false,
+          "score": 0.5,
+          "reason": "challenge rating 4 should be 7",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": false,
+              "score": 0,
+              "reason": "challenge rating 4 should be 7",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "b7ca8937-f784-4151-9aa5-4013e40ba92b",
+        "latencyMs": 5320,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Um devorador de mentes que escraviza uma vila e se alimenta de pensamentos, cercado por servos.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":2,\"score\":15},\"constitution\":{\"mod\":1,\"score\":12},\"dexterity\":{\"mod\":1,\"score\":12},\"intelligence\":{\"mod\":2,\"score\":15},\"strength\":{\"mod\":0,\"score\":11},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8+2\",\"misc\":0,\"name\":\"Tentacles\",\"notes\":\"Melee attack; on hit, target is grappled (escape DC 12) and takes psychic damage.\",\"position\":0,\"proficient\":1,\"toHit\":3},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":1,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"2d6\",\"misc\":0,\"name\":\"Mind Blast\",\"notes\":\"Ranged psychic assault in a 30-foot cone; targets must save or take psychic damage and be stunned until end of theirnext\",\"position\":1,\"proficient\":1,\"toHit\":4}},\"armor\":{\"armorClass\":11,\"base\":13,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":1100,\"zero\":0},\"hitPoints\":{\"conBonus\":9,\"count\":9,\"current\":0,\"maximum\":49,\"size\":8,\"temp\":0},\"identity\":{\"challengeRating\":4,\"name\":\"Village Mind Devourer\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":13},\"reactions\":{},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":1,\"name\":\"Mind Blast\",\"position\":0,\"recharge\":\"5-6\",\"remaining\":1,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":2},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":1},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":2},\"strength\":{\"misc\":0,\"prof\":0,\"total\":0},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":2},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":0},\"deception\":{\"misc\":0,\"rank\":1,\"total\":4},\"history\":{\"misc\":0,\"rank\":0,\"total\":2},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":2},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":2},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":2},\"perception\":{\"misc\":0,\"rank\":1,\"total\":3},\"performance\":{\"misc\":0,\"rank\":0,\"total\":2},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":2},\"religion\":{\"misc\":0,\"rank\":0,\"total\":2},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Enslaved Servants\",\"position\":0,\"text\":\"Enslaved villagers obey the devourer. While within 60 feet of it, they gain advantage on attack rolls.\"},\"r00000000000000000000000000000001\":{\"name\":\"Feast of Thought\",\"position\":1,\"text\":\"The devourer feeds on thoughts. It regains 5 hit points when it reduces a creature to 0 hit points or when it succeeds on a grapple.\"}}}"
+        },
+        "score": 0.5,
+        "success": false,
+        "testCase": {
+          "description": "enemy/14-devorador-de-mentes",
+          "vars": {
+            "concept": "Um devorador de mentes que escraviza uma vila e se alimenta de pensamentos, cercado por servos."
+          },
+          "metadata": {
+            "category": "nonsrd",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRating": 7
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 9,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Um devorador de mentes que escraviza uma vila e se alimenta de pensamentos, cercado por servos."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 7
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 1
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "13af015d-5617-44c0-be7b-f99a584926fb",
+        "latencyMs": 4136,
+        "namedScores": {},
+        "prompt": {
+          "raw": "Uma viúva de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":0,\"score\":10},\"constitution\":{\"mod\":2,\"score\":14},\"dexterity\":{\"mod\":3,\"score\":16},\"intelligence\":{\"mod\":-3,\"score\":5},\"strength\":{\"mod\":3,\"score\":16},\"wisdom\":{\"mod\":1,\"score\":12}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"\",\"misc\":0,\"name\":\"Bite\",\"notes\":\"Melee attack: deals piercing damage plus poison damage; target must make a Constitution save or be poisoned.\",\"position\":0,\"proficient\":1,\"toHit\":5},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"1d8\",\"misc\":0,\"name\":\"Web Strand\",\"notes\":\"Ranged attack: deals bludgeoning damage and restrains the target on a failed Strength check.\",\"position\":1,\"proficient\":1,\"toHit\":5}},\"armor\":{\"armorClass\":13,\"base\":14,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":700,\"zero\":0},\"hitPoints\":{\"conBonus\":22,\"count\":11,\"current\":0,\"maximum\":82,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":3,\"name\":\"Ash Widow\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":3,\"score\":13},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":11},\"reactions\":{},\"resources\":{},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":0},\"constitution\":{\"misc\":0,\"prof\":1,\"total\":4},\"dexterity\":{\"misc\":0,\"prof\":1,\"total\":5},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-3},\"strength\":{\"misc\":0,\"prof\":1,\"total\":5},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":1}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":3},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":1},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-3},\"athletics\":{\"misc\":0,\"rank\":1,\"total\":5},\"deception\":{\"misc\":0,\"rank\":0,\"total\":0},\"history\":{\"misc\":0,\"rank\":0,\"total\":-3},\"insight\":{\"misc\":0,\"rank\":0,\"total\":1},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":0},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-3},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":1},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-3},\"perception\":{\"misc\":0,\"rank\":0,\"total\":1},\"performance\":{\"misc\":0,\"rank\":0,\"total\":0},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":0},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-3},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":3},\"stealth\":{\"misc\":0,\"rank\":1,\"total\":5},\"survival\":{\"misc\":0,\"rank\":0,\"total\":1}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":30,\"climbTotal\":30,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Spider Climb\",\"position\":0,\"text\":\"The widow can climb difficult surfaces, including upside down on ceilings, without an ability check.\"},\"r00000000000000000000000000000001\":{\"name\":\"Web Sense\",\"position\":1,\"text\":\"While on its web, the widow knows the exact location of any creature in contact with the same web.\"},\"r00000000000000000000000000000002\":{\"name\":\"Ash Shroud\",\"position\":2,\"text\":\"Dim light and smoke from burned places grant the widow advantage on Dexterity (Stealth) checks made to hide.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/15-viuva-de-cinzas",
+          "vars": {
+            "concept": "Uma viúva de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
+          },
+          "metadata": {
+            "category": "original",
+            "language": "pt-BR",
+            "expected": {
+              "challengeRatingMin": 3,
+              "challengeRatingMax": 5
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 10,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "Uma viúva de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 3,
+            "challengeRatingMax": 5
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      },
+      {
+        "cost": 0,
+        "gradingResult": {
+          "pass": true,
+          "score": 1,
+          "reason": "All assertions passed",
+          "namedScores": {},
+          "tokensUsed": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0
+          },
+          "componentResults": [
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "Assertion passed",
+              "assertion": {
+                "type": "is-json"
+              }
+            },
+            {
+              "pass": true,
+              "score": 1,
+              "reason": "stat block is coherent",
+              "assertion": {
+                "type": "javascript",
+                "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+              }
+            }
+          ]
+        },
+        "id": "1a51158a-c9ae-437f-b3bf-e9e07eb4cd34",
+        "latencyMs": 7355,
+        "namedScores": {},
+        "prompt": {
+          "raw": "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive.",
+          "label": "{{concept}}",
+          "config": {}
+        },
+        "promptId": "5d8c60864943f643eee290180861905a2ced9b739e96f7dc33c957405be37df8",
+        "promptIdx": 0,
+        "provider": {
+          "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+          "label": "legnaris-generation-fifth_enemy_v1"
+        },
+        "response": {
+          "output": "{\"abilities\":{\"charisma\":{\"mod\":-5,\"score\":1},\"constitution\":{\"mod\":3,\"score\":16},\"dexterity\":{\"mod\":1,\"score\":12},\"intelligence\":{\"mod\":-4,\"score\":3},\"strength\":{\"mod\":4,\"score\":18},\"wisdom\":{\"mod\":0,\"score\":11}},\"actions\":{\"r00000000000000000000000000000000\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":0,\"abilityIntelligence\":0,\"abilityStrength\":1,\"abilityWisdom\":0,\"damage\":\"1d8+4 slashing\",\"misc\":0,\"name\":\"Spinning Blade\",\"notes\":\"Melee attack, reach 5 ft., one target.\",\"position\":0,\"proficient\":0,\"toHit\":4},\"r00000000000000000000000000000001\":{\"abilityCharisma\":0,\"abilityConstitution\":0,\"abilityDexterity\":1,\"abilityIntelligence\":0,\"abilityStrength\":0,\"abilityWisdom\":0,\"damage\":\"2d6+1 piercing\",\"misc\":0,\"name\":\"Crystal Shard Volley\",\"notes\":\"Ranged attack, range 30/120 ft., one target; core must not be cracked out.\",\"position\":1,\"proficient\":0,\"toHit\":1}},\"armor\":{\"armorClass\":11,\"base\":16,\"choiceBarbarian\":0,\"choiceHeavy\":0,\"choiceLight\":0,\"choiceMedium\":0,\"choiceMonk\":0,\"choiceNatural\":0,\"choiceNone\":1,\"misc\":0,\"shield\":0},\"bonusActions\":{},\"details\":{\"immunities\":\"\",\"languages\":\"\",\"resistances\":\"\",\"senses\":\"\"},\"exhaustion\":{\"level\":0,\"penalty\":0},\"experience\":{\"inLair\":0,\"xp\":1100,\"zero\":0},\"hitPoints\":{\"conBonus\":36,\"count\":12,\"current\":0,\"maximum\":102,\"size\":10,\"temp\":0},\"identity\":{\"challengeRating\":4,\"name\":\"Brass Archive Sentinel\",\"proficiencyBonus\":2},\"initiative\":{\"modifier\":1,\"score\":11},\"legendaryActions\":{},\"passive\":{\"choiceAdvantage\":0,\"choiceDisadvantage\":0,\"choiceNone\":1,\"perception\":10},\"reactions\":{},\"resources\":{\"r00000000000000000000000000000000\":{\"max\":1,\"name\":\"Crystal Shard Volley\",\"position\":0,\"recharge\":\"Recharge 5-6\",\"remaining\":1,\"used\":0}},\"saves\":{\"charisma\":{\"misc\":0,\"prof\":0,\"total\":-5},\"constitution\":{\"misc\":0,\"prof\":0,\"total\":3},\"dexterity\":{\"misc\":0,\"prof\":0,\"total\":1},\"intelligence\":{\"misc\":0,\"prof\":0,\"total\":-4},\"strength\":{\"misc\":0,\"prof\":0,\"total\":4},\"wisdom\":{\"misc\":0,\"prof\":0,\"total\":0}},\"skills\":{\"acrobatics\":{\"misc\":0,\"rank\":0,\"total\":1},\"animalHandling\":{\"misc\":0,\"rank\":0,\"total\":0},\"arcana\":{\"misc\":0,\"rank\":0,\"total\":-4},\"athletics\":{\"misc\":0,\"rank\":0,\"total\":4},\"deception\":{\"misc\":0,\"rank\":0,\"total\":-5},\"history\":{\"misc\":0,\"rank\":0,\"total\":-4},\"insight\":{\"misc\":0,\"rank\":0,\"total\":0},\"intimidation\":{\"misc\":0,\"rank\":0,\"total\":-5},\"investigation\":{\"misc\":0,\"rank\":0,\"total\":-4},\"medicine\":{\"misc\":0,\"rank\":0,\"total\":0},\"nature\":{\"misc\":0,\"rank\":0,\"total\":-4},\"perception\":{\"misc\":0,\"rank\":0,\"total\":0},\"performance\":{\"misc\":0,\"rank\":0,\"total\":-5},\"persuasion\":{\"misc\":0,\"rank\":0,\"total\":-5},\"religion\":{\"misc\":0,\"rank\":0,\"total\":-4},\"sleightOfHand\":{\"misc\":0,\"rank\":0,\"total\":1},\"stealth\":{\"misc\":0,\"rank\":0,\"total\":1},\"survival\":{\"misc\":0,\"rank\":0,\"total\":0}},\"speed\":{\"burrow\":0,\"burrowTotal\":0,\"climb\":0,\"climbTotal\":0,\"fly\":0,\"flyTotal\":0,\"swim\":0,\"swimTotal\":0,\"walk\":30,\"walkTotal\":30},\"traits\":{\"r00000000000000000000000000000000\":{\"name\":\"Clockwork Construct\",\"position\":0,\"text\":\"Immune to poison and psychic damage and to the charmed, frightened, paralyzed, petrified, and poisoned conditions. Cannot be put to sleep. Need not eat, drink, or breathe.\"},\"r00000000000000000000000000000001\":{\"name\":\"Archive Lock\",\"position\":1,\"text\":\"The sentry knows the locations of creatures within 60 feet of it that it can see, and it cannot be moved more than 30 feet from its archive by any means.\"},\"r00000000000000000000000000000002\":{\"name\":\"Cracked Core\",\"position\":2,\"text\":\"When the sentry takes thunder or force damage, its core cracks further; it loses its Crystal Shard Volley resource until it recharges.\"},\"r00000000000000000000000000000003\":{\"name\":\"Magic Resistance\",\"position\":3,\"text\":\"The sentry has advantage on saving throws against spells and other magical effects.\"}}}"
+        },
+        "score": 1,
+        "success": true,
+        "testCase": {
+          "description": "enemy/11-clockwork-sentry",
+          "vars": {
+            "concept": "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive."
+          },
+          "metadata": {
+            "category": "original",
+            "language": "en",
+            "expected": {
+              "challengeRatingMin": 2,
+              "challengeRatingMax": 4
+            }
+          },
+          "assert": [
+            {
+              "type": "is-json"
+            },
+            {
+              "type": "javascript",
+              "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+            }
+          ],
+          "options": {}
+        },
+        "testIdx": 11,
+        "tokenUsage": {
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "total": 0,
+          "numRequests": 1,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          },
+          "assertions": {
+            "total": 0,
+            "prompt": 0,
+            "completion": 0,
+            "cached": 0,
+            "numRequests": 0,
+            "completionDetails": {
+              "reasoning": 0,
+              "acceptedPrediction": 0,
+              "rejectedPrediction": 0,
+              "cacheReadInputTokens": 0,
+              "cacheCreationInputTokens": 0
+            }
+          }
+        },
+        "vars": {
+          "concept": "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 2,
+            "challengeRatingMax": 4
+          },
+          "_promptfooFileMetadata": {}
+        },
+        "failureReason": 0
+      }
+    ],
+    "stats": {
+      "successes": 10,
+      "failures": 2,
+      "errors": 0,
+      "tokenUsage": {
+        "prompt": 0,
+        "completion": 0,
+        "cached": 0,
+        "total": 0,
+        "numRequests": 12,
+        "completionDetails": {
+          "reasoning": 0,
+          "acceptedPrediction": 0,
+          "rejectedPrediction": 0,
+          "cacheReadInputTokens": 0,
+          "cacheCreationInputTokens": 0
+        },
+        "assertions": {
+          "total": 0,
+          "prompt": 0,
+          "completion": 0,
+          "cached": 0,
+          "numRequests": 0,
+          "completionDetails": {
+            "reasoning": 0,
+            "acceptedPrediction": 0,
+            "rejectedPrediction": 0,
+            "cacheReadInputTokens": 0,
+            "cacheCreationInputTokens": 0
+          }
+        }
+      },
+      "durationMs": 73030,
+      "evaluationDurationMs": 73030
+    }
+  },
+  "config": {
+    "tags": {},
+    "description": "Legnaris generation evals - fifth_enemy_v1",
+    "prompts": [
+      "{{concept}}"
+    ],
+    "providers": [
+      {
+        "id": "exec: /tmp/opencode/lgn587-baseline/evals/generation/exec-provider.sh",
+        "label": "legnaris-generation-fifth_enemy_v1"
+      }
+    ],
+    "tests": [
+      {
+        "description": "enemy/01-goblin-scout",
+        "vars": {
+          "concept": "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 0.25
+          }
+        }
+      },
+      {
+        "description": "enemy/03-young-green-dragon",
+        "vars": {
+          "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas on intruders."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 8
+          }
+        }
+      },
+      {
+        "description": "enemy/04-troll",
+        "vars": {
+          "concept": "A troll that regenerates unless its wounds are burned, wielding a club and driven by hunger."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 5
+          }
+        }
+      },
+      {
+        "description": "enemy/05-beholder",
+        "vars": {
+          "concept": "A beholder floating in a sunken vault, each eye ray aimed at a different intruder."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 13
+          }
+        }
+      },
+      {
+        "description": "enemy/07-displacer-beast",
+        "vars": {
+          "concept": "A displacer beast that stalks a forest road, its tentacles and shifting illusion making it hard to hit."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 3
+          }
+        }
+      },
+      {
+        "description": "enemy/08-umber-hulk",
+        "vars": {
+          "concept": "An umber hulk that tunnels beneath a mine and confuses miners with its gaze."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "en",
+          "expected": {
+            "challengeRating": 5
+          }
+        }
+      },
+      {
+        "description": "enemy/10-mire-warden",
+        "vars": {
+          "concept": "A mire warden, a hulking plant creature of root and bog that guards a drowned shrine and drags intruders into the mud."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 5,
+            "challengeRatingMax": 7
+          }
+        }
+      },
+      {
+        "description": "enemy/12-hollow-knight",
+        "vars": {
+          "concept": "A hollow knight, an empty suit of black armor animated by a mourning spirit, that challenges travelers to a duel."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 4,
+            "challengeRatingMax": 6
+          }
+        }
+      },
+      {
+        "description": "enemy/13-urso-coruja",
+        "vars": {
+          "concept": "Um urso-coruja que caça ao anoitecer perto de ruínas antigas, um predador emplumado com garras e um grito estridente."
+        },
+        "metadata": {
+          "category": "srd",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 3
+          }
+        }
+      },
+      {
+        "description": "enemy/14-devorador-de-mentes",
+        "vars": {
+          "concept": "Um devorador de mentes que escraviza uma vila e se alimenta de pensamentos, cercado por servos."
+        },
+        "metadata": {
+          "category": "nonsrd",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRating": 7
+          }
+        }
+      },
+      {
+        "description": "enemy/15-viuva-de-cinzas",
+        "vars": {
+          "concept": "Uma viúva de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "pt-BR",
+          "expected": {
+            "challengeRatingMin": 3,
+            "challengeRatingMax": 5
+          }
+        }
+      },
+      {
+        "description": "enemy/11-clockwork-sentry",
+        "vars": {
+          "concept": "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive."
+        },
+        "metadata": {
+          "category": "original",
+          "language": "en",
+          "expected": {
+            "challengeRatingMin": 2,
+            "challengeRatingMax": 4
+          }
+        }
+      }
+    ],
+    "env": {},
+    "outputPath": [
+      "/tmp/legnaris-geneval.lQmeVg/results-fifth_enemy_v1.json"
+    ],
+    "extensions": [],
+    "metadata": {},
+    "evaluateOptions": {
+      "cache": false,
+      "maxConcurrency": 1,
+      "timeoutMs": 420000
+    },
+    "defaultTest": {
+      "assert": [
+        {
+          "type": "is-json"
+        },
+        {
+          "type": "javascript",
+          "value": "file:///tmp/opencode/lgn587-baseline/evals/generation/suites/fifth_enemy_v1/../../assertions/stat_block.js"
+        }
+      ],
+      "vars": {},
+      "options": {},
+      "metadata": {}
+    },
+    "basePath": "/tmp/legnaris-geneval.lQmeVg"
+  },
+  "shareableUrl": null,
+  "metadata": {
+    "promptfooVersion": "0.126.0",
+    "nodeVersion": "v24.22.3",
+    "platform": "linux",
+    "arch": "x64",
+    "exportedAt": "2026-12-04T23:16:03.565Z",
+    "evaluationCreatedAt": "2026-12-04T23:14:50.467Z"
+  },
+  "vars": [
+    "concept"
+  ],
+  "runtimeOptions": {
+    "eventSource": "cli",
+    "cache": false,
+    "maxConcurrency": 1,
+    "timeoutMs": 420000,
+    "showProgressBar": false,
+    "repeat": 1
+  }
+}
