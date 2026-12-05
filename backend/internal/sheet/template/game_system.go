@@ -45,12 +45,11 @@ var gameSystemIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 var fifthEditionNames = func() GameSystemNames {
 	classes := catalog.MustLoad()
 	subclasses := catalog.MustLoadSubclasses()
+	species := catalog.MustLoadSpecies()
 	return GameSystemNames{
-		Classes:    classes.ClassNames(),
-		Subclasses: subclasses.SubclassNames(),
-		Species: []string{
-			"Dragonborn", "Dwarf", "Elf", "Gnome", "Goliath", "Halfling", "Human", "Orc", "Tiefling",
-		},
+		Classes:     classes.ClassNames(),
+		Subclasses:  subclasses.SubclassNames(),
+		Species:     species.SpeciesNames(),
 		Backgrounds: []string{"Acolyte", "Criminal", "Sage", "Soldier"},
 		Conditions: []string{
 			"Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled",

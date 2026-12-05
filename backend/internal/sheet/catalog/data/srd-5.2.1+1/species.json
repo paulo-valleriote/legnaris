@@ -1,0 +1,491 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "species": [
+    {
+      "id": "dragonborn",
+      "name": "Dragonborn",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Draconic Ancestry"
+        },
+        {
+          "level": 1,
+          "name": "Breath Weapon"
+        },
+        {
+          "level": 1,
+          "name": "Damage Resistance"
+        },
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 5,
+          "name": "Draconic Flight"
+        }
+      ],
+      "options": [
+        {
+          "id": "black",
+          "name": "Black",
+          "damage_type": "acid"
+        },
+        {
+          "id": "blue",
+          "name": "Blue",
+          "damage_type": "lightning"
+        },
+        {
+          "id": "brass",
+          "name": "Brass",
+          "damage_type": "fire"
+        },
+        {
+          "id": "bronze",
+          "name": "Bronze",
+          "damage_type": "lightning"
+        },
+        {
+          "id": "copper",
+          "name": "Copper",
+          "damage_type": "acid"
+        },
+        {
+          "id": "gold",
+          "name": "Gold",
+          "damage_type": "fire"
+        },
+        {
+          "id": "green",
+          "name": "Green",
+          "damage_type": "poison"
+        },
+        {
+          "id": "red",
+          "name": "Red",
+          "damage_type": "fire"
+        },
+        {
+          "id": "silver",
+          "name": "Silver",
+          "damage_type": "cold"
+        },
+        {
+          "id": "white",
+          "name": "White",
+          "damage_type": "cold"
+        }
+      ]
+    },
+    {
+      "id": "dwarf",
+      "name": "Dwarf",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 1,
+          "name": "Dwarven Resilience"
+        },
+        {
+          "level": 1,
+          "name": "Dwarven Toughness"
+        },
+        {
+          "level": 1,
+          "name": "Stonecunning"
+        }
+      ]
+    },
+    {
+      "id": "elf",
+      "name": "Elf",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 1,
+          "name": "Elven Lineage"
+        },
+        {
+          "level": 1,
+          "name": "Fey Ancestry"
+        },
+        {
+          "level": 1,
+          "name": "Keen Senses"
+        },
+        {
+          "level": 1,
+          "name": "Trance"
+        }
+      ]
+    },
+    {
+      "id": "gnome",
+      "name": "Gnome",
+      "creature_type": "humanoid",
+      "sizes": [
+        "small"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 1,
+          "name": "Gnomish Cunning"
+        },
+        {
+          "level": 1,
+          "name": "Gnomish Lineage"
+        }
+      ]
+    },
+    {
+      "id": "goliath",
+      "name": "Goliath",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium"
+      ],
+      "speed": 35,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Giant Ancestry"
+        },
+        {
+          "level": 1,
+          "name": "Powerful Build"
+        },
+        {
+          "level": 5,
+          "name": "Large Form"
+        }
+      ],
+      "options": [
+        {
+          "id": "clouds_jaunt",
+          "name": "Cloud's Jaunt"
+        },
+        {
+          "id": "fires_burn",
+          "name": "Fire's Burn"
+        },
+        {
+          "id": "frosts_chill",
+          "name": "Frost's Chill"
+        },
+        {
+          "id": "hills_tumble",
+          "name": "Hill's Tumble"
+        },
+        {
+          "id": "stones_endurance",
+          "name": "Stone's Endurance"
+        },
+        {
+          "id": "storms_thunder",
+          "name": "Storm's Thunder"
+        }
+      ]
+    },
+    {
+      "id": "halfling",
+      "name": "Halfling",
+      "creature_type": "humanoid",
+      "sizes": [
+        "small"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Brave"
+        },
+        {
+          "level": 1,
+          "name": "Halfling Nimbleness"
+        },
+        {
+          "level": 1,
+          "name": "Luck"
+        },
+        {
+          "level": 1,
+          "name": "Naturally Stealthy"
+        }
+      ]
+    },
+    {
+      "id": "human",
+      "name": "Human",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium",
+        "small"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Resourceful"
+        },
+        {
+          "level": 1,
+          "name": "Skillful"
+        },
+        {
+          "level": 1,
+          "name": "Versatile"
+        }
+      ]
+    },
+    {
+      "id": "orc",
+      "name": "Orc",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Adrenaline Rush"
+        },
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 1,
+          "name": "Relentless Endurance"
+        }
+      ]
+    },
+    {
+      "id": "tiefling",
+      "name": "Tiefling",
+      "creature_type": "humanoid",
+      "sizes": [
+        "medium",
+        "small"
+      ],
+      "speed": 30,
+      "traits": [
+        {
+          "level": 1,
+          "name": "Darkvision"
+        },
+        {
+          "level": 1,
+          "name": "Fiendish Legacy"
+        },
+        {
+          "level": 1,
+          "name": "Otherworldly Presence"
+        }
+      ]
+    }
+  ],
+  "lineages": [
+    {
+      "id": "drow",
+      "name": "Drow",
+      "species_id": "elf",
+      "darkvision": 120,
+      "spells": [
+        {
+          "level": 1,
+          "name": "Dancing Lights",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "Faerie Fire",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Darkness",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "high_elf",
+      "name": "High Elf",
+      "species_id": "elf",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Prestidigitation",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "Detect Magic",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Misty Step",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "wood_elf",
+      "name": "Wood Elf",
+      "species_id": "elf",
+      "speed": 35,
+      "spells": [
+        {
+          "level": 1,
+          "name": "Druidcraft",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "Longstrider",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Pass without Trace",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "forest_gnome",
+      "name": "Forest Gnome",
+      "species_id": "gnome",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Minor Illusion",
+          "kind": "cantrip"
+        },
+        {
+          "level": 1,
+          "name": "Speak with Animals",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "rock_gnome",
+      "name": "Rock Gnome",
+      "species_id": "gnome",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Mending",
+          "kind": "cantrip"
+        },
+        {
+          "level": 1,
+          "name": "Prestidigitation",
+          "kind": "cantrip"
+        }
+      ]
+    },
+    {
+      "id": "abyssal",
+      "name": "Abyssal",
+      "species_id": "tiefling",
+      "damage_resistance": "poison",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Poison Spray",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "Ray of Sickness",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Hold Person",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "chthonic",
+      "name": "Chthonic",
+      "species_id": "tiefling",
+      "damage_resistance": "necrotic",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Chill Touch",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "False Life",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Ray of Enfeeblement",
+          "kind": "spell"
+        }
+      ]
+    },
+    {
+      "id": "infernal",
+      "name": "Infernal",
+      "species_id": "tiefling",
+      "damage_resistance": "fire",
+      "spells": [
+        {
+          "level": 1,
+          "name": "Fire Bolt",
+          "kind": "cantrip"
+        },
+        {
+          "level": 3,
+          "name": "Hellish Rebuke",
+          "kind": "spell"
+        },
+        {
+          "level": 5,
+          "name": "Darkness",
+          "kind": "spell"
+        }
+      ]
+    }
+  ]
+}
