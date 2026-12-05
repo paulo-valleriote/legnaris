@@ -277,6 +277,18 @@ same slug; the change is a new slug. In the DTO, `game_system` is
 The catalog entry and the create-sheet dialog show the compatibility label as plain text, with no
 attribution link and no notice label; a Template without a Game system renders exactly as before.
 
+### Content catalog
+
+The `fifth` Game system also has a versioned Content catalog, distinct from the Template catalog:
+the openly licensed names and mechanical data a Template may reference. It lives in
+`backend/internal/sheet/catalog`, embeds one JSON file per entity type under
+`data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
+classes; the class names in `game_system.go` derive from it, and `catalog_test.go` checks the
+class count, ids, levels and resources. `catalog/review/` keeps the human review sample per entity
+type. Later entity types append files to the same version; an incompatible data change starts
+`srd-5.2.1+2`. The source, license and per-type provenance live in
+[catalog provenance](catalog-provenance.md).
+
 Every catalog entry also draws the Template's `license` (`own`, `cc-by-4.0`, `orc`) as a static
 label — `Original`, `CC BY 4.0` or `ORC` — through `web/src/catalog/license_badge.tsx`, at 11 px
 uppercase in a pill of `--lg-color-border-strong`; `own` uses the weaker border and

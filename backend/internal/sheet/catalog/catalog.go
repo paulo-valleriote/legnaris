@@ -1,0 +1,324 @@
+package catalog
+
+import (
+	"embed"
+	"fmt"
+	"regexp"
+	"strings"
+
+	sharedjson "legnaris/backend/shared/json"
+)
+
+const Version = "srd-5.2.1+1"
+
+//go:embed data/srd-5.2.1+1/*.json
+var dataFS embed.FS
+
+var slugPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
+
+var slotPattern = regexp.MustCompile(`^[1-9]$`)
+
+var abilityIDs = map[string]bool{
+	"strength": true, "dexterity": true, "constitution": true,
+	"intelligence": true, "wisdom": true, "charisma": true,
+}
+
+var skillIDs = map[string]bool{
+	"acrobatics": true, "animalHandling": true, "arcana": true, "athletics": true,
+	"deception": true, "history": true, "insight": true, "intimidation": true,
+	"investigation": true, "medicine": true, "nature": true, "perception": true,
+	"performance": true, "persuasion": true, "religion": true, "sleightOfHand": true,
+	"stealth": true, "survival": true,
+}
+
+var armorIDs = map[string]bool{"light": true, "medium": true, "heavy": true, "shields": true}
+
+var weaponIDs = map[string]bool{"simple": true, "martial": true}
+
+var hitDice = map[int]bool{6: true, 8: true, 10: true, 12: true}
+
+type Data struct {
+	Version string  `json:"version"`
+	Source  string  `json:"source"`
+	License string  `json:"license"`
+	Classes []Class `json:"classes"`
+}
+
+type Class struct {
+	ID                  string            `json:"id"`
+	Name                string            `json:"name"`
+	PrimaryAbility      []string          `json:"primary_ability"`
+	HitDie              int               `json:"hit_die"`
+	Saves               []string          `json:"saves"`
+	SkillChoices        SkillChoices      `json:"skill_choices"`
+	ToolProficiencies   string            `json:"tool_proficiencies,omitempty"`
+	WeaponTraining      []string          `json:"weapon_training"`
+	WeaponTrainingNote  string            `json:"weapon_training_note,omitempty"`
+	ArmorTraining       []string          `json:"armor_training"`
+	SpellcastingAbility string            `json:"spellcasting_ability,omitempty"`
+	StartingEquipment   []EquipmentOption `json:"starting_equipment"`
+	Resources           []Resource        `json:"resources,omitempty"`
+	Levels              []ClassLevel      `json:"levels"`
+}
+
+type SkillChoices struct {
+	Count int      `json:"count"`
+	From  []string `json:"from"`
+}
+
+type EquipmentOption struct {
+	Label string `json:"label"`
+	Text  string `json:"text"`
+	Gold  int    `json:"gold"`
+}
+
+type Resource struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	MaxByLevel []int  `json:"max_by_level"`
+	Recharge   string `json:"recharge"`
+}
+
+type ClassLevel struct {
+	Level          int               `json:"level"`
+	Features       []string          `json:"features"`
+	Cantrips       int               `json:"cantrips,omitempty"`
+	PreparedSpells int               `json:"prepared_spells,omitempty"`
+	SpellSlots     map[string]int    `json:"spell_slots,omitempty"`
+	PactSlots      int               `json:"pact_slots,omitempty"`
+	SlotLevel      int               `json:"slot_level,omitempty"`
+	Resources      map[string]int    `json:"resources,omitempty"`
+	Limits         map[string]int    `json:"limits,omitempty"`
+	Scaling        map[string]string `json:"scaling,omitempty"`
+}
+
+func Load() (*Data, error) {
+	raw, err := dataFS.ReadFile("data/" + Version + "/classes.json")
+	if err != nil {
+		return nil, fmt.Errorf("read catalog classes: %w", err)
+	}
+	var data Data
+	if err := sharedjson.DecodeBytes(raw, &data); err != nil {
+		return nil, fmt.Errorf("decode catalog classes: %w", err)
+	}
+	if err := data.validate(); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func MustLoad() *Data {
+	data, err := Load()
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func (data *Data) ClassNames() []string {
+	names := make([]string, 0, len(data.Classes))
+	for _, class := range data.Classes {
+		names = append(names, class.Name)
+	}
+	return names
+}
+
+func (data *Data) ClassByID(id string) (Class, bool) {
+	for _, class := range data.Classes {
+		if class.ID == id {
+			return class, true
+		}
+	}
+	return Class{}, false
+}
+
+func (data *Data) validate() error {
+	if data.Version != Version {
+		return fmt.Errorf("catalog version %q does not match %q", data.Version, Version)
+	}
+	if strings.TrimSpace(data.Source) == "" {
+		return fmt.Errorf("catalog source is empty")
+	}
+	if strings.TrimSpace(data.License) == "" {
+		return fmt.Errorf("catalog license is empty")
+	}
+	if len(data.Classes) != 12 {
+		return fmt.Errorf("catalog has %d classes, want 12", len(data.Classes))
+	}
+	ids := make(map[string]bool, len(data.Classes))
+	names := make(map[string]bool, len(data.Classes))
+	for _, class := range data.Classes {
+		if err := validateClassIdentity(class, ids, names); err != nil {
+			return err
+		}
+		if err := validateClass(class); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateClassIdentity(class Class, ids, names map[string]bool) error {
+	if !slugPattern.MatchString(class.ID) {
+		return fmt.Errorf("class id %q is not a slug", class.ID)
+	}
+	if ids[class.ID] {
+		return fmt.Errorf("duplicate class id %q", class.ID)
+	}
+	ids[class.ID] = true
+	if strings.TrimSpace(class.Name) == "" || names[class.Name] {
+		return fmt.Errorf("class %q has an empty or duplicate name", class.ID)
+	}
+	names[class.Name] = true
+	return nil
+}
+
+func validateClass(class Class) error {
+	if err := validateClassTraining(class); err != nil {
+		return err
+	}
+	if err := validateClassEquipment(class); err != nil {
+		return err
+	}
+	if err := validateResources(class.Resources); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateLevels(class.Levels); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	return nil
+}
+
+func validateClassTraining(class Class) error {
+	if !hitDice[class.HitDie] {
+		return fmt.Errorf("class %q has invalid hit die %d", class.ID, class.HitDie)
+	}
+	if err := validateAbilities("primary ability", class.PrimaryAbility, 1, 2); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateAbilities("save", class.Saves, 2, 2); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateSkillChoices(class.SkillChoices); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateValues("armor training", class.ArmorTraining, armorIDs); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if err := validateValues("weapon training", class.WeaponTraining, weaponIDs); err != nil {
+		return fmt.Errorf("class %q: %w", class.ID, err)
+	}
+	if class.SpellcastingAbility != "" && !abilityIDs[class.SpellcastingAbility] {
+		return fmt.Errorf("class %q has invalid spellcasting ability %q", class.ID, class.SpellcastingAbility)
+	}
+	return nil
+}
+
+func validateClassEquipment(class Class) error {
+	if len(class.StartingEquipment) == 0 {
+		return fmt.Errorf("class %q has no starting equipment", class.ID)
+	}
+	labels := make(map[string]bool, len(class.StartingEquipment))
+	for _, option := range class.StartingEquipment {
+		if option.Label == "" || option.Text == "" || option.Gold < 0 || labels[option.Label] {
+			return fmt.Errorf("class %q has invalid starting equipment option %q", class.ID, option.Label)
+		}
+		labels[option.Label] = true
+	}
+	return nil
+}
+
+func validateAbilities(label string, values []string, min, max int) error {
+	if len(values) < min || len(values) > max {
+		return fmt.Errorf("%s has %d values, want %d..%d", label, len(values), min, max)
+	}
+	seen := make(map[string]bool, len(values))
+	for _, value := range values {
+		if !abilityIDs[value] || seen[value] {
+			return fmt.Errorf("%s has invalid or duplicate value %q", label, value)
+		}
+		seen[value] = true
+	}
+	return nil
+}
+
+func validateValues(label string, values []string, allowed map[string]bool) error {
+	seen := make(map[string]bool, len(values))
+	for _, value := range values {
+		if !allowed[value] || seen[value] {
+			return fmt.Errorf("%s has invalid or duplicate value %q", label, value)
+		}
+		seen[value] = true
+	}
+	return nil
+}
+
+func validateSkillChoices(choices SkillChoices) error {
+	if choices.Count < 1 || choices.Count > len(choices.From) {
+		return fmt.Errorf("skill choices count %d is outside 1..%d", choices.Count, len(choices.From))
+	}
+	return validateValues("skill choices", choices.From, skillIDs)
+}
+
+func validateResources(resources []Resource) error {
+	ids := make(map[string]bool, len(resources))
+	for _, resource := range resources {
+		if !slugPattern.MatchString(resource.ID) || ids[resource.ID] || resource.Name == "" || resource.Recharge == "" {
+			return fmt.Errorf("invalid resource %q", resource.ID)
+		}
+		ids[resource.ID] = true
+		if len(resource.MaxByLevel) != 20 {
+			return fmt.Errorf("resource %q has %d levels, want 20", resource.ID, len(resource.MaxByLevel))
+		}
+		for _, value := range resource.MaxByLevel {
+			if value < 0 {
+				return fmt.Errorf("resource %q has a negative maximum", resource.ID)
+			}
+		}
+	}
+	return nil
+}
+
+func validateLevels(levels []ClassLevel) error {
+	if len(levels) != 20 {
+		return fmt.Errorf("has %d levels, want 20", len(levels))
+	}
+	for index, level := range levels {
+		if level.Level != index+1 {
+			return fmt.Errorf("level %d is out of order", level.Level)
+		}
+		if err := validateLevelFeatures(level); err != nil {
+			return err
+		}
+		if err := validateLevelSpells(level); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateLevelFeatures(level ClassLevel) error {
+	features := make(map[string]bool, len(level.Features))
+	for _, feature := range level.Features {
+		if strings.TrimSpace(feature) == "" || features[feature] {
+			return fmt.Errorf("level %d has an empty or duplicate feature", level.Level)
+		}
+		features[feature] = true
+	}
+	return nil
+}
+
+func validateLevelSpells(level ClassLevel) error {
+	if level.Cantrips < 0 || level.PreparedSpells < 0 || level.PactSlots < 0 || level.SlotLevel < 0 {
+		return fmt.Errorf("level %d has a negative spell value", level.Level)
+	}
+	for slot, value := range level.SpellSlots {
+		if !slotPattern.MatchString(slot) || value < 0 {
+			return fmt.Errorf("level %d has an invalid spell slot %q", level.Level, slot)
+		}
+	}
+	if level.PactSlots > 0 && level.SlotLevel == 0 {
+		return fmt.Errorf("level %d has pact slots without a slot level", level.Level)
+	}
+	return nil
+}

@@ -1,0 +1,114 @@
+LGN-589 — Content catalog: classes review sample
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+Check these fields against the official PDF: class name, primary ability, Hit Die, saves, skill choices, weapon/armor training, starting equipment, every level 1-20 feature name, cantrips/prepared spells, spell slots (including pact), and resource maxima.
+Only names and mechanical data are stored; feature rules text is not part of the catalog.
+
+========================================================================
+Barbarian
+Primary ability: strength
+Hit Die: d12
+Saves: strength, constitution
+Skill choices: 2 from animalHandling, athletics, intimidation, nature, perception, survival
+Weapon training: simple, martial (Simple and Martial weapons)
+Armor training: light, medium, shields
+Spellcasting ability: none
+Starting equipment:
+  A) Greataxe, 4 Handaxes, Explorer's Pack, and 15 GP
+  B) 75 GP
+Resources:
+  Rages — max by level: 2, 2, 3, 3, 3, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 6, 6, 6, 6; recharge: long_rest
+Levels:
+  L1: Rage, Unarmored Defense, Weapon Mastery; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
+  L2: Danger Sense, Reckless Attack; resources rages=2; limits weapon_mastery=2; scaling rage_damage=+2
+  L3: Barbarian Subclass, Primal Knowledge; resources rages=3; limits weapon_mastery=2; scaling rage_damage=+2
+  L4: Ability Score Improvement; resources rages=3; limits weapon_mastery=3; scaling rage_damage=+2
+  L5: Extra Attack, Fast Movement; resources rages=3; limits weapon_mastery=3; scaling rage_damage=+2
+  L6: Subclass feature; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
+  L7: Feral Instinct, Instinctive Pounce; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
+  L8: Ability Score Improvement; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+2
+  L9: Brutal Strike; resources rages=4; limits weapon_mastery=3; scaling rage_damage=+3
+  L10: Subclass feature; resources rages=4; limits weapon_mastery=4; scaling rage_damage=+3
+  L11: Relentless Rage; resources rages=4; limits weapon_mastery=4; scaling rage_damage=+3
+  L12: Ability Score Improvement; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
+  L13: Improved Brutal Strike; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
+  L14: Subclass feature; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
+  L15: Persistent Rage; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+3
+  L16: Ability Score Improvement; resources rages=5; limits weapon_mastery=4; scaling rage_damage=+4
+  L17: Improved Brutal Strike; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
+  L18: Indomitable Might; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
+  L19: Epic Boon; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
+  L20: Primal Champion; resources rages=6; limits weapon_mastery=4; scaling rage_damage=+4
+
+========================================================================
+Bard
+Primary ability: charisma
+Hit Die: d8
+Saves: dexterity, charisma
+Skill choices: 3 from acrobatics, animalHandling, arcana, athletics, deception, history, insight, intimidation, investigation, medicine, nature, perception, performance, persuasion, religion, sleightOfHand, stealth, survival
+Weapon training: simple (Simple weapons)
+Armor training: light
+Tool proficiencies: Choose 3 Musical Instruments (see Equipment)
+Spellcasting ability: charisma
+Starting equipment:
+  A) Leather Armor, 2 Daggers, Musical Instrument of your choice, Entertainer's Pack, and 19 GP
+  B) 90 GP
+Resources:
+  none in the class table
+Levels:
+  L1: Bardic Inspiration, Spellcasting; cantrips=2; prepared_spells=4; slots 1:2; scaling bardic_die=D6
+  L2: Expertise, Jack of All Trades; cantrips=2; prepared_spells=5; slots 1:3; scaling bardic_die=D6
+  L3: Bard Subclass; cantrips=2; prepared_spells=6; slots 1:4, 2:2; scaling bardic_die=D6
+  L4: Ability Score Improvement; cantrips=3; prepared_spells=7; slots 1:4, 2:3; scaling bardic_die=D6
+  L5: Font of Inspiration; cantrips=3; prepared_spells=9; slots 1:4, 2:3, 3:2; scaling bardic_die=D8
+  L6: Subclass feature; cantrips=3; prepared_spells=10; slots 1:4, 2:3, 3:3; scaling bardic_die=D8
+  L7: Countercharm; cantrips=3; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1; scaling bardic_die=D8
+  L8: Ability Score Improvement; cantrips=3; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2; scaling bardic_die=D8
+  L9: Expertise; cantrips=3; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1; scaling bardic_die=D8
+  L10: Magical Secrets; cantrips=4; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2; scaling bardic_die=D10
+  L11: ; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1; scaling bardic_die=D10
+  L12: Ability Score Improvement; cantrips=4; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1; scaling bardic_die=D10
+  L13: ; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1; scaling bardic_die=D10
+  L14: Subclass feature; cantrips=4; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1; scaling bardic_die=D10
+  L15: ; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1; scaling bardic_die=D12
+  L16: Ability Score Improvement; cantrips=4; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1; scaling bardic_die=D12
+  L17: ; cantrips=4; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1; scaling bardic_die=D12
+  L18: Superior Inspiration; cantrips=4; prepared_spells=20; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1; scaling bardic_die=D12
+  L19: Epic Boon; cantrips=4; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1; scaling bardic_die=D12
+  L20: Words of Creation; cantrips=4; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1; scaling bardic_die=D12
+
+========================================================================
+Wizard
+Primary ability: intelligence
+Hit Die: d6
+Saves: intelligence, wisdom
+Skill choices: 2 from arcana, history, insight, investigation, medicine, nature, religion
+Weapon training: simple (Simple weapons)
+Armor training: none
+Spellcasting ability: intelligence
+Starting equipment:
+  A) 2 Daggers, Arcane Focus (Quarterstaff), Robe, Spellbook, Scholar's Pack, and 5 GP
+  B) 55 GP
+Resources:
+  none in the class table
+Levels:
+  L1: Spellcasting, Ritual Adept, Arcane Recovery; cantrips=3; prepared_spells=4; slots 1:2
+  L2: Scholar; cantrips=3; prepared_spells=5; slots 1:3
+  L3: Wizard Subclass; cantrips=3; prepared_spells=6; slots 1:4, 2:2
+  L4: Ability Score Improvement; cantrips=4; prepared_spells=7; slots 1:4, 2:3
+  L5: Memorize Spell; cantrips=4; prepared_spells=9; slots 1:4, 2:3, 3:2
+  L6: Subclass feature; cantrips=4; prepared_spells=10; slots 1:4, 2:3, 3:3
+  L7: ; cantrips=4; prepared_spells=11; slots 1:4, 2:3, 3:3, 4:1
+  L8: Ability Score Improvement; cantrips=4; prepared_spells=12; slots 1:4, 2:3, 3:3, 4:2
+  L9: ; cantrips=4; prepared_spells=14; slots 1:4, 2:3, 3:3, 4:3, 5:1
+  L10: Subclass feature; cantrips=5; prepared_spells=15; slots 1:4, 2:3, 3:3, 4:3, 5:2
+  L11: ; cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1
+  L12: Ability Score Improvement; cantrips=5; prepared_spells=16; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1
+  L13: ; cantrips=5; prepared_spells=17; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1
+  L14: Subclass feature; cantrips=5; prepared_spells=18; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1
+  L15: ; cantrips=5; prepared_spells=19; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1
+  L16: Ability Score Improvement; cantrips=5; prepared_spells=21; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1
+  L17: ; cantrips=5; prepared_spells=22; slots 1:4, 2:3, 3:3, 4:3, 5:2, 6:1, 7:1, 8:1, 9:1
+  L18: Spell Mastery; cantrips=5; prepared_spells=23; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:1, 7:1, 8:1, 9:1
+  L19: Epic Boon; cantrips=5; prepared_spells=24; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:1, 8:1, 9:1
+  L20: Signature Spells; cantrips=5; prepared_spells=25; slots 1:4, 2:3, 3:3, 4:3, 5:3, 6:2, 7:2, 8:1, 9:1

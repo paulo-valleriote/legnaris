@@ -13,6 +13,7 @@ import (
 
 	"legnaris/backend/internal/engine"
 	"legnaris/backend/internal/license"
+	"legnaris/backend/internal/sheet/catalog"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -207,6 +208,27 @@ func TestWebL10nUsesNoDeniedTermOutsideTheAllowlist(t *testing.T) {
 		}
 		if term, denied := deniedTermIn(line, catalogDenylist); denied {
 			t.Errorf("web/src/l10n/strings.ts:%d key %s contains the denied term %q", lineNumber+1, currentKey, term)
+		}
+	}
+}
+
+func TestContentCatalogDenylist(t *testing.T) {
+	data := catalog.MustLoad()
+	for _, class := range data.Classes {
+		values := []string{class.Name, class.ToolProficiencies, class.WeaponTrainingNote}
+		for _, option := range class.StartingEquipment {
+			values = append(values, option.Text)
+		}
+		for _, resource := range class.Resources {
+			values = append(values, resource.Name)
+		}
+		for _, level := range class.Levels {
+			values = append(values, level.Features...)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog class %q contains the denied term %q", class.ID, term)
+			}
 		}
 	}
 }

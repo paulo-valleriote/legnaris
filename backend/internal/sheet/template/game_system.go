@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"slices"
+
+	"legnaris/backend/internal/sheet/catalog"
 )
 
 const GameSystemFifth = "fifth"
@@ -41,10 +43,7 @@ type GameSystems struct {
 var gameSystemIDPattern = regexp.MustCompile(`^[a-z][a-z0-9_]*$`)
 
 var fifthEditionNames = GameSystemNames{
-	Classes: []string{
-		"Barbarian", "Bard", "Cleric", "Druid", "Fighter", "Monk",
-		"Paladin", "Ranger", "Rogue", "Sorcerer", "Warlock", "Wizard",
-	},
+	Classes: catalog.MustLoad().ClassNames(),
 	Subclasses: []string{
 		"Path of the Berserker", "College of Lore", "Life Domain", "Circle of the Land",
 		"Champion", "Warrior of the Open Hand", "Oath of Devotion", "Hunter", "Thief",
