@@ -1,0 +1,381 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-05T00:23:41.113Z",
+  "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "prompt_versions": {
+    "character": "v1+f92f5dcfb46b",
+    "npc": "v1+bacfdf061362",
+    "enemy": "v1+0a82ff158034"
+  },
+  "cost_cap_usd": 1,
+  "target_jaccard_change": -0.2,
+  "rounds": {
+    "round_1": {
+      "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+      "cost_cap_usd": 1,
+      "blocks": {
+        "character": {
+          "valid_samples": 100,
+          "expected_samples": 100,
+          "failures": 0,
+          "prompt_version": "v1+f92f5dcfb46b",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 100,
+            "unknown": 0,
+            "total": 0.06789474002200001
+          }
+        },
+        "npc": {
+          "valid_samples": 50,
+          "expected_samples": 50,
+          "failures": 0,
+          "prompt_version": "v1+bacfdf061362",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 51,
+            "unknown": 0,
+            "total": 0.027871748699999997
+          }
+        },
+        "enemy": {
+          "valid_samples": 50,
+          "expected_samples": 50,
+          "failures": 0,
+          "prompt_version": "v1+0a82ff158034",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 52,
+            "unknown": 0,
+            "total": 0.023633024703999996
+          }
+        }
+      }
+    },
+    "round_2": {
+      "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+      "cost_cap_usd": 1,
+      "blocks": {
+        "character": {
+          "valid_samples": 100,
+          "expected_samples": 100,
+          "failures": 0,
+          "prompt_version": "v1+f92f5dcfb46b",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 101,
+            "unknown": 0,
+            "total": 0.07489568559
+          }
+        },
+        "npc": {
+          "valid_samples": 50,
+          "expected_samples": 50,
+          "failures": 0,
+          "prompt_version": "v1+bacfdf061362",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 50,
+            "unknown": 0,
+            "total": 0.024162426852000003
+          }
+        },
+        "enemy": {
+          "valid_samples": 50,
+          "expected_samples": 50,
+          "failures": 0,
+          "prompt_version": "v1+0a82ff158034",
+          "model": "deepseek/deepseek-v4.1-flash-1017",
+          "cost": {
+            "known": 53,
+            "unknown": 0,
+            "total": 0.024937686256000003
+          }
+        }
+      }
+    }
+  },
+  "blocks": {
+    "character": {
+      "concepts": 10,
+      "samples": 10,
+      "categories": {
+        "spells": {
+          "mean_jaccard": {
+            "average": 0.2648415165081832,
+            "noise": 0.06740632823966158
+          },
+          "repeated_name_rate": {
+            "average": 0.631910256319961,
+            "noise": 0.17618152984373825
+          }
+        },
+        "skills": {
+          "mean_jaccard": {
+            "average": 0.49370149911816574,
+            "noise": 0.03515784832451496
+          },
+          "repeated_name_rate": {
+            "average": 0.7559289032626628,
+            "noise": 0.008941643404559052
+          }
+        },
+        "features": {
+          "mean_jaccard": {
+            "average": 0.3516702741702742,
+            "noise": 0.04796953663620329
+          },
+          "repeated_name_rate": {
+            "average": 0.6479627445414877,
+            "noise": 0.012864544414030177
+          }
+        },
+        "equipment": {
+          "mean_jaccard": {
+            "average": 0.3662384174467508,
+            "noise": 0.018669555752889033
+          },
+          "repeated_name_rate": {
+            "average": 0.6432140895680434,
+            "noise": 0.007178379182962047
+          }
+        }
+      },
+      "languages": {
+        "en": {
+          "categories": {
+            "spells": {
+              "mean_jaccard": {
+                "average": 0.2648415165081832,
+                "noise": 0.06740632823966158
+              },
+              "repeated_name_rate": {
+                "average": 0.631910256319961,
+                "noise": 0.17618152984373825
+              }
+            },
+            "skills": {
+              "mean_jaccard": {
+                "average": 0.49370149911816574,
+                "noise": 0.03515784832451496
+              },
+              "repeated_name_rate": {
+                "average": 0.7559289032626628,
+                "noise": 0.008941643404559052
+              }
+            },
+            "features": {
+              "mean_jaccard": {
+                "average": 0.3516702741702742,
+                "noise": 0.04796953663620329
+              },
+              "repeated_name_rate": {
+                "average": 0.6479627445414877,
+                "noise": 0.012864544414030177
+              }
+            },
+            "equipment": {
+              "mean_jaccard": {
+                "average": 0.3662384174467508,
+                "noise": 0.018669555752889033
+              },
+              "repeated_name_rate": {
+                "average": 0.6432140895680434,
+                "noise": 0.007178379182962047
+              }
+            }
+          }
+        }
+      }
+    },
+    "npc": {
+      "concepts": 5,
+      "samples": 10,
+      "categories": {
+        "skills": {
+          "mean_jaccard": {
+            "average": 0.44020851370851366,
+            "noise": 0.11395334295334286
+          },
+          "repeated_name_rate": {
+            "average": 0.7769959742270114,
+            "noise": 0.0023583189256564108
+          }
+        },
+        "features": {
+          "mean_jaccard": {
+            "average": 0.1845865800865801,
+            "noise": 0.006763347763347749
+          },
+          "repeated_name_rate": {
+            "average": 0.4131812972573842,
+            "noise": 0.021481678329504372
+          }
+        },
+        "actions": {
+          "mean_jaccard": {
+            "average": 0.2506313131313131,
+            "noise": 0.002508417508417543
+          },
+          "repeated_name_rate": {
+            "average": 0.48119819722760904,
+            "noise": 0.008257200316023727
+          }
+        },
+        "resources": {
+          "mean_jaccard": {
+            "average": 0,
+            "noise": 0
+          },
+          "repeated_name_rate": {
+            "average": 0,
+            "noise": 0
+          }
+        }
+      },
+      "languages": {
+        "en": {
+          "categories": {
+            "skills": {
+              "mean_jaccard": {
+                "average": 0.44020851370851366,
+                "noise": 0.11395334295334286
+              },
+              "repeated_name_rate": {
+                "average": 0.7769959742270114,
+                "noise": 0.0023583189256564108
+              }
+            },
+            "features": {
+              "mean_jaccard": {
+                "average": 0.1845865800865801,
+                "noise": 0.006763347763347749
+              },
+              "repeated_name_rate": {
+                "average": 0.4131812972573842,
+                "noise": 0.021481678329504372
+              }
+            },
+            "actions": {
+              "mean_jaccard": {
+                "average": 0.2506313131313131,
+                "noise": 0.002508417508417543
+              },
+              "repeated_name_rate": {
+                "average": 0.48119819722760904,
+                "noise": 0.008257200316023727
+              }
+            },
+            "resources": {
+              "mean_jaccard": {
+                "average": 0,
+                "noise": 0
+              },
+              "repeated_name_rate": {
+                "average": 0,
+                "noise": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "enemy": {
+      "concepts": 5,
+      "samples": 10,
+      "categories": {
+        "skills": {
+          "mean_jaccard": {
+            "average": 0.3924166838452552,
+            "noise": 0.0262475091046519
+          },
+          "repeated_name_rate": {
+            "average": 0.6373168498168498,
+            "noise": 0.03489010989010988
+          }
+        },
+        "features": {
+          "mean_jaccard": {
+            "average": 0.18685470085470085,
+            "noise": 0.02954985754985759
+          },
+          "repeated_name_rate": {
+            "average": 0.42171301162605507,
+            "noise": 0.06599012581621277
+          }
+        },
+        "actions": {
+          "mean_jaccard": {
+            "average": 0.25801767676767673,
+            "noise": 0.13285353535353533
+          },
+          "repeated_name_rate": {
+            "average": 0.5067942989672866,
+            "noise": 0.13906291721694197
+          }
+        },
+        "resources": {
+          "mean_jaccard": {
+            "average": 0.18181818181818182,
+            "noise": 0.11363636363636365
+          },
+          "repeated_name_rate": {
+            "average": 0.5,
+            "noise": 0.3333333333333333
+          }
+        }
+      },
+      "languages": {
+        "en": {
+          "categories": {
+            "skills": {
+              "mean_jaccard": {
+                "average": 0.3924166838452552,
+                "noise": 0.0262475091046519
+              },
+              "repeated_name_rate": {
+                "average": 0.6373168498168498,
+                "noise": 0.03489010989010988
+              }
+            },
+            "features": {
+              "mean_jaccard": {
+                "average": 0.18685470085470085,
+                "noise": 0.02954985754985759
+              },
+              "repeated_name_rate": {
+                "average": 0.42171301162605507,
+                "noise": 0.06599012581621277
+              }
+            },
+            "actions": {
+              "mean_jaccard": {
+                "average": 0.25801767676767673,
+                "noise": 0.13285353535353533
+              },
+              "repeated_name_rate": {
+                "average": 0.5067942989672866,
+                "noise": 0.13906291721694197
+              }
+            },
+            "resources": {
+              "mean_jaccard": {
+                "average": 0.18181818181818182,
+                "noise": 0.11363636363636365
+              },
+              "repeated_name_rate": {
+                "average": 0.5,
+                "noise": 0.3333333333333333
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "notes": [
+    "Round 2 npc-specific-03 sample 04 failed once with a truncated output; it was retried once with REPETITION_RESUME=1 and the final round has 200/200 samples.",
+    "The repetition block is English (language: en); the reports keep the language axis for a future pt-BR block."
+  ]
+}

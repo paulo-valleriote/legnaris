@@ -1,0 +1,203 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-05T00:24:46.846681+00:00",
+  "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+  "model": "deepseek/deepseek-v4.1-flash-1017",
+  "rounds": {
+    "round-1": {
+      "character": {
+        "prompt_version": "v1+f92f5dcfb46b",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 79,
+        "passed": 71,
+        "failed": 8,
+        "errors": 0,
+        "pass_rate": 89.9,
+        "cost_usd": 0.075,
+        "gate": "FAIL",
+        "cost_per_sheet": 0.0009,
+        "latency_p50_ms": 5071.0,
+        "latency_p95_ms": 9946.0,
+        "repair_rate": 1.3,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [
+          "Gate failures: pass rate 89.9% is below the 90% gate."
+        ],
+        "failures": [
+          "species/03-halfling-druid: level 2 should follow the concept as 1",
+          "background/05-noble-paladin: level 2 should follow the concept as 1",
+          "multiclass/04-warlock-sorcerer: level 5 should follow the concept as 1",
+          "nonsrd/04-pirate-captain: level 3 should follow the concept as 1",
+          "ptbr/08-tiefling-ladina: class \"Bard\" should follow the concept as \"Rogue\"",
+          "ptbr/12-forasteira-halfling: class \"Rogue\" should follow the concept as \"Ranger\"",
+          "ptbr/17-multiclasse-guerreiro-mago: class \"Wizard\" should follow the concept as \"Fighter\"",
+          "ptbr/18-multiclasse-ladina-patrulheira: class \"Ranger\" should follow the concept as \"Rogue\""
+        ]
+      },
+      "npc": {
+        "prompt_version": "v1+bacfdf061362",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 16,
+        "passed": 12,
+        "failed": 4,
+        "errors": 0,
+        "pass_rate": 75.0,
+        "cost_usd": 0.0117,
+        "gate": "FAIL",
+        "cost_per_sheet": 0.0007,
+        "latency_p50_ms": 4115.0,
+        "latency_p95_ms": 6450.0,
+        "repair_rate": 0.0,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [
+          "Gate failures: pass rate 75.0% is below the 90% gate."
+        ],
+        "failures": [
+          "npc/06-orc-hunter: challenge rating 2 should be 0.5",
+          "npc/10-goliath-porter: challenge rating 2 should be between 0 and 0.25",
+          "npc/11-human-bard: challenge rating 7 should be 2",
+          "npc/16-ferreiro-anao: challenge rating 1 should be between 0 and 0.25"
+        ]
+      },
+      "enemy": {
+        "prompt_version": "v1+0a82ff158034",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 12,
+        "passed": 8,
+        "failed": 4,
+        "errors": 0,
+        "pass_rate": 66.7,
+        "cost_usd": 0.0119,
+        "gate": "FAIL",
+        "cost_per_sheet": 0.001,
+        "latency_p50_ms": 3564.0,
+        "latency_p95_ms": 12738.0,
+        "repair_rate": 25.0,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [
+          "Gate failures: pass rate 66.7% is below the 90% gate."
+        ],
+        "failures": [
+          "enemy/03-young-green-dragon: challenge rating 5 should be 8",
+          "enemy/10-mire-warden: challenge rating 4 should be between 5 and 7",
+          "enemy/13-urso-coruja: challenge rating 2 should be 3",
+          "enemy/14-devorador-de-mentes: challenge rating 5 should be 7"
+        ]
+      }
+    },
+    "round-2": {
+      "character": {
+        "prompt_version": "v1+f92f5dcfb46b",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 79,
+        "passed": 75,
+        "failed": 4,
+        "errors": 0,
+        "pass_rate": 94.9,
+        "cost_usd": 0.0645,
+        "gate": "PASS",
+        "cost_per_sheet": 0.0008,
+        "latency_p50_ms": 6087.0,
+        "latency_p95_ms": 14655.0,
+        "repair_rate": 3.8,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [],
+        "failures": [
+          "multiclass/01-fighter-wizard: level 3 should follow the concept as 1",
+          "ptbr/08-tiefling-ladina: class \"Bard\" should follow the concept as \"Rogue\"",
+          "ptbr/17-multiclasse-guerreiro-mago: class \"Wizard\" should follow the concept as \"Fighter\"",
+          "ptbr/18-multiclasse-ladina-patrulheira: class \"Ranger\" should follow the concept as \"Rogue\""
+        ]
+      },
+      "npc": {
+        "prompt_version": "v1+bacfdf061362",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 16,
+        "passed": 14,
+        "failed": 2,
+        "errors": 0,
+        "pass_rate": 87.5,
+        "cost_usd": 0.0103,
+        "gate": "FAIL",
+        "cost_per_sheet": 0.0006,
+        "latency_p50_ms": 3691.0,
+        "latency_p95_ms": 8724.0,
+        "repair_rate": 6.3,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [
+          "Gate failures: pass rate 87.5% is below the 90% gate."
+        ],
+        "failures": [
+          "npc/11-human-bard: challenge rating 0.25 should be 2",
+          "npc/15-herbalista-elfica: challenge rating 0.5 should be between 0 and 0.25"
+        ]
+      },
+      "enemy": {
+        "prompt_version": "v1+0a82ff158034",
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "cases": 12,
+        "passed": 10,
+        "failed": 2,
+        "errors": 0,
+        "pass_rate": 83.3,
+        "cost_usd": 0.0061,
+        "gate": "FAIL",
+        "cost_per_sheet": 0.0005,
+        "latency_p50_ms": 4853.0,
+        "latency_p95_ms": 11541.0,
+        "repair_rate": 16.7,
+        "final_failure_rate": 0.0,
+        "structural_legality": 100.0,
+        "gate_failures": [
+          "Gate failures: pass rate 83.3% is below the 90% gate."
+        ],
+        "failures": [
+          "enemy/10-mire-warden: challenge rating 3 should be between 5 and 7",
+          "enemy/14-devorador-de-mentes: challenge rating 4 should be 7"
+        ]
+      }
+    }
+  },
+  "noise": {
+    "character": {
+      "pass_rate": 5.0,
+      "cost_usd": 0.010499999999999995,
+      "cost_per_sheet": 9.999999999999994e-05,
+      "latency_p50_ms": 1016.0,
+      "latency_p95_ms": 4709.0,
+      "repair_rate": 2.5,
+      "final_failure_rate": 0.0,
+      "structural_legality": 0.0
+    },
+    "npc": {
+      "pass_rate": 12.5,
+      "cost_usd": 0.0014000000000000002,
+      "cost_per_sheet": 0.00010000000000000005,
+      "latency_p50_ms": 424.0,
+      "latency_p95_ms": 2274.0,
+      "repair_rate": 6.3,
+      "final_failure_rate": 0.0,
+      "structural_legality": 0.0
+    },
+    "enemy": {
+      "pass_rate": 16.599999999999994,
+      "cost_usd": 0.0058000000000000005,
+      "cost_per_sheet": 0.0005,
+      "latency_p50_ms": 1289.0,
+      "latency_p95_ms": 1197.0,
+      "repair_rate": 8.3,
+      "final_failure_rate": 0.0,
+      "structural_legality": 0.0
+    }
+  },
+  "totals": {
+    "round_1_cost_usd": 0.0986,
+    "round_2_cost_usd": 0.0809,
+    "cost_usd": 0.1795
+  }
+}

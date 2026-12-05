@@ -1,0 +1,991 @@
+{
+  "schema_version": 1,
+  "commit": "618c2b4115858859a82c1b697729bbbadb62461a",
+  "cost_cap_usd": 1,
+  "blocks": [
+    {
+      "id": "character",
+      "template_id": "fifth_character_v1",
+      "kind": "character",
+      "samples": 10,
+      "concepts": 10,
+      "expected_samples": 100,
+      "valid_samples": 100,
+      "failures": 0,
+      "cost": {
+        "known": 100,
+        "unknown": 0,
+        "total": 0.06789474002200001
+      },
+      "prompt_version": "v1+f92f5dcfb46b",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "categories": {
+        "spells": {
+          "concepts": 4,
+          "mean_jaccard": 0.298544680628014,
+          "repeated_name_rate": 0.7200010212418301
+        },
+        "skills": {
+          "concepts": 10,
+          "mean_jaccard": 0.47612257495590826,
+          "repeated_name_rate": 0.7514580815603833
+        },
+        "features": {
+          "concepts": 10,
+          "mean_jaccard": 0.37565504248837583,
+          "repeated_name_rate": 0.6543950167485029
+        },
+        "equipment": {
+          "concepts": 10,
+          "mean_jaccard": 0.3755731953231953,
+          "repeated_name_rate": 0.6468032791595244
+        }
+      },
+      "languages": {
+        "en": {
+          "concepts": 10,
+          "categories": {
+            "spells": {
+              "concepts": 4,
+              "mean_jaccard": 0.298544680628014,
+              "repeated_name_rate": 0.7200010212418301
+            },
+            "skills": {
+              "concepts": 10,
+              "mean_jaccard": 0.47612257495590826,
+              "repeated_name_rate": 0.7514580815603833
+            },
+            "features": {
+              "concepts": 10,
+              "mean_jaccard": 0.37565504248837583,
+              "repeated_name_rate": 0.6543950167485029
+            },
+            "equipment": {
+              "concepts": 10,
+              "mean_jaccard": 0.3755731953231953,
+              "repeated_name_rate": 0.6468032791595244
+            }
+          }
+        }
+      },
+      "details": [
+        {
+          "id": "character-vague-01",
+          "concept": "A wandering adventurer looking for work and a warm meal.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.41342151675485,
+              "pairs": 45,
+              "repeated_name_rate": 0.6333333333333333,
+              "occurrences": 30,
+              "unique_names": 11
+            },
+            "features": {
+              "jaccard": 0.32677248677248677,
+              "pairs": 45,
+              "repeated_name_rate": 0.5,
+              "occurrences": 32,
+              "unique_names": 16
+            },
+            "equipment": {
+              "jaccard": 0.2366492766492766,
+              "pairs": 45,
+              "repeated_name_rate": 0.5614035087719298,
+              "occurrences": 57,
+              "unique_names": 25
+            }
+          }
+        },
+        {
+          "id": "character-vague-02",
+          "concept": "A quiet traveler who keeps to the back roads and avoids attention.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.5325925925925925,
+              "pairs": 45,
+              "repeated_name_rate": 0.7941176470588235,
+              "occurrences": 34,
+              "unique_names": 7
+            },
+            "features": {
+              "jaccard": 0.5035185185185186,
+              "pairs": 45,
+              "repeated_name_rate": 0.6938775510204082,
+              "occurrences": 49,
+              "unique_names": 15
+            },
+            "equipment": {
+              "jaccard": 0.40818890985557654,
+              "pairs": 45,
+              "repeated_name_rate": 0.7222222222222222,
+              "occurrences": 72,
+              "unique_names": 20
+            }
+          }
+        },
+        {
+          "id": "character-vague-03",
+          "concept": "A young hero eager to prove themselves after a hard childhood.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.42484126984126996,
+              "pairs": 45,
+              "repeated_name_rate": 0.6875,
+              "occurrences": 32,
+              "unique_names": 10
+            },
+            "features": {
+              "jaccard": 0.33185185185185195,
+              "pairs": 45,
+              "repeated_name_rate": 0.5384615384615384,
+              "occurrences": 26,
+              "unique_names": 12
+            },
+            "equipment": {
+              "jaccard": 0.3115907549240882,
+              "pairs": 45,
+              "repeated_name_rate": 0.5833333333333334,
+              "occurrences": 60,
+              "unique_names": 25
+            }
+          }
+        },
+        {
+          "id": "character-vague-04",
+          "concept": "A retired soldier who took up the adventuring life again.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.4259259259259257,
+              "pairs": 45,
+              "repeated_name_rate": 0.7647058823529411,
+              "occurrences": 34,
+              "unique_names": 8
+            },
+            "features": {
+              "jaccard": 0.5833333333333331,
+              "pairs": 45,
+              "repeated_name_rate": 0.8125,
+              "occurrences": 32,
+              "unique_names": 6
+            },
+            "equipment": {
+              "jaccard": 0.3470698745698746,
+              "pairs": 45,
+              "repeated_name_rate": 0.6567164179104478,
+              "occurrences": 67,
+              "unique_names": 23
+            }
+          }
+        },
+        {
+          "id": "character-vague-05",
+          "concept": "A curious scholar who left the library to see the world.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": 0.32071428571428573,
+              "pairs": 45,
+              "repeated_name_rate": 0.7254901960784313,
+              "occurrences": 51,
+              "unique_names": 14
+            },
+            "skills": {
+              "jaccard": 0.7666666666666668,
+              "pairs": 45,
+              "repeated_name_rate": 0.8571428571428571,
+              "occurrences": 28,
+              "unique_names": 4
+            },
+            "features": {
+              "jaccard": 0.4229629629629628,
+              "pairs": 45,
+              "repeated_name_rate": 0.7419354838709677,
+              "occurrences": 31,
+              "unique_names": 8
+            },
+            "equipment": {
+              "jaccard": 0.24707200207200203,
+              "pairs": 45,
+              "repeated_name_rate": 0.5961538461538461,
+              "occurrences": 52,
+              "unique_names": 21
+            }
+          }
+        },
+        {
+          "id": "character-specific-01",
+          "concept": "A level 3 human fighter named Bran who wields a longsword and a shield, wears chain mail, and has the Soldier background.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.2037037037037037,
+              "pairs": 45,
+              "repeated_name_rate": 0.6153846153846154,
+              "occurrences": 13,
+              "unique_names": 5
+            },
+            "features": {
+              "jaccard": 0.1538095238095238,
+              "pairs": 45,
+              "repeated_name_rate": 0.5384615384615384,
+              "occurrences": 26,
+              "unique_names": 12
+            },
+            "equipment": {
+              "jaccard": 0.358042328042328,
+              "pairs": 45,
+              "repeated_name_rate": 0.56,
+              "occurrences": 25,
+              "unique_names": 11
+            }
+          }
+        },
+        {
+          "id": "character-specific-02",
+          "concept": "A level 5 elven wizard named Elara who casts Fireball and Mage Armor, carries a spellbook, and has the Sage background.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": 0.20472663139329805,
+              "pairs": 45,
+              "repeated_name_rate": 0.6666666666666666,
+              "occurrences": 36,
+              "unique_names": 12
+            },
+            "skills": {
+              "jaccard": 0.2962962962962963,
+              "pairs": 45,
+              "repeated_name_rate": 0.6666666666666666,
+              "occurrences": 12,
+              "unique_names": 4
+            },
+            "features": {
+              "jaccard": 0.2537878787878788,
+              "pairs": 44,
+              "repeated_name_rate": 0.6071428571428571,
+              "occurrences": 28,
+              "unique_names": 11
+            },
+            "equipment": {
+              "jaccard": 0.18529100529100534,
+              "pairs": 45,
+              "repeated_name_rate": 0.48484848484848486,
+              "occurrences": 33,
+              "unique_names": 17
+            }
+          }
+        },
+        {
+          "id": "character-specific-03",
+          "concept": "A level 1 halfling rogue named Pip with the Criminal background who uses a shortbow and a dagger and picks locks.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "skills": {
+              "jaccard": 0.5555555555555556,
+              "pairs": 45,
+              "repeated_name_rate": 0.8260869565217391,
+              "occurrences": 23,
+              "unique_names": 4
+            },
+            "features": {
+              "jaccard": 0.45338624338624356,
+              "pairs": 45,
+              "repeated_name_rate": 0.717391304347826,
+              "occurrences": 46,
+              "unique_names": 13
+            },
+            "equipment": {
+              "jaccard": 0.6737566137566138,
+              "pairs": 45,
+              "repeated_name_rate": 0.825,
+              "occurrences": 40,
+              "unique_names": 7
+            }
+          }
+        },
+        {
+          "id": "character-specific-04",
+          "concept": "A level 9 dwarf cleric named Dagna of the Life Domain who casts Cure Wounds and Spiritual Weapon and wears scale mail.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": 0.2932010582010583,
+              "pairs": 45,
+              "repeated_name_rate": 0.7222222222222222,
+              "occurrences": 36,
+              "unique_names": 10
+            },
+            "skills": {
+              "jaccard": 0.7111111111111112,
+              "pairs": 45,
+              "repeated_name_rate": 0.8571428571428571,
+              "occurrences": 35,
+              "unique_names": 5
+            },
+            "features": {
+              "jaccard": 0.336005291005291,
+              "pairs": 45,
+              "repeated_name_rate": 0.6904761904761905,
+              "occurrences": 42,
+              "unique_names": 13
+            },
+            "equipment": {
+              "jaccard": 0.5974074074074073,
+              "pairs": 45,
+              "repeated_name_rate": 0.7878787878787878,
+              "occurrences": 33,
+              "unique_names": 7
+            }
+          }
+        },
+        {
+          "id": "character-specific-05",
+          "concept": "A level 12 dragonborn paladin named Arjhan with the Soldier background who uses a greatsword and casts Divine Smite.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "spells": {
+              "jaccard": 0.37553674720341385,
+              "pairs": 45,
+              "repeated_name_rate": 0.765625,
+              "occurrences": 64,
+              "unique_names": 15
+            },
+            "skills": {
+              "jaccard": 0.431111111111111,
+              "pairs": 45,
+              "repeated_name_rate": 0.8125,
+              "occurrences": 32,
+              "unique_names": 6
+            },
+            "features": {
+              "jaccard": 0.39112233445566774,
+              "pairs": 45,
+              "repeated_name_rate": 0.7037037037037037,
+              "occurrences": 54,
+              "unique_names": 16
+            },
+            "equipment": {
+              "jaccard": 0.3906637806637805,
+              "pairs": 45,
+              "repeated_name_rate": 0.6904761904761905,
+              "occurrences": 42,
+              "unique_names": 13
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "npc",
+      "template_id": "fifth_stat_block_v1",
+      "kind": "npc",
+      "samples": 10,
+      "concepts": 5,
+      "expected_samples": 50,
+      "valid_samples": 50,
+      "failures": 0,
+      "cost": {
+        "known": 51,
+        "unknown": 0,
+        "total": 0.027871748699999997
+      },
+      "prompt_version": "v1+bacfdf061362",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "categories": {
+        "skills": {
+          "concepts": 5,
+          "mean_jaccard": 0.38323184223184226,
+          "repeated_name_rate": 0.7758168147641832
+        },
+        "features": {
+          "concepts": 5,
+          "mean_jaccard": 0.18796825396825398,
+          "repeated_name_rate": 0.4239221364221364
+        },
+        "actions": {
+          "concepts": 5,
+          "mean_jaccard": 0.2518855218855219,
+          "repeated_name_rate": 0.4853267973856209
+        },
+        "resources": {
+          "concepts": 1,
+          "mean_jaccard": 0,
+          "repeated_name_rate": 0
+        }
+      },
+      "languages": {
+        "en": {
+          "concepts": 5,
+          "categories": {
+            "skills": {
+              "concepts": 5,
+              "mean_jaccard": 0.38323184223184226,
+              "repeated_name_rate": 0.7758168147641832
+            },
+            "features": {
+              "concepts": 5,
+              "mean_jaccard": 0.18796825396825398,
+              "repeated_name_rate": 0.4239221364221364
+            },
+            "actions": {
+              "concepts": 5,
+              "mean_jaccard": 0.2518855218855219,
+              "repeated_name_rate": 0.4853267973856209
+            },
+            "resources": {
+              "concepts": 1,
+              "mean_jaccard": 0,
+              "repeated_name_rate": 0
+            }
+          }
+        }
+      },
+      "details": [
+        {
+          "id": "npc-vague-01",
+          "concept": "A friendly tavern keeper in a busy port.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.45454545454545453,
+              "pairs": 44,
+              "repeated_name_rate": 0.8181818181818182,
+              "occurrences": 22,
+              "unique_names": 4
+            },
+            "features": {
+              "jaccard": 0,
+              "pairs": 44,
+              "repeated_name_rate": 0,
+              "occurrences": 10,
+              "unique_names": 10
+            },
+            "actions": {
+              "jaccard": 0.1111111111111111,
+              "pairs": 45,
+              "repeated_name_rate": 0.3888888888888889,
+              "occurrences": 18,
+              "unique_names": 11
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "npc-vague-02",
+          "concept": "A grim gravedigger who works the old cemetery.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.22777777777777777,
+              "pairs": 42,
+              "repeated_name_rate": 0.7,
+              "occurrences": 20,
+              "unique_names": 6
+            },
+            "features": {
+              "jaccard": 0.08148148148148147,
+              "pairs": 45,
+              "repeated_name_rate": 0.2857142857142857,
+              "occurrences": 14,
+              "unique_names": 10
+            },
+            "actions": {
+              "jaccard": 0.06666666666666667,
+              "pairs": 45,
+              "repeated_name_rate": 0.3333333333333333,
+              "occurrences": 15,
+              "unique_names": 10
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "npc-specific-01",
+          "concept": "A retired human veteran who commands the town watch, carries a longsword, and wears chain mail.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.33518518518518525,
+              "pairs": 45,
+              "repeated_name_rate": 0.7142857142857143,
+              "occurrences": 21,
+              "unique_names": 6
+            },
+            "features": {
+              "jaccard": 0.17777777777777778,
+              "pairs": 45,
+              "repeated_name_rate": 0.4375,
+              "occurrences": 16,
+              "unique_names": 9
+            },
+            "actions": {
+              "jaccard": 0.09090909090909091,
+              "pairs": 44,
+              "repeated_name_rate": 0.375,
+              "occurrences": 8,
+              "unique_names": 5
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "npc-specific-02",
+          "concept": "An elderly halfling herbalist who sells remedies from a cart and knows every rumor in the village.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.39865079365079364,
+              "pairs": 45,
+              "repeated_name_rate": 0.7894736842105263,
+              "occurrences": 38,
+              "unique_names": 8
+            },
+            "features": {
+              "jaccard": 0.38280423280423287,
+              "pairs": 45,
+              "repeated_name_rate": 0.7297297297297297,
+              "occurrences": 37,
+              "unique_names": 10
+            },
+            "actions": {
+              "jaccard": 0.1907407407407407,
+              "pairs": 45,
+              "repeated_name_rate": 0.5294117647058824,
+              "occurrences": 17,
+              "unique_names": 8
+            },
+            "resources": {
+              "jaccard": 0,
+              "pairs": 17,
+              "repeated_name_rate": 0,
+              "occurrences": 3,
+              "unique_names": 3
+            }
+          }
+        },
+        {
+          "id": "npc-specific-03",
+          "concept": "A young elven scout who guides caravans through the forest, uses a longbow, and moves quietly.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.5,
+              "pairs": 44,
+              "repeated_name_rate": 0.8571428571428571,
+              "occurrences": 14,
+              "unique_names": 2
+            },
+            "features": {
+              "jaccard": 0.29777777777777775,
+              "pairs": 45,
+              "repeated_name_rate": 0.6666666666666666,
+              "occurrences": 24,
+              "unique_names": 8
+            },
+            "actions": {
+              "jaccard": 0.8,
+              "pairs": 45,
+              "repeated_name_rate": 0.8,
+              "occurrences": 10,
+              "unique_names": 2
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "enemy",
+      "template_id": "fifth_stat_block_v1",
+      "kind": "enemy",
+      "samples": 10,
+      "concepts": 5,
+      "expected_samples": 50,
+      "valid_samples": 50,
+      "failures": 0,
+      "cost": {
+        "known": 52,
+        "unknown": 0,
+        "total": 0.023633024703999996
+      },
+      "prompt_version": "v1+0a82ff158034",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "categories": {
+        "skills": {
+          "concepts": 3,
+          "mean_jaccard": 0.40554043839758114,
+          "repeated_name_rate": 0.6547619047619048
+        },
+        "features": {
+          "concepts": 5,
+          "mean_jaccard": 0.17207977207977207,
+          "repeated_name_rate": 0.45470807453416145
+        },
+        "actions": {
+          "concepts": 5,
+          "mean_jaccard": 0.1915909090909091,
+          "repeated_name_rate": 0.4372628403588156
+        },
+        "resources": {
+          "concepts": 1,
+          "mean_jaccard": 0.125,
+          "repeated_name_rate": 0.6666666666666666
+        }
+      },
+      "languages": {
+        "en": {
+          "concepts": 5,
+          "categories": {
+            "skills": {
+              "concepts": 3,
+              "mean_jaccard": 0.40554043839758114,
+              "repeated_name_rate": 0.6547619047619048
+            },
+            "features": {
+              "concepts": 5,
+              "mean_jaccard": 0.17207977207977207,
+              "repeated_name_rate": 0.45470807453416145
+            },
+            "actions": {
+              "concepts": 5,
+              "mean_jaccard": 0.1915909090909091,
+              "repeated_name_rate": 0.4372628403588156
+            },
+            "resources": {
+              "concepts": 1,
+              "mean_jaccard": 0.125,
+              "repeated_name_rate": 0.6666666666666666
+            }
+          }
+        }
+      },
+      "details": [
+        {
+          "id": "enemy-vague-01",
+          "concept": "A hungry predator that stalks the forest at night.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.6703703703703703,
+              "pairs": 45,
+              "repeated_name_rate": 0.8333333333333334,
+              "occurrences": 30,
+              "unique_names": 5
+            },
+            "features": {
+              "jaccard": 0.20111111111111113,
+              "pairs": 45,
+              "repeated_name_rate": 0.64,
+              "occurrences": 25,
+              "unique_names": 9
+            },
+            "actions": {
+              "jaccard": 0.41481481481481475,
+              "pairs": 45,
+              "repeated_name_rate": 0.7058823529411765,
+              "occurrences": 17,
+              "unique_names": 5
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "enemy-vague-02",
+          "concept": "A restless spirit bound to a ruined chapel.",
+          "profile": "vague",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.0721768707482993,
+              "pairs": 35,
+              "repeated_name_rate": 0.4166666666666667,
+              "occurrences": 12,
+              "unique_names": 7
+            },
+            "features": {
+              "jaccard": 0.09518518518518518,
+              "pairs": 45,
+              "repeated_name_rate": 0.34782608695652173,
+              "occurrences": 23,
+              "unique_names": 15
+            },
+            "actions": {
+              "jaccard": 0,
+              "pairs": 45,
+              "repeated_name_rate": 0.07692307692307693,
+              "occurrences": 13,
+              "unique_names": 12
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "enemy-specific-01",
+          "concept": "A young green dragon that lairs in a flooded forest and breathes poisonous gas.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "features": {
+              "jaccard": 0,
+              "pairs": 45,
+              "repeated_name_rate": 0,
+              "occurrences": 13,
+              "unique_names": 13
+            },
+            "actions": {
+              "jaccard": 0.3518518518518518,
+              "pairs": 45,
+              "repeated_name_rate": 0.7368421052631579,
+              "occurrences": 19,
+              "unique_names": 5
+            },
+            "resources": {
+              "jaccard": 0.125,
+              "pairs": 24,
+              "repeated_name_rate": 0.6666666666666666,
+              "occurrences": 3,
+              "unique_names": 1
+            }
+          }
+        },
+        {
+          "id": "enemy-specific-02",
+          "concept": "A troll that regenerates unless its wounds are burned and attacks with a club.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": 0.474074074074074,
+              "pairs": 45,
+              "repeated_name_rate": 0.7142857142857143,
+              "occurrences": 14,
+              "unique_names": 4
+            },
+            "features": {
+              "jaccard": 0.5,
+              "pairs": 42,
+              "repeated_name_rate": 0.8571428571428571,
+              "occurrences": 7,
+              "unique_names": 1
+            },
+            "actions": {
+              "jaccard": 0.1912878787878788,
+              "pairs": 44,
+              "repeated_name_rate": 0.6666666666666666,
+              "occurrences": 12,
+              "unique_names": 4
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        },
+        {
+          "id": "enemy-specific-03",
+          "concept": "A goblin scout with a shortbow and a jagged blade that ambushes travelers.",
+          "profile": "specific",
+          "language": "en",
+          "samples": 10,
+          "valid_samples": 10,
+          "failures": 0,
+          "categories": {
+            "skills": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            },
+            "features": {
+              "jaccard": 0.0641025641025641,
+              "pairs": 39,
+              "repeated_name_rate": 0.42857142857142855,
+              "occurrences": 7,
+              "unique_names": 4
+            },
+            "actions": {
+              "jaccard": 0,
+              "pairs": 9,
+              "repeated_name_rate": 0,
+              "occurrences": 1,
+              "unique_names": 1
+            },
+            "resources": {
+              "jaccard": null,
+              "pairs": 0,
+              "repeated_name_rate": null,
+              "occurrences": 0,
+              "unique_names": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

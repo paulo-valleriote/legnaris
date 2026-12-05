@@ -294,7 +294,9 @@ quality gate: a nonzero exit means a sample failed to generate, not that a metri
 threshold. `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
 after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with
 the Jaccard averages and round-to-round noise by suite and language, commit, prompt versions,
-model, cost and the -20% target. The `Repetition evals` workflow is `workflow_dispatch` only and
+model, cost and the -20% target. The committed baseline data lives under
+`evals/generation/baselines/`: `standard/baseline.json` and `repetition/baseline.json` hold the
+two rounds, gate results and noise, and `spend.json` records the task spend. The `Repetition evals` workflow is `workflow_dispatch` only and
 is never scheduled or triggered by a pull request.
 
 ### Template metadata
