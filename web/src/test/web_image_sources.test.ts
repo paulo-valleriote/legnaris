@@ -42,6 +42,12 @@ describe('web image build sources', () => {
     expect(vendoredTemplate).toEqual(goldenTemplate);
   });
 
+  it('Happy path: the vendored template permits a zero armor base', () => {
+    const base = vendoredTemplate.data.fields.armor.children.base.schema;
+    expect(base.min).toBe(0);
+    expect(base.max).toBe(30);
+  });
+
   it('Edge: the vendored template carries the license the catalog reads', () => {
     expect((vendoredTemplate as { data?: { license?: string } }).data?.license).toBe('cc-by-4.0');
   });

@@ -14,7 +14,7 @@ import (
 func TestPromptVersion_FifthCharacterStable(t *testing.T) {
 	prompt, err := generation.SystemPrompt(fifthTemplateFixture(t, "fifth_character_v1"), plan.KindCharacter)
 	require.NoError(t, err)
-	assert.Equal(t, "v1+f92f5dcfb46b", generation.PromptVersion(prompt))
+	assert.Equal(t, "v1+4c11154da704", generation.PromptVersion(prompt))
 }
 
 func TestPromptVersion(t *testing.T) {

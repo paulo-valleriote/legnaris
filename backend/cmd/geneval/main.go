@@ -301,7 +301,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		if err := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, &entry); err != nil {
 			return nil, traceError(tracePath, entry, err)
 		}
-		values, retry, err := buildValues(tmpl, dag, kind, resp.Output)
+		values, retry, err := buildValues(tmpl, dag, kind, concept, resp.Output)
 		if err != nil {
 			if retry {
 				entry.Status = traceStatusRepair
@@ -375,7 +375,7 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 	return nil
 }
 
-func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, output []byte) (map[string]any, bool, error) {
+func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte) (map[string]any, bool, error) {
 	object, err := generation.ParseOutput(output)
 	if err != nil {
 		return nil, true, err
@@ -385,6 +385,10 @@ func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind
 		return nil, true, err
 	}
 	values, err := generation.Assemble(tmpl, dag, kind, expanded)
+	if err != nil {
+		return nil, false, err
+	}
+	values, err = template.NormalizeGenerated(tmpl, dag, kind, concept, values)
 	if err != nil {
 		return nil, false, err
 	}

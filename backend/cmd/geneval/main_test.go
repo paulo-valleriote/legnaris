@@ -16,6 +16,7 @@ import (
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/llm/openrouter"
+	"legnaris/backend/internal/plan"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -497,4 +498,38 @@ func TestRunTrace(t *testing.T) {
 		assert.NotNil(t, entry.CostUSD)
 		assert.GreaterOrEqual(t, entry.LatencyMS, int64(0))
 	})
+}
+
+func TestBuildValuesNormalizesArmorBase(t *testing.T) {
+	tmpl, dag, err := loadTemplate("fifth_stat_block_v1")
+	require.NoError(t, err)
+	rawSchema, err := generation.OutputSchema(tmpl, plan.KindNPC)
+	require.NoError(t, err)
+	var schema map[string]any
+	require.NoError(t, json.Unmarshal(rawSchema, &schema))
+	object := sampleObject(t, schema)
+	object["identity"].(map[string]any)["challengeRating"] = float64(1)
+	armor := object["armor"].(map[string]any)
+	armor["base"] = float64(17)
+	armor["misc"] = float64(0)
+	raw, err := json.Marshal(object)
+	require.NoError(t, err)
+
+	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "A veteran with a longsword", raw)
+	require.NoError(t, err)
+	assert.False(t, retry)
+	armor = values["armor"].(map[string]any)
+	assert.InDelta(t, 0.0, armor["base"], 0)
+	assert.InDelta(t, 1.0, armor["choiceNone"], 0)
+
+	object["armor"].(map[string]any)["base"] = float64(0)
+	raw, err = json.Marshal(object)
+	require.NoError(t, err)
+	values, retry, err = buildValues(tmpl, dag, plan.KindNPC, "A veteran who wears chain mail", raw)
+	require.NoError(t, err)
+	assert.False(t, retry)
+	armor = values["armor"].(map[string]any)
+	assert.InDelta(t, 16.0, armor["base"], 0)
+	assert.InDelta(t, 1.0, armor["choiceHeavy"], 0)
+	assert.InDelta(t, 16.0, armor["armorClass"], 0)
 }

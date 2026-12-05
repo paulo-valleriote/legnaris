@@ -251,6 +251,14 @@ unlisted keys are alphabetical. Template IDs passed to the API are slugs (`^[a-z
 incompatible change creates the next version and retires the previous one, which stays readable,
 and a retired slug or version is never reused.
 
+### Armor base
+
+The fifth-edition armor base is a number with a minimum of 0. Generation clears it to 0 when the
+concept has no armor and derives the armor choice/base from a named armor, natural armor or an
+explicit wearing phrase; mending or keeping armor alone does not select it. The armor-class formula
+is unchanged. The UI part of the follow-up hides and recalculates the dead
+base separately.
+
 ### Game system
 
 Game systems are code-defined and built once at boot, like Templates. `BuildGameSystems` validates
