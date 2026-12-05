@@ -1,0 +1,177 @@
+LGN-589 — Content catalog: subclasses review sample
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+Check these fields against the official PDF: class, subclass name, feature names and levels, and always-prepared spells by class level and option.
+Only names and mechanical data are stored; feature rules text is not part of the catalog. Prepared spells are stored by SRD name until the spells entity type supplies ids.
+The cited page numbers are the printed SRD pages checked on 2026-12-05.
+
+========================================================================
+Path of the Berserker (Barbarian; SRD 5.2.1 p. 30)
+Class: Barbarian (barbarian)
+Features:
+  L3: Frenzy
+  L6: Mindless Rage
+  L10: Retaliation
+  L14: Intimidating Presence
+Prepared spells:
+  none
+
+========================================================================
+College of Lore (Bard; SRD 5.2.1 p. 35)
+Class: Bard (bard)
+Features:
+  L3: Bonus Proficiencies
+  L3: Cutting Words
+  L6: Magical Discoveries
+  L14: Peerless Skill
+Prepared spells:
+  none
+
+========================================================================
+Life Domain (Cleric; SRD 5.2.1 p. 40)
+Class: Cleric (cleric)
+Features:
+  L3: Disciple of Life
+  L3: Life Domain Spells
+  L3: Preserve Life
+  L6: Blessed Healer
+  L17: Supreme Healing
+Prepared spells:
+  L3: Aid, Bless, Cure Wounds, Lesser Restoration
+  L5: Mass Healing Word, Revivify
+  L7: Aura of Life, Death Ward
+  L9: Greater Restoration, Mass Cure Wounds
+
+========================================================================
+Circle of the Land (Druid; SRD 5.2.1 p. 46)
+Class: Druid (druid)
+Features:
+  L3: Circle of the Land Spells
+  L3: Land's Aid
+  L6: Natural Recovery
+  L10: Nature's Ward
+  L14: Nature's Sanctuary
+Prepared spell options: arid, polar, temperate, tropical
+Prepared spells:
+  arid L3: Blur, Burning Hands, Fire Bolt
+  arid L5: Fireball
+  arid L7: Blight
+  arid L9: Wall of Stone
+  polar L3: Fog Cloud, Hold Person, Ray of Frost
+  polar L5: Sleet Storm
+  polar L7: Ice Storm
+  polar L9: Cone of Cold
+  temperate L3: Misty Step, Shocking Grasp, Sleep
+  temperate L5: Lightning Bolt
+  temperate L7: Freedom of Movement
+  temperate L9: Tree Stride
+  tropical L3: Acid Splash, Ray of Sickness, Web
+  tropical L5: Stinking Cloud
+  tropical L7: Polymorph
+  tropical L9: Insect Plague
+
+========================================================================
+Champion (Fighter; SRD 5.2.1 p. 49)
+Class: Fighter (fighter)
+Features:
+  L3: Improved Critical
+  L3: Remarkable Athlete
+  L7: Additional Fighting Style
+  L10: Heroic Warrior
+  L15: Superior Critical
+  L18: Survivor
+Prepared spells:
+  none
+
+========================================================================
+Warrior of the Open Hand (Monk; SRD 5.2.1 p. 52)
+Class: Monk (monk)
+Features:
+  L3: Open Hand Technique
+  L6: Wholeness of Body
+  L11: Fleet Step
+  L17: Quivering Palm
+Prepared spells:
+  none
+
+========================================================================
+Oath of Devotion (Paladin; SRD 5.2.1 p. 56)
+Class: Paladin (paladin)
+Features:
+  L3: Oath of Devotion Spells
+  L3: Sacred Weapon
+  L7: Aura of Devotion
+  L15: Smite of Protection
+  L20: Holy Nimbus
+Prepared spells:
+  L3: Protection from Evil and Good, Shield of Faith
+  L5: Aid, Zone of Truth
+  L9: Beacon of Hope, Dispel Magic
+  L13: Freedom of Movement, Guardian of Faith
+  L17: Commune, Flame Strike
+
+========================================================================
+Hunter (Ranger; SRD 5.2.1 p. 61)
+Class: Ranger (ranger)
+Features:
+  L3: Hunter's Lore
+  L3: Hunter's Prey
+  L7: Defensive Tactics
+  L11: Superior Hunter's Prey
+  L15: Superior Hunter's Defense
+Prepared spells:
+  none
+
+========================================================================
+Thief (Rogue; SRD 5.2.1 p. 64)
+Class: Rogue (rogue)
+Features:
+  L3: Fast Hands
+  L3: Second-Story Work
+  L9: Supreme Sneak
+  L13: Use Magic Device
+  L17: Thief's Reflexes
+Prepared spells:
+  none
+
+========================================================================
+Draconic Sorcery (Sorcerer; SRD 5.2.1 p. 69)
+Class: Sorcerer (sorcerer)
+Features:
+  L3: Draconic Resilience
+  L3: Draconic Spells
+  L6: Elemental Affinity
+  L14: Dragon Wings
+  L18: Dragon Companion
+Prepared spells:
+  L3: Alter Self, Chromatic Orb, Command, Dragon's Breath
+  L5: Fear, Fly
+  L7: Arcane Eye, Charm Monster
+  L9: Legend Lore, Summon Dragon
+
+========================================================================
+Fiend Patron (Warlock; SRD 5.2.1 p. 76)
+Class: Warlock (warlock)
+Features:
+  L3: Dark One's Blessing
+  L3: Fiend Spells
+  L6: Dark One's Own Luck
+  L10: Fiendish Resilience
+  L14: Hurl Through Hell
+Prepared spells:
+  L3: Burning Hands, Command, Scorching Ray, Suggestion
+  L5: Fireball, Stinking Cloud
+  L7: Fire Shield, Wall of Fire
+  L9: Geas, Insect Plague
+
+========================================================================
+Evoker (Wizard; SRD 5.2.1 p. 82)
+Class: Wizard (wizard)
+Features:
+  L3: Evocation Savant
+  L3: Potent Cantrip
+  L6: Sculpt Spells
+  L10: Empowered Evocation
+  L14: Overchannel
+Prepared spells:
+  none

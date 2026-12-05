@@ -1,0 +1,619 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "subclasses": [
+    {
+      "id": "barbarian_path_of_the_berserker",
+      "name": "Path of the Berserker",
+      "class_id": "barbarian",
+      "features": [
+        {
+          "level": 3,
+          "name": "Frenzy"
+        },
+        {
+          "level": 6,
+          "name": "Mindless Rage"
+        },
+        {
+          "level": 10,
+          "name": "Retaliation"
+        },
+        {
+          "level": 14,
+          "name": "Intimidating Presence"
+        }
+      ]
+    },
+    {
+      "id": "bard_college_of_lore",
+      "name": "College of Lore",
+      "class_id": "bard",
+      "features": [
+        {
+          "level": 3,
+          "name": "Bonus Proficiencies"
+        },
+        {
+          "level": 3,
+          "name": "Cutting Words"
+        },
+        {
+          "level": 6,
+          "name": "Magical Discoveries"
+        },
+        {
+          "level": 14,
+          "name": "Peerless Skill"
+        }
+      ]
+    },
+    {
+      "id": "cleric_life_domain",
+      "name": "Life Domain",
+      "class_id": "cleric",
+      "features": [
+        {
+          "level": 3,
+          "name": "Disciple of Life"
+        },
+        {
+          "level": 3,
+          "name": "Life Domain Spells"
+        },
+        {
+          "level": 3,
+          "name": "Preserve Life"
+        },
+        {
+          "level": 6,
+          "name": "Blessed Healer"
+        },
+        {
+          "level": 17,
+          "name": "Supreme Healing"
+        }
+      ],
+      "prepared_spells": [
+        {
+          "class_level": 3,
+          "name": "Aid"
+        },
+        {
+          "class_level": 3,
+          "name": "Bless"
+        },
+        {
+          "class_level": 3,
+          "name": "Cure Wounds"
+        },
+        {
+          "class_level": 3,
+          "name": "Lesser Restoration"
+        },
+        {
+          "class_level": 5,
+          "name": "Mass Healing Word"
+        },
+        {
+          "class_level": 5,
+          "name": "Revivify"
+        },
+        {
+          "class_level": 7,
+          "name": "Aura of Life"
+        },
+        {
+          "class_level": 7,
+          "name": "Death Ward"
+        },
+        {
+          "class_level": 9,
+          "name": "Greater Restoration"
+        },
+        {
+          "class_level": 9,
+          "name": "Mass Cure Wounds"
+        }
+      ]
+    },
+    {
+      "id": "druid_circle_of_the_land",
+      "name": "Circle of the Land",
+      "class_id": "druid",
+      "features": [
+        {
+          "level": 3,
+          "name": "Circle of the Land Spells"
+        },
+        {
+          "level": 3,
+          "name": "Land's Aid"
+        },
+        {
+          "level": 6,
+          "name": "Natural Recovery"
+        },
+        {
+          "level": 10,
+          "name": "Nature's Ward"
+        },
+        {
+          "level": 14,
+          "name": "Nature's Sanctuary"
+        }
+      ],
+      "spell_options": [
+        "arid",
+        "polar",
+        "temperate",
+        "tropical"
+      ],
+      "prepared_spells": [
+        {
+          "class_level": 3,
+          "name": "Blur",
+          "option": "arid"
+        },
+        {
+          "class_level": 3,
+          "name": "Burning Hands",
+          "option": "arid"
+        },
+        {
+          "class_level": 3,
+          "name": "Fire Bolt",
+          "option": "arid"
+        },
+        {
+          "class_level": 5,
+          "name": "Fireball",
+          "option": "arid"
+        },
+        {
+          "class_level": 7,
+          "name": "Blight",
+          "option": "arid"
+        },
+        {
+          "class_level": 9,
+          "name": "Wall of Stone",
+          "option": "arid"
+        },
+        {
+          "class_level": 3,
+          "name": "Fog Cloud",
+          "option": "polar"
+        },
+        {
+          "class_level": 3,
+          "name": "Hold Person",
+          "option": "polar"
+        },
+        {
+          "class_level": 3,
+          "name": "Ray of Frost",
+          "option": "polar"
+        },
+        {
+          "class_level": 5,
+          "name": "Sleet Storm",
+          "option": "polar"
+        },
+        {
+          "class_level": 7,
+          "name": "Ice Storm",
+          "option": "polar"
+        },
+        {
+          "class_level": 9,
+          "name": "Cone of Cold",
+          "option": "polar"
+        },
+        {
+          "class_level": 3,
+          "name": "Misty Step",
+          "option": "temperate"
+        },
+        {
+          "class_level": 3,
+          "name": "Shocking Grasp",
+          "option": "temperate"
+        },
+        {
+          "class_level": 3,
+          "name": "Sleep",
+          "option": "temperate"
+        },
+        {
+          "class_level": 5,
+          "name": "Lightning Bolt",
+          "option": "temperate"
+        },
+        {
+          "class_level": 7,
+          "name": "Freedom of Movement",
+          "option": "temperate"
+        },
+        {
+          "class_level": 9,
+          "name": "Tree Stride",
+          "option": "temperate"
+        },
+        {
+          "class_level": 3,
+          "name": "Acid Splash",
+          "option": "tropical"
+        },
+        {
+          "class_level": 3,
+          "name": "Ray of Sickness",
+          "option": "tropical"
+        },
+        {
+          "class_level": 3,
+          "name": "Web",
+          "option": "tropical"
+        },
+        {
+          "class_level": 5,
+          "name": "Stinking Cloud",
+          "option": "tropical"
+        },
+        {
+          "class_level": 7,
+          "name": "Polymorph",
+          "option": "tropical"
+        },
+        {
+          "class_level": 9,
+          "name": "Insect Plague",
+          "option": "tropical"
+        }
+      ]
+    },
+    {
+      "id": "fighter_champion",
+      "name": "Champion",
+      "class_id": "fighter",
+      "features": [
+        {
+          "level": 3,
+          "name": "Improved Critical"
+        },
+        {
+          "level": 3,
+          "name": "Remarkable Athlete"
+        },
+        {
+          "level": 7,
+          "name": "Additional Fighting Style"
+        },
+        {
+          "level": 10,
+          "name": "Heroic Warrior"
+        },
+        {
+          "level": 15,
+          "name": "Superior Critical"
+        },
+        {
+          "level": 18,
+          "name": "Survivor"
+        }
+      ]
+    },
+    {
+      "id": "monk_warrior_of_the_open_hand",
+      "name": "Warrior of the Open Hand",
+      "class_id": "monk",
+      "features": [
+        {
+          "level": 3,
+          "name": "Open Hand Technique"
+        },
+        {
+          "level": 6,
+          "name": "Wholeness of Body"
+        },
+        {
+          "level": 11,
+          "name": "Fleet Step"
+        },
+        {
+          "level": 17,
+          "name": "Quivering Palm"
+        }
+      ]
+    },
+    {
+      "id": "paladin_oath_of_devotion",
+      "name": "Oath of Devotion",
+      "class_id": "paladin",
+      "features": [
+        {
+          "level": 3,
+          "name": "Oath of Devotion Spells"
+        },
+        {
+          "level": 3,
+          "name": "Sacred Weapon"
+        },
+        {
+          "level": 7,
+          "name": "Aura of Devotion"
+        },
+        {
+          "level": 15,
+          "name": "Smite of Protection"
+        },
+        {
+          "level": 20,
+          "name": "Holy Nimbus"
+        }
+      ],
+      "prepared_spells": [
+        {
+          "class_level": 3,
+          "name": "Protection from Evil and Good"
+        },
+        {
+          "class_level": 3,
+          "name": "Shield of Faith"
+        },
+        {
+          "class_level": 5,
+          "name": "Aid"
+        },
+        {
+          "class_level": 5,
+          "name": "Zone of Truth"
+        },
+        {
+          "class_level": 9,
+          "name": "Beacon of Hope"
+        },
+        {
+          "class_level": 9,
+          "name": "Dispel Magic"
+        },
+        {
+          "class_level": 13,
+          "name": "Freedom of Movement"
+        },
+        {
+          "class_level": 13,
+          "name": "Guardian of Faith"
+        },
+        {
+          "class_level": 17,
+          "name": "Commune"
+        },
+        {
+          "class_level": 17,
+          "name": "Flame Strike"
+        }
+      ]
+    },
+    {
+      "id": "ranger_hunter",
+      "name": "Hunter",
+      "class_id": "ranger",
+      "features": [
+        {
+          "level": 3,
+          "name": "Hunter's Lore"
+        },
+        {
+          "level": 3,
+          "name": "Hunter's Prey"
+        },
+        {
+          "level": 7,
+          "name": "Defensive Tactics"
+        },
+        {
+          "level": 11,
+          "name": "Superior Hunter's Prey"
+        },
+        {
+          "level": 15,
+          "name": "Superior Hunter's Defense"
+        }
+      ]
+    },
+    {
+      "id": "rogue_thief",
+      "name": "Thief",
+      "class_id": "rogue",
+      "features": [
+        {
+          "level": 3,
+          "name": "Fast Hands"
+        },
+        {
+          "level": 3,
+          "name": "Second-Story Work"
+        },
+        {
+          "level": 9,
+          "name": "Supreme Sneak"
+        },
+        {
+          "level": 13,
+          "name": "Use Magic Device"
+        },
+        {
+          "level": 17,
+          "name": "Thief's Reflexes"
+        }
+      ]
+    },
+    {
+      "id": "sorcerer_draconic_sorcery",
+      "name": "Draconic Sorcery",
+      "class_id": "sorcerer",
+      "features": [
+        {
+          "level": 3,
+          "name": "Draconic Resilience"
+        },
+        {
+          "level": 3,
+          "name": "Draconic Spells"
+        },
+        {
+          "level": 6,
+          "name": "Elemental Affinity"
+        },
+        {
+          "level": 14,
+          "name": "Dragon Wings"
+        },
+        {
+          "level": 18,
+          "name": "Dragon Companion"
+        }
+      ],
+      "prepared_spells": [
+        {
+          "class_level": 3,
+          "name": "Alter Self"
+        },
+        {
+          "class_level": 3,
+          "name": "Chromatic Orb"
+        },
+        {
+          "class_level": 3,
+          "name": "Command"
+        },
+        {
+          "class_level": 3,
+          "name": "Dragon's Breath"
+        },
+        {
+          "class_level": 5,
+          "name": "Fear"
+        },
+        {
+          "class_level": 5,
+          "name": "Fly"
+        },
+        {
+          "class_level": 7,
+          "name": "Arcane Eye"
+        },
+        {
+          "class_level": 7,
+          "name": "Charm Monster"
+        },
+        {
+          "class_level": 9,
+          "name": "Legend Lore"
+        },
+        {
+          "class_level": 9,
+          "name": "Summon Dragon"
+        }
+      ]
+    },
+    {
+      "id": "warlock_fiend_patron",
+      "name": "Fiend Patron",
+      "class_id": "warlock",
+      "features": [
+        {
+          "level": 3,
+          "name": "Dark One's Blessing"
+        },
+        {
+          "level": 3,
+          "name": "Fiend Spells"
+        },
+        {
+          "level": 6,
+          "name": "Dark One's Own Luck"
+        },
+        {
+          "level": 10,
+          "name": "Fiendish Resilience"
+        },
+        {
+          "level": 14,
+          "name": "Hurl Through Hell"
+        }
+      ],
+      "prepared_spells": [
+        {
+          "class_level": 3,
+          "name": "Burning Hands"
+        },
+        {
+          "class_level": 3,
+          "name": "Command"
+        },
+        {
+          "class_level": 3,
+          "name": "Scorching Ray"
+        },
+        {
+          "class_level": 3,
+          "name": "Suggestion"
+        },
+        {
+          "class_level": 5,
+          "name": "Fireball"
+        },
+        {
+          "class_level": 5,
+          "name": "Stinking Cloud"
+        },
+        {
+          "class_level": 7,
+          "name": "Fire Shield"
+        },
+        {
+          "class_level": 7,
+          "name": "Wall of Fire"
+        },
+        {
+          "class_level": 9,
+          "name": "Geas"
+        },
+        {
+          "class_level": 9,
+          "name": "Insect Plague"
+        }
+      ]
+    },
+    {
+      "id": "wizard_evoker",
+      "name": "Evoker",
+      "class_id": "wizard",
+      "features": [
+        {
+          "level": 3,
+          "name": "Evocation Savant"
+        },
+        {
+          "level": 3,
+          "name": "Potent Cantrip"
+        },
+        {
+          "level": 6,
+          "name": "Sculpt Spells"
+        },
+        {
+          "level": 10,
+          "name": "Empowered Evocation"
+        },
+        {
+          "level": 14,
+          "name": "Overchannel"
+        }
+      ]
+    }
+  ]
+}

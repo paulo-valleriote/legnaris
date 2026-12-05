@@ -283,8 +283,11 @@ The `fifth` Game system also has a versioned Content catalog, distinct from the 
 the openly licensed names and mechanical data a Template may reference. It lives in
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under
 `data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
-classes; the class names in `game_system.go` derive from it, and `catalog_test.go` checks the
-class count, ids, levels and resources. A resource carries either `max_by_level` or
+classes and the 12 subclasses; the class and subclass names in `game_system.go` derive from it, and
+`catalog_test.go` checks the counts, ids, levels and cross-references. A subclass carries its class,
+its features by level and its always-prepared spells by class level, with an option for the Circle
+of the Land spell lists; feature text is not stored. Prepared spells are stored by SRD name until
+the spells entity type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional
 `limit` (Action Surge is `once_per_turn`). Special recoveries
