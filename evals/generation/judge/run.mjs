@@ -17,8 +17,8 @@ const cap = Number(getArg('--cap', '1.00'));
 const outputPath = getArg('--output', '');
 const ledgerPath = getArg('--ledger', '');
 const responsesPath = getArg('--responses', '');
-const rubricPath = new URL('./rubric-v1.md', import.meta.url);
-const promptPath = new URL('./prompt-v1.md', import.meta.url);
+const rubricPath = new URL(getArg('--rubric', './rubric-v1.md'), import.meta.url);
+const promptPath = new URL(getArg('--prompt', './prompt-v1.md'), import.meta.url);
 const schemaPath = new URL('./schema.json', import.meta.url);
 const baseURL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
 
@@ -26,8 +26,9 @@ const rubric = readFileSync(rubricPath, 'utf8');
 const prompt = readFileSync(promptPath, 'utf8');
 const schema = JSON.parse(readFileSync(schemaPath, 'utf8'));
 const hash = (value) => createHash('sha256').update(value).digest('hex').slice(0, 12);
-const rubricVersion = `rubric-v1+${hash(rubric)}`;
-const promptVersion = `prompt-v1+${hash(prompt)}`;
+const versionName = (url) => url.pathname.split('/').pop().replace(/\.md$/, '');
+const rubricVersion = `${versionName(rubricPath)}+${hash(rubric)}`;
+const promptVersion = `${versionName(promptPath)}+${hash(prompt)}`;
 const system = `${prompt}\n\n## Rubric\n\n${rubric}\n\nReturn only JSON matching the supplied schema.`;
 
 const cases = readFileSync(casesPath, 'utf8')

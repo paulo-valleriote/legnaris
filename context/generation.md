@@ -323,6 +323,11 @@ the tuning labels may change the rubric or prompt, and the reserved ones are val
 `run.mjs` records the model, rubric, prompt, iteration, scores and cost; `report.mjs` reports
 exact agreement, 2-point divergence and the score distribution per criterion. The calibration
 rule is ≥70% exact and ≤5% 2-point divergence per criterion; it is reported, not a product gate.
+The 2026-12-05 calibration used v1 for iteration 1 and v2 for iteration 2; v2 met fidelity,
+specificity and language on tuning but coherence fell to 60%, and the partial reserved check
+showed a 20% coherence 2-point divergence, so v2 is not accepted and a third iteration needs new
+authorization. `run.mjs --rubric` and `--prompt` select a candidate; raw notes, ledgers and reports
+are under `evals/generation/baselines/judge/calibration/`.
 
 ### Template metadata
 
