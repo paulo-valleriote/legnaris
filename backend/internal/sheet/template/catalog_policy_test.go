@@ -248,6 +248,42 @@ func TestContentCatalogDenylist(t *testing.T) {
 			}
 		}
 	}
+
+	species := catalog.MustLoadSpecies()
+	for _, entry := range species.Species {
+		values := []string{entry.Name}
+		for _, trait := range entry.Traits {
+			values = append(values, trait.Name)
+		}
+		for _, option := range entry.Options {
+			values = append(values, option.Name, option.DamageType, option.Giant)
+		}
+		for _, spell := range entry.Spells {
+			values = append(values, spell.Name)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog species %q contains the denied term %q", entry.ID, term)
+			}
+		}
+	}
+	for _, lineage := range species.Lineages {
+		values := []string{lineage.Name, lineage.DamageResistance}
+		for _, trait := range lineage.Traits {
+			values = append(values, trait.Name)
+		}
+		for _, spell := range lineage.Spells {
+			values = append(values, spell.Name, spell.Source, spell.AbilitySource)
+		}
+		if lineage.Device != nil {
+			values = append(values, lineage.Device.Name, lineage.Device.Spell)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog lineage %q contains the denied term %q", lineage.ID, term)
+			}
+		}
+	}
 }
 
 func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {

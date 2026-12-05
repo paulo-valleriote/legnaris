@@ -57,6 +57,28 @@ var resourceLimits = map[string]bool{"": true, "once_per_turn": true}
 
 var spellOptionIDs = map[string]bool{"arid": true, "polar": true, "temperate": true, "tropical": true}
 
+var sizeIDs = map[string]bool{"small": true, "medium": true}
+
+var damageTypeIDs = map[string]bool{
+	"acid": true, "bludgeoning": true, "cold": true, "fire": true, "force": true,
+	"lightning": true, "necrotic": true, "piercing": true, "poison": true,
+	"psychic": true, "radiant": true, "slashing": true, "thunder": true,
+}
+
+var spellKindIDs = map[string]bool{"cantrip": true, "spell": true}
+
+var freeCastIDs = map[string]bool{
+	"once_per_long_rest": true, "proficiency_bonus_per_long_rest": true,
+}
+
+var spellSwapIDs = map[string]bool{"wizard_cantrip_on_long_rest": true}
+
+var abilitySourceIDs = map[string]bool{"fiendish_legacy": true}
+
+var deviceSizeIDs = map[string]bool{"tiny": true}
+
+var creatureTypeIDs = map[string]bool{"humanoid": true}
+
 var recoveryAmounts = map[string]bool{
 	"all": true, "one": true, "half_level_round_down": true,
 	"half_level_round_up": true, "to_two": true,
@@ -184,6 +206,72 @@ type PreparedSpell struct {
 	Option     string `json:"option,omitempty"`
 }
 
+type SpeciesData struct {
+	Version  string    `json:"version"`
+	Source   string    `json:"source"`
+	License  string    `json:"license"`
+	Species  []Species `json:"species"`
+	Lineages []Lineage `json:"lineages"`
+}
+
+type Species struct {
+	ID           string          `json:"id"`
+	Name         string          `json:"name"`
+	CreatureType string          `json:"creature_type"`
+	Sizes        []string        `json:"sizes"`
+	Speed        int             `json:"speed"`
+	Traits       []LevelTrait    `json:"traits"`
+	Spells       []GrantedSpell  `json:"spells,omitempty"`
+	Options      []SpeciesOption `json:"options,omitempty"`
+}
+
+type Lineage struct {
+	ID                         string         `json:"id"`
+	Name                       string         `json:"name"`
+	SpeciesID                  string         `json:"species_id"`
+	Traits                     []LevelTrait   `json:"traits,omitempty"`
+	Spells                     []GrantedSpell `json:"spells,omitempty"`
+	SpellcastingAbilityChoices []string       `json:"spellcasting_ability_choices,omitempty"`
+	Device                     *LineageDevice `json:"device,omitempty"`
+	Darkvision                 int            `json:"darkvision,omitempty"`
+	Speed                      int            `json:"speed,omitempty"`
+	DamageResistance           string         `json:"damage_resistance,omitempty"`
+}
+
+type LineageDevice struct {
+	Name            string `json:"name"`
+	Size            string `json:"size"`
+	ArmorClass      int    `json:"armor_class"`
+	HitPoints       int    `json:"hit_points"`
+	DurationHours   int    `json:"duration_hours"`
+	MaxActive       int    `json:"max_active"`
+	CreationMinutes int    `json:"creation_minutes"`
+	Spell           string `json:"spell"`
+}
+
+type LevelTrait struct {
+	Level int    `json:"level"`
+	Name  string `json:"name"`
+}
+
+type GrantedSpell struct {
+	Level          int    `json:"level"`
+	Name           string `json:"name"`
+	Kind           string `json:"kind"`
+	AlwaysPrepared bool   `json:"always_prepared,omitempty"`
+	FreeCast       string `json:"free_cast,omitempty"`
+	Swap           string `json:"swap,omitempty"`
+	Source         string `json:"source,omitempty"`
+	AbilitySource  string `json:"ability_source,omitempty"`
+}
+
+type SpeciesOption struct {
+	ID         string `json:"id"`
+	Name       string `json:"name"`
+	DamageType string `json:"damage_type,omitempty"`
+	Giant      string `json:"giant,omitempty"`
+}
+
 func Load() (*Data, error) {
 	raw, err := dataFS.ReadFile("data/" + Version + "/classes.json")
 	if err != nil {
@@ -266,6 +354,63 @@ func (data *SubclassData) SubclassByID(id string) (Subclass, bool) {
 		}
 	}
 	return Subclass{}, false
+}
+
+func LoadSpecies() (*SpeciesData, error) {
+	raw, err := dataFS.ReadFile("data/" + Version + "/species.json")
+	if err != nil {
+		return nil, fmt.Errorf("read catalog species: %w", err)
+	}
+	var data SpeciesData
+	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
+		return nil, fmt.Errorf("decode catalog species: %w", err)
+	}
+	if err := data.validate(); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func MustLoadSpecies() *SpeciesData {
+	data, err := LoadSpecies()
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func (data *SpeciesData) SpeciesNames() []string {
+	names := make([]string, 0, len(data.Species))
+	for _, species := range data.Species {
+		names = append(names, species.Name)
+	}
+	return names
+}
+
+func (data *SpeciesData) LineageNames() []string {
+	names := make([]string, 0, len(data.Lineages))
+	for _, lineage := range data.Lineages {
+		names = append(names, lineage.Name)
+	}
+	return names
+}
+
+func (data *SpeciesData) SpeciesByID(id string) (Species, bool) {
+	for _, species := range data.Species {
+		if species.ID == id {
+			return species, true
+		}
+	}
+	return Species{}, false
+}
+
+func (data *SpeciesData) LineageByID(id string) (Lineage, bool) {
+	for _, lineage := range data.Lineages {
+		if lineage.ID == id {
+			return lineage, true
+		}
+	}
+	return Lineage{}, false
 }
 
 func (data *Data) validate() error {
@@ -657,6 +802,216 @@ func validateSubclassCoverage(classes *Data, covered map[string]bool) error {
 		if !covered[class.ID] {
 			return fmt.Errorf("class %q has no subclass", class.ID)
 		}
+	}
+	return nil
+}
+
+func (data *SpeciesData) validate() error {
+	if data.Version != Version {
+		return fmt.Errorf("species catalog version %q does not match %q", data.Version, Version)
+	}
+	if strings.TrimSpace(data.Source) == "" {
+		return fmt.Errorf("species catalog source is empty")
+	}
+	if strings.TrimSpace(data.License) == "" {
+		return fmt.Errorf("species catalog license is empty")
+	}
+	if len(data.Species) != 9 {
+		return fmt.Errorf("species catalog has %d species, want 9", len(data.Species))
+	}
+	if len(data.Lineages) != 8 {
+		return fmt.Errorf("species catalog has %d lineages, want 8", len(data.Lineages))
+	}
+	speciesIDs, err := validateSpeciesEntries(data.Species)
+	if err != nil {
+		return err
+	}
+	return validateLineageEntries(data.Lineages, speciesIDs)
+}
+
+func validateSpeciesEntries(species []Species) (map[string]bool, error) {
+	ids := make(map[string]bool, len(species))
+	names := make(map[string]bool, len(species))
+	for _, entry := range species {
+		if !slugPattern.MatchString(entry.ID) || ids[entry.ID] || entry.Name == "" || names[entry.Name] {
+			return nil, fmt.Errorf("invalid species %q", entry.ID)
+		}
+		if err := validateSpecies(entry); err != nil {
+			return nil, fmt.Errorf("species %q: %w", entry.ID, err)
+		}
+		ids[entry.ID] = true
+		names[entry.Name] = true
+	}
+	return ids, nil
+}
+
+func validateLineageEntries(lineages []Lineage, speciesIDs map[string]bool) error {
+	ids := make(map[string]bool, len(lineages))
+	names := make(map[string]bool, len(lineages))
+	for _, lineage := range lineages {
+		if !slugPattern.MatchString(lineage.ID) || ids[lineage.ID] || lineage.Name == "" || names[lineage.Name] {
+			return fmt.Errorf("invalid lineage %q", lineage.ID)
+		}
+		if !speciesIDs[lineage.SpeciesID] {
+			return fmt.Errorf("lineage %q names unknown species %q", lineage.ID, lineage.SpeciesID)
+		}
+		if err := validateLineage(lineage); err != nil {
+			return fmt.Errorf("lineage %q: %w", lineage.ID, err)
+		}
+		ids[lineage.ID] = true
+		names[lineage.Name] = true
+	}
+	return nil
+}
+
+func validateSpecies(species Species) error {
+	if !creatureTypeIDs[species.CreatureType] {
+		return fmt.Errorf("invalid creature type %q", species.CreatureType)
+	}
+	if len(species.Sizes) == 0 {
+		return fmt.Errorf("has no size")
+	}
+	sizes := make(map[string]bool, len(species.Sizes))
+	for _, size := range species.Sizes {
+		if !sizeIDs[size] || sizes[size] {
+			return fmt.Errorf("invalid or duplicate size %q", size)
+		}
+		sizes[size] = true
+	}
+	if species.Speed <= 0 {
+		return fmt.Errorf("has invalid speed %d", species.Speed)
+	}
+	if err := validateLevelTraits(species.Traits, false); err != nil {
+		return err
+	}
+	if err := validateGrantedSpells(species.Spells); err != nil {
+		return err
+	}
+	if err := validateSpeciesOptions(species.Options); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateLineage(lineage Lineage) error {
+	if err := validateLevelTraits(lineage.Traits, true); err != nil {
+		return err
+	}
+	if err := validateGrantedSpells(lineage.Spells); err != nil {
+		return err
+	}
+	if err := validateAbilityChoices(lineage.SpellcastingAbilityChoices); err != nil {
+		return err
+	}
+	if err := validateLineageDevice(lineage.Device); err != nil {
+		return err
+	}
+	if len(lineage.Traits) == 0 && len(lineage.Spells) == 0 {
+		return fmt.Errorf("has no traits or spells")
+	}
+	if lineage.Darkvision < 0 {
+		return fmt.Errorf("has a negative darkvision")
+	}
+	if lineage.Speed < 0 {
+		return fmt.Errorf("has a negative speed")
+	}
+	if lineage.DamageResistance != "" && !damageTypeIDs[lineage.DamageResistance] {
+		return fmt.Errorf("has invalid damage resistance %q", lineage.DamageResistance)
+	}
+	return nil
+}
+
+func validateAbilityChoices(choices []string) error {
+	seen := make(map[string]bool, len(choices))
+	for _, choice := range choices {
+		if !abilityIDs[choice] || seen[choice] {
+			return fmt.Errorf("invalid or duplicate spellcasting ability %q", choice)
+		}
+		seen[choice] = true
+	}
+	return nil
+}
+
+func validateLineageDevice(device *LineageDevice) error {
+	if device == nil {
+		return nil
+	}
+	if strings.TrimSpace(device.Name) == "" || !deviceSizeIDs[device.Size] {
+		return fmt.Errorf("invalid lineage device %q", device.Name)
+	}
+	if device.ArmorClass <= 0 || device.HitPoints <= 0 || device.DurationHours <= 0 ||
+		device.MaxActive <= 0 || device.CreationMinutes <= 0 || strings.TrimSpace(device.Spell) == "" {
+		return fmt.Errorf("lineage device %q has incomplete mechanics", device.Name)
+	}
+	return nil
+}
+
+func validateLevelTraits(traits []LevelTrait, allowEmpty bool) error {
+	if len(traits) == 0 && !allowEmpty {
+		return fmt.Errorf("has no traits")
+	}
+	previousLevel := 0
+	seen := make(map[string]bool, len(traits))
+	for _, trait := range traits {
+		if trait.Level < 1 || trait.Level > 20 || trait.Level < previousLevel {
+			return fmt.Errorf("trait %q has invalid level %d", trait.Name, trait.Level)
+		}
+		key := fmt.Sprintf("%d:%s", trait.Level, trait.Name)
+		if strings.TrimSpace(trait.Name) == "" || seen[key] {
+			return fmt.Errorf("trait %q is empty or duplicated", trait.Name)
+		}
+		seen[key] = true
+		previousLevel = trait.Level
+	}
+	return nil
+}
+
+func validateGrantedSpells(spells []GrantedSpell) error {
+	seen := make(map[string]bool, len(spells))
+	for _, spell := range spells {
+		if err := validateGrantedSpell(spell); err != nil {
+			return err
+		}
+		key := fmt.Sprintf("%d:%s", spell.Level, spell.Name)
+		if seen[key] {
+			return fmt.Errorf("granted spell %q is duplicated", spell.Name)
+		}
+		seen[key] = true
+	}
+	return nil
+}
+
+func validateGrantedSpell(spell GrantedSpell) error {
+	if spell.Level < 1 || spell.Level > 20 || strings.TrimSpace(spell.Name) == "" || !spellKindIDs[spell.Kind] {
+		return fmt.Errorf("invalid granted spell %q", spell.Name)
+	}
+	if spell.FreeCast != "" && (!freeCastIDs[spell.FreeCast] || !spell.AlwaysPrepared) {
+		return fmt.Errorf("granted spell %q has an invalid free cast", spell.Name)
+	}
+	if spell.Swap != "" && (!spellSwapIDs[spell.Swap] || spell.Kind != "cantrip") {
+		return fmt.Errorf("granted spell %q has an invalid swap", spell.Name)
+	}
+	if spell.Source != "" && !slugPattern.MatchString(spell.Source) {
+		return fmt.Errorf("granted spell %q has an invalid source", spell.Name)
+	}
+	if spell.AbilitySource != "" && !abilitySourceIDs[spell.AbilitySource] {
+		return fmt.Errorf("granted spell %q has an invalid ability source", spell.Name)
+	}
+	return nil
+}
+
+func validateSpeciesOptions(options []SpeciesOption) error {
+	ids := make(map[string]bool, len(options))
+	names := make(map[string]bool, len(options))
+	for _, option := range options {
+		if !slugPattern.MatchString(option.ID) || ids[option.ID] || option.Name == "" || names[option.Name] {
+			return fmt.Errorf("invalid species option %q", option.ID)
+		}
+		if option.DamageType != "" && !damageTypeIDs[option.DamageType] {
+			return fmt.Errorf("species option %q has invalid damage type %q", option.ID, option.DamageType)
+		}
+		ids[option.ID] = true
+		names[option.Name] = true
 	}
 	return nil
 }
