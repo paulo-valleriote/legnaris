@@ -66,6 +66,20 @@ func TestNormalizeGeneratedArmor(t *testing.T) {
 		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceHeavyKey), 0)
 	})
 
+	t.Run("Happy path: a suit of black armor selects heavy armor", func(t *testing.T) {
+		values := armorValues(fifthArmorChoiceNoneKey, 0)
+		values = normalizeArmorUpdates(&statBlock, plan.KindEnemy, "A hollow knight, an empty suit of black armor animated by a spirit", values)
+		assert.InDelta(t, 16.0, armorValue(values, fifthArmorBaseKey), 0)
+		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceHeavyKey), 0)
+	})
+
+	t.Run("Happy path: mending black armor is not wearing it", func(t *testing.T) {
+		values := armorValues(fifthArmorChoiceNoneKey, 17)
+		values = normalizeArmorUpdates(&character, plan.KindCharacter, "A smith who mends black armor", values)
+		assert.InDelta(t, 0.0, armorValue(values, fifthArmorBaseKey), 0)
+		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceNoneKey), 0)
+	})
+
 	t.Run("Happy path: not wearing armor clears the base", func(t *testing.T) {
 		values := armorValues(fifthArmorChoiceNoneKey, 17)
 		values = normalizeArmorUpdates(&character, plan.KindCharacter, "A duelist who is not wearing armor", values)
@@ -96,20 +110,34 @@ func TestNormalizeGeneratedArmor(t *testing.T) {
 		assert.InDelta(t, 0.0, armorValue(values, fifthArmorChoiceNoneKey), 0)
 	})
 
-	t.Run("Happy path: a denied shield stays off", func(t *testing.T) {
+	t.Run("Happy path: a denied shield clears a generated shield", func(t *testing.T) {
 		values := armorValues(fifthArmorChoiceNoneKey, 17)
+		values[fifthArmorSection].(map[string]any)[fifthArmorShieldKey] = 1.0
 		values = normalizeArmorUpdates(&character, plan.KindCharacter, "A duelist without a shield", values)
-		armor := values[fifthArmorSection].(map[string]any)
-		assert.NotContains(t, armor, fifthArmorShieldKey)
+		assert.InDelta(t, 0.0, armorValue(values, fifthArmorShieldKey), 0)
 		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceNoneKey), 0)
 	})
 
-	t.Run("Happy path: a Portuguese denied shield stays off", func(t *testing.T) {
+	t.Run("Happy path: a Portuguese denied shield clears a generated shield", func(t *testing.T) {
 		values := armorValues(fifthArmorChoiceNoneKey, 17)
+		values[fifthArmorSection].(map[string]any)[fifthArmorShieldKey] = 1.0
 		values = normalizeArmorUpdates(&character, plan.KindCharacter, "Um duelista sem escudo", values)
-		armor := values[fifthArmorSection].(map[string]any)
-		assert.NotContains(t, armor, fifthArmorShieldKey)
+		assert.InDelta(t, 0.0, armorValue(values, fifthArmorShieldKey), 0)
 		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceNoneKey), 0)
+	})
+
+	t.Run("Happy path: a plural shield mention turns the shield on", func(t *testing.T) {
+		values := armorValues(fifthArmorChoiceNoneKey, 17)
+		values = normalizeArmorUpdates(&character, plan.KindCharacter, "A guard carrying two shields", values)
+		assert.InDelta(t, 0.0, armorValue(values, fifthArmorBaseKey), 0)
+		assert.InDelta(t, 1.0, armorValue(values, fifthArmorShieldKey), 0)
+	})
+
+	t.Run("Happy path: a Portuguese plural shield mention turns the shield on", func(t *testing.T) {
+		values := armorValues(fifthArmorChoiceNoneKey, 17)
+		values = normalizeArmorUpdates(&character, plan.KindCharacter, "Uma guarda carregando dois escudos", values)
+		assert.InDelta(t, 0.0, armorValue(values, fifthArmorBaseKey), 0)
+		assert.InDelta(t, 1.0, armorValue(values, fifthArmorShieldKey), 0)
 	})
 
 	t.Run("Happy path: Portuguese chain mail selects heavy armor", func(t *testing.T) {
@@ -139,6 +167,19 @@ func TestNormalizeGeneratedArmor(t *testing.T) {
 		assert.InDelta(t, 0.0, armorValue(values, fifthArmorBaseKey), 0)
 		assert.InDelta(t, 1.0, armorValue(values, fifthArmorChoiceNoneKey), 0)
 		assert.InDelta(t, 1.0, armorValue(values, fifthArmorShieldKey), 0)
+	})
+
+	t.Run("Happy path: a denied shield clears a generated shield in the merged sheet", func(t *testing.T) {
+		values := fifthSheet(t, character, nil)
+		armor := values[fifthArmorSection].(map[string]any)
+		armor[fifthArmorBaseKey] = 17.0
+		armor[fifthArmorShieldKey] = 1.0
+		normalized, err := NormalizeGenerated(&character, fifthDAG(t, character), plan.KindCharacter, "A duelist without a shield", values)
+		require.NoError(t, err)
+		armor = normalized[fifthArmorSection].(map[string]any)
+		assert.InDelta(t, 0.0, armor[fifthArmorShieldKey], 0)
+		assert.InDelta(t, 0.0, armor[fifthArmorBaseKey], 0)
+		assert.InDelta(t, 1.0, armor[fifthArmorChoiceNoneKey], 0)
 	})
 }
 

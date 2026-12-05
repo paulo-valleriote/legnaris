@@ -32,7 +32,6 @@ var armorGenerationRules = []armorGenerationRule{
 	{phrases: []string{"medium armor", "armadura media"}, choice: fifthArmorChoiceMediumKey, base: 13},
 	{phrases: []string{"light armor", "armadura leve"}, choice: fifthArmorChoiceLightKey, base: 11},
 	{phrases: []string{"natural armor", "armadura natural", "natural armour", "carapace", "carapaca", "shell", "concha"}, choice: fifthArmorChoiceNaturalKey, base: 13},
-	{phrases: []string{"wearing armor", "wearing armour", "wears armor", "wears armour", "wear armor", "wear armour", "wore armor", "wore armour", "clad in armor", "clad in armour", "dressed in armor", "dressed in armour", "in armor", "in armour", "suit of armor", "suit of armour", "veste armadura", "vestindo armadura", "vestir armadura", "usa armadura", "usando armadura", "usar armadura", "em armadura", "trajando armadura", "traja armadura"}, choice: fifthArmorChoiceHeavyKey, base: 16},
 }
 
 func NormalizeGenerated(tmpl *Template, dag *DAG, kind plan.SheetKind, concept string, values map[string]any) (map[string]any, error) {
@@ -69,11 +68,7 @@ func normalizeArmorUpdates(tmpl *Template, kind plan.SheetKind, concept string, 
 		matched = false
 	}
 	updates := map[string]any{}
-	if conceptMentionsShield(concept) {
-		if _, ok := armor[fifthArmorShieldKey]; ok {
-			updates[fifthArmorShieldKey] = 1.0
-		}
-	}
+	applyShieldMention(armor, updates, concept)
 	if !matched {
 		return normalizeNoArmor(armor, updates, concept)
 	}
@@ -85,6 +80,18 @@ func normalizeArmorUpdates(tmpl *Template, kind plan.SheetKind, concept string, 
 	setArmorChoice(armor, updates, choice)
 	updates[fifthArmorBaseKey] = base
 	return map[string]any{fifthArmorSection: updates}
+}
+
+func applyShieldMention(armor, updates map[string]any, concept string) {
+	if _, ok := armor[fifthArmorShieldKey]; !ok {
+		return
+	}
+	switch conceptShieldMention(concept) {
+	case shieldDenied:
+		updates[fifthArmorShieldKey] = 0.0
+	case shieldMentioned:
+		updates[fifthArmorShieldKey] = 1.0
+	}
 }
 
 func normalizeNoArmor(armor, updates map[string]any, concept string) map[string]any {
@@ -129,27 +136,38 @@ func armorFromConcept(concept string) (string, float64, bool) {
 			}
 		}
 	}
+	if conceptWearsArmor(lower) {
+		return fifthArmorChoiceHeavyKey, 16, true
+	}
 	return "", 0, false
 }
 
-func conceptMentionsShield(concept string) bool {
+type shieldMention int
+
+const (
+	shieldNotMentioned shieldMention = iota
+	shieldMentioned
+	shieldDenied
+)
+
+func conceptShieldMention(concept string) shieldMention {
 	lower := normalizeConcept(concept)
 	for _, phrase := range []string{
-		"without a shield", "without shield", "without any shield", "no shield",
-		"not carrying a shield", "does not carry a shield", "unshielded",
-		"sem escudo", "sem um escudo", "sem nenhum escudo", "nao usa escudo",
-		"nao carrega escudo", "nao leva escudo",
+		"without a shield", "without shields", "without shield", "without any shield",
+		"no shield", "no shields", "not carrying a shield", "does not carry a shield",
+		"unshielded", "sem escudo", "sem escudos", "sem um escudo", "sem nenhum escudo",
+		"nao usa escudo", "nao usa escudos", "nao carrega escudo", "nao leva escudo",
 	} {
 		if containsPhrase(lower, phrase) {
-			return false
+			return shieldDenied
 		}
 	}
-	for _, phrase := range []string{"shield", "buckler", "escudo", "broquel"} {
+	for _, phrase := range []string{"shield", "shields", "buckler", "bucklers", "escudo", "escudos", "broquel", "broquels"} {
 		if containsPhrase(lower, phrase) {
-			return true
+			return shieldMentioned
 		}
 	}
-	return false
+	return shieldNotMentioned
 }
 
 func conceptHasNoArmor(concept string) bool {
@@ -163,6 +181,48 @@ func conceptHasNoArmor(concept string) bool {
 	} {
 		if containsPhrase(concept, phrase) {
 			return true
+		}
+	}
+	return false
+}
+
+var armorWearStrongWords = map[string]bool{
+	"wearing": true, "wears": true, "wear": true, "wore": true, "worn": true,
+	"clad": true, "dressed": true, "suit": true, "suits": true,
+	"veste": true, "vestindo": true, "vestir": true, "vestia": true,
+	"usa": true, "usando": true, "usar": true, "usava": true,
+	"trajando": true, "traja": true, "trajava": true,
+}
+
+var armorWearWeakWords = map[string]bool{"in": true, "em": true}
+
+func conceptWearsArmor(concept string) bool {
+	words := strings.FieldsFunc(concept, func(char rune) bool {
+		return !unicode.IsLetter(char) && !unicode.IsDigit(char)
+	})
+	for index, word := range words {
+		switch word {
+		case "armor", "armour", "armadura", "armaduras":
+		default:
+			continue
+		}
+		start := index - 4
+		if start < 0 {
+			start = 0
+		}
+		for previous := start; previous < index; previous++ {
+			if armorWearStrongWords[words[previous]] {
+				return true
+			}
+		}
+		start = index - 2
+		if start < 0 {
+			start = 0
+		}
+		for previous := start; previous < index; previous++ {
+			if armorWearWeakWords[words[previous]] {
+				return true
+			}
 		}
 	}
 	return false
