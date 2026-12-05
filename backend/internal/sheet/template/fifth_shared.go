@@ -311,7 +311,7 @@ func fifthArmorGroup(includeNatural bool) FieldGroup {
 
 	armorClass := calcField("Armor class", formula, dependsOn...)
 
-	base := generatableNumber(numField("Armor class base", 10), 1, 30)
+	base := generatableNumber(numField("Armor class base", 10), 0, 30)
 	shield := numField("Shield", 0)
 	shield.Schema.Flag = true
 	misc := generatableNumber(numField("Armor class misc", 0), -10, 10)

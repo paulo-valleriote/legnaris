@@ -160,7 +160,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		if resp.Model != "" {
 			meta.Model = resp.Model
 		}
-		values, err := parseAndAssemble(tmpl, dag, kind, resp.Output)
+		values, err := parseAndAssemble(tmpl, dag, kind, doc.Concept, resp.Output)
 		if err == nil {
 			return values, "", meta
 		}
@@ -261,7 +261,7 @@ func classifyLLM(err error) breaker.Outcome {
 	return breaker.OutcomeNeutral
 }
 
-func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, raw []byte) (map[string]any, error) {
+func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, raw []byte) (map[string]any, error) {
 	object, err := ParseOutput(raw)
 	if err != nil {
 		return nil, err
@@ -270,7 +270,11 @@ func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.Shee
 	if err != nil {
 		return nil, err
 	}
-	return Assemble(tmpl, dag, kind, expanded)
+	values, err := Assemble(tmpl, dag, kind, expanded)
+	if err != nil {
+		return nil, err
+	}
+	return template.NormalizeGenerated(tmpl, dag, kind, concept, values)
 }
 
 func problemsOf(err error) []string {

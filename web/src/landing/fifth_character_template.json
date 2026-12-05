@@ -1525,7 +1525,7 @@
               "is_editable": true,
               "default": 10,
               "generatable": true,
-              "min": 1,
+              "min": 0,
               "max": 30
             }
           },
