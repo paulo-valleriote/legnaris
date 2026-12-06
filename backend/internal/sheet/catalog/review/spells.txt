@@ -10,7 +10,7 @@ Cantrips are at their alphabetical entries in the printed Spell Descriptions; ea
 Acid Splash (SRD 5.2.1 p. 107)
 Level: 0 (cantrip)
 School: evocation
-Classes: sorcerer, wizard
+Classes: sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 60 feet
 Components: V, S
@@ -22,7 +22,7 @@ Ritual: no
 Chill Touch (SRD 5.2.1 p. 115)
 Level: 0 (cantrip)
 School: necromancy
-Classes: sorcerer, warlock, wizard
+Classes: sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: Touch
 Components: V, S
@@ -34,7 +34,7 @@ Ritual: no
 Dancing Lights (SRD 5.2.1 p. 121)
 Level: 0 (cantrip)
 School: illusion
-Classes: bard, sorcerer, wizard
+Classes: bard (level 0), sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 120 feet
 Components: V, S, M
@@ -46,7 +46,7 @@ Ritual: no
 Druidcraft (SRD 5.2.1 p. 126)
 Level: 0 (cantrip)
 School: transmutation
-Classes: druid
+Classes: druid (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V, S
@@ -58,7 +58,7 @@ Ritual: no
 Eldritch Blast (SRD 5.2.1 p. 127)
 Level: 0 (cantrip)
 School: evocation
-Classes: warlock
+Classes: warlock (level 0)
 Casting time: Action
 Range: 120 feet
 Components: V, S
@@ -70,7 +70,7 @@ Ritual: no
 Elementalism (SRD 5.2.1 p. 127)
 Level: 0 (cantrip)
 School: transmutation
-Classes: druid, sorcerer, wizard
+Classes: druid (level 0), sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V, S
@@ -82,7 +82,7 @@ Ritual: no
 Fire Bolt (SRD 5.2.1 p. 132)
 Level: 0 (cantrip)
 School: evocation
-Classes: sorcerer, wizard
+Classes: sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 120 feet
 Components: V, S
@@ -94,7 +94,7 @@ Ritual: no
 Guidance (SRD 5.2.1 p. 138)
 Level: 0 (cantrip)
 School: divination
-Classes: cleric, druid
+Classes: cleric (level 0), druid (level 0)
 Casting time: Action
 Range: Touch
 Components: V, S
@@ -106,7 +106,7 @@ Ritual: no
 Light (SRD 5.2.1 p. 144)
 Level: 0 (cantrip)
 School: evocation
-Classes: bard, cleric, sorcerer, wizard
+Classes: bard (level 0), cleric (level 0), sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: Touch
 Components: V, M
@@ -118,7 +118,7 @@ Ritual: no
 Mage Hand (SRD 5.2.1 p. 145)
 Level: 0 (cantrip)
 School: conjuration
-Classes: bard, sorcerer, warlock, wizard
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V, S
@@ -130,7 +130,7 @@ Ritual: no
 Mending (SRD 5.2.1 p. 148)
 Level: 0 (cantrip)
 School: transmutation
-Classes: bard, cleric, druid, sorcerer, wizard
+Classes: bard (level 0), cleric (level 0), druid (level 0), sorcerer (level 0), wizard (level 0)
 Casting time: 1 minute
 Range: Touch
 Components: V, S, M
@@ -142,7 +142,7 @@ Ritual: no
 Message (SRD 5.2.1 p. 148)
 Level: 0 (cantrip)
 School: transmutation
-Classes: bard, druid, sorcerer, wizard
+Classes: bard (level 0), druid (level 0), sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 120 feet
 Components: S, M
@@ -154,7 +154,7 @@ Ritual: no
 Minor Illusion (SRD 5.2.1 p. 149)
 Level: 0 (cantrip)
 School: illusion
-Classes: bard, sorcerer, warlock, wizard
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: 30 feet
 Components: S, M
@@ -166,7 +166,7 @@ Ritual: no
 Poison Spray (SRD 5.2.1 p. 153)
 Level: 0 (cantrip)
 School: necromancy
-Classes: druid, sorcerer, warlock, wizard
+Classes: druid (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V, S
@@ -178,7 +178,7 @@ Ritual: no
 Prestidigitation (SRD 5.2.1 p. 154)
 Level: 0 (cantrip)
 School: transmutation
-Classes: bard, sorcerer, warlock, wizard
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: 10 feet
 Components: V, S
@@ -190,7 +190,7 @@ Ritual: no
 Produce Flame (SRD 5.2.1 p. 156)
 Level: 0 (cantrip)
 School: conjuration
-Classes: druid
+Classes: druid (level 0)
 Casting time: Bonus action
 Range: Self
 Components: V, S
@@ -202,7 +202,7 @@ Ritual: no
 Ray of Frost (SRD 5.2.1 p. 157)
 Level: 0 (cantrip)
 School: evocation
-Classes: sorcerer, wizard
+Classes: sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: 60 feet
 Components: V, S
@@ -214,7 +214,7 @@ Ritual: no
 Resistance (SRD 5.2.1 p. 158)
 Level: 0 (cantrip)
 School: abjuration
-Classes: cleric, druid
+Classes: cleric (level 0), druid (level 0)
 Casting time: Action
 Range: Touch
 Components: V, S
@@ -226,7 +226,7 @@ Ritual: no
 Sacred Flame (SRD 5.2.1 p. 159)
 Level: 0 (cantrip)
 School: evocation
-Classes: cleric
+Classes: cleric (level 0)
 Casting time: Action
 Range: 60 feet
 Components: V, S
@@ -238,7 +238,7 @@ Ritual: no
 Shillelagh (SRD 5.2.1 p. 162)
 Level: 0 (cantrip)
 School: transmutation
-Classes: druid
+Classes: druid (level 0)
 Casting time: Bonus action
 Range: Self
 Components: V, S, M
@@ -250,7 +250,7 @@ Ritual: no
 Shocking Grasp (SRD 5.2.1 p. 162)
 Level: 0 (cantrip)
 School: evocation
-Classes: sorcerer, wizard
+Classes: sorcerer (level 0), wizard (level 0)
 Casting time: Action
 Range: Touch
 Components: V, S
@@ -262,7 +262,7 @@ Ritual: no
 Sorcerous Burst (SRD 5.2.1 p. 163)
 Level: 0 (cantrip)
 School: evocation
-Classes: sorcerer
+Classes: sorcerer (level 0)
 Casting time: Action
 Range: 120 feet
 Components: V, S
@@ -274,7 +274,7 @@ Ritual: no
 Spare the Dying (SRD 5.2.1 p. 163)
 Level: 0 (cantrip)
 School: necromancy
-Classes: cleric, druid
+Classes: cleric (level 0), druid (level 0)
 Casting time: Action
 Range: 15 feet
 Components: V, S
@@ -286,7 +286,7 @@ Ritual: no
 Starry Wisp (SRD 5.2.1 p. 165)
 Level: 0 (cantrip)
 School: evocation
-Classes: bard, druid
+Classes: bard (level 0), druid (level 0)
 Casting time: Action
 Range: 60 feet
 Components: V, S
@@ -298,7 +298,7 @@ Ritual: no
 Thaumaturgy (SRD 5.2.1 p. 169)
 Level: 0 (cantrip)
 School: transmutation
-Classes: cleric
+Classes: cleric (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V
@@ -310,7 +310,7 @@ Ritual: no
 True Strike (SRD 5.2.1 p. 171)
 Level: 0 (cantrip)
 School: divination
-Classes: bard, sorcerer, warlock, wizard
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: Self
 Components: S, M
@@ -322,7 +322,7 @@ Ritual: no
 Vicious Mockery (SRD 5.2.1 p. 171)
 Level: 0 (cantrip)
 School: enchantment
-Classes: bard
+Classes: bard (level 0)
 Casting time: Action
 Range: 60 feet
 Components: V
