@@ -44,7 +44,8 @@
       "minimum_level": 2,
       "repeatable": false,
       "mechanics": {
-        "darkvision_ft": 120
+        "see_in_darkness_ft": 120,
+        "sees_magical_darkness": true
       }
     },
     {
@@ -123,7 +124,8 @@
       "repeatable": false,
       "mechanics": {
         "sense_link": true,
-        "sense_link_range_ft": 60
+        "sense_link_range_ft": 60,
+        "sense_link_action": "bonus_action"
       }
     },
     {

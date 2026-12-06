@@ -101,7 +101,8 @@ func TestInvocationMechanicsTable(t *testing.T) {
 	t.Run("Happy path: numeric and pact invocations keep their values", func(t *testing.T) {
 		devilsSight := invocationByID(t, data, "devils_sight")
 		require.NotNil(t, devilsSight.Mechanics)
-		assert.Equal(t, 120, devilsSight.Mechanics.DarkvisionFt)
+		assert.Equal(t, 120, devilsSight.Mechanics.SeeInDarknessFt)
+		assert.True(t, devilsSight.Mechanics.SeesMagicalDarkness)
 		repelling := invocationByID(t, data, "repelling_blast")
 		require.NotNil(t, repelling.Mechanics)
 		assert.Equal(t, 10, repelling.Mechanics.PushDistanceFt)
@@ -120,7 +121,9 @@ func TestInvocationMechanicsTable(t *testing.T) {
 		assert.Equal(t, "huge", invocationByID(t, data, "eldritch_smite").Mechanics.MaxTargetSize)
 		assert.True(t, invocationByID(t, data, "eldritch_smite").Mechanics.ProneCondition)
 		assert.Equal(t, "large", repelling.Mechanics.MaxTargetSize)
-		assert.Equal(t, 60, invocationByID(t, data, "gaze_of_two_minds").Mechanics.SenseLinkRangeFt)
+		gaze := invocationByID(t, data, "gaze_of_two_minds")
+		assert.Equal(t, 60, gaze.Mechanics.SenseLinkRangeFt)
+		assert.Equal(t, "bonus_action", gaze.Mechanics.SenseLinkAction)
 	})
 	t.Run("Happy path: pact invocations record what they grant", func(t *testing.T) {
 		chain := invocationByID(t, data, "pact_of_the_chain")

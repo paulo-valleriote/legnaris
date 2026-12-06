@@ -31,7 +31,7 @@ Devil's Sight (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
-Mechanics: {"darkvision_ft": 120}
+Mechanics: {"see_in_darkness_ft": 120, "sees_magical_darkness": true}
 
 ========================================================================
 Devouring Blade (SRD 5.2.1 pp. 72-74)
@@ -73,7 +73,7 @@ Gaze of Two Minds (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"sense_link": true, "sense_link_range_ft": 60}
+Mechanics: {"sense_link": true, "sense_link_action": "bonus_action", "sense_link_range_ft": 60}
 
 ========================================================================
 Gift of the Depths (SRD 5.2.1 pp. 72-74)

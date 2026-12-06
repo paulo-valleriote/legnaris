@@ -35,7 +35,7 @@ type InvocationMechanics struct {
 	DamageBonus               string   `json:"damage_bonus,omitempty"`
 	RangeBonusPerLevel        int      `json:"range_bonus_per_level,omitempty"`
 	PushDistanceFt            int      `json:"push_distance_ft,omitempty"`
-	DarkvisionFt              int      `json:"darkvision_ft,omitempty"`
+	SeeInDarknessFt           int      `json:"see_in_darkness_ft,omitempty"`
 	TruesightFt               int      `json:"truesight_ft,omitempty"`
 	ExtraAttacks              int      `json:"extra_attacks,omitempty"`
 	DamageDie                 string   `json:"damage_die,omitempty"`
@@ -55,6 +55,7 @@ type InvocationMechanics struct {
 	BookOfShadows             bool     `json:"book_of_shadows,omitempty"`
 	SwimSpeed                 bool     `json:"swim_speed,omitempty"`
 	WaterBreathing            bool     `json:"water_breathing,omitempty"`
+	SeesMagicalDarkness       bool     `json:"sees_magical_darkness,omitempty"`
 	FamiliarAttack            bool     `json:"familiar_attack,omitempty"`
 	FamiliarSpecialForms      []string `json:"familiar_special_forms,omitempty"`
 	ForgoAttackForFamiliar    bool     `json:"forgo_attack_for_familiar,omitempty"`
@@ -69,6 +70,7 @@ type InvocationMechanics struct {
 	BookRituals               int      `json:"book_rituals,omitempty"`
 	ProneCondition            bool     `json:"prone_condition,omitempty"`
 	MaxTargetSize             string   `json:"max_target_size,omitempty"`
+	SenseLinkAction           string   `json:"sense_link_action,omitempty"`
 	SenseLinkRangeFt          int      `json:"sense_link_range_ft,omitempty"`
 	HealingHitDie             bool     `json:"healing_hit_die,omitempty"`
 }
@@ -237,6 +239,9 @@ func validateInvocationSpell(mechanics InvocationMechanics) error {
 	if mechanics.Condition != "" && !invocationConditions[mechanics.Condition] {
 		return fmt.Errorf("invalid condition %q", mechanics.Condition)
 	}
+	if mechanics.SenseLinkAction != "" && (!mechanics.SenseLink || mechanics.SenseLinkAction != valueBonusAction) {
+		return fmt.Errorf("invalid sense link action %q", mechanics.SenseLinkAction)
+	}
 	return nil
 }
 
@@ -292,7 +297,7 @@ func validateInvocationGrants(mechanics InvocationMechanics) error {
 
 func validateInvocationNumbers(mechanics InvocationMechanics) error {
 	for _, value := range []int{
-		mechanics.RangeBonusPerLevel, mechanics.PushDistanceFt, mechanics.DarkvisionFt,
+		mechanics.RangeBonusPerLevel, mechanics.PushDistanceFt, mechanics.SeeInDarknessFt,
 		mechanics.TruesightFt, mechanics.ExtraAttacks, mechanics.FamiliarSpeedFt,
 		mechanics.BookCantrips, mechanics.BookRituals, mechanics.SenseLinkRangeFt,
 	} {
