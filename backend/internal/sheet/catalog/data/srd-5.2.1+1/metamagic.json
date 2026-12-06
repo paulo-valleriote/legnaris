@@ -62,7 +62,8 @@
       "name": "Seeking Spell",
       "sorcery_points": 1,
       "mechanics": {
-        "reroll_attack": true
+        "reroll_attack": true,
+        "allow_with_other": true
       }
     },
     {

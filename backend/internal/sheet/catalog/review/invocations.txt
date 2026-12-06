@@ -3,199 +3,199 @@ Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
 Check these fields against the official PDF: name, minimum Warlock level, prerequisites, repeatable/repeat-distinct, and structured mechanics.
 Only names and mechanical data are stored; feature rules text is not part of the catalog.
-The cited page range is the printed SRD pages 72-75 checked on 2026-12-06.
+The cited page range is the printed SRD pages 72-74 checked on 2026-12-06.
 
 ========================================================================
-Agonizing Blast (SRD 5.2.1 pp. 72-75)
+Agonizing Blast (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: yes (distinct cantrip)
 Prerequisites: cantrip_damage
 Mechanics: {"damage_bonus": "charisma_modifier"}
 
 ========================================================================
-Armor of Shadows (SRD 5.2.1 pp. 72-75)
+Armor of Shadows (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Mage Armor"}
 
 ========================================================================
-Ascendant Step (SRD 5.2.1 pp. 72-75)
+Ascendant Step (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Levitate"}
 
 ========================================================================
-Devil's Sight (SRD 5.2.1 pp. 72-75)
+Devil's Sight (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
 Mechanics: {"darkvision_ft": 120}
 
 ========================================================================
-Devouring Blade (SRD 5.2.1 pp. 72-75)
+Devouring Blade (SRD 5.2.1 pp. 72-74)
 Minimum level: 12
 Repeatable: no
 Prerequisites: invocation thirsting_blade
 Mechanics: {"extra_attacks": 2}
 
 ========================================================================
-Eldritch Mind (SRD 5.2.1 pp. 72-75)
+Eldritch Mind (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
 Mechanics: {"advantage_concentration": true}
 
 ========================================================================
-Eldritch Smite (SRD 5.2.1 pp. 72-75)
+Eldritch Smite (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: pact blade
-Mechanics: {"damage_die": "1d8", "damage_die_per_slot": true, "once_per_turn": true}
+Mechanics: {"damage_die": "1d8", "damage_die_per_slot": true, "max_target_size": "huge", "once_per_turn": true, "prone_condition": true}
 
 ========================================================================
-Eldritch Spear (SRD 5.2.1 pp. 72-75)
+Eldritch Spear (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: yes (distinct cantrip)
 Prerequisites: cantrip_damage_range
 Mechanics: {"range_bonus_per_level": 30}
 
 ========================================================================
-Fiendish Vigor (SRD 5.2.1 pp. 72-75)
+Fiendish Vigor (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "maximize_temp_hp": true, "spell": "False Life"}
 
 ========================================================================
-Gaze of Two Minds (SRD 5.2.1 pp. 72-75)
+Gaze of Two Minds (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"sense_link": true}
+Mechanics: {"sense_link": true, "sense_link_range_ft": 60}
 
 ========================================================================
-Gift of the Depths (SRD 5.2.1 pp. 72-75)
+Gift of the Depths (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "once_per_long_rest", "spell": "Water Breathing", "swim_speed": true, "water_breathing": true}
 
 ========================================================================
-Gift of the Protectors (SRD 5.2.1 pp. 72-75)
+Gift of the Protectors (SRD 5.2.1 pp. 72-74)
 Minimum level: 9
 Repeatable: no
 Prerequisites: pact tome
 Mechanics: {"drop_to_zero_to_one": true, "name_capacity": "charisma_modifier", "once_per_long_rest": true}
 
 ========================================================================
-Investment of the Chain Master (SRD 5.2.1 pp. 72-75)
+Investment of the Chain Master (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: pact chain
-Mechanics: {"familiar_attack": true, "familiar_speed_ft": 40}
+Mechanics: {"familiar_attack": true, "familiar_damage_type_choices": ["necrotic", "radiant"], "familiar_resistance": true, "familiar_speed_ft": 40, "familiar_speeds": ["fly", "swim"], "familiar_spell_save_dc": true}
 
 ========================================================================
-Lessons of the First Ones (SRD 5.2.1 pp. 72-75)
+Lessons of the First Ones (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: yes (distinct origin_feat)
 Prerequisites: none
 Mechanics: {"origin_feat": true}
 
 ========================================================================
-Lifedrinker (SRD 5.2.1 pp. 72-75)
+Lifedrinker (SRD 5.2.1 pp. 72-74)
 Minimum level: 9
 Repeatable: no
 Prerequisites: pact blade
-Mechanics: {"damage_die": "1d6", "healing_hit_die": true, "once_per_turn": true}
+Mechanics: {"damage_die": "1d6", "damage_type_choices": ["necrotic", "psychic", "radiant"], "healing_hit_die": true, "once_per_turn": true}
 
 ========================================================================
-Mask of Many Faces (SRD 5.2.1 pp. 72-75)
+Mask of Many Faces (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Disguise Self"}
 
 ========================================================================
-Master of Myriad Forms (SRD 5.2.1 pp. 72-75)
+Master of Myriad Forms (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Alter Self"}
 
 ========================================================================
-Misty Visions (SRD 5.2.1 pp. 72-75)
+Misty Visions (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Silent Image"}
 
 ========================================================================
-One with Shadows (SRD 5.2.1 pp. 72-75)
+One with Shadows (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "condition": "dim_light_or_darkness", "spell": "Invisibility"}
 
 ========================================================================
-Otherworldly Leap (SRD 5.2.1 pp. 72-75)
+Otherworldly Leap (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Jump"}
 
 ========================================================================
-Pact of the Blade (SRD 5.2.1 pp. 72-75)
+Pact of the Blade (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
-Mechanics: {"pact_weapon": true}
+Mechanics: {"charisma_attack_and_damage": true, "damage_type_choices": ["necrotic", "psychic", "radiant"], "pact_weapon": true, "spellcasting_focus": true}
 
 ========================================================================
-Pact of the Chain (SRD 5.2.1 pp. 72-75)
+Pact of the Chain (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "pact_familiar": true, "spell": "Find Familiar"}
+Mechanics: {"cast_without_slot": "at_will", "familiar_special_forms": ["imp", "pseudodragon", "quasit", "skeleton", "sphinx_of_wonder", "sprite", "venomous_snake"], "forgo_attack_for_familiar": true, "pact_familiar": true, "spell": "Find Familiar"}
 
 ========================================================================
-Pact of the Tome (SRD 5.2.1 pp. 72-75)
+Pact of the Tome (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
-Mechanics: {"book_of_shadows": true}
+Mechanics: {"book_cantrips": 3, "book_of_shadows": true, "book_rituals": 2, "spellcasting_focus": true}
 
 ========================================================================
-Repelling Blast (SRD 5.2.1 pp. 72-75)
+Repelling Blast (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: yes (distinct cantrip)
 Prerequisites: cantrip_attack
-Mechanics: {"push_distance_ft": 10}
+Mechanics: {"max_target_size": "large", "push_distance_ft": 10}
 
 ========================================================================
-Thirsting Blade (SRD 5.2.1 pp. 72-75)
+Thirsting Blade (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: pact blade
 Mechanics: {"extra_attacks": 1}
 
 ========================================================================
-Visions of Distant Realms (SRD 5.2.1 pp. 72-75)
+Visions of Distant Realms (SRD 5.2.1 pp. 72-74)
 Minimum level: 9
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Arcane Eye"}
 
 ========================================================================
-Whispers of the Grave (SRD 5.2.1 pp. 72-75)
+Whispers of the Grave (SRD 5.2.1 pp. 72-74)
 Minimum level: 7
 Repeatable: no
 Prerequisites: none
 Mechanics: {"cast_without_slot": "at_will", "spell": "Speak with Dead"}
 
 ========================================================================
-Witch Sight (SRD 5.2.1 pp. 72-75)
+Witch Sight (SRD 5.2.1 pp. 72-74)
 Minimum level: 15
 Repeatable: no
 Prerequisites: none

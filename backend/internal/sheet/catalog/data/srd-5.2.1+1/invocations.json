@@ -85,7 +85,9 @@
       "mechanics": {
         "once_per_turn": true,
         "damage_die": "1d8",
-        "damage_die_per_slot": true
+        "damage_die_per_slot": true,
+        "prone_condition": true,
+        "max_target_size": "huge"
       }
     },
     {
@@ -120,7 +122,8 @@
       "minimum_level": 5,
       "repeatable": false,
       "mechanics": {
-        "sense_link": true
+        "sense_link": true,
+        "sense_link_range_ft": 60
       }
     },
     {
@@ -165,7 +168,17 @@
       ],
       "mechanics": {
         "familiar_speed_ft": 40,
-        "familiar_attack": true
+        "familiar_attack": true,
+        "familiar_speeds": [
+          "fly",
+          "swim"
+        ],
+        "familiar_damage_type_choices": [
+          "necrotic",
+          "radiant"
+        ],
+        "familiar_spell_save_dc": true,
+        "familiar_resistance": true
       }
     },
     {
@@ -192,7 +205,12 @@
       "mechanics": {
         "once_per_turn": true,
         "damage_die": "1d6",
-        "healing_hit_die": true
+        "healing_hit_die": true,
+        "damage_type_choices": [
+          "necrotic",
+          "psychic",
+          "radiant"
+        ]
       }
     },
     {
@@ -252,7 +270,14 @@
       "minimum_level": 1,
       "repeatable": false,
       "mechanics": {
-        "pact_weapon": true
+        "pact_weapon": true,
+        "spellcasting_focus": true,
+        "charisma_attack_and_damage": true,
+        "damage_type_choices": [
+          "necrotic",
+          "psychic",
+          "radiant"
+        ]
       }
     },
     {
@@ -263,7 +288,17 @@
       "mechanics": {
         "pact_familiar": true,
         "spell": "Find Familiar",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "familiar_special_forms": [
+          "imp",
+          "pseudodragon",
+          "quasit",
+          "skeleton",
+          "sphinx_of_wonder",
+          "sprite",
+          "venomous_snake"
+        ],
+        "forgo_attack_for_familiar": true
       }
     },
     {
@@ -272,7 +307,10 @@
       "minimum_level": 1,
       "repeatable": false,
       "mechanics": {
-        "book_of_shadows": true
+        "book_of_shadows": true,
+        "book_cantrips": 3,
+        "book_rituals": 2,
+        "spellcasting_focus": true
       }
     },
     {
@@ -287,7 +325,8 @@
       ],
       "repeat_distinct": "cantrip",
       "mechanics": {
-        "push_distance_ft": 10
+        "push_distance_ft": 10,
+        "max_target_size": "large"
       }
     },
     {

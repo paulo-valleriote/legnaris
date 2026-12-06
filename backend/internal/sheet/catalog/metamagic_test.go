@@ -80,6 +80,7 @@ func TestMetamagicTable(t *testing.T) {
 			check: func(t *testing.T, mechanics *MetamagicMechanics) {
 				require.NotNil(t, mechanics)
 				assert.True(t, mechanics.RerollAttack)
+				assert.True(t, mechanics.AllowWithOther)
 			},
 		},
 		{

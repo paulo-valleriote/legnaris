@@ -114,6 +114,39 @@ func TestInvocationMechanicsTable(t *testing.T) {
 		pact := invocationByID(t, data, "pact_of_the_blade")
 		require.NotNil(t, pact.Mechanics)
 		assert.True(t, pact.Mechanics.PactWeapon)
+		assert.True(t, pact.Mechanics.SpellcastingFocus)
+		assert.True(t, pact.Mechanics.CharismaAttackAndDamage)
+		assert.Equal(t, []string{"necrotic", "psychic", "radiant"}, pact.Mechanics.DamageTypeChoices)
+		assert.Equal(t, "huge", invocationByID(t, data, "eldritch_smite").Mechanics.MaxTargetSize)
+		assert.True(t, invocationByID(t, data, "eldritch_smite").Mechanics.ProneCondition)
+		assert.Equal(t, "large", repelling.Mechanics.MaxTargetSize)
+		assert.Equal(t, 60, invocationByID(t, data, "gaze_of_two_minds").Mechanics.SenseLinkRangeFt)
+	})
+	t.Run("Happy path: pact invocations record what they grant", func(t *testing.T) {
+		chain := invocationByID(t, data, "pact_of_the_chain")
+		require.NotNil(t, chain.Mechanics)
+		assert.True(t, chain.Mechanics.PactFamiliar)
+		assert.True(t, chain.Mechanics.ForgoAttackForFamiliar)
+		assert.Equal(t, []string{
+			"imp", "pseudodragon", "quasit", "skeleton",
+			"sphinx_of_wonder", "sprite", "venomous_snake",
+		}, chain.Mechanics.FamiliarSpecialForms)
+		tome := invocationByID(t, data, "pact_of_the_tome")
+		require.NotNil(t, tome.Mechanics)
+		assert.True(t, tome.Mechanics.BookOfShadows)
+		assert.True(t, tome.Mechanics.SpellcastingFocus)
+		assert.Equal(t, 3, tome.Mechanics.BookCantrips)
+		assert.Equal(t, 2, tome.Mechanics.BookRituals)
+	})
+	t.Run("Happy path: Chain Master enhances the familiar", func(t *testing.T) {
+		master := invocationByID(t, data, "investment_of_the_chain_master")
+		require.NotNil(t, master.Mechanics)
+		assert.Equal(t, 40, master.Mechanics.FamiliarSpeedFt)
+		assert.Equal(t, []string{"fly", "swim"}, master.Mechanics.FamiliarSpeeds)
+		assert.Equal(t, []string{"necrotic", "radiant"}, master.Mechanics.FamiliarDamageTypeChoices)
+		assert.True(t, master.Mechanics.FamiliarAttack)
+		assert.True(t, master.Mechanics.FamiliarSpellSaveDC)
+		assert.True(t, master.Mechanics.FamiliarResistance)
 	})
 }
 

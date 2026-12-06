@@ -3,10 +3,10 @@ Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
 Check these fields against the official PDF: category, minimum level, prerequisites, repeatable, ability choices/increases, and structured mechanics (conditions, uses, benefits).
 Only names and mechanical data are stored; feature rules text is not part of the catalog.
-The cited page range is the printed SRD pages 87-89 checked on 2026-12-06.
+The cited page range is the printed SRD pages 87-88 checked on 2026-12-06.
 
 ========================================================================
-Alert (SRD 5.2.1 pp. 87-89)
+Alert (SRD 5.2.1 pp. 87-88)
 Category: origin
 Minimum level: 1
 Repeatable: no
@@ -14,7 +14,7 @@ Prerequisites: none
 Mechanics: {"initiative_proficiency": true, "initiative_swap": true, "initiative_swap_excludes_incapacitated": true}
 
 ========================================================================
-Magic Initiate (SRD 5.2.1 pp. 87-89)
+Magic Initiate (SRD 5.2.1 pp. 87-88)
 Category: origin
 Minimum level: 1
 Repeatable: yes (distinct spell_list)
@@ -22,7 +22,7 @@ Prerequisites: none
 Mechanics: {"also_cast_with_slots": true, "always_prepared_level1": true, "cantrips": 2, "free_cast": "once_per_long_rest", "level1_spells": 1, "spell_change": "on_level_gain", "spell_list_choices": ["cleric", "druid", "wizard"], "spellcasting_ability_choices": ["intelligence", "wisdom", "charisma"]}
 
 ========================================================================
-Savage Attacker (SRD 5.2.1 pp. 87-89)
+Savage Attacker (SRD 5.2.1 pp. 87-88)
 Category: origin
 Minimum level: 1
 Repeatable: no
@@ -30,7 +30,7 @@ Prerequisites: none
 Mechanics: {"weapon_damage_roll_twice_choose_one": "once_per_turn"}
 
 ========================================================================
-Skilled (SRD 5.2.1 pp. 87-89)
+Skilled (SRD 5.2.1 pp. 87-88)
 Category: origin
 Minimum level: 1
 Repeatable: yes
@@ -38,7 +38,7 @@ Prerequisites: none
 Mechanics: {"proficiency_choices": 3, "proficiency_from": ["skills", "tools"]}
 
 ========================================================================
-Ability Score Improvement (SRD 5.2.1 pp. 87-89)
+Ability Score Improvement (SRD 5.2.1 pp. 87-88)
 Category: general
 Minimum level: 4
 Repeatable: yes
@@ -47,7 +47,7 @@ Ability choices: strength, dexterity, constitution, intelligence, wisdom, charis
 Ability increase: maximum 20; one_plus_two [2], two_plus_one [1, 1]
 
 ========================================================================
-Grappler (SRD 5.2.1 pp. 87-89)
+Grappler (SRD 5.2.1 pp. 87-88)
 Category: general
 Minimum level: 4
 Repeatable: no
@@ -57,7 +57,7 @@ Ability increase: maximum 20; plus_one [1]
 Mechanics: {"attack_advantage_vs_grappled": true, "fast_wrestler": true, "punch_and_grab_once_per_turn": true}
 
 ========================================================================
-Archery (SRD 5.2.1 pp. 87-89)
+Archery (SRD 5.2.1 pp. 87-88)
 Category: fighting_style
 Minimum level: 1
 Repeatable: no
@@ -65,7 +65,7 @@ Prerequisites: feature Fighting Style Feature
 Mechanics: {"attack_type": "ranged", "ranged_attack_bonus": 2}
 
 ========================================================================
-Defense (SRD 5.2.1 pp. 87-89)
+Defense (SRD 5.2.1 pp. 87-88)
 Category: fighting_style
 Minimum level: 1
 Repeatable: no
@@ -73,7 +73,7 @@ Prerequisites: feature Fighting Style Feature
 Mechanics: {"armor_class_bonus": 1, "armor_types": ["light", "medium", "heavy"], "requires_armor": true}
 
 ========================================================================
-Great Weapon Fighting (SRD 5.2.1 pp. 87-89)
+Great Weapon Fighting (SRD 5.2.1 pp. 87-88)
 Category: fighting_style
 Minimum level: 1
 Repeatable: no
@@ -81,7 +81,7 @@ Prerequisites: feature Fighting Style Feature
 Mechanics: {"attack_type": "melee", "damage_die_minimum": 3, "grip": "two_hands", "weapon_properties": ["two-handed", "versatile"]}
 
 ========================================================================
-Two-Weapon Fighting (SRD 5.2.1 pp. 87-89)
+Two-Weapon Fighting (SRD 5.2.1 pp. 87-88)
 Category: fighting_style
 Minimum level: 1
 Repeatable: no
@@ -89,7 +89,7 @@ Prerequisites: feature Fighting Style Feature
 Mechanics: {"avoid_double_add": true, "offhand_damage_modifier": true, "weapon_property": "light"}
 
 ========================================================================
-Boon of Combat Prowess (SRD 5.2.1 pp. 87-89)
+Boon of Combat Prowess (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -99,7 +99,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"peerless_aim": true, "peerless_aim_recharge": "start_of_next_turn"}
 
 ========================================================================
-Boon of Dimensional Travel (SRD 5.2.1 pp. 87-89)
+Boon of Dimensional Travel (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -109,7 +109,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"teleport": {"after_actions": ["attack", "magic"], "distance_ft": 30}}
 
 ========================================================================
-Boon of Fate (SRD 5.2.1 pp. 87-89)
+Boon of Fate (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -119,7 +119,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"fate": {"dice": "2d4", "range_ft": 60, "recharge": ["initiative", "short_rest", "long_rest"]}}
 
 ========================================================================
-Boon of Irresistible Offense (SRD 5.2.1 pp. 87-89)
+Boon of Irresistible Offense (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -129,7 +129,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"critical_extra_damage": "ability_modifier", "ignore_resistance": ["bludgeoning", "piercing", "slashing"]}
 
 ========================================================================
-Boon of Spell Recall (SRD 5.2.1 pp. 87-89)
+Boon of Spell Recall (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -139,7 +139,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"spell_slot_recall": {"die": "1d4", "match": "slot_level", "slot_levels": [1, 2, 3, 4]}}
 
 ========================================================================
-Boon of the Night Spirit (SRD 5.2.1 pp. 87-89)
+Boon of the Night Spirit (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
@@ -149,7 +149,7 @@ Ability increase: maximum 30; plus_one [1]
 Mechanics: {"invisibility": {"action": "bonus_action", "ends_after": ["action", "bonus_action", "reaction"], "light_levels": ["dim", "darkness"], "resistance_except": ["psychic", "radiant"]}}
 
 ========================================================================
-Boon of Truesight (SRD 5.2.1 pp. 87-89)
+Boon of Truesight (SRD 5.2.1 pp. 87-88)
 Category: epic_boon
 Minimum level: 19
 Repeatable: no
