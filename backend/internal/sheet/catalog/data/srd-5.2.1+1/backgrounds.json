@@ -1,0 +1,210 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "backgrounds": [
+    {
+      "id": "acolyte",
+      "name": "Acolyte",
+      "ability_scores": [
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_score_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "two_one",
+            "values": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "all_one",
+            "values": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "feat": "Magic Initiate",
+      "feat_option": "Cleric",
+      "skills": [
+        "insight",
+        "religion"
+      ],
+      "tool_proficiency": {
+        "mode": "fixed",
+        "name": "Calligrapher's Supplies"
+      },
+      "equipment": [
+        {
+          "label": "A",
+          "text": "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, and 8 GP",
+          "gold": 8
+        },
+        {
+          "label": "B",
+          "text": "50 GP",
+          "gold": 50
+        }
+      ]
+    },
+    {
+      "id": "criminal",
+      "name": "Criminal",
+      "ability_scores": [
+        "dexterity",
+        "constitution",
+        "intelligence"
+      ],
+      "ability_score_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "two_one",
+            "values": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "all_one",
+            "values": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "feat": "Alert",
+      "skills": [
+        "sleightOfHand",
+        "stealth"
+      ],
+      "tool_proficiency": {
+        "mode": "fixed",
+        "name": "Thieves' Tools"
+      },
+      "equipment": [
+        {
+          "label": "A",
+          "text": "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, and 16 GP",
+          "gold": 16
+        },
+        {
+          "label": "B",
+          "text": "50 GP",
+          "gold": 50
+        }
+      ]
+    },
+    {
+      "id": "sage",
+      "name": "Sage",
+      "ability_scores": [
+        "constitution",
+        "intelligence",
+        "wisdom"
+      ],
+      "ability_score_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "two_one",
+            "values": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "all_one",
+            "values": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "feat": "Magic Initiate",
+      "feat_option": "Wizard",
+      "skills": [
+        "arcana",
+        "history"
+      ],
+      "tool_proficiency": {
+        "mode": "fixed",
+        "name": "Calligrapher's Supplies"
+      },
+      "equipment": [
+        {
+          "label": "A",
+          "text": "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, and 8 GP",
+          "gold": 8
+        },
+        {
+          "label": "B",
+          "text": "50 GP",
+          "gold": 50
+        }
+      ]
+    },
+    {
+      "id": "soldier",
+      "name": "Soldier",
+      "ability_scores": [
+        "strength",
+        "dexterity",
+        "constitution"
+      ],
+      "ability_score_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "two_one",
+            "values": [
+              2,
+              1
+            ]
+          },
+          {
+            "id": "all_one",
+            "values": [
+              1,
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "feat": "Savage Attacker",
+      "skills": [
+        "athletics",
+        "intimidation"
+      ],
+      "tool_proficiency": {
+        "mode": "choice",
+        "category": "Gaming Set",
+        "count": 1
+      },
+      "equipment": [
+        {
+          "label": "A",
+          "text": "Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, and 14 GP",
+          "gold": 14
+        },
+        {
+          "label": "B",
+          "text": "50 GP",
+          "gold": 50
+        }
+      ]
+    }
+  ]
+}

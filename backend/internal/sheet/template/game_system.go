@@ -46,11 +46,12 @@ var fifthEditionNames = func() GameSystemNames {
 	classes := catalog.MustLoad()
 	subclasses := catalog.MustLoadSubclasses()
 	species := catalog.MustLoadSpecies()
+	backgrounds := catalog.MustLoadBackgrounds()
 	return GameSystemNames{
 		Classes:     classes.ClassNames(),
 		Subclasses:  subclasses.SubclassNames(),
 		Species:     species.SpeciesNames(),
-		Backgrounds: []string{"Acolyte", "Criminal", "Sage", "Soldier"},
+		Backgrounds: backgrounds.BackgroundNames(),
 		Conditions: []string{
 			"Blinded", "Charmed", "Deafened", "Exhaustion", "Frightened", "Grappled",
 			"Incapacitated", "Invisible", "Paralyzed", "Petrified", "Poisoned", "Prone",

@@ -79,6 +79,10 @@ var deviceSizeIDs = map[string]bool{"tiny": true}
 
 var creatureTypeIDs = map[string]bool{"humanoid": true}
 
+var abilityIncreaseModes = map[string]int{"two_one": 2, "all_one": 3}
+
+var toolProficiencyModes = map[string]bool{"fixed": true, "choice": true}
+
 var recoveryAmounts = map[string]bool{
 	"all": true, "one": true, "half_level_round_down": true,
 	"half_level_round_up": true, "to_two": true,
@@ -272,6 +276,42 @@ type SpeciesOption struct {
 	Giant      string `json:"giant,omitempty"`
 }
 
+type BackgroundData struct {
+	Version     string       `json:"version"`
+	Source      string       `json:"source"`
+	License     string       `json:"license"`
+	Backgrounds []Background `json:"backgrounds"`
+}
+
+type Background struct {
+	ID              string            `json:"id"`
+	Name            string            `json:"name"`
+	AbilityScores   []string          `json:"ability_scores"`
+	AbilityIncrease AbilityIncrease   `json:"ability_score_increase"`
+	Feat            string            `json:"feat"`
+	FeatOption      string            `json:"feat_option,omitempty"`
+	Skills          []string          `json:"skills"`
+	ToolProficiency ToolProficiency   `json:"tool_proficiency"`
+	Equipment       []EquipmentOption `json:"equipment"`
+}
+
+type AbilityIncrease struct {
+	Maximum int                   `json:"maximum"`
+	Modes   []AbilityIncreaseMode `json:"modes"`
+}
+
+type AbilityIncreaseMode struct {
+	ID     string `json:"id"`
+	Values []int  `json:"values"`
+}
+
+type ToolProficiency struct {
+	Mode     string `json:"mode"`
+	Name     string `json:"name,omitempty"`
+	Category string `json:"category,omitempty"`
+	Count    int    `json:"count,omitempty"`
+}
+
 func Load() (*Data, error) {
 	raw, err := dataFS.ReadFile("data/" + Version + "/classes.json")
 	if err != nil {
@@ -411,6 +451,46 @@ func (data *SpeciesData) LineageByID(id string) (Lineage, bool) {
 		}
 	}
 	return Lineage{}, false
+}
+
+func LoadBackgrounds() (*BackgroundData, error) {
+	raw, err := dataFS.ReadFile("data/" + Version + "/backgrounds.json")
+	if err != nil {
+		return nil, fmt.Errorf("read catalog backgrounds: %w", err)
+	}
+	var data BackgroundData
+	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
+		return nil, fmt.Errorf("decode catalog backgrounds: %w", err)
+	}
+	if err := data.validate(); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func MustLoadBackgrounds() *BackgroundData {
+	data, err := LoadBackgrounds()
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func (data *BackgroundData) BackgroundNames() []string {
+	names := make([]string, 0, len(data.Backgrounds))
+	for _, background := range data.Backgrounds {
+		names = append(names, background.Name)
+	}
+	return names
+}
+
+func (data *BackgroundData) BackgroundByID(id string) (Background, bool) {
+	for _, background := range data.Backgrounds {
+		if background.ID == id {
+			return background, true
+		}
+	}
+	return Background{}, false
 }
 
 func (data *Data) validate() error {
@@ -860,6 +940,115 @@ func validateLineageEntries(lineages []Lineage, speciesIDs map[string]bool) erro
 		}
 		ids[lineage.ID] = true
 		names[lineage.Name] = true
+	}
+	return nil
+}
+
+func (data *BackgroundData) validate() error {
+	if data.Version != Version {
+		return fmt.Errorf("background catalog version %q does not match %q", data.Version, Version)
+	}
+	if strings.TrimSpace(data.Source) == "" {
+		return fmt.Errorf("background catalog source is empty")
+	}
+	if strings.TrimSpace(data.License) == "" {
+		return fmt.Errorf("background catalog license is empty")
+	}
+	if len(data.Backgrounds) != 4 {
+		return fmt.Errorf("background catalog has %d backgrounds, want 4", len(data.Backgrounds))
+	}
+	ids := make(map[string]bool, len(data.Backgrounds))
+	names := make(map[string]bool, len(data.Backgrounds))
+	for _, background := range data.Backgrounds {
+		if !slugPattern.MatchString(background.ID) || ids[background.ID] || background.Name == "" || names[background.Name] {
+			return fmt.Errorf("invalid background %q", background.ID)
+		}
+		if err := validateBackground(background); err != nil {
+			return fmt.Errorf("background %q: %w", background.ID, err)
+		}
+		ids[background.ID] = true
+		names[background.Name] = true
+	}
+	return nil
+}
+
+func validateBackground(background Background) error {
+	if err := validateAbilities("ability scores", background.AbilityScores, 3, 3); err != nil {
+		return err
+	}
+	if err := validateAbilityIncrease(background.AbilityIncrease); err != nil {
+		return err
+	}
+	if strings.TrimSpace(background.Feat) == "" {
+		return fmt.Errorf("has no feat")
+	}
+	if len(background.Skills) != 2 {
+		return fmt.Errorf("has %d skills, want 2", len(background.Skills))
+	}
+	if err := validateValues("skill", background.Skills, skillIDs); err != nil {
+		return err
+	}
+	if err := validateToolProficiency(background.ToolProficiency); err != nil {
+		return err
+	}
+	return validateBackgroundEquipment(background.Equipment)
+}
+
+func validateAbilityIncrease(increase AbilityIncrease) error {
+	if increase.Maximum != 20 {
+		return fmt.Errorf("ability increase has maximum %d, want 20", increase.Maximum)
+	}
+	if len(increase.Modes) != 2 {
+		return fmt.Errorf("ability increase has %d modes, want 2", len(increase.Modes))
+	}
+	ids := make(map[string]bool, len(increase.Modes))
+	for _, mode := range increase.Modes {
+		want, ok := abilityIncreaseModes[mode.ID]
+		if !ok || ids[mode.ID] || len(mode.Values) != want {
+			return fmt.Errorf("invalid ability increase mode %q", mode.ID)
+		}
+		if mode.ID == "two_one" {
+			if mode.Values[0] != 2 || mode.Values[1] != 1 {
+				return fmt.Errorf("ability increase mode %q has invalid values", mode.ID)
+			}
+		} else {
+			for _, value := range mode.Values {
+				if value != 1 {
+					return fmt.Errorf("ability increase mode %q has invalid values", mode.ID)
+				}
+			}
+		}
+		ids[mode.ID] = true
+	}
+	return nil
+}
+
+func validateToolProficiency(tool ToolProficiency) error {
+	if !toolProficiencyModes[tool.Mode] {
+		return fmt.Errorf("invalid tool proficiency mode %q", tool.Mode)
+	}
+	if tool.Mode == "fixed" {
+		if strings.TrimSpace(tool.Name) == "" || tool.Category != "" || tool.Count != 0 {
+			return fmt.Errorf("invalid fixed tool proficiency")
+		}
+		return nil
+	}
+	if tool.Name != "" || strings.TrimSpace(tool.Category) == "" || tool.Count <= 0 {
+		return fmt.Errorf("invalid tool proficiency choice")
+	}
+	return nil
+}
+
+func validateBackgroundEquipment(equipment []EquipmentOption) error {
+	if len(equipment) != 2 {
+		return fmt.Errorf("has %d equipment options, want 2", len(equipment))
+	}
+	labels := make(map[string]bool, len(equipment))
+	for _, option := range equipment {
+		if option.Label == "" || option.Text == "" || option.Gold < 0 || labels[option.Label] {
+			return fmt.Errorf("invalid equipment option %q", option.Label)
+		}
+		labels[option.Label] = true
 	}
 	return nil
 }
