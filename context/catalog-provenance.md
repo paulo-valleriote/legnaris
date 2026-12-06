@@ -56,8 +56,7 @@ Sorcerer, Warlock, Wizard, Monk and Rogue), subclasses are in `subclasses.txt` (
 species/lineages are in `species.txt` (9 species and 8 lineages), backgrounds are in
 `backgrounds.txt` (all 4), feats are in `feats.txt` (all 17), eldritch invocations are in
 `invocations.txt` (all 28), and Metamagic options are in `metamagic.txt` (all 10). A later entity
-type may
-append to the same catalog version, and an incompatible change starts `N+1`. Attribution is
+type may append to the same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 
 ## Code map

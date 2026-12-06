@@ -204,14 +204,15 @@ transport failures get one retry after 500 ms, and an open circuit breaker fails
 failure stores its code and refunds the quota.
 
 The worker records a `prompt_version`, the Content `catalog_version` and the actual `model` on
-every settled generation. The prompt version is `v<N>+<first 12 hex of sha256(system prompt)>`, where `N` is `PromptVersionNumber` in
-`prompt.go` and the hash covers the assembled system prompt (preamble, Game system brief, guidance
+every settled generation. The prompt version is `v<N>+<first 12 hex of sha256(system prompt)>`,
+where `N` is `PromptVersionNumber` in `prompt.go` and the hash covers the assembled system prompt
+(preamble, Game system brief, guidance
 and field list), never the player's concept. A text change therefore changes the hash even when
 `N` was not bumped; bump `N` deliberately when the change is semantic. The model comes from the
 provider response of the settling attempt (the successful one, or the last invalid one), not from
 configuration, so a gateway fallback is visible. The catalog version comes from the embedded
-`srd-5.2.1+N` constant, so a catalog bump is visible without changing the prompt hash. Queued/publish-failed
-and old documents may have empty values.
+`srd-5.2.1+N` constant, so a catalog bump is visible without changing the prompt hash.
+Queued/publish-failed and old documents may have empty values.
 
 Every provider call records `legnaris_gen_ai_client_operation_duration_seconds`,
 `legnaris_gen_ai_client_token_usage` and, on success, the provider-reported cost.
@@ -261,8 +262,8 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final
-failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
+output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95,
+repair rate, final failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
