@@ -331,8 +331,8 @@ func TestContentCatalogDenylist(t *testing.T) {
 		}
 		if invocation.Mechanics != nil {
 			values = append(values, invocation.Mechanics.Spell, invocation.Mechanics.CastWithoutSlot,
-				invocation.Mechanics.DamageBonus, invocation.Mechanics.NameCapacity, invocation.Mechanics.Condition,
-				invocation.Mechanics.MaxTargetSize)
+				invocation.Mechanics.DamageBonus, invocation.Mechanics.DamageType, invocation.Mechanics.NameCapacity,
+				invocation.Mechanics.Condition, invocation.Mechanics.MaxTargetSize)
 			values = append(values, invocation.Mechanics.DamageTypeChoices...)
 			values = append(values, invocation.Mechanics.FamiliarSpecialForms...)
 			values = append(values, invocation.Mechanics.FamiliarSpeeds...)

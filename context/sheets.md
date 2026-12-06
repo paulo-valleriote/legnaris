@@ -298,9 +298,11 @@ equipment packages. A feat carries its category, minimum level, prerequisites, r
 ability choices/increase and structured mechanics (for example Magic Initiate's spell lists and
 spell counts, the Fighting Style conditions, Grappler's benefits and each Epic Boon's benefit);
 feat text is not stored. An eldritch invocation carries its Warlock level, prerequisites,
-repeatability and mechanics (spell, at-will/free cast, numeric bonuses, pact grants and familiar
-benefits); a Metamagic option carries its Sorcery Point cost and mechanics. Neither stores the
-feature paragraph. Prepared and granted spells are stored by SRD name until the spells entity type
+repeatability and mechanics (spell and whether it targets only the caster, damage die/type,
+at-will/free cast, numeric bonuses, pact grants and familiar benefits); a Charisma-derived count
+carries its explicit minimum. A Metamagic option carries its Sorcery Point cost and mechanics,
+including the minimum for a Charisma-derived target or reroll count. Neither stores the feature
+paragraph. Prepared and granted spells are stored by SRD name until the spells entity type
 supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional

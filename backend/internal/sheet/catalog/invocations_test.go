@@ -119,10 +119,12 @@ func TestInvocationMechanicsTable(t *testing.T) {
 		assert.True(t, pact.Mechanics.CharismaAttackAndDamage)
 		assert.Equal(t, []string{"necrotic", "psychic", "radiant"}, pact.Mechanics.DamageTypeChoices)
 		assert.Equal(t, "huge", invocationByID(t, data, "eldritch_smite").Mechanics.MaxTargetSize)
-		assert.True(t, invocationByID(t, data, "eldritch_smite").Mechanics.ProneCondition)
+		eldritchSmite := invocationByID(t, data, "eldritch_smite")
+		assert.True(t, eldritchSmite.Mechanics.ProneCondition)
+		assert.Equal(t, "force", eldritchSmite.Mechanics.DamageType)
 		assert.Equal(t, "large", repelling.Mechanics.MaxTargetSize)
 		gaze := invocationByID(t, data, "gaze_of_two_minds")
-		assert.Equal(t, 60, gaze.Mechanics.SenseLinkRangeFt)
+		assert.Equal(t, 60, gaze.Mechanics.CastThroughLinkRangeFt)
 		assert.Equal(t, "bonus_action", gaze.Mechanics.SenseLinkAction)
 	})
 	t.Run("Happy path: pact invocations record what they grant", func(t *testing.T) {
@@ -141,6 +143,22 @@ func TestInvocationMechanicsTable(t *testing.T) {
 		assert.Equal(t, 3, tome.Mechanics.BookCantrips)
 		assert.Equal(t, 2, tome.Mechanics.BookRituals)
 	})
+	t.Run("Happy path: self-only spell invocations mark their target", func(t *testing.T) {
+		for _, id := range []string{
+			"armor_of_shadows", "ascendant_step", "fiendish_vigor", "mask_of_many_faces",
+			"master_of_myriad_forms", "one_with_shadows", "otherworldly_leap",
+		} {
+			invocation := invocationByID(t, data, id)
+			require.NotNil(t, invocation.Mechanics, id)
+			assert.True(t, invocation.Mechanics.TargetSelf, id)
+		}
+	})
+	t.Run("Happy path: Gift of the Protectors records the minimum capacity", func(t *testing.T) {
+		gift := invocationByID(t, data, "gift_of_the_protectors")
+		require.NotNil(t, gift.Mechanics)
+		assert.Equal(t, "charisma_modifier", gift.Mechanics.NameCapacity)
+		assert.Equal(t, 1, gift.Mechanics.NameCapacityMinimum)
+	})
 	t.Run("Happy path: Chain Master enhances the familiar", func(t *testing.T) {
 		master := invocationByID(t, data, "investment_of_the_chain_master")
 		require.NotNil(t, master.Mechanics)
@@ -150,6 +168,17 @@ func TestInvocationMechanicsTable(t *testing.T) {
 		assert.True(t, master.Mechanics.FamiliarAttack)
 		assert.True(t, master.Mechanics.FamiliarSpellSaveDC)
 		assert.True(t, master.Mechanics.FamiliarResistance)
+	})
+}
+
+func TestValidateInvocationMechanicsRejectsIncompleteValues(t *testing.T) {
+	t.Run("Error: charisma capacity without a minimum", func(t *testing.T) {
+		err := validateInvocationMechanics(InvocationMechanics{NameCapacity: valueCharismaModifier})
+		require.Error(t, err)
+	})
+	t.Run("Error: self target without a spell", func(t *testing.T) {
+		err := validateInvocationMechanics(InvocationMechanics{TargetSelf: true})
+		require.Error(t, err)
 	})
 }
 

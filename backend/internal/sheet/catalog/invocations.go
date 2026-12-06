@@ -32,6 +32,7 @@ type InvocationPrerequisite struct {
 type InvocationMechanics struct {
 	Spell                     string   `json:"spell,omitempty"`
 	CastWithoutSlot           string   `json:"cast_without_slot,omitempty"`
+	TargetSelf                bool     `json:"target_self,omitempty"`
 	DamageBonus               string   `json:"damage_bonus,omitempty"`
 	RangeBonusPerLevel        int      `json:"range_bonus_per_level,omitempty"`
 	PushDistanceFt            int      `json:"push_distance_ft,omitempty"`
@@ -39,7 +40,9 @@ type InvocationMechanics struct {
 	TruesightFt               int      `json:"truesight_ft,omitempty"`
 	ExtraAttacks              int      `json:"extra_attacks,omitempty"`
 	DamageDie                 string   `json:"damage_die,omitempty"`
+	DamageType                string   `json:"damage_type,omitempty"`
 	NameCapacity              string   `json:"name_capacity,omitempty"`
+	NameCapacityMinimum       int      `json:"name_capacity_minimum,omitempty"`
 	Condition                 string   `json:"condition,omitempty"`
 	FamiliarSpeedFt           int      `json:"familiar_speed_ft,omitempty"`
 	AdvantageConcentration    bool     `json:"advantage_concentration,omitempty"`
@@ -71,7 +74,7 @@ type InvocationMechanics struct {
 	ProneCondition            bool     `json:"prone_condition,omitempty"`
 	MaxTargetSize             string   `json:"max_target_size,omitempty"`
 	SenseLinkAction           string   `json:"sense_link_action,omitempty"`
-	SenseLinkRangeFt          int      `json:"sense_link_range_ft,omitempty"`
+	CastThroughLinkRangeFt    int      `json:"cast_through_link_range_ft,omitempty"`
 	HealingHitDie             bool     `json:"healing_hit_die,omitempty"`
 }
 
@@ -228,19 +231,42 @@ func validateInvocationEffects(mechanics InvocationMechanics) error {
 }
 
 func validateInvocationSpell(mechanics InvocationMechanics) error {
+	if err := validateInvocationCast(mechanics); err != nil {
+		return err
+	}
+	if err := validateInvocationCapacity(mechanics); err != nil {
+		return err
+	}
+	if mechanics.TargetSelf && strings.TrimSpace(mechanics.Spell) == "" {
+		return fmt.Errorf("target self requires a spell")
+	}
+	if mechanics.SenseLinkAction != "" && (!mechanics.SenseLink || mechanics.SenseLinkAction != valueBonusAction) {
+		return fmt.Errorf("invalid sense link action %q", mechanics.SenseLinkAction)
+	}
+	return nil
+}
+
+func validateInvocationCast(mechanics InvocationMechanics) error {
 	if mechanics.CastWithoutSlot != "" {
 		if !invocationCastModes[mechanics.CastWithoutSlot] || strings.TrimSpace(mechanics.Spell) == "" {
 			return fmt.Errorf("invalid cast without slot")
 		}
 	}
-	if mechanics.NameCapacity != "" && mechanics.NameCapacity != valueCharismaModifier {
-		return fmt.Errorf("invalid name capacity %q", mechanics.NameCapacity)
-	}
 	if mechanics.Condition != "" && !invocationConditions[mechanics.Condition] {
 		return fmt.Errorf("invalid condition %q", mechanics.Condition)
 	}
-	if mechanics.SenseLinkAction != "" && (!mechanics.SenseLink || mechanics.SenseLinkAction != valueBonusAction) {
-		return fmt.Errorf("invalid sense link action %q", mechanics.SenseLinkAction)
+	return nil
+}
+
+func validateInvocationCapacity(mechanics InvocationMechanics) error {
+	if mechanics.NameCapacity != "" && mechanics.NameCapacity != valueCharismaModifier {
+		return fmt.Errorf("invalid name capacity %q", mechanics.NameCapacity)
+	}
+	if mechanics.NameCapacity != "" && mechanics.NameCapacityMinimum < 1 {
+		return fmt.Errorf("name capacity %q has no minimum", mechanics.NameCapacity)
+	}
+	if mechanics.NameCapacity == "" && mechanics.NameCapacityMinimum != 0 {
+		return fmt.Errorf("name capacity minimum without a capacity")
 	}
 	return nil
 }
@@ -251,6 +277,9 @@ func validateInvocationDamage(mechanics InvocationMechanics) error {
 	}
 	if mechanics.DamageDie != "" && !invocationDamageDice[mechanics.DamageDie] {
 		return fmt.Errorf("invalid damage die %q", mechanics.DamageDie)
+	}
+	if mechanics.DamageType != "" && !damageTypeIDs[mechanics.DamageType] {
+		return fmt.Errorf("invalid damage type %q", mechanics.DamageType)
 	}
 	if mechanics.MaxTargetSize != "" && !invocationTargetSizes[mechanics.MaxTargetSize] {
 		return fmt.Errorf("invalid target size %q", mechanics.MaxTargetSize)
@@ -299,7 +328,8 @@ func validateInvocationNumbers(mechanics InvocationMechanics) error {
 	for _, value := range []int{
 		mechanics.RangeBonusPerLevel, mechanics.PushDistanceFt, mechanics.SeeInDarknessFt,
 		mechanics.TruesightFt, mechanics.ExtraAttacks, mechanics.FamiliarSpeedFt,
-		mechanics.BookCantrips, mechanics.BookRituals, mechanics.SenseLinkRangeFt,
+		mechanics.BookCantrips, mechanics.BookRituals, mechanics.CastThroughLinkRangeFt,
+		mechanics.NameCapacityMinimum,
 	} {
 		if value < 0 {
 			return fmt.Errorf("invocation mechanic has a negative value")

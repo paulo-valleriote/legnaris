@@ -17,14 +17,14 @@ Armor of Shadows (SRD 5.2.1 pp. 72-74)
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "spell": "Mage Armor"}
+Mechanics: {"cast_without_slot": "at_will", "spell": "Mage Armor", "target_self": true}
 
 ========================================================================
 Ascendant Step (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "spell": "Levitate"}
+Mechanics: {"cast_without_slot": "at_will", "spell": "Levitate", "target_self": true}
 
 ========================================================================
 Devil's Sight (SRD 5.2.1 pp. 72-74)
@@ -52,7 +52,7 @@ Eldritch Smite (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: pact blade
-Mechanics: {"damage_die": "1d8", "damage_die_per_slot": true, "max_target_size": "huge", "once_per_turn": true, "prone_condition": true}
+Mechanics: {"damage_die": "1d8", "damage_die_per_slot": true, "damage_type": "force", "max_target_size": "huge", "once_per_turn": true, "prone_condition": true}
 
 ========================================================================
 Eldritch Spear (SRD 5.2.1 pp. 72-74)
@@ -66,14 +66,14 @@ Fiendish Vigor (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "maximize_temp_hp": true, "spell": "False Life"}
+Mechanics: {"cast_without_slot": "at_will", "maximize_temp_hp": true, "spell": "False Life", "target_self": true}
 
 ========================================================================
 Gaze of Two Minds (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"sense_link": true, "sense_link_action": "bonus_action", "sense_link_range_ft": 60}
+Mechanics: {"cast_through_link_range_ft": 60, "sense_link": true, "sense_link_action": "bonus_action"}
 
 ========================================================================
 Gift of the Depths (SRD 5.2.1 pp. 72-74)
@@ -87,7 +87,7 @@ Gift of the Protectors (SRD 5.2.1 pp. 72-74)
 Minimum level: 9
 Repeatable: no
 Prerequisites: pact tome
-Mechanics: {"drop_to_zero_to_one": true, "name_capacity": "charisma_modifier", "once_per_long_rest": true}
+Mechanics: {"drop_to_zero_to_one": true, "name_capacity": "charisma_modifier", "name_capacity_minimum": 1, "once_per_long_rest": true}
 
 ========================================================================
 Investment of the Chain Master (SRD 5.2.1 pp. 72-74)
@@ -115,14 +115,14 @@ Mask of Many Faces (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "spell": "Disguise Self"}
+Mechanics: {"cast_without_slot": "at_will", "spell": "Disguise Self", "target_self": true}
 
 ========================================================================
 Master of Myriad Forms (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "spell": "Alter Self"}
+Mechanics: {"cast_without_slot": "at_will", "spell": "Alter Self", "target_self": true}
 
 ========================================================================
 Misty Visions (SRD 5.2.1 pp. 72-74)
@@ -136,14 +136,14 @@ One with Shadows (SRD 5.2.1 pp. 72-74)
 Minimum level: 5
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "condition": "dim_light_or_darkness", "spell": "Invisibility"}
+Mechanics: {"cast_without_slot": "at_will", "condition": "dim_light_or_darkness", "spell": "Invisibility", "target_self": true}
 
 ========================================================================
 Otherworldly Leap (SRD 5.2.1 pp. 72-74)
 Minimum level: 2
 Repeatable: no
 Prerequisites: none
-Mechanics: {"cast_without_slot": "at_will", "spell": "Jump"}
+Mechanics: {"cast_without_slot": "at_will", "spell": "Jump", "target_self": true}
 
 ========================================================================
 Pact of the Blade (SRD 5.2.1 pp. 72-74)

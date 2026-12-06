@@ -22,23 +22,25 @@ type MetamagicOption struct {
 }
 
 type MetamagicMechanics struct {
-	ProtectCreatures       string   `json:"protect_creatures,omitempty"`
-	RangeMultiplier        int      `json:"range_multiplier,omitempty"`
-	TouchRangeFt           int      `json:"touch_range_ft,omitempty"`
-	RerollDamageDice       string   `json:"reroll_damage_dice,omitempty"`
-	DurationMultiplier     int      `json:"duration_multiplier,omitempty"`
-	MaxDurationHours       int      `json:"max_duration_hours,omitempty"`
-	SaveDisadvantage       bool     `json:"save_disadvantage,omitempty"`
-	Targets                int      `json:"targets,omitempty"`
-	CastingTime            string   `json:"casting_time,omitempty"`
-	DamageTypes            []string `json:"damage_types,omitempty"`
-	EffectiveLevelIncrease int      `json:"effective_level_increase,omitempty"`
-	AllowWithOther         bool     `json:"allow_with_other,omitempty"`
-	ConcentrationAdvantage bool     `json:"concentration_advantage,omitempty"`
-	NoLeveledSpellSameTurn bool     `json:"no_leveled_spell_same_turn,omitempty"`
-	RerollAttack           bool     `json:"reroll_attack,omitempty"`
-	Componentless          bool     `json:"componentless,omitempty"`
-	ExceptCostlyMaterials  bool     `json:"except_costly_materials,omitempty"`
+	ProtectCreatures        string   `json:"protect_creatures,omitempty"`
+	ProtectCreaturesMinimum int      `json:"protect_creatures_minimum,omitempty"`
+	RangeMultiplier         int      `json:"range_multiplier,omitempty"`
+	TouchRangeFt            int      `json:"touch_range_ft,omitempty"`
+	RerollDamageDice        string   `json:"reroll_damage_dice,omitempty"`
+	RerollDamageDiceMinimum int      `json:"reroll_damage_dice_minimum,omitempty"`
+	DurationMultiplier      int      `json:"duration_multiplier,omitempty"`
+	MaxDurationHours        int      `json:"max_duration_hours,omitempty"`
+	SaveDisadvantage        bool     `json:"save_disadvantage,omitempty"`
+	Targets                 int      `json:"targets,omitempty"`
+	CastingTime             string   `json:"casting_time,omitempty"`
+	DamageTypes             []string `json:"damage_types,omitempty"`
+	EffectiveLevelIncrease  int      `json:"effective_level_increase,omitempty"`
+	AllowWithOther          bool     `json:"allow_with_other,omitempty"`
+	ConcentrationAdvantage  bool     `json:"concentration_advantage,omitempty"`
+	NoLeveledSpellSameTurn  bool     `json:"no_leveled_spell_same_turn,omitempty"`
+	RerollAttack            bool     `json:"reroll_attack,omitempty"`
+	Componentless           bool     `json:"componentless,omitempty"`
+	ExceptCostlyMaterials   bool     `json:"except_costly_materials,omitempty"`
 }
 
 var metamagicCastingTimes = map[string]bool{valueBonusAction: true}
@@ -117,12 +119,42 @@ func (data *MetamagicData) validate() error {
 }
 
 func validateMetamagicMechanics(mechanics MetamagicMechanics) error {
+	if err := validateMetamagicProtection(mechanics); err != nil {
+		return err
+	}
+	if err := validateMetamagicReroll(mechanics); err != nil {
+		return err
+	}
+	return validateMetamagicValues(mechanics)
+}
+
+func validateMetamagicProtection(mechanics MetamagicMechanics) error {
 	if mechanics.ProtectCreatures != "" && mechanics.ProtectCreatures != valueCharismaModifier {
 		return fmt.Errorf("invalid protect creatures %q", mechanics.ProtectCreatures)
 	}
+	if mechanics.ProtectCreatures != "" && mechanics.ProtectCreaturesMinimum < 1 {
+		return fmt.Errorf("protect creatures %q has no minimum", mechanics.ProtectCreatures)
+	}
+	if mechanics.ProtectCreatures == "" && mechanics.ProtectCreaturesMinimum != 0 {
+		return fmt.Errorf("protect creatures minimum without a protection")
+	}
+	return nil
+}
+
+func validateMetamagicReroll(mechanics MetamagicMechanics) error {
 	if mechanics.RerollDamageDice != "" && mechanics.RerollDamageDice != valueCharismaModifier {
 		return fmt.Errorf("invalid reroll damage dice %q", mechanics.RerollDamageDice)
 	}
+	if mechanics.RerollDamageDice != "" && mechanics.RerollDamageDiceMinimum < 1 {
+		return fmt.Errorf("reroll damage dice %q has no minimum", mechanics.RerollDamageDice)
+	}
+	if mechanics.RerollDamageDice == "" && mechanics.RerollDamageDiceMinimum != 0 {
+		return fmt.Errorf("reroll damage dice minimum without a reroll")
+	}
+	return nil
+}
+
+func validateMetamagicValues(mechanics MetamagicMechanics) error {
 	if mechanics.CastingTime != "" && !metamagicCastingTimes[mechanics.CastingTime] {
 		return fmt.Errorf("invalid casting time %q", mechanics.CastingTime)
 	}
