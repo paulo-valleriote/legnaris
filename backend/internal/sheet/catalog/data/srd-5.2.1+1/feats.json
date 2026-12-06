@@ -1,0 +1,463 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "feats": [
+    {
+      "id": "alert",
+      "name": "Alert",
+      "category": "origin",
+      "repeatable": false,
+      "mechanics": {
+        "initiative_proficiency": true,
+        "initiative_swap": true
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "magic_initiate",
+      "name": "Magic Initiate",
+      "category": "origin",
+      "repeatable": true,
+      "mechanics": {
+        "spell_list_choices": [
+          "cleric",
+          "druid",
+          "wizard"
+        ],
+        "cantrips": 2,
+        "level1_spells": 1,
+        "spellcasting_ability_choices": [
+          "intelligence",
+          "wisdom",
+          "charisma"
+        ],
+        "always_prepared_level1": true,
+        "free_cast": "once_per_long_rest",
+        "spell_change": "on_level_gain",
+        "also_cast_with_slots": true
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "savage_attacker",
+      "name": "Savage Attacker",
+      "category": "origin",
+      "repeatable": false,
+      "mechanics": {
+        "weapon_damage_roll_twice_choose_one": "once_per_turn"
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "skilled",
+      "name": "Skilled",
+      "category": "origin",
+      "repeatable": true,
+      "mechanics": {
+        "proficiency_choices": 3,
+        "proficiency_from": [
+          "skills",
+          "tools"
+        ]
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "ability_score_improvement",
+      "name": "Ability Score Improvement",
+      "category": "general",
+      "repeatable": true,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "one_plus_two",
+            "values": [
+              2
+            ]
+          },
+          {
+            "id": "two_plus_one",
+            "values": [
+              1,
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 4
+    },
+    {
+      "id": "grappler",
+      "name": "Grappler",
+      "category": "general",
+      "prerequisites": [
+        {
+          "type": "ability",
+          "abilities": [
+            "strength",
+            "dexterity"
+          ],
+          "minimum": 13,
+          "match": "any"
+        }
+      ],
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity"
+      ],
+      "ability_increase": {
+        "maximum": 20,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 4,
+      "mechanics": {
+        "punch_and_grab_once_per_turn": true,
+        "attack_advantage_vs_grappled": true,
+        "fast_wrestler": true
+      }
+    },
+    {
+      "id": "archery",
+      "name": "Archery",
+      "category": "fighting_style",
+      "prerequisites": [
+        {
+          "type": "feature",
+          "feature": "Fighting Style Feature"
+        }
+      ],
+      "repeatable": false,
+      "mechanics": {
+        "attack_type": "ranged",
+        "ranged_attack_bonus": 2
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "defense",
+      "name": "Defense",
+      "category": "fighting_style",
+      "prerequisites": [
+        {
+          "type": "feature",
+          "feature": "Fighting Style Feature"
+        }
+      ],
+      "repeatable": false,
+      "mechanics": {
+        "requires_armor": true,
+        "armor_types": [
+          "light",
+          "medium",
+          "heavy"
+        ],
+        "armor_class_bonus": 1
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "great_weapon_fighting",
+      "name": "Great Weapon Fighting",
+      "category": "fighting_style",
+      "prerequisites": [
+        {
+          "type": "feature",
+          "feature": "Fighting Style Feature"
+        }
+      ],
+      "repeatable": false,
+      "mechanics": {
+        "attack_type": "melee",
+        "grip": "two_hands",
+        "weapon_properties": [
+          "two-handed",
+          "versatile"
+        ],
+        "damage_die_minimum": 3
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "two_weapon_fighting",
+      "name": "Two-Weapon Fighting",
+      "category": "fighting_style",
+      "prerequisites": [
+        {
+          "type": "feature",
+          "feature": "Fighting Style Feature"
+        }
+      ],
+      "repeatable": false,
+      "mechanics": {
+        "weapon_property": "light",
+        "offhand_damage_modifier": true,
+        "avoid_double_add": true
+      },
+      "minimum_level": 1
+    },
+    {
+      "id": "boon_of_combat_prowess",
+      "name": "Boon of Combat Prowess",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "peerless_aim": true,
+        "peerless_aim_recharge": "start_of_next_turn"
+      }
+    },
+    {
+      "id": "boon_of_dimensional_travel",
+      "name": "Boon of Dimensional Travel",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "teleport": {
+          "distance_ft": 30,
+          "after_actions": [
+            "attack",
+            "magic"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boon_of_fate",
+      "name": "Boon of Fate",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "fate": {
+          "dice": "2d4",
+          "range_ft": 60,
+          "recharge": [
+            "initiative",
+            "short_rest",
+            "long_rest"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boon_of_irresistible_offense",
+      "name": "Boon of Irresistible Offense",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "ignore_resistance": [
+          "bludgeoning",
+          "piercing",
+          "slashing"
+        ],
+        "critical_extra_damage": "ability_modifier"
+      }
+    },
+    {
+      "id": "boon_of_spell_recall",
+      "name": "Boon of Spell Recall",
+      "category": "epic_boon",
+      "prerequisites": [
+        {
+          "type": "feature",
+          "feature": "Spellcasting Feature"
+        }
+      ],
+      "repeatable": false,
+      "ability_choices": [
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "spell_slot_recall": {
+          "die": "1d4",
+          "slot_levels": [
+            1,
+            2,
+            3,
+            4
+          ],
+          "match": "slot_level"
+        }
+      }
+    },
+    {
+      "id": "boon_of_the_night_spirit",
+      "name": "Boon of the Night Spirit",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "invisibility": {
+          "light_levels": [
+            "dim",
+            "darkness"
+          ],
+          "action": "bonus_action",
+          "ends_after": [
+            "action",
+            "bonus_action",
+            "reaction"
+          ],
+          "resistance_except": [
+            "psychic",
+            "radiant"
+          ]
+        }
+      }
+    },
+    {
+      "id": "boon_of_truesight",
+      "name": "Boon of Truesight",
+      "category": "epic_boon",
+      "repeatable": false,
+      "ability_choices": [
+        "strength",
+        "dexterity",
+        "constitution",
+        "intelligence",
+        "wisdom",
+        "charisma"
+      ],
+      "ability_increase": {
+        "maximum": 30,
+        "modes": [
+          {
+            "id": "plus_one",
+            "values": [
+              1
+            ]
+          }
+        ]
+      },
+      "minimum_level": 19,
+      "mechanics": {
+        "truesight_ft": 60
+      }
+    }
+  ]
+}

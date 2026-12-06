@@ -32,7 +32,8 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `srd-5.2.1+1` / `classes` | cc-by-4.0 | Content catalog classes: SRD 5.2.1 names and mechanical class data, converted from the cited Markdown draft and checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `subclasses` | cc-by-4.0 | Content catalog subclasses: SRD 5.2.1 names, features by level and always-prepared spells, checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `species` | cc-by-4.0 | Content catalog species and lineages: SRD 5.2.1 names, sizes, speeds, traits, options and granted spells, checked against the official PDF; own JSON structure. |
-  | `srd-5.2.1+1` / `backgrounds` | cc-by-4.0 | Content catalog backgrounds: SRD 5.2.1 ability choices, feat, skills, tool and equipment, checked against the official PDF; own JSON structure. |
+  | `srd-5.2.1+1` / `backgrounds` | cc-by-4.0 | Content catalog backgrounds: SRD 5.2.1 ability choices, feat id/option, skills, tool and equipment, checked against the official PDF; own JSON structure. |
+  | `srd-5.2.1+1` / `feats` | cc-by-4.0 | Content catalog feats: SRD 5.2.1 category, level, prerequisites, repeatable, choices and mechanics, checked against the official PDF; own JSON structure. |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
@@ -50,8 +51,8 @@ is `downfallx/dnd-5e-srd-markdown` at commit
 by entity against that PDF. The catalog review sample per entity type is under
 `backend/internal/sheet/catalog/review/`; classes are in `classes.txt` (Bard, Paladin, Fighter,
 Sorcerer, Warlock, Wizard, Monk and Rogue), subclasses are in `subclasses.txt` (all 12),
-species/lineages are in `species.txt` (9 species and 8 lineages), and backgrounds are in
-`backgrounds.txt` (all 4). A later entity type may
+species/lineages are in `species.txt` (9 species and 8 lineages), backgrounds are in
+`backgrounds.txt` (all 4), and feats are in `feats.txt` (all 17). A later entity type may
 append to the same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 

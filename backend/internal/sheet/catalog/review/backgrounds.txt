@@ -9,7 +9,7 @@ The cited page number is the printed SRD page checked on 2026-12-05.
 Acolyte (SRD 5.2.1 p. 83)
 Ability scores: intelligence, wisdom, charisma
 Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
-Feat: Magic Initiate (Cleric)
+Feat: Magic Initiate (Cleric) [magic_initiate]
 Skills: insight, religion
 Tool: fixed Calligrapher's Supplies
 Equipment:
@@ -20,7 +20,7 @@ Equipment:
 Criminal (SRD 5.2.1 p. 83)
 Ability scores: dexterity, constitution, intelligence
 Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
-Feat: Alert
+Feat: Alert [alert]
 Skills: sleightOfHand, stealth
 Tool: fixed Thieves' Tools
 Equipment:
@@ -31,7 +31,7 @@ Equipment:
 Sage (SRD 5.2.1 p. 83)
 Ability scores: constitution, intelligence, wisdom
 Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
-Feat: Magic Initiate (Wizard)
+Feat: Magic Initiate (Wizard) [magic_initiate]
 Skills: arcana, history
 Tool: fixed Calligrapher's Supplies
 Equipment:
@@ -42,7 +42,7 @@ Equipment:
 Soldier (SRD 5.2.1 p. 83)
 Ability scores: strength, dexterity, constitution
 Ability increase: maximum 20; two_one [2, 1], all_one [1, 1, 1]
-Feat: Savage Attacker
+Feat: Savage Attacker [savage_attacker]
 Skills: athletics, intimidation
 Tool: choose 1 from Gaming Set
 Equipment:

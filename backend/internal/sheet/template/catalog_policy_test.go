@@ -287,13 +287,38 @@ func TestContentCatalogDenylist(t *testing.T) {
 
 	backgrounds := catalog.MustLoadBackgrounds()
 	for _, background := range backgrounds.Backgrounds {
-		values := []string{background.Name, background.Feat, background.FeatOption, background.ToolProficiency.Name, background.ToolProficiency.Category}
+		values := []string{background.Name, background.FeatID, background.FeatOption, background.ToolProficiency.Name, background.ToolProficiency.Category}
 		for _, option := range background.Equipment {
 			values = append(values, option.Text)
 		}
 		for _, value := range values {
 			if term, denied := deniedTermIn(value, catalogDenylist); denied {
 				t.Errorf("content catalog background %q contains the denied term %q", background.ID, term)
+			}
+		}
+	}
+
+	feats := catalog.MustLoadFeats()
+	for _, feat := range feats.Feats {
+		values := []string{feat.Name, feat.Category}
+		for _, prerequisite := range feat.Prerequisites {
+			values = append(values, prerequisite.Feature)
+			values = append(values, prerequisite.Abilities...)
+		}
+		values = append(values, feat.AbilityChoices...)
+		if feat.Mechanics != nil {
+			values = append(values, feat.Mechanics.SpellListChoices...)
+			values = append(values, feat.Mechanics.SpellcastingAbilityChoices...)
+			values = append(values, feat.Mechanics.FreeCast, feat.Mechanics.SpellChange, feat.Mechanics.WeaponDamageRollTwiceChooseOne)
+			values = append(values, feat.Mechanics.ProficiencyFrom...)
+			values = append(values, feat.Mechanics.AttackType, feat.Mechanics.Grip, feat.Mechanics.WeaponProperty, feat.Mechanics.PeerlessAimRecharge, feat.Mechanics.CriticalExtraDamage)
+			values = append(values, feat.Mechanics.ArmorTypes...)
+			values = append(values, feat.Mechanics.WeaponProperties...)
+			values = append(values, feat.Mechanics.IgnoreResistance...)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog feat %q contains the denied term %q", feat.ID, term)
 			}
 		}
 	}

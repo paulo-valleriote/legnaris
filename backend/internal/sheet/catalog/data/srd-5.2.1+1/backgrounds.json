@@ -31,8 +31,7 @@
           }
         ]
       },
-      "feat": "Magic Initiate",
-      "feat_option": "Cleric",
+      "feat_option": "cleric",
       "skills": [
         "insight",
         "religion"
@@ -52,7 +51,8 @@
           "text": "50 GP",
           "gold": 50
         }
-      ]
+      ],
+      "feat_id": "magic_initiate"
     },
     {
       "id": "criminal",
@@ -82,7 +82,6 @@
           }
         ]
       },
-      "feat": "Alert",
       "skills": [
         "sleightOfHand",
         "stealth"
@@ -102,7 +101,8 @@
           "text": "50 GP",
           "gold": 50
         }
-      ]
+      ],
+      "feat_id": "alert"
     },
     {
       "id": "sage",
@@ -132,8 +132,7 @@
           }
         ]
       },
-      "feat": "Magic Initiate",
-      "feat_option": "Wizard",
+      "feat_option": "wizard",
       "skills": [
         "arcana",
         "history"
@@ -153,7 +152,8 @@
           "text": "50 GP",
           "gold": 50
         }
-      ]
+      ],
+      "feat_id": "magic_initiate"
     },
     {
       "id": "soldier",
@@ -183,7 +183,6 @@
           }
         ]
       },
-      "feat": "Savage Attacker",
       "skills": [
         "athletics",
         "intimidation"
@@ -204,7 +203,8 @@
           "text": "50 GP",
           "gold": 50
         }
-      ]
+      ],
+      "feat_id": "savage_attacker"
     }
   ]
 }
