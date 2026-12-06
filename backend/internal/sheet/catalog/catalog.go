@@ -50,6 +50,7 @@ const (
 	valueOncePerLongRest  = "once_per_long_rest"
 	valueBonusAction      = "bonus_action"
 	valueCharismaModifier = "charisma_modifier"
+	valueSpecial          = "special"
 )
 
 var rechargeAmounts = map[string]bool{
@@ -134,7 +135,7 @@ const (
 
 var weaponPropertyIDs = map[string]bool{
 	"ammunition": true, "finesse": true, "heavy": true, "light": true,
-	"loading": true, "range": true, "reach": true, "special": true,
+	"loading": true, "range": true, "reach": true, valueSpecial: true,
 	"thrown": true, "two-handed": true, "versatile": true,
 }
 
@@ -808,6 +809,40 @@ func validateValues(label string, values []string, allowed map[string]bool) erro
 		seen[value] = true
 	}
 	return nil
+}
+
+type catalogEntry struct {
+	ID   string
+	Name string
+}
+
+func validateCatalogHeader(label, version, source, license string, count, want int) error {
+	if version != Version {
+		return fmt.Errorf("%s catalog version %q does not match %q", label, version, Version)
+	}
+	if strings.TrimSpace(source) == "" {
+		return fmt.Errorf("%s catalog source is empty", label)
+	}
+	if strings.TrimSpace(license) == "" {
+		return fmt.Errorf("%s catalog license is empty", label)
+	}
+	if count != want {
+		return fmt.Errorf("%s catalog has %d entries, want %d", label, count, want)
+	}
+	return nil
+}
+
+func validateCatalogIdentities(label string, entries []catalogEntry) (map[string]bool, error) {
+	ids := make(map[string]bool, len(entries))
+	names := make(map[string]bool, len(entries))
+	for _, entry := range entries {
+		if !slugPattern.MatchString(entry.ID) || ids[entry.ID] || entry.Name == "" || names[entry.Name] {
+			return nil, fmt.Errorf("invalid %s %q", label, entry.ID)
+		}
+		ids[entry.ID] = true
+		names[entry.Name] = true
+	}
+	return ids, nil
 }
 
 func validateWeaponRestrictions(class Class) error {
