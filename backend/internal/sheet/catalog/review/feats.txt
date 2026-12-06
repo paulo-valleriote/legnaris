@@ -11,13 +11,13 @@ Category: origin
 Minimum level: 1
 Repeatable: no
 Prerequisites: none
-Mechanics: {"initiative_proficiency": true, "initiative_swap": true}
+Mechanics: {"initiative_proficiency": true, "initiative_swap": true, "initiative_swap_excludes_incapacitated": true}
 
 ========================================================================
 Magic Initiate (SRD 5.2.1 pp. 87-88)
 Category: origin
 Minimum level: 1
-Repeatable: yes
+Repeatable: yes (distinct spell_list)
 Prerequisites: none
 Mechanics: {"also_cast_with_slots": true, "always_prepared_level1": true, "cantrips": 2, "free_cast": "once_per_long_rest", "level1_spells": 1, "spell_change": "on_level_gain", "spell_list_choices": ["cleric", "druid", "wizard"], "spellcasting_ability_choices": ["intelligence", "wisdom", "charisma"]}
 

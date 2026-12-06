@@ -17,6 +17,7 @@ import (
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/llm/openrouter"
 	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/sheet/catalog"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -201,6 +202,7 @@ func TestRunInfo(t *testing.T) {
 		assert.Equal(t, openrouter.DefaultModel, info.Model)
 		assert.True(t, strings.HasPrefix(info.PromptVersion, "v1+"))
 		assert.Len(t, info.PromptVersion, len("v1+")+12)
+		assert.Equal(t, catalog.Version, info.CatalogVersion)
 	})
 }
 
@@ -492,6 +494,7 @@ func TestRunTrace(t *testing.T) {
 		assert.Equal(t, 1, entry.Attempt)
 		assert.Equal(t, "success", entry.Status)
 		assert.NotEmpty(t, entry.PromptVersion)
+		assert.Equal(t, catalog.Version, entry.CatalogVersion)
 		assert.NotEmpty(t, entry.Model)
 		assert.NotEmpty(t, entry.RawOutput)
 		assert.NotNil(t, entry.AssembledSheet)

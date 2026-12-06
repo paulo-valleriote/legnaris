@@ -1,0 +1,56 @@
+LGN-589 — Content catalog: metamagic review sample
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+Check these fields against the official PDF: name, Sorcery Point cost, and structured mechanics.
+Only names and mechanical data are stored; feature rules text is not part of the catalog.
+The cited page range is the printed SRD pages 66-67 checked on 2026-12-06.
+
+========================================================================
+Careful Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"protect_creatures": "charisma_modifier"}
+
+========================================================================
+Distant Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"range_multiplier": 2, "touch_range_ft": 30}
+
+========================================================================
+Empowered Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"allow_with_other": true, "reroll_damage_dice": "charisma_modifier"}
+
+========================================================================
+Extended Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"concentration_advantage": true, "duration_multiplier": 2, "max_duration_hours": 24}
+
+========================================================================
+Heightened Spell (SRD 5.2.1 pp. 66-67)
+Cost: 2 Sorcery Points
+Mechanics: {"save_disadvantage": true, "targets": 1}
+
+========================================================================
+Quickened Spell (SRD 5.2.1 pp. 66-67)
+Cost: 2 Sorcery Points
+Mechanics: {"casting_time": "bonus_action", "no_leveled_spell_same_turn": true}
+
+========================================================================
+Seeking Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"allow_with_other": true, "reroll_attack": true}
+
+========================================================================
+Subtle Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"componentless": true, "except_costly_materials": true}
+
+========================================================================
+Transmuted Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"damage_types": ["acid", "cold", "fire", "lightning", "poison", "thunder"]}
+
+========================================================================
+Twinned Spell (SRD 5.2.1 pp. 66-67)
+Cost: 1 Sorcery Point
+Mechanics: {"effective_level_increase": 1}

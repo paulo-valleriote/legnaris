@@ -100,6 +100,7 @@ func TestFeatMechanics(t *testing.T) {
 		assert.Equal(t, "once_per_long_rest", feat.Mechanics.FreeCast)
 		assert.Equal(t, "on_level_gain", feat.Mechanics.SpellChange)
 		assert.True(t, feat.Mechanics.AlsoCastWithSlots)
+		assert.Equal(t, "spell_list", feat.RepeatableDistinct)
 	})
 	t.Run("Happy path: Skilled chooses three skills or tools", func(t *testing.T) {
 		feat := featByID(t, data, "skilled")
@@ -115,6 +116,7 @@ func TestFeatMechanics(t *testing.T) {
 		savage := featByID(t, data, "savage_attacker")
 		require.NotNil(t, savage.Mechanics)
 		assert.Equal(t, "once_per_turn", savage.Mechanics.WeaponDamageRollTwiceChooseOne)
+		assert.True(t, alert.Mechanics.InitiativeSwapExcludesIncapacitated)
 	})
 	t.Run("Happy path: Fighting Style feats keep their conditions", func(t *testing.T) {
 		archery := featByID(t, data, "archery")

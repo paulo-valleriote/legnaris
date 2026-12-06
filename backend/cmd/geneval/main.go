@@ -20,6 +20,7 @@ import (
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/llm/openrouter"
 	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/sheet/catalog"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/shared/env"
 	sharedjson "legnaris/backend/shared/json"
@@ -35,10 +36,11 @@ const (
 type clientFactory func(openrouter.Config) (llm.Client, error)
 
 type evalInfo struct {
-	TemplateID    string `json:"template_id"`
-	Kind          string `json:"kind"`
-	Model         string `json:"model"`
-	PromptVersion string `json:"prompt_version"`
+	TemplateID     string `json:"template_id"`
+	Kind           string `json:"kind"`
+	Model          string `json:"model"`
+	PromptVersion  string `json:"prompt_version"`
+	CatalogVersion string `json:"catalog_version"`
 }
 
 type costEntry struct {
@@ -52,6 +54,7 @@ type costEntry struct {
 type traceEntry struct {
 	Commit         string         `json:"commit"`
 	PromptVersion  string         `json:"prompt_version"`
+	CatalogVersion string         `json:"catalog_version"`
 	Model          string         `json:"model"`
 	TemplateID     string         `json:"template_id"`
 	Kind           string         `json:"kind"`
@@ -118,10 +121,11 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 
 	if *infoOnly {
 		encoded, err := json.Marshal(evalInfo{
-			TemplateID:    tmpl.ID,
-			Kind:          string(kind),
-			Model:         model,
-			PromptVersion: version,
+			TemplateID:     tmpl.ID,
+			Kind:           string(kind),
+			Model:          model,
+			PromptVersion:  version,
+			CatalogVersion: catalog.Version,
 		})
 		if err != nil {
 			_, _ = fmt.Fprintln(stderr, "geneval:", err)
@@ -285,15 +289,16 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		})
 		latencyMS := time.Since(startedAt).Milliseconds()
 		entry := traceEntry{
-			Commit:        commit,
-			PromptVersion: promptVersion,
-			Model:         model,
-			TemplateID:    tmpl.ID,
-			Kind:          string(kind),
-			Concept:       concept,
-			Attempt:       attempt + 1,
-			LatencyMS:     latencyMS,
-			At:            time.Now().UTC().Format(time.RFC3339),
+			Commit:         commit,
+			PromptVersion:  promptVersion,
+			CatalogVersion: catalog.Version,
+			Model:          model,
+			TemplateID:     tmpl.ID,
+			Kind:           string(kind),
+			Concept:        concept,
+			Attempt:        attempt + 1,
+			LatencyMS:      latencyMS,
+			At:             time.Now().UTC().Format(time.RFC3339),
 		}
 		if err != nil {
 			return nil, traceError(tracePath, entry, err)
@@ -328,16 +333,17 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	}
 	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
 	if err := recordTrace(tracePath, traceEntry{
-		Commit:        commit,
-		PromptVersion: promptVersion,
-		Model:         model,
-		TemplateID:    tmpl.ID,
-		Kind:          string(kind),
-		Concept:       concept,
-		Attempt:       generation.MaxSchemaRetries + 1,
-		Status:        traceStatusFailed,
-		Error:         finalError,
-		At:            time.Now().UTC().Format(time.RFC3339),
+		Commit:         commit,
+		PromptVersion:  promptVersion,
+		CatalogVersion: catalog.Version,
+		Model:          model,
+		TemplateID:     tmpl.ID,
+		Kind:           string(kind),
+		Concept:        concept,
+		Attempt:        generation.MaxSchemaRetries + 1,
+		Status:         traceStatusFailed,
+		Error:          finalError,
+		At:             time.Now().UTC().Format(time.RFC3339),
 	}); err != nil {
 		return nil, err
 	}

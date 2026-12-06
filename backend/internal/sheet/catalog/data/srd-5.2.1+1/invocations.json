@@ -1,0 +1,379 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "invocations": [
+    {
+      "id": "agonizing_blast",
+      "name": "Agonizing Blast",
+      "minimum_level": 2,
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "type": "cantrip_damage"
+        }
+      ],
+      "repeat_distinct": "cantrip",
+      "mechanics": {
+        "damage_bonus": "charisma_modifier"
+      }
+    },
+    {
+      "id": "armor_of_shadows",
+      "name": "Armor of Shadows",
+      "minimum_level": 1,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Mage Armor",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "ascendant_step",
+      "name": "Ascendant Step",
+      "minimum_level": 5,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Levitate",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "devils_sight",
+      "name": "Devil's Sight",
+      "minimum_level": 2,
+      "repeatable": false,
+      "mechanics": {
+        "see_in_darkness_ft": 120,
+        "sees_magical_darkness": true
+      }
+    },
+    {
+      "id": "devouring_blade",
+      "name": "Devouring Blade",
+      "minimum_level": 12,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "invocation",
+          "value": "thirsting_blade"
+        }
+      ],
+      "mechanics": {
+        "extra_attacks": 2
+      }
+    },
+    {
+      "id": "eldritch_mind",
+      "name": "Eldritch Mind",
+      "minimum_level": 1,
+      "repeatable": false,
+      "mechanics": {
+        "advantage_concentration": true
+      }
+    },
+    {
+      "id": "eldritch_smite",
+      "name": "Eldritch Smite",
+      "minimum_level": 5,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "pact",
+          "value": "blade"
+        }
+      ],
+      "mechanics": {
+        "once_per_turn": true,
+        "damage_die": "1d8",
+        "damage_die_per_slot": true,
+        "prone_condition": true,
+        "max_target_size": "huge"
+      }
+    },
+    {
+      "id": "eldritch_spear",
+      "name": "Eldritch Spear",
+      "minimum_level": 2,
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "type": "cantrip_damage_range"
+        }
+      ],
+      "repeat_distinct": "cantrip",
+      "mechanics": {
+        "range_bonus_per_level": 30
+      }
+    },
+    {
+      "id": "fiendish_vigor",
+      "name": "Fiendish Vigor",
+      "minimum_level": 2,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "False Life",
+        "cast_without_slot": "at_will",
+        "maximize_temp_hp": true
+      }
+    },
+    {
+      "id": "gaze_of_two_minds",
+      "name": "Gaze of Two Minds",
+      "minimum_level": 5,
+      "repeatable": false,
+      "mechanics": {
+        "sense_link": true,
+        "sense_link_range_ft": 60,
+        "sense_link_action": "bonus_action"
+      }
+    },
+    {
+      "id": "gift_of_the_depths",
+      "name": "Gift of the Depths",
+      "minimum_level": 5,
+      "repeatable": false,
+      "mechanics": {
+        "swim_speed": true,
+        "water_breathing": true,
+        "spell": "Water Breathing",
+        "cast_without_slot": "once_per_long_rest"
+      }
+    },
+    {
+      "id": "gift_of_the_protectors",
+      "name": "Gift of the Protectors",
+      "minimum_level": 9,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "pact",
+          "value": "tome"
+        }
+      ],
+      "mechanics": {
+        "name_capacity": "charisma_modifier",
+        "drop_to_zero_to_one": true,
+        "once_per_long_rest": true
+      }
+    },
+    {
+      "id": "investment_of_the_chain_master",
+      "name": "Investment of the Chain Master",
+      "minimum_level": 5,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "pact",
+          "value": "chain"
+        }
+      ],
+      "mechanics": {
+        "familiar_speed_ft": 40,
+        "familiar_attack": true,
+        "familiar_speeds": [
+          "fly",
+          "swim"
+        ],
+        "familiar_damage_type_choices": [
+          "necrotic",
+          "radiant"
+        ],
+        "familiar_spell_save_dc": true,
+        "familiar_resistance": true
+      }
+    },
+    {
+      "id": "lessons_of_the_first_ones",
+      "name": "Lessons of the First Ones",
+      "minimum_level": 2,
+      "repeatable": true,
+      "repeat_distinct": "origin_feat",
+      "mechanics": {
+        "origin_feat": true
+      }
+    },
+    {
+      "id": "lifedrinker",
+      "name": "Lifedrinker",
+      "minimum_level": 9,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "pact",
+          "value": "blade"
+        }
+      ],
+      "mechanics": {
+        "once_per_turn": true,
+        "damage_die": "1d6",
+        "healing_hit_die": true,
+        "damage_type_choices": [
+          "necrotic",
+          "psychic",
+          "radiant"
+        ]
+      }
+    },
+    {
+      "id": "mask_of_many_faces",
+      "name": "Mask of Many Faces",
+      "minimum_level": 2,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Disguise Self",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "master_of_myriad_forms",
+      "name": "Master of Myriad Forms",
+      "minimum_level": 5,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Alter Self",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "misty_visions",
+      "name": "Misty Visions",
+      "minimum_level": 2,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Silent Image",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "one_with_shadows",
+      "name": "One with Shadows",
+      "minimum_level": 5,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Invisibility",
+        "cast_without_slot": "at_will",
+        "condition": "dim_light_or_darkness"
+      }
+    },
+    {
+      "id": "otherworldly_leap",
+      "name": "Otherworldly Leap",
+      "minimum_level": 2,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Jump",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "pact_of_the_blade",
+      "name": "Pact of the Blade",
+      "minimum_level": 1,
+      "repeatable": false,
+      "mechanics": {
+        "pact_weapon": true,
+        "spellcasting_focus": true,
+        "charisma_attack_and_damage": true,
+        "damage_type_choices": [
+          "necrotic",
+          "psychic",
+          "radiant"
+        ]
+      }
+    },
+    {
+      "id": "pact_of_the_chain",
+      "name": "Pact of the Chain",
+      "minimum_level": 1,
+      "repeatable": false,
+      "mechanics": {
+        "pact_familiar": true,
+        "spell": "Find Familiar",
+        "cast_without_slot": "at_will",
+        "familiar_special_forms": [
+          "imp",
+          "pseudodragon",
+          "quasit",
+          "skeleton",
+          "sphinx_of_wonder",
+          "sprite",
+          "venomous_snake"
+        ],
+        "forgo_attack_for_familiar": true
+      }
+    },
+    {
+      "id": "pact_of_the_tome",
+      "name": "Pact of the Tome",
+      "minimum_level": 1,
+      "repeatable": false,
+      "mechanics": {
+        "book_of_shadows": true,
+        "book_cantrips": 3,
+        "book_rituals": 2,
+        "spellcasting_focus": true
+      }
+    },
+    {
+      "id": "repelling_blast",
+      "name": "Repelling Blast",
+      "minimum_level": 2,
+      "repeatable": true,
+      "prerequisites": [
+        {
+          "type": "cantrip_attack"
+        }
+      ],
+      "repeat_distinct": "cantrip",
+      "mechanics": {
+        "push_distance_ft": 10,
+        "max_target_size": "large"
+      }
+    },
+    {
+      "id": "thirsting_blade",
+      "name": "Thirsting Blade",
+      "minimum_level": 5,
+      "repeatable": false,
+      "prerequisites": [
+        {
+          "type": "pact",
+          "value": "blade"
+        }
+      ],
+      "mechanics": {
+        "extra_attacks": 1
+      }
+    },
+    {
+      "id": "visions_of_distant_realms",
+      "name": "Visions of Distant Realms",
+      "minimum_level": 9,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Arcane Eye",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "whispers_of_the_grave",
+      "name": "Whispers of the Grave",
+      "minimum_level": 7,
+      "repeatable": false,
+      "mechanics": {
+        "spell": "Speak with Dead",
+        "cast_without_slot": "at_will"
+      }
+    },
+    {
+      "id": "witch_sight",
+      "name": "Witch Sight",
+      "minimum_level": 15,
+      "repeatable": false,
+      "mechanics": {
+        "truesight_ft": 30
+      }
+    }
+  ]
+}

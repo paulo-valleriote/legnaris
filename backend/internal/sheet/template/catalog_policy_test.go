@@ -322,6 +322,42 @@ func TestContentCatalogDenylist(t *testing.T) {
 			}
 		}
 	}
+
+	invocations := catalog.MustLoadInvocations()
+	for _, invocation := range invocations.Invocations {
+		values := []string{invocation.Name}
+		for _, prerequisite := range invocation.Prerequisites {
+			values = append(values, prerequisite.Type, prerequisite.Value)
+		}
+		if invocation.Mechanics != nil {
+			values = append(values, invocation.Mechanics.Spell, invocation.Mechanics.CastWithoutSlot,
+				invocation.Mechanics.DamageBonus, invocation.Mechanics.NameCapacity, invocation.Mechanics.Condition,
+				invocation.Mechanics.MaxTargetSize)
+			values = append(values, invocation.Mechanics.DamageTypeChoices...)
+			values = append(values, invocation.Mechanics.FamiliarSpecialForms...)
+			values = append(values, invocation.Mechanics.FamiliarSpeeds...)
+			values = append(values, invocation.Mechanics.FamiliarDamageTypeChoices...)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog invocation %q contains the denied term %q", invocation.ID, term)
+			}
+		}
+	}
+
+	metamagic := catalog.MustLoadMetamagic()
+	for _, option := range metamagic.Metamagic {
+		values := []string{option.Name}
+		if option.Mechanics != nil {
+			values = append(values, option.Mechanics.ProtectCreatures, option.Mechanics.RerollDamageDice, option.Mechanics.CastingTime)
+			values = append(values, option.Mechanics.DamageTypes...)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog metamagic %q contains the denied term %q", option.ID, term)
+			}
+		}
+	}
 }
 
 func TestDenylistTermsHaveAnExplicitDisposition(t *testing.T) {
