@@ -61,7 +61,7 @@ func TestFeatTable(t *testing.T) {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
 			feat := featByID(t, data, test.id)
 			assert.Equal(t, test.category, feat.Category)
-			assert.Equal(t, test.levelMin, feat.LevelMin)
+			assert.Equal(t, test.levelMin, feat.MinimumLevel)
 			assert.Equal(t, test.repeatable, feat.Repeatable)
 		})
 	}
@@ -72,7 +72,7 @@ func TestFeatPrerequisites(t *testing.T) {
 	t.Run("Happy path: Grappler requires level 4 and Strength or Dexterity 13", func(t *testing.T) {
 		grappler := featByID(t, data, "grappler")
 		assert.Equal(t, []Prerequisite{
-			{Type: "ability", Abilities: []string{"strength", "dexterity"}, Minimum: 13},
+			{Type: "ability", Match: "any", Abilities: []string{"strength", "dexterity"}, Minimum: 13},
 		}, grappler.Prerequisites)
 	})
 	t.Run("Happy path: Fighting Style feats require the Fighting Style feature", func(t *testing.T) {
@@ -99,6 +99,7 @@ func TestFeatMechanics(t *testing.T) {
 		assert.True(t, feat.Mechanics.AlwaysPreparedLevel1)
 		assert.Equal(t, "once_per_long_rest", feat.Mechanics.FreeCast)
 		assert.Equal(t, "on_level_gain", feat.Mechanics.SpellChange)
+		assert.True(t, feat.Mechanics.AlsoCastWithSlots)
 	})
 	t.Run("Happy path: Skilled chooses three skills or tools", func(t *testing.T) {
 		feat := featByID(t, data, "skilled")
@@ -113,21 +114,64 @@ func TestFeatMechanics(t *testing.T) {
 		assert.True(t, alert.Mechanics.InitiativeSwap)
 		savage := featByID(t, data, "savage_attacker")
 		require.NotNil(t, savage.Mechanics)
-		assert.Equal(t, "once_per_turn", savage.Mechanics.WeaponDamageReroll)
+		assert.Equal(t, "once_per_turn", savage.Mechanics.WeaponDamageRollTwiceChooseOne)
 	})
-	t.Run("Happy path: Fighting Style feats keep their numeric benefits", func(t *testing.T) {
+	t.Run("Happy path: Fighting Style feats keep their conditions", func(t *testing.T) {
 		archery := featByID(t, data, "archery")
 		require.NotNil(t, archery.Mechanics)
+		assert.Equal(t, "ranged", archery.Mechanics.AttackType)
 		assert.Equal(t, 2, archery.Mechanics.RangedAttackBonus)
 		defense := featByID(t, data, "defense")
 		require.NotNil(t, defense.Mechanics)
+		assert.True(t, defense.Mechanics.RequiresArmor)
+		assert.Equal(t, []string{"light", "medium", "heavy"}, defense.Mechanics.ArmorTypes)
 		assert.Equal(t, 1, defense.Mechanics.ArmorClassBonus)
 		great := featByID(t, data, "great_weapon_fighting")
 		require.NotNil(t, great.Mechanics)
+		assert.Equal(t, "melee", great.Mechanics.AttackType)
+		assert.Equal(t, "two_hands", great.Mechanics.Grip)
+		assert.Equal(t, []string{"two-handed", "versatile"}, great.Mechanics.WeaponProperties)
 		assert.Equal(t, 3, great.Mechanics.DamageDieMinimum)
 		two := featByID(t, data, "two_weapon_fighting")
 		require.NotNil(t, two.Mechanics)
+		assert.Equal(t, "light", two.Mechanics.WeaponProperty)
 		assert.True(t, two.Mechanics.OffhandDamageModifier)
+		assert.True(t, two.Mechanics.AvoidDoubleAdd)
+	})
+	t.Run("Happy path: Grappler keeps its three benefits", func(t *testing.T) {
+		grappler := featByID(t, data, "grappler")
+		require.NotNil(t, grappler.Mechanics)
+		assert.True(t, grappler.Mechanics.PunchAndGrabOncePerTurn)
+		assert.True(t, grappler.Mechanics.AttackAdvantageVsGrappled)
+		assert.True(t, grappler.Mechanics.FastWrestler)
+	})
+	t.Run("Happy path: Epic Boons keep their own mechanics", func(t *testing.T) {
+		prowess := featByID(t, data, "boon_of_combat_prowess")
+		require.NotNil(t, prowess.Mechanics)
+		assert.True(t, prowess.Mechanics.PeerlessAim)
+		assert.Equal(t, "start_of_next_turn", prowess.Mechanics.PeerlessAimRecharge)
+		travel := featByID(t, data, "boon_of_dimensional_travel")
+		require.NotNil(t, travel.Mechanics)
+		assert.Equal(t, &TeleportMechanic{DistanceFt: 30, AfterActions: []string{"attack", "magic"}}, travel.Mechanics.Teleport)
+		fate := featByID(t, data, "boon_of_fate")
+		require.NotNil(t, fate.Mechanics)
+		assert.Equal(t, &FateMechanic{Dice: "2d4", RangeFt: 60, Recharge: []string{"initiative", "short_rest", "long_rest"}}, fate.Mechanics.Fate)
+		offense := featByID(t, data, "boon_of_irresistible_offense")
+		require.NotNil(t, offense.Mechanics)
+		assert.Equal(t, []string{"bludgeoning", "piercing", "slashing"}, offense.Mechanics.IgnoreResistance)
+		assert.Equal(t, "ability_modifier", offense.Mechanics.CriticalExtraDamage)
+		recall := featByID(t, data, "boon_of_spell_recall")
+		require.NotNil(t, recall.Mechanics)
+		assert.Equal(t, &SpellSlotRecallMechanic{Die: "1d4", SlotLevels: []int{1, 2, 3, 4}, Match: "slot_level"}, recall.Mechanics.SpellSlotRecall)
+		night := featByID(t, data, "boon_of_the_night_spirit")
+		require.NotNil(t, night.Mechanics)
+		assert.Equal(t, &InvisibilityMechanic{
+			LightLevels: []string{"dim", "darkness"}, Action: "bonus_action",
+			EndsAfter: []string{"action", "bonus_action", "reaction"}, ResistanceExcept: []string{"psychic", "radiant"},
+		}, night.Mechanics.Invisibility)
+		truesight := featByID(t, data, "boon_of_truesight")
+		require.NotNil(t, truesight.Mechanics)
+		assert.Equal(t, 60, truesight.Mechanics.TruesightFt)
 	})
 }
 

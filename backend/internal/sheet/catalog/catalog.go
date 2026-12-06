@@ -44,6 +44,8 @@ const (
 	rechargeNone    = "none"
 	rechargeOneUse  = "one_use"
 	rechargeAllUses = "all_uses"
+	valueAll        = "all"
+	valueAny        = "any"
 )
 
 var rechargeAmounts = map[string]bool{
@@ -94,8 +96,26 @@ var featAbilityModes = map[string]int{"one_plus_two": 1, "two_plus_one": 2, "plu
 
 var proficiencySources = map[string]bool{"skills": true, "tools": true}
 
+var attackTypeIDs = map[string]bool{"ranged": true, "melee": true}
+
+var gripIDs = map[string]bool{"two_hands": true}
+
+var peerlessAimRecharges = map[string]bool{"start_of_next_turn": true}
+
+var teleportActionIDs = map[string]bool{"attack": true, "magic": true}
+
+var fateRechargeIDs = map[string]bool{"initiative": true, "short_rest": true, "long_rest": true}
+
+var spellRecallMatchIDs = map[string]bool{"slot_level": true}
+
+var lightLevelIDs = map[string]bool{"dim": true, "darkness": true}
+
+var invisibilityActionIDs = map[string]bool{"bonus_action": true}
+
+var invisibilityEndIDs = map[string]bool{"action": true, "bonus_action": true, "reaction": true}
+
 var recoveryAmounts = map[string]bool{
-	"all": true, "one": true, "half_level_round_down": true,
+	valueAll: true, "one": true, "half_level_round_down": true,
 	"half_level_round_up": true, "to_two": true,
 }
 
@@ -334,7 +354,7 @@ type Feat struct {
 	ID              string               `json:"id"`
 	Name            string               `json:"name"`
 	Category        string               `json:"category"`
-	LevelMin        int                  `json:"level_min"`
+	MinimumLevel    int                  `json:"minimum_level"`
 	Prerequisites   []Prerequisite       `json:"prerequisites,omitempty"`
 	Repeatable      bool                 `json:"repeatable"`
 	AbilityChoices  []string             `json:"ability_choices,omitempty"`
@@ -344,6 +364,7 @@ type Feat struct {
 
 type Prerequisite struct {
 	Type      string   `json:"type"`
+	Match     string   `json:"match,omitempty"`
 	Abilities []string `json:"abilities,omitempty"`
 	Minimum   int      `json:"minimum,omitempty"`
 	Feature   string   `json:"feature,omitempty"`
@@ -360,22 +381,66 @@ type FeatAbilityMode struct {
 }
 
 type FeatMechanics struct {
-	SpellListChoices           []string `json:"spell_list_choices,omitempty"`
-	Cantrips                   int      `json:"cantrips,omitempty"`
-	Level1Spells               int      `json:"level1_spells,omitempty"`
-	SpellcastingAbilityChoices []string `json:"spellcasting_ability_choices,omitempty"`
-	AlwaysPreparedLevel1       bool     `json:"always_prepared_level1,omitempty"`
-	FreeCast                   string   `json:"free_cast,omitempty"`
-	SpellChange                string   `json:"spell_change,omitempty"`
-	ProficiencyChoices         int      `json:"proficiency_choices,omitempty"`
-	ProficiencyFrom            []string `json:"proficiency_from,omitempty"`
-	RangedAttackBonus          int      `json:"ranged_attack_bonus,omitempty"`
-	ArmorClassBonus            int      `json:"armor_class_bonus,omitempty"`
-	DamageDieMinimum           int      `json:"damage_die_minimum,omitempty"`
-	OffhandDamageModifier      bool     `json:"offhand_damage_modifier,omitempty"`
-	InitiativeProficiency      bool     `json:"initiative_proficiency,omitempty"`
-	InitiativeSwap             bool     `json:"initiative_swap,omitempty"`
-	WeaponDamageReroll         string   `json:"weapon_damage_reroll,omitempty"`
+	SpellListChoices               []string                 `json:"spell_list_choices,omitempty"`
+	Cantrips                       int                      `json:"cantrips,omitempty"`
+	Level1Spells                   int                      `json:"level1_spells,omitempty"`
+	SpellcastingAbilityChoices     []string                 `json:"spellcasting_ability_choices,omitempty"`
+	AlwaysPreparedLevel1           bool                     `json:"always_prepared_level1,omitempty"`
+	FreeCast                       string                   `json:"free_cast,omitempty"`
+	SpellChange                    string                   `json:"spell_change,omitempty"`
+	ProficiencyChoices             int                      `json:"proficiency_choices,omitempty"`
+	ProficiencyFrom                []string                 `json:"proficiency_from,omitempty"`
+	RangedAttackBonus              int                      `json:"ranged_attack_bonus,omitempty"`
+	ArmorClassBonus                int                      `json:"armor_class_bonus,omitempty"`
+	DamageDieMinimum               int                      `json:"damage_die_minimum,omitempty"`
+	OffhandDamageModifier          bool                     `json:"offhand_damage_modifier,omitempty"`
+	InitiativeProficiency          bool                     `json:"initiative_proficiency,omitempty"`
+	InitiativeSwap                 bool                     `json:"initiative_swap,omitempty"`
+	WeaponDamageRollTwiceChooseOne string                   `json:"weapon_damage_roll_twice_choose_one,omitempty"`
+	AlsoCastWithSlots              bool                     `json:"also_cast_with_slots,omitempty"`
+	PunchAndGrabOncePerTurn        bool                     `json:"punch_and_grab_once_per_turn,omitempty"`
+	AttackAdvantageVsGrappled      bool                     `json:"attack_advantage_vs_grappled,omitempty"`
+	FastWrestler                   bool                     `json:"fast_wrestler,omitempty"`
+	AttackType                     string                   `json:"attack_type,omitempty"`
+	RequiresArmor                  bool                     `json:"requires_armor,omitempty"`
+	ArmorTypes                     []string                 `json:"armor_types,omitempty"`
+	Grip                           string                   `json:"grip,omitempty"`
+	WeaponProperties               []string                 `json:"weapon_properties,omitempty"`
+	WeaponProperty                 string                   `json:"weapon_property,omitempty"`
+	AvoidDoubleAdd                 bool                     `json:"avoid_double_add,omitempty"`
+	PeerlessAim                    bool                     `json:"peerless_aim,omitempty"`
+	PeerlessAimRecharge            string                   `json:"peerless_aim_recharge,omitempty"`
+	Teleport                       *TeleportMechanic        `json:"teleport,omitempty"`
+	Fate                           *FateMechanic            `json:"fate,omitempty"`
+	IgnoreResistance               []string                 `json:"ignore_resistance,omitempty"`
+	CriticalExtraDamage            string                   `json:"critical_extra_damage,omitempty"`
+	SpellSlotRecall                *SpellSlotRecallMechanic `json:"spell_slot_recall,omitempty"`
+	Invisibility                   *InvisibilityMechanic    `json:"invisibility,omitempty"`
+	TruesightFt                    int                      `json:"truesight_ft,omitempty"`
+}
+
+type TeleportMechanic struct {
+	DistanceFt   int      `json:"distance_ft"`
+	AfterActions []string `json:"after_actions"`
+}
+
+type FateMechanic struct {
+	Dice     string   `json:"dice"`
+	RangeFt  int      `json:"range_ft"`
+	Recharge []string `json:"recharge"`
+}
+
+type SpellSlotRecallMechanic struct {
+	Die        string `json:"die"`
+	SlotLevels []int  `json:"slot_levels"`
+	Match      string `json:"match"`
+}
+
+type InvisibilityMechanic struct {
+	LightLevels      []string `json:"light_levels"`
+	Action           string   `json:"action"`
+	EndsAfter        []string `json:"ends_after"`
+	ResistanceExcept []string `json:"resistance_except"`
 }
 
 func Load() (*Data, error) {
@@ -746,7 +811,7 @@ func validateWeaponRestrictions(class Class) error {
 		if !training[category] {
 			return fmt.Errorf("weapon restriction names untrained category %q", category)
 		}
-		if restriction.Match != "all" && restriction.Match != "any" {
+		if restriction.Match != valueAll && restriction.Match != valueAny {
 			return fmt.Errorf("weapon restriction %q has invalid match %q", category, restriction.Match)
 		}
 		if len(restriction.Properties) == 0 {
@@ -1219,8 +1284,8 @@ func validateFeat(feat Feat, classIDs map[string]bool) error {
 	if !featCategoryIDs[feat.Category] {
 		return fmt.Errorf("invalid category %q", feat.Category)
 	}
-	if feat.LevelMin < 1 || feat.LevelMin > 20 {
-		return fmt.Errorf("invalid minimum level %d", feat.LevelMin)
+	if feat.MinimumLevel < 1 || feat.MinimumLevel > 20 {
+		return fmt.Errorf("invalid minimum level %d", feat.MinimumLevel)
 	}
 	if err := validatePrerequisites(feat.Prerequisites); err != nil {
 		return err
@@ -1252,7 +1317,7 @@ func validatePrerequisites(prerequisites []Prerequisite) error {
 			return fmt.Errorf("invalid prerequisite type %q", prerequisite.Type)
 		}
 		if prerequisite.Type == "ability" {
-			if prerequisite.Minimum <= 0 || prerequisite.Feature != "" {
+			if (prerequisite.Match != valueAny && prerequisite.Match != valueAll) || prerequisite.Minimum <= 0 || prerequisite.Feature != "" {
 				return fmt.Errorf("invalid ability prerequisite")
 			}
 			if err := validateAbilities("prerequisite ability", prerequisite.Abilities, 1, 6); err != nil {
@@ -1306,7 +1371,10 @@ func validateFeatMechanics(mechanics FeatMechanics, classIDs map[string]bool) er
 	if err := validateFeatProficiencyMechanics(mechanics); err != nil {
 		return err
 	}
-	return validateFeatBonusMechanics(mechanics)
+	if err := validateFeatBonusMechanics(mechanics); err != nil {
+		return err
+	}
+	return validateFeatEffectMechanics(mechanics)
 }
 
 func validateFeatSpellMechanics(mechanics FeatMechanics, classIDs map[string]bool) error {
@@ -1353,10 +1421,127 @@ func validateFeatBonusMechanics(mechanics FeatMechanics) error {
 	if mechanics.RangedAttackBonus < 0 || mechanics.ArmorClassBonus < 0 || mechanics.DamageDieMinimum < 0 {
 		return fmt.Errorf("feat bonus mechanics have a negative value")
 	}
-	if mechanics.WeaponDamageReroll != "" && mechanics.WeaponDamageReroll != "once_per_turn" {
-		return fmt.Errorf("invalid weapon damage reroll %q", mechanics.WeaponDamageReroll)
+	return nil
+}
+
+func validateFeatEffectMechanics(mechanics FeatMechanics) error {
+	if err := validateFeatWeaponEffects(mechanics); err != nil {
+		return err
+	}
+	return validateFeatBoonEffects(mechanics)
+}
+
+func validateFeatWeaponEffects(mechanics FeatMechanics) error {
+	if mechanics.WeaponDamageRollTwiceChooseOne != "" && mechanics.WeaponDamageRollTwiceChooseOne != "once_per_turn" {
+		return fmt.Errorf("invalid weapon damage roll mode %q", mechanics.WeaponDamageRollTwiceChooseOne)
+	}
+	if mechanics.AttackType != "" && !attackTypeIDs[mechanics.AttackType] {
+		return fmt.Errorf("invalid attack type %q", mechanics.AttackType)
+	}
+	if mechanics.Grip != "" && !gripIDs[mechanics.Grip] {
+		return fmt.Errorf("invalid grip %q", mechanics.Grip)
+	}
+	if err := validateValues("armor type", mechanics.ArmorTypes, armorIDs); err != nil {
+		return err
+	}
+	if mechanics.RequiresArmor && len(mechanics.ArmorTypes) == 0 {
+		return fmt.Errorf("armor requirement has no armor types")
+	}
+	if err := validateValues("weapon property", mechanics.WeaponProperties, weaponPropertyIDs); err != nil {
+		return err
+	}
+	if mechanics.WeaponProperty != "" && !weaponPropertyIDs[mechanics.WeaponProperty] {
+		return fmt.Errorf("invalid weapon property %q", mechanics.WeaponProperty)
+	}
+	if mechanics.PeerlessAimRecharge != "" && !peerlessAimRecharges[mechanics.PeerlessAimRecharge] {
+		return fmt.Errorf("invalid peerless aim recharge %q", mechanics.PeerlessAimRecharge)
 	}
 	return nil
+}
+
+func validateFeatBoonEffects(mechanics FeatMechanics) error {
+	if err := validateTeleport(mechanics.Teleport); err != nil {
+		return err
+	}
+	if err := validateFate(mechanics.Fate); err != nil {
+		return err
+	}
+	if err := validateValues("ignored resistance", mechanics.IgnoreResistance, damageTypeIDs); err != nil {
+		return err
+	}
+	if mechanics.CriticalExtraDamage != "" && mechanics.CriticalExtraDamage != "ability_modifier" {
+		return fmt.Errorf("invalid critical extra damage %q", mechanics.CriticalExtraDamage)
+	}
+	if err := validateSpellSlotRecall(mechanics.SpellSlotRecall); err != nil {
+		return err
+	}
+	if err := validateInvisibility(mechanics.Invisibility); err != nil {
+		return err
+	}
+	if mechanics.TruesightFt < 0 {
+		return fmt.Errorf("feat has negative truesight")
+	}
+	return nil
+}
+
+func validateTeleport(teleport *TeleportMechanic) error {
+	if teleport == nil {
+		return nil
+	}
+	if teleport.DistanceFt <= 0 || len(teleport.AfterActions) == 0 {
+		return fmt.Errorf("invalid teleport mechanics")
+	}
+	if err := validateValues("teleport action", teleport.AfterActions, teleportActionIDs); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateFate(fate *FateMechanic) error {
+	if fate == nil {
+		return nil
+	}
+	if fate.Dice != "2d4" || fate.RangeFt <= 0 || len(fate.Recharge) == 0 {
+		return fmt.Errorf("invalid fate mechanics")
+	}
+	if err := validateValues("fate recharge", fate.Recharge, fateRechargeIDs); err != nil {
+		return err
+	}
+	return nil
+}
+
+func validateSpellSlotRecall(recall *SpellSlotRecallMechanic) error {
+	if recall == nil {
+		return nil
+	}
+	if recall.Die != "1d4" || !spellRecallMatchIDs[recall.Match] || len(recall.SlotLevels) == 0 {
+		return fmt.Errorf("invalid spell slot recall mechanics")
+	}
+	seen := make(map[int]bool, len(recall.SlotLevels))
+	for _, level := range recall.SlotLevels {
+		if level < 1 || level > 9 || seen[level] {
+			return fmt.Errorf("invalid spell slot recall level %d", level)
+		}
+		seen[level] = true
+	}
+	return nil
+}
+
+func validateInvisibility(invisibility *InvisibilityMechanic) error {
+	if invisibility == nil {
+		return nil
+	}
+	if len(invisibility.LightLevels) == 0 || len(invisibility.EndsAfter) == 0 ||
+		!invisibilityActionIDs[invisibility.Action] {
+		return fmt.Errorf("invalid invisibility mechanics")
+	}
+	if err := validateValues("invisibility light", invisibility.LightLevels, lightLevelIDs); err != nil {
+		return err
+	}
+	if err := validateValues("invisibility end", invisibility.EndsAfter, invisibilityEndIDs); err != nil {
+		return err
+	}
+	return validateValues("invisibility resistance exception", invisibility.ResistanceExcept, damageTypeIDs)
 }
 
 func validateSpecies(species Species) error {

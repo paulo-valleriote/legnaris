@@ -295,7 +295,8 @@ darkvision, speed or damage resistance. A background carries its three ability s
 Cleric or Wizard list), two skills, a fixed or chosen tool proficiency and the two starting
 equipment packages. A feat carries its category, minimum level, prerequisites, repeatable flag,
 ability choices/increase and structured mechanics (for example Magic Initiate's spell lists and
-spell counts); feat text is not stored. Prepared and granted spells are stored by SRD name until the spells entity
+spell counts, the Fighting Style conditions, Grappler's benefits and each Epic Boon's benefit);
+feat text is not stored. Prepared and granted spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional

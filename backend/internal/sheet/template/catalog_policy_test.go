@@ -309,8 +309,12 @@ func TestContentCatalogDenylist(t *testing.T) {
 		if feat.Mechanics != nil {
 			values = append(values, feat.Mechanics.SpellListChoices...)
 			values = append(values, feat.Mechanics.SpellcastingAbilityChoices...)
-			values = append(values, feat.Mechanics.FreeCast, feat.Mechanics.SpellChange, feat.Mechanics.WeaponDamageReroll)
+			values = append(values, feat.Mechanics.FreeCast, feat.Mechanics.SpellChange, feat.Mechanics.WeaponDamageRollTwiceChooseOne)
 			values = append(values, feat.Mechanics.ProficiencyFrom...)
+			values = append(values, feat.Mechanics.AttackType, feat.Mechanics.Grip, feat.Mechanics.WeaponProperty, feat.Mechanics.PeerlessAimRecharge, feat.Mechanics.CriticalExtraDamage)
+			values = append(values, feat.Mechanics.ArmorTypes...)
+			values = append(values, feat.Mechanics.WeaponProperties...)
+			values = append(values, feat.Mechanics.IgnoreResistance...)
 		}
 		for _, value := range values {
 			if term, denied := deniedTermIn(value, catalogDenylist); denied {
