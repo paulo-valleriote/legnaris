@@ -120,7 +120,7 @@ the exact timings and the missing `latency_ms` on sweeper failures.
 
 ### Persisted shapes and indexes
 
-- `generations` — UUID v7 id, `user_id`, `template_id`, `kind`, sanitized `concept`, `status`, `active_user_id`, `attempts`, `lease_until`, `publish_lease_until`, `publish_attempts`, `reap_attempts`, `values`, `error_code`, `sheet_id`, `prompt_version`, `model`, `quota {kind, day_utc}`, `created_at`, `expires_at`. `prompt_version` is `vN+<12 hex of sha256(system prompt)>`; `model` is the model reported by the provider for the settling attempt. Both are internal and never appear in the user view. A sparse unique index on `active_user_id` enforces one open job per user; a TTL index on `expires_at` removes the document 24 h after creation; the sparse compound `{sheet_id, created_at}` index supports `MongoStore.ListBySheet(sheetID, from, to)`, the internal per-sheet/per-period query. Documents written before these fields read with empty strings.
+- `generations` — UUID v7 id, `user_id`, `template_id`, `kind`, sanitized `concept`, `status`, `active_user_id`, `attempts`, `lease_until`, `publish_lease_until`, `publish_attempts`, `reap_attempts`, `values`, `error_code`, `sheet_id`, `prompt_version`, `catalog_version`, `model`, `quota {kind, day_utc}`, `created_at`, `expires_at`. `prompt_version` is `vN+<12 hex of sha256(system prompt)>`; `catalog_version` is the Content catalog version (`srd-5.2.1+N`); `model` is the model reported by the provider for the settling attempt. All are internal and never appear in the user view. A sparse unique index on `active_user_id` enforces one open job per user; a TTL index on `expires_at` removes the document 24 h after creation; the sparse compound `{sheet_id, created_at}` index supports `MongoStore.ListBySheet(sheetID, from, to)`, the internal per-sheet/per-period query. Documents written before these fields read with empty strings.
 - `generation_cap` — one row per UTC day with `count`, expiring after 48 h; the cap is reserved atomically before the insert and is never refunded.
 - `generation_usage` — `{user_id, day_utc, count}` for the paid daily quota, unique per user and day, expiring after 48 h. `users` carries `llm_consent_at` and `llm_consent_version`. The admin `quota/reset` deletes today's row through `DeleteDaily` inside the same transaction as its `admin_audit` row; that is the only manual reset, and a Free account still reports zero remaining.
 
@@ -203,14 +203,15 @@ problem like any other; invalid output is retried twice with the problems sent b
 transport failures get one retry after 500 ms, and an open circuit breaker fails fast. A terminal
 failure stores its code and refunds the quota.
 
-The worker records a `prompt_version` and the actual `model` on every settled generation. The
-version is `v<N>+<first 12 hex of sha256(system prompt)>`, where `N` is `PromptVersionNumber` in
+The worker records a `prompt_version`, the Content `catalog_version` and the actual `model` on
+every settled generation. The prompt version is `v<N>+<first 12 hex of sha256(system prompt)>`, where `N` is `PromptVersionNumber` in
 `prompt.go` and the hash covers the assembled system prompt (preamble, Game system brief, guidance
 and field list), never the player's concept. A text change therefore changes the hash even when
 `N` was not bumped; bump `N` deliberately when the change is semantic. The model comes from the
 provider response of the settling attempt (the successful one, or the last invalid one), not from
-configuration, so a gateway fallback is visible. Queued/publish-failed and old documents may have
-empty values.
+configuration, so a gateway fallback is visible. The catalog version comes from the embedded
+`srd-5.2.1+N` constant, so a catalog bump is visible without changing the prompt hash. Queued/publish-failed
+and old documents may have empty values.
 
 Every provider call records `legnaris_gen_ai_client_operation_duration_seconds`,
 `legnaris_gen_ai_client_token_usage` and, on success, the provider-reported cost.
@@ -259,8 +260,8 @@ that every case declares its language and that pt-BR stays near 25% per suite, a
 enemy CR expectations. The runner prints a summary per suite with the suite label (template and
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
-one JSONL trace entry per attempt with the commit, prompt version, model, raw output, assembled
-sheet, latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final
+one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
+output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins

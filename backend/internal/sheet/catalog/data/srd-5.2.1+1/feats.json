@@ -10,7 +10,8 @@
       "repeatable": false,
       "mechanics": {
         "initiative_proficiency": true,
-        "initiative_swap": true
+        "initiative_swap": true,
+        "initiative_swap_excludes_incapacitated": true
       },
       "minimum_level": 1
     },
@@ -37,7 +38,8 @@
         "spell_change": "on_level_gain",
         "also_cast_with_slots": true
       },
-      "minimum_level": 1
+      "minimum_level": 1,
+      "repeatable_distinct": "spell_list"
     },
     {
       "id": "savage_attacker",

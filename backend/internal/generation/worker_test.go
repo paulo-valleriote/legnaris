@@ -20,6 +20,7 @@ import (
 	llmmocks "legnaris/backend/internal/llm/mocks"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/platform/breaker"
+	"legnaris/backend/internal/sheet/catalog"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/shared/env"
 	"legnaris/backend/shared/logger"
@@ -824,7 +825,7 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 		f.expectClaim(dailyReservation)
 		f.generateResponse(llm.Response{Output: json.RawMessage(validOutput), Model: "deepseek/deepseek-v4.1-flash-1017"}, nil)
 		f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.Anything, mock.MatchedBy(func(meta generation.Metadata) bool {
-			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.Model == "deepseek/deepseek-v4.1-flash-1017"
+			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.CatalogVersion == catalog.Version && meta.Model == "deepseek/deepseek-v4.1-flash-1017"
 		})).Return(true, nil).Once()
 
 		require.NoError(t, f.worker.Process(context.Background(), jobID))
@@ -837,7 +838,7 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 		f.generateResponse(llm.Response{Output: json.RawMessage(invalidOutput), Model: "model/first-attempt"}, nil)
 		f.generateResponse(llm.Response{Output: json.RawMessage(validOutput), Model: "model/second-attempt"}, nil)
 		f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.Anything, mock.MatchedBy(func(meta generation.Metadata) bool {
-			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.Model == "model/second-attempt"
+			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.CatalogVersion == catalog.Version && meta.Model == "model/second-attempt"
 		})).Return(true, nil).Once()
 
 		require.NoError(t, f.worker.Process(context.Background(), jobID))
@@ -853,7 +854,7 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 		f.tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
 			RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
 		f.jobs.EXPECT().FailRunning(mock.Anything, jobID, generation.ErrorCodeInvalidOutput, mock.MatchedBy(func(meta generation.Metadata) bool {
-			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.Model == "model/invalid-final"
+			return strings.HasPrefix(meta.PromptVersion, "v1+") && meta.CatalogVersion == catalog.Version && meta.Model == "model/invalid-final"
 		})).Return(generation.Document{ID: jobID, UserID: userID, Quota: dailyReservation}, true, nil).Once()
 		f.expectDailyRefund()
 

@@ -283,9 +283,10 @@ The `fifth` Game system also has a versioned Content catalog, distinct from the 
 the openly licensed names and mechanical data a Template may reference. It lives in
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under
 `data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
-classes, the 12 subclasses, 9 species, 8 lineages, 4 backgrounds and 17 feats; the class,
-subclass, species and background names in `game_system.go` derive from it, and `catalog_test.go`
-checks the counts, ids, levels and cross-references. A subclass carries its class, its features by level and its always-prepared spells
+classes, the 12 subclasses, 9 species, 8 lineages, 4 backgrounds, 17 feats, 28 eldritch
+invocations and 10 Metamagic options; the class, subclass, species and background names in
+`game_system.go` derive from it, and `catalog_test.go` checks the counts, ids, levels and
+cross-references. A subclass carries its class, its features by level and its always-prepared spells
 by class level, with an option for the Circle of the Land spell lists; feature text is not stored.
 A species carries its creature type, allowed sizes, speed, traits by level and options (such as the
 Draconic Ancestors or Giant Ancestries); a lineage carries its species, traits, spellcasting ability
@@ -296,7 +297,9 @@ Cleric or Wizard list), two skills, a fixed or chosen tool proficiency and the t
 equipment packages. A feat carries its category, minimum level, prerequisites, repeatable flag,
 ability choices/increase and structured mechanics (for example Magic Initiate's spell lists and
 spell counts, the Fighting Style conditions, Grappler's benefits and each Epic Boon's benefit);
-feat text is not stored. Prepared and granted spells are stored by SRD name until the spells entity
+feat text is not stored. An eldritch invocation carries its Warlock level, prerequisites,
+repeatability and mechanics (spell, at-will/free cast, numeric bonuses); a Metamagic option carries
+its Sorcery Point cost and mechanics. Neither stores the feature paragraph. Prepared and granted spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional

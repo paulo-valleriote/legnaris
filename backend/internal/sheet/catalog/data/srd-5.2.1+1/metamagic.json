@@ -1,0 +1,101 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "metamagic": [
+    {
+      "id": "careful_spell",
+      "name": "Careful Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "protect_creatures": "charisma_modifier"
+      }
+    },
+    {
+      "id": "distant_spell",
+      "name": "Distant Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "range_multiplier": 2,
+        "touch_range_ft": 30
+      }
+    },
+    {
+      "id": "empowered_spell",
+      "name": "Empowered Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "reroll_damage_dice": "charisma_modifier",
+        "allow_with_other": true
+      }
+    },
+    {
+      "id": "extended_spell",
+      "name": "Extended Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "duration_multiplier": 2,
+        "max_duration_hours": 24,
+        "concentration_advantage": true
+      }
+    },
+    {
+      "id": "heightened_spell",
+      "name": "Heightened Spell",
+      "sorcery_points": 2,
+      "mechanics": {
+        "save_disadvantage": true,
+        "targets": 1
+      }
+    },
+    {
+      "id": "quickened_spell",
+      "name": "Quickened Spell",
+      "sorcery_points": 2,
+      "mechanics": {
+        "casting_time": "bonus_action",
+        "no_leveled_spell_same_turn": true
+      }
+    },
+    {
+      "id": "seeking_spell",
+      "name": "Seeking Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "reroll_attack": true
+      }
+    },
+    {
+      "id": "subtle_spell",
+      "name": "Subtle Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "componentless": true,
+        "except_costly_materials": true
+      }
+    },
+    {
+      "id": "transmuted_spell",
+      "name": "Transmuted Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "damage_types": [
+          "acid",
+          "cold",
+          "fire",
+          "lightning",
+          "poison",
+          "thunder"
+        ]
+      }
+    },
+    {
+      "id": "twinned_spell",
+      "name": "Twinned Spell",
+      "sorcery_points": 1,
+      "mechanics": {
+        "effective_level_increase": 1
+      }
+    }
+  ]
+}

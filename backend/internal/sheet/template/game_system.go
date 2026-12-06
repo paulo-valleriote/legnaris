@@ -47,6 +47,8 @@ var fifthEditionNames = func() GameSystemNames {
 	subclasses := catalog.MustLoadSubclasses()
 	species := catalog.MustLoadSpecies()
 	backgrounds := catalog.MustLoadBackgrounds()
+	catalog.MustLoadInvocations()
+	catalog.MustLoadMetamagic()
 	return GameSystemNames{
 		Classes:     classes.ClassNames(),
 		Subclasses:  subclasses.SubclassNames(),

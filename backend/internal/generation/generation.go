@@ -77,6 +77,7 @@ type Document struct {
 	ErrorCode         string         `bson:"error_code,omitempty"`
 	SheetID           string         `bson:"sheet_id,omitempty"`
 	PromptVersion     string         `bson:"prompt_version,omitempty"`
+	CatalogVersion    string         `bson:"catalog_version,omitempty"`
 	Model             string         `bson:"model,omitempty"`
 	Quota             Reservation    `bson:"quota"`
 	CreatedAt         time.Time      `bson:"created_at"`
@@ -100,8 +101,9 @@ type Message struct {
 }
 
 type Metadata struct {
-	PromptVersion string
-	Model         string
+	PromptVersion  string
+	CatalogVersion string
+	Model          string
 }
 
 const (

@@ -41,11 +41,15 @@ var hitDice = map[int]bool{6: true, 8: true, 10: true, 12: true}
 var primaryAbilityModes = map[string]bool{"and": true, "or": true}
 
 const (
-	rechargeNone    = "none"
-	rechargeOneUse  = "one_use"
-	rechargeAllUses = "all_uses"
-	valueAll        = "all"
-	valueAny        = "any"
+	rechargeNone          = "none"
+	rechargeOneUse        = "one_use"
+	rechargeAllUses       = "all_uses"
+	valueAll              = "all"
+	valueAny              = "any"
+	valueCantrip          = "cantrip"
+	valueOncePerLongRest  = "once_per_long_rest"
+	valueBonusAction      = "bonus_action"
+	valueCharismaModifier = "charisma_modifier"
 )
 
 var rechargeAmounts = map[string]bool{
@@ -68,10 +72,10 @@ var damageTypeIDs = map[string]bool{
 	"psychic": true, "radiant": true, "slashing": true, "thunder": true,
 }
 
-var spellKindIDs = map[string]bool{"cantrip": true, "spell": true}
+var spellKindIDs = map[string]bool{valueCantrip: true, "spell": true}
 
 var freeCastIDs = map[string]bool{
-	"once_per_long_rest": true, "proficiency_bonus_per_long_rest": true,
+	valueOncePerLongRest: true, "proficiency_bonus_per_long_rest": true,
 }
 
 var spellSwapIDs = map[string]bool{"wizard_cantrip_on_long_rest": true}
@@ -96,6 +100,8 @@ var featAbilityModes = map[string]int{"one_plus_two": 1, "two_plus_one": 2, "plu
 
 var proficiencySources = map[string]bool{"skills": true, "tools": true}
 
+var featRepeatDistinct = map[string]bool{"spell_list": true}
+
 var attackTypeIDs = map[string]bool{"ranged": true, "melee": true}
 
 var gripIDs = map[string]bool{"two_hands": true}
@@ -110,16 +116,16 @@ var spellRecallMatchIDs = map[string]bool{"slot_level": true}
 
 var lightLevelIDs = map[string]bool{"dim": true, "darkness": true}
 
-var invisibilityActionIDs = map[string]bool{"bonus_action": true}
+var invisibilityActionIDs = map[string]bool{valueBonusAction: true}
 
-var invisibilityEndIDs = map[string]bool{"action": true, "bonus_action": true, "reaction": true}
+var invisibilityEndIDs = map[string]bool{"action": true, valueBonusAction: true, "reaction": true}
 
 var recoveryAmounts = map[string]bool{
 	valueAll: true, "one": true, "half_level_round_down": true,
 	"half_level_round_up": true, "to_two": true,
 }
 
-var recoveryFrequencies = map[string]bool{"": true, "once_per_long_rest": true}
+var recoveryFrequencies = map[string]bool{"": true, valueOncePerLongRest: true}
 
 const (
 	targetPactSlots  = "pact_slots"
@@ -351,15 +357,16 @@ type FeatData struct {
 }
 
 type Feat struct {
-	ID              string               `json:"id"`
-	Name            string               `json:"name"`
-	Category        string               `json:"category"`
-	MinimumLevel    int                  `json:"minimum_level"`
-	Prerequisites   []Prerequisite       `json:"prerequisites,omitempty"`
-	Repeatable      bool                 `json:"repeatable"`
-	AbilityChoices  []string             `json:"ability_choices,omitempty"`
-	AbilityIncrease *FeatAbilityIncrease `json:"ability_increase,omitempty"`
-	Mechanics       *FeatMechanics       `json:"mechanics,omitempty"`
+	ID                 string               `json:"id"`
+	Name               string               `json:"name"`
+	Category           string               `json:"category"`
+	MinimumLevel       int                  `json:"minimum_level"`
+	Prerequisites      []Prerequisite       `json:"prerequisites,omitempty"`
+	Repeatable         bool                 `json:"repeatable"`
+	RepeatableDistinct string               `json:"repeatable_distinct,omitempty"`
+	AbilityChoices     []string             `json:"ability_choices,omitempty"`
+	AbilityIncrease    *FeatAbilityIncrease `json:"ability_increase,omitempty"`
+	Mechanics          *FeatMechanics       `json:"mechanics,omitempty"`
 }
 
 type Prerequisite struct {
@@ -381,42 +388,43 @@ type FeatAbilityMode struct {
 }
 
 type FeatMechanics struct {
-	SpellListChoices               []string                 `json:"spell_list_choices,omitempty"`
-	Cantrips                       int                      `json:"cantrips,omitempty"`
-	Level1Spells                   int                      `json:"level1_spells,omitempty"`
-	SpellcastingAbilityChoices     []string                 `json:"spellcasting_ability_choices,omitempty"`
-	AlwaysPreparedLevel1           bool                     `json:"always_prepared_level1,omitempty"`
-	FreeCast                       string                   `json:"free_cast,omitempty"`
-	SpellChange                    string                   `json:"spell_change,omitempty"`
-	ProficiencyChoices             int                      `json:"proficiency_choices,omitempty"`
-	ProficiencyFrom                []string                 `json:"proficiency_from,omitempty"`
-	RangedAttackBonus              int                      `json:"ranged_attack_bonus,omitempty"`
-	ArmorClassBonus                int                      `json:"armor_class_bonus,omitempty"`
-	DamageDieMinimum               int                      `json:"damage_die_minimum,omitempty"`
-	OffhandDamageModifier          bool                     `json:"offhand_damage_modifier,omitempty"`
-	InitiativeProficiency          bool                     `json:"initiative_proficiency,omitempty"`
-	InitiativeSwap                 bool                     `json:"initiative_swap,omitempty"`
-	WeaponDamageRollTwiceChooseOne string                   `json:"weapon_damage_roll_twice_choose_one,omitempty"`
-	AlsoCastWithSlots              bool                     `json:"also_cast_with_slots,omitempty"`
-	PunchAndGrabOncePerTurn        bool                     `json:"punch_and_grab_once_per_turn,omitempty"`
-	AttackAdvantageVsGrappled      bool                     `json:"attack_advantage_vs_grappled,omitempty"`
-	FastWrestler                   bool                     `json:"fast_wrestler,omitempty"`
-	AttackType                     string                   `json:"attack_type,omitempty"`
-	RequiresArmor                  bool                     `json:"requires_armor,omitempty"`
-	ArmorTypes                     []string                 `json:"armor_types,omitempty"`
-	Grip                           string                   `json:"grip,omitempty"`
-	WeaponProperties               []string                 `json:"weapon_properties,omitempty"`
-	WeaponProperty                 string                   `json:"weapon_property,omitempty"`
-	AvoidDoubleAdd                 bool                     `json:"avoid_double_add,omitempty"`
-	PeerlessAim                    bool                     `json:"peerless_aim,omitempty"`
-	PeerlessAimRecharge            string                   `json:"peerless_aim_recharge,omitempty"`
-	Teleport                       *TeleportMechanic        `json:"teleport,omitempty"`
-	Fate                           *FateMechanic            `json:"fate,omitempty"`
-	IgnoreResistance               []string                 `json:"ignore_resistance,omitempty"`
-	CriticalExtraDamage            string                   `json:"critical_extra_damage,omitempty"`
-	SpellSlotRecall                *SpellSlotRecallMechanic `json:"spell_slot_recall,omitempty"`
-	Invisibility                   *InvisibilityMechanic    `json:"invisibility,omitempty"`
-	TruesightFt                    int                      `json:"truesight_ft,omitempty"`
+	SpellListChoices                    []string                 `json:"spell_list_choices,omitempty"`
+	Cantrips                            int                      `json:"cantrips,omitempty"`
+	Level1Spells                        int                      `json:"level1_spells,omitempty"`
+	SpellcastingAbilityChoices          []string                 `json:"spellcasting_ability_choices,omitempty"`
+	AlwaysPreparedLevel1                bool                     `json:"always_prepared_level1,omitempty"`
+	FreeCast                            string                   `json:"free_cast,omitempty"`
+	SpellChange                         string                   `json:"spell_change,omitempty"`
+	ProficiencyChoices                  int                      `json:"proficiency_choices,omitempty"`
+	ProficiencyFrom                     []string                 `json:"proficiency_from,omitempty"`
+	RangedAttackBonus                   int                      `json:"ranged_attack_bonus,omitempty"`
+	ArmorClassBonus                     int                      `json:"armor_class_bonus,omitempty"`
+	DamageDieMinimum                    int                      `json:"damage_die_minimum,omitempty"`
+	OffhandDamageModifier               bool                     `json:"offhand_damage_modifier,omitempty"`
+	InitiativeProficiency               bool                     `json:"initiative_proficiency,omitempty"`
+	InitiativeSwap                      bool                     `json:"initiative_swap,omitempty"`
+	InitiativeSwapExcludesIncapacitated bool                     `json:"initiative_swap_excludes_incapacitated,omitempty"`
+	WeaponDamageRollTwiceChooseOne      string                   `json:"weapon_damage_roll_twice_choose_one,omitempty"`
+	AlsoCastWithSlots                   bool                     `json:"also_cast_with_slots,omitempty"`
+	PunchAndGrabOncePerTurn             bool                     `json:"punch_and_grab_once_per_turn,omitempty"`
+	AttackAdvantageVsGrappled           bool                     `json:"attack_advantage_vs_grappled,omitempty"`
+	FastWrestler                        bool                     `json:"fast_wrestler,omitempty"`
+	AttackType                          string                   `json:"attack_type,omitempty"`
+	RequiresArmor                       bool                     `json:"requires_armor,omitempty"`
+	ArmorTypes                          []string                 `json:"armor_types,omitempty"`
+	Grip                                string                   `json:"grip,omitempty"`
+	WeaponProperties                    []string                 `json:"weapon_properties,omitempty"`
+	WeaponProperty                      string                   `json:"weapon_property,omitempty"`
+	AvoidDoubleAdd                      bool                     `json:"avoid_double_add,omitempty"`
+	PeerlessAim                         bool                     `json:"peerless_aim,omitempty"`
+	PeerlessAimRecharge                 string                   `json:"peerless_aim_recharge,omitempty"`
+	Teleport                            *TeleportMechanic        `json:"teleport,omitempty"`
+	Fate                                *FateMechanic            `json:"fate,omitempty"`
+	IgnoreResistance                    []string                 `json:"ignore_resistance,omitempty"`
+	CriticalExtraDamage                 string                   `json:"critical_extra_damage,omitempty"`
+	SpellSlotRecall                     *SpellSlotRecallMechanic `json:"spell_slot_recall,omitempty"`
+	Invisibility                        *InvisibilityMechanic    `json:"invisibility,omitempty"`
+	TruesightFt                         int                      `json:"truesight_ft,omitempty"`
 }
 
 type TeleportMechanic struct {
@@ -1287,6 +1295,9 @@ func validateFeat(feat Feat, classIDs map[string]bool) error {
 	if feat.MinimumLevel < 1 || feat.MinimumLevel > 20 {
 		return fmt.Errorf("invalid minimum level %d", feat.MinimumLevel)
 	}
+	if feat.RepeatableDistinct != "" && (!feat.Repeatable || !featRepeatDistinct[feat.RepeatableDistinct]) {
+		return fmt.Errorf("invalid repeatable distinct %q", feat.RepeatableDistinct)
+	}
 	if err := validatePrerequisites(feat.Prerequisites); err != nil {
 		return err
 	}
@@ -1668,7 +1679,7 @@ func validateGrantedSpell(spell GrantedSpell) error {
 	if spell.FreeCast != "" && (!freeCastIDs[spell.FreeCast] || !spell.AlwaysPrepared) {
 		return fmt.Errorf("granted spell %q has an invalid free cast", spell.Name)
 	}
-	if spell.Swap != "" && (!spellSwapIDs[spell.Swap] || spell.Kind != "cantrip") {
+	if spell.Swap != "" && (!spellSwapIDs[spell.Swap] || spell.Kind != valueCantrip) {
 		return fmt.Errorf("granted spell %q has an invalid swap", spell.Name)
 	}
 	if spell.Source != "" && !slugPattern.MatchString(spell.Source) {

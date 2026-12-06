@@ -12,6 +12,7 @@ import (
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/platform/breaker"
+	"legnaris/backend/internal/sheet/catalog"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/shared/logger"
 )
@@ -141,7 +142,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	meta := Metadata{PromptVersion: PromptVersion(system)}
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
 
 	temperature := Temperature
 	var problems []string
