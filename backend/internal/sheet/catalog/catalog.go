@@ -4,6 +4,7 @@ import (
 	"embed"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 
 	sharedjson "legnaris/backend/shared/json"
@@ -82,6 +83,16 @@ var creatureTypeIDs = map[string]bool{"humanoid": true}
 var abilityIncreaseModes = map[string]int{"two_one": 2, "all_one": 3}
 
 var toolProficiencyModes = map[string]bool{"fixed": true, "choice": true}
+
+var featCategoryIDs = map[string]bool{
+	"origin": true, "general": true, "fighting_style": true, "epic_boon": true,
+}
+
+var featPrerequisiteTypes = map[string]bool{"ability": true, "feature": true}
+
+var featAbilityModes = map[string]int{"one_plus_two": 1, "two_plus_one": 2, "plus_one": 1}
+
+var proficiencySources = map[string]bool{"skills": true, "tools": true}
 
 var recoveryAmounts = map[string]bool{
 	"all": true, "one": true, "half_level_round_down": true,
@@ -288,7 +299,7 @@ type Background struct {
 	Name            string            `json:"name"`
 	AbilityScores   []string          `json:"ability_scores"`
 	AbilityIncrease AbilityIncrease   `json:"ability_score_increase"`
-	Feat            string            `json:"feat"`
+	FeatID          string            `json:"feat_id"`
 	FeatOption      string            `json:"feat_option,omitempty"`
 	Skills          []string          `json:"skills"`
 	ToolProficiency ToolProficiency   `json:"tool_proficiency"`
@@ -310,6 +321,61 @@ type ToolProficiency struct {
 	Name     string `json:"name,omitempty"`
 	Category string `json:"category,omitempty"`
 	Count    int    `json:"count,omitempty"`
+}
+
+type FeatData struct {
+	Version string `json:"version"`
+	Source  string `json:"source"`
+	License string `json:"license"`
+	Feats   []Feat `json:"feats"`
+}
+
+type Feat struct {
+	ID              string               `json:"id"`
+	Name            string               `json:"name"`
+	Category        string               `json:"category"`
+	LevelMin        int                  `json:"level_min"`
+	Prerequisites   []Prerequisite       `json:"prerequisites,omitempty"`
+	Repeatable      bool                 `json:"repeatable"`
+	AbilityChoices  []string             `json:"ability_choices,omitempty"`
+	AbilityIncrease *FeatAbilityIncrease `json:"ability_increase,omitempty"`
+	Mechanics       *FeatMechanics       `json:"mechanics,omitempty"`
+}
+
+type Prerequisite struct {
+	Type      string   `json:"type"`
+	Abilities []string `json:"abilities,omitempty"`
+	Minimum   int      `json:"minimum,omitempty"`
+	Feature   string   `json:"feature,omitempty"`
+}
+
+type FeatAbilityIncrease struct {
+	Maximum int               `json:"maximum"`
+	Modes   []FeatAbilityMode `json:"modes"`
+}
+
+type FeatAbilityMode struct {
+	ID     string `json:"id"`
+	Values []int  `json:"values"`
+}
+
+type FeatMechanics struct {
+	SpellListChoices           []string `json:"spell_list_choices,omitempty"`
+	Cantrips                   int      `json:"cantrips,omitempty"`
+	Level1Spells               int      `json:"level1_spells,omitempty"`
+	SpellcastingAbilityChoices []string `json:"spellcasting_ability_choices,omitempty"`
+	AlwaysPreparedLevel1       bool     `json:"always_prepared_level1,omitempty"`
+	FreeCast                   string   `json:"free_cast,omitempty"`
+	SpellChange                string   `json:"spell_change,omitempty"`
+	ProficiencyChoices         int      `json:"proficiency_choices,omitempty"`
+	ProficiencyFrom            []string `json:"proficiency_from,omitempty"`
+	RangedAttackBonus          int      `json:"ranged_attack_bonus,omitempty"`
+	ArmorClassBonus            int      `json:"armor_class_bonus,omitempty"`
+	DamageDieMinimum           int      `json:"damage_die_minimum,omitempty"`
+	OffhandDamageModifier      bool     `json:"offhand_damage_modifier,omitempty"`
+	InitiativeProficiency      bool     `json:"initiative_proficiency,omitempty"`
+	InitiativeSwap             bool     `json:"initiative_swap,omitempty"`
+	WeaponDamageReroll         string   `json:"weapon_damage_reroll,omitempty"`
 }
 
 func Load() (*Data, error) {
@@ -462,7 +528,11 @@ func LoadBackgrounds() (*BackgroundData, error) {
 	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
 		return nil, fmt.Errorf("decode catalog backgrounds: %w", err)
 	}
-	if err := data.validate(); err != nil {
+	feats, err := LoadFeats()
+	if err != nil {
+		return nil, err
+	}
+	if err := data.validate(feats); err != nil {
 		return nil, err
 	}
 	return &data, nil
@@ -491,6 +561,50 @@ func (data *BackgroundData) BackgroundByID(id string) (Background, bool) {
 		}
 	}
 	return Background{}, false
+}
+
+func LoadFeats() (*FeatData, error) {
+	raw, err := dataFS.ReadFile("data/" + Version + "/feats.json")
+	if err != nil {
+		return nil, fmt.Errorf("read catalog feats: %w", err)
+	}
+	var data FeatData
+	if err := sharedjson.DecodeBytesStrict(raw, &data); err != nil {
+		return nil, fmt.Errorf("decode catalog feats: %w", err)
+	}
+	classes, err := Load()
+	if err != nil {
+		return nil, err
+	}
+	if err := data.validate(classes); err != nil {
+		return nil, err
+	}
+	return &data, nil
+}
+
+func MustLoadFeats() *FeatData {
+	data, err := LoadFeats()
+	if err != nil {
+		panic(err)
+	}
+	return data
+}
+
+func (data *FeatData) FeatNames() []string {
+	names := make([]string, 0, len(data.Feats))
+	for _, feat := range data.Feats {
+		names = append(names, feat.Name)
+	}
+	return names
+}
+
+func (data *FeatData) FeatByID(id string) (Feat, bool) {
+	for _, feat := range data.Feats {
+		if feat.ID == id {
+			return feat, true
+		}
+	}
+	return Feat{}, false
 }
 
 func (data *Data) validate() error {
@@ -944,7 +1058,7 @@ func validateLineageEntries(lineages []Lineage, speciesIDs map[string]bool) erro
 	return nil
 }
 
-func (data *BackgroundData) validate() error {
+func (data *BackgroundData) validate(feats *FeatData) error {
 	if data.Version != Version {
 		return fmt.Errorf("background catalog version %q does not match %q", data.Version, Version)
 	}
@@ -963,7 +1077,7 @@ func (data *BackgroundData) validate() error {
 		if !slugPattern.MatchString(background.ID) || ids[background.ID] || background.Name == "" || names[background.Name] {
 			return fmt.Errorf("invalid background %q", background.ID)
 		}
-		if err := validateBackground(background); err != nil {
+		if err := validateBackground(background, feats); err != nil {
 			return fmt.Errorf("background %q: %w", background.ID, err)
 		}
 		ids[background.ID] = true
@@ -972,15 +1086,23 @@ func (data *BackgroundData) validate() error {
 	return nil
 }
 
-func validateBackground(background Background) error {
+func validateBackground(background Background, feats *FeatData) error {
 	if err := validateAbilities("ability scores", background.AbilityScores, 3, 3); err != nil {
 		return err
 	}
 	if err := validateAbilityIncrease(background.AbilityIncrease); err != nil {
 		return err
 	}
-	if strings.TrimSpace(background.Feat) == "" {
-		return fmt.Errorf("has no feat")
+	feat, ok := feats.FeatByID(background.FeatID)
+	if !ok {
+		return fmt.Errorf("has unknown feat %q", background.FeatID)
+	}
+	if feat.Mechanics != nil && len(feat.Mechanics.SpellListChoices) > 0 {
+		if background.FeatOption == "" || !slices.Contains(feat.Mechanics.SpellListChoices, background.FeatOption) {
+			return fmt.Errorf("feat %q needs a valid option", background.FeatID)
+		}
+	} else if background.FeatOption != "" {
+		return fmt.Errorf("feat %q does not take an option", background.FeatID)
 	}
 	if len(background.Skills) != 2 {
 		return fmt.Errorf("has %d skills, want 2", len(background.Skills))
@@ -1049,6 +1171,190 @@ func validateBackgroundEquipment(equipment []EquipmentOption) error {
 			return fmt.Errorf("invalid equipment option %q", option.Label)
 		}
 		labels[option.Label] = true
+	}
+	return nil
+}
+
+func (data *FeatData) validate(classes *Data) error {
+	if data.Version != Version {
+		return fmt.Errorf("feat catalog version %q does not match %q", data.Version, Version)
+	}
+	if strings.TrimSpace(data.Source) == "" {
+		return fmt.Errorf("feat catalog source is empty")
+	}
+	if strings.TrimSpace(data.License) == "" {
+		return fmt.Errorf("feat catalog license is empty")
+	}
+	if len(data.Feats) != 17 {
+		return fmt.Errorf("feat catalog has %d feats, want 17", len(data.Feats))
+	}
+	classIDs := make(map[string]bool, len(classes.Classes))
+	for _, class := range classes.Classes {
+		classIDs[class.ID] = true
+	}
+	ids := make(map[string]bool, len(data.Feats))
+	names := make(map[string]bool, len(data.Feats))
+	categories := make(map[string]int, len(featCategoryIDs))
+	for _, feat := range data.Feats {
+		if !slugPattern.MatchString(feat.ID) || ids[feat.ID] || feat.Name == "" || names[feat.Name] {
+			return fmt.Errorf("invalid feat %q", feat.ID)
+		}
+		if err := validateFeat(feat, classIDs); err != nil {
+			return fmt.Errorf("feat %q: %w", feat.ID, err)
+		}
+		ids[feat.ID] = true
+		names[feat.Name] = true
+		categories[feat.Category]++
+	}
+	want := map[string]int{"origin": 4, "general": 2, "fighting_style": 4, "epic_boon": 7}
+	for category, count := range want {
+		if categories[category] != count {
+			return fmt.Errorf("feat catalog has %d %s feats, want %d", categories[category], category, count)
+		}
+	}
+	return nil
+}
+
+func validateFeat(feat Feat, classIDs map[string]bool) error {
+	if !featCategoryIDs[feat.Category] {
+		return fmt.Errorf("invalid category %q", feat.Category)
+	}
+	if feat.LevelMin < 1 || feat.LevelMin > 20 {
+		return fmt.Errorf("invalid minimum level %d", feat.LevelMin)
+	}
+	if err := validatePrerequisites(feat.Prerequisites); err != nil {
+		return err
+	}
+	if len(feat.AbilityChoices) > 0 {
+		if err := validateAbilities("ability choice", feat.AbilityChoices, 1, 6); err != nil {
+			return err
+		}
+	}
+	if feat.AbilityIncrease != nil {
+		if len(feat.AbilityChoices) == 0 {
+			return fmt.Errorf("ability increase has no ability choices")
+		}
+		if err := validateFeatAbilityIncrease(*feat.AbilityIncrease); err != nil {
+			return err
+		}
+	}
+	if feat.Mechanics != nil {
+		if err := validateFeatMechanics(*feat.Mechanics, classIDs); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validatePrerequisites(prerequisites []Prerequisite) error {
+	for _, prerequisite := range prerequisites {
+		if !featPrerequisiteTypes[prerequisite.Type] {
+			return fmt.Errorf("invalid prerequisite type %q", prerequisite.Type)
+		}
+		if prerequisite.Type == "ability" {
+			if prerequisite.Minimum <= 0 || prerequisite.Feature != "" {
+				return fmt.Errorf("invalid ability prerequisite")
+			}
+			if err := validateAbilities("prerequisite ability", prerequisite.Abilities, 1, 6); err != nil {
+				return err
+			}
+			continue
+		}
+		if strings.TrimSpace(prerequisite.Feature) == "" || len(prerequisite.Abilities) > 0 || prerequisite.Minimum != 0 {
+			return fmt.Errorf("invalid feature prerequisite")
+		}
+	}
+	return nil
+}
+
+func validateFeatAbilityIncrease(increase FeatAbilityIncrease) error {
+	if increase.Maximum != 20 && increase.Maximum != 30 {
+		return fmt.Errorf("ability increase has invalid maximum %d", increase.Maximum)
+	}
+	if len(increase.Modes) == 0 {
+		return fmt.Errorf("ability increase has no modes")
+	}
+	ids := make(map[string]bool, len(increase.Modes))
+	for _, mode := range increase.Modes {
+		want, ok := featAbilityModes[mode.ID]
+		if !ok || ids[mode.ID] || len(mode.Values) != want {
+			return fmt.Errorf("invalid ability increase mode %q", mode.ID)
+		}
+		switch mode.ID {
+		case "one_plus_two":
+			if mode.Values[0] != 2 {
+				return fmt.Errorf("ability increase mode %q has invalid values", mode.ID)
+			}
+		case "two_plus_one":
+			if mode.Values[0] != 1 || mode.Values[1] != 1 {
+				return fmt.Errorf("ability increase mode %q has invalid values", mode.ID)
+			}
+		case "plus_one":
+			if mode.Values[0] != 1 {
+				return fmt.Errorf("ability increase mode %q has invalid values", mode.ID)
+			}
+		}
+		ids[mode.ID] = true
+	}
+	return nil
+}
+
+func validateFeatMechanics(mechanics FeatMechanics, classIDs map[string]bool) error {
+	if err := validateFeatSpellMechanics(mechanics, classIDs); err != nil {
+		return err
+	}
+	if err := validateFeatProficiencyMechanics(mechanics); err != nil {
+		return err
+	}
+	return validateFeatBonusMechanics(mechanics)
+}
+
+func validateFeatSpellMechanics(mechanics FeatMechanics, classIDs map[string]bool) error {
+	lists := make(map[string]bool, len(mechanics.SpellListChoices))
+	for _, list := range mechanics.SpellListChoices {
+		if !classIDs[list] || lists[list] {
+			return fmt.Errorf("invalid or duplicate spell list %q", list)
+		}
+		lists[list] = true
+	}
+	if len(lists) > 0 && (mechanics.Cantrips <= 0 || mechanics.Level1Spells <= 0) {
+		return fmt.Errorf("spell list choices lack cantrip or level 1 spell counts")
+	}
+	if mechanics.Cantrips < 0 || mechanics.Level1Spells < 0 {
+		return fmt.Errorf("feat spell mechanics have a negative value")
+	}
+	if err := validateAbilityChoices(mechanics.SpellcastingAbilityChoices); err != nil {
+		return err
+	}
+	if mechanics.FreeCast != "" && !freeCastIDs[mechanics.FreeCast] {
+		return fmt.Errorf("invalid free cast %q", mechanics.FreeCast)
+	}
+	if mechanics.SpellChange != "" && mechanics.SpellChange != "on_level_gain" {
+		return fmt.Errorf("invalid spell change %q", mechanics.SpellChange)
+	}
+	return nil
+}
+
+func validateFeatProficiencyMechanics(mechanics FeatMechanics) error {
+	if mechanics.ProficiencyChoices < 0 {
+		return fmt.Errorf("feat proficiency mechanics have a negative value")
+	}
+	sources := make(map[string]bool, len(mechanics.ProficiencyFrom))
+	for _, source := range mechanics.ProficiencyFrom {
+		if !proficiencySources[source] || sources[source] {
+			return fmt.Errorf("invalid or duplicate proficiency source %q", source)
+		}
+		sources[source] = true
+	}
+	return nil
+}
+
+func validateFeatBonusMechanics(mechanics FeatMechanics) error {
+	if mechanics.RangedAttackBonus < 0 || mechanics.ArmorClassBonus < 0 || mechanics.DamageDieMinimum < 0 {
+		return fmt.Errorf("feat bonus mechanics have a negative value")
+	}
+	if mechanics.WeaponDamageReroll != "" && mechanics.WeaponDamageReroll != "once_per_turn" {
+		return fmt.Errorf("invalid weapon damage reroll %q", mechanics.WeaponDamageReroll)
 	}
 	return nil
 }

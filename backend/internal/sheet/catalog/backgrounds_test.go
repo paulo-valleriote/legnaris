@@ -21,7 +21,7 @@ func TestBackgroundTable(t *testing.T) {
 	tests := []struct {
 		id         string
 		abilities  []string
-		feat       string
+		featID     string
 		featOption string
 		skills     []string
 		tool       ToolProficiency
@@ -29,7 +29,7 @@ func TestBackgroundTable(t *testing.T) {
 	}{
 		{
 			id: "acolyte", abilities: []string{"intelligence", "wisdom", "charisma"},
-			feat: "Magic Initiate", featOption: "Cleric", skills: []string{"insight", "religion"},
+			featID: "magic_initiate", featOption: "cleric", skills: []string{"insight", "religion"},
 			tool: ToolProficiency{Mode: "fixed", Name: "Calligrapher's Supplies"},
 			equipment: []EquipmentOption{
 				{Label: "A", Text: "Calligrapher's Supplies, Book (prayers), Holy Symbol, Parchment (10 sheets), Robe, and 8 GP", Gold: 8},
@@ -38,7 +38,7 @@ func TestBackgroundTable(t *testing.T) {
 		},
 		{
 			id: "criminal", abilities: []string{"dexterity", "constitution", "intelligence"},
-			feat: "Alert", skills: []string{"sleightOfHand", "stealth"},
+			featID: "alert", skills: []string{"sleightOfHand", "stealth"},
 			tool: ToolProficiency{Mode: "fixed", Name: "Thieves' Tools"},
 			equipment: []EquipmentOption{
 				{Label: "A", Text: "2 Daggers, Thieves' Tools, Crowbar, 2 Pouches, Traveler's Clothes, and 16 GP", Gold: 16},
@@ -47,7 +47,7 @@ func TestBackgroundTable(t *testing.T) {
 		},
 		{
 			id: "sage", abilities: []string{"constitution", "intelligence", "wisdom"},
-			feat: "Magic Initiate", featOption: "Wizard", skills: []string{"arcana", "history"},
+			featID: "magic_initiate", featOption: "wizard", skills: []string{"arcana", "history"},
 			tool: ToolProficiency{Mode: "fixed", Name: "Calligrapher's Supplies"},
 			equipment: []EquipmentOption{
 				{Label: "A", Text: "Quarterstaff, Calligrapher's Supplies, Book (history), Parchment (8 sheets), Robe, and 8 GP", Gold: 8},
@@ -56,7 +56,7 @@ func TestBackgroundTable(t *testing.T) {
 		},
 		{
 			id: "soldier", abilities: []string{"strength", "dexterity", "constitution"},
-			feat: "Savage Attacker", skills: []string{"athletics", "intimidation"},
+			featID: "savage_attacker", skills: []string{"athletics", "intimidation"},
 			tool: ToolProficiency{Mode: "choice", Category: "Gaming Set", Count: 1},
 			equipment: []EquipmentOption{
 				{Label: "A", Text: "Spear, Shortbow, 20 Arrows, Gaming Set (same as above), Healer's Kit, Quiver, Traveler's Clothes, and 14 GP", Gold: 14},
@@ -68,7 +68,7 @@ func TestBackgroundTable(t *testing.T) {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
 			background := backgroundByID(t, data, test.id)
 			assert.Equal(t, test.abilities, background.AbilityScores)
-			assert.Equal(t, test.feat, background.Feat)
+			assert.Equal(t, test.featID, background.FeatID)
 			assert.Equal(t, test.featOption, background.FeatOption)
 			assert.Equal(t, test.skills, background.Skills)
 			assert.Equal(t, test.tool, background.ToolProficiency)
