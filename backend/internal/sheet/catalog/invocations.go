@@ -138,26 +138,16 @@ func (data *InvocationData) InvocationByID(id string) (Invocation, bool) {
 }
 
 func (data *InvocationData) validate() error {
-	if data.Version != Version {
-		return fmt.Errorf("invocation catalog version %q does not match %q", data.Version, Version)
+	if err := validateCatalogHeader("invocation", data.Version, data.Source, data.License, len(data.Invocations), 28); err != nil {
+		return err
 	}
-	if strings.TrimSpace(data.Source) == "" {
-		return fmt.Errorf("invocation catalog source is empty")
-	}
-	if strings.TrimSpace(data.License) == "" {
-		return fmt.Errorf("invocation catalog license is empty")
-	}
-	if len(data.Invocations) != 28 {
-		return fmt.Errorf("invocation catalog has %d invocations, want 28", len(data.Invocations))
-	}
-	ids := make(map[string]bool, len(data.Invocations))
-	names := make(map[string]bool, len(data.Invocations))
+	entries := make([]catalogEntry, 0, len(data.Invocations))
 	for _, invocation := range data.Invocations {
-		if !slugPattern.MatchString(invocation.ID) || ids[invocation.ID] || invocation.Name == "" || names[invocation.Name] {
-			return fmt.Errorf("invalid invocation %q", invocation.ID)
-		}
-		ids[invocation.ID] = true
-		names[invocation.Name] = true
+		entries = append(entries, catalogEntry{ID: invocation.ID, Name: invocation.Name})
+	}
+	ids, err := validateCatalogIdentities("invocation", entries)
+	if err != nil {
+		return err
 	}
 	for _, invocation := range data.Invocations {
 		if err := validateInvocation(invocation, ids); err != nil {

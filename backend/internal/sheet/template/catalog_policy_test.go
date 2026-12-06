@@ -345,6 +345,20 @@ func TestContentCatalogDenylist(t *testing.T) {
 		}
 	}
 
+	spells := catalog.MustLoadSpells()
+	for _, spell := range spells.Spells {
+		values := []string{spell.Name, spell.School, spell.CastingTime, spell.Range.Type, spell.Duration}
+		values = append(values, spell.Components...)
+		for _, class := range spell.Classes {
+			values = append(values, class.ID)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog spell %q contains the denied term %q", spell.ID, term)
+			}
+		}
+	}
+
 	metamagic := catalog.MustLoadMetamagic()
 	for _, option := range metamagic.Metamagic {
 		values := []string{option.Name}

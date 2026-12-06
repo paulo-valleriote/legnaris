@@ -1,0 +1,331 @@
+LGN-590 — Content catalog: spells review sample (part 1: cantrips)
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+Check these fields against the official PDF: name, level, school, classes, casting time, range, components, duration, concentration and ritual.
+Only names and mechanical data are stored; spell rules text is not part of the catalog.
+This part covers the 27 SRD cantrips. The remaining 71 cited spell names are tracked as pending for the later slices.
+Cantrips are at their alphabetical entries in the printed Spell Descriptions; each entry cites its printed page.
+
+========================================================================
+Acid Splash (SRD 5.2.1 p. 107)
+Level: 0 (cantrip)
+School: evocation
+Classes: sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Chill Touch (SRD 5.2.1 p. 115)
+Level: 0 (cantrip)
+School: necromancy
+Classes: sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Dancing Lights (SRD 5.2.1 p. 121)
+Level: 0 (cantrip)
+School: illusion
+Classes: bard (level 0), sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 120 feet
+Components: V, S, M
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Druidcraft (SRD 5.2.1 p. 126)
+Level: 0 (cantrip)
+School: transmutation
+Classes: druid (level 0)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Eldritch Blast (SRD 5.2.1 p. 127)
+Level: 0 (cantrip)
+School: evocation
+Classes: warlock (level 0)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Elementalism (SRD 5.2.1 p. 127)
+Level: 0 (cantrip)
+School: transmutation
+Classes: druid (level 0), sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Fire Bolt (SRD 5.2.1 p. 132)
+Level: 0 (cantrip)
+School: evocation
+Classes: sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Guidance (SRD 5.2.1 p. 138)
+Level: 0 (cantrip)
+School: divination
+Classes: cleric (level 0), druid (level 0)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Light (SRD 5.2.1 p. 144)
+Level: 0 (cantrip)
+School: evocation
+Classes: bard (level 0), cleric (level 0), sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: Touch
+Components: V, M
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Mage Hand (SRD 5.2.1 p. 145)
+Level: 0 (cantrip)
+School: conjuration
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Mending (SRD 5.2.1 p. 148)
+Level: 0 (cantrip)
+School: transmutation
+Classes: bard (level 0), cleric (level 0), druid (level 0), sorcerer (level 0), wizard (level 0)
+Casting time: 1 minute
+Range: Touch
+Components: V, S, M
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Message (SRD 5.2.1 p. 148)
+Level: 0 (cantrip)
+School: transmutation
+Classes: bard (level 0), druid (level 0), sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 120 feet
+Components: S, M
+Duration: 1 round
+Concentration: no
+Ritual: no
+
+========================================================================
+Minor Illusion (SRD 5.2.1 p. 149)
+Level: 0 (cantrip)
+School: illusion
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: 30 feet
+Components: S, M
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Poison Spray (SRD 5.2.1 p. 153)
+Level: 0 (cantrip)
+School: necromancy
+Classes: druid (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Prestidigitation (SRD 5.2.1 p. 154)
+Level: 0 (cantrip)
+School: transmutation
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: 10 feet
+Components: V, S
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Produce Flame (SRD 5.2.1 p. 156)
+Level: 0 (cantrip)
+School: conjuration
+Classes: druid (level 0)
+Casting time: Bonus action
+Range: Self
+Components: V, S
+Duration: 10 minutes
+Concentration: no
+Ritual: no
+
+========================================================================
+Ray of Frost (SRD 5.2.1 p. 157)
+Level: 0 (cantrip)
+School: evocation
+Classes: sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Resistance (SRD 5.2.1 p. 158)
+Level: 0 (cantrip)
+School: abjuration
+Classes: cleric (level 0), druid (level 0)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Sacred Flame (SRD 5.2.1 p. 159)
+Level: 0 (cantrip)
+School: evocation
+Classes: cleric (level 0)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Shillelagh (SRD 5.2.1 p. 162)
+Level: 0 (cantrip)
+School: transmutation
+Classes: druid (level 0)
+Casting time: Bonus action
+Range: Self
+Components: V, S, M
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Shocking Grasp (SRD 5.2.1 p. 162)
+Level: 0 (cantrip)
+School: evocation
+Classes: sorcerer (level 0), wizard (level 0)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Sorcerous Burst (SRD 5.2.1 p. 163)
+Level: 0 (cantrip)
+School: evocation
+Classes: sorcerer (level 0)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Spare the Dying (SRD 5.2.1 p. 163)
+Level: 0 (cantrip)
+School: necromancy
+Classes: cleric (level 0), druid (level 0)
+Casting time: Action
+Range: 15 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Starry Wisp (SRD 5.2.1 p. 165)
+Level: 0 (cantrip)
+School: evocation
+Classes: bard (level 0), druid (level 0)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Thaumaturgy (SRD 5.2.1 p. 169)
+Level: 0 (cantrip)
+School: transmutation
+Classes: cleric (level 0)
+Casting time: Action
+Range: 30 feet
+Components: V
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+True Strike (SRD 5.2.1 p. 171)
+Level: 0 (cantrip)
+School: divination
+Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
+Casting time: Action
+Range: Self
+Components: S, M
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Vicious Mockery (SRD 5.2.1 p. 171)
+Level: 0 (cantrip)
+School: enchantment
+Classes: bard (level 0)
+Casting time: Action
+Range: 60 feet
+Components: V
+Duration: Instantaneous
+Concentration: no
+Ritual: no
