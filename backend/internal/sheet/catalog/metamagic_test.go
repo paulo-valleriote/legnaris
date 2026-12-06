@@ -32,6 +32,7 @@ func TestMetamagicTable(t *testing.T) {
 			check: func(t *testing.T, mechanics *MetamagicMechanics) {
 				require.NotNil(t, mechanics)
 				assert.Equal(t, "charisma_modifier", mechanics.ProtectCreatures)
+				assert.Equal(t, 1, mechanics.ProtectCreaturesMinimum)
 			},
 		},
 		{
@@ -47,6 +48,7 @@ func TestMetamagicTable(t *testing.T) {
 			check: func(t *testing.T, mechanics *MetamagicMechanics) {
 				require.NotNil(t, mechanics)
 				assert.Equal(t, "charisma_modifier", mechanics.RerollDamageDice)
+				assert.Equal(t, 1, mechanics.RerollDamageDiceMinimum)
 				assert.True(t, mechanics.AllowWithOther)
 			},
 		},
@@ -113,6 +115,17 @@ func TestMetamagicTable(t *testing.T) {
 			test.check(t, option.Mechanics)
 		})
 	}
+}
+
+func TestValidateMetamagicMechanicsRejectsIncompleteValues(t *testing.T) {
+	t.Run("Error: protect creatures without a minimum", func(t *testing.T) {
+		err := validateMetamagicMechanics(MetamagicMechanics{ProtectCreatures: valueCharismaModifier})
+		require.Error(t, err)
+	})
+	t.Run("Error: reroll damage dice without a minimum", func(t *testing.T) {
+		err := validateMetamagicMechanics(MetamagicMechanics{RerollDamageDice: valueCharismaModifier})
+		require.Error(t, err)
+	})
 }
 
 func TestMetamagicByIDRejectsUnknown(t *testing.T) {

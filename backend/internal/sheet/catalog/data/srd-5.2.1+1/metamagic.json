@@ -8,7 +8,8 @@
       "name": "Careful Spell",
       "sorcery_points": 1,
       "mechanics": {
-        "protect_creatures": "charisma_modifier"
+        "protect_creatures": "charisma_modifier",
+        "protect_creatures_minimum": 1
       }
     },
     {
@@ -26,7 +27,8 @@
       "sorcery_points": 1,
       "mechanics": {
         "reroll_damage_dice": "charisma_modifier",
-        "allow_with_other": true
+        "allow_with_other": true,
+        "reroll_damage_dice_minimum": 1
       }
     },
     {

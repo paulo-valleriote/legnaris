@@ -8,7 +8,7 @@ The cited page range is the printed SRD pages 66-67 checked on 2026-12-06.
 ========================================================================
 Careful Spell (SRD 5.2.1 pp. 66-67)
 Cost: 1 Sorcery Point
-Mechanics: {"protect_creatures": "charisma_modifier"}
+Mechanics: {"protect_creatures": "charisma_modifier", "protect_creatures_minimum": 1}
 
 ========================================================================
 Distant Spell (SRD 5.2.1 pp. 66-67)
@@ -18,7 +18,7 @@ Mechanics: {"range_multiplier": 2, "touch_range_ft": 30}
 ========================================================================
 Empowered Spell (SRD 5.2.1 pp. 66-67)
 Cost: 1 Sorcery Point
-Mechanics: {"allow_with_other": true, "reroll_damage_dice": "charisma_modifier"}
+Mechanics: {"allow_with_other": true, "reroll_damage_dice": "charisma_modifier", "reroll_damage_dice_minimum": 1}
 
 ========================================================================
 Extended Spell (SRD 5.2.1 pp. 66-67)

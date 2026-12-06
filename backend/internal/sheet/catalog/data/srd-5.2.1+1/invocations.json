@@ -25,7 +25,8 @@
       "repeatable": false,
       "mechanics": {
         "spell": "Mage Armor",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "target_self": true
       }
     },
     {
@@ -35,7 +36,8 @@
       "repeatable": false,
       "mechanics": {
         "spell": "Levitate",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "target_self": true
       }
     },
     {
@@ -88,7 +90,8 @@
         "damage_die": "1d8",
         "damage_die_per_slot": true,
         "prone_condition": true,
-        "max_target_size": "huge"
+        "max_target_size": "huge",
+        "damage_type": "force"
       }
     },
     {
@@ -114,7 +117,8 @@
       "mechanics": {
         "spell": "False Life",
         "cast_without_slot": "at_will",
-        "maximize_temp_hp": true
+        "maximize_temp_hp": true,
+        "target_self": true
       }
     },
     {
@@ -124,8 +128,8 @@
       "repeatable": false,
       "mechanics": {
         "sense_link": true,
-        "sense_link_range_ft": 60,
-        "sense_link_action": "bonus_action"
+        "sense_link_action": "bonus_action",
+        "cast_through_link_range_ft": 60
       }
     },
     {
@@ -154,7 +158,8 @@
       "mechanics": {
         "name_capacity": "charisma_modifier",
         "drop_to_zero_to_one": true,
-        "once_per_long_rest": true
+        "once_per_long_rest": true,
+        "name_capacity_minimum": 1
       }
     },
     {
@@ -222,7 +227,8 @@
       "repeatable": false,
       "mechanics": {
         "spell": "Disguise Self",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "target_self": true
       }
     },
     {
@@ -232,7 +238,8 @@
       "repeatable": false,
       "mechanics": {
         "spell": "Alter Self",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "target_self": true
       }
     },
     {
@@ -253,7 +260,8 @@
       "mechanics": {
         "spell": "Invisibility",
         "cast_without_slot": "at_will",
-        "condition": "dim_light_or_darkness"
+        "condition": "dim_light_or_darkness",
+        "target_self": true
       }
     },
     {
@@ -263,7 +271,8 @@
       "repeatable": false,
       "mechanics": {
         "spell": "Jump",
-        "cast_without_slot": "at_will"
+        "cast_without_slot": "at_will",
+        "target_self": true
       }
     },
     {
