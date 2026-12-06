@@ -55,7 +55,7 @@ var spellRangeTypes = map[string]bool{
 
 var spellDurationIDs = map[string]bool{
 	"instantaneous": true, "round_1": true, "minute_1": true, "minute_10": true,
-	"hour_1": true, "hour_8": true, "hour_12": true, "hour_24": true,
+	"hour_1": true, "hour_8": true, "hour_12": true, "hour_24": true, "days_10": true,
 	"until_dispelled": true, valueSpecial: true,
 }
 
@@ -110,7 +110,7 @@ func (data *SpellData) SpellByID(id string) (Spell, bool) {
 }
 
 func (data *SpellData) validate(classIDs map[string]bool) error {
-	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 27); err != nil {
+	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 84); err != nil {
 		return err
 	}
 	entries := make([]catalogEntry, 0, len(data.Spells))
