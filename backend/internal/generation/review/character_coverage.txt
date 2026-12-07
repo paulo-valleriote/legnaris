@@ -10,7 +10,7 @@ limited | Action Surge (one use) | TestCharacterClassResourceCoverage
 limited | Action Surge (two uses) | TestCharacterClassResourceCoverage
 choice | Additional Fighting Style | player picks another fighting style in C5/C6
 limited | Adrenaline Rush | TestCharacterSpeciesResources
-choice | Alert | player may choose Alert as an Origin feat in C5/C6; no SRD background grants it
+numeric | Alert | TestCharacterAlertFeat
 none | Arcane Apotheosis | feature text or table state only; no sheet numeric field is generated
 limited | Arcane Recovery | TestCharacterClassResources
 none | Archdruid | feature text or table state only; no sheet numeric field is generated

@@ -180,7 +180,7 @@ func TestCharacterSheetsReviewSample(t *testing.T) {
 	raw, err := os.ReadFile(filepath.Join("review", "character_sheets.txt"))
 	require.NoError(t, err)
 	text := string(raw)
-	for _, name := range []string{"Bran", "Iria", "Dara", "Tor", "Kai", "Sora"} {
+	for _, name := range []string{"Bran", "Iria", "Dara", "Tor", "Kai", "Sora", "Nix"} {
 		assert.Contains(t, text, name)
 	}
 }
@@ -490,4 +490,13 @@ func TestCharacterPactMagic(t *testing.T) {
 	pact := assembled["spellcasting"].(map[string]any)["pact"].(map[string]any)
 	assert.InDelta(t, float64(classLevel.PactSlots), pact["count"], 1e-9)
 	assert.InDelta(t, float64(classLevel.SlotLevel), pact["level"], 1e-9)
+}
+
+func TestCharacterAlertFeat(t *testing.T) {
+	selection := generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"}
+	_, assembled := buildCharacterFixture(t, selection, "Nix", "Rogue", "Halfling", []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"})
+	initiative := assembled["combat"].(map[string]any)["initiative"].(map[string]any)
+	assert.InDelta(t, 1.0, initiative["alert"], 1e-9)
+	expected := abilityMod(assembled, "dexterity") + 3
+	assert.InDelta(t, expected, initiative["total"], 1e-9)
 }

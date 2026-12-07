@@ -16,6 +16,7 @@ const (
 	coverageTestClassResource  = "TestCharacterClassResourceCoverage"
 	coverageTestClassResources = "TestCharacterClassResources"
 	coverageTestASI            = "TestCharacterAbilityScoreImprovements"
+	coverageTestAlert          = "TestCharacterAlertFeat"
 	coverageTestPact           = "TestCharacterPactMagic"
 	coverageTestWizard         = "TestBuildCharacterWizard"
 	coverageTestFeatEffects    = "TestCharacterFeatEffects"
@@ -40,7 +41,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Action Surge (two uses)":        {Category: coverageLimited, Evidence: coverageTestClassResource},
 	"Additional Fighting Style":      {Category: coverageChoice, Evidence: "player picks another fighting style in C5/C6"},
 	"Adrenaline Rush":                {Category: coverageLimited, Evidence: coverageTestSpecies},
-	"Alert":                          {Category: coverageChoice, Evidence: "player may choose Alert as an Origin feat in C5/C6; no SRD background grants it"},
+	"Alert":                          {Category: coverageNumeric, Evidence: coverageTestAlert},
 	"Arcane Apotheosis":              {Category: coverageNone, Evidence: coverageReasonNone},
 	"Arcane Recovery":                {Category: coverageLimited, Evidence: coverageTestClassResources},
 	"Archdruid":                      {Category: coverageNone, Evidence: coverageReasonNone},
