@@ -198,7 +198,7 @@ level with source, always-prepared spells, starting equipment, attacks and resou
 catalog; the model does not fill those fields. The code applies the numeric species and class
 effects it can derive: Dwarven Toughness (+1 HP per level), Draconic Resilience (HP and 10 + DEX +
 CHA AC), Unarmored Defense (Barbarian and Monk), Stonecunning, Breath Weapon, Giant Ancestry,
-Adrenaline Rush, Relentless Endurance, Arcane Recovery, Magical Cunning and Stroke of Luck. It
+Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Relentless Rage, Arcane Recovery, Magical Cunning and Stroke of Luck, plus the Monk Unarmed Strike attack. It
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, skill picks and the Monk tool choice are left to C5/C6 and listed in the review.

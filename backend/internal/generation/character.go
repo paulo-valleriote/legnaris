@@ -35,6 +35,7 @@ const (
 	characterKeyMisc          = "misc"
 	characterKeyShield        = "shield"
 	characterValueNone        = "none"
+	characterClassNameMonk    = "Monk"
 	schemaString              = "string"
 	selectionValueNone        = "none"
 	schemaItems               = "items"
@@ -276,7 +277,7 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 	if effect.Initiative {
 		values["combat"].(map[string]any)["initiative"] = map[string]any{"alert": 1}
 	}
-	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack)}
+	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack, class, level)}
 	values["features"] = map[string]any{characterKeyList: characterFeatures(class, species, background, subclass, level)}
 	values["spells"] = map[string]any{characterKeyList: characterSpells(species, subclass, level)}
 	values["resources"] = map[string]any{characterKeyList: characterResources(class, species, background, subclass, scores, level)}
@@ -660,8 +661,14 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 		add("Stonecunning", pb, false, true)
 	case "Dragonborn":
 		add("Breath Weapon", pb, false, true)
+		if level >= 5 {
+			add("Draconic Flight", 1, false, true)
+		}
 	case "Goliath":
 		add("Giant Ancestry", pb, false, true)
+		if level >= 5 {
+			add("Large Form", 1, false, true)
+		}
 	case "Orc":
 		add("Adrenaline Rush", pb, true, false)
 		add("Relentless Endurance", 1, false, true)
@@ -670,6 +677,14 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 
 func characterAddClassFeatureResources(add characterAddResource, class catalog.Class, level int) {
 	switch class.Name {
+	case "Barbarian":
+		if level >= 11 {
+			add("Relentless Rage", 1, true, false)
+		}
+	case "Cleric":
+		if level >= 10 {
+			add("Divine Intervention", 1, false, true)
+		}
 	case "Wizard":
 		add("Arcane Recovery", 1, false, true)
 	case "Warlock":
@@ -982,7 +997,7 @@ func characterArmorStrength(class catalog.Class, inventory []any) int {
 	return 0
 }
 
-func characterAttacks(inventory []any, rangedAttackBonus int) []any {
+func characterAttacks(inventory []any, rangedAttackBonus int, class catalog.Class, level int) []any {
 	var attacks []any
 	seen := map[string]bool{}
 	for _, raw := range inventory {
@@ -997,46 +1012,84 @@ func characterAttacks(inventory []any, rangedAttackBonus int) []any {
 		if seen[name] {
 			continue
 		}
-		for _, weapon := range catalog.MustLoadEquipment().Weapons {
-			if !strings.EqualFold(weapon.Name, name) {
-				continue
-			}
-			seen[name] = true
-			ability := "strength"
-			for _, property := range weapon.Properties {
-				if property.ID == "finesse" {
-					ability = characterAbilityDexterity
-				}
-			}
-			if weapon.Kind == "ranged" {
-				ability = characterAbilityDexterity
-			}
-			misc := 0
-			if weapon.Kind == "ranged" {
-				misc = rangedAttackBonus
-			}
-			attack := map[string]any{
-				characterKeyName: weapon.Name, "proficient": 1, characterKeyMisc: misc,
-				"damage":          weapon.Damage + " " + weapon.DamageType,
-				characterKeyNotes: characterWeaponNotes(weapon),
-			}
-			for _, candidate := range characterAbilities {
-				attack["ability"+characterUpperFirst(candidate)] = 0
-			}
-			attack["ability"+characterUpperFirst(ability)] = 1
-			attacks = append(attacks, attack)
-			break
+		weapon, ok := characterWeapon(name)
+		if !ok {
+			continue
 		}
+		seen[name] = true
+		attacks = append(attacks, characterWeaponAttack(weapon, rangedAttackBonus))
 	}
-	if len(attacks) == 0 {
-		attacks = append(attacks, map[string]any{
-			characterKeyName: "Unarmed Strike", "proficient": 1, characterKeyMisc: 0,
-			"damage": "1 bludgeoning", characterKeyNotes: "",
-			"abilityStrength": 1, "abilityDexterity": 0, "abilityConstitution": 0,
-			"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
-		})
+	if len(attacks) == 0 || (class.Name == characterClassNameMonk && len(attacks) < 10) {
+		attacks = append(attacks, characterUnarmedAttack(class, level))
 	}
 	return attacks
+}
+
+func characterWeapon(name string) (catalog.Weapon, bool) {
+	for _, weapon := range catalog.MustLoadEquipment().Weapons {
+		if strings.EqualFold(weapon.Name, name) {
+			return weapon, true
+		}
+	}
+	return catalog.Weapon{}, false
+}
+
+func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int) map[string]any {
+	ability := "strength"
+	for _, property := range weapon.Properties {
+		if property.ID == "finesse" {
+			ability = characterAbilityDexterity
+		}
+	}
+	if weapon.Kind == "ranged" {
+		ability = characterAbilityDexterity
+	}
+	misc := 0
+	if weapon.Kind == "ranged" {
+		misc = rangedAttackBonus
+	}
+	attack := map[string]any{
+		characterKeyName: weapon.Name, "proficient": 1, characterKeyMisc: misc,
+		"damage":          weapon.Damage + " " + weapon.DamageType,
+		characterKeyNotes: characterWeaponNotes(weapon),
+	}
+	for _, candidate := range characterAbilities {
+		attack["ability"+characterUpperFirst(candidate)] = 0
+	}
+	attack["ability"+characterUpperFirst(ability)] = 1
+	return attack
+}
+
+func characterUnarmedAttack(class catalog.Class, level int) map[string]any {
+	damage := "1 bludgeoning"
+	notes := ""
+	ability := "abilityStrength"
+	if class.Name == characterClassNameMonk {
+		damage = fmt.Sprintf("%s bludgeoning", monkMartialArtsDie(level))
+		notes = "Martial Arts"
+		ability = "abilityDexterity"
+	}
+	unarmed := map[string]any{
+		characterKeyName: "Unarmed Strike", "proficient": 1, characterKeyMisc: 0,
+		"damage": damage, characterKeyNotes: notes,
+		"abilityStrength": 0, "abilityDexterity": 0, "abilityConstitution": 0,
+		"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
+	}
+	unarmed[ability] = 1
+	return unarmed
+}
+
+func monkMartialArtsDie(level int) string {
+	switch {
+	case level >= 17:
+		return "1d12"
+	case level >= 11:
+		return "1d10"
+	case level >= 5:
+		return "1d8"
+	default:
+		return "1d6"
+	}
 }
 
 func characterWeaponNotes(weapon catalog.Weapon) string {

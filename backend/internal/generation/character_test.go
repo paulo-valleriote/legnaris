@@ -282,8 +282,8 @@ func TestCharacterSpeciesResources(t *testing.T) {
 		want    map[string]float64
 	}{
 		{species: "Dwarf", want: map[string]float64{"Stonecunning": 3}},
-		{species: "Dragonborn", want: map[string]float64{"Breath Weapon": 3}},
-		{species: "Goliath", want: map[string]float64{"Giant Ancestry": 3}},
+		{species: "Dragonborn", want: map[string]float64{"Breath Weapon": 3, "Draconic Flight": 1}},
+		{species: "Goliath", want: map[string]float64{"Giant Ancestry": 3, "Large Form": 1}},
 		{species: "Orc", want: map[string]float64{"Adrenaline Rush": 3, "Relentless Endurance": 1}},
 		{species: "Halfling", want: map[string]float64{}},
 	}
@@ -314,7 +314,10 @@ func TestCharacterUnarmoredAndDraconic(t *testing.T) {
 	armor = assembled["armor"].(map[string]any)
 	assert.InDelta(t, 1.0, armor["choiceMonk"], 1e-9)
 	assert.InDelta(t, 10+abilityMod(assembled, "dexterity")+abilityMod(assembled, "wisdom"), armor["armorClass"], 1e-9)
-
+	attacks := assembled["attacks"].(map[string]any)["list"].(map[string]any)
+	assert.Contains(t, attackNames(attacks), "Unarmed Strike")
+	assert.Equal(t, "1d8 bludgeoning", recordString(t, assembled, "attacks", "list", "Unarmed Strike", "damage"))
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "attacks", "list", "Unarmed Strike", "abilityDexterity"), 1e-9)
 	sorcerer := generation.Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 3, Subclass: "Draconic Sorcery"}
 	_, assembled = buildCharacterFixture(t, sorcerer, "Sora", "Sorcerer", "Human", []string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"})
 	hp := assembled["combat"].(map[string]any)["hp"].(map[string]any)
@@ -342,6 +345,14 @@ func TestCharacterClassResources(t *testing.T) {
 	rogue := generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 20, Subclass: "Thief"}
 	_, assembled = buildCharacterFixture(t, rogue, "Nix", "Rogue", "Halfling", []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"})
 	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Stroke of Luck", "rechargeShort"), 1e-9)
+
+	cleric := generation.Selection{Class: "Cleric", Species: "Human", Background: "Acolyte", Level: 10, Subclass: "Life Domain"}
+	_, assembled = buildCharacterFixture(t, cleric, "Dara", "Cleric", "Human", []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"})
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Divine Intervention", "rechargeLong"), 1e-9)
+
+	barbarian := generation.Selection{Class: "Barbarian", Species: "Human", Background: "Soldier", Level: 11, Subclass: "Path of the Berserker"}
+	_, assembled = buildCharacterFixture(t, barbarian, "Tor", "Barbarian", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Relentless Rage", "rechargeShort"), 1e-9)
 }
 
 func abilityMod(values map[string]any, ability string) float64 {
@@ -389,4 +400,18 @@ func TestCharacterAllSubclasses(t *testing.T) {
 			assert.Equal(t, subclass.Name, assembled["identity"].(map[string]any)["subclass"])
 		})
 	}
+}
+
+func recordString(t *testing.T, values map[string]any, group, list, name, field string) string {
+	t.Helper()
+	records := values[group].(map[string]any)[list].(map[string]any)
+	for _, raw := range records {
+		record := raw.(map[string]any)
+		if record["name"] == name {
+			value, _ := record[field].(string)
+			return value
+		}
+	}
+	t.Fatalf("record %q not found", name)
+	return ""
 }
