@@ -8,7 +8,7 @@ Rules applied
 - The first explicit class and species win; later different names are reported as a doubt.
 - No level means level 1; a level outside 1–20 is clamped.
 - Subclass is set from level 3 on: an explicit subclass if it belongs to the class, otherwise the class's catalog subclass.
-- No class or species leaves the choice to the model. No background is drawn by the code (seed above).
+- No class or species leaves the choice to the model. A missing background is drawn by the code (seed above).
 - Themes are read from the same text: specific themes only; `common` is a catalog fallback, never a concept theme.
 - Function tags are not read by this lexicon.
 
