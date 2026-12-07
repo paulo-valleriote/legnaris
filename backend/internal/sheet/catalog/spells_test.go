@@ -252,37 +252,41 @@ func TestSpellDurationIsUpTo(t *testing.T) {
 func TestSpellMaterialDetails(t *testing.T) {
 	data := MustLoadSpells()
 	tests := []struct {
-		id       string
-		name     string
-		costGP   int
-		each     bool
-		worn     bool
-		consumed bool
+		id          string
+		name        string
+		costCP      int
+		costMinimum bool
+		each        bool
+		worn        bool
+		consumed    bool
 	}{
-		{id: "bless", name: "holy symbol", costGP: 5},
-		{id: "chromatic_orb", name: "diamond", costGP: 50},
-		{id: "find_familiar", name: "incense", costGP: 10, consumed: true},
-		{id: "identify", name: "pearl", costGP: 100},
-		{id: "illusory_script", name: "ink", costGP: 10, consumed: true},
-		{id: "protection_from_evil_and_good", name: "holy water", costGP: 25, consumed: true},
-		{id: "arcane_lock", name: "gold dust", costGP: 25, consumed: true},
-		{id: "augury", name: "specially marked divinatory tokens", costGP: 25},
-		{id: "continual_flame", name: "ruby dust", costGP: 50, consumed: true},
-		{id: "gentle_repose", name: "2 copper pieces", consumed: true},
-		{id: "magic_mouth", name: "jade dust", costGP: 10, consumed: true},
-		{id: "warding_bond", name: "platinum rings", costGP: 50, each: true, worn: true},
-		{id: "clairvoyance", name: "focus", costGP: 100},
-		{id: "glyph_of_warding", name: "powdered diamond", costGP: 200, consumed: true},
-		{id: "magic_circle", name: "salt and powdered silver", costGP: 100, consumed: true},
-		{id: "nondetection", name: "diamond dust", costGP: 25, consumed: true},
-		{id: "revivify", name: "diamond", costGP: 300, consumed: true},
+		{id: "bless", name: "holy symbol", costCP: 500, costMinimum: true},
+		{id: "chromatic_orb", name: "diamond", costCP: 5000, costMinimum: true},
+		{id: "find_familiar", name: "incense", costCP: 1000, costMinimum: true, consumed: true},
+		{id: "identify", name: "pearl", costCP: 10000, costMinimum: true},
+		{id: "illusory_script", name: "ink", costCP: 1000, costMinimum: true, consumed: true},
+		{id: "protection_from_evil_and_good", name: "holy water", costCP: 2500, costMinimum: true, consumed: true},
+		{id: "arcane_lock", name: "gold dust", costCP: 2500, costMinimum: true, consumed: true},
+		{id: "augury", name: "specially marked divinatory tokens", costCP: 2500, costMinimum: true},
+		{id: "continual_flame", name: "ruby dust", costCP: 5000, costMinimum: true, consumed: true},
+		{id: "gentle_repose", name: "copper pieces", costCP: 2, consumed: true},
+		{id: "magic_mouth", name: "jade dust", costCP: 1000, costMinimum: true, consumed: true},
+		{id: "warding_bond", name: "platinum rings", costCP: 5000, costMinimum: true, each: true, worn: true},
+		{id: "clairvoyance", name: "focus", costCP: 10000, costMinimum: true},
+		{id: "glyph_of_warding", name: "powdered diamond", costCP: 20000, costMinimum: true, consumed: true},
+		{id: "magic_circle", name: "salt and powdered silver", costCP: 10000, costMinimum: true, consumed: true},
+		{id: "nondetection", name: "diamond dust", costCP: 2500, costMinimum: true, consumed: true},
+		{id: "revivify", name: "diamond", costCP: 30000, costMinimum: true, consumed: true},
+		{id: "detect_thoughts", name: "copper piece", costCP: 1},
+		{id: "true_strike", name: "weapon", costCP: 1, costMinimum: true},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
 			spell := spellByID(t, data, test.id)
 			require.NotNil(t, spell.Material)
 			assert.Equal(t, test.name, spell.Material.Name)
-			assert.Equal(t, test.costGP, spell.Material.CostGP)
+			assert.Equal(t, test.costCP, spell.Material.CostCP)
+			assert.Equal(t, test.costMinimum, spell.Material.CostMinimum)
 			assert.Equal(t, test.each, spell.Material.Each)
 			assert.Equal(t, test.worn, spell.Material.WornByCasterAndTarget)
 			assert.Equal(t, test.consumed, spell.Material.Consumed)
@@ -561,13 +565,13 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 	})
 	t.Run("Error: material details without the M component", func(t *testing.T) {
 		spell := valid
-		spell.Material = &SpellMaterial{Name: "pearl", CostGP: 100}
+		spell.Material = &SpellMaterial{Name: "pearl", CostCP: 10000, CostMinimum: true}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: material details without a name", func(t *testing.T) {
 		spell := valid
 		spell.Components = []string{"M"}
-		spell.Material = &SpellMaterial{CostGP: 1}
+		spell.Material = &SpellMaterial{CostCP: 1}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: per-item material without a cost", func(t *testing.T) {
@@ -576,10 +580,16 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 		spell.Material = &SpellMaterial{Name: "ring", Each: true}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
+	t.Run("Error: minimum material cost without a cost", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{Name: "pearl", CostMinimum: true}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
 	t.Run("Error: negative material cost", func(t *testing.T) {
 		spell := valid
 		spell.Components = []string{"M"}
-		spell.Material = &SpellMaterial{Name: "pearl", CostGP: -1}
+		spell.Material = &SpellMaterial{Name: "pearl", CostCP: -1}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: spell without a class", func(t *testing.T) {

@@ -318,6 +318,7 @@ Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: Self
 Components: S, M
+Material: weapon (1+ CP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -1224,7 +1225,7 @@ Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
-Material: copper piece
+Material: copper piece (1 CP)
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1338,7 +1339,7 @@ Classes: cleric (level 2), paladin (level 2), wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: 2 copper pieces (consumed)
+Material: copper pieces (2 CP, consumed)
 Duration: 10 days
 Concentration: no
 Ritual: yes

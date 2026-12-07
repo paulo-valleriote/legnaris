@@ -305,9 +305,10 @@ carries its explicit minimum. A Metamagic option carries its Sorcery Point cost 
 including the minimum for a Charisma-derived target or reroll count. Neither stores the feature
 paragraph. A spell carries its level, school, class list with the spell level per class, casting
 time and optional trigger, range (self, touch, feet or miles), components (V/S/M, plus the material
-name, minimum cost, per-item cost, wear requirement and consumption), duration with an up-to flag,
-concentration and ritual. The `classes` field keeps the per-spell header; where the printed class
-lists disagree (Phantasmal Force), `class_list_conflict` records the header and class-list sides.
+name, cost in copper pieces and whether it is a minimum, per-item cost, wear requirement and
+consumption), duration with an up-to flag, concentration and ritual. The `classes` field keeps the
+per-spell header; where the printed class lists disagree (Phantasmal Force), `class_list_conflict`
+records the header and class-list sides.
 Damage, save, area and scaling are not stored; tags arrive in a later slice. The spell catalog is
 shipping in slices, so a test keeps the cited spell names either present or in a pending list until
 the last slice. Prepared and granted spells are stored by SRD name until the spells entity

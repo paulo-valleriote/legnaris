@@ -285,8 +285,9 @@
       "ritual": false,
       "material": {
         "name": "gold dust",
-        "cost_gp": 25,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 2500,
+        "cost_minimum": true
       }
     },
     {
@@ -349,7 +350,8 @@
       "ritual": true,
       "material": {
         "name": "specially marked divinatory tokens",
-        "cost_gp": 25
+        "cost_cp": 2500,
+        "cost_minimum": true
       }
     },
     {
@@ -501,7 +503,8 @@
       "ritual": false,
       "material": {
         "name": "holy symbol",
-        "cost_gp": 5
+        "cost_cp": 500,
+        "cost_minimum": true
       }
     },
     {
@@ -772,7 +775,8 @@
       "ritual": false,
       "material": {
         "name": "diamond",
-        "cost_gp": 50
+        "cost_cp": 5000,
+        "cost_minimum": true
       }
     },
     {
@@ -813,7 +817,8 @@
       "ritual": false,
       "material": {
         "name": "focus",
-        "cost_gp": 100
+        "cost_cp": 10000,
+        "cost_minimum": true
       }
     },
     {
@@ -976,8 +981,9 @@
       "ritual": false,
       "material": {
         "name": "ruby dust",
-        "cost_gp": 50,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 5000,
+        "cost_minimum": true
       }
     },
     {
@@ -1401,7 +1407,8 @@
       "concentration": true,
       "ritual": false,
       "material": {
-        "name": "copper piece"
+        "name": "copper piece",
+        "cost_cp": 1
       }
     },
     {
@@ -2017,8 +2024,9 @@
       "ritual": true,
       "material": {
         "name": "incense",
-        "cost_gp": 10,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 1000,
+        "cost_minimum": true
       }
     },
     {
@@ -2367,8 +2375,9 @@
       "concentration": false,
       "ritual": true,
       "material": {
-        "name": "2 copper pieces",
-        "consumed": true
+        "name": "copper pieces",
+        "consumed": true,
+        "cost_cp": 2
       }
     },
     {
@@ -2404,8 +2413,9 @@
       "ritual": false,
       "material": {
         "name": "powdered diamond",
-        "cost_gp": 200,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 20000,
+        "cost_minimum": true
       }
     },
     {
@@ -2931,7 +2941,8 @@
       "ritual": true,
       "material": {
         "name": "pearl",
-        "cost_gp": 100
+        "cost_cp": 10000,
+        "cost_minimum": true
       }
     },
     {
@@ -2966,8 +2977,9 @@
       "ritual": true,
       "material": {
         "name": "ink",
-        "cost_gp": 10,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 1000,
+        "cost_minimum": true
       }
     },
     {
@@ -3456,8 +3468,9 @@
       "ritual": false,
       "material": {
         "name": "salt and powdered silver",
-        "cost_gp": 100,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 10000,
+        "cost_minimum": true
       }
     },
     {
@@ -3518,8 +3531,9 @@
       "ritual": true,
       "material": {
         "name": "jade dust",
-        "cost_gp": 10,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 1000,
+        "cost_minimum": true
       }
     },
     {
@@ -3920,8 +3934,9 @@
       "ritual": false,
       "material": {
         "name": "diamond dust",
-        "cost_gp": 25,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 2500,
+        "cost_minimum": true
       }
     },
     {
@@ -4258,8 +4273,9 @@
       "ritual": false,
       "material": {
         "name": "holy water",
-        "cost_gp": 25,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 2500,
+        "cost_minimum": true
       }
     },
     {
@@ -4512,8 +4528,9 @@
       "ritual": false,
       "material": {
         "name": "diamond",
-        "cost_gp": 300,
-        "consumed": true
+        "consumed": true,
+        "cost_cp": 30000,
+        "cost_minimum": true
       }
     },
     {
@@ -5590,7 +5607,12 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "weapon",
+        "cost_cp": 1,
+        "cost_minimum": true
+      }
     },
     {
       "id": "unseen_servant",
@@ -5708,9 +5730,10 @@
       "ritual": false,
       "material": {
         "name": "platinum rings",
-        "cost_gp": 50,
         "each": true,
-        "worn_by_caster_and_target": true
+        "worn_by_caster_and_target": true,
+        "cost_cp": 5000,
+        "cost_minimum": true
       }
     },
     {

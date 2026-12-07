@@ -48,7 +48,8 @@ type SpellRange struct {
 
 type SpellMaterial struct {
 	Name                  string `json:"name,omitempty"`
-	CostGP                int    `json:"cost_gp,omitempty"`
+	CostCP                int    `json:"cost_cp,omitempty"`
+	CostMinimum           bool   `json:"cost_minimum,omitempty"`
 	Each                  bool   `json:"each,omitempty"`
 	WornByCasterAndTarget bool   `json:"worn_by_caster_and_target,omitempty"`
 	Consumed              bool   `json:"consumed,omitempty"`
@@ -270,10 +271,13 @@ func validateSpellMaterial(spell Spell) error {
 	if spell.Material.Name == "" {
 		return fmt.Errorf("material details without a name")
 	}
-	if spell.Material.CostGP < 0 {
+	if spell.Material.CostCP < 0 {
 		return fmt.Errorf("material details with a negative cost")
 	}
-	if spell.Material.Each && spell.Material.CostGP == 0 {
+	if spell.Material.CostMinimum && spell.Material.CostCP == 0 {
+		return fmt.Errorf("minimum material cost without a cost")
+	}
+	if spell.Material.Each && spell.Material.CostCP == 0 {
 		return fmt.Errorf("per-item material without a cost")
 	}
 	return nil
