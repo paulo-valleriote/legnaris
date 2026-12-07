@@ -4272,7 +4272,8 @@
       "ritual": false,
       "material": {
         "name": "platinum rings",
-        "cost_gp": 50
+        "cost_gp": 50,
+        "each": true
       }
     },
     {

@@ -1700,7 +1700,7 @@ Classes: cleric (level 2), paladin (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: platinum rings (50+ GP)
+Material: platinum rings (50+ GP each; pair, 100+ GP total)
 Duration: 1 hour
 Concentration: no
 Ritual: no

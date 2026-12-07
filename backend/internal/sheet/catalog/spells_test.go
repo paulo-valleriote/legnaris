@@ -244,6 +244,7 @@ func TestSpellMaterialDetails(t *testing.T) {
 		id       string
 		name     string
 		costGP   int
+		each     bool
 		consumed bool
 	}{
 		{id: "bless", name: "holy symbol", costGP: 5},
@@ -257,7 +258,7 @@ func TestSpellMaterialDetails(t *testing.T) {
 		{id: "continual_flame", name: "ruby dust", costGP: 50, consumed: true},
 		{id: "gentle_repose", name: "2 copper pieces", consumed: true},
 		{id: "magic_mouth", name: "jade dust", costGP: 10, consumed: true},
-		{id: "warding_bond", name: "platinum rings", costGP: 50},
+		{id: "warding_bond", name: "platinum rings", costGP: 50, each: true},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -265,6 +266,7 @@ func TestSpellMaterialDetails(t *testing.T) {
 			require.NotNil(t, spell.Material)
 			assert.Equal(t, test.name, spell.Material.Name)
 			assert.Equal(t, test.costGP, spell.Material.CostGP)
+			assert.Equal(t, test.each, spell.Material.Each)
 			assert.Equal(t, test.consumed, spell.Material.Consumed)
 			assert.Contains(t, spell.Components, "M")
 		})
@@ -426,6 +428,12 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 		spell := valid
 		spell.Components = []string{"M"}
 		spell.Material = &SpellMaterial{CostGP: 1}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: per-item material without a cost", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{Name: "ring", Each: true}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: negative material cost", func(t *testing.T) {
