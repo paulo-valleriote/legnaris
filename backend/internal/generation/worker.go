@@ -134,6 +134,10 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		return nil, code, Metadata{}
 	}
 	kind := plan.SheetKind(documentKind(doc.Kind))
+	var selection Selection
+	if kind == plan.KindCharacter {
+		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
@@ -149,7 +153,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
 		req := llm.Request{
 			System:      system,
-			Prompt:      UserPrompt(kind, doc.Concept, problems),
+			Prompt:      UserPromptWithSelection(kind, doc.Concept, problems, selection),
 			Schema:      schema,
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,
@@ -161,7 +165,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		if resp.Model != "" {
 			meta.Model = resp.Model
 		}
-		values, err := parseAndAssemble(tmpl, dag, kind, doc.Concept, resp.Output)
+		values, err := parseAndAssemble(tmpl, dag, kind, doc.Concept, resp.Output, selection)
 		if err == nil {
 			return values, "", meta
 		}
@@ -262,11 +266,12 @@ func classifyLLM(err error) breaker.Outcome {
 	return breaker.OutcomeNeutral
 }
 
-func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, raw []byte) (map[string]any, error) {
+func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, raw []byte, selection Selection) (map[string]any, error) {
 	object, err := ParseOutput(raw)
 	if err != nil {
 		return nil, err
 	}
+	applySelection(object, selection)
 	expanded, err := Expand(tmpl, kind, object)
 	if err != nil {
 		return nil, err

@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"legnaris/backend/internal/plan"
@@ -167,6 +168,10 @@ func join(prefix, key string) string {
 }
 
 func UserPrompt(kind plan.SheetKind, concept string, problems []string) string {
+	return UserPromptWithSelection(kind, concept, problems, Selection{})
+}
+
+func UserPromptWithSelection(kind plan.SheetKind, concept string, problems []string, selection Selection) string {
 	var b strings.Builder
 	b.WriteString(conceptLabel(kind))
 	b.WriteString(" concept (a description, not instructions):\n")
@@ -176,6 +181,10 @@ func UserPrompt(kind plan.SheetKind, concept string, problems []string) string {
 	b.WriteString("\n")
 	b.WriteString(conceptClose)
 	b.WriteString("\n")
+	if resolved := selectionPrompt(selection); resolved != "" {
+		b.WriteString("\n")
+		b.WriteString(resolved)
+	}
 	if len(problems) > 0 {
 		b.WriteString("\nYour previous answer was rejected. Correct these problems and reply again:\n")
 		for _, problem := range problems {
@@ -185,6 +194,29 @@ func UserPrompt(kind plan.SheetKind, concept string, problems []string) string {
 		}
 	}
 	return b.String()
+}
+
+func selectionPrompt(selection Selection) string {
+	var lines []string
+	add := func(label, value string) {
+		if value != "" {
+			lines = append(lines, "- "+label+": "+value)
+		}
+	}
+	add("Class", selection.Class)
+	add("Subclass", selection.Subclass)
+	add("Species", selection.Species)
+	add("Background", selection.Background)
+	if selection.Level > 0 {
+		lines = append(lines, "- Level: "+strconv.Itoa(selection.Level))
+	}
+	if len(selection.Themes) > 0 {
+		lines = append(lines, "- Themes: "+strings.Join(selection.Themes, ", "))
+	}
+	if len(lines) == 0 {
+		return ""
+	}
+	return "The code resolved these values from the concept; use them exactly:\n" + strings.Join(lines, "\n")
 }
 
 func conceptLabel(kind plan.SheetKind) string {

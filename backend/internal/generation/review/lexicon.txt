@@ -1,0 +1,116 @@
+LGN-591 (C3) — Concept selection lexicon review (pt-BR and English)
+Source: editorial lexicon over the SRD 5.2.1 catalog names; no paid model call.
+Seed for the random background and subclass below: 7. A different job id changes only the random background/subclass.
+
+Rules applied
+- Class, species, background and level are read from the concept in pt-BR or English.
+- A negated mention is ignored. Indirect hints are used only when there is no explicit class name.
+- The first explicit class and species win; later different names are reported as a doubt.
+- No level means level 1; a level outside 1–20 is clamped.
+- Subclass is set from level 3 on: an explicit subclass if it belongs to the class, otherwise the class's catalog subclass.
+- No class or species leaves the choice to the model. No background is drawn by the code (seed above).
+- Themes are read from the same text: specific themes only; `common` is a catalog fallback, never a concept theme.
+- Function tags are not read by this lexicon.
+
+Cases
+1. "Uma guardiã élfica das florestas"
+   Class: Ranger (concept) | Species: Elf (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: nature
+   Note: "guardiã" is a Ranger alias, not a generic guardian.
+
+2. "Uma sábia humana que estuda magia"
+   Class: model | Species: Human (concept) | Background: Sage (concept) | Level: 1 (default) | Subclass: none | Themes: arcane
+   Note: "sábia" is the Sage background; it is not a Wizard.
+
+3. "Um filho de um humano que odeia magia"
+   Class: model | Species: Human (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+   Note: "humano" is read from the indirect phrase; "odeia magia" negates the arcane theme.
+
+4. "Ana, uma anã guerreira de nível 5"
+   Class: Fighter (concept) | Species: Dwarf (concept) | Background: Sage (random) | Level: 5 (concept) | Subclass: Champion (derived) | Themes: martial
+   Note: the accented "anã" is the dwarf word.
+
+5. "Ana"
+   Class: model | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+   Note: the name "Ana" is not the unaccented dwarf word "ana"; this is a false-positive guard.
+
+6. "Um mago anão de nível 3"
+   Class: Wizard (concept) | Species: Dwarf (concept) | Background: Sage (random) | Level: 3 (concept) | Subclass: Evoker (derived) | Themes: none
+   Note: the subclass appears exactly at level 3.
+
+7. "Uma clériga de nível 2"
+   Class: Cleric (concept) | Species: model | Background: Sage (random) | Level: 2 (concept) | Subclass: none | Themes: none
+   Note: no subclass below level 3.
+
+8. "Um ladino que não é um bruxo"
+   Class: Rogue (concept) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+   Note: "não é um bruxo" is negated, so Warlock is not selected.
+
+9. "Um guerreiro que odeia fogo"
+   Class: Fighter (concept) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: martial
+   Note: "odeia fogo" negates the fire theme; the martial theme comes from "guerreiro".
+
+10. "Uma feiticeira dracônica de nível 4"
+    Class: Sorcerer (concept) | Species: model | Background: Sage (random) | Level: 4 (concept) | Subclass: Draconic Sorcery (concept) | Themes: arcane
+    Note: explicit subclass that belongs to the class.
+
+11. "Um bardo que se transforma em urso"
+    Class: Bard (concept) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: nature
+    Note: "urso" is an animal word; nature, not a class.
+
+12. "A level 6 elven ranger who hunts in the woods"
+    Class: Ranger (concept) | Species: Elf (concept) | Background: Sage (random) | Level: 6 (concept) | Subclass: Hunter (derived) | Themes: nature
+    Note: English level and species forms.
+
+13. "A human sage who studies the arcane"
+    Class: model | Species: Human (concept) | Background: Sage (concept) | Level: 1 (default) | Subclass: none | Themes: arcane
+    Note: explicit background, no class.
+
+14. "A dwarf cleric of the light"
+    Class: Cleric (concept) | Species: Dwarf (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: holy
+    Note: "light" maps to the holy theme.
+
+15. "A tiefling warlock of the fiend"
+    Class: Warlock (concept) | Species: Tiefling (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+    Note: "fiend" names a subclass below level 3; the subclass is ignored and recorded as a doubt.
+
+16. "A halfling rogue with a shadowy past"
+    Class: Rogue (concept) | Species: Halfling (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: shadow
+    Note: "shadowy" maps to shadow.
+
+17. "A goliath barbarian level 20"
+    Class: Barbarian (concept) | Species: Goliath (concept) | Background: Sage (random) | Level: 20 (concept) | Subclass: Path of the Berserker (derived) | Themes: none
+    Note: level 20 still gets the class's catalog subclass.
+
+18. "Um druida guardião do bosque de nível 7"
+    Class: Druid (concept) | Species: model | Background: Sage (random) | Level: 7 (concept) | Subclass: Circle of the Land (derived) | Themes: nature
+    Doubt: also mentioned Ranger. "druida" comes first, so it wins; the later "guardião" is reported for review.
+
+19. "Um paladino sem armadura e sem escudo"
+    Class: Paladin (concept) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+    Note: armor and shield handling is not part of C3; "sem" only affects theme mentions here.
+
+20. "Uma pessoa comum sem classe"
+    Class: model | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+    Note: no explicit class or species, so the model chooses; the code still draws the background.
+
+21. "Um guerreiro de nível 25"
+    Class: Fighter (concept) | Species: model | Background: Sage (random) | Level: 20 (clamped) | Subclass: Champion (derived) | Themes: martial
+    Doubt: level clamped to 1–20.
+
+22. "Um selvagem das ilhas do norte"
+    Class: Barbarian (hint) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
+    Note: indirect class hint used because no explicit class name exists.
+
+Doubtful cases to judge
+- "Ana" versus "anã": the unaccented name must not become Dwarf; only the accented word does.
+- "guardiã"/"guardião": Ranger by default, but "guardião do bosque" can also suggest Druid; the first explicit class wins and the other is reported.
+- "sábia": Sage background, not Wizard.
+- "filho de um humano": Human species from an indirect phrase.
+- "fiend" below level 3: subclass ignored, doubt recorded.
+- Random background: the sample uses seed 7; production seed comes from the generation id.
+- A level 25 concept is clamped to 20, not rejected.
+
+How to change
+- Class, species, background, subclass and theme words live in `backend/internal/generation/lexicon.go`.
+- Add or remove aliases in the maps; keep the canonical names exactly as the catalog uses them.
+- Run `go test ./backend/internal/generation` and update this sample when a case changes.
