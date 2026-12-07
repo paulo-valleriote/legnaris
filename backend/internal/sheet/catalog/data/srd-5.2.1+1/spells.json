@@ -4,6 +4,31 @@
   "license": "CC-BY-4.0",
   "spells": [
     {
+      "id": "acid_arrow",
+      "name": "Acid Arrow",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 90
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "acid_splash",
       "name": "Acid Splash",
       "level": 0,
@@ -28,6 +53,47 @@
         "S"
       ],
       "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "aid",
+      "name": "Aid",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_8",
       "concentration": false,
       "ritual": false
     },
@@ -59,6 +125,33 @@
       "duration": "hour_8",
       "concentration": false,
       "ritual": true
+    },
+    {
+      "id": "alter_self",
+      "name": "Alter Self",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
     },
     {
       "id": "animal_friendship",
@@ -94,6 +187,128 @@
       "ritual": false
     },
     {
+      "id": "animal_messenger",
+      "name": "Animal Messenger",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_24",
+      "concentration": false,
+      "ritual": true
+    },
+    {
+      "id": "arcane_lock",
+      "name": "Arcane Lock",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "until_dispelled",
+      "concentration": false,
+      "ritual": false,
+      "material": {
+        "name": "gold dust",
+        "cost_gp": 25,
+        "consumed": true
+      }
+    },
+    {
+      "id": "arcanists_magic_aura",
+      "name": "Arcanist's Magic Aura",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_24",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "augury",
+      "name": "Augury",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "minute_1",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": true,
+      "material": {
+        "name": "divinatory tokens",
+        "cost_gp": 25
+      }
+    },
+    {
       "id": "bane",
       "name": "Bane",
       "level": 1,
@@ -124,6 +339,34 @@
       ],
       "duration": "minute_1",
       "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "barkskin",
+      "name": "Barkskin",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
       "ritual": false
     },
     {
@@ -160,6 +403,67 @@
       }
     },
     {
+      "id": "blindness_deafness",
+      "name": "Blindness/Deafness",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "V"
+      ],
+      "duration": "minute_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "blur",
+      "name": "Blur",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "burning_hands",
       "name": "Burning Hands",
       "level": 1,
@@ -184,6 +488,34 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "calm_emotions",
+      "name": "Calm Emotions",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
       "ritual": false
     },
     {
@@ -390,6 +722,43 @@
       "ritual": true
     },
     {
+      "id": "continual_flame",
+      "name": "Continual Flame",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "until_dispelled",
+      "concentration": false,
+      "ritual": false,
+      "material": {
+        "name": "ruby dust",
+        "cost_gp": 50,
+        "consumed": true
+      }
+    },
+    {
       "id": "create_or_destroy_water",
       "name": "Create or Destroy Water",
       "level": 1,
@@ -488,6 +857,74 @@
       ],
       "duration": "minute_1",
       "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "darkness",
+      "name": "Darkness",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "M"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "darkvision",
+      "name": "Darkvision",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_8",
+      "concentration": false,
       "ritual": false
     },
     {
@@ -605,6 +1042,38 @@
       "ritual": true
     },
     {
+      "id": "detect_thoughts",
+      "name": "Detect Thoughts",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "disguise_self",
       "name": "Disguise Self",
       "level": 1,
@@ -705,6 +1174,34 @@
       "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
     },
     {
+      "id": "dragons_breath",
+      "name": "Dragon's Breath",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "druidcraft",
       "name": "Druidcraft",
       "level": 0,
@@ -785,6 +1282,87 @@
       "ritual": false
     },
     {
+      "id": "enhance_ability",
+      "name": "Enhance Ability",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "enlarge_reduce",
+      "name": "Enlarge/Reduce",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "ensnaring_strike",
       "name": "Ensnaring Strike",
       "level": 1,
@@ -826,6 +1404,34 @@
       "range": {
         "type": "feet",
         "distance": 90
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "enthrall",
+      "name": "Enthrall",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
       },
       "components": [
         "V",
@@ -985,6 +1591,62 @@
       }
     },
     {
+      "id": "find_steed",
+      "name": "Find Steed",
+      "level": 2,
+      "school": "conjuration",
+      "classes": [
+        {
+          "id": "paladin",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "find_traps",
+      "name": "Find Traps",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "fire_bolt",
       "name": "Fire Bolt",
       "level": 0,
@@ -1010,6 +1672,67 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "flame_blade",
+      "name": "Flame Blade",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "flaming_sphere",
+      "name": "Flaming Sphere",
+      "level": 2,
+      "school": "conjuration",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
       "ritual": false
     },
     {
@@ -1072,6 +1795,42 @@
       "duration": "hour_1",
       "concentration": true,
       "ritual": false
+    },
+    {
+      "id": "gentle_repose",
+      "name": "Gentle Repose",
+      "level": 2,
+      "school": "necromancy",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "days_10",
+      "concentration": false,
+      "ritual": true,
+      "material": {
+        "name": "2 copper pieces",
+        "consumed": true
+      }
     },
     {
       "id": "goodberry",
@@ -1182,6 +1941,42 @@
       "ritual": false
     },
     {
+      "id": "gust_of_wind",
+      "name": "Gust of Wind",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "healing_word",
       "name": "Healing Word",
       "level": 1,
@@ -1210,6 +2005,35 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "heat_metal",
+      "name": "Heat Metal",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
       "ritual": false
     },
     {
@@ -1312,6 +2136,51 @@
       "range": {
         "type": "feet",
         "distance": 30
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "hold_person",
+      "name": "Hold Person",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
       },
       "components": [
         "V",
@@ -1469,6 +2338,42 @@
       "ritual": false
     },
     {
+      "id": "invisibility",
+      "name": "Invisibility",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "jump",
       "name": "Jump",
       "level": 1,
@@ -1505,6 +2410,105 @@
       "ritual": false
     },
     {
+      "id": "knock",
+      "name": "Knock",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "lesser_restoration",
+      "name": "Lesser Restoration",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "levitate",
+      "name": "Levitate",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "light",
       "name": "Light",
       "level": 0,
@@ -1537,6 +2541,82 @@
       ],
       "duration": "hour_1",
       "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "locate_animals_or_plants",
+      "name": "Locate Animals or Plants",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": true
+    },
+    {
+      "id": "locate_object",
+      "name": "Locate Object",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
       "ritual": false
     },
     {
@@ -1668,6 +2748,75 @@
       "ritual": false
     },
     {
+      "id": "magic_mouth",
+      "name": "Magic Mouth",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "minute_1",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "until_dispelled",
+      "concentration": false,
+      "ritual": true,
+      "material": {
+        "name": "jade dust",
+        "cost_gp": 10,
+        "consumed": true
+      }
+    },
+    {
+      "id": "magic_weapon",
+      "name": "Magic Weapon",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "mending",
       "name": "Mending",
       "level": 0,
@@ -1744,6 +2893,33 @@
       "ritual": false
     },
     {
+      "id": "mind_spike",
+      "name": "Mind Spike",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "S"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "minor_illusion",
       "name": "Minor Illusion",
       "level": 0,
@@ -1780,6 +2956,144 @@
       "ritual": false
     },
     {
+      "id": "mirror_image",
+      "name": "Mirror Image",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "misty_step",
+      "name": "Misty Step",
+      "level": 2,
+      "school": "conjuration",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "moonbeam",
+      "name": "Moonbeam",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "pass_without_trace",
+      "name": "Pass without Trace",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "phantasmal_force",
+      "name": "Phantasmal Force",
+      "level": 2,
+      "school": "illusion",
+      "classes": [],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "poison_spray",
       "name": "Poison Spray",
       "level": 0,
@@ -1810,6 +3124,33 @@
       "components": [
         "V",
         "S"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "prayer_of_healing",
+      "name": "Prayer of Healing",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        }
+      ],
+      "casting_time": "minute_10",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V"
       ],
       "duration": "instantaneous",
       "concentration": false,
@@ -1921,6 +3262,41 @@
       }
     },
     {
+      "id": "protection_from_poison",
+      "name": "Protection from Poison",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "purify_food_and_drink",
       "name": "Purify Food and Drink",
       "level": 1,
@@ -1951,6 +3327,34 @@
       "duration": "instantaneous",
       "concentration": false,
       "ritual": true
+    },
+    {
+      "id": "ray_of_enfeeblement",
+      "name": "Ray of Enfeeblement",
+      "level": 2,
+      "school": "necromancy",
+      "classes": [
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
     },
     {
       "id": "ray_of_frost",
@@ -2036,6 +3440,30 @@
       "ritual": false
     },
     {
+      "id": "rope_trick",
+      "name": "Rope Trick",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "sacred_flame",
       "name": "Sacred Flame",
       "level": 0,
@@ -2085,6 +3513,34 @@
       "ritual": false
     },
     {
+      "id": "scorching_ray",
+      "name": "Scorching Ray",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
       "id": "searing_smite",
       "name": "Searing Smite",
       "level": 1,
@@ -2106,6 +3562,71 @@
       "concentration": false,
       "ritual": false,
       "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
+    },
+    {
+      "id": "see_invisibility",
+      "name": "See Invisibility",
+      "level": 2,
+      "school": "divination",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "shatter",
+      "name": "Shatter",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
     },
     {
       "id": "shield",
@@ -2189,6 +3710,29 @@
       "ritual": false
     },
     {
+      "id": "shining_smite",
+      "name": "Shining Smite",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "paladin",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "self"
+      },
+      "components": [
+        "V"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false,
+      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
+    },
+    {
       "id": "shocking_grasp",
       "name": "Shocking Grasp",
       "level": 0,
@@ -2214,6 +3758,38 @@
       "duration": "instantaneous",
       "concentration": false,
       "ritual": false
+    },
+    {
+      "id": "silence",
+      "name": "Silence",
+      "level": 2,
+      "school": "illusion",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 120
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
+      "ritual": true
     },
     {
       "id": "silent_image",
@@ -2369,6 +3945,91 @@
       "ritual": true
     },
     {
+      "id": "spider_climb",
+      "name": "Spider Climb",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "spike_growth",
+      "name": "Spike Growth",
+      "level": 2,
+      "school": "transmutation",
+      "classes": [
+        {
+          "id": "druid",
+          "level": 2
+        },
+        {
+          "id": "ranger",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 150
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "minute_10",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "spiritual_weapon",
+      "name": "Spiritual Weapon",
+      "level": 2,
+      "school": "evocation",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        }
+      ],
+      "casting_time": "bonus_action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
       "id": "starry_wisp",
       "name": "Starry Wisp",
       "level": 0,
@@ -2394,6 +4055,42 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "suggestion",
+      "name": "Suggestion",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "warlock",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 30
+      },
+      "components": [
+        "V",
+        "M"
+      ],
+      "duration": "hour_8",
+      "concentration": true,
       "ritual": false
     },
     {
@@ -2543,6 +4240,99 @@
         "V"
       ],
       "duration": "instantaneous",
+      "concentration": false,
+      "ritual": false
+    },
+    {
+      "id": "warding_bond",
+      "name": "Warding Bond",
+      "level": 2,
+      "school": "abjuration",
+      "classes": [
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "touch"
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": false,
+      "ritual": false,
+      "material": {
+        "name": "platinum rings",
+        "cost_gp": 50
+      }
+    },
+    {
+      "id": "web",
+      "name": "Web",
+      "level": 2,
+      "school": "conjuration",
+      "classes": [
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S",
+        "M"
+      ],
+      "duration": "hour_1",
+      "concentration": true,
+      "ritual": false
+    },
+    {
+      "id": "zone_of_truth",
+      "name": "Zone of Truth",
+      "level": 2,
+      "school": "enchantment",
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "cleric",
+          "level": 2
+        },
+        {
+          "id": "paladin",
+          "level": 2
+        }
+      ],
+      "casting_time": "action",
+      "range": {
+        "type": "feet",
+        "distance": 60
+      },
+      "components": [
+        "V",
+        "S"
+      ],
+      "duration": "minute_10",
       "concentration": false,
       "ritual": false
     }

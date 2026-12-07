@@ -12,29 +12,44 @@ func TestLoadSpells(t *testing.T) {
 	require.Equal(t, Version, data.Version)
 	require.Equal(t, "System Reference Document 5.2.1", data.Source)
 	require.Equal(t, "CC-BY-4.0", data.License)
-	require.Len(t, data.Spells, 84)
+	require.Len(t, data.Spells, 141)
 	assert.Equal(t, []string{
-		"Acid Splash", "Alarm", "Animal Friendship", "Bane",
-		"Bless", "Burning Hands", "Charm Person", "Chill Touch",
-		"Chromatic Orb", "Color Spray", "Command", "Comprehend Languages",
-		"Create or Destroy Water", "Cure Wounds", "Dancing Lights", "Detect Evil and Good",
-		"Detect Magic", "Detect Poison and Disease", "Disguise Self", "Dissonant Whispers",
-		"Divine Favor", "Divine Smite", "Druidcraft", "Eldritch Blast",
-		"Elementalism", "Ensnaring Strike", "Entangle", "Expeditious Retreat",
-		"Faerie Fire", "False Life", "Feather Fall", "Find Familiar",
-		"Fire Bolt", "Floating Disk", "Fog Cloud", "Goodberry",
-		"Grease", "Guidance", "Guiding Bolt", "Healing Word",
-		"Hellish Rebuke", "Heroism", "Hex", "Hideous Laughter",
-		"Hunter's Mark", "Ice Knife", "Identify", "Illusory Script",
-		"Inflict Wounds", "Jump", "Light", "Longstrider",
-		"Mage Armor", "Mage Hand", "Magic Missile", "Mending",
-		"Message", "Minor Illusion", "Poison Spray", "Prestidigitation",
-		"Produce Flame", "Protection from Evil and Good", "Purify Food and Drink", "Ray of Frost",
-		"Ray of Sickness", "Resistance", "Sacred Flame", "Sanctuary",
-		"Searing Smite", "Shield", "Shield of Faith", "Shillelagh",
-		"Shocking Grasp", "Silent Image", "Sleep", "Sorcerous Burst",
-		"Spare the Dying", "Speak with Animals", "Starry Wisp", "Thaumaturgy",
-		"Thunderwave", "True Strike", "Unseen Servant", "Vicious Mockery",
+		"Acid Arrow", "Acid Splash", "Aid", "Alarm",
+		"Alter Self", "Animal Friendship", "Animal Messenger", "Arcane Lock",
+		"Arcanist's Magic Aura", "Augury", "Bane", "Barkskin",
+		"Bless", "Blindness/Deafness", "Blur", "Burning Hands",
+		"Calm Emotions", "Charm Person", "Chill Touch", "Chromatic Orb",
+		"Color Spray", "Command", "Comprehend Languages", "Continual Flame",
+		"Create or Destroy Water", "Cure Wounds", "Dancing Lights", "Darkness",
+		"Darkvision", "Detect Evil and Good", "Detect Magic", "Detect Poison and Disease",
+		"Detect Thoughts", "Disguise Self", "Dissonant Whispers", "Divine Favor",
+		"Divine Smite", "Dragon's Breath", "Druidcraft", "Eldritch Blast",
+		"Elementalism", "Enhance Ability", "Enlarge/Reduce", "Ensnaring Strike",
+		"Entangle", "Enthrall", "Expeditious Retreat", "Faerie Fire",
+		"False Life", "Feather Fall", "Find Familiar", "Find Steed",
+		"Find Traps", "Fire Bolt", "Flame Blade", "Flaming Sphere",
+		"Floating Disk", "Fog Cloud", "Gentle Repose", "Goodberry",
+		"Grease", "Guidance", "Guiding Bolt", "Gust of Wind",
+		"Healing Word", "Heat Metal", "Hellish Rebuke", "Heroism",
+		"Hex", "Hideous Laughter", "Hold Person", "Hunter's Mark",
+		"Ice Knife", "Identify", "Illusory Script", "Inflict Wounds",
+		"Invisibility", "Jump", "Knock", "Lesser Restoration",
+		"Levitate", "Light", "Locate Animals or Plants", "Locate Object",
+		"Longstrider", "Mage Armor", "Mage Hand", "Magic Missile",
+		"Magic Mouth", "Magic Weapon", "Mending", "Message",
+		"Mind Spike", "Minor Illusion", "Mirror Image", "Misty Step",
+		"Moonbeam", "Pass without Trace", "Phantasmal Force", "Poison Spray",
+		"Prayer of Healing", "Prestidigitation", "Produce Flame", "Protection from Evil and Good",
+		"Protection from Poison", "Purify Food and Drink", "Ray of Enfeeblement", "Ray of Frost",
+		"Ray of Sickness", "Resistance", "Rope Trick", "Sacred Flame",
+		"Sanctuary", "Scorching Ray", "Searing Smite", "See Invisibility",
+		"Shatter", "Shield", "Shield of Faith", "Shillelagh",
+		"Shining Smite", "Shocking Grasp", "Silence", "Silent Image",
+		"Sleep", "Sorcerous Burst", "Spare the Dying", "Speak with Animals",
+		"Spider Climb", "Spike Growth", "Spiritual Weapon", "Starry Wisp",
+		"Suggestion", "Thaumaturgy", "Thunderwave", "True Strike",
+		"Unseen Servant", "Vicious Mockery", "Warding Bond", "Web",
+		"Zone of Truth",
 	}, data.SpellNames())
 }
 
@@ -198,6 +213,7 @@ func TestSpellCastingTriggers(t *testing.T) {
 		{id: "feather_fall", trigger: "you_or_visible_creature_falls", castingTime: "reaction"},
 		{id: "hellish_rebuke", trigger: "take_damage_from_visible_creature", castingTime: "reaction"},
 		{id: "shield", trigger: "hit_by_attack_or_magic_missile", castingTime: "reaction"},
+		{id: "shining_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -236,6 +252,12 @@ func TestSpellMaterialDetails(t *testing.T) {
 		{id: "identify", name: "pearl", costGP: 100},
 		{id: "illusory_script", name: "ink", costGP: 10, consumed: true},
 		{id: "protection_from_evil_and_good", name: "holy water", costGP: 25, consumed: true},
+		{id: "arcane_lock", name: "gold dust", costGP: 25, consumed: true},
+		{id: "augury", name: "divinatory tokens", costGP: 25},
+		{id: "continual_flame", name: "ruby dust", costGP: 50, consumed: true},
+		{id: "gentle_repose", name: "2 copper pieces", consumed: true},
+		{id: "magic_mouth", name: "jade dust", costGP: 10, consumed: true},
+		{id: "warding_bond", name: "platinum rings", costGP: 50},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -250,6 +272,100 @@ func TestSpellMaterialDetails(t *testing.T) {
 	t.Run("Happy path: a plain material component has no details", func(t *testing.T) {
 		assert.Nil(t, spellByID(t, data, "dancing_lights").Material)
 	})
+}
+
+func TestSpellTableLevel2(t *testing.T) {
+	data := MustLoadSpells()
+	tests := []struct {
+		id            string
+		school        string
+		classes       []string
+		castingTime   string
+		rangeType     string
+		rangeDistance int
+		components    []string
+		duration      string
+		concentration bool
+		ritual        bool
+	}{
+		{id: "acid_arrow", school: "evocation", classes: []string{"wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 90, components: []string{"V", "S", "M"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "aid", school: "abjuration", classes: []string{"bard", "cleric", "druid", "paladin", "ranger"}, castingTime: "action", rangeType: "feet", rangeDistance: 30, components: []string{"V", "S", "M"}, duration: "hour_8", concentration: false, ritual: false},
+		{id: "alter_self", school: "transmutation", classes: []string{"sorcerer", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "animal_messenger", school: "enchantment", classes: []string{"bard", "druid", "ranger"}, castingTime: "action", rangeType: "feet", rangeDistance: 30, components: []string{"V", "S", "M"}, duration: "hour_24", concentration: false, ritual: true},
+		{id: "arcane_lock", school: "abjuration", classes: []string{"wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "until_dispelled", concentration: false, ritual: false},
+		{id: "arcanists_magic_aura", school: "illusion", classes: []string{"wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_24", concentration: false, ritual: false},
+		{id: "augury", school: "divination", classes: []string{"cleric", "druid", "wizard"}, castingTime: "minute_1", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "instantaneous", concentration: false, ritual: true},
+		{id: "barkskin", school: "transmutation", classes: []string{"druid", "ranger"}, castingTime: "bonus_action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "blindness_deafness", school: "transmutation", classes: []string{"bard", "cleric", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V"}, duration: "minute_1", concentration: false, ritual: false},
+		{id: "blur", school: "illusion", classes: []string{"sorcerer", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "calm_emotions", school: "enchantment", classes: []string{"bard", "cleric"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "continual_flame", school: "evocation", classes: []string{"cleric", "druid", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "until_dispelled", concentration: false, ritual: false},
+		{id: "darkness", school: "evocation", classes: []string{"sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "M"}, duration: "minute_10", concentration: true, ritual: false},
+		{id: "darkvision", school: "transmutation", classes: []string{"druid", "ranger", "sorcerer", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_8", concentration: false, ritual: false},
+		{id: "detect_thoughts", school: "divination", classes: []string{"bard", "sorcerer", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "dragons_breath", school: "transmutation", classes: []string{"sorcerer", "wizard"}, castingTime: "bonus_action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "enhance_ability", school: "transmutation", classes: []string{"bard", "cleric", "druid", "ranger", "sorcerer", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "enlarge_reduce", school: "transmutation", classes: []string{"bard", "druid", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 30, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "enthrall", school: "enchantment", classes: []string{"bard", "warlock"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "find_steed", school: "conjuration", classes: []string{"paladin"}, castingTime: "action", rangeType: "feet", rangeDistance: 30, components: []string{"V", "S"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "find_traps", school: "divination", classes: []string{"cleric", "druid", "ranger"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V", "S"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "flame_blade", school: "evocation", classes: []string{"druid", "sorcerer"}, castingTime: "bonus_action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "minute_10", concentration: true, ritual: false},
+		{id: "flaming_sphere", school: "conjuration", classes: []string{"druid", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "gentle_repose", school: "necromancy", classes: []string{"cleric", "paladin", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "days_10", concentration: false, ritual: true},
+		{id: "gust_of_wind", school: "evocation", classes: []string{"druid", "ranger", "sorcerer", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "heat_metal", school: "transmutation", classes: []string{"bard", "druid"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "hold_person", school: "enchantment", classes: []string{"bard", "cleric", "druid", "sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "invisibility", school: "illusion", classes: []string{"bard", "sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "knock", school: "transmutation", classes: []string{"bard", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "lesser_restoration", school: "abjuration", classes: []string{"bard", "cleric", "druid", "paladin", "ranger"}, castingTime: "bonus_action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "levitate", school: "transmutation", classes: []string{"sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_10", concentration: true, ritual: false},
+		{id: "locate_animals_or_plants", school: "divination", classes: []string{"bard", "druid", "ranger"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "instantaneous", concentration: false, ritual: true},
+		{id: "locate_object", school: "divination", classes: []string{"bard", "cleric", "druid", "paladin", "ranger", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "minute_10", concentration: true, ritual: false},
+		{id: "magic_mouth", school: "illusion", classes: []string{"bard", "wizard"}, castingTime: "minute_1", rangeType: "feet", rangeDistance: 30, components: []string{"V", "S", "M"}, duration: "until_dispelled", concentration: false, ritual: true},
+		{id: "magic_weapon", school: "transmutation", classes: []string{"paladin", "ranger", "sorcerer", "wizard"}, castingTime: "bonus_action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "mind_spike", school: "divination", classes: []string{"warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"S"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "mirror_image", school: "illusion", classes: []string{"bard", "sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S"}, duration: "minute_1", concentration: false, ritual: false},
+		{id: "misty_step", school: "conjuration", classes: []string{"sorcerer", "warlock", "wizard"}, castingTime: "bonus_action", rangeType: "self", rangeDistance: 0, components: []string{"V"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "moonbeam", school: "evocation", classes: []string{"druid"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "pass_without_trace", school: "abjuration", classes: []string{"druid", "ranger"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "phantasmal_force", school: "illusion", classes: []string{}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "prayer_of_healing", school: "abjuration", classes: []string{"cleric", "paladin"}, castingTime: "minute_10", rangeType: "feet", rangeDistance: 30, components: []string{"V"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "protection_from_poison", school: "abjuration", classes: []string{"cleric", "druid", "paladin", "ranger"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "ray_of_enfeeblement", school: "necromancy", classes: []string{"warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "rope_trick", school: "transmutation", classes: []string{"wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "scorching_ray", school: "evocation", classes: []string{"sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V", "S"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "see_invisibility", school: "divination", classes: []string{"bard", "sorcerer", "wizard"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "shatter", school: "evocation", classes: []string{"bard", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "instantaneous", concentration: false, ritual: false},
+		{id: "shining_smite", school: "transmutation", classes: []string{"paladin"}, castingTime: "bonus_action", rangeType: "self", rangeDistance: 0, components: []string{"V"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "silence", school: "illusion", classes: []string{"bard", "cleric", "ranger"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V", "S"}, duration: "minute_10", concentration: true, ritual: true},
+		{id: "spider_climb", school: "transmutation", classes: []string{"sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "spike_growth", school: "transmutation", classes: []string{"druid", "ranger"}, castingTime: "action", rangeType: "feet", rangeDistance: 150, components: []string{"V", "S", "M"}, duration: "minute_10", concentration: true, ritual: false},
+		{id: "spiritual_weapon", school: "evocation", classes: []string{"cleric"}, castingTime: "bonus_action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "suggestion", school: "enchantment", classes: []string{"bard", "sorcerer", "warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 30, components: []string{"V", "M"}, duration: "hour_8", concentration: true, ritual: false},
+		{id: "warding_bond", school: "abjuration", classes: []string{"cleric", "paladin"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: false, ritual: false},
+		{id: "web", school: "conjuration", classes: []string{"sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
+		{id: "zone_of_truth", school: "enchantment", classes: []string{"bard", "cleric", "paladin"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_10", concentration: false, ritual: false},
+	}
+	for _, test := range tests {
+		t.Run("Happy path: "+test.id, func(t *testing.T) {
+			spell := spellByID(t, data, test.id)
+			assert.Equal(t, 2, spell.Level)
+			assert.Equal(t, test.school, spell.School)
+			assert.Equal(t, test.classes, spellClassIDs(spell))
+			assert.Equal(t, test.castingTime, spell.CastingTime)
+			assert.Equal(t, test.rangeType, spell.Range.Type)
+			assert.Equal(t, test.rangeDistance, spell.Range.Distance)
+			assert.Equal(t, test.components, spell.Components)
+			assert.Equal(t, test.duration, spell.Duration)
+			assert.Equal(t, test.concentration, spell.Concentration)
+			assert.Equal(t, test.ritual, spell.Ritual)
+		})
+	}
+}
+
+func TestPhantasmalForceHasNoClassListEntry(t *testing.T) {
+	data := MustLoadSpells()
+	assert.Empty(t, spellByID(t, data, "phantasmal_force").Classes)
 }
 
 func TestSpellByIDRejectsUnknown(t *testing.T) {
@@ -318,6 +434,11 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 		spell.Material = &SpellMaterial{Name: "pearl", CostGP: -1}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
+	t.Run("Error: spell without a class", func(t *testing.T) {
+		spell := valid
+		spell.Classes = nil
+		require.Error(t, validateSpell(spell, classIDs))
+	})
 	t.Run("Error: unknown class", func(t *testing.T) {
 		spell := valid
 		spell.Classes = []SpellClass{{ID: "artificer", Level: 0}}
@@ -326,16 +447,13 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 }
 
 var pendingCitedSpells = []string{
-	"Aid", "Alter Self", "Arcane Eye", "Aura of Life", "Beacon of Hope",
-	"Blight", "Blur", "Charm Monster", "Commune", "Cone of Cold",
-	"Darkness", "Death Ward", "Dispel Magic", "Dragon's Breath", "Fear",
+	"Arcane Eye", "Aura of Life", "Beacon of Hope", "Blight", "Charm Monster",
+	"Commune", "Cone of Cold", "Death Ward", "Dispel Magic", "Fear",
 	"Fire Shield", "Fireball", "Flame Strike", "Fly", "Freedom of Movement",
-	"Geas", "Greater Restoration", "Guardian of Faith", "Hold Person", "Ice Storm",
-	"Insect Plague", "Invisibility", "Legend Lore", "Lesser Restoration", "Levitate",
-	"Lightning Bolt", "Mass Cure Wounds", "Mass Healing Word", "Misty Step", "Pass without Trace",
-	"Polymorph", "Ray of Enfeeblement", "Revivify", "Scorching Ray", "Sleet Storm",
-	"Speak with Dead", "Stinking Cloud", "Suggestion", "Summon Dragon", "Tree Stride",
-	"Wall of Fire", "Wall of Stone", "Water Breathing", "Web", "Zone of Truth",
+	"Geas", "Greater Restoration", "Guardian of Faith", "Ice Storm", "Insect Plague",
+	"Legend Lore", "Lightning Bolt", "Mass Cure Wounds", "Mass Healing Word", "Polymorph",
+	"Revivify", "Sleet Storm", "Speak with Dead", "Stinking Cloud", "Summon Dragon",
+	"Tree Stride", "Wall of Fire", "Wall of Stone", "Water Breathing",
 }
 
 func TestCitedSpellsArePresentOrPending(t *testing.T) {
@@ -350,7 +468,7 @@ func TestCitedSpellsArePresentOrPending(t *testing.T) {
 	}
 	cited := citedSpellNames(t)
 	require.Len(t, cited, 83)
-	assert.Len(t, pending, 50)
+	assert.Len(t, pending, 34)
 	assert.Len(t, pending, len(pendingCitedSpells), "the pending list has a duplicate")
 	for name := range cited {
 		if !present[name] && !pending[name] {

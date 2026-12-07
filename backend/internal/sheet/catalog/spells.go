@@ -70,6 +70,8 @@ var spellDurationIDs = map[string]bool{
 
 var spellComponentIDs = map[string]bool{"V": true, "S": true, "M": true}
 
+var spellClassless = map[string]bool{"phantasmal_force": true}
+
 var spellCastingTriggers = map[string]bool{
 	"hit_with_melee_weapon_or_unarmed_strike": true,
 	"hit_with_weapon":                         true,
@@ -127,7 +129,7 @@ func (data *SpellData) SpellByID(id string) (Spell, bool) {
 }
 
 func (data *SpellData) validate(classIDs map[string]bool) error {
-	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 84); err != nil {
+	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 141); err != nil {
 		return err
 	}
 	entries := make([]catalogEntry, 0, len(data.Spells))
@@ -160,6 +162,9 @@ func validateSpellClasses(spell Spell, classIDs map[string]bool) error {
 		return fmt.Errorf("invalid school %q", spell.School)
 	}
 	if len(spell.Classes) == 0 {
+		if spellClassless[spell.ID] {
+			return nil
+		}
 		return fmt.Errorf("spell has no class")
 	}
 	classSeen := make(map[string]bool, len(spell.Classes))
