@@ -125,9 +125,13 @@ func (f workerFixture) expectClaim(reservation generation.Reservation) {
 }
 
 func (f workerFixture) expectClaimKind(kind string, reservation generation.Reservation) {
+	f.expectClaimConcept(kind, secretConcept, reservation)
+}
+
+func (f workerFixture) expectClaimConcept(kind, concept string, reservation generation.Reservation) {
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: fixtureID, Kind: kind,
-		Concept: secretConcept, Status: generation.StatusRunning, Quota: reservation,
+		Concept: concept, Status: generation.StatusRunning, Quota: reservation,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).
 		Return(doc, true, nil).Once()
@@ -348,7 +352,7 @@ func TestWorkerProcess_SchemaRetries(t *testing.T) {
 		dag := fixtureDAG(t, tmpl)
 		f.catalog.EXPECT().FetchByID(fixtureID).Return(tmpl, true).Once()
 		f.catalog.EXPECT().DAG(fixtureID).Return(dag, true).Once()
-		f.expectClaim(dailyReservation)
+		f.expectClaimConcept("character", secretConcept+" level 5", dailyReservation)
 
 		wrongRaw, err := json.Marshal(identityOutput(5, "Fighter", "Life Domain", "Human", "Soldier"))
 		require.NoError(t, err)

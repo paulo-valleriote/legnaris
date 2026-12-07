@@ -179,7 +179,18 @@ fifth-edition denylist as a case-insensitive, whole-word match, so a term like "
 "official" is an output problem unless it is part of a longer word; substrings ("beholders",
 "unofficial") pass. The same check covers Record text. The user message wraps the sanitized
 concept in `<concept>` tags (angle brackets replaced) and labels
-it with the kind; retries append validation problems. The schema is nested like the Template, covers only leaves
+it with the kind; before the call, `ReadSelection` resolves the concept in pt-BR or English:
+class, species, background and level, ignoring negated mentions, using indirect hints only when
+there is no explicit class, taking the first explicit class and species, defaulting the level to 1
+and clamping it to 1-20, and deriving the class's subclass from level 3. No class or species leaves
+the choice to the model; a missing background is drawn from the catalog with a seeded RNG. The same lexicon
+reads specific theme tags for C6; `common` is never a concept theme. Accent-sensitive aliases match
+only the accented form (for example "sábia" but not the verb "sabia", and "anã" but not the name
+"Ana"); common words and one-word subclass names are deliberately left out or require their full
+phrase. The resolved values are added to
+the user message as values to use exactly and override the parsed identity before `Expand`; the
+selection is per concept, so it is not part of the system-prompt version. The review sample is
+`review/lexicon.txt`. Retries append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
 

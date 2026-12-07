@@ -18,6 +18,7 @@ backend/internal/campaign/campaign_test.go
 backend/internal/campaign/invite_test.go
 backend/internal/campaign/join_test.go
 backend/internal/generation/concept_test.go
+backend/internal/generation/lexicon_test.go
 backend/internal/generation/output_test.go
 backend/internal/generation/service_flow_test.go
 backend/internal/llm/openrouter/openrouter_test.go
