@@ -499,4 +499,5 @@ func TestCharacterAlertFeat(t *testing.T) {
 	assert.InDelta(t, 1.0, initiative["alert"], 1e-9)
 	expected := abilityMod(assembled, "dexterity") + 3
 	assert.InDelta(t, expected, initiative["total"], 1e-9)
+	assert.InDelta(t, 2.0, recordNumber(t, assembled, "inventory", "items", "Pouch", "lineWeight"), 1e-9)
 }

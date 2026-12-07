@@ -802,7 +802,7 @@ func normalizeItemName(name string) string {
 	replacements := map[string]string{
 		"Handaxes": "Handaxe", "Daggers": "Dagger", "Javelins": "Javelin", "Spears": "Spear",
 		"Shortbows": "Shortbow", "Longbows": "Longbow", "Arrows": "Arrows", "Bolts": "Bolts",
-		"Traveler's Clothes": "Clothes, Traveler's", "Fine Clothes": "Clothes, Fine",
+		"Traveler's Clothes": "Clothes, Traveler's", "Fine Clothes": "Clothes, Fine", "Pouches": "Pouch",
 		"Musical Instrument": "Lute", "Gaming Set": "Dice", "Book": "Book",
 	}
 	if replacement, ok := replacements[name]; ok {
