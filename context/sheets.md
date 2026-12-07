@@ -284,7 +284,8 @@ the openly licensed names and mechanical data a Template may reference. It lives
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under
 `data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
 classes, the 12 subclasses, 9 species, 8 lineages, 4 backgrounds, 17 feats, 28 eldritch
-invocations, 10 Metamagic options and all 339 spells (levels 0-9); the class, subclass, species and background names in
+invocations, 10 Metamagic options, all 339 spells (levels 0-9) and the equipment catalog (38
+weapons, 13 armor, 79 gear and 25 tools); the class, subclass, species and background names in
 `game_system.go` derive from it, and `catalog_test.go` checks the counts, ids, levels and
 cross-references. A subclass carries its class, its features by level and its always-prepared spells
 by class level, with an option for the Circle of the Land spell lists; feature text is not stored.
@@ -312,7 +313,14 @@ field keeps the per-spell header; where the printed class lists disagree (Phanta
 Damage, save, area and scaling are not stored; tags arrive in a later slice. A test keeps every
 spell name cited by the other catalog entities present in `spells.json`. Prepared and granted
 spells are stored by SRD name until the spells entity
-type supplies ids and the cross-reference. A resource carries either `max_by_level` or
+type supplies ids and the cross-reference. Equipment carries exact costs in copper pieces and weights
+in ounces, with a note when a weight applies only to the full container (Waterskin). A weapon carries
+its category, kind, damage/type, structured properties (range,
+ammunition, versatile, reach, exception), mastery and cost/weight. Armor carries its category, AC
+base or shield bonus, Dex cap, Strength, Stealth, don/doff and cost/weight. Gear carries its category,
+variants, ammunition bundle quantities/units and pack contents. Tools carry their category, ability,
+variants and cost/weight. Magic items, mounts, vehicles and lifestyle expenses are out of scope. A
+resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional
 `limit` (Action Surge is `once_per_turn`). Special recoveries

@@ -1,0 +1,1027 @@
+LGN-590 — Content catalog: equipment review sample (weapons, armor, gear and tools)
+Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
+Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
+
+Summary
+- Weapons: 38; armor: 13; gear: 79; tools: 25.
+- Gear names including variants: 95; tool names including variants: 39.
+- Costs are exact copper pieces (100 CP = 1 GP; 10 CP = 1 SP). Weights are exact ounces (16 oz = 1 lb).
+- Scope: mundane weapons, armor, adventuring gear and tools. The 82 gear table rows minus 3 magic rows (Potion of Healing, Spell Scroll (Cantrip), Spell Scroll (Level 1)) leave 79 entries; mounts, vehicles and lifestyle expenses are outside the table.
+- Waterskin: 80 oz (5 lb) is the weight of the full container, recorded as weight_note "full"; no other gear row has a conditional weight.
+- Weapon properties and mastery are stored structurally; the lance is two-handed unless mounted.
+- Ammunition is sold in bundles: 20 arrows, 20 bolts, 10 firearm bullets, 20 sling bullets and 50 needles.
+- Focus variants: 5 arcane, 3 druidic and 3 holy symbols.
+- Packs: 7 with their contents (including quantities such as 10 torches or 5 days of rations).
+- Tools: 25 entries with 14 variants (4 gaming sets, 10 musical instruments); ability and variants are stored.
+- Gear/tool rules text (capacity, use effects, craft recipes and utilize tasks) is not stored; the sample covers the catalog fields: names, categories, costs, weights, variants, bundle quantities and pack contents.
+
+Check these fields against the official PDF: name, category, cost in CP, weight in ounces, weapon damage/type/properties/mastery, armor AC/Dex/Strength/Stealth, gear variants/quantities/pack contents and tool ability/variants.
+
+========================================================================
+WEAPONS (38)
+========================================================================
+
+Battleaxe
+Category: martial melee
+Damage: 1d8 slashing
+Properties: versatile (1d10)
+Mastery: topple
+Cost: 1000 CP
+Weight: 64 oz (4 lb)
+
+Blowgun
+Category: martial ranged
+Damage: 1 piercing
+Properties: ammunition (25/100 ft, needle), loading
+Mastery: vex
+Cost: 1000 CP
+Weight: 16 oz (1 lb)
+
+Club
+Category: simple melee
+Damage: 1d4 bludgeoning
+Properties: light
+Mastery: slow
+Cost: 10 CP
+Weight: 32 oz (2 lb)
+
+Dagger
+Category: simple melee
+Damage: 1d4 piercing
+Properties: finesse, light, thrown (20/60 ft)
+Mastery: nick
+Cost: 200 CP
+Weight: 16 oz (1 lb)
+
+Dart
+Category: simple ranged
+Damage: 1d4 piercing
+Properties: finesse, thrown (20/60 ft)
+Mastery: vex
+Cost: 5 CP
+Weight: 4 oz
+
+Flail
+Category: martial melee
+Damage: 1d8 bludgeoning
+Properties: none
+Mastery: sap
+Cost: 1000 CP
+Weight: 32 oz (2 lb)
+
+Glaive
+Category: martial melee
+Damage: 1d10 slashing
+Properties: heavy, reach, two-handed
+Mastery: graze
+Cost: 2000 CP
+Weight: 96 oz (6 lb)
+
+Greataxe
+Category: martial melee
+Damage: 1d12 slashing
+Properties: heavy, two-handed
+Mastery: cleave
+Cost: 3000 CP
+Weight: 112 oz (7 lb)
+
+Greatclub
+Category: simple melee
+Damage: 1d8 bludgeoning
+Properties: two-handed
+Mastery: push
+Cost: 20 CP
+Weight: 160 oz (10 lb)
+
+Greatsword
+Category: martial melee
+Damage: 2d6 slashing
+Properties: heavy, two-handed
+Mastery: graze
+Cost: 5000 CP
+Weight: 96 oz (6 lb)
+
+Halberd
+Category: martial melee
+Damage: 1d10 slashing
+Properties: heavy, reach, two-handed
+Mastery: cleave
+Cost: 2000 CP
+Weight: 96 oz (6 lb)
+
+Hand Crossbow
+Category: martial ranged
+Damage: 1d6 piercing
+Properties: ammunition (30/120 ft, bolt), light, loading
+Mastery: vex
+Cost: 7500 CP
+Weight: 48 oz (3 lb)
+
+Handaxe
+Category: simple melee
+Damage: 1d6 slashing
+Properties: light, thrown (20/60 ft)
+Mastery: vex
+Cost: 500 CP
+Weight: 32 oz (2 lb)
+
+Heavy Crossbow
+Category: martial ranged
+Damage: 1d10 piercing
+Properties: ammunition (100/400 ft, bolt), heavy, loading, two-handed
+Mastery: push
+Cost: 5000 CP
+Weight: 288 oz (18 lb)
+
+Javelin
+Category: simple melee
+Damage: 1d6 piercing
+Properties: thrown (30/120 ft)
+Mastery: slow
+Cost: 50 CP
+Weight: 32 oz (2 lb)
+
+Lance
+Category: martial melee
+Damage: 1d10 piercing
+Properties: heavy, reach, two-handed (unless mounted)
+Mastery: topple
+Cost: 1000 CP
+Weight: 96 oz (6 lb)
+
+Light Crossbow
+Category: simple ranged
+Damage: 1d8 piercing
+Properties: ammunition (80/320 ft, bolt), loading, two-handed
+Mastery: slow
+Cost: 2500 CP
+Weight: 80 oz (5 lb)
+
+Light Hammer
+Category: simple melee
+Damage: 1d4 bludgeoning
+Properties: light, thrown (20/60 ft)
+Mastery: nick
+Cost: 200 CP
+Weight: 32 oz (2 lb)
+
+Longbow
+Category: martial ranged
+Damage: 1d8 piercing
+Properties: ammunition (150/600 ft, arrow), heavy, two-handed
+Mastery: slow
+Cost: 5000 CP
+Weight: 32 oz (2 lb)
+
+Longsword
+Category: martial melee
+Damage: 1d8 slashing
+Properties: versatile (1d10)
+Mastery: sap
+Cost: 1500 CP
+Weight: 48 oz (3 lb)
+
+Mace
+Category: simple melee
+Damage: 1d6 bludgeoning
+Properties: none
+Mastery: sap
+Cost: 500 CP
+Weight: 64 oz (4 lb)
+
+Maul
+Category: martial melee
+Damage: 2d6 bludgeoning
+Properties: heavy, two-handed
+Mastery: topple
+Cost: 1000 CP
+Weight: 160 oz (10 lb)
+
+Morningstar
+Category: martial melee
+Damage: 1d8 piercing
+Properties: none
+Mastery: sap
+Cost: 1500 CP
+Weight: 64 oz (4 lb)
+
+Musket
+Category: martial ranged
+Damage: 1d12 piercing
+Properties: ammunition (40/120 ft, bullet), loading, two-handed
+Mastery: slow
+Cost: 50000 CP
+Weight: 160 oz (10 lb)
+
+Pike
+Category: martial melee
+Damage: 1d10 piercing
+Properties: heavy, reach, two-handed
+Mastery: push
+Cost: 500 CP
+Weight: 288 oz (18 lb)
+
+Pistol
+Category: martial ranged
+Damage: 1d10 piercing
+Properties: ammunition (30/90 ft, bullet), loading
+Mastery: vex
+Cost: 25000 CP
+Weight: 48 oz (3 lb)
+
+Quarterstaff
+Category: simple melee
+Damage: 1d6 bludgeoning
+Properties: versatile (1d8)
+Mastery: topple
+Cost: 20 CP
+Weight: 64 oz (4 lb)
+
+Rapier
+Category: martial melee
+Damage: 1d8 piercing
+Properties: finesse
+Mastery: vex
+Cost: 2500 CP
+Weight: 32 oz (2 lb)
+
+Scimitar
+Category: martial melee
+Damage: 1d6 slashing
+Properties: finesse, light
+Mastery: nick
+Cost: 2500 CP
+Weight: 48 oz (3 lb)
+
+Shortbow
+Category: simple ranged
+Damage: 1d6 piercing
+Properties: ammunition (80/320 ft, arrow), two-handed
+Mastery: vex
+Cost: 2500 CP
+Weight: 32 oz (2 lb)
+
+Shortsword
+Category: martial melee
+Damage: 1d6 piercing
+Properties: finesse, light
+Mastery: vex
+Cost: 1000 CP
+Weight: 32 oz (2 lb)
+
+Sickle
+Category: simple melee
+Damage: 1d4 slashing
+Properties: light
+Mastery: nick
+Cost: 100 CP
+Weight: 32 oz (2 lb)
+
+Sling
+Category: simple ranged
+Damage: 1d4 bludgeoning
+Properties: ammunition (30/120 ft, bullet)
+Mastery: slow
+Cost: 10 CP
+Weight: 0 oz
+
+Spear
+Category: simple melee
+Damage: 1d6 piercing
+Properties: thrown (20/60 ft), versatile (1d8)
+Mastery: sap
+Cost: 100 CP
+Weight: 48 oz (3 lb)
+
+Trident
+Category: martial melee
+Damage: 1d8 piercing
+Properties: thrown (20/60 ft), versatile (1d10)
+Mastery: topple
+Cost: 500 CP
+Weight: 64 oz (4 lb)
+
+War Pick
+Category: martial melee
+Damage: 1d8 piercing
+Properties: versatile (1d10)
+Mastery: sap
+Cost: 500 CP
+Weight: 32 oz (2 lb)
+
+Warhammer
+Category: martial melee
+Damage: 1d8 bludgeoning
+Properties: versatile (1d10)
+Mastery: push
+Cost: 1500 CP
+Weight: 80 oz (5 lb)
+
+Whip
+Category: martial melee
+Damage: 1d4 slashing
+Properties: finesse, reach
+Mastery: slow
+Cost: 200 CP
+Weight: 48 oz (3 lb)
+
+========================================================================
+ARMOR (13)
+========================================================================
+
+Padded Armor
+Category: light
+AC: 11 + Dex
+Stealth: disadvantage
+Don/Doff: 1 min / 1 min
+Cost: 500 CP
+Weight: 128 oz (8 lb)
+
+Leather Armor
+Category: light
+AC: 11 + Dex
+Don/Doff: 1 min / 1 min
+Cost: 1000 CP
+Weight: 160 oz (10 lb)
+
+Studded Leather Armor
+Category: light
+AC: 12 + Dex
+Don/Doff: 1 min / 1 min
+Cost: 4500 CP
+Weight: 208 oz (13 lb)
+
+Hide Armor
+Category: medium
+AC: 12 + Dex (max 2)
+Don/Doff: 5 min / 1 min
+Cost: 1000 CP
+Weight: 192 oz (12 lb)
+
+Chain Shirt
+Category: medium
+AC: 13 + Dex (max 2)
+Don/Doff: 5 min / 1 min
+Cost: 5000 CP
+Weight: 320 oz (20 lb)
+
+Scale Mail
+Category: medium
+AC: 14 + Dex (max 2)
+Stealth: disadvantage
+Don/Doff: 5 min / 1 min
+Cost: 5000 CP
+Weight: 720 oz (45 lb)
+
+Breastplate
+Category: medium
+AC: 14 + Dex (max 2)
+Don/Doff: 5 min / 1 min
+Cost: 40000 CP
+Weight: 320 oz (20 lb)
+
+Half Plate Armor
+Category: medium
+AC: 15 + Dex (max 2)
+Stealth: disadvantage
+Don/Doff: 5 min / 1 min
+Cost: 75000 CP
+Weight: 640 oz (40 lb)
+
+Ring Mail
+Category: heavy
+AC: 14
+Stealth: disadvantage
+Don/Doff: 10 min / 5 min
+Cost: 3000 CP
+Weight: 640 oz (40 lb)
+
+Chain Mail
+Category: heavy
+AC: 16
+Strength: 13
+Stealth: disadvantage
+Don/Doff: 10 min / 5 min
+Cost: 7500 CP
+Weight: 880 oz (55 lb)
+
+Splint Armor
+Category: heavy
+AC: 17
+Strength: 15
+Stealth: disadvantage
+Don/Doff: 10 min / 5 min
+Cost: 20000 CP
+Weight: 960 oz (60 lb)
+
+Plate Armor
+Category: heavy
+AC: 18
+Strength: 15
+Stealth: disadvantage
+Don/Doff: 10 min / 5 min
+Cost: 150000 CP
+Weight: 1040 oz (65 lb)
+
+Shield
+Category: shield
+AC: +2
+Don/Doff: utilize action
+Cost: 1000 CP
+Weight: 96 oz (6 lb)
+
+========================================================================
+GEAR (79)
+========================================================================
+
+Acid
+Category: gear
+Cost: 2500 CP
+Weight: 16 oz (1 lb)
+
+Alchemist's Fire
+Category: gear
+Cost: 5000 CP
+Weight: 16 oz (1 lb)
+
+Ammunition
+Category: ammunition
+Cost: Varies
+Weight: Varies
+Variants:
+  - Arrows: 20 arrows, cost 100 CP, weight 16 oz (1 lb), storage quiver
+  - Bolts: 20 bolts, cost 100 CP, weight 24 oz, storage case
+  - Firearm Bullets: 10 bullets, cost 300 CP, weight 32 oz (2 lb), storage pouch
+  - Sling Bullets: 20 bullets, cost 4 CP, weight 24 oz, storage pouch
+  - Needles: 50 needles, cost 100 CP, weight 16 oz (1 lb), storage pouch
+
+Antitoxin
+Category: gear
+Cost: 5000 CP
+Weight: 0 oz
+
+Arcane Focus
+Category: focus
+Cost: Varies
+Weight: Varies
+Variants:
+  - Crystal: cost 1000 CP, weight 16 oz (1 lb)
+  - Orb: cost 2000 CP, weight 48 oz (3 lb)
+  - Rod: cost 1000 CP, weight 32 oz (2 lb)
+  - Staff (also a Quarterstaff): cost 500 CP, weight 64 oz (4 lb)
+  - Wand: cost 1000 CP, weight 16 oz (1 lb)
+
+Backpack
+Category: gear
+Cost: 200 CP
+Weight: 80 oz (5 lb)
+
+Ball Bearings
+Category: gear
+Cost: 100 CP
+Weight: 32 oz (2 lb)
+
+Barrel
+Category: gear
+Cost: 200 CP
+Weight: 1120 oz (70 lb)
+
+Basket
+Category: gear
+Cost: 40 CP
+Weight: 32 oz (2 lb)
+
+Bedroll
+Category: gear
+Cost: 100 CP
+Weight: 112 oz (7 lb)
+
+Bell
+Category: gear
+Cost: 100 CP
+Weight: 0 oz
+
+Blanket
+Category: gear
+Cost: 50 CP
+Weight: 48 oz (3 lb)
+
+Block and Tackle
+Category: gear
+Cost: 100 CP
+Weight: 80 oz (5 lb)
+
+Book
+Category: gear
+Cost: 2500 CP
+Weight: 80 oz (5 lb)
+
+Bottle, Glass
+Category: gear
+Cost: 200 CP
+Weight: 32 oz (2 lb)
+
+Bucket
+Category: gear
+Cost: 5 CP
+Weight: 32 oz (2 lb)
+
+Burglar's Pack
+Category: pack
+Cost: 1600 CP
+Weight: 672 oz (42 lb)
+Contents: Backpack, Ball Bearings, Bell, 10 Candles, Crowbar, Hooded Lantern, 7 flasks of Oil, 5 days of Rations, Rope, Tinderbox, Waterskin
+
+Caltrops
+Category: gear
+Cost: 100 CP
+Weight: 32 oz (2 lb)
+
+Candle
+Category: gear
+Cost: 1 CP
+Weight: 0 oz
+
+Case, Crossbow Bolt
+Category: gear
+Cost: 100 CP
+Weight: 16 oz (1 lb)
+
+Case, Map or Scroll
+Category: gear
+Cost: 100 CP
+Weight: 16 oz (1 lb)
+
+Chain
+Category: gear
+Cost: 500 CP
+Weight: 160 oz (10 lb)
+
+Chest
+Category: gear
+Cost: 500 CP
+Weight: 400 oz (25 lb)
+
+Climber's Kit
+Category: gear
+Cost: 2500 CP
+Weight: 192 oz (12 lb)
+
+Clothes, Fine
+Category: gear
+Cost: 1500 CP
+Weight: 96 oz (6 lb)
+
+Clothes, Traveler's
+Category: gear
+Cost: 200 CP
+Weight: 64 oz (4 lb)
+
+Component Pouch
+Category: gear
+Cost: 2500 CP
+Weight: 32 oz (2 lb)
+
+Costume
+Category: gear
+Cost: 500 CP
+Weight: 64 oz (4 lb)
+
+Crowbar
+Category: gear
+Cost: 200 CP
+Weight: 80 oz (5 lb)
+
+Diplomat's Pack
+Category: pack
+Cost: 3900 CP
+Weight: 624 oz (39 lb)
+Contents: Chest, Fine Clothes, Ink, 5 Ink Pens, Lamp, 2 Map or Scroll Cases, 4 flasks of Oil, 5 sheets of Paper, 5 sheets of Parchment, Perfume, Tinderbox
+
+Druidic Focus
+Category: focus
+Cost: Varies
+Weight: Varies
+Variants:
+  - Sprig of mistletoe: cost 100 CP, weight 0 oz
+  - Wooden staff (also a Quarterstaff): cost 500 CP, weight 64 oz (4 lb)
+  - Yew wand: cost 1000 CP, weight 16 oz (1 lb)
+
+Dungeoneer's Pack
+Category: pack
+Cost: 1200 CP
+Weight: 880 oz (55 lb)
+Contents: Backpack, Caltrops, Crowbar, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, Waterskin
+
+Entertainer's Pack
+Category: pack
+Cost: 4000 CP
+Weight: 936 oz
+Contents: Backpack, Bedroll, Bell, Bullseye Lantern, 3 Costumes, Mirror, 8 flasks of Oil, 9 days of Rations, Tinderbox, Waterskin
+
+Explorer's Pack
+Category: pack
+Cost: 1000 CP
+Weight: 880 oz (55 lb)
+Contents: Backpack, Bedroll, 2 flasks of Oil, 10 days of Rations, Rope, Tinderbox, 10 Torches, Waterskin
+
+Flask
+Category: gear
+Cost: 2 CP
+Weight: 16 oz (1 lb)
+
+Grappling Hook
+Category: gear
+Cost: 200 CP
+Weight: 64 oz (4 lb)
+
+Healer's Kit
+Category: gear
+Cost: 500 CP
+Weight: 48 oz (3 lb)
+
+Holy Symbol
+Category: focus
+Cost: Varies
+Weight: Varies
+Variants:
+  - Amulet (worn or held): cost 500 CP, weight 16 oz (1 lb)
+  - Emblem (borne on fabric or a Shield): cost 500 CP, weight 0 oz
+  - Reliquary (held): cost 500 CP, weight 32 oz (2 lb)
+
+Holy Water
+Category: gear
+Cost: 2500 CP
+Weight: 16 oz (1 lb)
+
+Hunting Trap
+Category: gear
+Cost: 500 CP
+Weight: 400 oz (25 lb)
+
+Ink
+Category: gear
+Cost: 1000 CP
+Weight: 0 oz
+
+Ink Pen
+Category: gear
+Cost: 2 CP
+Weight: 0 oz
+
+Jug
+Category: gear
+Cost: 2 CP
+Weight: 64 oz (4 lb)
+
+Ladder
+Category: gear
+Cost: 10 CP
+Weight: 400 oz (25 lb)
+
+Lamp
+Category: gear
+Cost: 50 CP
+Weight: 16 oz (1 lb)
+
+Lantern, Bullseye
+Category: gear
+Cost: 1000 CP
+Weight: 32 oz (2 lb)
+
+Lantern, Hooded
+Category: gear
+Cost: 500 CP
+Weight: 32 oz (2 lb)
+
+Lock
+Category: gear
+Cost: 1000 CP
+Weight: 16 oz (1 lb)
+
+Magnifying Glass
+Category: gear
+Cost: 10000 CP
+Weight: 0 oz
+
+Manacles
+Category: gear
+Cost: 200 CP
+Weight: 96 oz (6 lb)
+
+Map
+Category: gear
+Cost: 100 CP
+Weight: 0 oz
+
+Mirror
+Category: gear
+Cost: 500 CP
+Weight: 8 oz
+
+Net
+Category: gear
+Cost: 100 CP
+Weight: 48 oz (3 lb)
+
+Oil
+Category: gear
+Cost: 10 CP
+Weight: 16 oz (1 lb)
+
+Paper
+Category: gear
+Cost: 20 CP
+Weight: 0 oz
+
+Parchment
+Category: gear
+Cost: 10 CP
+Weight: 0 oz
+
+Perfume
+Category: gear
+Cost: 500 CP
+Weight: 0 oz
+
+Poison, Basic
+Category: gear
+Cost: 10000 CP
+Weight: 0 oz
+
+Pole
+Category: gear
+Cost: 5 CP
+Weight: 112 oz (7 lb)
+
+Pot, Iron
+Category: gear
+Cost: 200 CP
+Weight: 160 oz (10 lb)
+
+Pouch
+Category: gear
+Cost: 50 CP
+Weight: 16 oz (1 lb)
+
+Priest's Pack
+Category: pack
+Cost: 3300 CP
+Weight: 464 oz (29 lb)
+Contents: Backpack, Blanket, Holy Water, Lamp, 7 days of Rations, Robe, Tinderbox
+
+Quiver
+Category: gear
+Cost: 100 CP
+Weight: 16 oz (1 lb)
+
+Ram, Portable
+Category: gear
+Cost: 400 CP
+Weight: 560 oz (35 lb)
+
+Rations
+Category: gear
+Cost: 50 CP
+Weight: 32 oz (2 lb)
+
+Robe
+Category: gear
+Cost: 100 CP
+Weight: 64 oz (4 lb)
+
+Rope
+Category: gear
+Cost: 100 CP
+Weight: 80 oz (5 lb)
+
+Sack
+Category: gear
+Cost: 1 CP
+Weight: 8 oz
+
+Scholar's Pack
+Category: pack
+Cost: 4000 CP
+Weight: 352 oz (22 lb)
+Contents: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, Tinderbox
+
+Shovel
+Category: gear
+Cost: 200 CP
+Weight: 80 oz (5 lb)
+
+Signal Whistle
+Category: gear
+Cost: 5 CP
+Weight: 0 oz
+
+Spikes, Iron
+Category: gear
+Cost: 100 CP
+Weight: 80 oz (5 lb)
+
+Spyglass
+Category: gear
+Cost: 100000 CP
+Weight: 16 oz (1 lb)
+
+String
+Category: gear
+Cost: 10 CP
+Weight: 0 oz
+
+Tent
+Category: gear
+Cost: 200 CP
+Weight: 320 oz (20 lb)
+
+Tinderbox
+Category: gear
+Cost: 50 CP
+Weight: 16 oz (1 lb)
+
+Torch
+Category: gear
+Cost: 1 CP
+Weight: 16 oz (1 lb)
+
+Vial
+Category: gear
+Cost: 100 CP
+Weight: 0 oz
+
+Waterskin
+Category: gear
+Cost: 20 CP
+Weight: 80 oz (5 lb, full)
+
+========================================================================
+TOOLS (25)
+========================================================================
+
+Alchemist's Supplies
+Category: artisan
+Ability: intelligence
+Cost: 5000 CP
+Weight: 128 oz (8 lb)
+
+Brewer's Supplies
+Category: artisan
+Ability: intelligence
+Cost: 2000 CP
+Weight: 144 oz (9 lb)
+
+Calligrapher's Supplies
+Category: artisan
+Ability: dexterity
+Cost: 1000 CP
+Weight: 80 oz (5 lb)
+
+Carpenter's Tools
+Category: artisan
+Ability: strength
+Cost: 800 CP
+Weight: 96 oz (6 lb)
+
+Cartographer's Tools
+Category: artisan
+Ability: wisdom
+Cost: 1500 CP
+Weight: 96 oz (6 lb)
+
+Cobbler's Tools
+Category: artisan
+Ability: dexterity
+Cost: 500 CP
+Weight: 80 oz (5 lb)
+
+Cook's Utensils
+Category: artisan
+Ability: wisdom
+Cost: 100 CP
+Weight: 128 oz (8 lb)
+
+Glassblower's Tools
+Category: artisan
+Ability: intelligence
+Cost: 3000 CP
+Weight: 80 oz (5 lb)
+
+Jeweler's Tools
+Category: artisan
+Ability: intelligence
+Cost: 2500 CP
+Weight: 32 oz (2 lb)
+
+Leatherworker's Tools
+Category: artisan
+Ability: dexterity
+Cost: 500 CP
+Weight: 80 oz (5 lb)
+
+Mason's Tools
+Category: artisan
+Ability: strength
+Cost: 1000 CP
+Weight: 128 oz (8 lb)
+
+Painter's Supplies
+Category: artisan
+Ability: wisdom
+Cost: 1000 CP
+Weight: 80 oz (5 lb)
+
+Potter's Tools
+Category: artisan
+Ability: intelligence
+Cost: 1000 CP
+Weight: 48 oz (3 lb)
+
+Smith's Tools
+Category: artisan
+Ability: strength
+Cost: 2000 CP
+Weight: 128 oz (8 lb)
+
+Tinker's Tools
+Category: artisan
+Ability: dexterity
+Cost: 5000 CP
+Weight: 160 oz (10 lb)
+
+Weaver's Tools
+Category: artisan
+Ability: dexterity
+Cost: 100 CP
+Weight: 80 oz (5 lb)
+
+Woodcarver's Tools
+Category: artisan
+Ability: dexterity
+Cost: 100 CP
+Weight: 80 oz (5 lb)
+
+Disguise Kit
+Category: other
+Ability: charisma
+Cost: 2500 CP
+Weight: 48 oz (3 lb)
+
+Forgery Kit
+Category: other
+Ability: dexterity
+Cost: 1500 CP
+Weight: 80 oz (5 lb)
+
+Gaming Set
+Category: gaming
+Ability: wisdom
+Cost: Varies
+Weight: 0 oz
+Variants:
+  - Dice: cost 10 CP, weight 0 oz
+  - Dragonchess: cost 100 CP, weight 0 oz
+  - Playing Cards: cost 50 CP, weight 0 oz
+  - Three-Dragon Ante: cost 100 CP, weight 0 oz
+
+Herbalism Kit
+Category: other
+Ability: intelligence
+Cost: 500 CP
+Weight: 48 oz (3 lb)
+
+Musical Instrument
+Category: musical
+Ability: charisma
+Cost: Varies
+Weight: Varies
+Variants:
+  - Bagpipes: cost 3000 CP, weight 96 oz (6 lb)
+  - Drum: cost 600 CP, weight 48 oz (3 lb)
+  - Dulcimer: cost 2500 CP, weight 160 oz (10 lb)
+  - Flute: cost 200 CP, weight 16 oz (1 lb)
+  - Horn: cost 300 CP, weight 32 oz (2 lb)
+  - Lute: cost 3500 CP, weight 32 oz (2 lb)
+  - Lyre: cost 3000 CP, weight 32 oz (2 lb)
+  - Pan Flute: cost 1200 CP, weight 32 oz (2 lb)
+  - Shawm: cost 200 CP, weight 16 oz (1 lb)
+  - Viol: cost 3000 CP, weight 16 oz (1 lb)
+
+Navigator's Tools
+Category: other
+Ability: wisdom
+Cost: 2500 CP
+Weight: 32 oz (2 lb)
+
+Poisoner's Kit
+Category: other
+Ability: intelligence
+Cost: 5000 CP
+Weight: 32 oz (2 lb)
+
+Thieves' Tools
+Category: other
+Ability: dexterity
+Cost: 2500 CP
+Weight: 16 oz (1 lb)

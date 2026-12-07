@@ -157,11 +157,10 @@ func provenanceRows(document string) map[string]string {
 }
 
 func TestShippedCatalogUsesNoDeniedTerm(t *testing.T) {
-	denylist := catalogDenylist
 	for _, tmpl := range defaultTemplates {
 		t.Run("Happy path: "+tmpl.ID, func(t *testing.T) {
 			for _, text := range catalogTextsOfTemplate(tmpl) {
-				if term, denied := deniedTermIn(text.text, denylist); denied {
+				if term, denied := catalogDenylistScanner.deniedTermIn(text.text); denied {
 					t.Errorf("%s field %s contains the denied term %q", tmpl.ID, text.field, term)
 				}
 			}
@@ -171,7 +170,7 @@ func TestShippedCatalogUsesNoDeniedTerm(t *testing.T) {
 	for _, system := range defaultGameSystemList {
 		t.Run("Happy path: game system "+system.ID, func(t *testing.T) {
 			for _, text := range catalogTextsOfGameSystem(system) {
-				if term, denied := deniedTermIn(text.text, denylist); denied {
+				if term, denied := catalogDenylistScanner.deniedTermIn(text.text); denied {
 					t.Errorf("game system %s field %s contains the denied term %q", system.ID, text.field, term)
 				}
 			}
@@ -187,7 +186,7 @@ func TestShippedFixturesUseNoDeniedTerm(t *testing.T) {
 	for _, file := range files {
 		data, err := os.ReadFile(file)
 		require.NoError(t, err)
-		if term, denied := deniedTermIn(string(data), catalogDenylist); denied {
+		if term, denied := catalogDenylistScanner.deniedTermIn(string(data)); denied {
 			t.Errorf("sheettest fixture %s contains the denied term %q", file, term)
 		}
 	}
@@ -206,7 +205,7 @@ func TestWebL10nUsesNoDeniedTermOutsideTheAllowlist(t *testing.T) {
 		if _, allowed := catalogScanAllowlist["web/src/l10n/strings.ts:"+currentKey]; allowed {
 			continue
 		}
-		if term, denied := deniedTermIn(line, catalogDenylist); denied {
+		if term, denied := catalogDenylistScanner.deniedTermIn(line); denied {
 			t.Errorf("web/src/l10n/strings.ts:%d key %s contains the denied term %q", lineNumber+1, currentKey, term)
 		}
 	}
@@ -226,7 +225,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, level.Features...)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog class %q contains the denied term %q", class.ID, term)
 			}
 		}
@@ -243,7 +242,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, spell.Name)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog subclass %q contains the denied term %q", subclass.ID, term)
 			}
 		}
@@ -262,7 +261,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, spell.Name)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog species %q contains the denied term %q", entry.ID, term)
 			}
 		}
@@ -279,7 +278,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, lineage.Device.Name, lineage.Device.Spell)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog lineage %q contains the denied term %q", lineage.ID, term)
 			}
 		}
@@ -292,7 +291,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, option.Text)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog background %q contains the denied term %q", background.ID, term)
 			}
 		}
@@ -317,7 +316,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, feat.Mechanics.IgnoreResistance...)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog feat %q contains the denied term %q", feat.ID, term)
 			}
 		}
@@ -339,7 +338,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, invocation.Mechanics.FamiliarDamageTypeChoices...)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog invocation %q contains the denied term %q", invocation.ID, term)
 			}
 		}
@@ -353,8 +352,52 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, class.ID)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog spell %q contains the denied term %q", spell.ID, term)
+			}
+		}
+	}
+
+	equipment := catalog.MustLoadEquipment()
+	for _, weapon := range equipment.Weapons {
+		values := []string{weapon.Name, weapon.Category, weapon.Kind, weapon.Damage, weapon.DamageType, weapon.Mastery}
+		for _, property := range weapon.Properties {
+			values = append(values, property.ID, property.Ammunition, property.VersatileDamage, property.Exception)
+		}
+		for _, value := range values {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
+				t.Errorf("content catalog weapon %q contains the denied term %q", weapon.ID, term)
+			}
+		}
+	}
+	for _, armor := range equipment.Armors {
+		values := []string{armor.Name, armor.Category, armor.DonAction}
+		for _, value := range values {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
+				t.Errorf("content catalog armor %q contains the denied term %q", armor.ID, term)
+			}
+		}
+	}
+	for _, item := range equipment.Gear {
+		values := []string{item.Name, item.Category, item.WeightNote}
+		values = append(values, item.Contents...)
+		for _, variant := range item.Variants {
+			values = append(values, variant.Name, variant.Unit, variant.Storage)
+		}
+		for _, value := range values {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
+				t.Errorf("content catalog gear %q contains the denied term %q", item.ID, term)
+			}
+		}
+	}
+	for _, tool := range equipment.Tools {
+		values := []string{tool.Name, tool.Category, tool.Ability}
+		for _, variant := range tool.Variants {
+			values = append(values, variant.Name)
+		}
+		for _, value := range values {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
+				t.Errorf("content catalog tool %q contains the denied term %q", tool.ID, term)
 			}
 		}
 	}
@@ -367,7 +410,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 			values = append(values, option.Mechanics.DamageTypes...)
 		}
 		for _, value := range values {
-			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
 				t.Errorf("content catalog metamagic %q contains the denied term %q", option.ID, term)
 			}
 		}
@@ -403,7 +446,7 @@ func TestDeniedTermScanner(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			term, denied := deniedTermIn(tc.text, catalogDenylist)
+			term, denied := catalogDenylistScanner.deniedTermIn(tc.text)
 			if tc.wantTerm == "" {
 				assert.False(t, denied)
 				return
@@ -484,22 +527,38 @@ func catalogTextsOfGameSystem(system GameSystem) []catalogText {
 	return texts
 }
 
-func deniedTermIn(text string, denylist []string) (string, bool) {
+type denylistScanner struct {
+	terms    []string
+	patterns []*regexp.Regexp
+}
+
+func compileDenylist(terms []string) *denylistScanner {
+	scanner := &denylistScanner{}
+	for _, term := range terms {
+		folded := foldForDenylist(term)
+		if folded == "" {
+			continue
+		}
+		scanner.terms = append(scanner.terms, term)
+		scanner.patterns = append(scanner.patterns, wholeWordPattern(folded))
+	}
+	return scanner
+}
+
+func (scanner *denylistScanner) deniedTermIn(text string) (string, bool) {
 	if text == "" {
 		return "", false
 	}
 	folded := foldForDenylist(text)
-	for _, term := range denylist {
-		needle := foldForDenylist(term)
-		if needle == "" {
-			continue
-		}
-		if wholeWordPattern(needle).MatchString(folded) {
-			return term, true
+	for i, pattern := range scanner.patterns {
+		if pattern.MatchString(folded) {
+			return scanner.terms[i], true
 		}
 	}
 	return "", false
 }
+
+var catalogDenylistScanner = compileDenylist(catalogDenylist)
 
 func wholeWordPattern(needle string) *regexp.Regexp {
 	return regexp.MustCompile(`(?:^|[^\p{L}\p{N}])` + regexp.QuoteMeta(needle) + `(?:$|[^\p{L}\p{N}])`)

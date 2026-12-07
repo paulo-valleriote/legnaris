@@ -1,0 +1,1967 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1",
+  "license": "CC-BY-4.0",
+  "weapons": [
+    {
+      "id": "battleaxe",
+      "name": "Battleaxe",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "versatile",
+          "versatile_damage": "1d10"
+        }
+      ],
+      "mastery": "topple",
+      "weight_oz": 64,
+      "cost_cp": 1000
+    },
+    {
+      "id": "blowgun",
+      "name": "Blowgun",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 25,
+          "range_long": 100,
+          "ammunition": "needle"
+        },
+        {
+          "id": "loading"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 16,
+      "cost_cp": 1000
+    },
+    {
+      "id": "club",
+      "name": "Club",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d4",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "light"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 32,
+      "cost_cp": 10
+    },
+    {
+      "id": "dagger",
+      "name": "Dagger",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d4",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "finesse"
+        },
+        {
+          "id": "light"
+        },
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        }
+      ],
+      "mastery": "nick",
+      "weight_oz": 16,
+      "cost_cp": 200
+    },
+    {
+      "id": "dart",
+      "name": "Dart",
+      "category": "simple",
+      "kind": "ranged",
+      "damage": "1d4",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "finesse"
+        },
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 4,
+      "cost_cp": 5
+    },
+    {
+      "id": "flail",
+      "name": "Flail",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "mastery": "sap",
+      "weight_oz": 32,
+      "cost_cp": 1000
+    },
+    {
+      "id": "glaive",
+      "name": "Glaive",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d10",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "reach"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "graze",
+      "weight_oz": 96,
+      "cost_cp": 2000
+    },
+    {
+      "id": "greataxe",
+      "name": "Greataxe",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d12",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "cleave",
+      "weight_oz": 112,
+      "cost_cp": 3000
+    },
+    {
+      "id": "greatclub",
+      "name": "Greatclub",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "push",
+      "weight_oz": 160,
+      "cost_cp": 20
+    },
+    {
+      "id": "greatsword",
+      "name": "Greatsword",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "2d6",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "graze",
+      "weight_oz": 96,
+      "cost_cp": 5000
+    },
+    {
+      "id": "halberd",
+      "name": "Halberd",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d10",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "reach"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "cleave",
+      "weight_oz": 96,
+      "cost_cp": 2000
+    },
+    {
+      "id": "hand_crossbow",
+      "name": "Hand Crossbow",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 30,
+          "range_long": 120,
+          "ammunition": "bolt"
+        },
+        {
+          "id": "light"
+        },
+        {
+          "id": "loading"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 48,
+      "cost_cp": 7500
+    },
+    {
+      "id": "handaxe",
+      "name": "Handaxe",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "light"
+        },
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 32,
+      "cost_cp": 500
+    },
+    {
+      "id": "heavy_crossbow",
+      "name": "Heavy Crossbow",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1d10",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 100,
+          "range_long": 400,
+          "ammunition": "bolt"
+        },
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "loading"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "push",
+      "weight_oz": 288,
+      "cost_cp": 5000
+    },
+    {
+      "id": "javelin",
+      "name": "Javelin",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "thrown",
+          "range_normal": 30,
+          "range_long": 120
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 32,
+      "cost_cp": 50
+    },
+    {
+      "id": "lance",
+      "name": "Lance",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d10",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "reach"
+        },
+        {
+          "id": "two_handed",
+          "exception": "unless_mounted"
+        }
+      ],
+      "mastery": "topple",
+      "weight_oz": 96,
+      "cost_cp": 1000
+    },
+    {
+      "id": "light_crossbow",
+      "name": "Light Crossbow",
+      "category": "simple",
+      "kind": "ranged",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 80,
+          "range_long": 320,
+          "ammunition": "bolt"
+        },
+        {
+          "id": "loading"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 80,
+      "cost_cp": 2500
+    },
+    {
+      "id": "light_hammer",
+      "name": "Light Hammer",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d4",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "light"
+        },
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        }
+      ],
+      "mastery": "nick",
+      "weight_oz": 32,
+      "cost_cp": 200
+    },
+    {
+      "id": "longbow",
+      "name": "Longbow",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 150,
+          "range_long": 600,
+          "ammunition": "arrow"
+        },
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 32,
+      "cost_cp": 5000
+    },
+    {
+      "id": "longsword",
+      "name": "Longsword",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "versatile",
+          "versatile_damage": "1d10"
+        }
+      ],
+      "mastery": "sap",
+      "weight_oz": 48,
+      "cost_cp": 1500
+    },
+    {
+      "id": "mace",
+      "name": "Mace",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [],
+      "mastery": "sap",
+      "weight_oz": 64,
+      "cost_cp": 500
+    },
+    {
+      "id": "maul",
+      "name": "Maul",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "2d6",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "topple",
+      "weight_oz": 160,
+      "cost_cp": 1000
+    },
+    {
+      "id": "morningstar",
+      "name": "Morningstar",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [],
+      "mastery": "sap",
+      "weight_oz": 64,
+      "cost_cp": 1500
+    },
+    {
+      "id": "musket",
+      "name": "Musket",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1d12",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 40,
+          "range_long": 120,
+          "ammunition": "bullet"
+        },
+        {
+          "id": "loading"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 160,
+      "cost_cp": 50000
+    },
+    {
+      "id": "pike",
+      "name": "Pike",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d10",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "heavy"
+        },
+        {
+          "id": "reach"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "push",
+      "weight_oz": 288,
+      "cost_cp": 500
+    },
+    {
+      "id": "pistol",
+      "name": "Pistol",
+      "category": "martial",
+      "kind": "ranged",
+      "damage": "1d10",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 30,
+          "range_long": 90,
+          "ammunition": "bullet"
+        },
+        {
+          "id": "loading"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 48,
+      "cost_cp": 25000
+    },
+    {
+      "id": "quarterstaff",
+      "name": "Quarterstaff",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "versatile",
+          "versatile_damage": "1d8"
+        }
+      ],
+      "mastery": "topple",
+      "weight_oz": 64,
+      "cost_cp": 20
+    },
+    {
+      "id": "rapier",
+      "name": "Rapier",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "finesse"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 32,
+      "cost_cp": 2500
+    },
+    {
+      "id": "scimitar",
+      "name": "Scimitar",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "finesse"
+        },
+        {
+          "id": "light"
+        }
+      ],
+      "mastery": "nick",
+      "weight_oz": 48,
+      "cost_cp": 2500
+    },
+    {
+      "id": "shortbow",
+      "name": "Shortbow",
+      "category": "simple",
+      "kind": "ranged",
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 80,
+          "range_long": 320,
+          "ammunition": "arrow"
+        },
+        {
+          "id": "two_handed"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 32,
+      "cost_cp": 2500
+    },
+    {
+      "id": "shortsword",
+      "name": "Shortsword",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "finesse"
+        },
+        {
+          "id": "light"
+        }
+      ],
+      "mastery": "vex",
+      "weight_oz": 32,
+      "cost_cp": 1000
+    },
+    {
+      "id": "sickle",
+      "name": "Sickle",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d4",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "light"
+        }
+      ],
+      "mastery": "nick",
+      "weight_oz": 32,
+      "cost_cp": 100
+    },
+    {
+      "id": "sling",
+      "name": "Sling",
+      "category": "simple",
+      "kind": "ranged",
+      "damage": "1d4",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "ammunition",
+          "range_normal": 30,
+          "range_long": 120,
+          "ammunition": "bullet"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 0,
+      "cost_cp": 10
+    },
+    {
+      "id": "spear",
+      "name": "Spear",
+      "category": "simple",
+      "kind": "melee",
+      "damage": "1d6",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        },
+        {
+          "id": "versatile",
+          "versatile_damage": "1d8"
+        }
+      ],
+      "mastery": "sap",
+      "weight_oz": 48,
+      "cost_cp": 100
+    },
+    {
+      "id": "trident",
+      "name": "Trident",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "thrown",
+          "range_normal": 20,
+          "range_long": 60
+        },
+        {
+          "id": "versatile",
+          "versatile_damage": "1d10"
+        }
+      ],
+      "mastery": "topple",
+      "weight_oz": 64,
+      "cost_cp": 500
+    },
+    {
+      "id": "war_pick",
+      "name": "War Pick",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "piercing",
+      "properties": [
+        {
+          "id": "versatile",
+          "versatile_damage": "1d10"
+        }
+      ],
+      "mastery": "sap",
+      "weight_oz": 32,
+      "cost_cp": 500
+    },
+    {
+      "id": "warhammer",
+      "name": "Warhammer",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d8",
+      "damage_type": "bludgeoning",
+      "properties": [
+        {
+          "id": "versatile",
+          "versatile_damage": "1d10"
+        }
+      ],
+      "mastery": "push",
+      "weight_oz": 80,
+      "cost_cp": 1500
+    },
+    {
+      "id": "whip",
+      "name": "Whip",
+      "category": "martial",
+      "kind": "melee",
+      "damage": "1d4",
+      "damage_type": "slashing",
+      "properties": [
+        {
+          "id": "finesse"
+        },
+        {
+          "id": "reach"
+        }
+      ],
+      "mastery": "slow",
+      "weight_oz": 48,
+      "cost_cp": 200
+    }
+  ],
+  "armor": [
+    {
+      "id": "padded_armor",
+      "name": "Padded Armor",
+      "category": "light",
+      "ac_base": 11,
+      "dex_bonus": true,
+      "dex_max": 0,
+      "strength_min": 0,
+      "stealth_disadvantage": true,
+      "don_minutes": 1,
+      "doff_minutes": 1,
+      "weight_oz": 128,
+      "cost_cp": 500
+    },
+    {
+      "id": "leather_armor",
+      "name": "Leather Armor",
+      "category": "light",
+      "ac_base": 11,
+      "dex_bonus": true,
+      "dex_max": 0,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 1,
+      "doff_minutes": 1,
+      "weight_oz": 160,
+      "cost_cp": 1000
+    },
+    {
+      "id": "studded_leather_armor",
+      "name": "Studded Leather Armor",
+      "category": "light",
+      "ac_base": 12,
+      "dex_bonus": true,
+      "dex_max": 0,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 1,
+      "doff_minutes": 1,
+      "weight_oz": 208,
+      "cost_cp": 4500
+    },
+    {
+      "id": "hide_armor",
+      "name": "Hide Armor",
+      "category": "medium",
+      "ac_base": 12,
+      "dex_bonus": true,
+      "dex_max": 2,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 5,
+      "doff_minutes": 1,
+      "weight_oz": 192,
+      "cost_cp": 1000
+    },
+    {
+      "id": "chain_shirt",
+      "name": "Chain Shirt",
+      "category": "medium",
+      "ac_base": 13,
+      "dex_bonus": true,
+      "dex_max": 2,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 5,
+      "doff_minutes": 1,
+      "weight_oz": 320,
+      "cost_cp": 5000
+    },
+    {
+      "id": "scale_mail",
+      "name": "Scale Mail",
+      "category": "medium",
+      "ac_base": 14,
+      "dex_bonus": true,
+      "dex_max": 2,
+      "strength_min": 0,
+      "stealth_disadvantage": true,
+      "don_minutes": 5,
+      "doff_minutes": 1,
+      "weight_oz": 720,
+      "cost_cp": 5000
+    },
+    {
+      "id": "breastplate",
+      "name": "Breastplate",
+      "category": "medium",
+      "ac_base": 14,
+      "dex_bonus": true,
+      "dex_max": 2,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 5,
+      "doff_minutes": 1,
+      "weight_oz": 320,
+      "cost_cp": 40000
+    },
+    {
+      "id": "half_plate_armor",
+      "name": "Half Plate Armor",
+      "category": "medium",
+      "ac_base": 15,
+      "dex_bonus": true,
+      "dex_max": 2,
+      "strength_min": 0,
+      "stealth_disadvantage": true,
+      "don_minutes": 5,
+      "doff_minutes": 1,
+      "weight_oz": 640,
+      "cost_cp": 75000
+    },
+    {
+      "id": "ring_mail",
+      "name": "Ring Mail",
+      "category": "heavy",
+      "ac_base": 14,
+      "dex_bonus": false,
+      "dex_max": 0,
+      "strength_min": 0,
+      "stealth_disadvantage": true,
+      "don_minutes": 10,
+      "doff_minutes": 5,
+      "weight_oz": 640,
+      "cost_cp": 3000
+    },
+    {
+      "id": "chain_mail",
+      "name": "Chain Mail",
+      "category": "heavy",
+      "ac_base": 16,
+      "dex_bonus": false,
+      "dex_max": 0,
+      "strength_min": 13,
+      "stealth_disadvantage": true,
+      "don_minutes": 10,
+      "doff_minutes": 5,
+      "weight_oz": 880,
+      "cost_cp": 7500
+    },
+    {
+      "id": "splint_armor",
+      "name": "Splint Armor",
+      "category": "heavy",
+      "ac_base": 17,
+      "dex_bonus": false,
+      "dex_max": 0,
+      "strength_min": 15,
+      "stealth_disadvantage": true,
+      "don_minutes": 10,
+      "doff_minutes": 5,
+      "weight_oz": 960,
+      "cost_cp": 20000
+    },
+    {
+      "id": "plate_armor",
+      "name": "Plate Armor",
+      "category": "heavy",
+      "ac_base": 18,
+      "dex_bonus": false,
+      "dex_max": 0,
+      "strength_min": 15,
+      "stealth_disadvantage": true,
+      "don_minutes": 10,
+      "doff_minutes": 5,
+      "weight_oz": 1040,
+      "cost_cp": 150000
+    },
+    {
+      "id": "shield",
+      "name": "Shield",
+      "category": "shield",
+      "ac_base": 0,
+      "ac_bonus": 2,
+      "dex_bonus": false,
+      "dex_max": 0,
+      "strength_min": 0,
+      "stealth_disadvantage": false,
+      "don_minutes": 0,
+      "doff_minutes": 0,
+      "don_action": "utilize",
+      "weight_oz": 96,
+      "cost_cp": 1000
+    }
+  ],
+  "gear": [
+    {
+      "id": "acid",
+      "name": "Acid",
+      "category": "gear",
+      "cost_cp": 2500,
+      "weight_oz": 16
+    },
+    {
+      "id": "alchemists_fire",
+      "name": "Alchemist's Fire",
+      "category": "gear",
+      "cost_cp": 5000,
+      "weight_oz": 16
+    },
+    {
+      "id": "ammunition",
+      "name": "Ammunition",
+      "category": "ammunition",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "weight_varies": true,
+      "variants": [
+        {
+          "name": "Arrows",
+          "quantity": 20,
+          "unit": "arrows",
+          "storage": "quiver",
+          "cost_cp": 100,
+          "weight_oz": 16
+        },
+        {
+          "name": "Bolts",
+          "quantity": 20,
+          "unit": "bolts",
+          "storage": "case",
+          "cost_cp": 100,
+          "weight_oz": 24
+        },
+        {
+          "name": "Firearm Bullets",
+          "quantity": 10,
+          "unit": "bullets",
+          "storage": "pouch",
+          "cost_cp": 300,
+          "weight_oz": 32
+        },
+        {
+          "name": "Sling Bullets",
+          "quantity": 20,
+          "unit": "bullets",
+          "storage": "pouch",
+          "cost_cp": 4,
+          "weight_oz": 24
+        },
+        {
+          "name": "Needles",
+          "quantity": 50,
+          "unit": "needles",
+          "storage": "pouch",
+          "cost_cp": 100,
+          "weight_oz": 16
+        }
+      ]
+    },
+    {
+      "id": "antitoxin",
+      "name": "Antitoxin",
+      "category": "gear",
+      "cost_cp": 5000,
+      "weight_oz": 0
+    },
+    {
+      "id": "arcane_focus",
+      "name": "Arcane Focus",
+      "category": "focus",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "weight_varies": true,
+      "variants": [
+        {
+          "name": "Crystal",
+          "cost_cp": 1000,
+          "weight_oz": 16
+        },
+        {
+          "name": "Orb",
+          "cost_cp": 2000,
+          "weight_oz": 48
+        },
+        {
+          "name": "Rod",
+          "cost_cp": 1000,
+          "weight_oz": 32
+        },
+        {
+          "name": "Staff (also a Quarterstaff)",
+          "cost_cp": 500,
+          "weight_oz": 64
+        },
+        {
+          "name": "Wand",
+          "cost_cp": 1000,
+          "weight_oz": 16
+        }
+      ]
+    },
+    {
+      "id": "backpack",
+      "name": "Backpack",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 80
+    },
+    {
+      "id": "ball_bearings",
+      "name": "Ball Bearings",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 32
+    },
+    {
+      "id": "barrel",
+      "name": "Barrel",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 1120
+    },
+    {
+      "id": "basket",
+      "name": "Basket",
+      "category": "gear",
+      "cost_cp": 40,
+      "weight_oz": 32
+    },
+    {
+      "id": "bedroll",
+      "name": "Bedroll",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 112
+    },
+    {
+      "id": "bell",
+      "name": "Bell",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 0
+    },
+    {
+      "id": "blanket",
+      "name": "Blanket",
+      "category": "gear",
+      "cost_cp": 50,
+      "weight_oz": 48
+    },
+    {
+      "id": "block_and_tackle",
+      "name": "Block and Tackle",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 80
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "category": "gear",
+      "cost_cp": 2500,
+      "weight_oz": 80
+    },
+    {
+      "id": "bottle_glass",
+      "name": "Bottle, Glass",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 32
+    },
+    {
+      "id": "bucket",
+      "name": "Bucket",
+      "category": "gear",
+      "cost_cp": 5,
+      "weight_oz": 32
+    },
+    {
+      "id": "burglars_pack",
+      "name": "Burglar's Pack",
+      "category": "pack",
+      "cost_cp": 1600,
+      "weight_oz": 672,
+      "contents": [
+        "Backpack",
+        "Ball Bearings",
+        "Bell",
+        "10 Candles",
+        "Crowbar",
+        "Hooded Lantern",
+        "7 flasks of Oil",
+        "5 days of Rations",
+        "Rope",
+        "Tinderbox",
+        "Waterskin"
+      ]
+    },
+    {
+      "id": "caltrops",
+      "name": "Caltrops",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 32
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "category": "gear",
+      "cost_cp": 1,
+      "weight_oz": 0
+    },
+    {
+      "id": "case_crossbow_bolt",
+      "name": "Case, Crossbow Bolt",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 16
+    },
+    {
+      "id": "case_map_or_scroll",
+      "name": "Case, Map or Scroll",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 16
+    },
+    {
+      "id": "chain",
+      "name": "Chain",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 160
+    },
+    {
+      "id": "chest",
+      "name": "Chest",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 400
+    },
+    {
+      "id": "climbers_kit",
+      "name": "Climber's Kit",
+      "category": "gear",
+      "cost_cp": 2500,
+      "weight_oz": 192
+    },
+    {
+      "id": "clothes_fine",
+      "name": "Clothes, Fine",
+      "category": "gear",
+      "cost_cp": 1500,
+      "weight_oz": 96
+    },
+    {
+      "id": "clothes_travelers",
+      "name": "Clothes, Traveler's",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 64
+    },
+    {
+      "id": "component_pouch",
+      "name": "Component Pouch",
+      "category": "gear",
+      "cost_cp": 2500,
+      "weight_oz": 32
+    },
+    {
+      "id": "costume",
+      "name": "Costume",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 64
+    },
+    {
+      "id": "crowbar",
+      "name": "Crowbar",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 80
+    },
+    {
+      "id": "diplomats_pack",
+      "name": "Diplomat's Pack",
+      "category": "pack",
+      "cost_cp": 3900,
+      "weight_oz": 624,
+      "contents": [
+        "Chest",
+        "Fine Clothes",
+        "Ink",
+        "5 Ink Pens",
+        "Lamp",
+        "2 Map or Scroll Cases",
+        "4 flasks of Oil",
+        "5 sheets of Paper",
+        "5 sheets of Parchment",
+        "Perfume",
+        "Tinderbox"
+      ]
+    },
+    {
+      "id": "druidic_focus",
+      "name": "Druidic Focus",
+      "category": "focus",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "weight_varies": true,
+      "variants": [
+        {
+          "name": "Sprig of mistletoe",
+          "cost_cp": 100,
+          "weight_oz": 0
+        },
+        {
+          "name": "Wooden staff (also a Quarterstaff)",
+          "cost_cp": 500,
+          "weight_oz": 64
+        },
+        {
+          "name": "Yew wand",
+          "cost_cp": 1000,
+          "weight_oz": 16
+        }
+      ]
+    },
+    {
+      "id": "dungeoneers_pack",
+      "name": "Dungeoneer's Pack",
+      "category": "pack",
+      "cost_cp": 1200,
+      "weight_oz": 880,
+      "contents": [
+        "Backpack",
+        "Caltrops",
+        "Crowbar",
+        "2 flasks of Oil",
+        "10 days of Rations",
+        "Rope",
+        "Tinderbox",
+        "10 Torches",
+        "Waterskin"
+      ]
+    },
+    {
+      "id": "entertainers_pack",
+      "name": "Entertainer's Pack",
+      "category": "pack",
+      "cost_cp": 4000,
+      "weight_oz": 936,
+      "contents": [
+        "Backpack",
+        "Bedroll",
+        "Bell",
+        "Bullseye Lantern",
+        "3 Costumes",
+        "Mirror",
+        "8 flasks of Oil",
+        "9 days of Rations",
+        "Tinderbox",
+        "Waterskin"
+      ]
+    },
+    {
+      "id": "explorers_pack",
+      "name": "Explorer's Pack",
+      "category": "pack",
+      "cost_cp": 1000,
+      "weight_oz": 880,
+      "contents": [
+        "Backpack",
+        "Bedroll",
+        "2 flasks of Oil",
+        "10 days of Rations",
+        "Rope",
+        "Tinderbox",
+        "10 Torches",
+        "Waterskin"
+      ]
+    },
+    {
+      "id": "flask",
+      "name": "Flask",
+      "category": "gear",
+      "cost_cp": 2,
+      "weight_oz": 16
+    },
+    {
+      "id": "grappling_hook",
+      "name": "Grappling Hook",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 64
+    },
+    {
+      "id": "healers_kit",
+      "name": "Healer's Kit",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 48
+    },
+    {
+      "id": "holy_symbol",
+      "name": "Holy Symbol",
+      "category": "focus",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "weight_varies": true,
+      "variants": [
+        {
+          "name": "Amulet (worn or held)",
+          "cost_cp": 500,
+          "weight_oz": 16
+        },
+        {
+          "name": "Emblem (borne on fabric or a Shield)",
+          "cost_cp": 500,
+          "weight_oz": 0
+        },
+        {
+          "name": "Reliquary (held)",
+          "cost_cp": 500,
+          "weight_oz": 32
+        }
+      ]
+    },
+    {
+      "id": "holy_water",
+      "name": "Holy Water",
+      "category": "gear",
+      "cost_cp": 2500,
+      "weight_oz": 16
+    },
+    {
+      "id": "hunting_trap",
+      "name": "Hunting Trap",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 400
+    },
+    {
+      "id": "ink",
+      "name": "Ink",
+      "category": "gear",
+      "cost_cp": 1000,
+      "weight_oz": 0
+    },
+    {
+      "id": "ink_pen",
+      "name": "Ink Pen",
+      "category": "gear",
+      "cost_cp": 2,
+      "weight_oz": 0
+    },
+    {
+      "id": "jug",
+      "name": "Jug",
+      "category": "gear",
+      "cost_cp": 2,
+      "weight_oz": 64
+    },
+    {
+      "id": "ladder",
+      "name": "Ladder",
+      "category": "gear",
+      "cost_cp": 10,
+      "weight_oz": 400
+    },
+    {
+      "id": "lamp",
+      "name": "Lamp",
+      "category": "gear",
+      "cost_cp": 50,
+      "weight_oz": 16
+    },
+    {
+      "id": "lantern_bullseye",
+      "name": "Lantern, Bullseye",
+      "category": "gear",
+      "cost_cp": 1000,
+      "weight_oz": 32
+    },
+    {
+      "id": "lantern_hooded",
+      "name": "Lantern, Hooded",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 32
+    },
+    {
+      "id": "lock",
+      "name": "Lock",
+      "category": "gear",
+      "cost_cp": 1000,
+      "weight_oz": 16
+    },
+    {
+      "id": "magnifying_glass",
+      "name": "Magnifying Glass",
+      "category": "gear",
+      "cost_cp": 10000,
+      "weight_oz": 0
+    },
+    {
+      "id": "manacles",
+      "name": "Manacles",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 96
+    },
+    {
+      "id": "map",
+      "name": "Map",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 0
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 8
+    },
+    {
+      "id": "net",
+      "name": "Net",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 48
+    },
+    {
+      "id": "oil",
+      "name": "Oil",
+      "category": "gear",
+      "cost_cp": 10,
+      "weight_oz": 16
+    },
+    {
+      "id": "paper",
+      "name": "Paper",
+      "category": "gear",
+      "cost_cp": 20,
+      "weight_oz": 0
+    },
+    {
+      "id": "parchment",
+      "name": "Parchment",
+      "category": "gear",
+      "cost_cp": 10,
+      "weight_oz": 0
+    },
+    {
+      "id": "perfume",
+      "name": "Perfume",
+      "category": "gear",
+      "cost_cp": 500,
+      "weight_oz": 0
+    },
+    {
+      "id": "poison_basic",
+      "name": "Poison, Basic",
+      "category": "gear",
+      "cost_cp": 10000,
+      "weight_oz": 0
+    },
+    {
+      "id": "pole",
+      "name": "Pole",
+      "category": "gear",
+      "cost_cp": 5,
+      "weight_oz": 112
+    },
+    {
+      "id": "pot_iron",
+      "name": "Pot, Iron",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 160
+    },
+    {
+      "id": "pouch",
+      "name": "Pouch",
+      "category": "gear",
+      "cost_cp": 50,
+      "weight_oz": 16
+    },
+    {
+      "id": "priests_pack",
+      "name": "Priest's Pack",
+      "category": "pack",
+      "cost_cp": 3300,
+      "weight_oz": 464,
+      "contents": [
+        "Backpack",
+        "Blanket",
+        "Holy Water",
+        "Lamp",
+        "7 days of Rations",
+        "Robe",
+        "Tinderbox"
+      ]
+    },
+    {
+      "id": "quiver",
+      "name": "Quiver",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 16
+    },
+    {
+      "id": "ram_portable",
+      "name": "Ram, Portable",
+      "category": "gear",
+      "cost_cp": 400,
+      "weight_oz": 560
+    },
+    {
+      "id": "rations",
+      "name": "Rations",
+      "category": "gear",
+      "cost_cp": 50,
+      "weight_oz": 32
+    },
+    {
+      "id": "robe",
+      "name": "Robe",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 64
+    },
+    {
+      "id": "rope",
+      "name": "Rope",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 80
+    },
+    {
+      "id": "sack",
+      "name": "Sack",
+      "category": "gear",
+      "cost_cp": 1,
+      "weight_oz": 8
+    },
+    {
+      "id": "scholars_pack",
+      "name": "Scholar's Pack",
+      "category": "pack",
+      "cost_cp": 4000,
+      "weight_oz": 352,
+      "contents": [
+        "Backpack",
+        "Book",
+        "Ink",
+        "Ink Pen",
+        "Lamp",
+        "10 flasks of Oil",
+        "10 sheets of Parchment",
+        "Tinderbox"
+      ]
+    },
+    {
+      "id": "shovel",
+      "name": "Shovel",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 80
+    },
+    {
+      "id": "signal_whistle",
+      "name": "Signal Whistle",
+      "category": "gear",
+      "cost_cp": 5,
+      "weight_oz": 0
+    },
+    {
+      "id": "spikes_iron",
+      "name": "Spikes, Iron",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 80
+    },
+    {
+      "id": "spyglass",
+      "name": "Spyglass",
+      "category": "gear",
+      "cost_cp": 100000,
+      "weight_oz": 16
+    },
+    {
+      "id": "string",
+      "name": "String",
+      "category": "gear",
+      "cost_cp": 10,
+      "weight_oz": 0
+    },
+    {
+      "id": "tent",
+      "name": "Tent",
+      "category": "gear",
+      "cost_cp": 200,
+      "weight_oz": 320
+    },
+    {
+      "id": "tinderbox",
+      "name": "Tinderbox",
+      "category": "gear",
+      "cost_cp": 50,
+      "weight_oz": 16
+    },
+    {
+      "id": "torch",
+      "name": "Torch",
+      "category": "gear",
+      "cost_cp": 1,
+      "weight_oz": 16
+    },
+    {
+      "id": "vial",
+      "name": "Vial",
+      "category": "gear",
+      "cost_cp": 100,
+      "weight_oz": 0
+    },
+    {
+      "id": "waterskin",
+      "name": "Waterskin",
+      "category": "gear",
+      "cost_cp": 20,
+      "weight_oz": 80,
+      "weight_note": "full"
+    }
+  ],
+  "tools": [
+    {
+      "id": "alchemists_supplies",
+      "name": "Alchemist's Supplies",
+      "category": "artisan",
+      "ability": "intelligence",
+      "cost_cp": 5000,
+      "weight_oz": 128
+    },
+    {
+      "id": "brewers_supplies",
+      "name": "Brewer's Supplies",
+      "category": "artisan",
+      "ability": "intelligence",
+      "cost_cp": 2000,
+      "weight_oz": 144
+    },
+    {
+      "id": "calligraphers_supplies",
+      "name": "Calligrapher's Supplies",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 1000,
+      "weight_oz": 80
+    },
+    {
+      "id": "carpenters_tools",
+      "name": "Carpenter's Tools",
+      "category": "artisan",
+      "ability": "strength",
+      "cost_cp": 800,
+      "weight_oz": 96
+    },
+    {
+      "id": "cartographers_tools",
+      "name": "Cartographer's Tools",
+      "category": "artisan",
+      "ability": "wisdom",
+      "cost_cp": 1500,
+      "weight_oz": 96
+    },
+    {
+      "id": "cobblers_tools",
+      "name": "Cobbler's Tools",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 500,
+      "weight_oz": 80
+    },
+    {
+      "id": "cooks_utensils",
+      "name": "Cook's Utensils",
+      "category": "artisan",
+      "ability": "wisdom",
+      "cost_cp": 100,
+      "weight_oz": 128
+    },
+    {
+      "id": "glassblowers_tools",
+      "name": "Glassblower's Tools",
+      "category": "artisan",
+      "ability": "intelligence",
+      "cost_cp": 3000,
+      "weight_oz": 80
+    },
+    {
+      "id": "jewelers_tools",
+      "name": "Jeweler's Tools",
+      "category": "artisan",
+      "ability": "intelligence",
+      "cost_cp": 2500,
+      "weight_oz": 32
+    },
+    {
+      "id": "leatherworkers_tools",
+      "name": "Leatherworker's Tools",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 500,
+      "weight_oz": 80
+    },
+    {
+      "id": "masons_tools",
+      "name": "Mason's Tools",
+      "category": "artisan",
+      "ability": "strength",
+      "cost_cp": 1000,
+      "weight_oz": 128
+    },
+    {
+      "id": "painters_supplies",
+      "name": "Painter's Supplies",
+      "category": "artisan",
+      "ability": "wisdom",
+      "cost_cp": 1000,
+      "weight_oz": 80
+    },
+    {
+      "id": "potters_tools",
+      "name": "Potter's Tools",
+      "category": "artisan",
+      "ability": "intelligence",
+      "cost_cp": 1000,
+      "weight_oz": 48
+    },
+    {
+      "id": "smiths_tools",
+      "name": "Smith's Tools",
+      "category": "artisan",
+      "ability": "strength",
+      "cost_cp": 2000,
+      "weight_oz": 128
+    },
+    {
+      "id": "tinkers_tools",
+      "name": "Tinker's Tools",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 5000,
+      "weight_oz": 160
+    },
+    {
+      "id": "weavers_tools",
+      "name": "Weaver's Tools",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 100,
+      "weight_oz": 80
+    },
+    {
+      "id": "woodcarvers_tools",
+      "name": "Woodcarver's Tools",
+      "category": "artisan",
+      "ability": "dexterity",
+      "cost_cp": 100,
+      "weight_oz": 80
+    },
+    {
+      "id": "disguise_kit",
+      "name": "Disguise Kit",
+      "category": "other",
+      "ability": "charisma",
+      "cost_cp": 2500,
+      "weight_oz": 48
+    },
+    {
+      "id": "forgery_kit",
+      "name": "Forgery Kit",
+      "category": "other",
+      "ability": "dexterity",
+      "cost_cp": 1500,
+      "weight_oz": 80
+    },
+    {
+      "id": "gaming_set",
+      "name": "Gaming Set",
+      "category": "gaming",
+      "ability": "wisdom",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "variants": [
+        {
+          "name": "Dice",
+          "cost_cp": 10,
+          "weight_oz": 0
+        },
+        {
+          "name": "Dragonchess",
+          "cost_cp": 100,
+          "weight_oz": 0
+        },
+        {
+          "name": "Playing Cards",
+          "cost_cp": 50,
+          "weight_oz": 0
+        },
+        {
+          "name": "Three-Dragon Ante",
+          "cost_cp": 100,
+          "weight_oz": 0
+        }
+      ]
+    },
+    {
+      "id": "herbalism_kit",
+      "name": "Herbalism Kit",
+      "category": "other",
+      "ability": "intelligence",
+      "cost_cp": 500,
+      "weight_oz": 48
+    },
+    {
+      "id": "musical_instrument",
+      "name": "Musical Instrument",
+      "category": "musical",
+      "ability": "charisma",
+      "cost_cp": 0,
+      "weight_oz": 0,
+      "cost_varies": true,
+      "weight_varies": true,
+      "variants": [
+        {
+          "name": "Bagpipes",
+          "cost_cp": 3000,
+          "weight_oz": 96
+        },
+        {
+          "name": "Drum",
+          "cost_cp": 600,
+          "weight_oz": 48
+        },
+        {
+          "name": "Dulcimer",
+          "cost_cp": 2500,
+          "weight_oz": 160
+        },
+        {
+          "name": "Flute",
+          "cost_cp": 200,
+          "weight_oz": 16
+        },
+        {
+          "name": "Horn",
+          "cost_cp": 300,
+          "weight_oz": 32
+        },
+        {
+          "name": "Lute",
+          "cost_cp": 3500,
+          "weight_oz": 32
+        },
+        {
+          "name": "Lyre",
+          "cost_cp": 3000,
+          "weight_oz": 32
+        },
+        {
+          "name": "Pan Flute",
+          "cost_cp": 1200,
+          "weight_oz": 32
+        },
+        {
+          "name": "Shawm",
+          "cost_cp": 200,
+          "weight_oz": 16
+        },
+        {
+          "name": "Viol",
+          "cost_cp": 3000,
+          "weight_oz": 16
+        }
+      ]
+    },
+    {
+      "id": "navigators_tools",
+      "name": "Navigator's Tools",
+      "category": "other",
+      "ability": "wisdom",
+      "cost_cp": 2500,
+      "weight_oz": 32
+    },
+    {
+      "id": "poisoners_kit",
+      "name": "Poisoner's Kit",
+      "category": "other",
+      "ability": "intelligence",
+      "cost_cp": 5000,
+      "weight_oz": 32
+    },
+    {
+      "id": "thieves_tools",
+      "name": "Thieves' Tools",
+      "category": "other",
+      "ability": "dexterity",
+      "cost_cp": 2500,
+      "weight_oz": 16
+    }
+  ]
+}

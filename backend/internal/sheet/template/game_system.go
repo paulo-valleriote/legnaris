@@ -50,6 +50,7 @@ var fifthEditionNames = func() GameSystemNames {
 	catalog.MustLoadInvocations()
 	catalog.MustLoadMetamagic()
 	catalog.MustLoadSpells()
+	catalog.MustLoadEquipment()
 	return GameSystemNames{
 		Classes:     classes.ClassNames(),
 		Subclasses:  subclasses.SubclassNames(),
