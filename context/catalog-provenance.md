@@ -38,6 +38,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `srd-5.2.1+1` / `metamagic` | cc-by-4.0 | Content catalog Metamagic options: SRD 5.2.1 Sorcery Point costs and mechanics, checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `spells` | cc-by-4.0 | Content catalog spells: SRD 5.2.1 level, school, class list, casting time and trigger, range, components (V/S/M and material name, cost in CP and minimum flag, per-item cost, wear requirement, consumption and multi-component breakdown with quantity), class-list conflict details, duration (including up-to), concentration and ritual, checked against the official PDF; own JSON structure. All 339 spells (levels 0-9). |
   | `srd-5.2.1+1` / `equipment` | cc-by-4.0 | Content catalog equipment: SRD 5.2.1 weapons, armor, gear and tools with exact CP costs and ounce weights, weapon properties/mastery, armor AC/Strength/Stealth, variants, ammunition quantities, pack contents and conditional weight notes (the Waterskin weight is the full container), checked against the official PDF; own JSON structure. |
+  | `srd-5.2.1+1` / `tags` | own | Editorial tag vocabulary: 22 closed tags in two axes (10 function and 12 theme, including acid and the exclusive common fallback), applied to spells, equipment and feats; tag ids are not SRD text. |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
@@ -59,7 +60,7 @@ species/lineages are in `species.txt` (9 species and 8 lineages), backgrounds ar
 `backgrounds.txt` (all 4), feats are in `feats.txt` (all 17), eldritch invocations are in
 `invocations.txt` (all 28), Metamagic options are in `metamagic.txt` (all 10), and the first spell
 all 339 spells are in `spells.txt`; equipment is in `equipment.txt` (38 weapons, 13 armor, 79 gear
-and 25 tools). A later entity type may append to the
+and 25 tools), and tags are in `tags.txt` (vocabulary, coverage and 25 examples). A later entity type may append to the
 same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 

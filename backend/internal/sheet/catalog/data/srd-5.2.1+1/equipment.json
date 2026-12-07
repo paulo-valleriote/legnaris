@@ -6,6 +6,10 @@
     {
       "id": "battleaxe",
       "name": "Battleaxe",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -23,6 +27,10 @@
     {
       "id": "blowgun",
       "name": "Blowgun",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1",
@@ -45,6 +53,10 @@
     {
       "id": "club",
       "name": "Club",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d4",
@@ -61,6 +73,11 @@
     {
       "id": "dagger",
       "name": "Dagger",
+      "tags": [
+        "damage",
+        "stealth",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d4",
@@ -85,6 +102,10 @@
     {
       "id": "dart",
       "name": "Dart",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "ranged",
       "damage": "1d4",
@@ -106,6 +127,10 @@
     {
       "id": "flail",
       "name": "Flail",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -118,6 +143,10 @@
     {
       "id": "glaive",
       "name": "Glaive",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d10",
@@ -140,6 +169,10 @@
     {
       "id": "greataxe",
       "name": "Greataxe",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d12",
@@ -159,6 +192,10 @@
     {
       "id": "greatclub",
       "name": "Greatclub",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d8",
@@ -175,6 +212,10 @@
     {
       "id": "greatsword",
       "name": "Greatsword",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "2d6",
@@ -194,6 +235,10 @@
     {
       "id": "halberd",
       "name": "Halberd",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d10",
@@ -216,6 +261,10 @@
     {
       "id": "hand_crossbow",
       "name": "Hand Crossbow",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1d6",
@@ -241,6 +290,10 @@
     {
       "id": "handaxe",
       "name": "Handaxe",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d6",
@@ -262,6 +315,10 @@
     {
       "id": "heavy_crossbow",
       "name": "Heavy Crossbow",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1d10",
@@ -290,6 +347,10 @@
     {
       "id": "javelin",
       "name": "Javelin",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d6",
@@ -308,6 +369,10 @@
     {
       "id": "lance",
       "name": "Lance",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d10",
@@ -331,6 +396,10 @@
     {
       "id": "light_crossbow",
       "name": "Light Crossbow",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "ranged",
       "damage": "1d8",
@@ -356,6 +425,10 @@
     {
       "id": "light_hammer",
       "name": "Light Hammer",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d4",
@@ -377,6 +450,10 @@
     {
       "id": "longbow",
       "name": "Longbow",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1d8",
@@ -402,6 +479,10 @@
     {
       "id": "longsword",
       "name": "Longsword",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -419,6 +500,10 @@
     {
       "id": "mace",
       "name": "Mace",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d6",
@@ -431,6 +516,10 @@
     {
       "id": "maul",
       "name": "Maul",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "2d6",
@@ -450,6 +539,10 @@
     {
       "id": "morningstar",
       "name": "Morningstar",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -462,6 +555,10 @@
     {
       "id": "musket",
       "name": "Musket",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1d12",
@@ -487,6 +584,10 @@
     {
       "id": "pike",
       "name": "Pike",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d10",
@@ -509,6 +610,10 @@
     {
       "id": "pistol",
       "name": "Pistol",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "ranged",
       "damage": "1d10",
@@ -531,6 +636,10 @@
     {
       "id": "quarterstaff",
       "name": "Quarterstaff",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d6",
@@ -548,6 +657,10 @@
     {
       "id": "rapier",
       "name": "Rapier",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -564,6 +677,10 @@
     {
       "id": "scimitar",
       "name": "Scimitar",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d6",
@@ -583,6 +700,10 @@
     {
       "id": "shortbow",
       "name": "Shortbow",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "ranged",
       "damage": "1d6",
@@ -605,6 +726,10 @@
     {
       "id": "shortsword",
       "name": "Shortsword",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d6",
@@ -624,6 +749,10 @@
     {
       "id": "sickle",
       "name": "Sickle",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d4",
@@ -640,6 +769,10 @@
     {
       "id": "sling",
       "name": "Sling",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "ranged",
       "damage": "1d4",
@@ -659,6 +792,10 @@
     {
       "id": "spear",
       "name": "Spear",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "simple",
       "kind": "melee",
       "damage": "1d6",
@@ -681,6 +818,10 @@
     {
       "id": "trident",
       "name": "Trident",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -703,6 +844,10 @@
     {
       "id": "war_pick",
       "name": "War Pick",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -720,6 +865,10 @@
     {
       "id": "warhammer",
       "name": "Warhammer",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d8",
@@ -737,6 +886,10 @@
     {
       "id": "whip",
       "name": "Whip",
+      "tags": [
+        "damage",
+        "common"
+      ],
       "category": "martial",
       "kind": "melee",
       "damage": "1d4",
@@ -758,6 +911,10 @@
     {
       "id": "padded_armor",
       "name": "Padded Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "light",
       "ac_base": 11,
       "dex_bonus": true,
@@ -772,6 +929,10 @@
     {
       "id": "leather_armor",
       "name": "Leather Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "light",
       "ac_base": 11,
       "dex_bonus": true,
@@ -786,6 +947,10 @@
     {
       "id": "studded_leather_armor",
       "name": "Studded Leather Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "light",
       "ac_base": 12,
       "dex_bonus": true,
@@ -800,6 +965,10 @@
     {
       "id": "hide_armor",
       "name": "Hide Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "medium",
       "ac_base": 12,
       "dex_bonus": true,
@@ -814,6 +983,10 @@
     {
       "id": "chain_shirt",
       "name": "Chain Shirt",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "medium",
       "ac_base": 13,
       "dex_bonus": true,
@@ -828,6 +1001,10 @@
     {
       "id": "scale_mail",
       "name": "Scale Mail",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "medium",
       "ac_base": 14,
       "dex_bonus": true,
@@ -842,6 +1019,10 @@
     {
       "id": "breastplate",
       "name": "Breastplate",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "medium",
       "ac_base": 14,
       "dex_bonus": true,
@@ -856,6 +1037,10 @@
     {
       "id": "half_plate_armor",
       "name": "Half Plate Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "medium",
       "ac_base": 15,
       "dex_bonus": true,
@@ -870,6 +1055,10 @@
     {
       "id": "ring_mail",
       "name": "Ring Mail",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "heavy",
       "ac_base": 14,
       "dex_bonus": false,
@@ -884,6 +1073,10 @@
     {
       "id": "chain_mail",
       "name": "Chain Mail",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "heavy",
       "ac_base": 16,
       "dex_bonus": false,
@@ -898,6 +1091,10 @@
     {
       "id": "splint_armor",
       "name": "Splint Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "heavy",
       "ac_base": 17,
       "dex_bonus": false,
@@ -912,6 +1109,10 @@
     {
       "id": "plate_armor",
       "name": "Plate Armor",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "heavy",
       "ac_base": 18,
       "dex_bonus": false,
@@ -926,6 +1127,10 @@
     {
       "id": "shield",
       "name": "Shield",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "shield",
       "ac_base": 0,
       "ac_bonus": 2,
@@ -944,6 +1149,10 @@
     {
       "id": "acid",
       "name": "Acid",
+      "tags": [
+        "damage",
+        "acid"
+      ],
       "category": "gear",
       "cost_cp": 2500,
       "weight_oz": 16
@@ -951,6 +1160,10 @@
     {
       "id": "alchemists_fire",
       "name": "Alchemist's Fire",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "category": "gear",
       "cost_cp": 5000,
       "weight_oz": 16
@@ -958,6 +1171,10 @@
     {
       "id": "ammunition",
       "name": "Ammunition",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "ammunition",
       "cost_cp": 0,
       "weight_oz": 0,
@@ -1009,6 +1226,10 @@
     {
       "id": "antitoxin",
       "name": "Antitoxin",
+      "tags": [
+        "defense",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 5000,
       "weight_oz": 0
@@ -1016,6 +1237,10 @@
     {
       "id": "arcane_focus",
       "name": "Arcane Focus",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "category": "focus",
       "cost_cp": 0,
       "weight_oz": 0,
@@ -1052,6 +1277,11 @@
     {
       "id": "backpack",
       "name": "Backpack",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 80
@@ -1059,6 +1289,10 @@
     {
       "id": "ball_bearings",
       "name": "Ball Bearings",
+      "tags": [
+        "control",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 32
@@ -1066,6 +1300,10 @@
     {
       "id": "barrel",
       "name": "Barrel",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 1120
@@ -1073,6 +1311,10 @@
     {
       "id": "basket",
       "name": "Basket",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 40,
       "weight_oz": 32
@@ -1080,6 +1322,11 @@
     {
       "id": "bedroll",
       "name": "Bedroll",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 112
@@ -1087,6 +1334,10 @@
     {
       "id": "bell",
       "name": "Bell",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 0
@@ -1094,6 +1345,11 @@
     {
       "id": "blanket",
       "name": "Blanket",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 50,
       "weight_oz": 48
@@ -1101,6 +1357,12 @@
     {
       "id": "block_and_tackle",
       "name": "Block and Tackle",
+      "tags": [
+        "utility",
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 80
@@ -1108,6 +1370,10 @@
     {
       "id": "book",
       "name": "Book",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 2500,
       "weight_oz": 80
@@ -1115,6 +1381,10 @@
     {
       "id": "bottle_glass",
       "name": "Bottle, Glass",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 32
@@ -1122,6 +1392,10 @@
     {
       "id": "bucket",
       "name": "Bucket",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 5,
       "weight_oz": 32
@@ -1129,6 +1403,12 @@
     {
       "id": "burglars_pack",
       "name": "Burglar's Pack",
+      "tags": [
+        "utility",
+        "exploration",
+        "stealth",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 1600,
       "weight_oz": 672,
@@ -1149,6 +1429,10 @@
     {
       "id": "caltrops",
       "name": "Caltrops",
+      "tags": [
+        "control",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 32
@@ -1156,6 +1440,10 @@
     {
       "id": "candle",
       "name": "Candle",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1,
       "weight_oz": 0
@@ -1163,6 +1451,10 @@
     {
       "id": "case_crossbow_bolt",
       "name": "Case, Crossbow Bolt",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 16
@@ -1170,6 +1462,11 @@
     {
       "id": "case_map_or_scroll",
       "name": "Case, Map or Scroll",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 16
@@ -1177,6 +1474,11 @@
     {
       "id": "chain",
       "name": "Chain",
+      "tags": [
+        "control",
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 160
@@ -1184,6 +1486,10 @@
     {
       "id": "chest",
       "name": "Chest",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 400
@@ -1191,6 +1497,11 @@
     {
       "id": "climbers_kit",
       "name": "Climber's Kit",
+      "tags": [
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 2500,
       "weight_oz": 192
@@ -1198,6 +1509,10 @@
     {
       "id": "clothes_fine",
       "name": "Clothes, Fine",
+      "tags": [
+        "social",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1500,
       "weight_oz": 96
@@ -1205,6 +1520,11 @@
     {
       "id": "clothes_travelers",
       "name": "Clothes, Traveler's",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 64
@@ -1212,6 +1532,10 @@
     {
       "id": "component_pouch",
       "name": "Component Pouch",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "category": "gear",
       "cost_cp": 2500,
       "weight_oz": 32
@@ -1219,6 +1543,11 @@
     {
       "id": "costume",
       "name": "Costume",
+      "tags": [
+        "social",
+        "stealth",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 64
@@ -1226,6 +1555,10 @@
     {
       "id": "crowbar",
       "name": "Crowbar",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 80
@@ -1233,6 +1566,11 @@
     {
       "id": "diplomats_pack",
       "name": "Diplomat's Pack",
+      "tags": [
+        "utility",
+        "social",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 3900,
       "weight_oz": 624,
@@ -1253,6 +1591,10 @@
     {
       "id": "druidic_focus",
       "name": "Druidic Focus",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "category": "focus",
       "cost_cp": 0,
       "weight_oz": 0,
@@ -1279,6 +1621,11 @@
     {
       "id": "dungeoneers_pack",
       "name": "Dungeoneer's Pack",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 1200,
       "weight_oz": 880,
@@ -1297,6 +1644,11 @@
     {
       "id": "entertainers_pack",
       "name": "Entertainer's Pack",
+      "tags": [
+        "utility",
+        "social",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 4000,
       "weight_oz": 936,
@@ -1316,6 +1668,11 @@
     {
       "id": "explorers_pack",
       "name": "Explorer's Pack",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 1000,
       "weight_oz": 880,
@@ -1333,6 +1690,10 @@
     {
       "id": "flask",
       "name": "Flask",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 2,
       "weight_oz": 16
@@ -1340,6 +1701,11 @@
     {
       "id": "grappling_hook",
       "name": "Grappling Hook",
+      "tags": [
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 64
@@ -1347,6 +1713,11 @@
     {
       "id": "healers_kit",
       "name": "Healer's Kit",
+      "tags": [
+        "healing",
+        "support",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 48
@@ -1354,6 +1725,10 @@
     {
       "id": "holy_symbol",
       "name": "Holy Symbol",
+      "tags": [
+        "utility",
+        "holy"
+      ],
       "category": "focus",
       "cost_cp": 0,
       "weight_oz": 0,
@@ -1380,6 +1755,10 @@
     {
       "id": "holy_water",
       "name": "Holy Water",
+      "tags": [
+        "damage",
+        "holy"
+      ],
       "category": "gear",
       "cost_cp": 2500,
       "weight_oz": 16
@@ -1387,6 +1766,11 @@
     {
       "id": "hunting_trap",
       "name": "Hunting Trap",
+      "tags": [
+        "damage",
+        "control",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 400
@@ -1394,6 +1778,10 @@
     {
       "id": "ink",
       "name": "Ink",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1000,
       "weight_oz": 0
@@ -1401,6 +1789,10 @@
     {
       "id": "ink_pen",
       "name": "Ink Pen",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 2,
       "weight_oz": 0
@@ -1408,6 +1800,10 @@
     {
       "id": "jug",
       "name": "Jug",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 2,
       "weight_oz": 64
@@ -1415,6 +1811,11 @@
     {
       "id": "ladder",
       "name": "Ladder",
+      "tags": [
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 10,
       "weight_oz": 400
@@ -1422,6 +1823,10 @@
     {
       "id": "lamp",
       "name": "Lamp",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 50,
       "weight_oz": 16
@@ -1429,6 +1834,11 @@
     {
       "id": "lantern_bullseye",
       "name": "Lantern, Bullseye",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1000,
       "weight_oz": 32
@@ -1436,6 +1846,11 @@
     {
       "id": "lantern_hooded",
       "name": "Lantern, Hooded",
+      "tags": [
+        "utility",
+        "stealth",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 32
@@ -1443,6 +1858,10 @@
     {
       "id": "lock",
       "name": "Lock",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1000,
       "weight_oz": 16
@@ -1450,6 +1869,11 @@
     {
       "id": "magnifying_glass",
       "name": "Magnifying Glass",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 10000,
       "weight_oz": 0
@@ -1457,6 +1881,10 @@
     {
       "id": "manacles",
       "name": "Manacles",
+      "tags": [
+        "control",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 96
@@ -1464,6 +1892,11 @@
     {
       "id": "map",
       "name": "Map",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 0
@@ -1471,6 +1904,11 @@
     {
       "id": "mirror",
       "name": "Mirror",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 8
@@ -1478,6 +1916,10 @@
     {
       "id": "net",
       "name": "Net",
+      "tags": [
+        "control",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 48
@@ -1485,6 +1927,11 @@
     {
       "id": "oil",
       "name": "Oil",
+      "tags": [
+        "damage",
+        "utility",
+        "fire"
+      ],
       "category": "gear",
       "cost_cp": 10,
       "weight_oz": 16
@@ -1492,6 +1939,10 @@
     {
       "id": "paper",
       "name": "Paper",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 20,
       "weight_oz": 0
@@ -1499,6 +1950,10 @@
     {
       "id": "parchment",
       "name": "Parchment",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 10,
       "weight_oz": 0
@@ -1506,6 +1961,10 @@
     {
       "id": "perfume",
       "name": "Perfume",
+      "tags": [
+        "social",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 500,
       "weight_oz": 0
@@ -1513,6 +1972,10 @@
     {
       "id": "poison_basic",
       "name": "Poison, Basic",
+      "tags": [
+        "damage",
+        "poison"
+      ],
       "category": "gear",
       "cost_cp": 10000,
       "weight_oz": 0
@@ -1520,6 +1983,11 @@
     {
       "id": "pole",
       "name": "Pole",
+      "tags": [
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 5,
       "weight_oz": 112
@@ -1527,6 +1995,10 @@
     {
       "id": "pot_iron",
       "name": "Pot, Iron",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 160
@@ -1534,6 +2006,10 @@
     {
       "id": "pouch",
       "name": "Pouch",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 50,
       "weight_oz": 16
@@ -1541,6 +2017,10 @@
     {
       "id": "priests_pack",
       "name": "Priest's Pack",
+      "tags": [
+        "utility",
+        "holy"
+      ],
       "category": "pack",
       "cost_cp": 3300,
       "weight_oz": 464,
@@ -1557,6 +2037,10 @@
     {
       "id": "quiver",
       "name": "Quiver",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 16
@@ -1564,6 +2048,11 @@
     {
       "id": "ram_portable",
       "name": "Ram, Portable",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 400,
       "weight_oz": 560
@@ -1571,6 +2060,11 @@
     {
       "id": "rations",
       "name": "Rations",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 50,
       "weight_oz": 32
@@ -1578,6 +2072,10 @@
     {
       "id": "robe",
       "name": "Robe",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 64
@@ -1585,6 +2083,11 @@
     {
       "id": "rope",
       "name": "Rope",
+      "tags": [
+        "exploration",
+        "mobility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 80
@@ -1592,6 +2095,10 @@
     {
       "id": "sack",
       "name": "Sack",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 1,
       "weight_oz": 8
@@ -1599,6 +2106,11 @@
     {
       "id": "scholars_pack",
       "name": "Scholar's Pack",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "pack",
       "cost_cp": 4000,
       "weight_oz": 352,
@@ -1616,6 +2128,11 @@
     {
       "id": "shovel",
       "name": "Shovel",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 80
@@ -1623,6 +2140,10 @@
     {
       "id": "signal_whistle",
       "name": "Signal Whistle",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 5,
       "weight_oz": 0
@@ -1630,6 +2151,10 @@
     {
       "id": "spikes_iron",
       "name": "Spikes, Iron",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 80
@@ -1637,6 +2162,11 @@
     {
       "id": "spyglass",
       "name": "Spyglass",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100000,
       "weight_oz": 16
@@ -1644,6 +2174,10 @@
     {
       "id": "string",
       "name": "String",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 10,
       "weight_oz": 0
@@ -1651,6 +2185,11 @@
     {
       "id": "tent",
       "name": "Tent",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 200,
       "weight_oz": 320
@@ -1658,6 +2197,10 @@
     {
       "id": "tinderbox",
       "name": "Tinderbox",
+      "tags": [
+        "utility",
+        "fire"
+      ],
       "category": "gear",
       "cost_cp": 50,
       "weight_oz": 16
@@ -1665,6 +2208,10 @@
     {
       "id": "torch",
       "name": "Torch",
+      "tags": [
+        "utility",
+        "fire"
+      ],
       "category": "gear",
       "cost_cp": 1,
       "weight_oz": 16
@@ -1672,6 +2219,10 @@
     {
       "id": "vial",
       "name": "Vial",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 100,
       "weight_oz": 0
@@ -1679,6 +2230,11 @@
     {
       "id": "waterskin",
       "name": "Waterskin",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "gear",
       "cost_cp": 20,
       "weight_oz": 80,
@@ -1689,6 +2245,10 @@
     {
       "id": "alchemists_supplies",
       "name": "Alchemist's Supplies",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "category": "artisan",
       "ability": "intelligence",
       "cost_cp": 5000,
@@ -1697,6 +2257,10 @@
     {
       "id": "brewers_supplies",
       "name": "Brewer's Supplies",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "intelligence",
       "cost_cp": 2000,
@@ -1705,6 +2269,10 @@
     {
       "id": "calligraphers_supplies",
       "name": "Calligrapher's Supplies",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 1000,
@@ -1713,6 +2281,10 @@
     {
       "id": "carpenters_tools",
       "name": "Carpenter's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "strength",
       "cost_cp": 800,
@@ -1721,6 +2293,11 @@
     {
       "id": "cartographers_tools",
       "name": "Cartographer's Tools",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "artisan",
       "ability": "wisdom",
       "cost_cp": 1500,
@@ -1729,6 +2306,10 @@
     {
       "id": "cobblers_tools",
       "name": "Cobbler's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 500,
@@ -1737,6 +2318,11 @@
     {
       "id": "cooks_utensils",
       "name": "Cook's Utensils",
+      "tags": [
+        "utility",
+        "support",
+        "common"
+      ],
       "category": "artisan",
       "ability": "wisdom",
       "cost_cp": 100,
@@ -1745,6 +2331,10 @@
     {
       "id": "glassblowers_tools",
       "name": "Glassblower's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "intelligence",
       "cost_cp": 3000,
@@ -1753,6 +2343,10 @@
     {
       "id": "jewelers_tools",
       "name": "Jeweler's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "intelligence",
       "cost_cp": 2500,
@@ -1761,6 +2355,10 @@
     {
       "id": "leatherworkers_tools",
       "name": "Leatherworker's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 500,
@@ -1769,6 +2367,10 @@
     {
       "id": "masons_tools",
       "name": "Mason's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "strength",
       "cost_cp": 1000,
@@ -1777,6 +2379,10 @@
     {
       "id": "painters_supplies",
       "name": "Painter's Supplies",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "wisdom",
       "cost_cp": 1000,
@@ -1785,6 +2391,10 @@
     {
       "id": "potters_tools",
       "name": "Potter's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "intelligence",
       "cost_cp": 1000,
@@ -1793,6 +2403,10 @@
     {
       "id": "smiths_tools",
       "name": "Smith's Tools",
+      "tags": [
+        "utility",
+        "martial"
+      ],
       "category": "artisan",
       "ability": "strength",
       "cost_cp": 2000,
@@ -1801,6 +2415,10 @@
     {
       "id": "tinkers_tools",
       "name": "Tinker's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 5000,
@@ -1809,6 +2427,10 @@
     {
       "id": "weavers_tools",
       "name": "Weaver's Tools",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 100,
@@ -1817,6 +2439,10 @@
     {
       "id": "woodcarvers_tools",
       "name": "Woodcarver's Tools",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "category": "artisan",
       "ability": "dexterity",
       "cost_cp": 100,
@@ -1825,6 +2451,11 @@
     {
       "id": "disguise_kit",
       "name": "Disguise Kit",
+      "tags": [
+        "social",
+        "stealth",
+        "common"
+      ],
       "category": "other",
       "ability": "charisma",
       "cost_cp": 2500,
@@ -1833,6 +2464,11 @@
     {
       "id": "forgery_kit",
       "name": "Forgery Kit",
+      "tags": [
+        "social",
+        "stealth",
+        "common"
+      ],
       "category": "other",
       "ability": "dexterity",
       "cost_cp": 1500,
@@ -1841,6 +2477,10 @@
     {
       "id": "gaming_set",
       "name": "Gaming Set",
+      "tags": [
+        "social",
+        "common"
+      ],
       "category": "gaming",
       "ability": "wisdom",
       "cost_cp": 0,
@@ -1872,6 +2512,10 @@
     {
       "id": "herbalism_kit",
       "name": "Herbalism Kit",
+      "tags": [
+        "healing",
+        "nature"
+      ],
       "category": "other",
       "ability": "intelligence",
       "cost_cp": 500,
@@ -1880,6 +2524,11 @@
     {
       "id": "musical_instrument",
       "name": "Musical Instrument",
+      "tags": [
+        "social",
+        "support",
+        "common"
+      ],
       "category": "musical",
       "ability": "charisma",
       "cost_cp": 0,
@@ -1942,6 +2591,10 @@
     {
       "id": "navigators_tools",
       "name": "Navigator's Tools",
+      "tags": [
+        "exploration",
+        "common"
+      ],
       "category": "other",
       "ability": "wisdom",
       "cost_cp": 2500,
@@ -1950,6 +2603,10 @@
     {
       "id": "poisoners_kit",
       "name": "Poisoner's Kit",
+      "tags": [
+        "utility",
+        "poison"
+      ],
       "category": "other",
       "ability": "intelligence",
       "cost_cp": 5000,
@@ -1958,6 +2615,11 @@
     {
       "id": "thieves_tools",
       "name": "Thieves' Tools",
+      "tags": [
+        "utility",
+        "stealth",
+        "common"
+      ],
       "category": "other",
       "ability": "dexterity",
       "cost_cp": 2500,

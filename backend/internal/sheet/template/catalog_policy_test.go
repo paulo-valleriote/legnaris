@@ -401,6 +401,14 @@ func TestContentCatalogDenylist(t *testing.T) {
 			}
 		}
 	}
+	for _, tag := range catalog.TagVocabulary() {
+		values := []string{tag.ID, tag.Name, tag.Axis}
+		for _, value := range values {
+			if term, denied := catalogDenylistScanner.deniedTermIn(value); denied {
+				t.Errorf("content catalog tag %q contains the denied term %q", tag.ID, term)
+			}
+		}
+	}
 
 	metamagic := catalog.MustLoadMetamagic()
 	for _, option := range metamagic.Metamagic {

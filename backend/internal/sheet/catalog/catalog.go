@@ -34,7 +34,7 @@ var skillIDs = map[string]bool{
 
 var armorIDs = map[string]bool{valueLight: true, valueMedium: true, valueHeavy: true, "shields": true}
 
-var weaponIDs = map[string]bool{"simple": true, "martial": true}
+var weaponIDs = map[string]bool{"simple": true, valueMartial: true}
 
 var hitDice = map[int]bool{6: true, 8: true, 10: true, 12: true}
 
@@ -58,6 +58,7 @@ const (
 	valueAmmunition       = "ammunition"
 	valueThrown           = "thrown"
 	valueVersatile        = "versatile"
+	valueMartial          = "martial"
 )
 
 var rechargeAmounts = map[string]bool{
@@ -367,6 +368,7 @@ type FeatData struct {
 type Feat struct {
 	ID                 string               `json:"id"`
 	Name               string               `json:"name"`
+	Tags               []string             `json:"tags"`
 	Category           string               `json:"category"`
 	MinimumLevel       int                  `json:"minimum_level"`
 	Prerequisites      []Prerequisite       `json:"prerequisites,omitempty"`
@@ -1331,6 +1333,13 @@ func (data *FeatData) validate(classes *Data) error {
 }
 
 func validateFeat(feat Feat, classIDs map[string]bool) error {
+	if err := validateEntityTags("feat", feat.Tags); err != nil {
+		return err
+	}
+	return validateFeatFields(feat, classIDs)
+}
+
+func validateFeatFields(feat Feat, classIDs map[string]bool) error {
 	if !featCategoryIDs[feat.Category] {
 		return fmt.Errorf("invalid category %q", feat.Category)
 	}

@@ -6,6 +6,11 @@
     {
       "id": "alert",
       "name": "Alert",
+      "tags": [
+        "defense",
+        "exploration",
+        "common"
+      ],
       "category": "origin",
       "repeatable": false,
       "mechanics": {
@@ -18,6 +23,11 @@
     {
       "id": "magic_initiate",
       "name": "Magic Initiate",
+      "tags": [
+        "utility",
+        "support",
+        "common"
+      ],
       "category": "origin",
       "repeatable": true,
       "mechanics": {
@@ -44,6 +54,10 @@
     {
       "id": "savage_attacker",
       "name": "Savage Attacker",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "origin",
       "repeatable": false,
       "mechanics": {
@@ -54,6 +68,10 @@
     {
       "id": "skilled",
       "name": "Skilled",
+      "tags": [
+        "utility",
+        "common"
+      ],
       "category": "origin",
       "repeatable": true,
       "mechanics": {
@@ -68,6 +86,10 @@
     {
       "id": "ability_score_improvement",
       "name": "Ability Score Improvement",
+      "tags": [
+        "support",
+        "common"
+      ],
       "category": "general",
       "repeatable": true,
       "ability_choices": [
@@ -101,6 +123,11 @@
     {
       "id": "grappler",
       "name": "Grappler",
+      "tags": [
+        "damage",
+        "control",
+        "martial"
+      ],
       "category": "general",
       "prerequisites": [
         {
@@ -139,6 +166,10 @@
     {
       "id": "archery",
       "name": "Archery",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "fighting_style",
       "prerequisites": [
         {
@@ -156,6 +187,10 @@
     {
       "id": "defense",
       "name": "Defense",
+      "tags": [
+        "defense",
+        "martial"
+      ],
       "category": "fighting_style",
       "prerequisites": [
         {
@@ -178,6 +213,10 @@
     {
       "id": "great_weapon_fighting",
       "name": "Great Weapon Fighting",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "fighting_style",
       "prerequisites": [
         {
@@ -200,6 +239,10 @@
     {
       "id": "two_weapon_fighting",
       "name": "Two-Weapon Fighting",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "fighting_style",
       "prerequisites": [
         {
@@ -218,6 +261,11 @@
     {
       "id": "boon_of_combat_prowess",
       "name": "Boon of Combat Prowess",
+      "tags": [
+        "damage",
+        "support",
+        "martial"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
@@ -248,6 +296,10 @@
     {
       "id": "boon_of_dimensional_travel",
       "name": "Boon of Dimensional Travel",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
@@ -283,6 +335,10 @@
     {
       "id": "boon_of_fate",
       "name": "Boon of Fate",
+      "tags": [
+        "support",
+        "common"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
@@ -320,6 +376,10 @@
     {
       "id": "boon_of_irresistible_offense",
       "name": "Boon of Irresistible Offense",
+      "tags": [
+        "damage",
+        "martial"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
@@ -350,6 +410,10 @@
     {
       "id": "boon_of_spell_recall",
       "name": "Boon of Spell Recall",
+      "tags": [
+        "support",
+        "arcane"
+      ],
       "category": "epic_boon",
       "prerequisites": [
         {
@@ -391,6 +455,11 @@
     {
       "id": "boon_of_the_night_spirit",
       "name": "Boon of the Night Spirit",
+      "tags": [
+        "defense",
+        "stealth",
+        "shadow"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
@@ -435,6 +504,11 @@
     {
       "id": "boon_of_truesight",
       "name": "Boon of Truesight",
+      "tags": [
+        "utility",
+        "exploration",
+        "common"
+      ],
       "category": "epic_boon",
       "repeatable": false,
       "ability_choices": [
