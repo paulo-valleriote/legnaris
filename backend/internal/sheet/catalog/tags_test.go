@@ -3,11 +3,43 @@ package catalog
 import (
 	"os"
 	"path/filepath"
+	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+type taggedEntity struct {
+	kind string
+	id   string
+	tags []string
+}
+
+func catalogTaggedEntities() []taggedEntity {
+	entities := make([]taggedEntity, 0, 511)
+	for _, spell := range MustLoadSpells().Spells {
+		entities = append(entities, taggedEntity{kind: "spell", id: spell.ID, tags: spell.Tags})
+	}
+	equipment := MustLoadEquipment()
+	for _, weapon := range equipment.Weapons {
+		entities = append(entities, taggedEntity{kind: "weapon", id: weapon.ID, tags: weapon.Tags})
+	}
+	for _, armor := range equipment.Armors {
+		entities = append(entities, taggedEntity{kind: "armor", id: armor.ID, tags: armor.Tags})
+	}
+	for _, item := range equipment.Gear {
+		entities = append(entities, taggedEntity{kind: "gear", id: item.ID, tags: item.Tags})
+	}
+	for _, tool := range equipment.Tools {
+		entities = append(entities, taggedEntity{kind: "tool", id: tool.ID, tags: tool.Tags})
+	}
+	for _, feat := range MustLoadFeats().Feats {
+		entities = append(entities, taggedEntity{kind: "feat", id: feat.ID, tags: feat.Tags})
+	}
+	return entities
+}
 
 func TestTagVocabulary(t *testing.T) {
 	tags := TagVocabulary()
@@ -40,31 +72,7 @@ func TestTagVocabulary(t *testing.T) {
 }
 
 func TestTagCoverage(t *testing.T) {
-	type entity struct {
-		kind string
-		id   string
-		tags []string
-	}
-	entities := make([]entity, 0, 511)
-	for _, spell := range MustLoadSpells().Spells {
-		entities = append(entities, entity{kind: "spell", id: spell.ID, tags: spell.Tags})
-	}
-	equipment := MustLoadEquipment()
-	for _, weapon := range equipment.Weapons {
-		entities = append(entities, entity{kind: "weapon", id: weapon.ID, tags: weapon.Tags})
-	}
-	for _, armor := range equipment.Armors {
-		entities = append(entities, entity{kind: "armor", id: armor.ID, tags: armor.Tags})
-	}
-	for _, item := range equipment.Gear {
-		entities = append(entities, entity{kind: "gear", id: item.ID, tags: item.Tags})
-	}
-	for _, tool := range equipment.Tools {
-		entities = append(entities, entity{kind: "tool", id: tool.ID, tags: tool.Tags})
-	}
-	for _, feat := range MustLoadFeats().Feats {
-		entities = append(entities, entity{kind: "feat", id: feat.ID, tags: feat.Tags})
-	}
+	entities := catalogTaggedEntities()
 	require.Len(t, entities, 511)
 
 	used := make(map[string]int, len(catalogTags))
@@ -98,9 +106,21 @@ func TestTagReviewSample(t *testing.T) {
 	require.NoError(t, err)
 	text := string(raw)
 	assert.Contains(t, text, "511")
+	used := make(map[string]int, len(catalogTags))
+	for _, item := range catalogTaggedEntities() {
+		for _, id := range item.tags {
+			used[id]++
+		}
+	}
 	for _, tag := range catalogTags {
 		assert.Contains(t, text, tag.ID)
 		assert.Contains(t, text, tag.Name)
+		pattern := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(tag.ID) + `\s+\w+\s+(\d+)$`)
+		match := pattern.FindStringSubmatch(text)
+		require.Len(t, match, 2, tag.ID)
+		count, err := strconv.Atoi(match[1])
+		require.NoError(t, err)
+		assert.Equal(t, used[tag.ID], count, tag.ID)
 	}
 }
 

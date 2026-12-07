@@ -20,7 +20,7 @@ social       Social       function  supports interaction, communication, disguis
 exploration  Exploration  function  travel, navigation, scouting, detection or survival
 stealth      Stealth      function  concealment, silence, disguise, hiding or anti-detection
 mobility     Mobility     function  movement, speed, flight, climbing, swimming or teleportation
-support      Support      function  helps an ally: advantage, bonuses, extra actions or resources
+support      Support      function  helps the caster or an ally: advantage, bonuses, extra actions or resources
 fire         Fire         theme     fire, flame, heat, burning or lava
 cold         Cold         theme     cold, ice, frost or snow
 lightning    Lightning    theme     lightning, thunder, storm or electric effects
