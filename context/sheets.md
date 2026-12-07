@@ -445,6 +445,9 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   derived `identity.proficiencyBonus`. The character bonus is `2 + floor((level - 1) / 4)`; the
   stat block bonus is `2 + floor((max(CR, 1) - 1) / 4)`, so CR 0 and every fractional CR give +2.
   `identity.jackOfAllTrades` is a numeric 0/1 flag on the character only.
+  `identity.size`, `identity.creatureType`, `identity.languages`, `identity.tools`,
+  `identity.training` and `identity.pendingChoices` are editable text fields on the character;
+  the builder fills them and the accept path keeps them because they are declared in the Template.
 - **Abilities** — `abilities.<ability>.score` is entered (default 10) and
   `abilities.<ability>.mod` is `floor((score - 10) / 2)`.
 - **Saves** — `saves.<ability>.prof` (numeric 0/1 flag), `.misc` (entered) and `.total`

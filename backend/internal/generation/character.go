@@ -129,31 +129,7 @@ func AssembleCharacter(tmpl *template.Template, dag *template.DAG, kind plan.She
 		}
 	}
 	characterClearNonCasterSpellcasting(assembled, values)
-	characterAttachDetails(assembled, values)
 	return assembled, nil
-}
-
-func characterAttachDetails(assembled map[string]any, values map[string]any) {
-	identity, ok := values["identity"].(map[string]any)
-	if ok {
-		target, ok := assembled["identity"].(map[string]any)
-		if ok {
-			for _, key := range []string{characterKeySize, characterKeyCreatureType, characterKeyLanguages, characterKeyTools, characterKeyTraining} {
-				if value, ok := identity[key]; ok {
-					target[key] = value
-				}
-			}
-		}
-	}
-	choices, ok := values["choices"].(map[string]any)
-	if !ok {
-		return
-	}
-	list, ok := choices[characterKeyList].([]any)
-	if !ok {
-		return
-	}
-	assembled["choices"] = map[string]any{characterKeyList: generatedRecords(list)}
 }
 
 func characterClearNonCasterSpellcasting(assembled map[string]any, values map[string]any) {
@@ -342,7 +318,8 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack, class, level)}
 	features := characterFeatures(class, species, background, subclass, level)
 	values["features"] = map[string]any{characterKeyList: features}
-	values["choices"] = map[string]any{characterKeyList: characterChoiceEntries(features, class, species, background, level)}
+	choices := characterChoiceEntries(features, class, species, background, level)
+	values["identity"].(map[string]any)["pendingChoices"] = characterPendingChoicesText(choices)
 	values["spells"] = map[string]any{characterKeyList: characterSpells(species, subclass, level)}
 	values["resources"] = map[string]any{characterKeyList: characterResources(class, species, background, subclass, scores, level)}
 	return values, nil

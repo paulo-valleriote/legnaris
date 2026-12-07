@@ -590,9 +590,11 @@ func TestCharacterPendingChoices(t *testing.T) {
 		t.Run("Happy path: "+tc.name, func(t *testing.T) {
 			selection := generation.Selection{Class: tc.class, Species: tc.species, Background: tc.background, Level: tc.level, Subclass: tc.subclass}
 			values, assembled := buildCharacterFixture(t, selection, tc.name, tc.class, tc.species, tc.order)
+			pending := values["identity"].(map[string]any)["pendingChoices"].(string)
+			assembledPending := assembled["identity"].(map[string]any)["pendingChoices"].(string)
 			for name, want := range tc.want {
-				assert.Contains(t, choiceTextFor(t, values, name), want, name)
-				assert.Contains(t, assembledChoiceText(t, assembled, name), want, name)
+				assert.Contains(t, pending, want, name)
+				assert.Contains(t, assembledPending, want, name)
 			}
 			for name := range tc.want {
 				if text, ok := featureTextFor(t, assembled, name); ok {
@@ -649,42 +651,6 @@ func TestCharacterIdentityDetails(t *testing.T) {
 	assert.Contains(t, identity["training"], "Armor none")
 }
 
-func assembledChoiceText(t *testing.T, assembled map[string]any, name string) string {
-	t.Helper()
-	choices, ok := assembled["choices"].(map[string]any)
-	require.True(t, ok)
-	list, ok := choices["list"].(map[string]any)
-	require.True(t, ok)
-	for _, raw := range list {
-		choice, ok := raw.(map[string]any)
-		if !ok {
-			continue
-		}
-		if choice["name"] == name {
-			return choice["text"].(string)
-		}
-	}
-	return ""
-}
-
-func choiceTextFor(t *testing.T, values map[string]any, name string) string {
-	t.Helper()
-	choices, ok := values["choices"].(map[string]any)
-	require.True(t, ok)
-	list, ok := choices["list"].([]any)
-	require.True(t, ok)
-	for _, raw := range list {
-		choice, ok := raw.(map[string]any)
-		if !ok {
-			continue
-		}
-		if choice["name"] == name {
-			return choice["text"].(string)
-		}
-	}
-	return ""
-}
-
 func featureTextFor(t *testing.T, assembled map[string]any, name string) (string, bool) {
 	t.Helper()
 	features, ok := assembled["features"].(map[string]any)["list"].(map[string]any)
@@ -699,4 +665,18 @@ func featureTextFor(t *testing.T, assembled map[string]any, name string) (string
 		}
 	}
 	return "", false
+}
+
+func TestCharacterPendingChoicesFitTemplate(t *testing.T) {
+	for _, class := range catalog.MustLoad().Classes {
+		t.Run("Happy path: "+class.Name, func(t *testing.T) {
+			selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: 20}
+			_, assembled := buildCharacterFixture(t, selection, "Probe", class.Name, "Human", []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+			identity := assembled["identity"].(map[string]any)
+			text, ok := identity["pendingChoices"].(string)
+			require.True(t, ok)
+			assert.NotEmpty(t, text)
+			assert.LessOrEqual(t, len([]rune(text)), 4000)
+		})
+	}
 }

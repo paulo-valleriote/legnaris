@@ -287,3 +287,25 @@ func characterTrainingText(class catalog.Class) string {
 	}
 	return "Armor " + armor + "; Weapons " + weapons
 }
+
+func characterPendingChoicesText(choices []any) string {
+	lines := make([]string, 0, len(choices))
+	for _, raw := range choices {
+		choice, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		name, _ := choice[characterKeyName].(string)
+		source, _ := choice["source"].(string)
+		text, _ := choice["text"].(string)
+		if name == "" || text == "" {
+			continue
+		}
+		if source != "" {
+			lines = append(lines, fmt.Sprintf("%s [%s]: %s", name, source, text))
+			continue
+		}
+		lines = append(lines, fmt.Sprintf("%s: %s", name, text))
+	}
+	return strings.Join(lines, "\n")
+}
