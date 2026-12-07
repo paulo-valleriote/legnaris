@@ -5,17 +5,17 @@ Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
 Summary
 - Total: 339 spells; by level: 0=27, 1=57, 2=57, 3=42, 4=34, 5=38, 6=31, 7=20, 8=17, 9=16.
 - By class: bard=130, cleric=109, druid=124, paladin=38, ranger=48, sorcerer=139, warlock=72, wizard=218.
-- `classes` follows the printed class spell lists. Exceptions: Phantasmal Force keeps the header classes (Bard/Sorcerer/Wizard) plus `class_list_conflict` because the class lists omit it; Mind Spike is Warlock/Wizard because the Sorcerer list omits it.
+- `classes` follows the printed class spell lists. Exceptions: Phantasmal Force keeps the header classes (Bard/Sorcerer/Wizard) plus `class_list_conflict`; Mind Spike is Warlock/Wizard with `class_list_conflict` recording the header Sorcerer/Warlock/Wizard.
 - Casting triggers: Divine Smite, Ensnaring Strike, Searing Smite, Shining Smite, Feather Fall, Hellish Rebuke, Shield and Counterspell.
+- Casting time modes: Plant Growth action = Overgrowth, 8 hours = Enrichment.
 - Duration "up to": Prestidigitation, Thaumaturgy and Etherealness.
 - Sub-gold material costs in CP: Detect Thoughts 1 CP, Gentle Repose 2 CP and True Strike 1+ CP.
-- Consumed materials include Find Familiar, Illusory Script, Protection from Evil and Good, Arcane Lock, Continual Flame, Gentle Repose, Magic Mouth, Glyph of Warding, Magic Circle, Nondetection, Revivify and the higher-level costed materials listed in their entries.
-- Per-item costs: Warding Bond (50+ GP each ring) and Legend Lore (four ivory strips at 50+ GP each; total 450+ GP).
-- Per-target/per-corpse costs: Astral Projection (1,100+ GP per target, consumed) and Create Undead (150+ GP per corpse).
-- Multiple required components: Clone, Legend Lore and Secret Chest; their material name lists all components and `cost_cp` is the total minimum.
-- Class-list OCR normalized: Teleport (printed as "Telepor t"), Tree Stride, True Seeing and Tsunami.
+- Multi-component materials with per-component consumption: Clone (diamond consumed, vessel not), Legend Lore (incense consumed, four ivory strips not), Astral Projection (jacinth and silver bar consumed, per target), Secret Chest (chest and Tiny replica, neither consumed).
+- Material requirements: True Strike weapon proficiency; Plane Shift rod attuned to a plane; Clairvoyance jeweled horn for hearing or glass eye for seeing; Clone vessel large enough for the creature; Warding Bond pair of rings worn by caster and target.
+- Other simplified names corrected: Find Familiar burning incense, Nondetection pinch of diamond dust, Protection from Evil and Good flask of holy water.
+- Class-list/name OCR normalized: Teleport (printed as "Telepor t"), Tree Stride, True Seeing and Tsunami.
 
-Check these fields against the official PDF: name, level, school, classes (and class-list conflict), casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
+Check these fields against the official PDF: name, level, school, classes (and class-list conflict), casting time, modes and trigger, range, components and material details, duration (including up-to), concentration and ritual.
 Only names and mechanical data are stored; spell rules text is not part of the catalog.
 
 ========================================================================
@@ -336,7 +336,7 @@ Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: Self
 Components: S, M
-Material: weapon (1+ CP)
+Material: weapon with which you have proficiency (1+ CP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -679,7 +679,7 @@ Classes: wizard (level 1)
 Casting time: 1 hour
 Range: 10 feet
 Components: V, S, M
-Material: incense (10+ GP, consumed)
+Material: burning incense (10+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: yes
@@ -932,7 +932,7 @@ Classes: cleric (level 1), druid (level 1), paladin (level 1), warlock (level 1)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: holy water (25+ GP, consumed)
+Material: flask of holy water (25+ GP, consumed)
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1380,7 +1380,7 @@ Classes: cleric (level 2), paladin (level 2), wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: copper pieces (2 CP, consumed)
+Material: 2 copper pieces (2 CP, consumed)
 Duration: 10 days
 Concentration: no
 Ritual: yes
@@ -1530,6 +1530,7 @@ Mind Spike (SRD 5.2.1 p. 149)
 Level: 2
 School: divination
 Classes: warlock (level 2), wizard (level 2)
+Class list conflict: header sorcerer, warlock, wizard; class lists warlock, wizard
 Casting time: Action
 Range: 120 feet
 Components: S
@@ -1772,7 +1773,7 @@ Classes: cleric (level 2), paladin (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: platinum rings (50+ GP each, worn by caster and target)
+Material: pair of platinum rings (50+ GP each, worn by caster and target)
 Duration: 1 hour
 Concentration: no
 Ritual: no
@@ -1873,9 +1874,9 @@ Level: 3
 School: divination
 Classes: bard (level 3), cleric (level 3), sorcerer (level 3), wizard (level 3)
 Casting time: 10 minutes
-Range: 1 mile(s)
+Range: 1 mile
 Components: V, S, M
-Material: focus (100+ GP)
+Material: jeweled horn for hearing or glass eye for seeing (100+ GP)
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -2103,7 +2104,7 @@ Classes: bard (level 3), ranger (level 3), wizard (level 3)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: diamond dust (25+ GP, consumed)
+Material: pinch of diamond dust (25+ GP, consumed)
 Duration: 8 hours
 Concentration: no
 Ritual: no
@@ -2126,6 +2127,7 @@ Level: 3
 School: transmutation
 Classes: bard (level 3), druid (level 3), ranger (level 3)
 Casting time: Action or 8 hours
+Casting time modes: Action = Overgrowth; 8 hours = Enrichment
 Range: 150 feet
 Components: V, S
 Duration: Instantaneous
@@ -2711,7 +2713,9 @@ Classes: wizard (level 4)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: chest and Tiny replica of the chest (5050+ GP)
+Material: chest and Tiny replica (5,050+ GP)
+Material component: chest, 3×2×2 feet, rare materials (5,000+ GP)
+Material component: Tiny replica of the chest, same rare materials (50+ GP)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -2817,7 +2821,7 @@ Classes: bard (level 5), druid (level 5)
 Casting time: 8 hours
 Range: Touch
 Components: V, S, M
-Material: agate (1000+ GP, consumed)
+Material: agate (1,000+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3005,7 +3009,7 @@ Classes: cleric (level 5)
 Casting time: 24 hours
 Range: Touch
 Components: V, S, M
-Material: incense (1000+ GP, consumed)
+Material: incense (1,000+ GP, consumed)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -3044,7 +3048,9 @@ Classes: bard (level 5), cleric (level 5), wizard (level 5)
 Casting time: 10 minutes
 Range: Self
 Components: V, S, M
-Material: incense and four ivory strips (450+ GP, consumed)
+Material: incense and four ivory strips (450+ GP)
+Material component: incense (250+ GP, consumed)
+Material component: four ivory strips (50+ GP each ×4)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3106,7 +3112,7 @@ Classes: bard (level 5), cleric (level 5), druid (level 5), warlock (level 5), w
 Casting time: 1 hour
 Range: 60 feet
 Components: V, S, M
-Material: jewel (1000+ GP, consumed)
+Material: jewel (1,000+ GP, consumed)
 Duration: 24 hours
 Concentration: no
 Ritual: no
@@ -3132,7 +3138,7 @@ Classes: druid (level 5)
 Casting time: 1 hour
 Range: Touch
 Components: V, S, M
-Material: rare oils (1000+ GP, consumed)
+Material: rare oils (1,000+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3145,7 +3151,7 @@ Classes: bard (level 5), cleric (level 5), druid (level 5), warlock (level 5), w
 Casting time: 10 minutes
 Range: Self
 Components: V, S, M
-Material: focus, such as a crystal ball, mirror, or water-filled font (1000+ GP)
+Material: focus, such as a crystal ball, mirror, or water-filled font (1,000+ GP)
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -3313,7 +3319,7 @@ Classes: wizard (level 6)
 Casting time: 10 minutes
 Range: Self
 Components: V, S, M
-Material: gem-encrusted statuette of yourself (1500+ GP)
+Material: gem-encrusted statuette of yourself (1,500+ GP)
 Duration: 10 days
 Concentration: no
 Ritual: no
@@ -3326,7 +3332,7 @@ Classes: cleric (level 6), warlock (level 6), wizard (level 6)
 Casting time: 1 minute
 Range: 10 feet
 Components: V, S, M
-Material: black onyx stone (for each corpse) (150+ GP)
+Material: black onyx stone (for each corpse; 150+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3364,7 +3370,7 @@ Classes: bard (level 6), cleric (level 6), druid (level 6)
 Casting time: 1 minute
 Range: Self
 Components: V, S, M
-Material: divination tools (cards or runes) (100+ GP)
+Material: divination tools (cards or runes; 100+ GP)
 Duration: 1 day
 Concentration: yes
 Ritual: no
@@ -3390,7 +3396,7 @@ Classes: cleric (level 6)
 Casting time: 10 minutes
 Range: Touch
 Components: V, S, M
-Material: ruby dust (1000+ GP)
+Material: ruby dust (1,000+ GP)
 Duration: 1 day
 Concentration: no
 Ritual: yes
@@ -3466,7 +3472,7 @@ Classes: bard (level 6), cleric (level 6), druid (level 6)
 Casting time: 10 minutes
 Range: Self
 Components: V, S, M
-Material: gem-encrusted bowl (1000+ GP, consumed)
+Material: gem-encrusted bowl (1,000+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3479,7 +3485,7 @@ Classes: wizard (level 6)
 Casting time: 1 minute
 Range: Touch
 Components: V, S, M
-Material: sapphire (1000+ GP)
+Material: sapphire (1,000+ GP)
 Duration: Until dispelled
 Concentration: no
 Ritual: yes
@@ -3747,7 +3753,7 @@ Classes: bard (level 7), warlock (level 7), wizard (level 7)
 Casting time: Action
 Range: 100 feet
 Components: V, S, M
-Material: ruby dust (1500+ GP, consumed)
+Material: ruby dust (1,500+ GP, consumed)
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -3785,7 +3791,7 @@ Classes: cleric (level 7), druid (level 7), sorcerer (level 7), warlock (level 7
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: forked, metal rod (250+ GP)
+Material: forked metal rod attuned to a plane of existence (250+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3808,7 +3814,7 @@ Level: 7
 School: illusion
 Classes: bard (level 7), wizard (level 7)
 Casting time: Action
-Range: 500 mile(s)
+Range: 500 miles
 Components: V, S, M
 Material: statuette of yourself (5+ GP)
 Duration: 1 day
@@ -3836,7 +3842,7 @@ Classes: bard (level 7), cleric (level 7)
 Casting time: 1 hour
 Range: Touch
 Components: V, S, M
-Material: diamond (1000+ GP, consumed)
+Material: diamond (1,000+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -3862,7 +3868,7 @@ Classes: wizard (level 7)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: gem dust (5000+ GP, consumed)
+Material: gem dust (5,000+ GP, consumed)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -3875,7 +3881,7 @@ Classes: wizard (level 7)
 Casting time: 12 hours
 Range: Touch
 Components: V, S, M
-Material: powdered ruby (1500+ GP, consumed)
+Material: powdered ruby (1,500+ GP, consumed)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -3888,7 +3894,7 @@ Classes: bard (level 7), cleric (level 7), druid (level 7), wizard (level 7)
 Casting time: 1 minute
 Range: Touch
 Components: V, S, M
-Material: powdered diamond (1000+ GP, consumed)
+Material: powdered diamond (1,000+ GP, consumed)
 Duration: Until dispelled or triggered
 Concentration: no
 Ritual: no
@@ -3968,7 +3974,9 @@ Classes: wizard (level 8)
 Casting time: 1 hour
 Range: Touch
 Components: V, S, M
-Material: diamond and sealable vessel (3000+ GP, consumed)
+Material: diamond and sealable vessel (3,000+ GP)
+Material component: diamond (1,000+ GP, consumed)
+Material component: sealable vessel large enough to hold the creature (2,000+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -4043,7 +4051,7 @@ Classes: cleric (level 8)
 Casting time: Action
 Range: Self
 Components: V, S, M
-Material: reliquary (1000+ GP)
+Material: reliquary (1,000+ GP)
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -4115,7 +4123,7 @@ Level: 8
 School: conjuration
 Classes: druid (level 8)
 Casting time: 1 minute
-Range: 1 mile(s)
+Range: 1 mile
 Components: V, S
 Duration: 6 rounds
 Concentration: yes
@@ -4133,7 +4141,9 @@ Classes: cleric (level 9), warlock (level 9), wizard (level 9)
 Casting time: 1 hour
 Range: 10 feet
 Components: V, S, M
-Material: jacinth and silver bar (for each target) (1100+ GP, consumed)
+Material: jacinth and silver bar (for each target; 1,100+ GP)
+Material component: jacinth (1,000+ GP, consumed)
+Material component: silver bar (100+ GP, consumed)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -4159,7 +4169,7 @@ Classes: cleric (level 9), sorcerer (level 9), warlock (level 9), wizard (level 
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
-Material: diamond (5000+ GP)
+Material: diamond (5,000+ GP)
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -4172,7 +4182,7 @@ Classes: warlock (level 9), wizard (level 9)
 Casting time: 1 minute
 Range: 30 feet
 Components: V, S, M
-Material: statuette of the target (5000+ GP)
+Material: statuette of the target (5,000+ GP)
 Duration: Until dispelled
 Concentration: no
 Ritual: no
@@ -4195,7 +4205,7 @@ Level: 9
 School: evocation
 Classes: sorcerer (level 9), wizard (level 9)
 Casting time: Action
-Range: 1 mile(s)
+Range: 1 mile
 Components: V, S
 Duration: Instantaneous
 Concentration: no
@@ -4245,7 +4255,7 @@ Classes: druid (level 9), wizard (level 9)
 Casting time: Action
 Range: Self
 Components: V, S, M
-Material: jade circlet (1500+ GP)
+Material: jade circlet (1,500+ GP)
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -4256,7 +4266,7 @@ Level: 9
 School: conjuration
 Classes: druid (level 9)
 Casting time: Action
-Range: 1 mile(s)
+Range: 1 mile
 Components: V, S
 Duration: 1 minute
 Concentration: yes
@@ -4295,7 +4305,7 @@ Classes: cleric (level 9), druid (level 9)
 Casting time: 1 hour
 Range: Touch
 Components: V, S, M
-Material: diamonds (25000+ GP, consumed)
+Material: diamonds (25,000+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: no

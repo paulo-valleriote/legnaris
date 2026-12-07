@@ -301,26 +301,29 @@ func TestSpellMaterialDetails(t *testing.T) {
 	}{
 		{id: "bless", name: "holy symbol", costCP: 500, costMinimum: true},
 		{id: "chromatic_orb", name: "diamond", costCP: 5000, costMinimum: true},
-		{id: "find_familiar", name: "incense", costCP: 1000, costMinimum: true, consumed: true},
+		{id: "find_familiar", name: "burning incense", costCP: 1000, costMinimum: true, consumed: true},
 		{id: "identify", name: "pearl", costCP: 10000, costMinimum: true},
 		{id: "illusory_script", name: "ink", costCP: 1000, costMinimum: true, consumed: true},
-		{id: "protection_from_evil_and_good", name: "holy water", costCP: 2500, costMinimum: true, consumed: true},
+		{id: "protection_from_evil_and_good", name: "flask of holy water", costCP: 2500, costMinimum: true, consumed: true},
 		{id: "arcane_lock", name: "gold dust", costCP: 2500, costMinimum: true, consumed: true},
 		{id: "augury", name: "specially marked divinatory tokens", costCP: 2500, costMinimum: true},
 		{id: "continual_flame", name: "ruby dust", costCP: 5000, costMinimum: true, consumed: true},
-		{id: "gentle_repose", name: "copper pieces", costCP: 2, consumed: true},
+		{id: "gentle_repose", name: "2 copper pieces", costCP: 2, consumed: true},
 		{id: "magic_mouth", name: "jade dust", costCP: 1000, costMinimum: true, consumed: true},
-		{id: "warding_bond", name: "platinum rings", costCP: 5000, costMinimum: true, each: true, worn: true},
-		{id: "clairvoyance", name: "focus", costCP: 10000, costMinimum: true},
+		{id: "warding_bond", name: "pair of platinum rings", costCP: 5000, costMinimum: true, each: true, worn: true},
+		{id: "clairvoyance", name: "jeweled horn for hearing or glass eye for seeing", costCP: 10000, costMinimum: true},
 		{id: "glyph_of_warding", name: "powdered diamond", costCP: 20000, costMinimum: true, consumed: true},
 		{id: "magic_circle", name: "salt and powdered silver", costCP: 10000, costMinimum: true, consumed: true},
-		{id: "nondetection", name: "diamond dust", costCP: 2500, costMinimum: true, consumed: true},
+		{id: "nondetection", name: "pinch of diamond dust", costCP: 2500, costMinimum: true, consumed: true},
 		{id: "revivify", name: "diamond", costCP: 30000, costMinimum: true, consumed: true},
-		{id: "astral_projection", name: "jacinth and silver bar (for each target)", costCP: 110000, costMinimum: true, consumed: true},
-		{id: "legend_lore", name: "incense and four ivory strips", costCP: 45000, costMinimum: true, consumed: true},
+		{id: "astral_projection", name: "jacinth and silver bar (for each target)", costCP: 110000, costMinimum: true},
+		{id: "legend_lore", name: "incense and four ivory strips", costCP: 45000, costMinimum: true},
 		{id: "true_resurrection", name: "diamonds", costCP: 2500000, costMinimum: true, consumed: true},
 		{id: "detect_thoughts", name: "copper piece", costCP: 1},
-		{id: "true_strike", name: "weapon", costCP: 1, costMinimum: true},
+		{id: "true_strike", name: "weapon with which you have proficiency", costCP: 1, costMinimum: true},
+		{id: "clone", name: "diamond and sealable vessel", costCP: 300000, costMinimum: true},
+		{id: "secret_chest", name: "chest and Tiny replica", costCP: 505000, costMinimum: true},
+		{id: "plane_shift", name: "forked metal rod attuned to a plane of existence", costCP: 25000, costMinimum: true},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -717,6 +720,72 @@ func TestSpellTableLevels4To9(t *testing.T) {
 	}
 }
 
+func TestSpellMaterialComponents(t *testing.T) {
+	data := MustLoadSpells()
+	tests := []struct {
+		id         string
+		name       string
+		totalCP    int
+		components []MaterialComponent
+	}{
+		{
+			id: "clone", name: "diamond and sealable vessel", totalCP: 300000,
+			components: []MaterialComponent{
+				{Name: "diamond", CostCP: 100000, CostMinimum: true, Consumed: true},
+				{Name: "sealable vessel large enough to hold the creature", CostCP: 200000, CostMinimum: true},
+			},
+		},
+		{
+			id: "legend_lore", name: "incense and four ivory strips", totalCP: 45000,
+			components: []MaterialComponent{
+				{Name: "incense", CostCP: 25000, CostMinimum: true, Consumed: true},
+				{Name: "four ivory strips", CostCP: 5000, CostMinimum: true, Each: true, Quantity: 4},
+			},
+		},
+		{
+			id: "astral_projection", name: "jacinth and silver bar (for each target)", totalCP: 110000,
+			components: []MaterialComponent{
+				{Name: "jacinth", CostCP: 100000, CostMinimum: true, Consumed: true},
+				{Name: "silver bar", CostCP: 10000, CostMinimum: true, Consumed: true},
+			},
+		},
+		{
+			id: "secret_chest", name: "chest and Tiny replica", totalCP: 505000,
+			components: []MaterialComponent{
+				{Name: "chest, 3×2×2 feet, rare materials", CostCP: 500000, CostMinimum: true},
+				{Name: "Tiny replica of the chest, same rare materials", CostCP: 5000, CostMinimum: true},
+			},
+		},
+	}
+	for _, test := range tests {
+		t.Run("Happy path: "+test.id, func(t *testing.T) {
+			spell := spellByID(t, data, test.id)
+			require.NotNil(t, spell.Material)
+			assert.Equal(t, test.name, spell.Material.Name)
+			assert.Equal(t, test.totalCP, spell.Material.CostCP)
+			assert.False(t, spell.Material.Consumed)
+			assert.Equal(t, test.components, spell.Material.Components)
+		})
+	}
+}
+
+func TestPlantGrowthCastingModes(t *testing.T) {
+	spell := spellByID(t, MustLoadSpells(), "plant_growth")
+	assert.Equal(t, "action_or_hour_8", spell.CastingTime)
+	assert.Equal(t, []CastingTimeMode{
+		{Time: "action", Name: "overgrowth"},
+		{Time: "hour_8", Name: "enrichment"},
+	}, spell.CastingTimeModes)
+}
+
+func TestMindSpikeRecordsClassListConflict(t *testing.T) {
+	spell := spellByID(t, MustLoadSpells(), "mind_spike")
+	assert.Equal(t, []string{"warlock", "wizard"}, spellClassIDs(spell))
+	require.NotNil(t, spell.ClassListConflict)
+	assert.Equal(t, []string{"sorcerer", "warlock", "wizard"}, spell.ClassListConflict.HeaderClasses)
+	assert.Equal(t, []string{"warlock", "wizard"}, spell.ClassListConflict.ClassListClasses)
+}
+
 func TestEveryMaterialSpellHasDetails(t *testing.T) {
 	data := MustLoadSpells()
 	count := 0
@@ -854,6 +923,27 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 	t.Run("Error: class-list conflict with a header mismatch", func(t *testing.T) {
 		spell := valid
 		spell.ClassListConflict = &ClassListConflict{HeaderClasses: []string{"bard"}}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: multi-component total mismatch", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{Name: "probe", CostCP: 1, Components: []MaterialComponent{
+			{Name: "one", CostCP: 1}, {Name: "two", CostCP: 1},
+		}}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: multi-component aggregate consumed", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{Name: "probe", CostCP: 2, Consumed: true, Components: []MaterialComponent{
+			{Name: "one", CostCP: 1}, {Name: "two", CostCP: 1},
+		}}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: casting time modes with one entry", func(t *testing.T) {
+		spell := valid
+		spell.CastingTimeModes = []CastingTimeMode{{Time: "action", Name: "only"}}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: unknown class", func(t *testing.T) {

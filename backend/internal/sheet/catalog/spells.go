@@ -21,6 +21,7 @@ type Spell struct {
 	Classes           []SpellClass       `json:"classes"`
 	ClassListConflict *ClassListConflict `json:"class_list_conflict,omitempty"`
 	CastingTime       string             `json:"casting_time"`
+	CastingTimeModes  []CastingTimeMode  `json:"casting_time_modes,omitempty"`
 	CastingTrigger    string             `json:"casting_trigger,omitempty"`
 	Range             SpellRange         `json:"range"`
 	Components        []string           `json:"components"`
@@ -41,18 +42,33 @@ type ClassListConflict struct {
 	ClassListClasses []string `json:"class_list_classes"`
 }
 
+type CastingTimeMode struct {
+	Time string `json:"time"`
+	Name string `json:"name"`
+}
+
 type SpellRange struct {
 	Type     string `json:"type"`
 	Distance int    `json:"distance,omitempty"`
 }
 
 type SpellMaterial struct {
-	Name                  string `json:"name,omitempty"`
-	CostCP                int    `json:"cost_cp,omitempty"`
-	CostMinimum           bool   `json:"cost_minimum,omitempty"`
-	Each                  bool   `json:"each,omitempty"`
-	WornByCasterAndTarget bool   `json:"worn_by_caster_and_target,omitempty"`
-	Consumed              bool   `json:"consumed,omitempty"`
+	Name                  string              `json:"name,omitempty"`
+	CostCP                int                 `json:"cost_cp,omitempty"`
+	CostMinimum           bool                `json:"cost_minimum,omitempty"`
+	Each                  bool                `json:"each,omitempty"`
+	WornByCasterAndTarget bool                `json:"worn_by_caster_and_target,omitempty"`
+	Consumed              bool                `json:"consumed,omitempty"`
+	Components            []MaterialComponent `json:"components,omitempty"`
+}
+
+type MaterialComponent struct {
+	Name        string `json:"name"`
+	CostCP      int    `json:"cost_cp,omitempty"`
+	CostMinimum bool   `json:"cost_minimum,omitempty"`
+	Each        bool   `json:"each,omitempty"`
+	Quantity    int    `json:"quantity,omitempty"`
+	Consumed    bool   `json:"consumed,omitempty"`
 }
 
 var spellSchoolIDs = map[string]bool{
@@ -203,14 +219,6 @@ func validateClassListConflict(spell Spell, classIDs map[string]bool) error {
 		}
 		conflictHeader[id] = true
 	}
-	if len(conflictHeader) != len(header) {
-		return fmt.Errorf("conflict header classes do not match the spell classes")
-	}
-	for id := range header {
-		if !conflictHeader[id] {
-			return fmt.Errorf("conflict header class %q is missing", id)
-		}
-	}
 	classList := make(map[string]bool, len(spell.ClassListConflict.ClassListClasses))
 	for _, id := range spell.ClassListConflict.ClassListClasses {
 		if !classIDs[id] || classList[id] {
@@ -218,7 +226,25 @@ func validateClassListConflict(spell Spell, classIDs map[string]bool) error {
 		}
 		classList[id] = true
 	}
+	if len(conflictHeader) == 0 && len(classList) == 0 {
+		return fmt.Errorf("class-list conflict has no classes")
+	}
+	if !sameClassSet(header, conflictHeader) && !sameClassSet(header, classList) {
+		return fmt.Errorf("spell classes match neither side of the class-list conflict")
+	}
 	return nil
+}
+
+func sameClassSet(left, right map[string]bool) bool {
+	if len(left) != len(right) {
+		return false
+	}
+	for id := range left {
+		if !right[id] {
+			return false
+		}
+	}
+	return true
 }
 
 func validateSpellShape(spell Spell) error {
@@ -243,6 +269,18 @@ func validateSpellShape(spell Spell) error {
 func validateSpellCast(spell Spell) error {
 	if !spellCastingTimeIDs[spell.CastingTime] {
 		return fmt.Errorf("invalid casting time %q", spell.CastingTime)
+	}
+	if len(spell.CastingTimeModes) > 0 {
+		if len(spell.CastingTimeModes) < 2 {
+			return fmt.Errorf("casting time modes need at least two entries")
+		}
+		seen := make(map[string]bool, len(spell.CastingTimeModes))
+		for _, mode := range spell.CastingTimeModes {
+			if !spellCastingTimeIDs[mode.Time] || mode.Name == "" || seen[mode.Time] {
+				return fmt.Errorf("invalid casting time mode %q", mode.Time)
+			}
+			seen[mode.Time] = true
+		}
 	}
 	if spell.CastingTrigger == "" {
 		return nil
@@ -281,7 +319,51 @@ func validateSpellMaterial(spell Spell) error {
 	if spell.Material.Each && spell.Material.CostCP == 0 {
 		return fmt.Errorf("per-item material without a cost")
 	}
+	return validateMaterialComponents(spell.Material)
+}
+
+func validateMaterialComponents(material *SpellMaterial) error {
+	if len(material.Components) == 0 {
+		return nil
+	}
+	if len(material.Components) < 2 {
+		return fmt.Errorf("material components need at least two entries")
+	}
+	if material.Consumed || material.Each || material.WornByCasterAndTarget {
+		return fmt.Errorf("multi-component material has aggregate flags")
+	}
+	total := 0
+	for _, component := range material.Components {
+		value, err := validateMaterialComponent(component)
+		if err != nil {
+			return err
+		}
+		total += value
+	}
+	if material.CostCP != total {
+		return fmt.Errorf("material total %d does not match component total %d", material.CostCP, total)
+	}
 	return nil
+}
+
+func validateMaterialComponent(component MaterialComponent) (int, error) {
+	if component.Name == "" {
+		return 0, fmt.Errorf("material component without a name")
+	}
+	if component.CostCP < 0 || component.Quantity < 0 {
+		return 0, fmt.Errorf("material component has a negative value")
+	}
+	quantity := component.Quantity
+	if quantity == 0 {
+		quantity = 1
+	}
+	if component.CostMinimum && component.CostCP == 0 {
+		return 0, fmt.Errorf("minimum material component without a cost")
+	}
+	if component.Each && component.CostCP == 0 {
+		return 0, fmt.Errorf("per-item material component without a cost")
+	}
+	return component.CostCP * quantity, nil
 }
 
 func validateSpellRange(spellRange SpellRange) error {

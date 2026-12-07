@@ -608,7 +608,20 @@
         "name": "jacinth and silver bar (for each target)",
         "cost_cp": 110000,
         "cost_minimum": true,
-        "consumed": true
+        "components": [
+          {
+            "name": "jacinth",
+            "cost_cp": 100000,
+            "cost_minimum": true,
+            "consumed": true
+          },
+          {
+            "name": "silver bar",
+            "cost_cp": 10000,
+            "cost_minimum": true,
+            "consumed": true
+          }
+        ]
       }
     },
     {
@@ -1465,7 +1478,7 @@
       "concentration": true,
       "ritual": false,
       "material": {
-        "name": "focus",
+        "name": "jeweled horn for hearing or glass eye for seeing",
         "cost_cp": 10000,
         "cost_minimum": true
       }
@@ -1498,7 +1511,19 @@
         "name": "diamond and sealable vessel",
         "cost_cp": 300000,
         "cost_minimum": true,
-        "consumed": true
+        "components": [
+          {
+            "name": "diamond",
+            "cost_cp": 100000,
+            "cost_minimum": true,
+            "consumed": true
+          },
+          {
+            "name": "sealable vessel large enough to hold the creature",
+            "cost_cp": 200000,
+            "cost_minimum": true
+          }
+        ]
       }
     },
     {
@@ -3839,7 +3864,7 @@
       "concentration": false,
       "ritual": true,
       "material": {
-        "name": "incense",
+        "name": "burning incense",
         "consumed": true,
         "cost_cp": 1000,
         "cost_minimum": true
@@ -4666,7 +4691,7 @@
       "concentration": false,
       "ritual": true,
       "material": {
-        "name": "copper pieces",
+        "name": "2 copper pieces",
         "consumed": true,
         "cost_cp": 2
       }
@@ -6113,7 +6138,21 @@
         "name": "incense and four ivory strips",
         "cost_cp": 45000,
         "cost_minimum": true,
-        "consumed": true
+        "components": [
+          {
+            "name": "incense",
+            "cost_cp": 25000,
+            "cost_minimum": true,
+            "consumed": true
+          },
+          {
+            "name": "four ivory strips",
+            "cost_cp": 5000,
+            "cost_minimum": true,
+            "each": true,
+            "quantity": 4
+          }
+        ]
       }
     },
     {
@@ -7079,7 +7118,18 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "class_list_conflict": {
+        "header_classes": [
+          "sorcerer",
+          "warlock",
+          "wizard"
+        ],
+        "class_list_classes": [
+          "warlock",
+          "wizard"
+        ]
+      }
     },
     {
       "id": "minor_illusion",
@@ -7374,7 +7424,7 @@
       "concentration": false,
       "ritual": false,
       "material": {
-        "name": "diamond dust",
+        "name": "pinch of diamond dust",
         "consumed": true,
         "cost_cp": 2500,
         "cost_minimum": true
@@ -7651,7 +7701,7 @@
       "concentration": false,
       "ritual": false,
       "material": {
-        "name": "forked, metal rod",
+        "name": "forked metal rod attuned to a plane of existence",
         "cost_cp": 25000,
         "cost_minimum": true
       }
@@ -7686,7 +7736,17 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_time_modes": [
+        {
+          "time": "action",
+          "name": "overgrowth"
+        },
+        {
+          "time": "hour_8",
+          "name": "enrichment"
+        }
+      ]
     },
     {
       "id": "poison_spray",
@@ -8191,7 +8251,7 @@
       "concentration": true,
       "ritual": false,
       "material": {
-        "name": "holy water",
+        "name": "flask of holy water",
         "consumed": true,
         "cost_cp": 2500,
         "cost_minimum": true
@@ -8860,9 +8920,21 @@
       "concentration": false,
       "ritual": false,
       "material": {
-        "name": "chest and Tiny replica of the chest",
+        "name": "chest and Tiny replica",
         "cost_cp": 505000,
-        "cost_minimum": true
+        "cost_minimum": true,
+        "components": [
+          {
+            "name": "chest, 3×2×2 feet, rare materials",
+            "cost_cp": 500000,
+            "cost_minimum": true
+          },
+          {
+            "name": "Tiny replica of the chest, same rare materials",
+            "cost_cp": 5000,
+            "cost_minimum": true
+          }
+        ]
       }
     },
     {
@@ -10550,7 +10622,7 @@
       "concentration": false,
       "ritual": false,
       "material": {
-        "name": "weapon",
+        "name": "weapon with which you have proficiency",
         "cost_cp": 1,
         "cost_minimum": true
       }
@@ -10892,7 +10964,7 @@
       "concentration": false,
       "ritual": false,
       "material": {
-        "name": "platinum rings",
+        "name": "pair of platinum rings",
         "each": true,
         "worn_by_caster_and_target": true,
         "cost_cp": 5000,

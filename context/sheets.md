@@ -303,13 +303,15 @@ at-will/free cast, numeric bonuses, pact grants and familiar benefits); a Charis
 carries its explicit minimum. A Metamagic option carries its Sorcery Point cost and mechanics,
 including the minimum for a Charisma-derived target or reroll count. Neither stores the feature
 paragraph. A spell carries its level, school, class list with the spell level per class, casting
-time and optional trigger, range (self, touch, feet or miles), components (V/S/M, plus the material
-name, cost in copper pieces and whether it is a minimum, per-item cost, wear requirement and
-consumption), duration with an up-to flag, concentration and ritual. The `classes` field keeps the
-per-spell header; where the printed class lists disagree (Phantasmal Force), `class_list_conflict`
-records the header and class-list sides.
+time, optional modes and trigger, range (self, touch, feet or miles), components (V/S/M, plus the
+material name, cost in copper pieces and whether it is a minimum, per-item cost, wear requirement
+and consumption; multi-component materials carry their own component list with quantity and
+per-component consumption), duration with an up-to flag, concentration and ritual. The `classes`
+field keeps the per-spell header; where the printed class lists disagree (Phantasmal Force),
+`class_list_conflict` records the header and class-list sides.
 Damage, save, area and scaling are not stored; tags arrive in a later slice. A test keeps every
-spell name cited by the other catalog entities present in `spells.json`. Prepared and granted spells are stored by SRD name until the spells entity
+spell name cited by the other catalog entities present in `spells.json`. Prepared and granted
+spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional
