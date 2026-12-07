@@ -25,9 +25,7 @@
       "priest",
       "priestess",
       "sacerdote",
-      "sacerdotisa",
-      "devoto",
-      "devota"
+      "sacerdotisa"
     ],
     "Druid": [
       "druid",
@@ -189,11 +187,7 @@
     "Acolyte": [
       "acolyte",
       "acolito",
-      "acolita",
-      "devoto",
-      "devota",
-      "sacerdote",
-      "sacerdotisa"
+      "acolita"
     ],
     "Criminal": [
       "criminal",
@@ -304,8 +298,6 @@
       "sacerdote",
       "sacerdotisa",
       "templo",
-      "devoto",
-      "devota",
       "oraculo",
       "oráculo"
     ],
@@ -586,8 +578,7 @@
       "arco",
       "combate",
       "guerreiro",
-      "guerreira",
-      "luta"
+      "guerreira"
     ]
   },
   "accent_sensitive": [
