@@ -44,6 +44,11 @@ const (
 	characterClassNameWizard    = "Wizard"
 	characterFeatMagicInitiate  = "Magic Initiate"
 	characterKeyProficient      = "proficient"
+	characterKeySize            = "size"
+	characterKeyCreatureType    = "creatureType"
+	characterKeyLanguages       = "languages"
+	characterKeyTools           = "tools"
+	characterKeyTraining        = "training"
 	characterPropertyFinesse    = "finesse"
 	characterPropertyLight      = "light"
 	schemaString                = "string"
@@ -124,12 +129,36 @@ func AssembleCharacter(tmpl *template.Template, dag *template.DAG, kind plan.She
 		}
 	}
 	characterClearNonCasterSpellcasting(assembled, values)
+	characterAttachDetails(assembled, values)
 	return assembled, nil
+}
+
+func characterAttachDetails(assembled map[string]any, values map[string]any) {
+	identity, ok := values["identity"].(map[string]any)
+	if ok {
+		target, ok := assembled["identity"].(map[string]any)
+		if ok {
+			for _, key := range []string{characterKeySize, characterKeyCreatureType, characterKeyLanguages, characterKeyTools, characterKeyTraining} {
+				if value, ok := identity[key]; ok {
+					target[key] = value
+				}
+			}
+		}
+	}
+	choices, ok := values["choices"].(map[string]any)
+	if !ok {
+		return
+	}
+	list, ok := choices[characterKeyList].([]any)
+	if !ok {
+		return
+	}
+	assembled["choices"] = map[string]any{characterKeyList: generatedRecords(list)}
 }
 
 func characterClearNonCasterSpellcasting(assembled map[string]any, values map[string]any) {
 	spellcasting, ok := values["spellcasting"].(map[string]any)
-	if !ok || numberAsInt(spellcasting["none"]) == 0 {
+	if !ok || numberAsInt(spellcasting[characterValueNone]) == 0 {
 		return
 	}
 	group, ok := assembled["spellcasting"].(map[string]any)
@@ -270,6 +299,9 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		"identity": map[string]any{
 			characterKeyName: order.Name, characterKeyClass: class.Name, "subclass": subclass,
 			characterKeySpecies: species.Name, "background": background.Name, characterKeyLevel: level,
+			characterKeySize: characterSize(species), characterKeyCreatureType: characterUpperFirst(species.CreatureType),
+			characterKeyLanguages: characterLanguageText(class, level), characterKeyTools: characterToolsText(class, background),
+			characterKeyTraining: characterTrainingText(class),
 		},
 		"abilities": characterAbilityValues(scores),
 		"saves":     characterSaveValues(class),
@@ -475,14 +507,14 @@ func hitDieSize(hitDie int) int {
 }
 
 func characterSpellcastingValues(class catalog.Class, level int) map[string]any {
-	values := map[string]any{"preparedLimit": 0, "none": 0}
+	values := map[string]any{"preparedLimit": 0, characterValueNone: 0}
 	for _, ability := range characterAbilities {
 		values["ability"+characterUpperFirst(ability)] = 0
 	}
 	if class.SpellcastingAbility != "" {
 		values["ability"+characterUpperFirst(class.SpellcastingAbility)] = 1
 	} else {
-		values["none"] = 1
+		values[characterValueNone] = 1
 	}
 	for slot := 1; slot <= 9; slot++ {
 		values["slot"+strconv.Itoa(slot)] = map[string]any{"total": 0}

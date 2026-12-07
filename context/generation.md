@@ -203,8 +203,10 @@ Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Inter
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
-Magic Initiate spells/ability are left to C5/C6. Each sheet lists the pending choices for its
-features, traits and feats. Weapon Mastery notes say whether a weapon's mastery property is only
+Magic Initiate spells/ability are left to C5/C6. Each assembled sheet carries a `choices` list and
+identity details (`size`, `creatureType`, `languages`, `tools`, `training`) in addition to the
+feature text, so the pending choices and the sheet details leave the builder with the document.
+Weapon Mastery notes say whether a weapon's mastery property is only
 catalog metadata, is not eligible for the class, or is not enabled until the player chooses the
 weapon types; the feature text gives the class/level limit. Non-casters export `Spellcasting: none`
 instead of the placeholder ability modifier, attack and save DC; Kai's Magic Initiate spellcasting

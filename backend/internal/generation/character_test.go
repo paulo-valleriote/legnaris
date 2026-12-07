@@ -591,8 +591,8 @@ func TestCharacterPendingChoices(t *testing.T) {
 			selection := generation.Selection{Class: tc.class, Species: tc.species, Background: tc.background, Level: tc.level, Subclass: tc.subclass}
 			values, assembled := buildCharacterFixture(t, selection, tc.name, tc.class, tc.species, tc.order)
 			for name, want := range tc.want {
-				text := choiceTextFor(t, values, name)
-				assert.Contains(t, text, want, name)
+				assert.Contains(t, choiceTextFor(t, values, name), want, name)
+				assert.Contains(t, assembledChoiceText(t, assembled, name), want, name)
 			}
 			for name := range tc.want {
 				if text, ok := featureTextFor(t, assembled, name); ok {
@@ -622,6 +622,49 @@ func TestCharacterNonCasterSpellcasting(t *testing.T) {
 			assert.Greater(t, numberAsFloat(sheet["saveDC"]), 0.0)
 		})
 	}
+}
+
+func TestCharacterIdentityDetails(t *testing.T) {
+	bran := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	_, assembled := buildCharacterFixture(t, bran, "Bran", "Fighter", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
+	identity := assembled["identity"].(map[string]any)
+	assert.Equal(t, "Medium or Small (pending)", identity["size"])
+	assert.Equal(t, "Humanoid", identity["creatureType"])
+	assert.Contains(t, identity["languages"], "Common")
+	assert.Contains(t, identity["tools"], "Gaming Set")
+	assert.Contains(t, identity["training"], "Armor")
+
+	nix := generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"}
+	_, assembled = buildCharacterFixture(t, nix, "Nix", "Rogue", "Halfling", []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"})
+	identity = assembled["identity"].(map[string]any)
+	assert.Equal(t, "Small", identity["size"])
+	assert.Contains(t, identity["languages"], "Thieves' Cant")
+	assert.Contains(t, identity["tools"], "Thieves' Tools")
+	assert.Contains(t, identity["training"], "Armor light")
+
+	kai := generation.Selection{Class: "Monk", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Warrior of the Open Hand"}
+	_, assembled = buildCharacterFixture(t, kai, "Kai", "Monk", "Human", []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"})
+	identity = assembled["identity"].(map[string]any)
+	assert.Contains(t, identity["tools"], "Artisan")
+	assert.Contains(t, identity["training"], "Armor none")
+}
+
+func assembledChoiceText(t *testing.T, assembled map[string]any, name string) string {
+	t.Helper()
+	choices, ok := assembled["choices"].(map[string]any)
+	require.True(t, ok)
+	list, ok := choices["list"].(map[string]any)
+	require.True(t, ok)
+	for _, raw := range list {
+		choice, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if choice["name"] == name {
+			return choice["text"].(string)
+		}
+	}
+	return ""
 }
 
 func choiceTextFor(t *testing.T, values map[string]any, name string) string {

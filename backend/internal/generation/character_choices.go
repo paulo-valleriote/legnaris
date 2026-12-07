@@ -172,6 +172,8 @@ func characterWeaponMasteryEligible(class catalog.Class, weapon catalog.Weapon) 
 	}
 }
 
+const characterChoicesLimit = 20
+
 func characterChoiceEntries(features []any, class catalog.Class, species catalog.Species, background catalog.Background, level int) []any {
 	entries := make([]any, 0, len(features)+8)
 	seen := map[string]bool{}
@@ -216,5 +218,72 @@ func characterChoiceEntries(features []any, class catalog.Class, species catalog
 		add("Ability Score Improvement allocation", class.Name,
 			"Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.")
 	}
+	if len(entries) > characterChoicesLimit {
+		entries = entries[:characterChoicesLimit]
+	}
 	return entries
+}
+
+func characterSize(species catalog.Species) string {
+	names := make([]string, 0, len(species.Sizes))
+	for _, size := range species.Sizes {
+		names = append(names, characterUpperFirst(size))
+	}
+	if len(names) > 1 {
+		return strings.Join(names, " or ") + " (pending)"
+	}
+	return strings.Join(names, " or ")
+}
+
+func characterLanguageText(class catalog.Class, level int) string {
+	parts := []string{"Common + 2 chosen (pending)"}
+	if class.Name == characterClassNameRogue {
+		parts = append(parts, "Thieves' Cant + 1 chosen (pending)")
+	}
+	if class.Name == "Druid" {
+		parts = append(parts, "Druidic")
+	}
+	if class.Name == characterClassNameRanger && level >= 2 {
+		parts = append(parts, "2 chosen from Deft Explorer (pending)")
+	}
+	return strings.Join(parts, ", ")
+}
+
+func characterToolsText(class catalog.Class, background catalog.Background) string {
+	parts := make([]string, 0, 2)
+	seen := map[string]bool{}
+	add := func(value string) {
+		if value == "" || seen[value] {
+			return
+		}
+		seen[value] = true
+		parts = append(parts, value)
+	}
+	add(class.ToolProficiencies)
+	tool := background.ToolProficiency
+	if tool.Mode == "fixed" {
+		add(tool.Name)
+	}
+	if tool.Mode == "choice" {
+		add("choose " + tool.Category)
+	}
+	if len(parts) == 0 {
+		return characterValueNone
+	}
+	return strings.Join(parts, "; ")
+}
+
+func characterTrainingText(class catalog.Class) string {
+	armor := characterValueNone
+	if len(class.ArmorTraining) > 0 {
+		armor = strings.Join(class.ArmorTraining, ", ")
+	}
+	weapons := class.WeaponTrainingNote
+	if weapons == "" {
+		weapons = strings.Join(class.WeaponTraining, ", ")
+	}
+	if weapons == "" {
+		weapons = characterValueNone
+	}
+	return "Armor " + armor + "; Weapons " + weapons
 }
