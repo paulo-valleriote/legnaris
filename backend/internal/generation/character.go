@@ -273,6 +273,7 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		armor[characterKeyMisc] = numberAsInt(armor[characterKeyMisc]) + effect.AC
 	}
 	values["armor"] = armor
+	values["combat"].(map[string]any)["speed"].(map[string]any)[characterKeyBase] = species.Speed + characterSpeedBonus(class, armor, level)
 	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(class, inventory)
 	if effect.Initiative {
 		values["combat"].(map[string]any)["initiative"] = map[string]any{"alert": 1}
@@ -681,6 +682,10 @@ func characterAddClassFeatureResources(add characterAddResource, class catalog.C
 		if level >= 10 {
 			add("Divine Intervention", 1, false, true)
 		}
+	case "Monk":
+		if level >= 2 {
+			add("Uncanny Metabolism", 1, false, true)
+		}
 	case "Wizard":
 		add("Arcane Recovery", 1, false, true)
 	case "Warlock":
@@ -1013,7 +1018,7 @@ func characterAttacks(inventory []any, rangedAttackBonus int, class catalog.Clas
 			continue
 		}
 		seen[name] = true
-		attacks = append(attacks, characterWeaponAttack(weapon, rangedAttackBonus))
+		attacks = append(attacks, characterWeaponAttack(weapon, rangedAttackBonus, class, level))
 	}
 	if len(attacks) == 0 || (class.Name == characterClassNameMonk && len(attacks) < 10) {
 		attacks = append(attacks, characterUnarmedAttack(class, level))
@@ -1030,8 +1035,9 @@ func characterWeapon(name string) (catalog.Weapon, bool) {
 	return catalog.Weapon{}, false
 }
 
-func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int) map[string]any {
+func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class catalog.Class, level int) map[string]any {
 	ability := "strength"
+	damage := weapon.Damage
 	for _, property := range weapon.Properties {
 		if property.ID == "finesse" {
 			ability = characterAbilityDexterity
@@ -1040,14 +1046,17 @@ func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int) map[str
 	if weapon.Kind == "ranged" {
 		ability = characterAbilityDexterity
 	}
+	if class.Name == characterClassNameMonk && characterMonkWeapon(weapon) {
+		ability = characterAbilityDexterity
+		damage = monkMartialArtsDie(level)
+	}
 	misc := 0
 	if weapon.Kind == "ranged" {
 		misc = rangedAttackBonus
 	}
 	attack := map[string]any{
 		characterKeyName: weapon.Name, "proficient": 1, characterKeyMisc: misc,
-		"damage":          weapon.Damage + " " + weapon.DamageType,
-		characterKeyNotes: characterWeaponNotes(weapon),
+		"damage": damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon),
 	}
 	for _, candidate := range characterAbilities {
 		attack["ability"+characterUpperFirst(candidate)] = 0
@@ -1086,6 +1095,44 @@ func monkMartialArtsDie(level int) string {
 	default:
 		return "1d6"
 	}
+}
+
+func characterMonkWeapon(weapon catalog.Weapon) bool {
+	if weapon.Kind != "melee" {
+		return false
+	}
+	if weapon.Category == "simple" {
+		return true
+	}
+	for _, property := range weapon.Properties {
+		if property.ID == "light" {
+			return true
+		}
+	}
+	return false
+}
+
+func characterSpeedBonus(class catalog.Class, armor map[string]any, level int) int {
+	bonus := 0
+	if class.Name == "Barbarian" && level >= 5 && numberIsZero(armor["choiceHeavy"]) {
+		bonus += 10
+	}
+	unarmored := !numberIsZero(armor["choiceNone"]) || !numberIsZero(armor["choiceMonk"])
+	if class.Name == characterClassNameMonk && level >= 2 && unarmored && numberIsZero(armor[characterKeyShield]) {
+		switch {
+		case level >= 18:
+			bonus += 30
+		case level >= 14:
+			bonus += 25
+		case level >= 10:
+			bonus += 20
+		case level >= 6:
+			bonus += 15
+		default:
+			bonus += 10
+		}
+	}
+	return bonus
 }
 
 func characterWeaponNotes(weapon catalog.Weapon) string {

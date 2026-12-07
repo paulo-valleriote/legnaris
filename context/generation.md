@@ -197,13 +197,16 @@ saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared
 level with source, always-prepared spells, starting equipment, attacks and resources from the
 catalog; the model does not fill those fields. The code applies the numeric species and class
 effects it can derive: Dwarven Toughness (+1 HP per level), Draconic Resilience (HP and 10 + DEX +
-CHA AC), Unarmored Defense (Barbarian and Monk), Stonecunning, Breath Weapon, Giant Ancestry,
-Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Arcane Recovery, Magical Cunning and Stroke of Luck, plus the Monk Unarmed Strike attack; Relentless Rage (Barbarian 11) stays a feature with its rising DC, not a limited-use resource. It
+CHA AC), Unarmored Defense (Barbarian and Monk), Fast Movement and Unarmored Movement (speed),
+Martial Arts (DEX and the martial die on Monk weapons), Stonecunning, Breath Weapon, Giant Ancestry,
+Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Arcane Recovery, Magical Cunning, Stroke of Luck and Uncanny Metabolism, plus the Monk Unarmed Strike attack; Relentless Rage (Barbarian 11) stays a feature with its rising DC, not a limited-use resource. It
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, skill picks and the Monk tool choice are left to C5/C6 and listed in the review.
 Features and spells respect the 50/100 capacity and only always-prepared spells are listed. The
-review sample is `review/character_sheets.txt`. Retries
+review sample is `review/character_sheets.txt`; `review/character_coverage.txt` classifies every class
+feature, subclass feature, species/lineage trait and feat, and `character_coverage_test.go` fails when
+one is unclassified. Retries
 append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.

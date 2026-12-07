@@ -308,13 +308,18 @@ func TestCharacterUnarmoredAndDraconic(t *testing.T) {
 	armor := assembled["armor"].(map[string]any)
 	assert.InDelta(t, 1.0, armor["choiceBarbarian"], 1e-9)
 	assert.InDelta(t, 10+abilityMod(assembled, "dexterity")+abilityMod(assembled, "constitution"), armor["armorClass"], 1e-9)
+	assert.InDelta(t, 40.0, assembled["combat"].(map[string]any)["speed"].(map[string]any)["total"], 1e-9)
 
 	monk := generation.Selection{Class: "Monk", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Warrior of the Open Hand"}
 	_, assembled = buildCharacterFixture(t, monk, "Kai", "Monk", "Human", []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"})
 	armor = assembled["armor"].(map[string]any)
 	assert.InDelta(t, 1.0, armor["choiceMonk"], 1e-9)
 	assert.InDelta(t, 10+abilityMod(assembled, "dexterity")+abilityMod(assembled, "wisdom"), armor["armorClass"], 1e-9)
+	assert.InDelta(t, 40.0, assembled["combat"].(map[string]any)["speed"].(map[string]any)["total"], 1e-9)
 	attacks := assembled["attacks"].(map[string]any)["list"].(map[string]any)
+	assert.Equal(t, "1d8 piercing", recordString(t, assembled, "attacks", "list", "Dagger", "damage"))
+	assert.Equal(t, "1d8 piercing", recordString(t, assembled, "attacks", "list", "Spear", "damage"))
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "attacks", "list", "Spear", "abilityDexterity"), 1e-9)
 	assert.Contains(t, attackNames(attacks), "Unarmed Strike")
 	assert.Equal(t, "1d8 bludgeoning", recordString(t, assembled, "attacks", "list", "Unarmed Strike", "damage"))
 	assert.InDelta(t, 1.0, recordNumber(t, assembled, "attacks", "list", "Unarmed Strike", "abilityDexterity"), 1e-9)
@@ -337,6 +342,7 @@ func TestCharacterClassResources(t *testing.T) {
 	wizard := generation.Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"}
 	_, assembled := buildCharacterFixture(t, wizard, "Iria", "Wizard", "Elf", []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"})
 	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Arcane Recovery", "rechargeLong"), 1e-9)
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Magic Initiate", "max"), 1e-9)
 
 	warlock := generation.Selection{Class: "Warlock", Species: "Tiefling", Background: "Acolyte", Level: 2, Subclass: "Fiend Patron"}
 	_, assembled = buildCharacterFixture(t, warlock, "Vex", "Warlock", "Tiefling", []string{"charisma", "constitution", "dexterity", "wisdom", "intelligence", "strength"})
@@ -345,6 +351,10 @@ func TestCharacterClassResources(t *testing.T) {
 	rogue := generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 20, Subclass: "Thief"}
 	_, assembled = buildCharacterFixture(t, rogue, "Nix", "Rogue", "Halfling", []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"})
 	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Stroke of Luck", "rechargeShort"), 1e-9)
+
+	monk := generation.Selection{Class: "Monk", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Warrior of the Open Hand"}
+	_, assembled = buildCharacterFixture(t, monk, "Kai", "Monk", "Human", []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"})
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Uncanny Metabolism", "rechargeLong"), 1e-9)
 
 	cleric := generation.Selection{Class: "Cleric", Species: "Human", Background: "Acolyte", Level: 10, Subclass: "Life Domain"}
 	_, assembled = buildCharacterFixture(t, cleric, "Dara", "Cleric", "Human", []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"})
@@ -424,4 +434,23 @@ func hasRecord(values map[string]any, group, list, name string) bool {
 		}
 	}
 	return false
+}
+
+func TestCharacterClassResourceCoverage(t *testing.T) {
+	for _, class := range catalog.MustLoad().Classes {
+		t.Run("Happy path: "+class.Name, func(t *testing.T) {
+			selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: 20}
+			_, assembled := buildCharacterFixture(t, selection, "Probe", class.Name, "Human", []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+			for _, resource := range class.Resources {
+				max := 0
+				if len(resource.MaxByLevel) == 20 {
+					max = resource.MaxByLevel[19]
+				}
+				if max <= 0 {
+					continue
+				}
+				assert.True(t, hasRecord(assembled, "resources", "list", resource.Name), "%s missing %s", class.Name, resource.Name)
+			}
+		})
+	}
 }
