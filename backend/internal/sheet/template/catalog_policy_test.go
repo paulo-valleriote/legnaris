@@ -359,6 +359,50 @@ func TestContentCatalogDenylist(t *testing.T) {
 		}
 	}
 
+	equipment := catalog.MustLoadEquipment()
+	for _, weapon := range equipment.Weapons {
+		values := []string{weapon.Name, weapon.Category, weapon.Kind, weapon.Damage, weapon.DamageType, weapon.Mastery}
+		for _, property := range weapon.Properties {
+			values = append(values, property.ID, property.Ammunition, property.VersatileDamage, property.Exception)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog weapon %q contains the denied term %q", weapon.ID, term)
+			}
+		}
+	}
+	for _, armor := range equipment.Armors {
+		values := []string{armor.Name, armor.Category, armor.DonAction}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog armor %q contains the denied term %q", armor.ID, term)
+			}
+		}
+	}
+	for _, item := range equipment.Gear {
+		values := []string{item.Name, item.Category}
+		values = append(values, item.Contents...)
+		for _, variant := range item.Variants {
+			values = append(values, variant.Name, variant.Unit, variant.Storage)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog gear %q contains the denied term %q", item.ID, term)
+			}
+		}
+	}
+	for _, tool := range equipment.Tools {
+		values := []string{tool.Name, tool.Category, tool.Ability}
+		for _, variant := range tool.Variants {
+			values = append(values, variant.Name)
+		}
+		for _, value := range values {
+			if term, denied := deniedTermIn(value, catalogDenylist); denied {
+				t.Errorf("content catalog tool %q contains the denied term %q", tool.ID, term)
+			}
+		}
+	}
+
 	metamagic := catalog.MustLoadMetamagic()
 	for _, option := range metamagic.Metamagic {
 		values := []string{option.Name}

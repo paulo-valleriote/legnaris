@@ -32,7 +32,7 @@ var skillIDs = map[string]bool{
 	"stealth": true, "survival": true,
 }
 
-var armorIDs = map[string]bool{"light": true, "medium": true, "heavy": true, "shields": true}
+var armorIDs = map[string]bool{valueLight: true, valueMedium: true, valueHeavy: true, "shields": true}
 
 var weaponIDs = map[string]bool{"simple": true, "martial": true}
 
@@ -52,6 +52,12 @@ const (
 	valueCharismaModifier = "charisma_modifier"
 	valueSpecial          = "special"
 	valueReaction         = "reaction"
+	valueLight            = "light"
+	valueMedium           = "medium"
+	valueHeavy            = "heavy"
+	valueAmmunition       = "ammunition"
+	valueThrown           = "thrown"
+	valueVersatile        = "versatile"
 )
 
 var rechargeAmounts = map[string]bool{
