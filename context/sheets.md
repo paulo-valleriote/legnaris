@@ -284,8 +284,8 @@ the openly licensed names and mechanical data a Template may reference. It lives
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under
 `data/srd-5.2.1+1/`, and is loaded and validated at boot. Version `srd-5.2.1+1` ships the 12
 classes, the 12 subclasses, 9 species, 8 lineages, 4 backgrounds, 17 feats, 28 eldritch
-invocations, 10 Metamagic options and the first spell slice (27 cantrips, part 1 of 339 SRD
-spells); the class, subclass, species and background names in
+invocations, 10 Metamagic options and the first two spell slices (27 cantrips and 57 level-1
+spells, parts 1-2 of 339 SRD spells); the class, subclass, species and background names in
 `game_system.go` derive from it, and `catalog_test.go` checks the counts, ids, levels and
 cross-references. A subclass carries its class, its features by level and its always-prepared spells
 by class level, with an option for the Circle of the Land spell lists; feature text is not stored.
@@ -304,10 +304,11 @@ at-will/free cast, numeric bonuses, pact grants and familiar benefits); a Charis
 carries its explicit minimum. A Metamagic option carries its Sorcery Point cost and mechanics,
 including the minimum for a Charisma-derived target or reroll count. Neither stores the feature
 paragraph. A spell carries its level, school, class list with the spell level per class, casting
-time, range (self, touch, feet or miles), components (V/S/M), duration, concentration and ritual.
-Damage, save, area and scaling are not stored; tags arrive in a later slice. The spell catalog is
-shipping in slices, so a test keeps the cited spell names either present or in a pending list
-until the last slice. Prepared and granted spells are stored by SRD name until the spells entity
+time and optional trigger, range (self, touch, feet or miles), components (V/S/M, plus the material
+name, minimum cost and whether the spell consumes it), duration with an up-to flag, concentration
+and ritual. Damage, save, area and scaling are not stored; tags arrive in a later slice. The spell
+catalog is shipping in slices, so a test keeps the cited spell names either present or in a
+pending list until the last slice. Prepared and granted spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional

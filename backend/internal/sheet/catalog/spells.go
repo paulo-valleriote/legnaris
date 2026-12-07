@@ -14,17 +14,20 @@ type SpellData struct {
 }
 
 type Spell struct {
-	ID            string       `json:"id"`
-	Name          string       `json:"name"`
-	Level         int          `json:"level"`
-	School        string       `json:"school"`
-	Classes       []SpellClass `json:"classes"`
-	CastingTime   string       `json:"casting_time"`
-	Range         SpellRange   `json:"range"`
-	Components    []string     `json:"components"`
-	Duration      string       `json:"duration"`
-	Concentration bool         `json:"concentration"`
-	Ritual        bool         `json:"ritual"`
+	ID             string         `json:"id"`
+	Name           string         `json:"name"`
+	Level          int            `json:"level"`
+	School         string         `json:"school"`
+	Classes        []SpellClass   `json:"classes"`
+	CastingTime    string         `json:"casting_time"`
+	CastingTrigger string         `json:"casting_trigger,omitempty"`
+	Range          SpellRange     `json:"range"`
+	Components     []string       `json:"components"`
+	Material       *SpellMaterial `json:"material,omitempty"`
+	Duration       string         `json:"duration"`
+	DurationIsUpTo bool           `json:"duration_is_up_to,omitempty"`
+	Concentration  bool           `json:"concentration"`
+	Ritual         bool           `json:"ritual"`
 }
 
 type SpellClass struct {
@@ -37,13 +40,19 @@ type SpellRange struct {
 	Distance int    `json:"distance,omitempty"`
 }
 
+type SpellMaterial struct {
+	Name     string `json:"name,omitempty"`
+	CostGP   int    `json:"cost_gp,omitempty"`
+	Consumed bool   `json:"consumed,omitempty"`
+}
+
 var spellSchoolIDs = map[string]bool{
 	"abjuration": true, "conjuration": true, "divination": true, "enchantment": true,
 	"evocation": true, "illusion": true, "necromancy": true, "transmutation": true,
 }
 
 var spellCastingTimeIDs = map[string]bool{
-	"action": true, "bonus_action": true, "reaction": true,
+	"action": true, "bonus_action": true, valueReaction: true,
 	"minute_1": true, "minute_10": true, "hour_1": true,
 	"hour_8": true, "hour_12": true, "hour_24": true, valueSpecial: true,
 }
@@ -55,11 +64,19 @@ var spellRangeTypes = map[string]bool{
 
 var spellDurationIDs = map[string]bool{
 	"instantaneous": true, "round_1": true, "minute_1": true, "minute_10": true,
-	"hour_1": true, "hour_8": true, "hour_12": true, "hour_24": true,
+	"hour_1": true, "hour_8": true, "hour_12": true, "hour_24": true, "days_10": true,
 	"until_dispelled": true, valueSpecial: true,
 }
 
 var spellComponentIDs = map[string]bool{"V": true, "S": true, "M": true}
+
+var spellCastingTriggers = map[string]bool{
+	"hit_with_melee_weapon_or_unarmed_strike": true,
+	"hit_with_weapon":                         true,
+	"you_or_visible_creature_falls":           true,
+	"take_damage_from_visible_creature":       true,
+	"hit_by_attack_or_magic_missile":          true,
+}
 
 func LoadSpells() (*SpellData, error) {
 	classes, err := Load()
@@ -110,7 +127,7 @@ func (data *SpellData) SpellByID(id string) (Spell, bool) {
 }
 
 func (data *SpellData) validate(classIDs map[string]bool) error {
-	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 27); err != nil {
+	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 84); err != nil {
 		return err
 	}
 	entries := make([]catalogEntry, 0, len(data.Spells))
@@ -159,8 +176,8 @@ func validateSpellClasses(spell Spell, classIDs map[string]bool) error {
 }
 
 func validateSpellShape(spell Spell) error {
-	if !spellCastingTimeIDs[spell.CastingTime] {
-		return fmt.Errorf("invalid casting time %q", spell.CastingTime)
+	if err := validateSpellCast(spell); err != nil {
+		return err
 	}
 	if err := validateSpellRange(spell.Range); err != nil {
 		return err
@@ -173,6 +190,44 @@ func validateSpellShape(spell Spell) error {
 	}
 	if spell.Level == 0 && spell.Ritual {
 		return fmt.Errorf("a cantrip cannot be a ritual")
+	}
+	return validateSpellMaterial(spell)
+}
+
+func validateSpellCast(spell Spell) error {
+	if !spellCastingTimeIDs[spell.CastingTime] {
+		return fmt.Errorf("invalid casting time %q", spell.CastingTime)
+	}
+	if spell.CastingTrigger == "" {
+		return nil
+	}
+	if !spellCastingTriggers[spell.CastingTrigger] {
+		return fmt.Errorf("invalid casting trigger %q", spell.CastingTrigger)
+	}
+	if spell.CastingTime != "bonus_action" && spell.CastingTime != valueReaction {
+		return fmt.Errorf("casting trigger on %q", spell.CastingTime)
+	}
+	return nil
+}
+
+func validateSpellMaterial(spell Spell) error {
+	if spell.Material == nil {
+		return nil
+	}
+	hasMaterial := false
+	for _, component := range spell.Components {
+		if component == "M" {
+			hasMaterial = true
+		}
+	}
+	if !hasMaterial {
+		return fmt.Errorf("material details without the M component")
+	}
+	if spell.Material.Name == "" {
+		return fmt.Errorf("material details without a name")
+	}
+	if spell.Material.CostGP < 0 {
+		return fmt.Errorf("material details with a negative cost")
 	}
 	return nil
 }

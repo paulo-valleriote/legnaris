@@ -51,6 +51,7 @@ const (
 	valueBonusAction      = "bonus_action"
 	valueCharismaModifier = "charisma_modifier"
 	valueSpecial          = "special"
+	valueReaction         = "reaction"
 )
 
 var rechargeAmounts = map[string]bool{
@@ -119,7 +120,7 @@ var lightLevelIDs = map[string]bool{"dim": true, "darkness": true}
 
 var invisibilityActionIDs = map[string]bool{valueBonusAction: true}
 
-var invisibilityEndIDs = map[string]bool{"action": true, valueBonusAction: true, "reaction": true}
+var invisibilityEndIDs = map[string]bool{"action": true, valueBonusAction: true, valueReaction: true}
 
 var recoveryAmounts = map[string]bool{
 	valueAll: true, "one": true, "half_level_round_down": true,
