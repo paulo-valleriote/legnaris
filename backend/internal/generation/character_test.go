@@ -454,3 +454,40 @@ func TestCharacterClassResourceCoverage(t *testing.T) {
 		})
 	}
 }
+
+func TestCharacterAbilityScoreImprovements(t *testing.T) {
+	selection := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 3, Subclass: "Champion"}
+	_, before := buildCharacterFixture(t, selection, "Probe", "Fighter", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
+	selection.Level = 4
+	_, after := buildCharacterFixture(t, selection, "Probe", "Fighter", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
+	beforeStrength := numberAsFloat(before["abilities"].(map[string]any)["strength"].(map[string]any)["score"])
+	afterStrength := numberAsFloat(after["abilities"].(map[string]any)["strength"].(map[string]any)["score"])
+	assert.InDelta(t, 2.0, afterStrength-beforeStrength, 1e-9)
+}
+
+func TestCharacterPactMagic(t *testing.T) {
+	var warlock catalog.Class
+	for _, class := range catalog.MustLoad().Classes {
+		if class.Name == "Warlock" {
+			warlock = class
+			break
+		}
+	}
+	require.NotEmpty(t, warlock.Name)
+	level := 5
+	var classLevel catalog.ClassLevel
+	ok := false
+	for _, candidate := range warlock.Levels {
+		if candidate.Level == level {
+			classLevel = candidate
+			ok = true
+			break
+		}
+	}
+	require.True(t, ok)
+	selection := generation.Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: level}
+	_, assembled := buildCharacterFixture(t, selection, "Vex", "Warlock", "Human", []string{"charisma", "constitution", "dexterity", "wisdom", "intelligence", "strength"})
+	pact := assembled["spellcasting"].(map[string]any)["pact"].(map[string]any)
+	assert.InDelta(t, float64(classLevel.PactSlots), pact["count"], 1e-9)
+	assert.InDelta(t, float64(classLevel.SlotLevel), pact["level"], 1e-9)
+}

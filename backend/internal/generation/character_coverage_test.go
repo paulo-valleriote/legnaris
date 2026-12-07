@@ -13,7 +13,10 @@ import (
 )
 
 var characterCoverageTests = map[string]bool{
+	"TestCharacterAbilityScoreImprovements":              true,
 	"TestCharacterAllClassesAtKeyLevels":                 true,
+	"TestCharacterPactMagic":                             true,
+	"TestBuildCharacterWizard":                           true,
 	"TestCharacterClassResourceCoverage":                 true,
 	"TestCharacterClassResources":                        true,
 	"TestCharacterFeatEffects":                           true,

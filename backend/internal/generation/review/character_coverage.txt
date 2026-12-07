@@ -3,18 +3,18 @@ Source: SRD 5.2.1 catalog. Every class feature (levels 1-20), subclass feature, 
 Categories: numeric effect applied; limited-use resource registered; player choice for C5/C6; no generated sheet effect.
 
 Category | Feature | Evidence
-numeric | Ability Score Improvement | TestCharacterAllClassesAtKeyLevels
+numeric | Ability Score Improvement | TestCharacterAbilityScoreImprovements
 none | Abjure Foes | feature text or table state only; no sheet numeric field is generated
 none | Acrobatic Movement | movement action text only; the sheet stores base Speed
 limited | Action Surge (one use) | TestCharacterClassResourceCoverage
 limited | Action Surge (two uses) | TestCharacterClassResourceCoverage
 choice | Additional Fighting Style | player picks another fighting style in C5/C6
 limited | Adrenaline Rush | TestCharacterSpeciesResources
-numeric | Alert | TestCharacterFeatEffects
+choice | Alert | player may choose Alert as an Origin feat in C5/C6; no SRD background grants it
 none | Arcane Apotheosis | feature text or table state only; no sheet numeric field is generated
 limited | Arcane Recovery | TestCharacterClassResources
 none | Archdruid | feature text or table state only; no sheet numeric field is generated
-numeric | Archery | TestCharacterFeatEffects
+choice | Archery | player picks Archery fighting style in C5/C6
 none | Aura Expansion | defensive or healing text only; derived sheet values cover the static part
 none | Aura of Courage | defensive or healing text only; derived sheet values cover the static part
 none | Aura of Devotion | defensive or healing text only; derived sheet values cover the static part
@@ -51,11 +51,11 @@ none | Danger Sense | feature text or table state only; no sheet numeric field i
 none | Dark One's Blessing | feature text or table state only; no sheet numeric field is generated
 none | Dark One's Own Luck | feature text or table state only; no sheet numeric field is generated
 none | Darkvision | feature text or table state only; no sheet numeric field is generated
-numeric | Defense | TestCharacterFeatEffects
+choice | Defense | player picks Defense fighting style in C5/C6
 none | Defensive Tactics | feature text or table state only; no sheet numeric field is generated
 none | Deflect Attacks | combat rider text only; the sheet stores attack and damage fields
 none | Deflect Energy | feature text or table state only; no sheet numeric field is generated
-none | Deft Explorer | feature text or table state only; no sheet numeric field is generated
+choice | Deft Explorer | player chooses the Ranger expertise or skill in C5/C6
 none | Devious Strikes | combat rider text only; the sheet stores attack and damage fields
 none | Disciple of Life | feature text or table state only; no sheet numeric field is generated
 none | Disciplined Survivor | feature text or table state only; no sheet numeric field is generated
@@ -127,7 +127,7 @@ limited | Innate Sorcery | TestCharacterClassResourceCoverage
 none | Instinctive Pounce | movement action text only; the sheet stores base Speed
 none | Intimidating Presence | feature text or table state only; no sheet numeric field is generated
 none | Jack of All Trades | feature text or table state only; no sheet numeric field is generated
-none | Keen Senses | feature text or table state only; no sheet numeric field is generated
+choice | Keen Senses | player chooses the Elf skill proficiency in C5/C6
 none | Land's Aid | feature text or table state only; no sheet numeric field is generated
 limited | Large Form | TestCharacterSpeciesResources
 limited | Lay On Hands | TestCharacterClassResourceCoverage
@@ -156,7 +156,7 @@ none | Oath of Devotion Spells | spell choice or effect handled in C5/C6 or not 
 none | Open Hand Technique | feature text or table state only; no sheet numeric field is generated
 none | Otherworldly Presence | feature text or table state only; no sheet numeric field is generated
 none | Overchannel | feature text or table state only; no sheet numeric field is generated
-numeric | Pact Magic | TestCharacterClassResources
+numeric | Pact Magic | TestCharacterPactMagic
 none | Paladin Subclass | subclass selection is catalog-driven; feature text only
 none | Paladin's Smite | combat rider text only; the sheet stores attack and damage fields
 none | Peerless Skill | proficiency choice handled in C5/C6 or not stored
@@ -167,7 +167,7 @@ none | Powerful Build | feature text or table state only; no sheet numeric field
 none | Precise Hunter | feature text or table state only; no sheet numeric field is generated
 none | Preserve Life | feature text or table state only; no sheet numeric field is generated
 none | Primal Champion | feature text or table state only; no sheet numeric field is generated
-none | Primal Knowledge | feature text or table state only; no sheet numeric field is generated
+choice | Primal Knowledge | player chooses the extra Barbarian skill in C5/C6
 choice | Primal Order | player chooses Magician or Warden in C5/C6
 none | Quivering Palm | combat rider text only; the sheet stores attack and damage fields
 none | Radiant Strikes | combat rider text only; the sheet stores attack and damage fields
@@ -204,7 +204,7 @@ none | Sorcerer Subclass | subclass selection is catalog-driven; feature text on
 none | Sorcerous Restoration | modifies an existing resource; no separate tracker
 none | Sorcery Incarnate | feature text or table state only; no sheet numeric field is generated
 choice | Spell Mastery | player picks the mastered spells in C5/C6
-numeric | Spellcasting | TestCharacterClassResources
+numeric | Spellcasting | TestBuildCharacterWizard
 none | Steady Aim | feature text or table state only; no sheet numeric field is generated
 limited | Stonecunning | TestCharacterSpeciesResources
 limited | Stroke of Luck | TestCharacterClassResources
@@ -234,7 +234,7 @@ numeric | Unarmored Movement | TestCharacterUnarmoredAndDraconic
 none | Uncanny Dodge | feature text or table state only; no sheet numeric field is generated
 limited | Uncanny Metabolism | TestCharacterClassResources
 none | Use Magic Device | spell choice or effect handled in C5/C6 or not stored
-none | Versatile | feature text or table state only; no sheet numeric field is generated
+choice | Versatile | player chooses an Origin feat in C5/C6
 none | Warlock Subclass | subclass selection is catalog-driven; feature text only
 choice | Weapon Mastery | player picks the mastered weapons in C5/C6
 none | Wholeness of Body | feature text or table state only; no sheet numeric field is generated

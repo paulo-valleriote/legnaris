@@ -15,6 +15,9 @@ const (
 const (
 	coverageTestClassResource  = "TestCharacterClassResourceCoverage"
 	coverageTestClassResources = "TestCharacterClassResources"
+	coverageTestASI            = "TestCharacterAbilityScoreImprovements"
+	coverageTestPact           = "TestCharacterPactMagic"
+	coverageTestWizard         = "TestBuildCharacterWizard"
 	coverageTestFeatEffects    = "TestCharacterFeatEffects"
 	coverageTestSpecies        = "TestCharacterSpeciesResources"
 	coverageTestUnarmored      = "TestCharacterUnarmoredAndDraconic"
@@ -30,18 +33,18 @@ const (
 )
 
 var characterCoverage = map[string]characterCoverageEntry{
-	"Ability Score Improvement":      {Category: coverageNumeric, Evidence: "TestCharacterAllClassesAtKeyLevels"},
+	"Ability Score Improvement":      {Category: coverageNumeric, Evidence: coverageTestASI},
 	"Abjure Foes":                    {Category: coverageNone, Evidence: coverageReasonNone},
 	"Acrobatic Movement":             {Category: coverageNone, Evidence: coverageReasonMovement},
 	"Action Surge (one use)":         {Category: coverageLimited, Evidence: coverageTestClassResource},
 	"Action Surge (two uses)":        {Category: coverageLimited, Evidence: coverageTestClassResource},
 	"Additional Fighting Style":      {Category: coverageChoice, Evidence: "player picks another fighting style in C5/C6"},
 	"Adrenaline Rush":                {Category: coverageLimited, Evidence: coverageTestSpecies},
-	"Alert":                          {Category: coverageNumeric, Evidence: coverageTestFeatEffects},
+	"Alert":                          {Category: coverageChoice, Evidence: "player may choose Alert as an Origin feat in C5/C6; no SRD background grants it"},
 	"Arcane Apotheosis":              {Category: coverageNone, Evidence: coverageReasonNone},
 	"Arcane Recovery":                {Category: coverageLimited, Evidence: coverageTestClassResources},
 	"Archdruid":                      {Category: coverageNone, Evidence: coverageReasonNone},
-	"Archery":                        {Category: coverageNumeric, Evidence: coverageTestFeatEffects},
+	"Archery":                        {Category: coverageChoice, Evidence: "player picks Archery fighting style in C5/C6"},
 	"Aura Expansion":                 {Category: coverageNone, Evidence: coverageReasonDefense},
 	"Aura of Courage":                {Category: coverageNone, Evidence: coverageReasonDefense},
 	"Aura of Devotion":               {Category: coverageNone, Evidence: coverageReasonDefense},
@@ -78,11 +81,11 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Dark One's Blessing":            {Category: coverageNone, Evidence: coverageReasonNone},
 	"Dark One's Own Luck":            {Category: coverageNone, Evidence: coverageReasonNone},
 	"Darkvision":                     {Category: coverageNone, Evidence: coverageReasonNone},
-	"Defense":                        {Category: coverageNumeric, Evidence: coverageTestFeatEffects},
+	"Defense":                        {Category: coverageChoice, Evidence: "player picks Defense fighting style in C5/C6"},
 	"Defensive Tactics":              {Category: coverageNone, Evidence: coverageReasonNone},
 	"Deflect Attacks":                {Category: coverageNone, Evidence: coverageReasonCombat},
 	"Deflect Energy":                 {Category: coverageNone, Evidence: coverageReasonNone},
-	"Deft Explorer":                  {Category: coverageNone, Evidence: coverageReasonNone},
+	"Deft Explorer":                  {Category: coverageChoice, Evidence: "player chooses the Ranger expertise or skill in C5/C6"},
 	"Devious Strikes":                {Category: coverageNone, Evidence: coverageReasonCombat},
 	"Disciple of Life":               {Category: coverageNone, Evidence: coverageReasonNone},
 	"Disciplined Survivor":           {Category: coverageNone, Evidence: coverageReasonNone},
@@ -154,7 +157,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Instinctive Pounce":             {Category: coverageNone, Evidence: coverageReasonMovement},
 	"Intimidating Presence":          {Category: coverageNone, Evidence: coverageReasonNone},
 	"Jack of All Trades":             {Category: coverageNone, Evidence: coverageReasonNone},
-	"Keen Senses":                    {Category: coverageNone, Evidence: coverageReasonNone},
+	"Keen Senses":                    {Category: coverageChoice, Evidence: "player chooses the Elf skill proficiency in C5/C6"},
 	"Land's Aid":                     {Category: coverageNone, Evidence: coverageReasonNone},
 	"Large Form":                     {Category: coverageLimited, Evidence: coverageTestSpecies},
 	"Lay On Hands":                   {Category: coverageLimited, Evidence: coverageTestClassResource},
@@ -183,7 +186,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Open Hand Technique":            {Category: coverageNone, Evidence: coverageReasonNone},
 	"Otherworldly Presence":          {Category: coverageNone, Evidence: coverageReasonNone},
 	"Overchannel":                    {Category: coverageNone, Evidence: coverageReasonNone},
-	"Pact Magic":                     {Category: coverageNumeric, Evidence: coverageTestClassResources},
+	"Pact Magic":                     {Category: coverageNumeric, Evidence: coverageTestPact},
 	"Paladin Subclass":               {Category: coverageNone, Evidence: coverageReasonSubclass},
 	"Paladin's Smite":                {Category: coverageNone, Evidence: coverageReasonCombat},
 	"Peerless Skill":                 {Category: coverageNone, Evidence: "proficiency choice handled in C5/C6 or not stored"},
@@ -194,7 +197,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Precise Hunter":                 {Category: coverageNone, Evidence: coverageReasonNone},
 	"Preserve Life":                  {Category: coverageNone, Evidence: coverageReasonNone},
 	"Primal Champion":                {Category: coverageNone, Evidence: coverageReasonNone},
-	"Primal Knowledge":               {Category: coverageNone, Evidence: coverageReasonNone},
+	"Primal Knowledge":               {Category: coverageChoice, Evidence: "player chooses the extra Barbarian skill in C5/C6"},
 	"Primal Order":                   {Category: coverageChoice, Evidence: "player chooses Magician or Warden in C5/C6"},
 	"Quivering Palm":                 {Category: coverageNone, Evidence: coverageReasonCombat},
 	"Radiant Strikes":                {Category: coverageNone, Evidence: coverageReasonCombat},
@@ -231,7 +234,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Sorcerous Restoration":          {Category: coverageNone, Evidence: coverageReasonModifies},
 	"Sorcery Incarnate":              {Category: coverageNone, Evidence: coverageReasonNone},
 	"Spell Mastery":                  {Category: coverageChoice, Evidence: "player picks the mastered spells in C5/C6"},
-	"Spellcasting":                   {Category: coverageNumeric, Evidence: coverageTestClassResources},
+	"Spellcasting":                   {Category: coverageNumeric, Evidence: coverageTestWizard},
 	"Steady Aim":                     {Category: coverageNone, Evidence: coverageReasonNone},
 	"Stonecunning":                   {Category: coverageLimited, Evidence: coverageTestSpecies},
 	"Stroke of Luck":                 {Category: coverageLimited, Evidence: coverageTestClassResources},
@@ -261,7 +264,7 @@ var characterCoverage = map[string]characterCoverageEntry{
 	"Uncanny Dodge":                  {Category: coverageNone, Evidence: coverageReasonNone},
 	"Uncanny Metabolism":             {Category: coverageLimited, Evidence: coverageTestClassResources},
 	"Use Magic Device":               {Category: coverageNone, Evidence: coverageReasonSpell},
-	"Versatile":                      {Category: coverageNone, Evidence: coverageReasonNone},
+	"Versatile":                      {Category: coverageChoice, Evidence: "player chooses an Origin feat in C5/C6"},
 	"Warlock Subclass":               {Category: coverageNone, Evidence: coverageReasonSubclass},
 	"Weapon Mastery":                 {Category: coverageChoice, Evidence: "player picks the mastered weapons in C5/C6"},
 	"Wholeness of Body":              {Category: coverageNone, Evidence: coverageReasonNone},

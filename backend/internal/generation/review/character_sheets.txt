@@ -9,6 +9,7 @@ Player choices left to C5/C6
 - Expertise skills, Weapon Mastery weapons, Metamagic options and Eldritch Invocations.
 - Circle of the Land terrain; species lineage/ancestry/legacy; prepared spells, cantrips and the Magic Initiate spell.
 - Skill choices (the code takes the first legal class skills), the Monk tool choice, and the exact Ability Score Improvement allocation (the code adds +2 to the highest score).
+- Keen Senses (Elf skill), Versatile (Human Origin feat), Primal Knowledge (Barbarian skill) and Deft Explorer (Ranger expertise/skill) are player choices; the sheet lists the feature, not the chosen value.
 
 SRD check before QA
 - Additional class coverage in the tests: all 12 class starting packages are parsed; Bard's Musical Instrument becomes Lute at 2 lb; Monk's "Artisan's Tools or Musical Instrument chosen..." placeholder is skipped and left to the player; Druid's Circle of the Land terrain and prepared lists stay player choices. Rogue/Paladin/Ranger/Sorcerer/Warlock/Barbarian packages are covered by the same parse test.
@@ -74,6 +75,7 @@ Background: Sage
 Abilities: strength 8 (-1)  dexterity 14 (2)  constitution 14 (2)  intelligence 17 (3)  wisdom 12 (1)  charisma 10 (0)
 Saves: intelligence wisdom
 Skills: [arcana history insight investigation]
+Open choices: Keen Senses skill proficiency; Elven Lineage; prepared spells; Magic Initiate spell.
 HP: 20/20  AC: 12  Speed: 30  Hit Die: 6
 Spellcasting: abilityMod 3, attack 5, saveDC 13, preparedLimit 6, slots: L1=4 L2=2
 Features:
