@@ -314,7 +314,8 @@ Damage, save, area and scaling are not stored; tags arrive in a later slice. A t
 spell name cited by the other catalog entities present in `spells.json`. Prepared and granted
 spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. Equipment carries exact costs in copper pieces and weights
-in ounces. A weapon carries its category, kind, damage/type, structured properties (range,
+in ounces, with a note when a weight applies only to the full container (Waterskin). A weapon carries
+its category, kind, damage/type, structured properties (range,
 ammunition, versatile, reach, exception), mastery and cost/weight. Armor carries its category, AC
 base or shield bonus, Dex cap, Strength, Stealth, don/doff and cost/weight. Gear carries its category,
 variants, ammunition bundle quantities/units and pack contents. Tools carry their category, ability,

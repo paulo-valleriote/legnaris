@@ -6,7 +6,8 @@ Summary
 - Weapons: 38; armor: 13; gear: 79; tools: 25.
 - Gear names including variants: 95; tool names including variants: 39.
 - Costs are exact copper pieces (100 CP = 1 GP; 10 CP = 1 SP). Weights are exact ounces (16 oz = 1 lb).
-- Scope: mundane weapons, armor, adventuring gear and tools. Magic items (Potion of Healing, Spell Scroll), mounts, vehicles and lifestyle expenses are out of scope.
+- Scope: mundane weapons, armor, adventuring gear and tools. The 82 gear table rows minus 3 magic rows (Potion of Healing, Spell Scroll (Cantrip), Spell Scroll (Level 1)) leave 79 entries; mounts, vehicles and lifestyle expenses are outside the table.
+- Waterskin: 80 oz (5 lb) is the weight of the full container, recorded as weight_note "full"; no other gear row has a conditional weight.
 - Weapon properties and mastery are stored structurally; the lance is two-handed unless mounted.
 - Ammunition is sold in bundles: 20 arrows, 20 bolts, 10 firearm bullets, 20 sling bullets and 50 needles.
 - Focus variants: 5 arcane, 3 druidic and 3 holy symbols.
@@ -853,7 +854,7 @@ Weight: 0 oz
 Waterskin
 Category: gear
 Cost: 20 CP
-Weight: 80 oz (5 lb)
+Weight: 80 oz (5 lb, full)
 
 ========================================================================
 TOOLS (25)

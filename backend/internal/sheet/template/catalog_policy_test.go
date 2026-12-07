@@ -379,7 +379,7 @@ func TestContentCatalogDenylist(t *testing.T) {
 		}
 	}
 	for _, item := range equipment.Gear {
-		values := []string{item.Name, item.Category}
+		values := []string{item.Name, item.Category, item.WeightNote}
 		values = append(values, item.Contents...)
 		for _, variant := range item.Variants {
 			values = append(values, variant.Name, variant.Unit, variant.Storage)

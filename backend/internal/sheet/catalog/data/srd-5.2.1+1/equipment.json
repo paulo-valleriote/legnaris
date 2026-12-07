@@ -1681,7 +1681,8 @@
       "name": "Waterskin",
       "category": "gear",
       "cost_cp": 20,
-      "weight_oz": 80
+      "weight_oz": 80,
+      "weight_note": "full"
     }
   ],
   "tools": [

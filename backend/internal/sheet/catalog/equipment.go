@@ -64,6 +64,7 @@ type GearItem struct {
 	CostVaries   bool      `json:"cost_varies,omitempty"`
 	WeightOZ     int       `json:"weight_oz"`
 	WeightVaries bool      `json:"weight_varies,omitempty"`
+	WeightNote   string    `json:"weight_note,omitempty"`
 	Variants     []Variant `json:"variants,omitempty"`
 	Contents     []string  `json:"contents,omitempty"`
 }
@@ -106,6 +107,8 @@ var equipmentWeaponProperties = map[string]bool{
 var equipmentArmorCategories = map[string]bool{valueLight: true, valueMedium: true, valueHeavy: true, "shield": true}
 
 var equipmentGearCategories = map[string]bool{"gear": true, "ammunition": true, "focus": true, "pack": true}
+
+var equipmentWeightNotes = map[string]bool{"full": true}
 
 var equipmentToolCategories = map[string]bool{"artisan": true, "gaming": true, "musical": true, "other": true}
 
@@ -292,6 +295,9 @@ func validateGear(item GearItem) error {
 	}
 	if item.CostCP < 0 || item.WeightOZ < 0 {
 		return fmt.Errorf("negative cost or weight")
+	}
+	if item.WeightNote != "" && !equipmentWeightNotes[item.WeightNote] {
+		return fmt.Errorf("invalid weight note %q", item.WeightNote)
 	}
 	if item.Category == valueAmmunition {
 		if len(item.Variants) == 0 {

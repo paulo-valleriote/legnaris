@@ -191,6 +191,11 @@ func TestGearVariants(t *testing.T) {
 		assert.Contains(t, scholar.Contents, "10 flasks of Oil")
 		assert.Contains(t, scholar.Contents, "10 sheets of Parchment")
 	})
+	t.Run("Happy path: waterskin weight is for the full container", func(t *testing.T) {
+		waterskin := gearByID(t, data, "waterskin")
+		assert.Equal(t, 80, waterskin.WeightOZ)
+		assert.Equal(t, "full", waterskin.WeightNote)
+	})
 	t.Run("Happy path: magic items are out of scope", func(t *testing.T) {
 		_, ok := gearName(data, "Potion of Healing")
 		assert.False(t, ok)
@@ -235,6 +240,9 @@ func TestEquipmentValidation(t *testing.T) {
 	})
 	t.Run("Error: tool with an unknown ability", func(t *testing.T) {
 		require.Error(t, validateTool(Tool{Category: "other", Ability: "luck"}))
+	})
+	t.Run("Error: gear with an unknown weight note", func(t *testing.T) {
+		require.Error(t, validateGear(GearItem{Category: "gear", WeightNote: "empty"}))
 	})
 }
 
