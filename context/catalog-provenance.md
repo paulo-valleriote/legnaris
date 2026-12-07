@@ -36,7 +36,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `srd-5.2.1+1` / `feats` | cc-by-4.0 | Content catalog feats: SRD 5.2.1 category, level, prerequisites, repeatable, choices and mechanics, checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `invocations` | cc-by-4.0 | Content catalog eldritch invocations: SRD 5.2.1 levels, prerequisites, repeatability and mechanics, checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `metamagic` | cc-by-4.0 | Content catalog Metamagic options: SRD 5.2.1 Sorcery Point costs and mechanics, checked against the official PDF; own JSON structure. |
-  | `srd-5.2.1+1` / `spells` | cc-by-4.0 | Content catalog spells: SRD 5.2.1 level, school, class list, casting time and trigger, range, components (V/S/M and material name, cost in CP and minimum flag, per-item cost, wear requirement and consumption), class-list conflict details, duration (including up-to), concentration and ritual, checked against the official PDF; own JSON structure. Slices: 27 cantrips, 57 level-1, 57 level-2 and 42 level-3 spells; later levels append. |
+  | `srd-5.2.1+1` / `spells` | cc-by-4.0 | Content catalog spells: SRD 5.2.1 level, school, class list, casting time and trigger, range, components (V/S/M and material name, cost in CP and minimum flag, per-item cost, wear requirement and consumption), class-list conflict details, duration (including up-to), concentration and ritual, checked against the official PDF; own JSON structure. All 339 spells (levels 0-9). |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
@@ -57,7 +57,7 @@ Sorcerer, Warlock, Wizard, Monk and Rogue), subclasses are in `subclasses.txt` (
 species/lineages are in `species.txt` (9 species and 8 lineages), backgrounds are in
 `backgrounds.txt` (all 4), feats are in `feats.txt` (all 17), eldritch invocations are in
 `invocations.txt` (all 28), Metamagic options are in `metamagic.txt` (all 10), and the first spell
-slices are in `spells.txt` (27 cantrips, 57 level-1, 57 level-2 and 42 level-3 spells; later slices append). A later entity type may append to the
+all 339 spells are in `spells.txt`. A later entity type may append to the
 same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 
