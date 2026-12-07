@@ -22,12 +22,13 @@ import (
 var selectionLexiconJSON []byte
 
 type selectionLexiconFile struct {
-	Classes     map[string][]string `json:"classes"`
-	Species     map[string][]string `json:"species"`
-	Backgrounds map[string][]string `json:"backgrounds"`
-	Subclasses  map[string][]string `json:"subclasses"`
-	Hints       map[string][]string `json:"hints"`
-	Themes      map[string][]string `json:"themes"`
+	Classes         map[string][]string `json:"classes"`
+	Species         map[string][]string `json:"species"`
+	Backgrounds     map[string][]string `json:"backgrounds"`
+	Subclasses      map[string][]string `json:"subclasses"`
+	Hints           map[string][]string `json:"hints"`
+	Themes          map[string][]string `json:"themes"`
+	AccentSensitive []string            `json:"accent_sensitive"`
 }
 
 type Selection struct {
@@ -82,9 +83,9 @@ const (
 	selectionSourceClamped    = "clamped"
 	selectionSourceDerived    = "derived"
 	selectionSourceBelowLevel = "level < 3"
-	selectionAliasDwarfFemale = "an\u00e3"
-	selectionAliasDwarfPlural = "an\u00e3s"
 )
+
+var selectionAccentSensitive = map[string]bool{}
 
 var selectionLexiconOnce sync.Once
 
@@ -153,6 +154,9 @@ func getSelectionLexicon() selectionLexicon {
 		if err := sharedjson.DecodeBytesStrict(selectionLexiconJSON, &file); err != nil {
 			panic(err)
 		}
+		for _, word := range file.AccentSensitive {
+			selectionAccentSensitive[normalizeSelectionText(word)] = true
+		}
 		classes := catalog.MustLoad().Classes
 		species := catalog.MustLoadSpecies().Species
 		backgrounds := catalog.MustLoadBackgrounds().Backgrounds
@@ -197,45 +201,39 @@ func classByID(classes []catalog.Class, id string) string {
 
 func appendSelectionAliases(list []selectionAlias, name string, words []string) []selectionAlias {
 	seen := make(map[string]bool, len(words)*2)
+	add := func(word string, accentSensitive bool) {
+		if word == "" {
+			return
+		}
+		key := word
+		if accentSensitive {
+			key = "accent:" + key
+		}
+		if seen[key] {
+			return
+		}
+		seen[key] = true
+		list = append(list, selectionAlias{Name: name, Word: word, AccentSensitive: accentSensitive})
+	}
 	for _, word := range words {
-		for _, variant := range selectionAliasVariants(word) {
-			if variant == "" {
-				continue
+		word = normalizeSelectionText(word)
+		if word == "" {
+			continue
+		}
+		if selectionAccentSensitive[word] {
+			add(word, true)
+			if !strings.HasSuffix(word, "s") {
+				add(word+"s", true)
 			}
-			alias := selectionAlias{Name: name, Word: unaccentSelectionText(variant)}
-			if variant == selectionAliasDwarfFemale || variant == selectionAliasDwarfPlural {
-				alias.Word = variant
-				alias.AccentSensitive = true
-			}
-			key := alias.Word
-			if alias.AccentSensitive {
-				key = "accent:" + key
-			}
-			if seen[key] {
-				continue
-			}
-			seen[key] = true
-			list = append(list, alias)
+			continue
+		}
+		plain := unaccentSelectionText(word)
+		add(plain, false)
+		if !strings.HasSuffix(word, "s") {
+			add(plain+"s", false)
 		}
 	}
 	return list
-}
-
-func selectionAliasVariants(word string) []string {
-	word = normalizeSelectionText(word)
-	if word == "" {
-		return nil
-	}
-	variants := []string{word}
-	if unaccented := unaccentSelectionText(word); unaccented != word {
-		if word != selectionAliasDwarfFemale && word != selectionAliasDwarfPlural {
-			variants = append(variants, unaccented)
-		}
-	}
-	if !strings.HasSuffix(word, "s") {
-		variants = append(variants, word+"s")
-	}
-	return variants
 }
 
 func normalizeSelectionText(value string) string {

@@ -90,7 +90,7 @@ func TestReadSelection(t *testing.T) {
 		},
 		{
 			name:    "Happy path: English dwarf cleric of the light",
-			concept: "A dwarf cleric of the light",
+			concept: "A dwarf cleric of the sacred path",
 			class:   "Cleric", species: "Dwarf", level: 1, themes: []string{"holy"},
 		},
 		{
@@ -213,4 +213,47 @@ func TestLexiconReviewSample(t *testing.T) {
 	} {
 		assert.Contains(t, text, phrase)
 	}
+}
+
+func TestReadSelectionDoesNotFireOnCommonWords(t *testing.T) {
+	t.Run("Edge: the verb sabia is not the Sage background", func(t *testing.T) {
+		selection := ReadSelection("Um ladrão que sabia demais", 7)
+		assert.NotEqual(t, "concept", selection.BackgroundSource)
+		assert.Equal(t, "Rogue", selection.Class)
+	})
+	t.Run("Edge: median height is not a Halfling", func(t *testing.T) {
+		selection := ReadSelection("Um guerreiro de altura mediana", 7)
+		assert.NotEqual(t, "Halfling", selection.Species)
+		assert.Equal(t, "Fighter", selection.Class)
+	})
+	t.Run("Edge: strength is not the arcane theme", func(t *testing.T) {
+		selection := ReadSelection("Um guerreiro de muita força", 7)
+		assert.NotContains(t, selection.Themes, "arcane")
+	})
+	t.Run("Edge: an orca is not an Orc", func(t *testing.T) {
+		selection := ReadSelection("Uma orca nada no mar", 7)
+		assert.NotEqual(t, "Orc", selection.Species)
+		assert.NotContains(t, selection.Themes, "nature")
+	})
+	t.Run("Edge: land, life and lore do not choose a subclass", func(t *testing.T) {
+		selection := ReadSelection("A land of life and lore", 7)
+		assert.Empty(t, selection.Subclass)
+		assert.NotContains(t, selection.Themes, "nature")
+	})
+	t.Run("Edge: force and mind are not arcane or mind themes", func(t *testing.T) {
+		selection := ReadSelection("A force of mind", 7)
+		assert.Empty(t, selection.Themes)
+	})
+	t.Run("Edge: saint, light and sun are not the holy theme", func(t *testing.T) {
+		selection := ReadSelection("Santa Luz e o sol", 7)
+		assert.NotContains(t, selection.Themes, "holy")
+	})
+	t.Run("Edge: natural terrain and the sea are not the nature theme", func(t *testing.T) {
+		selection := ReadSelection("Natural terrain and the sea", 7)
+		assert.NotContains(t, selection.Themes, "nature")
+	})
+	t.Run("Happy path: the accented wise forms still select Sage", func(t *testing.T) {
+		assert.Equal(t, "Sage", ReadSelection("Um sábio humano", 7).Background)
+		assert.Equal(t, "Sage", ReadSelection("Uma sábia humana", 7).Background)
+	})
 }

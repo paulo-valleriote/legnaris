@@ -65,9 +65,9 @@ Cases
     Class: model | Species: Human (concept) | Background: Sage (concept) | Level: 1 (default) | Subclass: none | Themes: arcane
     Note: explicit background, no class.
 
-14. "A dwarf cleric of the light"
+14. "A dwarf cleric of the sacred path"
     Class: Cleric (concept) | Species: Dwarf (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: holy
-    Note: "light" maps to the holy theme.
+    Note: "sacred" maps to the holy theme; "light" alone is too common and no longer maps.
 
 15. "A tiefling warlock of the fiend"
     Class: Warlock (concept) | Species: Tiefling (concept) | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
@@ -101,6 +101,17 @@ Cases
     Class: Barbarian (hint) | Species: model | Background: Sage (random) | Level: 1 (default) | Subclass: none | Themes: none
     Note: indirect class hint used because no explicit class name exists.
 
+Does not fire (negative cases)
+- "Um ladrão que sabia demais": no Sage from the verb "sabia"; only the accented "sábia"/"sábio" select Sage.
+- "Um guerreiro de altura mediana": no Halfling from "mediana"; "mediano/mediana" were removed.
+- "Um guerreiro de muita força": no arcane from "força"; the force aliases were removed.
+- "Uma orca nada no mar": no Orc from "orca" and no nature from "mar"; both aliases were removed.
+- "A land of life and lore": no subclass from the single words "land", "life" or "lore"; the full subclass phrases are required.
+- "A force of mind": no arcane or mind theme from "force"/"mind".
+- "Santa Luz e o sol": no holy theme from "santa", "luz" or "sol".
+- "Natural terrain and the sea": no nature theme from "natural" or "sea".
+- These cases are tests in `lexicon_test.go`; a hit is a regression.
+
 Doubtful cases to judge
 - "Ana" versus "anã": the unaccented name must not become Dwarf; only the accented word does.
 - "guardiã"/"guardião": Ranger by default, but "guardião do bosque" can also suggest Druid; the first explicit class wins and the other is reported.
@@ -111,6 +122,6 @@ Doubtful cases to judge
 - A level 25 concept is clamped to 20, not rejected.
 
 How to change
-- Class, species, background, subclass and theme words live in `backend/internal/generation/lexicon.go`.
+- Class, species, background, subclass and theme words live in `backend/internal/generation/data/lexicon.json`; the matcher is `lexicon.go`.
 - Add or remove aliases in the maps; keep the canonical names exactly as the catalog uses them.
 - Run `go test ./backend/internal/generation` and update this sample when a case changes.

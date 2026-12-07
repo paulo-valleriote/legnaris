@@ -162,9 +162,7 @@
     "Halfling": [
       "halfling",
       "pequenino",
-      "pequenina",
-      "mediano",
-      "mediana"
+      "pequenina"
     ],
     "Human": [
       "human",
@@ -175,8 +173,6 @@
     "Orc": [
       "orc",
       "orco",
-      "orca",
-      "orque",
       "meio-orc",
       "meio orc",
       "half-orc",
@@ -210,13 +206,9 @@
     ],
     "Sage": [
       "sage",
-      "sabio",
-      "sabia",
-      "estudioso",
-      "estudiosa",
-      "erudito",
-      "erudita",
-      "scholar"
+      "scholar",
+      "sábio",
+      "sábia"
     ],
     "Soldier": [
       "soldier",
@@ -236,19 +228,16 @@
     ],
     "College of Lore": [
       "college of lore",
-      "lore",
       "colegio do conhecimento",
       "colégio do conhecimento"
     ],
     "Life Domain": [
       "life domain",
-      "life",
       "dominio da vida",
       "domínio da vida"
     ],
     "Circle of the Land": [
       "circle of the land",
-      "land",
       "circulo da terra",
       "círculo da terra"
     ],
@@ -475,8 +464,6 @@
       "corrosiva"
     ],
     "nature": [
-      "nature",
-      "natural",
       "forest",
       "wood",
       "woods",
@@ -485,11 +472,6 @@
       "animal",
       "animals",
       "beast",
-      "earth",
-      "water",
-      "sea",
-      "storm",
-      "weather",
       "natureza",
       "floresta",
       "bosque",
@@ -505,10 +487,6 @@
       "cervo",
       "corvo",
       "serpente",
-      "terra",
-      "agua",
-      "água",
-      "mar",
       "tempestade",
       "clima"
     ],
@@ -519,19 +497,13 @@
       "radiant",
       "celestial",
       "angel",
-      "light",
-      "sun",
       "sagrado",
       "sagrada",
       "divino",
       "divina",
       "radiante",
       "celestial",
-      "anjo",
-      "luz",
-      "sol",
-      "santo",
-      "santa"
+      "anjo"
     ],
     "shadow": [
       "shadow",
@@ -540,8 +512,6 @@
       "dark",
       "darkness",
       "undead",
-      "death",
-      "fear",
       "curse",
       "necrotic",
       "necromancy",
@@ -556,8 +526,6 @@
       "escuridão",
       "morto-vivo",
       "morto vivo",
-      "morte",
-      "medo",
       "maldicao",
       "maldição",
       "necromancia",
@@ -565,15 +533,12 @@
       "necrótico"
     ],
     "mind": [
-      "mind",
       "psychic",
       "illusion",
       "dream",
       "charm",
       "sleep",
       "telepathy",
-      "mental",
-      "mente",
       "psiquico",
       "psíquico",
       "ilusao",
@@ -581,8 +546,7 @@
       "sonho",
       "encantamento",
       "sono",
-      "telepatia",
-      "mental"
+      "telepatia"
     ],
     "arcane": [
       "arcane",
@@ -592,7 +556,6 @@
       "sorcery",
       "spell",
       "spells",
-      "force",
       "arcano",
       "magia",
       "magica",
@@ -604,9 +567,7 @@
       "feiticeiro",
       "feiticeira",
       "conjuracao",
-      "conjuração",
-      "forca",
-      "força"
+      "conjuração"
     ],
     "martial": [
       "martial",
@@ -628,5 +589,10 @@
       "guerreira",
       "luta"
     ]
-  }
+  },
+  "accent_sensitive": [
+    "sábio",
+    "sábia",
+    "anã"
+  ]
 }
