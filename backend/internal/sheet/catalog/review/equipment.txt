@@ -803,7 +803,7 @@ Scholar's Pack
 Category: pack
 Cost: 4000 CP
 Weight: 352 oz (22 lb)
-Contents: Backpack, Book, Ink, Ink Pen, Lamp, 10 sheets of Parchment, 2 flasks of Oil, Tinderbox
+Contents: Backpack, Book, Ink, Ink Pen, Lamp, 10 flasks of Oil, 10 sheets of Parchment, Tinderbox
 
 Shovel
 Category: gear

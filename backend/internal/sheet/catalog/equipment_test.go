@@ -186,7 +186,10 @@ func TestGearVariants(t *testing.T) {
 		}
 		assert.Equal(t, 7, packs)
 		assert.Contains(t, gearByID(t, data, "burglars_pack").Contents, "Backpack")
-		assert.Contains(t, gearByID(t, data, "scholars_pack").Contents, "Book")
+		scholar := gearByID(t, data, "scholars_pack")
+		assert.Contains(t, scholar.Contents, "Book")
+		assert.Contains(t, scholar.Contents, "10 flasks of Oil")
+		assert.Contains(t, scholar.Contents, "10 sheets of Parchment")
 	})
 	t.Run("Happy path: magic items are out of scope", func(t *testing.T) {
 		_, ok := gearName(data, "Potion of Healing")
