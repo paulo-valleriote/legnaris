@@ -185,6 +185,73 @@ func TestSpellTableLevel1(t *testing.T) {
 	}
 }
 
+func TestSpellCastingTriggers(t *testing.T) {
+	data := MustLoadSpells()
+	tests := []struct {
+		id          string
+		trigger     string
+		castingTime string
+	}{
+		{id: "divine_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
+		{id: "ensnaring_strike", trigger: "hit_with_weapon", castingTime: "bonus_action"},
+		{id: "searing_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
+		{id: "feather_fall", trigger: "you_or_visible_creature_falls", castingTime: "reaction"},
+		{id: "hellish_rebuke", trigger: "take_damage_from_visible_creature", castingTime: "reaction"},
+		{id: "shield", trigger: "hit_by_attack_or_magic_missile", castingTime: "reaction"},
+	}
+	for _, test := range tests {
+		t.Run("Happy path: "+test.id, func(t *testing.T) {
+			spell := spellByID(t, data, test.id)
+			assert.Equal(t, test.trigger, spell.CastingTrigger)
+			assert.Equal(t, test.castingTime, spell.CastingTime)
+		})
+	}
+}
+
+func TestSpellDurationIsUpTo(t *testing.T) {
+	data := MustLoadSpells()
+	for _, id := range []string{"prestidigitation", "thaumaturgy"} {
+		t.Run("Happy path: "+id, func(t *testing.T) {
+			assert.True(t, spellByID(t, data, id).DurationIsUpTo)
+		})
+	}
+	for _, id := range []string{"fire_bolt", "mage_armor"} {
+		t.Run("Happy path: "+id+" is fixed", func(t *testing.T) {
+			assert.False(t, spellByID(t, data, id).DurationIsUpTo)
+		})
+	}
+}
+
+func TestSpellMaterialDetails(t *testing.T) {
+	data := MustLoadSpells()
+	tests := []struct {
+		id       string
+		name     string
+		costGP   int
+		consumed bool
+	}{
+		{id: "bless", name: "holy symbol", costGP: 5},
+		{id: "chromatic_orb", name: "diamond", costGP: 50},
+		{id: "find_familiar", name: "incense", costGP: 10, consumed: true},
+		{id: "identify", name: "pearl", costGP: 100},
+		{id: "illusory_script", name: "ink", costGP: 10, consumed: true},
+		{id: "protection_from_evil_and_good", name: "holy water", costGP: 25, consumed: true},
+	}
+	for _, test := range tests {
+		t.Run("Happy path: "+test.id, func(t *testing.T) {
+			spell := spellByID(t, data, test.id)
+			require.NotNil(t, spell.Material)
+			assert.Equal(t, test.name, spell.Material.Name)
+			assert.Equal(t, test.costGP, spell.Material.CostGP)
+			assert.Equal(t, test.consumed, spell.Material.Consumed)
+			assert.Contains(t, spell.Components, "M")
+		})
+	}
+	t.Run("Happy path: a plain material component has no details", func(t *testing.T) {
+		assert.Nil(t, spellByID(t, data, "dancing_lights").Material)
+	})
+}
+
 func TestSpellByIDRejectsUnknown(t *testing.T) {
 	data := MustLoadSpells()
 	_, ok := data.SpellByID("fire_bolt")
@@ -221,6 +288,34 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 	t.Run("Error: cantrip marked as ritual", func(t *testing.T) {
 		spell := valid
 		spell.Ritual = true
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: casting trigger on an action", func(t *testing.T) {
+		spell := valid
+		spell.CastingTrigger = "hit_with_weapon"
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: unknown casting trigger", func(t *testing.T) {
+		spell := valid
+		spell.CastingTime = "bonus_action"
+		spell.CastingTrigger = "after_lunch"
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: material details without the M component", func(t *testing.T) {
+		spell := valid
+		spell.Material = &SpellMaterial{Name: "pearl", CostGP: 100}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: material details without a name", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{CostGP: 1}
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: negative material cost", func(t *testing.T) {
+		spell := valid
+		spell.Components = []string{"M"}
+		spell.Material = &SpellMaterial{Name: "pearl", CostGP: -1}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: unknown class", func(t *testing.T) {

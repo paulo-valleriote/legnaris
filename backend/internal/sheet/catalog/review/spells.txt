@@ -1,7 +1,7 @@
 LGN-590 — Content catalog: spells review sample (parts 1-2: cantrips and level 1)
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: name, level, school, classes, casting time, range, components, duration, concentration and ritual.
+Check these fields against the official PDF: name, level, school, classes, casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
 Only names and mechanical data are stored; spell rules text is not part of the catalog.
 This sample covers the 27 SRD cantrips and the 57 level-1 spells. The remaining 50 cited spell names are tracked as pending for later slices.
 Spell entries are at their alphabetical positions in the printed Spell Descriptions; each entry cites its printed page.
@@ -186,7 +186,7 @@ Classes: bard (level 0), sorcerer (level 0), warlock (level 0), wizard (level 0)
 Casting time: Action
 Range: 10 feet
 Components: V, S
-Duration: 1 hour
+Duration: Up to 1 hour
 Concentration: no
 Ritual: no
 
@@ -306,7 +306,7 @@ Classes: cleric (level 0)
 Casting time: Action
 Range: 30 feet
 Components: V
-Duration: 1 minute
+Duration: Up to 1 minute
 Concentration: no
 Ritual: no
 
@@ -382,6 +382,7 @@ Classes: cleric (level 1), paladin (level 1)
 Casting time: Action
 Range: 30 feet
 Components: V, S, M
+Material: holy symbol (5+ GP)
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -418,6 +419,7 @@ Classes: sorcerer (level 1), wizard (level 1)
 Casting time: Action
 Range: 90 feet
 Components: V, S, M
+Material: diamond (50+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -560,6 +562,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
+Casting trigger: after hitting with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: Instantaneous
@@ -572,6 +575,7 @@ Level: 1
 School: conjuration
 Classes: ranger (level 1)
 Casting time: Bonus action
+Casting trigger: after hitting with a weapon
 Range: Self
 Components: V
 Duration: 1 minute
@@ -632,6 +636,7 @@ Level: 1
 School: transmutation
 Classes: bard (level 1), sorcerer (level 1), wizard (level 1)
 Casting time: Reaction
+Casting trigger: when you or a visible creature within 60 feet falls
 Range: 60 feet
 Components: V, M
 Duration: 1 minute
@@ -646,6 +651,7 @@ Classes: wizard (level 1)
 Casting time: 1 hour
 Range: 10 feet
 Components: V, S, M
+Material: incense (10+ GP, consumed)
 Duration: Instantaneous
 Concentration: no
 Ritual: yes
@@ -728,6 +734,7 @@ Level: 1
 School: evocation
 Classes: warlock (level 1)
 Casting time: Reaction
+Casting trigger: when you take damage from a visible creature within 60 feet
 Range: 60 feet
 Components: V, S
 Duration: Instantaneous
@@ -802,6 +809,7 @@ Classes: bard (level 1), wizard (level 1)
 Casting time: 1 minute
 Range: Touch
 Components: V, S, M
+Material: pearl (100+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: yes
@@ -814,6 +822,7 @@ Classes: bard (level 1), warlock (level 1), wizard (level 1)
 Casting time: 1 minute
 Range: Touch
 Components: S, M
+Material: ink (10+ GP, consumed)
 Duration: 10 days
 Concentration: no
 Ritual: yes
@@ -886,6 +895,7 @@ Classes: cleric (level 1), druid (level 1), paladin (level 1), warlock (level 1)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: holy water (25+ GP, consumed)
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -932,6 +942,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
+Casting trigger: after hitting with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: 1 minute
@@ -944,6 +955,7 @@ Level: 1
 School: abjuration
 Classes: sorcerer (level 1), wizard (level 1)
 Casting time: Reaction
+Casting trigger: when you are hit by an attack roll or targeted by Magic Missile
 Range: Self
 Components: V, S
 Duration: 1 round

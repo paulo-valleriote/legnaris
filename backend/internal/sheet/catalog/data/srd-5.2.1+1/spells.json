@@ -153,7 +153,11 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "holy symbol",
+        "cost_gp": 5
+      }
     },
     {
       "id": "burning_hands",
@@ -280,7 +284,11 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "diamond",
+        "cost_gp": 50
+      }
     },
     {
       "id": "color_spray",
@@ -693,7 +701,8 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
     },
     {
       "id": "druidcraft",
@@ -795,7 +804,8 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "hit_with_weapon"
     },
     {
       "id": "entangle",
@@ -941,7 +951,8 @@
       ],
       "duration": "minute_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "you_or_visible_creature_falls"
     },
     {
       "id": "find_familiar",
@@ -966,7 +977,12 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": true
+      "ritual": true,
+      "material": {
+        "name": "incense",
+        "cost_gp": 10,
+        "consumed": true
+      }
     },
     {
       "id": "fire_bolt",
@@ -1218,7 +1234,8 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "take_damage_from_visible_creature"
     },
     {
       "id": "heroism",
@@ -1386,7 +1403,11 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": true
+      "ritual": true,
+      "material": {
+        "name": "pearl",
+        "cost_gp": 100
+      }
     },
     {
       "id": "illusory_script",
@@ -1417,7 +1438,12 @@
       ],
       "duration": "days_10",
       "concentration": false,
-      "ritual": true
+      "ritual": true,
+      "material": {
+        "name": "ink",
+        "cost_gp": 10,
+        "consumed": true
+      }
     },
     {
       "id": "inflict_wounds",
@@ -1823,7 +1849,8 @@
       ],
       "duration": "hour_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "duration_is_up_to": true
     },
     {
       "id": "produce_flame",
@@ -1886,7 +1913,12 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "holy water",
+        "cost_gp": 25,
+        "consumed": true
+      }
     },
     {
       "id": "purify_food_and_drink",
@@ -2072,7 +2104,8 @@
       ],
       "duration": "minute_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
     },
     {
       "id": "shield",
@@ -2099,7 +2132,8 @@
       ],
       "duration": "round_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "casting_trigger": "hit_by_attack_or_magic_missile"
     },
     {
       "id": "shield_of_faith",
@@ -2383,7 +2417,8 @@
       ],
       "duration": "minute_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "duration_is_up_to": true
     },
     {
       "id": "thunderwave",
