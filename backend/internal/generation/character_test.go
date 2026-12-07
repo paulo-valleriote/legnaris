@@ -352,7 +352,7 @@ func TestCharacterClassResources(t *testing.T) {
 
 	barbarian := generation.Selection{Class: "Barbarian", Species: "Human", Background: "Soldier", Level: 11, Subclass: "Path of the Berserker"}
 	_, assembled = buildCharacterFixture(t, barbarian, "Tor", "Barbarian", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
-	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Relentless Rage", "rechargeShort"), 1e-9)
+	assert.False(t, hasRecord(assembled, "resources", "list", "Relentless Rage"))
 }
 
 func abilityMod(values map[string]any, ability string) float64 {
@@ -414,4 +414,14 @@ func recordString(t *testing.T, values map[string]any, group, list, name, field 
 	}
 	t.Fatalf("record %q not found", name)
 	return ""
+}
+
+func hasRecord(values map[string]any, group, list, name string) bool {
+	records := values[group].(map[string]any)[list].(map[string]any)
+	for _, raw := range records {
+		if raw.(map[string]any)["name"] == name {
+			return true
+		}
+	}
+	return false
 }

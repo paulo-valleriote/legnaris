@@ -18,7 +18,7 @@ SRD check before QA
 - Barbarian 5 (Path of the Berserker): HP 50 = 12 + 2x5 + 7x4; AC 13 = 10 + DEX 1 + CON 2 (Unarmored Defense); Rages 3 (short rest); Greataxe, Handaxe, Shortbow and Spear attacks; 29 GP.
 - Monk 5 (Warrior of the Open Hand): HP 33 = 8 + 1x5 + 5x4; AC 16 = 10 + DEX 2 + WIS 4 (Unarmored Defense); Focus Points 5 (short rest); Dagger, Spear and Unarmed Strike (1d8, DEX) attacks; 19 GP.
 - Sorcerer 3 (Draconic Sorcery): HP 23 = 6 + 2x3 + 4x2 + 3 (Draconic Resilience); AC 14 = 10 + DEX 2 + CHA 2; slots 4/2, prepared 6; Draconic spells; Sorcery Points 3 and Innate Sorcery 2 (long rest); 36 GP.
-- Feature resources covered by the table tests: Dragonborn 5 Breath Weapon 3 + Draconic Flight 1/long rest; Goliath 5 Giant Ancestry 3 + Large Form 1/long rest; Cleric 10 Divine Intervention 1/long rest; Barbarian 11 Relentless Rage 1/short rest; Monk 5 Unarmed Strike in the attack list.
+- Feature resources covered by the table tests: Dragonborn 5 Breath Weapon 3 + Draconic Flight 1/long rest; Goliath 5 Giant Ancestry 3 + Large Form 1/long rest; Cleric 10 Divine Intervention 1/long rest; Monk 5 Unarmed Strike in the attack list. Relentless Rage (Barbarian 11) is a repeatable feature with a DC that rises by 5 per use and resets on a short or long rest, so it is not stored as a limited-use resource.
 - Resources: the template's exclusive recharge field shows the shortest recovery (short rest when the catalog has both); a long rest still recovers all uses.
 
 === Bran — Human Fighter 5 (Champion) ===

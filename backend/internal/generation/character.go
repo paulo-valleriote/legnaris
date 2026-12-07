@@ -677,10 +677,6 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 
 func characterAddClassFeatureResources(add characterAddResource, class catalog.Class, level int) {
 	switch class.Name {
-	case "Barbarian":
-		if level >= 11 {
-			add("Relentless Rage", 1, true, false)
-		}
 	case "Cleric":
 		if level >= 10 {
 			add("Divine Intervention", 1, false, true)
