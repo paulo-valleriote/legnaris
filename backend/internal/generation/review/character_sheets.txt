@@ -5,6 +5,7 @@ Ability scores use the standard array in the model's order, then the background 
 Spells lists only always-prepared spells (species and subclass); the prepared-list choice and the Circle of the Land terrain remain player choices for C5/C6.
 
 SRD check before QA
+- Additional class coverage in the tests: all 12 class starting packages are parsed; Bard's Musical Instrument becomes Lute at 2 lb; Monk's "Artisan's Tools or Musical Instrument chosen..." placeholder is skipped and left to the player; Druid's Circle of the Land terrain and prepared lists stay player choices. Rogue/Paladin/Ranger/Sorcerer/Warlock/Barbarian packages are covered by the same parse test.
 - Fighter 5 (Champion): PB +3; STR 19 (+4), CON 15 (+2); HP 44 = 10 + 2x5 + 6x4; AC 16 (Chain Mail); Second Wind 3, Action Surge 1; attacks +7, 1d8+4 / 2d6+4; Tactical Shift, Extra Attack, Improved Critical, Remarkable Athlete; Soldier's Savage Attacker; 18 GP.
 - Wizard 3 (Evoker): PB +2; INT 17 (+3), DEX 14 (+2), CON 14 (+2); HP 20 = 6 + 2x3 + 4x2; AC 12 (no armor); slots 4/2, prepared 6, spell attack +5, save DC 13; Arcane Recovery, Ritual Adept, Scholar, Evocation Savant, Potent Cantrip; 13 GP.
 - Cleric 3 (Life Domain): PB +2; WIS 17 (+3), CON 14 (+2); HP 24 = 8 + 2x3 + 5x2; AC 16 (Chain Shirt + Shield); slots 4/2, prepared 6; Channel Divinity 2; domain spells Aid (2), Bless (1), Cure Wounds (1), Lesser Restoration (2); 15 GP.

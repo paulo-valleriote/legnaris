@@ -620,6 +620,9 @@ func parseEquipmentText(text string) ([]map[string]any, int) {
 			}
 		}
 		part = strings.TrimSpace(part)
+		if strings.Contains(strings.ToLower(part), "chosen for the tool proficiency") {
+			continue
+		}
 		if strings.Contains(part, "of your choice") {
 			part = strings.TrimSpace(strings.ReplaceAll(part, "of your choice", ""))
 			if strings.EqualFold(part, "Musical Instrument") {
@@ -668,24 +671,11 @@ func itemWeight(name, notes string) float64 {
 		return 3
 	}
 	equipment := catalog.MustLoadEquipment()
-	for _, item := range equipment.Gear {
-		if strings.EqualFold(item.Name, "Ammunition") {
-			for _, variant := range item.Variants {
-				if strings.EqualFold(variant.Name, name) {
-					if variant.Quantity > 0 {
-						return float64(variant.WeightOZ) / 16 / float64(variant.Quantity)
-					}
-					return float64(variant.WeightOZ) / 16
-				}
-			}
-		}
-		if !strings.EqualFold(item.Name, name) {
-			continue
-		}
-		if weight, ok := variantWeight(item, notes); ok {
-			return weight
-		}
-		return float64(item.WeightOZ) / 16
+	if weight, ok := gearItemWeight(equipment.Gear, name, notes); ok {
+		return weight
+	}
+	if weight, ok := toolItemWeight(equipment.Tools, name, notes); ok {
+		return weight
 	}
 	for _, item := range equipment.Weapons {
 		if strings.EqualFold(item.Name, name) {
@@ -697,21 +687,59 @@ func itemWeight(name, notes string) float64 {
 			return float64(item.WeightOZ) / 16
 		}
 	}
-	for _, item := range equipment.Tools {
-		if strings.EqualFold(item.Name, name) {
-			return float64(item.WeightOZ) / 16
-		}
-	}
 	return 0
 }
 
-func variantWeight(item catalog.GearItem, notes string) (float64, bool) {
+func gearItemWeight(items []catalog.GearItem, name, notes string) (float64, bool) {
+	for _, item := range items {
+		if strings.EqualFold(item.Name, "Ammunition") {
+			for _, variant := range item.Variants {
+				if strings.EqualFold(variant.Name, name) {
+					if variant.Quantity > 0 {
+						return float64(variant.WeightOZ) / 16 / float64(variant.Quantity), true
+					}
+					return float64(variant.WeightOZ) / 16, true
+				}
+			}
+		}
+		if !strings.EqualFold(item.Name, name) {
+			continue
+		}
+		if weight, ok := variantWeight(item.Variants, item.Name, notes); ok {
+			return weight, true
+		}
+		return float64(item.WeightOZ) / 16, true
+	}
+	return 0, false
+}
+
+func toolItemWeight(items []catalog.Tool, name, notes string) (float64, bool) {
+	for _, item := range items {
+		if strings.EqualFold(item.Name, name) {
+			if weight, ok := variantWeight(item.Variants, item.Name, notes); ok {
+				return weight, true
+			}
+			return float64(item.WeightOZ) / 16, true
+		}
+		for _, variant := range item.Variants {
+			if strings.EqualFold(variant.Name, name) {
+				if variant.Quantity > 0 {
+					return float64(variant.WeightOZ) / 16 / float64(variant.Quantity), true
+				}
+				return float64(variant.WeightOZ) / 16, true
+			}
+		}
+	}
+	return 0, false
+}
+
+func variantWeight(variants []catalog.Variant, itemName, notes string) (float64, bool) {
 	note := strings.ToLower(strings.TrimSpace(notes))
-	for _, variant := range item.Variants {
+	for _, variant := range variants {
 		name := strings.ToLower(variant.Name)
 		matched := note != "" && (strings.Contains(name, note) || strings.Contains(note, strings.Split(name, " ")[0]))
 		if !matched && note == "" {
-			matched = strings.EqualFold(variant.Name, item.Name)
+			matched = strings.EqualFold(variant.Name, itemName)
 		}
 		if !matched {
 			continue
@@ -722,8 +750,8 @@ func variantWeight(item catalog.GearItem, notes string) (float64, bool) {
 		return float64(variant.WeightOZ) / 16, true
 	}
 	if note == "" {
-		for _, variant := range item.Variants {
-			if variant.Name == item.Name {
+		for _, variant := range variants {
+			if variant.Name == itemName {
 				return float64(variant.WeightOZ) / 16, true
 			}
 		}

@@ -8,6 +8,7 @@ import (
 
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/sheet/catalog"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -211,4 +212,35 @@ func recordNumber(t *testing.T, values map[string]any, group, list, name, field 
 	}
 	t.Fatalf("record %q not found in %s.%s", name, group, list)
 	return 0
+}
+
+func TestCharacterToolVariantsAndPlaceholder(t *testing.T) {
+	bard := generation.Selection{Class: "Bard", Species: "Human", Background: "Acolyte", Level: 1}
+	_, assembled := buildCharacterFixture(t, bard, "Lia", "Bard", "Human", []string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"})
+	assert.InDelta(t, 2.0, recordNumber(t, assembled, "inventory", "items", "Lute", "lineWeight"), 1e-9)
+
+	monk := generation.Selection{Class: "Monk", Species: "Human", Background: "Acolyte", Level: 1}
+	_, assembled = buildCharacterFixture(t, monk, "Kai", "Monk", "Human", []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"})
+	inventory := assembled["inventory"].(map[string]any)["items"].(map[string]any)
+	for _, raw := range inventory {
+		name, _ := raw.(map[string]any)["name"].(string)
+		assert.NotContains(t, name, "Artisan")
+		assert.NotContains(t, name, "chosen")
+	}
+	assert.InDelta(t, 19.0, numberAsFloat(assembled["coins"].(map[string]any)["gp"]), 1e-9)
+}
+
+func TestCharacterStartingPackagesAllClasses(t *testing.T) {
+	for _, class := range catalog.MustLoad().Classes {
+		t.Run(class.Name, func(t *testing.T) {
+			selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: 1}
+			_, assembled := buildCharacterFixture(t, selection, "Probe", class.Name, "Human", []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+			inventory := assembled["inventory"].(map[string]any)["items"].(map[string]any)
+			for _, raw := range inventory {
+				name, _ := raw.(map[string]any)["name"].(string)
+				assert.NotContains(t, name, "chosen")
+				assert.NotContains(t, name, "Artisan")
+			}
+		})
+	}
 }
