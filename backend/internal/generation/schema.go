@@ -146,16 +146,16 @@ func schemaFromLevel(lv level, kind plan.SheetKind) (map[string]any, error) {
 			continue
 		}
 		props[name] = map[string]any{
-			schemaType: "array",
-			"maxItems": lv.lists[name].MaxRecords,
-			"items":    items,
+			schemaType:  "array",
+			"maxItems":  lv.lists[name].MaxRecords,
+			schemaItems: items,
 		}
 	}
 	for _, group := range slices.Sorted(maps.Keys(lv.exclusive)) {
 		if _, taken := props[group]; taken {
 			return nil, fmt.Errorf("%w: %q", ErrPropertyCollision, group)
 		}
-		props[group] = map[string]any{schemaType: "string", "enum": lv.exclusive[group]}
+		props[group] = map[string]any{schemaType: schemaString, schemaEnum: lv.exclusive[group]}
 	}
 	if len(props) == 0 {
 		return nil, nil
@@ -187,19 +187,19 @@ func leafSchema(schema *template.FieldSchema) (map[string]any, error) {
 			prop["maximum"] = *schema.Max
 		}
 		if schema.Flag {
-			prop["enum"] = []any{0, 1}
+			prop[schemaEnum] = []any{0, 1}
 		}
 		if len(schema.GenerationValues) > 0 {
-			prop["enum"] = schema.GenerationValues
+			prop[schemaEnum] = schema.GenerationValues
 		}
 		return prop, nil
 	case fieldTypeText:
-		prop := map[string]any{schemaType: "string"}
+		prop := map[string]any{schemaType: schemaString}
 		if schema.MaxLength != nil {
 			prop["maxLength"] = *schema.MaxLength
 		}
 		if len(schema.GenerationEnum) > 0 {
-			prop["enum"] = schema.GenerationEnum
+			prop[schemaEnum] = schema.GenerationEnum
 		}
 		return prop, nil
 	case fieldTypeBool:

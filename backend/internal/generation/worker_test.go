@@ -865,3 +865,29 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 		require.NoError(t, f.worker.Process(context.Background(), jobID))
 	})
 }
+
+func TestWorkerProcess_CharacterOrder(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+
+	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
+		return strings.Contains(string(req.Schema), `"order"`) &&
+			!strings.Contains(string(req.Schema), `"spellcasting"`) &&
+			strings.Contains(req.System, "order the six ability scores")
+	})).Return(llm.Response{Output: json.RawMessage(`{"name":"Bran","class":"Fighter","species":"Human","order":["strength","constitution","dexterity","wisdom","charisma","intelligence"]}`)}, nil).Once()
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		return identity["class"] == "Fighter" && identity["subclass"] == "Champion" &&
+			identity["species"] == "Human" && fmt.Sprint(identity["level"]) == "5"
+	}), mock.Anything).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}

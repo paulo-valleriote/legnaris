@@ -1,0 +1,129 @@
+LGN-592 (C4) — Deterministic character sheets review
+Source: SRD 5.2.1 catalog; no model fills the mechanical fields. The model supplies only the name, class/species when C3 leaves them open, and the six-ability order.
+Seed 7 for the random background; the class/species/level are explicit in these cases. Equipment uses the first starting package from class and background; gold is the sum of both packages.
+Ability scores use the standard array in the model's order, then the background increase, then +2 to the highest score at each Ability Score Improvement, capped at 20.
+Spells lists only always-prepared spells (species and subclass); the prepared-list choice and the Circle of the Land terrain remain player choices for C5/C6.
+
+=== Bran — Human Fighter 5 (Champion) ===
+Background: Soldier
+Abilities: strength 19 (4)  dexterity 13 (1)  constitution 15 (2)  intelligence 8 (-1)  wisdom 12 (1)  charisma 10 (0)
+Saves: strength constitution
+Skills: [acrobatics animalHandling athletics intimidation]
+HP: 44/44  AC: 16  Speed: 30  Hit Die: 10
+Spellcasting: abilityMod 0, attack 3, saveDC 11, preparedLimit 0, slots:
+Features:
+- Fighting Style [Fighter]
+- Second Wind [Fighter]
+- Weapon Mastery [Fighter]
+- Action Surge (one use) [Fighter]
+- Tactical Mind [Fighter]
+- Fighter Subclass [Fighter]
+- Ability Score Improvement [Fighter]
+- Extra Attack [Fighter]
+- Tactical Shift [Fighter]
+- Improved Critical [Champion]
+- Remarkable Athlete [Champion]
+- Resourceful [Human]
+- Skillful [Human]
+- Versatile [Human]
+- Savage Attacker [Soldier]
+Attacks:
+- Flail: to hit 7, damage 1d8 bludgeoning (bonus 4), Mastery: sap
+- Greatsword: to hit 7, damage 2d6 slashing (bonus 4), Mastery: graze
+Spells:
+Inventory:
+- Arrows x20 (0 lb)
+- Chain Mail x1 (55 lb)
+- Clothes, Traveler's x1 (4 lb)
+- Dice x1 (0 lb)
+- Dungeoneer's Pack x1 (55 lb)
+- Flail x1 (2 lb)
+- Greatsword x1 (6 lb)
+- Healer's Kit x1 (3 lb)
+- Javelin x8 (16 lb)
+- Quiver x1 (1 lb)
+- Shortbow x1 (2 lb)
+- Spear x1 (3 lb)
+Resources:
+- Second Wind max 3 (short 0, long 1, none 0)
+- Action Surge max 1 (short 0, long 1, none 0)
+Coins: gp 18
+
+=== Iria — Elf Wizard 3 (Evoker) ===
+Background: Sage
+Abilities: strength 8 (-1)  dexterity 14 (2)  constitution 14 (2)  intelligence 17 (3)  wisdom 12 (1)  charisma 10 (0)
+Saves: intelligence wisdom
+Skills: [arcana history insight investigation]
+HP: 20/20  AC: 12  Speed: 30  Hit Die: 6
+Spellcasting: abilityMod 3, attack 5, saveDC 13, preparedLimit 6, slots: L1=4 L2=2
+Features:
+- Spellcasting [Wizard]
+- Ritual Adept [Wizard]
+- Arcane Recovery [Wizard]
+- Scholar [Wizard]
+- Wizard Subclass [Wizard]
+- Evocation Savant [Evoker]
+- Potent Cantrip [Evoker]
+- Darkvision [Elf]
+- Elven Lineage [Elf]
+- Fey Ancestry [Elf]
+- Keen Senses [Elf]
+- Trance [Elf]
+- Magic Initiate [Sage]
+Attacks:
+- Dagger: to hit 4, damage 1d4 piercing (bonus 2), Mastery: nick
+- Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery: topple
+Spells:
+Inventory:
+- Arcane Focus x1 (0 lb)
+- Book x1 (5 lb)
+- Calligrapher's Supplies x1 (5 lb)
+- Dagger x2 (2 lb)
+- Parchment x8 (0 lb)
+- Quarterstaff x1 (4 lb)
+- Robe x2 (8 lb)
+- Scholar's Pack x1 (22 lb)
+- Spellbook x1 (0 lb)
+Resources:
+Coins: gp 13
+
+=== Dara — Dwarf Cleric 3 (Life Domain) ===
+Background: Acolyte
+Abilities: strength 13 (1)  dexterity 12 (1)  constitution 14 (2)  intelligence 8 (-1)  wisdom 17 (3)  charisma 11 (0)
+Saves: wisdom charisma
+Skills: [history insight medicine religion]
+HP: 24/24  AC: 16  Speed: 30  Hit Die: 8
+Spellcasting: abilityMod 3, attack 5, saveDC 13, preparedLimit 6, slots: L1=4 L2=2
+Features:
+- Spellcasting [Cleric]
+- Divine Order [Cleric]
+- Channel Divinity [Cleric]
+- Cleric Subclass [Cleric]
+- Disciple of Life [Life Domain]
+- Life Domain Spells [Life Domain]
+- Preserve Life [Life Domain]
+- Darkvision [Dwarf]
+- Dwarven Resilience [Dwarf]
+- Dwarven Toughness [Dwarf]
+- Stonecunning [Dwarf]
+- Magic Initiate [Acolyte]
+Attacks:
+- Mace: to hit 3, damage 1d6 bludgeoning (bonus 1), Mastery: sap
+Spells:
+- Aid (level 2, prepared 1)
+- Bless (level 1, prepared 1)
+- Cure Wounds (level 1, prepared 1)
+- Lesser Restoration (level 2, prepared 1)
+Inventory:
+- Book x1 (5 lb)
+- Calligrapher's Supplies x1 (5 lb)
+- Chain Shirt x1 (20 lb)
+- Holy Symbol x2 (0 lb)
+- Mace x1 (4 lb)
+- Parchment x10 (0 lb)
+- Priest's Pack x1 (29 lb)
+- Robe x1 (4 lb)
+- Shield x1 (6 lb)
+Resources:
+- Channel Divinity max 2 (short 0, long 1, none 0)
+Coins: gp 15

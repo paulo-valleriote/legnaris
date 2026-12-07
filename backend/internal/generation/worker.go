@@ -134,6 +134,9 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		return nil, code, Metadata{}
 	}
 	kind := plan.SheetKind(documentKind(doc.Kind))
+	if kind == plan.KindCharacter && tmpl.ID == "fifth_character_v1" {
+		return w.generateCharacter(ctx, doc, tmpl, dag)
+	}
 	var selection Selection
 	if kind == plan.KindCharacter {
 		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
@@ -181,6 +184,68 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 			return nil, ErrorCodeTemplateUnavailable, meta
 		}
 		problems = problemsOf(err)
+		w.observer.GenerationInvalidOutput(resp.Model, meta.PromptVersion)
+		if attempt < MaxSchemaRetries {
+			w.observer.GenerationSchemaRetry(resp.Model, meta.PromptVersion)
+		}
+		w.logger.Info(ctx, "generation output rejected",
+			logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+			logger.Attribute{Key: attrAttempts, Value: strconv.Itoa(attempt + 1)},
+			logger.Attribute{Key: attrProblems, Value: logger.Truncate(strings.Join(problems, "; "), maxProblemsBytes)},
+			logger.Attribute{Key: attrFinishReason, Value: resp.FinishReason},
+			logger.Attribute{Key: attrOutputBytes, Value: strconv.Itoa(len(resp.Output))},
+			logger.Attribute{Key: attrErrorCode, Value: ErrorCodeInvalidOutput})
+	}
+	return nil, ErrorCodeInvalidOutput, meta
+}
+
+func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG) (map[string]any, string, Metadata) {
+	ctx = llm.WithGenerationID(ctx, doc.ID)
+	selection := ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+	schema, err := CharacterOrderSchema()
+	if err != nil {
+		return nil, ErrorCodeTemplateUnavailable, Metadata{}
+	}
+	system := CharacterOrderPrompt()
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
+	temperature := Temperature
+	var problems []string
+	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
+		req := llm.Request{
+			System:      system,
+			Prompt:      UserPromptWithSelection(plan.KindCharacter, doc.Concept, problems, selection),
+			Schema:      schema,
+			MaxTokens:   MaxOutputTokens,
+			Temperature: &temperature,
+		}
+		resp, code := w.call(ctx, req, meta.PromptVersion)
+		if code != "" {
+			return nil, code, meta
+		}
+		if resp.Model != "" {
+			meta.Model = resp.Model
+		}
+		order, orderErr := ParseCharacterOrder(resp.Output)
+		if orderErr == nil {
+			values, buildErr := BuildCharacter(selection, order)
+			if buildErr == nil {
+				assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+				if assembleErr == nil {
+					return assembled, "", meta
+				}
+				w.logger.Error(ctx, "character assembly failed",
+					logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+					logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
+					logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
+				return nil, ErrorCodeTemplateUnavailable, meta
+			}
+			orderErr = &OutputError{Problems: []string{buildErr.Error()}}
+		}
+		var outputErr *OutputError
+		if !errors.As(orderErr, &outputErr) {
+			return nil, ErrorCodeTemplateUnavailable, meta
+		}
+		problems = problemsOf(orderErr)
 		w.observer.GenerationInvalidOutput(resp.Model, meta.PromptVersion)
 		if attempt < MaxSchemaRetries {
 			w.observer.GenerationSchemaRetry(resp.Model, meta.PromptVersion)

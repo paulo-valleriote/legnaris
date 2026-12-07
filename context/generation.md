@@ -190,7 +190,14 @@ only the accented form (for example "sábia" but not the verb "sabia", and "anã
 phrase. The resolved values are added to
 the user message as values to use exactly and override the parsed identity before `Expand`; the
 selection is per concept, so it is not part of the system-prompt version. The review sample is
-`review/lexicon.txt`. Retries append validation problems. The schema is nested like the Template, covers only leaves
+`review/lexicon.txt`. For the fifth-edition Character, the worker uses a dedicated small schema:
+name, class/species (only when the concept leaves them open) and the six-ability order. The code
+applies the standard array, the background increase and the Ability Score Improvements, then fills
+saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared limit, features by
+level with source, always-prepared spells, starting equipment, attacks and resources from the
+catalog; the model does not fill those fields. Features and spells respect the 50/100 capacity and
+only always-prepared spells are listed. The review sample is `review/character_sheets.txt`. Retries
+append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
 

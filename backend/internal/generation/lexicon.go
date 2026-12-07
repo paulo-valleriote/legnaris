@@ -92,7 +92,7 @@ var selectionLexiconOnce sync.Once
 var selectionLexiconData selectionLexicon
 
 var selectionNegators = map[string]bool{
-	"not": true, "never": true, "without": true, "none": true, "cannot": true,
+	"not": true, "never": true, "without": true, selectionValueNone: true, "cannot": true,
 	"cant": true, "doesnt": true, "dont": true, "isnt": true, "arent": true,
 	"nao": true, "nunca": true, "nem": true, "sem": true, "odeia": true,
 	"detesta": true, "recusa": true, "avesso": true, "contrario": true,
