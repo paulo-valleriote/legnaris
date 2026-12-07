@@ -14,25 +14,31 @@ type SpellData struct {
 }
 
 type Spell struct {
-	ID             string         `json:"id"`
-	Name           string         `json:"name"`
-	Level          int            `json:"level"`
-	School         string         `json:"school"`
-	Classes        []SpellClass   `json:"classes"`
-	CastingTime    string         `json:"casting_time"`
-	CastingTrigger string         `json:"casting_trigger,omitempty"`
-	Range          SpellRange     `json:"range"`
-	Components     []string       `json:"components"`
-	Material       *SpellMaterial `json:"material,omitempty"`
-	Duration       string         `json:"duration"`
-	DurationIsUpTo bool           `json:"duration_is_up_to,omitempty"`
-	Concentration  bool           `json:"concentration"`
-	Ritual         bool           `json:"ritual"`
+	ID                string             `json:"id"`
+	Name              string             `json:"name"`
+	Level             int                `json:"level"`
+	School            string             `json:"school"`
+	Classes           []SpellClass       `json:"classes"`
+	ClassListConflict *ClassListConflict `json:"class_list_conflict,omitempty"`
+	CastingTime       string             `json:"casting_time"`
+	CastingTrigger    string             `json:"casting_trigger,omitempty"`
+	Range             SpellRange         `json:"range"`
+	Components        []string           `json:"components"`
+	Material          *SpellMaterial     `json:"material,omitempty"`
+	Duration          string             `json:"duration"`
+	DurationIsUpTo    bool               `json:"duration_is_up_to,omitempty"`
+	Concentration     bool               `json:"concentration"`
+	Ritual            bool               `json:"ritual"`
 }
 
 type SpellClass struct {
 	ID    string `json:"id"`
 	Level int    `json:"level"`
+}
+
+type ClassListConflict struct {
+	HeaderClasses    []string `json:"header_classes"`
+	ClassListClasses []string `json:"class_list_classes"`
 }
 
 type SpellRange struct {
@@ -41,10 +47,11 @@ type SpellRange struct {
 }
 
 type SpellMaterial struct {
-	Name     string `json:"name,omitempty"`
-	CostGP   int    `json:"cost_gp,omitempty"`
-	Each     bool   `json:"each,omitempty"`
-	Consumed bool   `json:"consumed,omitempty"`
+	Name                  string `json:"name,omitempty"`
+	CostGP                int    `json:"cost_gp,omitempty"`
+	Each                  bool   `json:"each,omitempty"`
+	WornByCasterAndTarget bool   `json:"worn_by_caster_and_target,omitempty"`
+	Consumed              bool   `json:"consumed,omitempty"`
 }
 
 var spellSchoolIDs = map[string]bool{
@@ -71,14 +78,12 @@ var spellDurationIDs = map[string]bool{
 
 var spellComponentIDs = map[string]bool{"V": true, "S": true, "M": true}
 
-var spellClassless = map[string]bool{"phantasmal_force": true}
-
 var spellCastingTriggers = map[string]bool{
-	"hit_with_melee_weapon_or_unarmed_strike": true,
-	"hit_with_weapon":                         true,
-	"you_or_visible_creature_falls":           true,
-	"take_damage_from_visible_creature":       true,
-	"hit_by_attack_or_magic_missile":          true,
+	"immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike": true,
+	"hit_with_weapon":                   true,
+	"you_or_visible_creature_falls":     true,
+	"take_damage_from_visible_creature": true,
+	"hit_by_attack_or_magic_missile":    true,
 }
 
 func LoadSpells() (*SpellData, error) {
@@ -163,9 +168,6 @@ func validateSpellClasses(spell Spell, classIDs map[string]bool) error {
 		return fmt.Errorf("invalid school %q", spell.School)
 	}
 	if len(spell.Classes) == 0 {
-		if spellClassless[spell.ID] {
-			return nil
-		}
 		return fmt.Errorf("spell has no class")
 	}
 	classSeen := make(map[string]bool, len(spell.Classes))
@@ -177,6 +179,41 @@ func validateSpellClasses(spell Spell, classIDs map[string]bool) error {
 			return fmt.Errorf("invalid class level %d", class.Level)
 		}
 		classSeen[class.ID] = true
+	}
+	if spell.ClassListConflict != nil {
+		if err := validateClassListConflict(spell, classIDs); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func validateClassListConflict(spell Spell, classIDs map[string]bool) error {
+	header := make(map[string]bool, len(spell.Classes))
+	for _, class := range spell.Classes {
+		header[class.ID] = true
+	}
+	conflictHeader := make(map[string]bool, len(spell.ClassListConflict.HeaderClasses))
+	for _, id := range spell.ClassListConflict.HeaderClasses {
+		if !classIDs[id] || conflictHeader[id] {
+			return fmt.Errorf("invalid conflict header class %q", id)
+		}
+		conflictHeader[id] = true
+	}
+	if len(conflictHeader) != len(header) {
+		return fmt.Errorf("conflict header classes do not match the spell classes")
+	}
+	for id := range header {
+		if !conflictHeader[id] {
+			return fmt.Errorf("conflict header class %q is missing", id)
+		}
+	}
+	classList := make(map[string]bool, len(spell.ClassListConflict.ClassListClasses))
+	for _, id := range spell.ClassListConflict.ClassListClasses {
+		if !classIDs[id] || classList[id] {
+			return fmt.Errorf("invalid conflict class-list class %q", id)
+		}
+		classList[id] = true
 	}
 	return nil
 }

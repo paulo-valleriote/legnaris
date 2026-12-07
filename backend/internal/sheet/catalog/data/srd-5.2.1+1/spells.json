@@ -26,7 +26,10 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "powdered rhubarb leaf"
+      }
     },
     {
       "id": "acid_splash",
@@ -95,7 +98,10 @@
       ],
       "duration": "hour_8",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "strip of white cloth"
+      }
     },
     {
       "id": "alarm",
@@ -217,7 +223,10 @@
       ],
       "duration": "hour_24",
       "concentration": false,
-      "ritual": true
+      "ritual": true,
+      "material": {
+        "name": "morsel of food"
+      }
     },
     {
       "id": "arcane_lock",
@@ -270,7 +279,10 @@
       ],
       "duration": "hour_24",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "small square of silk"
+      }
     },
     {
       "id": "augury",
@@ -304,7 +316,7 @@
       "concentration": false,
       "ritual": true,
       "material": {
-        "name": "divinatory tokens",
+        "name": "specially marked divinatory tokens",
         "cost_gp": 25
       }
     },
@@ -367,7 +379,10 @@
       ],
       "duration": "hour_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "handful of bark"
+      }
     },
     {
       "id": "bless",
@@ -889,7 +904,10 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "bat fur and a piece of coal"
+      }
     },
     {
       "id": "darkvision",
@@ -925,7 +943,10 @@
       ],
       "duration": "hour_8",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "dried carrot"
+      }
     },
     {
       "id": "detect_evil_and_good",
@@ -1071,7 +1092,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "copper piece"
+      }
     },
     {
       "id": "disguise_self",
@@ -1171,7 +1195,7 @@
       "duration": "instantaneous",
       "concentration": false,
       "ritual": false,
-      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
+      "casting_trigger": "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike"
     },
     {
       "id": "dragons_breath",
@@ -1199,7 +1223,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "hot pepper"
+      }
     },
     {
       "id": "druidcraft",
@@ -1323,7 +1350,10 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "fur or a feather"
+      }
     },
     {
       "id": "enlarge_reduce",
@@ -1360,7 +1390,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "pinch of powdered iron"
+      }
     },
     {
       "id": "ensnaring_strike",
@@ -1700,7 +1733,10 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "sumac leaf"
+      }
     },
     {
       "id": "flaming_sphere",
@@ -1733,7 +1769,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "ball of wax"
+      }
     },
     {
       "id": "floating_disk",
@@ -1974,7 +2013,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "legume seed"
+      }
     },
     {
       "id": "healing_word",
@@ -2034,7 +2076,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "piece of iron and a flame"
+      }
     },
     {
       "id": "hellish_rebuke",
@@ -2189,7 +2234,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "straight piece of iron"
+      }
     },
     {
       "id": "hunters_mark",
@@ -2371,7 +2419,10 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "eyelash in gum arabic"
+      }
     },
     {
       "id": "jump",
@@ -2506,7 +2557,10 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "metal spring"
+      }
     },
     {
       "id": "light",
@@ -2573,7 +2627,10 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": true
+      "ritual": true,
+      "material": {
+        "name": "fur from a bloodhound"
+      }
     },
     {
       "id": "locate_object",
@@ -2617,7 +2674,10 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "forked twig"
+      }
     },
     {
       "id": "longstrider",
@@ -3043,7 +3103,10 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "moonseed leaf"
+      }
     },
     {
       "id": "pass_without_trace",
@@ -3071,14 +3134,30 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "ashes from burned mistletoe"
+      }
     },
     {
       "id": "phantasmal_force",
       "name": "Phantasmal Force",
       "level": 2,
       "school": "illusion",
-      "classes": [],
+      "classes": [
+        {
+          "id": "bard",
+          "level": 2
+        },
+        {
+          "id": "sorcerer",
+          "level": 2
+        },
+        {
+          "id": "wizard",
+          "level": 2
+        }
+      ],
       "casting_time": "action",
       "range": {
         "type": "feet",
@@ -3091,7 +3170,18 @@
       ],
       "duration": "minute_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "bit of fleece"
+      },
+      "class_list_conflict": {
+        "header_classes": [
+          "bard",
+          "sorcerer",
+          "wizard"
+        ],
+        "class_list_classes": []
+      }
     },
     {
       "id": "poison_spray",
@@ -3461,7 +3551,10 @@
       ],
       "duration": "hour_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "segment of rope"
+      }
     },
     {
       "id": "sacred_flame",
@@ -3561,7 +3654,7 @@
       "duration": "minute_1",
       "concentration": false,
       "ritual": false,
-      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
+      "casting_trigger": "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike"
     },
     {
       "id": "see_invisibility",
@@ -3593,7 +3686,10 @@
       ],
       "duration": "hour_1",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "pinch of talc"
+      }
     },
     {
       "id": "shatter",
@@ -3626,7 +3722,10 @@
       ],
       "duration": "instantaneous",
       "concentration": false,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "chip of mica"
+      }
     },
     {
       "id": "shield",
@@ -3730,7 +3829,7 @@
       "duration": "minute_1",
       "concentration": true,
       "ritual": false,
-      "casting_trigger": "hit_with_melee_weapon_or_unarmed_strike"
+      "casting_trigger": "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike"
     },
     {
       "id": "shocking_grasp",
@@ -3974,7 +4073,10 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "drop of bitumen and a spider"
+      }
     },
     {
       "id": "spike_growth",
@@ -4003,7 +4105,10 @@
       ],
       "duration": "minute_10",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "seven thorns"
+      }
     },
     {
       "id": "spiritual_weapon",
@@ -4091,7 +4196,10 @@
       ],
       "duration": "hour_8",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "drop of honey"
+      }
     },
     {
       "id": "thaumaturgy",
@@ -4273,7 +4381,8 @@
       "material": {
         "name": "platinum rings",
         "cost_gp": 50,
-        "each": true
+        "each": true,
+        "worn_by_caster_and_target": true
       }
     },
     {
@@ -4303,7 +4412,10 @@
       ],
       "duration": "hour_1",
       "concentration": true,
-      "ritual": false
+      "ritual": false,
+      "material": {
+        "name": "bit of spiderweb"
+      }
     },
     {
       "id": "zone_of_truth",

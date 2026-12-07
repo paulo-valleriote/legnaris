@@ -305,12 +305,12 @@ carries its explicit minimum. A Metamagic option carries its Sorcery Point cost 
 including the minimum for a Charisma-derived target or reroll count. Neither stores the feature
 paragraph. A spell carries its level, school, class list with the spell level per class, casting
 time and optional trigger, range (self, touch, feet or miles), components (V/S/M, plus the material
-name, minimum cost, whether it is per item, and whether the spell consumes it), duration with an up-to flag, concentration
-and ritual. The class list follows the printed class spell lists, which the C6 filter and legality
-use; where a per-spell header disagrees (Phantasmal Force), the class list wins and the sample
-records the discrepancy. Damage, save, area and scaling are not stored; tags arrive in a later
-slice. The spell catalog is shipping in slices, so a test keeps the cited spell names either
-present or in a pending list until the last slice. Prepared and granted spells are stored by SRD name until the spells entity
+name, minimum cost, per-item cost, wear requirement and consumption), duration with an up-to flag,
+concentration and ritual. The `classes` field keeps the per-spell header; where the printed class
+lists disagree (Phantasmal Force), `class_list_conflict` records the header and class-list sides.
+Damage, save, area and scaling are not stored; tags arrive in a later slice. The spell catalog is
+shipping in slices, so a test keeps the cited spell names either present or in a pending list until
+the last slice. Prepared and granted spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. A resource carries either `max_by_level` or
 `max_ability`/`max_minimum` (Bardic Inspiration is the Charisma modifier, minimum 1), plus an
 explicit `{short_rest, long_rest}` amount (`none`, `one_use` or `all_uses`) and an optional

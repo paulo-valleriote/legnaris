@@ -1,7 +1,7 @@
-LGN-590 — Content catalog: spells review sample (parts 1-3: cantrips, level 1 and level 2)
+LGN-590 — Content catalog: spells review sample (parts 1-3: cantrips, levels 1-2)
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: name, level, school, classes, casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
+Check these fields against the official PDF: name, level, school, classes (and class-list conflict), casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
 Only names and mechanical data are stored; spell rules text is not part of the catalog.
 This sample covers the 27 SRD cantrips, the 57 level-1 spells and the 57 level-2 spells. The remaining 34 cited spell names are tracked as pending for later slices.
 Spell entries are at their alphabetical positions in the printed Spell Descriptions; each entry cites its printed page.
@@ -562,7 +562,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a melee weapon or Unarmed Strike
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: Instantaneous
@@ -575,7 +575,7 @@ Level: 1
 School: conjuration
 Classes: ranger (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a weapon
+Casting trigger: immediately after hitting a creature with a weapon
 Range: Self
 Components: V
 Duration: 1 minute
@@ -942,7 +942,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a melee weapon or Unarmed Strike
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: 1 minute
@@ -1046,6 +1046,7 @@ Classes: wizard (level 2)
 Casting time: Action
 Range: 90 feet
 Components: V, S, M
+Material: powdered rhubarb leaf
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -1058,6 +1059,7 @@ Classes: bard (level 2), cleric (level 2), druid (level 2), paladin (level 2), r
 Casting time: Action
 Range: 30 feet
 Components: V, S, M
+Material: strip of white cloth
 Duration: 8 hours
 Concentration: no
 Ritual: no
@@ -1082,6 +1084,7 @@ Classes: bard (level 2), druid (level 2), ranger (level 2)
 Casting time: Action
 Range: 30 feet
 Components: V, S, M
+Material: morsel of food
 Duration: 24 hours
 Concentration: no
 Ritual: yes
@@ -1107,6 +1110,7 @@ Classes: wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: small square of silk
 Duration: 24 hours
 Concentration: no
 Ritual: no
@@ -1119,7 +1123,7 @@ Classes: cleric (level 2), druid (level 2), wizard (level 2)
 Casting time: 1 minute
 Range: Self
 Components: V, S, M
-Material: divinatory tokens (25+ GP)
+Material: specially marked divinatory tokens (25+ GP)
 Duration: Instantaneous
 Concentration: no
 Ritual: yes
@@ -1132,6 +1136,7 @@ Classes: druid (level 2), ranger (level 2)
 Casting time: Bonus action
 Range: Touch
 Components: V, S, M
+Material: handful of bark
 Duration: 1 hour
 Concentration: no
 Ritual: no
@@ -1193,6 +1198,7 @@ Classes: sorcerer (level 2), warlock (level 2), wizard (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, M
+Material: bat fur and a piece of coal
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1205,6 +1211,7 @@ Classes: druid (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: dried carrot
 Duration: 8 hours
 Concentration: no
 Ritual: no
@@ -1217,6 +1224,7 @@ Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: copper piece
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1229,6 +1237,7 @@ Classes: sorcerer (level 2), wizard (level 2)
 Casting time: Bonus action
 Range: Touch
 Components: V, S, M
+Material: hot pepper
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1241,6 +1250,7 @@ Classes: bard (level 2), cleric (level 2), druid (level 2), ranger (level 2), so
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: fur or a feather
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -1253,6 +1263,7 @@ Classes: bard (level 2), druid (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: 30 feet
 Components: V, S, M
+Material: pinch of powdered iron
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1301,6 +1312,7 @@ Classes: druid (level 2), sorcerer (level 2)
 Casting time: Bonus action
 Range: Self
 Components: V, S, M
+Material: sumac leaf
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1313,6 +1325,7 @@ Classes: druid (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: ball of wax
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1338,6 +1351,7 @@ Classes: druid (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: legume seed
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1350,6 +1364,7 @@ Classes: bard (level 2), druid (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: piece of iron and a flame
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1362,6 +1377,7 @@ Classes: bard (level 2), cleric (level 2), druid (level 2), sorcerer (level 2), 
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: straight piece of iron
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1374,6 +1390,7 @@ Classes: bard (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: eyelash in gum arabic
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -1410,6 +1427,7 @@ Classes: sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: metal spring
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1422,6 +1440,7 @@ Classes: bard (level 2), druid (level 2), ranger (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: fur from a bloodhound
 Duration: Instantaneous
 Concentration: no
 Ritual: yes
@@ -1434,6 +1453,7 @@ Classes: bard (level 2), cleric (level 2), druid (level 2), paladin (level 2), r
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: forked twig
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1507,6 +1527,7 @@ Classes: druid (level 2)
 Casting time: Action
 Range: 120 feet
 Components: V, S, M
+Material: moonseed leaf
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1519,6 +1540,7 @@ Classes: druid (level 2), ranger (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: ashes from burned mistletoe
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -1527,10 +1549,12 @@ Ritual: no
 Phantasmal Force (SRD 5.2.1 p. 151)
 Level: 2
 School: illusion
-Classes: none in the class lists (SRD header says bard, sorcerer, wizard)
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Class list conflict: header bard, sorcerer, wizard; class lists none
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: bit of fleece
 Duration: 1 minute
 Concentration: yes
 Ritual: no
@@ -1579,6 +1603,7 @@ Classes: wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: segment of rope
 Duration: 1 hour
 Concentration: no
 Ritual: no
@@ -1603,6 +1628,7 @@ Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: Self
 Components: V, S, M
+Material: pinch of talc
 Duration: 1 hour
 Concentration: no
 Ritual: no
@@ -1615,6 +1641,7 @@ Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: chip of mica
 Duration: Instantaneous
 Concentration: no
 Ritual: no
@@ -1625,7 +1652,7 @@ Level: 2
 School: transmutation
 Classes: paladin (level 2)
 Casting time: Bonus action
-Casting trigger: after hitting with a melee weapon or Unarmed Strike
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: 1 minute
@@ -1652,6 +1679,7 @@ Classes: sorcerer (level 2), warlock (level 2), wizard (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
+Material: drop of bitumen and a spider
 Duration: 1 hour
 Concentration: yes
 Ritual: no
@@ -1664,6 +1692,7 @@ Classes: druid (level 2), ranger (level 2)
 Casting time: Action
 Range: 150 feet
 Components: V, S, M
+Material: seven thorns
 Duration: 10 minutes
 Concentration: yes
 Ritual: no
@@ -1688,6 +1717,7 @@ Classes: bard (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
 Casting time: Action
 Range: 30 feet
 Components: V, M
+Material: drop of honey
 Duration: 8 hours
 Concentration: yes
 Ritual: no
@@ -1700,7 +1730,7 @@ Classes: cleric (level 2), paladin (level 2)
 Casting time: Action
 Range: Touch
 Components: V, S, M
-Material: platinum rings (50+ GP each; pair, 100+ GP total)
+Material: platinum rings (50+ GP each, worn by caster and target)
 Duration: 1 hour
 Concentration: no
 Ritual: no
@@ -1713,6 +1743,7 @@ Classes: sorcerer (level 2), wizard (level 2)
 Casting time: Action
 Range: 60 feet
 Components: V, S, M
+Material: bit of spiderweb
 Duration: 1 hour
 Concentration: yes
 Ritual: no

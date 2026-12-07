@@ -207,13 +207,13 @@ func TestSpellCastingTriggers(t *testing.T) {
 		trigger     string
 		castingTime string
 	}{
-		{id: "divine_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
+		{id: "divine_smite", trigger: "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
 		{id: "ensnaring_strike", trigger: "hit_with_weapon", castingTime: "bonus_action"},
-		{id: "searing_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
+		{id: "searing_smite", trigger: "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
 		{id: "feather_fall", trigger: "you_or_visible_creature_falls", castingTime: "reaction"},
 		{id: "hellish_rebuke", trigger: "take_damage_from_visible_creature", castingTime: "reaction"},
 		{id: "shield", trigger: "hit_by_attack_or_magic_missile", castingTime: "reaction"},
-		{id: "shining_smite", trigger: "hit_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
+		{id: "shining_smite", trigger: "immediately_after_hitting_creature_with_melee_weapon_or_unarmed_strike", castingTime: "bonus_action"},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -245,6 +245,7 @@ func TestSpellMaterialDetails(t *testing.T) {
 		name     string
 		costGP   int
 		each     bool
+		worn     bool
 		consumed bool
 	}{
 		{id: "bless", name: "holy symbol", costGP: 5},
@@ -254,11 +255,11 @@ func TestSpellMaterialDetails(t *testing.T) {
 		{id: "illusory_script", name: "ink", costGP: 10, consumed: true},
 		{id: "protection_from_evil_and_good", name: "holy water", costGP: 25, consumed: true},
 		{id: "arcane_lock", name: "gold dust", costGP: 25, consumed: true},
-		{id: "augury", name: "divinatory tokens", costGP: 25},
+		{id: "augury", name: "specially marked divinatory tokens", costGP: 25},
 		{id: "continual_flame", name: "ruby dust", costGP: 50, consumed: true},
 		{id: "gentle_repose", name: "2 copper pieces", consumed: true},
 		{id: "magic_mouth", name: "jade dust", costGP: 10, consumed: true},
-		{id: "warding_bond", name: "platinum rings", costGP: 50, each: true},
+		{id: "warding_bond", name: "platinum rings", costGP: 50, each: true, worn: true},
 	}
 	for _, test := range tests {
 		t.Run("Happy path: "+test.id, func(t *testing.T) {
@@ -267,6 +268,7 @@ func TestSpellMaterialDetails(t *testing.T) {
 			assert.Equal(t, test.name, spell.Material.Name)
 			assert.Equal(t, test.costGP, spell.Material.CostGP)
 			assert.Equal(t, test.each, spell.Material.Each)
+			assert.Equal(t, test.worn, spell.Material.WornByCasterAndTarget)
 			assert.Equal(t, test.consumed, spell.Material.Consumed)
 			assert.Contains(t, spell.Components, "M")
 		})
@@ -330,7 +332,7 @@ func TestSpellTableLevel2(t *testing.T) {
 		{id: "misty_step", school: "conjuration", classes: []string{"sorcerer", "warlock", "wizard"}, castingTime: "bonus_action", rangeType: "self", rangeDistance: 0, components: []string{"V"}, duration: "instantaneous", concentration: false, ritual: false},
 		{id: "moonbeam", school: "evocation", classes: []string{"druid"}, castingTime: "action", rangeType: "feet", rangeDistance: 120, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
 		{id: "pass_without_trace", school: "abjuration", classes: []string{"druid", "ranger"}, castingTime: "action", rangeType: "self", rangeDistance: 0, components: []string{"V", "S", "M"}, duration: "hour_1", concentration: true, ritual: false},
-		{id: "phantasmal_force", school: "illusion", classes: []string{}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
+		{id: "phantasmal_force", school: "illusion", classes: []string{"bard", "sorcerer", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S", "M"}, duration: "minute_1", concentration: true, ritual: false},
 		{id: "prayer_of_healing", school: "abjuration", classes: []string{"cleric", "paladin"}, castingTime: "minute_10", rangeType: "feet", rangeDistance: 30, components: []string{"V"}, duration: "instantaneous", concentration: false, ritual: false},
 		{id: "protection_from_poison", school: "abjuration", classes: []string{"cleric", "druid", "paladin", "ranger"}, castingTime: "action", rangeType: "touch", rangeDistance: 0, components: []string{"V", "S"}, duration: "hour_1", concentration: false, ritual: false},
 		{id: "ray_of_enfeeblement", school: "necromancy", classes: []string{"warlock", "wizard"}, castingTime: "action", rangeType: "feet", rangeDistance: 60, components: []string{"V", "S"}, duration: "minute_1", concentration: true, ritual: false},
@@ -365,9 +367,35 @@ func TestSpellTableLevel2(t *testing.T) {
 	}
 }
 
-func TestPhantasmalForceHasNoClassListEntry(t *testing.T) {
+func TestPhantasmalForceRecordsClassListConflict(t *testing.T) {
 	data := MustLoadSpells()
-	assert.Empty(t, spellByID(t, data, "phantasmal_force").Classes)
+	spell := spellByID(t, data, "phantasmal_force")
+	assert.Equal(t, []string{"bard", "sorcerer", "wizard"}, spellClassIDs(spell))
+	require.NotNil(t, spell.ClassListConflict)
+	assert.Equal(t, []string{"bard", "sorcerer", "wizard"}, spell.ClassListConflict.HeaderClasses)
+	assert.Empty(t, spell.ClassListConflict.ClassListClasses)
+}
+
+func TestLevel2MaterialSpellsHaveDetails(t *testing.T) {
+	data := MustLoadSpells()
+	count := 0
+	for _, spell := range data.Spells {
+		if spell.Level != 2 {
+			continue
+		}
+		hasMaterial := false
+		for _, component := range spell.Components {
+			if component == "M" {
+				hasMaterial = true
+			}
+		}
+		if !hasMaterial {
+			continue
+		}
+		count++
+		require.NotNil(t, spell.Material, spell.ID)
+	}
+	assert.Equal(t, 36, count)
 }
 
 func TestSpellByIDRejectsUnknown(t *testing.T) {
@@ -445,6 +473,11 @@ func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 	t.Run("Error: spell without a class", func(t *testing.T) {
 		spell := valid
 		spell.Classes = nil
+		require.Error(t, validateSpell(spell, classIDs))
+	})
+	t.Run("Error: class-list conflict with a header mismatch", func(t *testing.T) {
+		spell := valid
+		spell.ClassListConflict = &ClassListConflict{HeaderClasses: []string{"bard"}}
 		require.Error(t, validateSpell(spell, classIDs))
 	})
 	t.Run("Error: unknown class", func(t *testing.T) {
