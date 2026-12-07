@@ -183,6 +183,27 @@ func TestCharacterSheetsReviewSample(t *testing.T) {
 	for _, name := range []string{"Bran", "Iria", "Dara", "Tor", "Kai", "Sora", "Nix"} {
 		assert.Contains(t, text, name)
 	}
+	for _, line := range []string{
+		"Pending choices:",
+		"Skillful [Human]: Pending C5/C6: choose one skill proficiency.",
+		"Divine Order [Cleric]: Pending C5/C6: choose Protector or Thaumaturge.",
+		"Spellcasting [Wizard]: Pending C5/C6: choose 3 cantrips and 6 prepared spells",
+		"which must contain 13 spells at Wizard 3",
+		"Spellcasting [Sorcerer]: Pending C5/C6: choose 4 cantrips and 6 prepared spells",
+		"Spellcasting: none",
+		"Saves: strength +7, constitution +5",
+		"Skills: acrobatics +4, animalHandling +4, athletics +7, intimidation +3",
+		"Saves: dexterity +7, intelligence +3",
+		"Skills: acrobatics +7, athletics +2, deception +4, insight +4, sleightOfHand +7, stealth +7",
+		"PB: +3  Initiative: 7",
+		"Mastery property:",
+		"not eligible for Barbarian Weapon Mastery",
+		"catalog only; Monk has no Weapon Mastery",
+		"shortest: short rest; long rest recovers all",
+	} {
+		assert.Contains(t, text, line)
+	}
+	assert.NotContains(t, text, "Spellcasting [Sorcerer]: Pending C5/C6: choose 3 cantrips")
 }
 
 func TestBuildCharacterCircleOfTheLandLeavesTerrainSpellsToThePlayer(t *testing.T) {
@@ -500,4 +521,139 @@ func TestCharacterAlertFeat(t *testing.T) {
 	expected := abilityMod(assembled, "dexterity") + 3
 	assert.InDelta(t, expected, initiative["total"], 1e-9)
 	assert.InDelta(t, 2.0, recordNumber(t, assembled, "inventory", "items", "Pouch", "lineWeight"), 1e-9)
+}
+
+func TestCharacterPendingChoices(t *testing.T) {
+	tests := []struct {
+		name       string
+		class      string
+		species    string
+		background string
+		level      int
+		subclass   string
+		order      []string
+		want       map[string]string
+	}{
+		{
+			name: "Bran", class: "Fighter", species: "Human", background: "Soldier", level: 5, subclass: "Champion",
+			order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
+			want: map[string]string{
+				"Fighting Style": "Archery", "Weapon Mastery": "choose 4", "Skillful": "skill proficiency",
+				"Versatile": "Origin feat", "Size": "Medium or Small",
+			},
+		},
+		{
+			name: "Iria", class: "Wizard", species: "Elf", background: "Sage", level: 3, subclass: "Evoker",
+			order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
+			want: map[string]string{
+				"Spellcasting": "13 spells", "Scholar": "Expertise", "Evocation Savant": "two Evocation",
+				"Magic Initiate": "two cantrips", "Keen Senses": "skill proficiency",
+			},
+		},
+		{
+			name: "Dara", class: "Cleric", species: "Dwarf", background: "Acolyte", level: 3, subclass: "Life Domain",
+			order: []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"},
+			want: map[string]string{
+				"Divine Order": "Protector", "Spellcasting": "6 prepared", "Magic Initiate": "Cleric list",
+			},
+		},
+		{
+			name: "Tor", class: "Barbarian", species: "Human", background: "Soldier", level: 5, subclass: "Path of the Berserker",
+			order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
+			want: map[string]string{
+				"Weapon Mastery": "choose 3", "Primal Knowledge": "skill", "Skillful": "skill proficiency",
+			},
+		},
+		{
+			name: "Kai", class: "Monk", species: "Human", background: "Acolyte", level: 5, subclass: "Warrior of the Open Hand",
+			order: []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"},
+			want: map[string]string{
+				"Magic Initiate": "Cleric list", "Tools": "Artisan", "Skillful": "skill proficiency",
+			},
+		},
+		{
+			name: "Sora", class: "Sorcerer", species: "Human", background: "Sage", level: 3, subclass: "Draconic Sorcery",
+			order: []string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"},
+			want: map[string]string{
+				"Spellcasting": "4 cantrips", "Metamagic": "two Metamagic", "Magic Initiate": "Wizard list",
+			},
+		},
+		{
+			name: "Nix", class: "Rogue", species: "Halfling", background: "Criminal", level: 5, subclass: "Thief",
+			order: []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"},
+			want: map[string]string{
+				"Expertise": "two proficient", "Weapon Mastery": "choose 2", "Thieves' Cant": "language",
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			selection := generation.Selection{Class: tc.class, Species: tc.species, Background: tc.background, Level: tc.level, Subclass: tc.subclass}
+			values, assembled := buildCharacterFixture(t, selection, tc.name, tc.class, tc.species, tc.order)
+			for name, want := range tc.want {
+				text := choiceTextFor(t, values, name)
+				assert.Contains(t, text, want, name)
+			}
+			for name := range tc.want {
+				if text, ok := featureTextFor(t, assembled, name); ok {
+					assert.Contains(t, text, "Pending C5/C6", name)
+				}
+			}
+		})
+	}
+}
+
+func TestCharacterNonCasterSpellcasting(t *testing.T) {
+	for _, class := range catalog.MustLoad().Classes {
+		t.Run("Happy path: "+class.Name, func(t *testing.T) {
+			selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: 5}
+			values, assembled := buildCharacterFixture(t, selection, "Probe", class.Name, "Human", []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+			state := values["spellcasting"].(map[string]any)
+			sheet := assembled["spellcasting"].(map[string]any)
+			if class.SpellcastingAbility == "" {
+				assert.InDelta(t, 1.0, numberAsFloat(state["none"]), 1e-9)
+				assert.InDelta(t, 0.0, numberAsFloat(sheet["abilityMod"]), 1e-9)
+				assert.InDelta(t, 0.0, numberAsFloat(sheet["attack"]), 1e-9)
+				assert.InDelta(t, 0.0, numberAsFloat(sheet["saveDC"]), 1e-9)
+				return
+			}
+			assert.InDelta(t, 0.0, numberAsFloat(state["none"]), 1e-9)
+			assert.Greater(t, numberAsFloat(sheet["attack"]), 0.0)
+			assert.Greater(t, numberAsFloat(sheet["saveDC"]), 0.0)
+		})
+	}
+}
+
+func choiceTextFor(t *testing.T, values map[string]any, name string) string {
+	t.Helper()
+	choices, ok := values["choices"].(map[string]any)
+	require.True(t, ok)
+	list, ok := choices["list"].([]any)
+	require.True(t, ok)
+	for _, raw := range list {
+		choice, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if choice["name"] == name {
+			return choice["text"].(string)
+		}
+	}
+	return ""
+}
+
+func featureTextFor(t *testing.T, assembled map[string]any, name string) (string, bool) {
+	t.Helper()
+	features, ok := assembled["features"].(map[string]any)["list"].(map[string]any)
+	require.True(t, ok)
+	for _, raw := range features {
+		feature, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if feature["name"] == name {
+			return feature["text"].(string), true
+		}
+	}
+	return "", false
 }

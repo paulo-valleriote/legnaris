@@ -24,22 +24,32 @@ type CharacterOrder struct {
 }
 
 const (
-	characterAbilityDexterity = "dexterity"
-	characterKeyName          = "name"
-	characterKeyClass         = "class"
-	characterKeySpecies       = "species"
-	characterKeyLevel         = "level"
-	characterKeyBase          = "base"
-	characterKeyList          = "list"
-	characterKeyNotes         = "notes"
-	characterKeyMisc          = "misc"
-	characterKeyShield        = "shield"
-	characterValueNone        = "none"
-	characterClassNameMonk    = "Monk"
-	schemaString              = "string"
-	selectionValueNone        = "none"
-	schemaItems               = "items"
-	schemaEnum                = "enum"
+	characterAbilityDexterity   = "dexterity"
+	characterKeyName            = "name"
+	characterKeyClass           = "class"
+	characterKeySpecies         = "species"
+	characterKeyLevel           = "level"
+	characterKeyBase            = "base"
+	characterKeyList            = "list"
+	characterKeyNotes           = "notes"
+	characterKeyMisc            = "misc"
+	characterKeyShield          = "shield"
+	characterValueNone          = "none"
+	characterClassNameBarbarian = "Barbarian"
+	characterClassNameFighter   = "Fighter"
+	characterClassNameMonk      = "Monk"
+	characterClassNamePaladin   = "Paladin"
+	characterClassNameRanger    = "Ranger"
+	characterClassNameRogue     = "Rogue"
+	characterClassNameWizard    = "Wizard"
+	characterFeatMagicInitiate  = "Magic Initiate"
+	characterKeyProficient      = "proficient"
+	characterPropertyFinesse    = "finesse"
+	characterPropertyLight      = "light"
+	schemaString                = "string"
+	selectionValueNone          = "none"
+	schemaItems                 = "items"
+	schemaEnum                  = "enum"
 )
 
 var characterAbilities = []string{
@@ -107,10 +117,29 @@ func AssembleCharacter(tmpl *template.Template, dag *template.DAG, kind plan.She
 		return nil, err
 	}
 	updates := characterAssembleUpdates(values)
-	if len(updates) == 0 {
-		return assembled, nil
+	if len(updates) > 0 {
+		assembled, err = characterRecalculate(assembled, updates, dag)
+		if err != nil {
+			return nil, err
+		}
 	}
-	return characterRecalculate(assembled, updates, dag)
+	characterClearNonCasterSpellcasting(assembled, values)
+	return assembled, nil
+}
+
+func characterClearNonCasterSpellcasting(assembled map[string]any, values map[string]any) {
+	spellcasting, ok := values["spellcasting"].(map[string]any)
+	if !ok || numberAsInt(spellcasting["none"]) == 0 {
+		return
+	}
+	group, ok := assembled["spellcasting"].(map[string]any)
+	if !ok {
+		return
+	}
+	group["abilityMod"] = 0
+	group["attack"] = 0
+	group["saveDC"] = 0
+	group["preparedLimit"] = 0
 }
 
 func characterAssembleUpdates(values map[string]any) map[string]any {
@@ -279,7 +308,9 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		values["combat"].(map[string]any)["initiative"] = map[string]any{"alert": 1}
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack, class, level)}
-	values["features"] = map[string]any{characterKeyList: characterFeatures(class, species, background, subclass, level)}
+	features := characterFeatures(class, species, background, subclass, level)
+	values["features"] = map[string]any{characterKeyList: features}
+	values["choices"] = map[string]any{characterKeyList: characterChoiceEntries(features, class, species, background, level)}
 	values["spells"] = map[string]any{characterKeyList: characterSpells(species, subclass, level)}
 	values["resources"] = map[string]any{characterKeyList: characterResources(class, species, background, subclass, scores, level)}
 	return values, nil
@@ -444,12 +475,14 @@ func hitDieSize(hitDie int) int {
 }
 
 func characterSpellcastingValues(class catalog.Class, level int) map[string]any {
-	values := map[string]any{"preparedLimit": 0}
+	values := map[string]any{"preparedLimit": 0, "none": 0}
 	for _, ability := range characterAbilities {
 		values["ability"+characterUpperFirst(ability)] = 0
 	}
 	if class.SpellcastingAbility != "" {
 		values["ability"+characterUpperFirst(class.SpellcastingAbility)] = 1
+	} else {
+		values["none"] = 1
 	}
 	for slot := 1; slot <= 9; slot++ {
 		values["slot"+strconv.Itoa(slot)] = map[string]any{"total": 0}
@@ -486,7 +519,10 @@ func characterFeatures(class catalog.Class, species catalog.Species, background 
 			return
 		}
 		seen[name+"|"+source] = true
-		features = append(features, map[string]any{characterKeyName: name, "source": source, "text": ""})
+		features = append(features, map[string]any{
+			characterKeyName: name, "source": source,
+			"text": characterChoiceText(name, class, species, background, subclass, level),
+		})
 	}
 	for _, classLevel := range class.Levels {
 		if classLevel.Level > level {
@@ -584,7 +620,7 @@ func characterFeatEffectFor(id string) characterFeatEffect {
 	case "archery":
 		return characterFeatEffect{RangedAttack: 2}
 	case "magic_initiate":
-		return characterFeatEffect{Resource: "Magic Initiate"}
+		return characterFeatEffect{Resource: characterFeatMagicInitiate}
 	default:
 		return characterFeatEffect{}
 	}
@@ -686,13 +722,13 @@ func characterAddClassFeatureResources(add characterAddResource, class catalog.C
 		if level >= 2 {
 			add("Uncanny Metabolism", 1, false, true)
 		}
-	case "Wizard":
+	case characterClassNameWizard:
 		add("Arcane Recovery", 1, false, true)
 	case "Warlock":
 		if level >= 2 {
 			add("Magical Cunning", 1, false, true)
 		}
-	case "Rogue":
+	case characterClassNameRogue:
 		if level >= 20 {
 			add("Stroke of Luck", 1, true, false)
 		}
@@ -971,7 +1007,7 @@ func setCharacterArmorChoice(values map[string]any, armor catalog.Armor) {
 		}
 	}
 	switch armor.Category {
-	case "light":
+	case characterPropertyLight:
 		values["choiceLight"] = 1
 	case "medium":
 		values["choiceMedium"] = 1
@@ -1039,7 +1075,7 @@ func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class c
 	ability := "strength"
 	damage := weapon.Damage
 	for _, property := range weapon.Properties {
-		if property.ID == "finesse" {
+		if property.ID == characterPropertyFinesse {
 			ability = characterAbilityDexterity
 		}
 	}
@@ -1055,8 +1091,8 @@ func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class c
 		misc = rangedAttackBonus
 	}
 	attack := map[string]any{
-		characterKeyName: weapon.Name, "proficient": 1, characterKeyMisc: misc,
-		"damage": damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon),
+		characterKeyName: weapon.Name, characterKeyProficient: 1, characterKeyMisc: misc,
+		"damage": damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon, class, level),
 	}
 	for _, candidate := range characterAbilities {
 		attack["ability"+characterUpperFirst(candidate)] = 0
@@ -1075,7 +1111,7 @@ func characterUnarmedAttack(class catalog.Class, level int) map[string]any {
 		ability = "abilityDexterity"
 	}
 	unarmed := map[string]any{
-		characterKeyName: "Unarmed Strike", "proficient": 1, characterKeyMisc: 0,
+		characterKeyName: "Unarmed Strike", characterKeyProficient: 1, characterKeyMisc: 0,
 		"damage": damage, characterKeyNotes: notes,
 		"abilityStrength": 0, "abilityDexterity": 0, "abilityConstitution": 0,
 		"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
@@ -1105,7 +1141,7 @@ func characterMonkWeapon(weapon catalog.Weapon) bool {
 		return true
 	}
 	for _, property := range weapon.Properties {
-		if property.ID == "light" {
+		if property.ID == characterPropertyLight {
 			return true
 		}
 	}
@@ -1114,7 +1150,7 @@ func characterMonkWeapon(weapon catalog.Weapon) bool {
 
 func characterSpeedBonus(class catalog.Class, armor map[string]any, level int) int {
 	bonus := 0
-	if class.Name == "Barbarian" && level >= 5 && numberIsZero(armor["choiceHeavy"]) {
+	if class.Name == characterClassNameBarbarian && level >= 5 && numberIsZero(armor["choiceHeavy"]) {
 		bonus += 10
 	}
 	unarmored := !numberIsZero(armor["choiceNone"]) || !numberIsZero(armor["choiceMonk"])
@@ -1135,8 +1171,25 @@ func characterSpeedBonus(class catalog.Class, armor map[string]any, level int) i
 	return bonus
 }
 
-func characterWeaponNotes(weapon catalog.Weapon) string {
-	parts := []string{"Mastery: " + weapon.Mastery}
+func characterWeaponNotes(weapon catalog.Weapon, class catalog.Class, level int) string {
+	var parts []string
+	if weapon.Mastery != "" {
+		switch count := characterWeaponMasteryCount(class, level); {
+		case count == 0:
+			parts = append(parts, fmt.Sprintf(
+				"Mastery property: %s (catalog only; %s has no Weapon Mastery)", weapon.Mastery, class.Name,
+			))
+		case !characterWeaponMasteryEligible(class, weapon):
+			parts = append(parts, fmt.Sprintf(
+				"Mastery property: %s (catalog only; not eligible for %s Weapon Mastery)", weapon.Mastery, class.Name,
+			))
+		default:
+			parts = append(parts, fmt.Sprintf(
+				"Mastery property: %s (not enabled; choose %d %s weapon types in C5/C6)",
+				weapon.Mastery, count, characterWeaponMasteryRestriction(class),
+			))
+		}
+	}
 	for _, property := range weapon.Properties {
 		switch property.ID {
 		case "ammunition":

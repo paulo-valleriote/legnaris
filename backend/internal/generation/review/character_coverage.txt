@@ -55,7 +55,7 @@ choice | Defense | player picks Defense fighting style in C5/C6
 none | Defensive Tactics | feature text or table state only; no sheet numeric field is generated
 none | Deflect Attacks | combat rider text only; the sheet stores attack and damage fields
 none | Deflect Energy | feature text or table state only; no sheet numeric field is generated
-choice | Deft Explorer | player chooses the Ranger expertise or skill in C5/C6
+choice | Deft Explorer | player chooses the Ranger expertise skill and two languages in C5/C6
 none | Devious Strikes | combat rider text only; the sheet stores attack and damage fields
 none | Disciple of Life | feature text or table state only; no sheet numeric field is generated
 none | Disciplined Survivor | feature text or table state only; no sheet numeric field is generated
@@ -81,8 +81,8 @@ none | Empowered Evocation | feature text or table state only; no sheet numeric 
 none | Empowered Strikes | combat rider text only; the sheet stores attack and damage fields
 choice | Epic Boon | player picks an Epic Boon in C5/C6
 none | Evasion | feature text or table state only; no sheet numeric field is generated
-none | Evocation Savant | feature text or table state only; no sheet numeric field is generated
-choice | Expertise | player picks the expertise skills in C5/C6
+choice | Evocation Savant | player chooses two Evocation spells of level 1 or 2 for the spellbook and one when gaining a new spell slot level in C5/C6
+choice | Expertise | player picks two proficient skills for Expertise in C5/C6
 none | Extra Attack | combat rider text only; the sheet stores attack and damage fields
 none | Faithful Steed | feature text or table state only; no sheet numeric field is generated
 none | Fast Hands | feature text or table state only; no sheet numeric field is generated
@@ -139,7 +139,7 @@ none | Magical Discoveries | spell choice or effect handled in C5/C6 or not stor
 choice | Magical Secrets | player picks the spells in C5/C6
 numeric | Martial Arts | TestCharacterUnarmoredAndDraconic
 none | Memorize Spell | spell choice or effect handled in C5/C6 or not stored
-choice | Metamagic | player picks Metamagic options in C5/C6
+choice | Metamagic | player picks two Metamagic options in C5/C6
 none | Mindless Rage | feature text or table state only; no sheet numeric field is generated
 none | Monk Subclass | subclass selection is catalog-driven; feature text only
 none | Monk's Focus | modifies an existing resource; no separate tracker
@@ -187,7 +187,7 @@ none | Rogue Subclass | subclass selection is catalog-driven; feature text only
 none | Roving | feature text or table state only; no sheet numeric field is generated
 none | Sacred Weapon | feature text or table state only; no sheet numeric field is generated
 none | Savage Attacker | combat rider text only; the sheet stores attack and damage fields
-none | Scholar | feature text or table state only; no sheet numeric field is generated
+choice | Scholar | player chooses one proficient skill for Expertise in C5/C6
 none | Sculpt Spells | spell choice or effect handled in C5/C6 or not stored
 none | Sear Undead | modifies an existing resource; no separate tracker
 limited | Second Wind | TestCharacterClassResourceCoverage
@@ -195,7 +195,7 @@ none | Second-Story Work | feature text or table state only; no sheet numeric fi
 none | Self-Restoration | modifies an existing resource; no separate tracker
 choice | Signature Spells | player picks the signature spells in C5/C6
 choice | Skilled | player chooses the three proficiencies in C5/C6
-none | Skillful | proficiency choice handled in C5/C6 or not stored
+choice | Skillful | player chooses one skill proficiency in C5/C6
 none | Slippery Mind | feature text or table state only; no sheet numeric field is generated
 none | Slow Fall | feature text or table state only; no sheet numeric field is generated
 none | Smite of Protection | combat rider text only; the sheet stores attack and damage fields
@@ -223,7 +223,7 @@ none | Tactical Master | feature text or table state only; no sheet numeric fiel
 none | Tactical Mind | feature text or table state only; no sheet numeric field is generated
 none | Tactical Shift | feature text or table state only; no sheet numeric field is generated
 none | Thief's Reflexes | feature text or table state only; no sheet numeric field is generated
-none | Thieves' Cant | feature text or table state only; no sheet numeric field is generated
+choice | Thieves' Cant | player chooses one additional language for Thieves' Cant in C5/C6
 none | Three Extra Attacks | combat rider text only; the sheet stores attack and damage fields
 none | Tireless | feature text or table state only; no sheet numeric field is generated
 none | Trance | feature text or table state only; no sheet numeric field is generated

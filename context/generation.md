@@ -202,11 +202,19 @@ Martial Arts (DEX and the martial die on Monk weapons), Alert initiative profici
 Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Arcane Recovery, Magical Cunning, Stroke of Luck and Uncanny Metabolism, plus the Monk Unarmed Strike attack; Relentless Rage (Barbarian 11) stays a feature with its rising DC, not a limited-use resource. It
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
-prepared spells, skill picks and the Monk tool choice are left to C5/C6 and listed in the review.
-Features and spells respect the 50/100 capacity and only always-prepared spells are listed. The
-review sample is `review/character_sheets.txt`; `review/character_coverage.txt` classifies every class
-feature, subclass feature, species/lineage trait and feat, and `character_coverage_test.go` fails when
-one is unclassified. Retries
+prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
+Magic Initiate spells/ability are left to C5/C6. Each sheet lists the pending choices for its
+features, traits and feats. Weapon Mastery notes say whether a weapon's mastery property is only
+catalog metadata, is not eligible for the class, or is not enabled until the player chooses the
+weapon types; the feature text gives the class/level limit. Non-casters export `Spellcasting: none`
+instead of the placeholder ability modifier, attack and save DC; Kai's Magic Initiate spellcasting
+ability stays pending. Features and spells respect the 50/100 capacity and only always-prepared
+spells are listed. The review sample is `review/character_sheets.txt`, with PB, Initiative,
+save and skill totals, size/creature type, languages, training, passive Perception and per-sheet
+pending choices;
+`review/character_coverage.txt` classifies every class feature, subclass feature, species/lineage
+trait and feat, and `character_coverage_test.go` fails when one is unclassified or when a choice
+has no pending text. Retries
 append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
