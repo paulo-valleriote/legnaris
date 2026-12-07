@@ -114,49 +114,79 @@ func AssembleCharacter(tmpl *template.Template, dag *template.DAG, kind plan.She
 
 func characterAssembleUpdates(values map[string]any) map[string]any {
 	updates := map[string]any{}
-	if spellcasting, ok := values["spellcasting"].(map[string]any); ok {
-		group := map[string]any{}
-		for _, ability := range characterAbilities {
-			key := "ability" + characterUpperFirst(ability)
-			if value, ok := spellcasting[key]; ok {
-				group[key] = value
-			}
-		}
-		if limit, ok := spellcasting["preparedLimit"]; ok {
-			group["preparedLimit"] = limit
-		}
-		if pact, ok := spellcasting["pact"].(map[string]any); ok {
-			if level, ok := pact[characterKeyLevel]; ok {
-				group["pact"] = map[string]any{characterKeyLevel: level}
-			}
-		}
-		if len(group) > 0 {
-			updates["spellcasting"] = group
-		}
+	if group := characterSpellcastingUpdates(values); len(group) > 0 {
+		updates["spellcasting"] = group
 	}
 	if coins, ok := values["coins"].(map[string]any); ok {
 		updates["coins"] = coins
 	}
-	if combat, ok := values["combat"].(map[string]any); ok {
-		if value, ok := combat["armorStrengthRequirement"]; ok {
-			updates["combat"] = map[string]any{"armorStrengthRequirement": value}
-		}
+	if group := characterCombatUpdates(values); len(group) > 0 {
+		updates["combat"] = group
 	}
-	if armor, ok := values["armor"].(map[string]any); ok {
-		group := map[string]any{}
-		for _, key := range []string{
-			"choiceNone", "choiceLight", "choiceMedium", "choiceHeavy",
-			"choiceBarbarian", "choiceMonk", characterKeyBase, characterKeyShield, characterKeyMisc,
-		} {
-			if value, ok := armor[key]; ok {
-				group[key] = value
-			}
-		}
-		if len(group) > 0 {
-			updates["armor"] = group
-		}
+	if group := characterArmorUpdates(values); len(group) > 0 {
+		updates["armor"] = group
 	}
 	return updates
+}
+
+func characterSpellcastingUpdates(values map[string]any) map[string]any {
+	spellcasting, ok := values["spellcasting"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	group := map[string]any{}
+	for _, ability := range characterAbilities {
+		key := "ability" + characterUpperFirst(ability)
+		if value, ok := spellcasting[key]; ok {
+			group[key] = value
+		}
+	}
+	if limit, ok := spellcasting["preparedLimit"]; ok {
+		group["preparedLimit"] = limit
+	}
+	if pact, ok := spellcasting["pact"].(map[string]any); ok {
+		if level, ok := pact[characterKeyLevel]; ok {
+			group["pact"] = map[string]any{characterKeyLevel: level}
+		}
+	}
+	return group
+}
+
+func characterCombatUpdates(values map[string]any) map[string]any {
+	combat, ok := values["combat"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	group := map[string]any{}
+	if value, ok := combat["armorStrengthRequirement"]; ok {
+		group["armorStrengthRequirement"] = value
+	}
+	if hp, ok := combat["hp"].(map[string]any); ok {
+		if value, ok := hp[characterKeyMisc]; ok {
+			group["hp"] = map[string]any{characterKeyMisc: value}
+		}
+	}
+	if initiative, ok := combat["initiative"].(map[string]any); ok {
+		group["initiative"] = initiative
+	}
+	return group
+}
+
+func characterArmorUpdates(values map[string]any) map[string]any {
+	armor, ok := values["armor"].(map[string]any)
+	if !ok {
+		return nil
+	}
+	group := map[string]any{}
+	for _, key := range []string{
+		"choiceNone", "choiceLight", "choiceMedium", "choiceHeavy",
+		"choiceBarbarian", "choiceMonk", characterKeyBase, characterKeyShield, characterKeyMisc,
+	} {
+		if value, ok := armor[key]; ok {
+			group[key] = value
+		}
+	}
+	return group
 }
 
 func characterRecalculate(assembled map[string]any, updates map[string]any, dag *template.DAG) (map[string]any, error) {
@@ -220,7 +250,10 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		"spellcasting": characterSpellcastingValues(class, level),
 		"combat": map[string]any{
 			"speed": map[string]any{characterKeyBase: species.Speed},
-			"hp":    map[string]any{characterKeyBase: class.HitDie, "perLevel": class.HitDie/2 + 1},
+			"hp": map[string]any{
+				characterKeyBase: class.HitDie, "perLevel": class.HitDie/2 + 1,
+				characterKeyMisc: characterHitPointMisc(species, subclass, level),
+			},
 		},
 		"status":    map[string]any{"xp": 0},
 		"coins":     map[string]any{"gp": 0},
@@ -231,14 +264,22 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		"resources": map[string]any{},
 	}
 	inventory, gold := characterInventory(class, background)
+	effect := characterFeatEffectFor(background.FeatID)
 	values["coins"].(map[string]any)["gp"] = gold
 	values["inventory"] = map[string]any{schemaItems: inventory}
-	values["armor"] = characterArmorValues(class, inventory)
+	armor := characterArmorValues(class, species, subclass, scores, inventory)
+	if effect.AC > 0 && numberIsZero(armor["choiceNone"]) {
+		armor[characterKeyMisc] = numberAsInt(armor[characterKeyMisc]) + effect.AC
+	}
+	values["armor"] = armor
 	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(class, inventory)
-	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory)}
+	if effect.Initiative {
+		values["combat"].(map[string]any)["initiative"] = map[string]any{"alert": 1}
+	}
+	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack)}
 	values["features"] = map[string]any{characterKeyList: characterFeatures(class, species, background, subclass, level)}
 	values["spells"] = map[string]any{characterKeyList: characterSpells(species, subclass, level)}
-	values["resources"] = map[string]any{characterKeyList: characterResources(class, scores, level)}
+	values["resources"] = map[string]any{characterKeyList: characterResources(class, species, background, subclass, scores, level)}
 	return values, nil
 }
 
@@ -525,8 +566,80 @@ func characterSpells(species catalog.Species, subclass string, level int) []any 
 	return entries
 }
 
-func characterResources(class catalog.Class, scores map[string]int, level int) []any {
-	var entries []any
+type characterFeatEffect struct {
+	Initiative   bool
+	AC           int
+	RangedAttack int
+	Resource     string
+}
+
+func characterFeatEffectFor(id string) characterFeatEffect {
+	switch id {
+	case "alert":
+		return characterFeatEffect{Initiative: true}
+	case "defense":
+		return characterFeatEffect{AC: 1}
+	case "archery":
+		return characterFeatEffect{RangedAttack: 2}
+	case "magic_initiate":
+		return characterFeatEffect{Resource: "Magic Initiate"}
+	default:
+		return characterFeatEffect{}
+	}
+}
+
+type characterResourceSpec struct {
+	Name  string
+	Max   int
+	Short bool
+	Long  bool
+}
+
+func characterResources(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, scores map[string]int, level int) []any {
+	specs := characterResourceSpecs(class, species, background, subclass, scores, level)
+	entries := make([]any, 0, len(specs))
+	for _, spec := range specs {
+		short, long, none := 0, 0, 0
+		if spec.Short {
+			short = 1
+		} else if spec.Long {
+			long = 1
+		} else {
+			none = 1
+		}
+		entries = append(entries, map[string]any{
+			characterKeyName: spec.Name, "max": spec.Max, "used": 0,
+			"rechargeShort": short, "rechargeLong": long, "rechargeNone": none,
+		})
+	}
+	if len(entries) > 20 {
+		entries = entries[:20]
+	}
+	return entries
+}
+
+type characterAddResource func(name string, max int, short, long bool)
+
+func characterResourceSpecs(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, scores map[string]int, level int) []characterResourceSpec {
+	var specs []characterResourceSpec
+	seen := map[string]bool{}
+	add := func(name string, max int, short, long bool) {
+		if name == "" || max <= 0 || seen[name] {
+			return
+		}
+		seen[name] = true
+		specs = append(specs, characterResourceSpec{Name: name, Max: max, Short: short, Long: long})
+	}
+	characterAddClassResources(add, class, scores, level)
+	characterAddSpeciesResources(add, species, level)
+	characterAddClassFeatureResources(add, class, level)
+	if effect := characterFeatEffectFor(background.FeatID); effect.Resource != "" {
+		add(effect.Resource, 1, false, true)
+	}
+	return specs
+}
+
+func characterAddClassResources(add characterAddResource, class catalog.Class, scores map[string]int, level int) {
 	for _, resource := range class.Resources {
 		max := 0
 		if level-1 < len(resource.MaxByLevel) {
@@ -536,26 +649,42 @@ func characterResources(class catalog.Class, scores map[string]int, level int) [
 			mod := int(math.Floor(float64(scores[resource.MaxAbility]-10) / 2))
 			max = maxInt(resource.MaxMinimum, mod)
 		}
-		if max <= 0 {
-			continue
-		}
-		short, long, none := 0, 0, 0
-		if resource.Recharge.ShortRest != characterValueNone {
-			short = 1
-		} else if resource.Recharge.LongRest != characterValueNone {
-			long = 1
-		} else {
-			none = 1
-		}
-		entries = append(entries, map[string]any{
-			characterKeyName: resource.Name, "max": max, "used": 0,
-			"rechargeShort": short, "rechargeLong": long, "rechargeNone": none,
-		})
+		add(resource.Name, max, resource.Recharge.ShortRest != characterValueNone, resource.Recharge.LongRest != characterValueNone)
 	}
-	if len(entries) > 20 {
-		entries = entries[:20]
+}
+
+func characterAddSpeciesResources(add characterAddResource, species catalog.Species, level int) {
+	pb := characterProficiencyBonus(level)
+	switch species.Name {
+	case "Dwarf":
+		add("Stonecunning", pb, false, true)
+	case "Dragonborn":
+		add("Breath Weapon", pb, false, true)
+	case "Goliath":
+		add("Giant Ancestry", pb, false, true)
+	case "Orc":
+		add("Adrenaline Rush", pb, true, false)
+		add("Relentless Endurance", 1, false, true)
 	}
-	return entries
+}
+
+func characterAddClassFeatureResources(add characterAddResource, class catalog.Class, level int) {
+	switch class.Name {
+	case "Wizard":
+		add("Arcane Recovery", 1, false, true)
+	case "Warlock":
+		if level >= 2 {
+			add("Magical Cunning", 1, false, true)
+		}
+	case "Rogue":
+		if level >= 20 {
+			add("Stroke of Luck", 1, true, false)
+		}
+	}
+}
+
+func characterProficiencyBonus(level int) int {
+	return 2 + (level-1)/4
 }
 
 func characterInventory(class catalog.Class, background catalog.Background) ([]any, int) {
@@ -758,7 +887,18 @@ func variantWeight(variants []catalog.Variant, itemName, notes string) (float64,
 	}
 	return 0, false
 }
-func characterArmorValues(class catalog.Class, inventory []any) map[string]any {
+func characterHitPointMisc(species catalog.Species, subclass string, level int) int {
+	misc := 0
+	if species.Name == "Dwarf" {
+		misc += level
+	}
+	if subclass == "Draconic Sorcery" {
+		misc += level
+	}
+	return misc
+}
+
+func characterArmorValues(class catalog.Class, species catalog.Species, subclass string, scores map[string]int, inventory []any) map[string]any {
 	values := map[string]any{
 		"choiceNone": 1, "choiceLight": 0, "choiceMedium": 0, "choiceHeavy": 0,
 		"choiceBarbarian": 0, "choiceMonk": 0, characterKeyBase: 0, characterKeyShield: 0, characterKeyMisc: 0,
@@ -766,6 +906,9 @@ func characterArmorValues(class catalog.Class, inventory []any) map[string]any {
 	best, found, shield := characterBestArmor(class, inventory)
 	if found {
 		setCharacterArmorChoice(values, best)
+	} else if subclass == "Draconic Sorcery" {
+		values["choiceNone"] = 1
+		values[characterKeyMisc] = int(math.Floor(float64(scores["charisma"]-10) / 2))
 	} else if class.ID == "barbarian" {
 		values["choiceNone"] = 0
 		values["choiceBarbarian"] = 1
@@ -839,18 +982,26 @@ func characterArmorStrength(class catalog.Class, inventory []any) int {
 	return 0
 }
 
-func characterAttacks(inventory []any) []any {
+func characterAttacks(inventory []any, rangedAttackBonus int) []any {
 	var attacks []any
+	seen := map[string]bool{}
 	for _, raw := range inventory {
+		if len(attacks) >= 10 {
+			break
+		}
 		item, ok := raw.(map[string]any)
-		if !ok || len(attacks) >= 2 {
+		if !ok {
 			continue
 		}
 		name, _ := item[characterKeyName].(string)
+		if seen[name] {
+			continue
+		}
 		for _, weapon := range catalog.MustLoadEquipment().Weapons {
 			if !strings.EqualFold(weapon.Name, name) {
 				continue
 			}
+			seen[name] = true
 			ability := "strength"
 			for _, property := range weapon.Properties {
 				if property.ID == "finesse" {
@@ -860,10 +1011,14 @@ func characterAttacks(inventory []any) []any {
 			if weapon.Kind == "ranged" {
 				ability = characterAbilityDexterity
 			}
+			misc := 0
+			if weapon.Kind == "ranged" {
+				misc = rangedAttackBonus
+			}
 			attack := map[string]any{
-				characterKeyName: weapon.Name, "proficient": 1, "misc": 0,
+				characterKeyName: weapon.Name, "proficient": 1, characterKeyMisc: misc,
 				"damage":          weapon.Damage + " " + weapon.DamageType,
-				characterKeyNotes: "Mastery: " + weapon.Mastery,
+				characterKeyNotes: characterWeaponNotes(weapon),
 			}
 			for _, candidate := range characterAbilities {
 				attack["ability"+characterUpperFirst(candidate)] = 0
@@ -875,13 +1030,36 @@ func characterAttacks(inventory []any) []any {
 	}
 	if len(attacks) == 0 {
 		attacks = append(attacks, map[string]any{
-			characterKeyName: "Unarmed Strike", "proficient": 1, "misc": 0,
+			characterKeyName: "Unarmed Strike", "proficient": 1, characterKeyMisc: 0,
 			"damage": "1 bludgeoning", characterKeyNotes: "",
 			"abilityStrength": 1, "abilityDexterity": 0, "abilityConstitution": 0,
 			"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
 		})
 	}
 	return attacks
+}
+
+func characterWeaponNotes(weapon catalog.Weapon) string {
+	parts := []string{"Mastery: " + weapon.Mastery}
+	for _, property := range weapon.Properties {
+		switch property.ID {
+		case "ammunition":
+			parts = append(parts, fmt.Sprintf("Ammunition (%d/%d ft; %s)", property.RangeNormal, property.RangeLong, property.Ammunition))
+		case "thrown":
+			parts = append(parts, fmt.Sprintf("Thrown (%d/%d ft)", property.RangeNormal, property.RangeLong))
+		case "versatile":
+			parts = append(parts, "Versatile ("+property.VersatileDamage+")")
+		case "two_handed":
+			if property.Exception == "unless_mounted" {
+				parts = append(parts, "Two-handed (unless mounted)")
+			} else {
+				parts = append(parts, "Two-handed")
+			}
+		default:
+			parts = append(parts, characterUpperFirst(property.ID))
+		}
+	}
+	return strings.Join(parts, "; ")
 }
 
 func findClass(classes []catalog.Class, name string) (catalog.Class, bool) {
@@ -925,6 +1103,23 @@ func characterUpperFirst(value string) string {
 		return value
 	}
 	return strings.ToUpper(value[:1]) + value[1:]
+}
+
+func numberIsZero(value any) bool {
+	return numberAsInt(value) == 0
+}
+
+func numberAsInt(value any) int {
+	switch number := value.(type) {
+	case int:
+		return number
+	case float64:
+		return int(number)
+	case int64:
+		return int(number)
+	default:
+		return 0
+	}
 }
 
 func minInt(left, right int) int {

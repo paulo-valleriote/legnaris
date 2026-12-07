@@ -195,8 +195,15 @@ name, class/species (only when the concept leaves them open) and the six-ability
 applies the standard array, the background increase and the Ability Score Improvements, then fills
 saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared limit, features by
 level with source, always-prepared spells, starting equipment, attacks and resources from the
-catalog; the model does not fill those fields. Features and spells respect the 50/100 capacity and
-only always-prepared spells are listed. The review sample is `review/character_sheets.txt`. Retries
+catalog; the model does not fill those fields. The code applies the numeric species and class
+effects it can derive: Dwarven Toughness (+1 HP per level), Draconic Resilience (HP and 10 + DEX +
+CHA AC), Unarmored Defense (Barbarian and Monk), Stonecunning, Breath Weapon, Giant Ancestry,
+Adrenaline Rush, Relentless Endurance, Arcane Recovery, Magical Cunning and Stroke of Luck. It
+creates one attack for every weapon in the starting package, with range and properties. Fighting
+Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
+prepared spells, skill picks and the Monk tool choice are left to C5/C6 and listed in the review.
+Features and spells respect the 50/100 capacity and only always-prepared spells are listed. The
+review sample is `review/character_sheets.txt`. Retries
 append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
