@@ -174,3 +174,11 @@ func TestCharacterSheetsReviewSample(t *testing.T) {
 		assert.Contains(t, text, name)
 	}
 }
+
+func TestBuildCharacterCircleOfTheLandLeavesTerrainSpellsToThePlayer(t *testing.T) {
+	selection := generation.Selection{Class: "Druid", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Circle of the Land"}
+	order := []string{"wisdom", "constitution", "dexterity", "intelligence", "charisma", "strength"}
+	_, assembled := buildCharacterFixture(t, selection, "Mira", "Druid", "Elf", order)
+	spells := assembled["spells"].(map[string]any)["list"].(map[string]any)
+	assert.Empty(t, spells)
+}
