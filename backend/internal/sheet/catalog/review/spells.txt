@@ -1,9 +1,9 @@
-LGN-590 — Content catalog: spells review sample (parts 1-3: cantrips, levels 1-2)
+LGN-590 — Content catalog: spells review sample (parts 1-4: cantrips, levels 1-3)
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
 Check these fields against the official PDF: name, level, school, classes (and class-list conflict), casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
 Only names and mechanical data are stored; spell rules text is not part of the catalog.
-This sample covers the 27 SRD cantrips, the 57 level-1 spells and the 57 level-2 spells. The remaining 34 cited spell names are tracked as pending for later slices.
+This sample covers the 27 SRD cantrips, the 57 level-1 spells, the 57 level-2 spells and the 42 level-3 spells. The remaining 22 cited spell names are tracked as pending for later slices.
 Spell entries are at their alphabetical positions in the printed Spell Descriptions; each entry cites its printed page.
 
 ========================================================================
@@ -1758,4 +1758,538 @@ Range: 60 feet
 Components: V, S
 Duration: 10 minutes
 Concentration: no
+Ritual: no
+
+========================================================================
+PART 4 — LEVEL 3 SPELLS (42)
+========================================================================
+
+========================================================================
+Animate Dead (SRD 5.2.1 p. 108)
+Level: 3
+School: necromancy
+Classes: cleric (level 3), wizard (level 3)
+Casting time: 1 minute
+Range: 10 feet
+Components: V, S, M
+Material: drop of blood, piece of flesh and pinch of bone dust
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Beacon of Hope (SRD 5.2.1 p. 112)
+Level: 3
+School: abjuration
+Classes: cleric (level 3)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Bestow Curse (SRD 5.2.1 p. 112)
+Level: 3
+School: necromancy
+Classes: bard (level 3), cleric (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Blink (SRD 5.2.1 p. 113)
+Level: 3
+School: transmutation
+Classes: sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: Self
+Components: V, S
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Call Lightning (SRD 5.2.1 p. 114)
+Level: 3
+School: conjuration
+Classes: druid (level 3)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Clairvoyance (SRD 5.2.1 p. 115)
+Level: 3
+School: divination
+Classes: bard (level 3), cleric (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: 10 minutes
+Range: 1 mile(s)
+Components: V, S, M
+Material: focus (100+ GP)
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Conjure Animals (SRD 5.2.1 p. 117)
+Level: 3
+School: conjuration
+Classes: druid (level 3), ranger (level 3)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Counterspell (SRD 5.2.1 p. 120)
+Level: 3
+School: abjuration
+Classes: sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Reaction
+Casting trigger: when you see a creature within 60 feet casting a spell with Verbal, Somatic, or Material components
+Range: 60 feet
+Components: S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Create Food and Water (SRD 5.2.1 p. 120)
+Level: 3
+School: conjuration
+Classes: cleric (level 3), paladin (level 3)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Daylight (SRD 5.2.1 p. 122)
+Level: 3
+School: evocation
+Classes: cleric (level 3), druid (level 3), paladin (level 3), ranger (level 3), sorcerer (level 3)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Dispel Magic (SRD 5.2.1 p. 124)
+Level: 3
+School: abjuration
+Classes: bard (level 3), cleric (level 3), druid (level 3), paladin (level 3), ranger (level 3), sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Fear (SRD 5.2.1 p. 130)
+Level: 3
+School: illusion
+Classes: bard (level 3), sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: white feather
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Fireball (SRD 5.2.1 p. 131)
+Level: 3
+School: evocation
+Classes: sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 150 feet
+Components: V, S, M
+Material: ball of bat guano and sulfur
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Fly (SRD 5.2.1 p. 133)
+Level: 3
+School: transmutation
+Classes: sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: feather
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Gaseous Form (SRD 5.2.1 p. 134)
+Level: 3
+School: transmutation
+Classes: sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: bit of gauze
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Glyph of Warding (SRD 5.2.1 p. 136)
+Level: 3
+School: abjuration
+Classes: bard (level 3), cleric (level 3), wizard (level 3)
+Casting time: 1 hour
+Range: Touch
+Components: V, S, M
+Material: powdered diamond (200+ GP, consumed)
+Duration: Until dispelled or triggered
+Concentration: no
+Ritual: no
+
+========================================================================
+Haste (SRD 5.2.1 p. 139)
+Level: 3
+School: transmutation
+Classes: sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: shaving of licorice root
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Hypnotic Pattern (SRD 5.2.1 p. 141)
+Level: 3
+School: illusion
+Classes: bard (level 3), sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: 120 feet
+Components: S, M
+Material: pinch of confetti
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Lightning Bolt (SRD 5.2.1 p. 144)
+Level: 3
+School: evocation
+Classes: sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: bit of fur and a crystal rod
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Magic Circle (SRD 5.2.1 p. 145)
+Level: 3
+School: abjuration
+Classes: cleric (level 3), paladin (level 3), warlock (level 3), wizard (level 3)
+Casting time: 1 minute
+Range: 10 feet
+Components: V, S, M
+Material: salt and powdered silver (100+ GP, consumed)
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Major Image (SRD 5.2.1 p. 147)
+Level: 3
+School: illusion
+Classes: bard (level 3), sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: 120 feet
+Components: V, S, M
+Material: bit of fleece
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Mass Healing Word (SRD 5.2.1 p. 148)
+Level: 3
+School: abjuration
+Classes: bard (level 3), cleric (level 3)
+Casting time: Bonus action
+Range: 60 feet
+Components: V
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Meld into Stone (SRD 5.2.1 p. 148)
+Level: 3
+School: transmutation
+Classes: cleric (level 3), druid (level 3), ranger (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 8 hours
+Concentration: no
+Ritual: yes
+
+========================================================================
+Nondetection (SRD 5.2.1 p. 151)
+Level: 3
+School: abjuration
+Classes: bard (level 3), ranger (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: diamond dust (25+ GP, consumed)
+Duration: 8 hours
+Concentration: no
+Ritual: no
+
+========================================================================
+Phantom Steed (SRD 5.2.1 p. 152)
+Level: 3
+School: illusion
+Classes: wizard (level 3)
+Casting time: 1 minute
+Range: 30 feet
+Components: V, S
+Duration: 1 hour
+Concentration: no
+Ritual: yes
+
+========================================================================
+Plant Growth (SRD 5.2.1 p. 153)
+Level: 3
+School: transmutation
+Classes: bard (level 3), druid (level 3), ranger (level 3)
+Casting time: Action or 8 hours
+Range: 150 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Protection from Energy (SRD 5.2.1 p. 157)
+Level: 3
+School: abjuration
+Classes: cleric (level 3), druid (level 3), ranger (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Remove Curse (SRD 5.2.1 p. 158)
+Level: 3
+School: abjuration
+Classes: cleric (level 3), paladin (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Revivify (SRD 5.2.1 p. 159)
+Level: 3
+School: necromancy
+Classes: cleric (level 3), druid (level 3), paladin (level 3), ranger (level 3)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: diamond (300+ GP, consumed)
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Sending (SRD 5.2.1 p. 161)
+Level: 3
+School: divination
+Classes: bard (level 3), cleric (level 3), wizard (level 3)
+Casting time: Action
+Range: Unlimited
+Components: V, S, M
+Material: copper wire
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Sleet Storm (SRD 5.2.1 p. 163)
+Level: 3
+School: conjuration
+Classes: druid (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 150 feet
+Components: V, S, M
+Material: miniature umbrella
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Slow (SRD 5.2.1 p. 163)
+Level: 3
+School: transmutation
+Classes: bard (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 120 feet
+Components: V, S, M
+Material: drop of molasses
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Speak with Dead (SRD 5.2.1 p. 164)
+Level: 3
+School: necromancy
+Classes: bard (level 3), cleric (level 3), wizard (level 3)
+Casting time: Action
+Range: 10 feet
+Components: V, S, M
+Material: burning incense
+Duration: 10 minutes
+Concentration: no
+Ritual: no
+
+========================================================================
+Speak with Plants (SRD 5.2.1 p. 164)
+Level: 3
+School: transmutation
+Classes: bard (level 3), druid (level 3), ranger (level 3)
+Casting time: Action
+Range: Self
+Components: V, S
+Duration: 10 minutes
+Concentration: no
+Ritual: no
+
+========================================================================
+Spirit Guardians (SRD 5.2.1 p. 164)
+Level: 3
+School: conjuration
+Classes: cleric (level 3)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: prayer scroll
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Stinking Cloud (SRD 5.2.1 p. 165)
+Level: 3
+School: conjuration
+Classes: bard (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 90 feet
+Components: V, S, M
+Material: rotten egg
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Tiny Hut (SRD 5.2.1 p. 169)
+Level: 3
+School: evocation
+Classes: bard (level 3), wizard (level 3)
+Casting time: 1 minute
+Range: Self
+Components: V, S, M
+Material: crystal bead
+Duration: 8 hours
+Concentration: no
+Ritual: yes
+
+========================================================================
+Tongues (SRD 5.2.1 p. 169)
+Level: 3
+School: divination
+Classes: bard (level 3), cleric (level 3), sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Touch
+Components: V, M
+Material: miniature ziggurat
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Vampiric Touch (SRD 5.2.1 p. 171)
+Level: 3
+School: necromancy
+Classes: sorcerer (level 3), warlock (level 3), wizard (level 3)
+Casting time: Action
+Range: Self
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Water Breathing (SRD 5.2.1 p. 173)
+Level: 3
+School: transmutation
+Classes: druid (level 3), ranger (level 3), sorcerer (level 3), wizard (level 3)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: short reed
+Duration: 24 hours
+Concentration: no
+Ritual: yes
+
+========================================================================
+Water Walk (SRD 5.2.1 p. 173)
+Level: 3
+School: transmutation
+Classes: cleric (level 3), druid (level 3), ranger (level 3), sorcerer (level 3)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: piece of cork
+Duration: 1 hour
+Concentration: no
+Ritual: yes
+
+========================================================================
+Wind Wall (SRD 5.2.1 p. 174)
+Level: 3
+School: evocation
+Classes: druid (level 3), ranger (level 3)
+Casting time: Action
+Range: 120 feet
+Components: V, S, M
+Material: fan and a feather
+Duration: 1 minute
+Concentration: yes
 Ritual: no

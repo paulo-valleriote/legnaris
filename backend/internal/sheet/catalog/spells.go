@@ -62,7 +62,7 @@ var spellSchoolIDs = map[string]bool{
 var spellCastingTimeIDs = map[string]bool{
 	"action": true, "bonus_action": true, valueReaction: true,
 	"minute_1": true, "minute_10": true, "hour_1": true,
-	"hour_8": true, "hour_12": true, "hour_24": true, valueSpecial: true,
+	"hour_8": true, "hour_12": true, "hour_24": true, "action_or_hour_8": true, valueSpecial: true,
 }
 
 var spellRangeTypes = map[string]bool{
@@ -73,7 +73,7 @@ var spellRangeTypes = map[string]bool{
 var spellDurationIDs = map[string]bool{
 	"instantaneous": true, "round_1": true, "minute_1": true, "minute_10": true,
 	"hour_1": true, "hour_8": true, "hour_12": true, "hour_24": true, "days_10": true,
-	"until_dispelled": true, valueSpecial: true,
+	"until_dispelled": true, "until_dispelled_or_triggered": true, valueSpecial: true,
 }
 
 var spellComponentIDs = map[string]bool{"V": true, "S": true, "M": true}
@@ -84,6 +84,7 @@ var spellCastingTriggers = map[string]bool{
 	"you_or_visible_creature_falls":     true,
 	"take_damage_from_visible_creature": true,
 	"hit_by_attack_or_magic_missile":    true,
+	"see_creature_cast_spell":           true,
 }
 
 func LoadSpells() (*SpellData, error) {
@@ -135,7 +136,7 @@ func (data *SpellData) SpellByID(id string) (Spell, bool) {
 }
 
 func (data *SpellData) validate(classIDs map[string]bool) error {
-	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 141); err != nil {
+	if err := validateCatalogHeader("spell", data.Version, data.Source, data.License, len(data.Spells), 183); err != nil {
 		return err
 	}
 	entries := make([]catalogEntry, 0, len(data.Spells))
