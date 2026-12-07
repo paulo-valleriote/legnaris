@@ -4,10 +4,12 @@ Catalog version: srd-5.2.1+1.
 
 Summary
 - Entities: 511 (339 spells, 155 equipment: 38 weapons, 13 armor, 79 gear, 25 tools; 17 feats).
-- Vocabulary: 20 closed tags, 10 function and 10 theme; no free text.
-- Each entity has 1–3 function tags and 0–2 theme tags; every entity has at least one tag and every tag is used.
+- Vocabulary: 22 closed tags, 10 function and 12 theme; no free text.
+- Each entity has 1–3 function tags and 1–2 theme tags; every entity has at least one tag and every tag is used.
+- Common is the exclusive fallback for an entity with no specific theme; it never combines with another theme.
 - A tag never only repeats a field: school, weapon property, mastery and category stay in their own fields.
 - Theme may overlap a damage type, but it never replaces the damage-type field.
+- C3 reads only specific themes; C6 filters spells by specific themes. Common is not a concept or filter theme.
 
 Vocabulary
 ID           Name         Axis      Rule
@@ -25,21 +27,39 @@ fire         Fire         theme     fire, flame, heat, burning or lava
 cold         Cold         theme     cold, ice, frost or snow
 lightning    Lightning    theme     lightning, thunder, storm or electric effects
 poison       Poison       theme     poison, venom or the Poisoned condition
+acid         Acid         theme     acid, corrosion or a corrosive effect
 nature       Nature       theme     plants, animals, earth, water, weather or primal forces
 holy         Holy         theme     radiant, celestial, divine or consecrated power
 shadow       Shadow       theme     necrotic, darkness, undead, fear or curses
 mind         Mind         theme     psychic, charm, illusion, sleep, memory or telepathy
 arcane       Arcane       theme     force, raw magic, dispelling, identification or teleportation
 martial      Martial      theme     weapon combat, smites, armor or weapon enhancement
+common       Common       theme     fallback for an entity with no specific theme; never combined
 
 Coverage by entity type
 Type       Count  Function tags  Theme tags
-spells       339            497         283
-weapons       38             39           0
-armor         13             13           0
-gear          79            114          12
-tools         25             31           5
-feats         17             23          11
+spells       339            497         352
+weapons       38             39          38
+armor         13             13          13
+gear          79            114          79
+tools         25             31          25
+feats         17             23          17
+
+Common fallback by entity type
+Type       Count  Common
+spells       339      66
+weapons       38      38
+armor         13      13
+gear          79      66
+tools         25      20
+feats         17       6
+total        511     209
+
+Acid theme
+- Acid Arrow: damage, acid.
+- Acid Splash: damage, acid.
+- Vitriolic Sphere: damage, acid.
+- Acid: damage, acid.
 
 Coverage by tag
 Tag          Axis       Uses
@@ -57,18 +77,20 @@ fire         theme        22
 cold         theme         8
 lightning    theme         7
 poison       theme         8
+acid         theme         4
 nature       theme        54
 holy         theme        42
 shadow       theme        24
 mind         theme        45
 arcane       theme        82
 martial      theme        19
+common       theme       209
 
 Examples
 
 Spells (10)
 - Fireball: damage, fire — direct fire damage, no control tag.
-- Cure Wounds: healing — restores Hit Points.
+- Cure Wounds: healing, common — restores Hit Points; no specific theme, so common.
 - Hold Person: control, mind — paralyzes a humanoid; enchantment is mind.
 - Shield: defense, arcane — reaction AC bonus; force/magic ward is arcane.
 - Misty Step: mobility, arcane — short teleport; arcane movement.
@@ -79,14 +101,14 @@ Spells (10)
 - Divine Smite: damage, holy, martial — weapon attack with radiant damage; martial and holy.
 
 Equipment (10)
-- Longsword: damage — ordinary weapon: damage only; martial would repeat its category.
-- Plate Armor: defense — ordinary armor: defense only.
-- Shield: defense — AC bonus: defense.
-- Dagger: damage, stealth — concealable weapon: stealth in addition to damage.
+- Longsword: damage, common — ordinary weapon: damage plus the common fallback; martial would repeat its category.
+- Plate Armor: defense, common — ordinary armor: defense plus common.
+- Shield: defense, common — AC bonus: defense plus common.
+- Dagger: damage, stealth, common — concealable weapon: stealth, damage and common.
 - Alchemist's Fire: damage, fire — thrown flask that burns: damage and fire.
 - Holy Water: damage, holy — damages undead and fiends: damage and holy.
-- Healer's Kit: healing, support — stabilizes and supports: healing and support.
-- Thieves' Tools: utility, stealth — picking locks and disarming traps: stealth and utility.
+- Healer's Kit: healing, support, common — stabilizes and supports: healing, support and common.
+- Thieves' Tools: utility, stealth, common — picking locks and disarming traps: stealth, utility and common.
 - Arcane Focus: utility, arcane — spellcasting focus: utility and arcane.
 - Ammunition: damage, martial — weapon ammunition: damage and martial; the category is ammunition.
 
@@ -95,27 +117,40 @@ Feats (5)
 - Defense: defense, martial — armor AC bonus: defense and martial.
 - Grappler: damage, control, martial — grapple and attack: control, damage and martial.
 - Boon of the Night Spirit: defense, stealth, shadow — invisibility in dim light or darkness and damage resistance: stealth, defense and shadow.
-- Magic Initiate: utility, support — grants spells: utility and support; no arcane theme because the list can be cleric, druid or wizard.
+- Magic Initiate: utility, support, common — grants spells: utility, support and common; no arcane theme because the list can be cleric, druid or wizard.
+
+New theme examples
+- Acid Arrow: damage, acid — specific acid theme.
+- Acid: damage, acid — specific acid theme.
+- Longsword: damage, common — no specific theme; common is the fallback, not a specific effect.
 
 Borderline decisions
-- Dagger: stealth. A dagger is concealable, so stealth describes the item itself; no weapon field says stealth.
+- Dagger: stealth plus common. A dagger is concealable, so stealth describes the item itself; no weapon field says stealth, and it has no specific theme.
 - Ammunition: martial. The item category is ammunition, not martial; martial describes its use with weapons.
-- Acid, Acid Arrow, Vitriolic Sphere: no theme. The closed list has no acid theme; poison would be wrong, so these stay damage-only.
+- Acid, Acid Arrow, Acid Splash, Vitriolic Sphere: acid. These are actual acid/corrosion effects, so they take the new acid theme and no common.
+- Chromatic Orb, Dragon's Breath, Glyph of Warding, Prismatic Spray, Prismatic Wall, Sorcerous Burst, Conjure Minor Elementals: arcane, not acid. They choose or mix damage types; arcane stays stable instead of adding acid and other elements.
+- Protection from Energy, Resistance: common. They can name any damage type, so a single element would be arbitrary; common is the fallback.
+- Storm of Vengeance: nature and lightning. The storm is natural and its thunder/lightning maps to lightning; acid rain is one part of a mixed storm and the spell already has two themes.
+- Modify Memory, Water Walk, Zone of Truth, Summon Dragon: no acid. "Acid" appears only in an example, a liquid list, a random object table or a stat block, not as the spell's damage or effect.
 - Alchemist's Fire, Oil, Torch, Tinderbox: fire. The fire theme comes from actual burning, not from a damage-type field.
 - Fire Shield: fire and cold. The spell has two real modes, warm and chill; both themes are recorded.
-- Storm of Vengeance: nature and lightning. The storm is natural, and its thunder/lightning is mapped to the lightning theme.
-- Chromatic Orb, Dragon's Breath, Prismatic Spray, Prismatic Wall, Glyph of Warding, Symbol: arcane. These choose or mix damage types; arcane is stable instead of listing every element or inventing more than two themes.
-- Protection from Energy, Resistance: no theme. They can name any damage type, so a single element would be arbitrary.
 - True Strike: martial and holy. A weapon attack that adds radiant damage.
 - Shillelagh: nature and martial. A druidic weapon enhancement; both the natural focus and the weapon use are real.
-- Magic Initiate: no arcane theme. The feat can choose cleric, druid or wizard spells, so arcane would be too narrow.
-- Antitoxin: defense only. It prevents or ends poison; it does not deal poison, so no poison theme.
+- Magic Initiate: no arcane theme. The feat can choose cleric, druid or wizard spells, so arcane would be too narrow; common is the fallback.
+- Antitoxin: defense plus common. It prevents or ends poison; it does not deal poison, so no poison theme.
 - Holy Water: damage and holy. It is a consumable that damages undead and fiends, not a spell.
 - Hunting Trap: damage and control. It deals damage and restrains the target.
-- All ordinary weapons and armor: damage or defense only. Themes are reserved for semantic cases; martial would repeat the weapon category and defense is already the armor function.
+- All ordinary weapons and armor: damage/defense plus common. Common is the fallback when there is no semantic theme; martial would repeat the weapon category.
+- Common with a specific theme: never. Common is exclusive; every entity has either one or two specific themes, or common alone.
+
+Consumer rules
+- C3 reads a specific theme from the concept; it must ignore common.
+- C6 filters spells by a specific theme; it must not offer common as a filter and must ignore it when filling by function.
+- Common is a catalog fallback label, not a user-facing tag choice, chip or recommendation.
 
 How to change a tag
 - The vocabulary is the single `catalogTags` slice in `backend/internal/sheet/catalog/tags.go`; edit the id, name or axis there.
 - Assignments are the `tags` arrays in `spells.json`, `equipment.json` and `feats.json`; use tag ids only.
+- Give an entity a specific theme or common, never both; every entity needs 1–2 themes.
 - Run `go test ./backend/internal/sheet/catalog ./backend/internal/sheet/template` and update this sample if the vocabulary or counts change.
 - The full 511-entity mapping stays in the JSON and in the tests; this sample is the summary for review, not 500 loose lines.

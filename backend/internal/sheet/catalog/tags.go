@@ -31,12 +31,14 @@ var catalogTags = []Tag{
 	{ID: "cold", Name: "Cold", Axis: tagAxisTheme},
 	{ID: "lightning", Name: "Lightning", Axis: tagAxisTheme},
 	{ID: "poison", Name: "Poison", Axis: tagAxisTheme},
+	{ID: "acid", Name: "Acid", Axis: tagAxisTheme},
 	{ID: "nature", Name: "Nature", Axis: tagAxisTheme},
 	{ID: "holy", Name: "Holy", Axis: tagAxisTheme},
 	{ID: "shadow", Name: "Shadow", Axis: tagAxisTheme},
 	{ID: "mind", Name: "Mind", Axis: tagAxisTheme},
 	{ID: "arcane", Name: "Arcane", Axis: tagAxisTheme},
 	{ID: valueMartial, Name: "Martial", Axis: tagAxisTheme},
+	{ID: "common", Name: "Common", Axis: tagAxisTheme},
 }
 
 var catalogTagByID = buildTagIndex()
@@ -60,8 +62,8 @@ func buildTagIndex() map[string]Tag {
 }
 
 func validateTagVocabulary() error {
-	if len(catalogTags) != 20 {
-		return fmt.Errorf("catalog has %d tags, want 20", len(catalogTags))
+	if len(catalogTags) != 22 {
+		return fmt.Errorf("catalog has %d tags, want 22", len(catalogTags))
 	}
 	ids := make(map[string]bool, len(catalogTags))
 	names := make(map[string]bool, len(catalogTags))
@@ -84,8 +86,8 @@ func validateTagVocabulary() error {
 			return fmt.Errorf("tag %q has invalid axis %q", tag.ID, tag.Axis)
 		}
 	}
-	if function != 10 || theme != 10 {
-		return fmt.Errorf("catalog has %d function and %d theme tags, want 10 and 10", function, theme)
+	if function != 10 || theme != 12 {
+		return fmt.Errorf("catalog has %d function and %d theme tags, want 10 and 12", function, theme)
 	}
 	return nil
 }
@@ -115,8 +117,11 @@ func validateEntityTags(entity string, tags []string) error {
 	if function < 1 || function > 3 {
 		return fmt.Errorf("%s has %d function tags, want 1 to 3", entity, function)
 	}
-	if theme > 2 {
-		return fmt.Errorf("%s has %d theme tags, want at most 2", entity, theme)
+	if theme < 1 || theme > 2 {
+		return fmt.Errorf("%s has %d theme tags, want 1 or 2", entity, theme)
+	}
+	if seen["common"] && theme > 1 {
+		return fmt.Errorf("%s combines the common tag with another theme", entity)
 	}
 	return nil
 }

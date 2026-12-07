@@ -43,7 +43,7 @@ func catalogTaggedEntities() []taggedEntity {
 
 func TestTagVocabulary(t *testing.T) {
 	tags := TagVocabulary()
-	require.Len(t, tags, 20)
+	require.Len(t, tags, 22)
 	require.NoError(t, validateTagVocabulary())
 	ids := make(map[string]bool, len(tags))
 	names := make(map[string]bool, len(tags))
@@ -65,7 +65,7 @@ func TestTagVocabulary(t *testing.T) {
 		}
 	}
 	assert.Equal(t, 10, function)
-	assert.Equal(t, 10, theme)
+	assert.Equal(t, 12, theme)
 
 	tags[0].Name = "Changed"
 	assert.NotEqual(t, "Changed", TagVocabulary()[0].Name)
@@ -94,7 +94,11 @@ func TestTagCoverage(t *testing.T) {
 		}
 		assert.GreaterOrEqual(t, functions, 1, "%s %q has no function tag", item.kind, item.id)
 		assert.LessOrEqual(t, functions, 3, "%s %q has too many function tags", item.kind, item.id)
+		assert.GreaterOrEqual(t, themes, 1, "%s %q has no theme tag", item.kind, item.id)
 		assert.LessOrEqual(t, themes, 2, "%s %q has too many theme tags", item.kind, item.id)
+		if seen["common"] {
+			assert.Equal(t, 1, themes, "%s %q combines common with another theme", item.kind, item.id)
+		}
 	}
 	for _, tag := range catalogTags {
 		assert.Positive(t, used[tag.ID], "tag %q is not used", tag.ID)
@@ -130,14 +134,17 @@ func TestValidateEntityTags(t *testing.T) {
 		tags    []string
 		wantErr bool
 	}{
-		{name: "Happy path: one function tag", tags: []string{"damage"}},
+		{name: "Happy path: one function and common", tags: []string{"damage", "common"}},
+		{name: "Happy path: one function and one theme", tags: []string{"damage", "fire"}},
 		{name: "Happy path: three functions and two themes", tags: []string{"damage", "control", "support", "fire", "mind"}},
 		{name: "Error: no tags", tags: nil, wantErr: true},
 		{name: "Error: unknown tag", tags: []string{"luck"}, wantErr: true},
-		{name: "Error: duplicate tag", tags: []string{"damage", "damage"}, wantErr: true},
+		{name: "Error: duplicate tag", tags: []string{"damage", "fire", "fire"}, wantErr: true},
 		{name: "Error: theme only", tags: []string{"fire"}, wantErr: true},
-		{name: "Error: four function tags", tags: []string{"damage", "healing", "control", "defense"}, wantErr: true},
+		{name: "Error: no theme", tags: []string{"damage"}, wantErr: true},
+		{name: "Error: four function tags", tags: []string{"damage", "healing", "control", "defense", "common"}, wantErr: true},
 		{name: "Error: three theme tags", tags: []string{"damage", "fire", "cold", "mind"}, wantErr: true},
+		{name: "Error: common with another theme", tags: []string{"damage", "common", "fire"}, wantErr: true},
 	}
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {

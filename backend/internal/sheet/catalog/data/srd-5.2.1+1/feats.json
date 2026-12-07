@@ -8,7 +8,8 @@
       "name": "Alert",
       "tags": [
         "defense",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "category": "origin",
       "repeatable": false,
@@ -24,7 +25,8 @@
       "name": "Magic Initiate",
       "tags": [
         "utility",
-        "support"
+        "support",
+        "common"
       ],
       "category": "origin",
       "repeatable": true,
@@ -67,7 +69,8 @@
       "id": "skilled",
       "name": "Skilled",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "category": "origin",
       "repeatable": true,
@@ -84,7 +87,8 @@
       "id": "ability_score_improvement",
       "name": "Ability Score Improvement",
       "tags": [
-        "support"
+        "support",
+        "common"
       ],
       "category": "general",
       "repeatable": true,
@@ -332,7 +336,8 @@
       "id": "boon_of_fate",
       "name": "Boon of Fate",
       "tags": [
-        "support"
+        "support",
+        "common"
       ],
       "category": "epic_boon",
       "repeatable": false,
@@ -501,7 +506,8 @@
       "name": "Boon of Truesight",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "category": "epic_boon",
       "repeatable": false,

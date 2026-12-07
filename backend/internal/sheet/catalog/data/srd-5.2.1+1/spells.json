@@ -7,7 +7,8 @@
       "id": "acid_arrow",
       "name": "Acid Arrow",
       "tags": [
-        "damage"
+        "damage",
+        "acid"
       ],
       "level": 2,
       "school": "evocation",
@@ -38,7 +39,8 @@
       "id": "acid_splash",
       "name": "Acid Splash",
       "tags": [
-        "damage"
+        "damage",
+        "acid"
       ],
       "level": 0,
       "school": "evocation",
@@ -70,7 +72,8 @@
       "name": "Aid",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "abjuration",
@@ -118,7 +121,8 @@
       "name": "Alarm",
       "tags": [
         "defense",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 1,
       "school": "abjuration",
@@ -154,7 +158,8 @@
       "name": "Alter Self",
       "tags": [
         "utility",
-        "stealth"
+        "stealth",
+        "common"
       ],
       "level": 2,
       "school": "transmutation",
@@ -370,7 +375,8 @@
       "name": "Antilife Shell",
       "tags": [
         "control",
-        "defense"
+        "defense",
+        "common"
       ],
       "level": 5,
       "school": "abjuration",
@@ -712,7 +718,8 @@
       "name": "Augury",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 2,
       "school": "divination",
@@ -1273,7 +1280,8 @@
       "name": "Blur",
       "tags": [
         "defense",
-        "stealth"
+        "stealth",
+        "common"
       ],
       "level": 2,
       "school": "illusion",
@@ -1909,7 +1917,8 @@
       "name": "Comprehend Languages",
       "tags": [
         "utility",
-        "social"
+        "social",
+        "common"
       ],
       "level": 1,
       "school": "divination",
@@ -2513,7 +2522,8 @@
       "id": "create_food_and_water",
       "name": "Create Food and Water",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 3,
       "school": "conjuration",
@@ -2623,7 +2633,8 @@
       "id": "creation",
       "name": "Creation",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 5,
       "school": "illusion",
@@ -2659,7 +2670,8 @@
       "id": "cure_wounds",
       "name": "Cure Wounds",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 1,
       "school": "abjuration",
@@ -2782,7 +2794,8 @@
       "name": "Darkvision",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 2,
       "school": "transmutation",
@@ -3062,7 +3075,8 @@
       "name": "Detect Poison and Disease",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 1,
       "school": "divination",
@@ -3381,7 +3395,8 @@
       "name": "Divination",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 4,
       "school": "divination",
@@ -3838,7 +3853,8 @@
       "id": "enhance_ability",
       "name": "Enhance Ability",
       "tags": [
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "transmutation",
@@ -3889,7 +3905,8 @@
       "name": "Enlarge/Reduce",
       "tags": [
         "control",
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "transmutation",
@@ -4070,7 +4087,8 @@
       "id": "expeditious_retreat",
       "name": "Expeditious Retreat",
       "tags": [
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 1,
       "school": "transmutation",
@@ -4145,7 +4163,8 @@
       "id": "fabricate",
       "name": "Fabricate",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 4,
       "school": "transmutation",
@@ -4174,7 +4193,8 @@
       "name": "Faerie Fire",
       "tags": [
         "control",
-        "support"
+        "support",
+        "common"
       ],
       "level": 1,
       "school": "evocation",
@@ -4317,7 +4337,8 @@
       "name": "Feather Fall",
       "tags": [
         "defense",
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 1,
       "school": "transmutation",
@@ -4422,7 +4443,8 @@
       "name": "Find Traps",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 2,
       "school": "divination",
@@ -4458,7 +4480,8 @@
       "name": "Find the Path",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 6,
       "school": "divination",
@@ -4793,7 +4816,8 @@
       "id": "flesh_to_stone",
       "name": "Flesh to Stone",
       "tags": [
-        "control"
+        "control",
+        "common"
       ],
       "level": 6,
       "school": "transmutation",
@@ -4866,7 +4890,8 @@
       "id": "fly",
       "name": "Fly",
       "tags": [
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 3,
       "school": "transmutation",
@@ -4905,7 +4930,8 @@
       "name": "Fog Cloud",
       "tags": [
         "control",
-        "stealth"
+        "stealth",
+        "common"
       ],
       "level": 1,
       "school": "conjuration",
@@ -5023,7 +5049,8 @@
       "name": "Foresight",
       "tags": [
         "defense",
-        "support"
+        "support",
+        "common"
       ],
       "level": 9,
       "school": "divination",
@@ -5067,7 +5094,8 @@
       "name": "Freedom of Movement",
       "tags": [
         "defense",
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 4,
       "school": "abjuration",
@@ -5148,7 +5176,8 @@
       "name": "Gaseous Form",
       "tags": [
         "defense",
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 3,
       "school": "transmutation",
@@ -5277,7 +5306,8 @@
       "id": "gentle_repose",
       "name": "Gentle Repose",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 2,
       "school": "necromancy",
@@ -5347,7 +5377,8 @@
       "name": "Glibness",
       "tags": [
         "social",
-        "support"
+        "support",
+        "common"
       ],
       "level": 8,
       "school": "enchantment",
@@ -5491,7 +5522,8 @@
       "id": "grease",
       "name": "Grease",
       "tags": [
-        "control"
+        "control",
+        "common"
       ],
       "level": 1,
       "school": "conjuration",
@@ -5526,7 +5558,8 @@
       "id": "greater_invisibility",
       "name": "Greater Invisibility",
       "tags": [
-        "stealth"
+        "stealth",
+        "common"
       ],
       "level": 4,
       "school": "illusion",
@@ -5562,7 +5595,8 @@
       "name": "Greater Restoration",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 5,
       "school": "abjuration",
@@ -5680,7 +5714,8 @@
       "id": "guidance",
       "name": "Guidance",
       "tags": [
-        "support"
+        "support",
+        "common"
       ],
       "level": 0,
       "school": "divination",
@@ -5893,7 +5928,8 @@
       "name": "Haste",
       "tags": [
         "mobility",
-        "support"
+        "support",
+        "common"
       ],
       "level": 3,
       "school": "transmutation",
@@ -5928,7 +5964,8 @@
       "id": "heal",
       "name": "Heal",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 6,
       "school": "abjuration",
@@ -5960,7 +5997,8 @@
       "id": "healing_word",
       "name": "Healing Word",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 1,
       "school": "abjuration",
@@ -6062,7 +6100,8 @@
       "name": "Heroes' Feast",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 6,
       "school": "conjuration",
@@ -6105,7 +6144,8 @@
       "name": "Heroism",
       "tags": [
         "defense",
-        "support"
+        "support",
+        "common"
       ],
       "level": 1,
       "school": "enchantment",
@@ -6824,7 +6864,8 @@
       "id": "jump",
       "name": "Jump",
       "tags": [
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 1,
       "school": "transmutation",
@@ -6902,7 +6943,8 @@
       "name": "Legend Lore",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 5,
       "school": "divination",
@@ -6959,7 +7001,8 @@
       "name": "Lesser Restoration",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "abjuration",
@@ -7037,7 +7080,8 @@
       "id": "light",
       "name": "Light",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 0,
       "school": "evocation",
@@ -7152,7 +7196,8 @@
       "id": "locate_creature",
       "name": "Locate Creature",
       "tags": [
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 4,
       "school": "divination",
@@ -7204,7 +7249,8 @@
       "name": "Locate Object",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 2,
       "school": "divination",
@@ -7255,7 +7301,8 @@
       "name": "Longstrider",
       "tags": [
         "mobility",
-        "support"
+        "support",
+        "common"
       ],
       "level": 1,
       "school": "transmutation",
@@ -7373,7 +7420,8 @@
       "name": "Magic Circle",
       "tags": [
         "control",
-        "defense"
+        "defense",
+        "common"
       ],
       "level": 3,
       "school": "abjuration",
@@ -7650,7 +7698,8 @@
       "id": "mass_cure_wounds",
       "name": "Mass Cure Wounds",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 5,
       "school": "abjuration",
@@ -7686,7 +7735,8 @@
       "id": "mass_heal",
       "name": "Mass Heal",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 9,
       "school": "abjuration",
@@ -7714,7 +7764,8 @@
       "id": "mass_healing_word",
       "name": "Mass Healing Word",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 3,
       "school": "abjuration",
@@ -7850,7 +7901,8 @@
       "id": "mending",
       "name": "Mending",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 0,
       "school": "transmutation",
@@ -8832,7 +8884,8 @@
       "id": "power_word_heal",
       "name": "Power Word Heal",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 9,
       "school": "enchantment",
@@ -8944,7 +8997,8 @@
       "name": "Prayer of Healing",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "abjuration",
@@ -9228,7 +9282,8 @@
       "id": "protection_from_energy",
       "name": "Protection from Energy",
       "tags": [
-        "defense"
+        "defense",
+        "common"
       ],
       "level": 3,
       "school": "abjuration",
@@ -9359,7 +9414,8 @@
       "id": "purify_food_and_drink",
       "name": "Purify Food and Drink",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 1,
       "school": "transmutation",
@@ -9609,7 +9665,8 @@
       "name": "Remove Curse",
       "tags": [
         "healing",
-        "support"
+        "support",
+        "common"
       ],
       "level": 3,
       "school": "abjuration",
@@ -9681,7 +9738,8 @@
       "id": "resistance",
       "name": "Resistance",
       "tags": [
-        "defense"
+        "defense",
+        "common"
       ],
       "level": 0,
       "school": "abjuration",
@@ -10087,7 +10145,8 @@
       "name": "See Invisibility",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 2,
       "school": "divination",
@@ -10478,7 +10537,8 @@
       "name": "Silence",
       "tags": [
         "control",
-        "stealth"
+        "stealth",
+        "common"
       ],
       "level": 2,
       "school": "illusion",
@@ -10669,7 +10729,8 @@
       "id": "slow",
       "name": "Slow",
       "tags": [
-        "control"
+        "control",
+        "common"
       ],
       "level": 3,
       "school": "transmutation",
@@ -10736,7 +10797,8 @@
       "id": "spare_the_dying",
       "name": "Spare the Dying",
       "tags": [
-        "healing"
+        "healing",
+        "common"
       ],
       "level": 0,
       "school": "necromancy",
@@ -10884,7 +10946,8 @@
       "id": "spider_climb",
       "name": "Spider Climb",
       "tags": [
-        "mobility"
+        "mobility",
+        "common"
       ],
       "level": 2,
       "school": "transmutation",
@@ -11581,7 +11644,8 @@
       "id": "thaumaturgy",
       "name": "Thaumaturgy",
       "tags": [
-        "utility"
+        "utility",
+        "common"
       ],
       "level": 0,
       "school": "transmutation",
@@ -11716,7 +11780,8 @@
       "name": "Tongues",
       "tags": [
         "utility",
-        "social"
+        "social",
+        "common"
       ],
       "level": 3,
       "school": "divination",
@@ -11904,7 +11969,8 @@
       "name": "True Seeing",
       "tags": [
         "utility",
-        "exploration"
+        "exploration",
+        "common"
       ],
       "level": 6,
       "school": "divination",
@@ -12134,7 +12200,8 @@
       "id": "vitriolic_sphere",
       "name": "Vitriolic Sphere",
       "tags": [
-        "damage"
+        "damage",
+        "acid"
       ],
       "level": 4,
       "school": "evocation",
@@ -12357,7 +12424,8 @@
       "name": "Warding Bond",
       "tags": [
         "defense",
-        "support"
+        "support",
+        "common"
       ],
       "level": 2,
       "school": "abjuration",
@@ -12683,7 +12751,8 @@
       "name": "Zone of Truth",
       "tags": [
         "control",
-        "social"
+        "social",
+        "common"
       ],
       "level": 2,
       "school": "enchantment",
