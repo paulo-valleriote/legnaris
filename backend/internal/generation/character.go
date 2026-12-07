@@ -3,6 +3,7 @@ package generation
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -178,6 +179,9 @@ func characterRecalculate(assembled map[string]any, updates map[string]any, dag 
 }
 
 func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, error) {
+	if !characterSet(order.Order) {
+		return nil, fmt.Errorf("ability order must list all six abilities exactly once")
+	}
 	classes := catalog.MustLoad().Classes
 	class, ok := findClass(classes, firstNonEmpty(selection.Class, order.Class))
 	if !ok {
@@ -210,7 +214,6 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 		"abilities": characterAbilityValues(scores),
 		"saves":     characterSaveValues(class),
 		"skills":    characterSkillValues(class, background),
-		"armor":     characterArmorValues(class, nil),
 		"hitDice": map[string]any{"primary": map[string]any{
 			"size": hitDieSize(class.HitDie),
 		}},
@@ -231,7 +234,7 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 	values["coins"].(map[string]any)["gp"] = gold
 	values["inventory"] = map[string]any{schemaItems: inventory}
 	values["armor"] = characterArmorValues(class, inventory)
-	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(inventory)
+	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(class, inventory)
 	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory)}
 	values["features"] = map[string]any{characterKeyList: characterFeatures(class, species, background, subclass, level)}
 	values["spells"] = map[string]any{characterKeyList: characterSpells(species, subclass, level)}
@@ -324,10 +327,15 @@ func characterSubclass(selection Selection, class catalog.Class, level int) stri
 	if level < 3 {
 		return ""
 	}
+	subclasses := catalog.MustLoadSubclasses().Subclasses
 	if selection.Subclass != "" {
-		return selection.Subclass
+		for _, subclass := range subclasses {
+			if subclass.Name == selection.Subclass && subclass.ClassID == class.ID {
+				return subclass.Name
+			}
+		}
 	}
-	for _, subclass := range catalog.MustLoadSubclasses().Subclasses {
+	for _, subclass := range subclasses {
 		if subclass.ClassID == class.ID {
 			return subclass.Name
 		}
@@ -525,7 +533,7 @@ func characterResources(class catalog.Class, scores map[string]int, level int) [
 			max = resource.MaxByLevel[level-1]
 		}
 		if resource.MaxAbility != "" {
-			mod := (scores[resource.MaxAbility] - 10) / 2
+			mod := int(math.Floor(float64(scores[resource.MaxAbility]-10) / 2))
 			max = maxInt(resource.MaxMinimum, mod)
 		}
 		if max <= 0 {
@@ -753,18 +761,10 @@ func armorAllowed(class catalog.Class, category string) bool {
 	return false
 }
 
-func characterArmorStrength(inventory []any) int {
-	for _, raw := range inventory {
-		item, ok := raw.(map[string]any)
-		if !ok {
-			continue
-		}
-		name, _ := item[characterKeyName].(string)
-		for _, armor := range catalog.MustLoadEquipment().Armors {
-			if strings.EqualFold(armor.Name, name) {
-				return armor.StrengthMin
-			}
-		}
+func characterArmorStrength(class catalog.Class, inventory []any) int {
+	best, found, _ := characterBestArmor(class, inventory)
+	if found {
+		return best.StrengthMin
 	}
 	return 0
 }
