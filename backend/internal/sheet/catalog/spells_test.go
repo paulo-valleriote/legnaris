@@ -848,7 +848,7 @@ func TestSpellByIDRejectsUnknown(t *testing.T) {
 func TestValidateSpellRejectsIncompleteValues(t *testing.T) {
 	classIDs := map[string]bool{"wizard": true}
 	valid := Spell{
-		ID: "probe", Name: "Probe", Level: 0, School: "evocation",
+		ID: "probe", Name: "Probe", Tags: []string{"damage"}, Level: 0, School: "evocation",
 		Classes: []SpellClass{{ID: "wizard", Level: 0}}, CastingTime: "action",
 		Range: SpellRange{Type: "self"}, Components: []string{"V"}, Duration: "instantaneous",
 	}

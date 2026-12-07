@@ -16,6 +16,7 @@ type SpellData struct {
 type Spell struct {
 	ID                string             `json:"id"`
 	Name              string             `json:"name"`
+	Tags              []string           `json:"tags"`
 	Level             int                `json:"level"`
 	School            string             `json:"school"`
 	Classes           []SpellClass       `json:"classes"`
@@ -173,6 +174,9 @@ func (data *SpellData) validate(classIDs map[string]bool) error {
 }
 
 func validateSpell(spell Spell, classIDs map[string]bool) error {
+	if err := validateEntityTags("spell", spell.Tags); err != nil {
+		return err
+	}
 	if err := validateSpellClasses(spell, classIDs); err != nil {
 		return err
 	}

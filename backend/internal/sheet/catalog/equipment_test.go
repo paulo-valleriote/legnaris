@@ -228,21 +228,21 @@ func TestTools(t *testing.T) {
 
 func TestEquipmentValidation(t *testing.T) {
 	t.Run("Error: ammunition property without range", func(t *testing.T) {
-		weapon := Weapon{Category: "simple", Kind: "ranged", Damage: "1d4", DamageType: "piercing", Mastery: "slow",
+		weapon := Weapon{Tags: []string{"damage"}, Category: "simple", Kind: "ranged", Damage: "1d4", DamageType: "piercing", Mastery: "slow",
 			Properties: []WeaponProperty{{ID: "ammunition"}}}
 		require.Error(t, validateWeapon(weapon))
 	})
 	t.Run("Error: shield without an AC bonus", func(t *testing.T) {
-		require.Error(t, validateArmor(Armor{Category: "shield"}))
+		require.Error(t, validateArmor(Armor{Tags: []string{"defense"}, Category: "shield"}))
 	})
 	t.Run("Error: ammunition variant without quantity", func(t *testing.T) {
-		require.Error(t, validateGear(GearItem{Category: "ammunition", Variants: []Variant{{Name: "Arrows"}}}))
+		require.Error(t, validateGear(GearItem{Tags: []string{"damage"}, Category: "ammunition", Variants: []Variant{{Name: "Arrows"}}}))
 	})
 	t.Run("Error: tool with an unknown ability", func(t *testing.T) {
-		require.Error(t, validateTool(Tool{Category: "other", Ability: "luck"}))
+		require.Error(t, validateTool(Tool{Tags: []string{"utility"}, Category: "other", Ability: "luck"}))
 	})
 	t.Run("Error: gear with an unknown weight note", func(t *testing.T) {
-		require.Error(t, validateGear(GearItem{Category: "gear", WeightNote: "empty"}))
+		require.Error(t, validateGear(GearItem{Tags: []string{"utility"}, Category: "gear", WeightNote: "empty"}))
 	})
 }
 

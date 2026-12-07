@@ -310,7 +310,12 @@ and consumption; multi-component materials carry their own component list with q
 per-component consumption), duration with an up-to flag, concentration and ritual. The `classes`
 field keeps the per-spell header; where the printed class lists disagree (Phantasmal Force),
 `class_list_conflict` records the header and class-list sides.
-Damage, save, area and scaling are not stored; tags arrive in a later slice. A test keeps every
+Damage, save, area and scaling are not stored. Every spell, equipment item and feat carries tags
+from a closed vocabulary of 20 tags in two axes (10 function and 10 theme), loaded and validated at
+boot; each entity has 1-3 function tags and 0-2 theme tags, with no free text and no tag that only
+repeats a field. C3 reads theme tags from a concept; C6 filters spells by theme and fills by
+function; no tag chips or user tag validation ship in this slice. The `review/tags.txt` sample
+summarizes the vocabulary, coverage, 25 examples and borderline assignments. A test keeps every
 spell name cited by the other catalog entities present in `spells.json`. Prepared and granted
 spells are stored by SRD name until the spells entity
 type supplies ids and the cross-reference. Equipment carries exact costs in copper pieces and weights

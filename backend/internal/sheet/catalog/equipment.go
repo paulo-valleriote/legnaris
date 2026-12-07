@@ -20,6 +20,7 @@ type EquipmentData struct {
 type Weapon struct {
 	ID         string           `json:"id"`
 	Name       string           `json:"name"`
+	Tags       []string         `json:"tags"`
 	Category   string           `json:"category"`
 	Kind       string           `json:"kind"`
 	Damage     string           `json:"damage"`
@@ -40,25 +41,27 @@ type WeaponProperty struct {
 }
 
 type Armor struct {
-	ID                  string `json:"id"`
-	Name                string `json:"name"`
-	Category            string `json:"category"`
-	ACBase              int    `json:"ac_base,omitempty"`
-	ACBonus             int    `json:"ac_bonus,omitempty"`
-	DexBonus            bool   `json:"dex_bonus"`
-	DexMax              int    `json:"dex_max,omitempty"`
-	StrengthMin         int    `json:"strength_min,omitempty"`
-	StealthDisadvantage bool   `json:"stealth_disadvantage,omitempty"`
-	DonMinutes          int    `json:"don_minutes,omitempty"`
-	DoffMinutes         int    `json:"doff_minutes,omitempty"`
-	DonAction           string `json:"don_action,omitempty"`
-	WeightOZ            int    `json:"weight_oz"`
-	CostCP              int    `json:"cost_cp"`
+	ID                  string   `json:"id"`
+	Name                string   `json:"name"`
+	Tags                []string `json:"tags"`
+	Category            string   `json:"category"`
+	ACBase              int      `json:"ac_base,omitempty"`
+	ACBonus             int      `json:"ac_bonus,omitempty"`
+	DexBonus            bool     `json:"dex_bonus"`
+	DexMax              int      `json:"dex_max,omitempty"`
+	StrengthMin         int      `json:"strength_min,omitempty"`
+	StealthDisadvantage bool     `json:"stealth_disadvantage,omitempty"`
+	DonMinutes          int      `json:"don_minutes,omitempty"`
+	DoffMinutes         int      `json:"doff_minutes,omitempty"`
+	DonAction           string   `json:"don_action,omitempty"`
+	WeightOZ            int      `json:"weight_oz"`
+	CostCP              int      `json:"cost_cp"`
 }
 
 type GearItem struct {
 	ID           string    `json:"id"`
 	Name         string    `json:"name"`
+	Tags         []string  `json:"tags"`
 	Category     string    `json:"category"`
 	CostCP       int       `json:"cost_cp"`
 	CostVaries   bool      `json:"cost_varies,omitempty"`
@@ -72,6 +75,7 @@ type GearItem struct {
 type Tool struct {
 	ID           string    `json:"id"`
 	Name         string    `json:"name"`
+	Tags         []string  `json:"tags"`
 	Category     string    `json:"category"`
 	Ability      string    `json:"ability"`
 	CostCP       int       `json:"cost_cp"`
@@ -90,7 +94,7 @@ type Variant struct {
 	Storage  string `json:"storage,omitempty"`
 }
 
-var equipmentWeaponCategories = map[string]bool{"simple": true, "martial": true}
+var equipmentWeaponCategories = map[string]bool{"simple": true, valueMartial: true}
 
 var equipmentWeaponKinds = map[string]bool{"melee": true, "ranged": true}
 
@@ -201,6 +205,9 @@ func validateEquipmentCounts(data *EquipmentData) error {
 }
 
 func validateWeapon(weapon Weapon) error {
+	if err := validateEntityTags("weapon", weapon.Tags); err != nil {
+		return err
+	}
 	if !equipmentWeaponCategories[weapon.Category] {
 		return fmt.Errorf("invalid category %q", weapon.Category)
 	}
@@ -255,6 +262,9 @@ func validateWeaponProperty(property WeaponProperty) error {
 }
 
 func validateArmor(armor Armor) error {
+	if err := validateEntityTags("armor", armor.Tags); err != nil {
+		return err
+	}
 	if !equipmentArmorCategories[armor.Category] {
 		return fmt.Errorf("invalid category %q", armor.Category)
 	}
@@ -290,6 +300,9 @@ func validateArmorAC(armor Armor) error {
 }
 
 func validateGear(item GearItem) error {
+	if err := validateEntityTags("gear item", item.Tags); err != nil {
+		return err
+	}
 	if !equipmentGearCategories[item.Category] {
 		return fmt.Errorf("invalid category %q", item.Category)
 	}
@@ -316,6 +329,9 @@ func validateGear(item GearItem) error {
 }
 
 func validateTool(tool Tool) error {
+	if err := validateEntityTags("tool", tool.Tags); err != nil {
+		return err
+	}
 	if !equipmentToolCategories[tool.Category] {
 		return fmt.Errorf("invalid category %q", tool.Category)
 	}

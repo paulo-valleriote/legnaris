@@ -1,0 +1,132 @@
+package catalog
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestTagVocabulary(t *testing.T) {
+	tags := TagVocabulary()
+	require.Len(t, tags, 20)
+	require.NoError(t, validateTagVocabulary())
+	ids := make(map[string]bool, len(tags))
+	names := make(map[string]bool, len(tags))
+	function, theme := 0, 0
+	for _, tag := range tags {
+		assert.NotEmpty(t, tag.ID)
+		assert.NotEmpty(t, tag.Name)
+		assert.False(t, ids[tag.ID], tag.ID)
+		assert.False(t, names[tag.Name], tag.Name)
+		ids[tag.ID] = true
+		names[tag.Name] = true
+		switch tag.Axis {
+		case tagAxisFunction:
+			function++
+		case tagAxisTheme:
+			theme++
+		default:
+			t.Errorf("tag %q has invalid axis %q", tag.ID, tag.Axis)
+		}
+	}
+	assert.Equal(t, 10, function)
+	assert.Equal(t, 10, theme)
+
+	tags[0].Name = "Changed"
+	assert.NotEqual(t, "Changed", TagVocabulary()[0].Name)
+}
+
+func TestTagCoverage(t *testing.T) {
+	type entity struct {
+		kind string
+		id   string
+		tags []string
+	}
+	entities := make([]entity, 0, 511)
+	for _, spell := range MustLoadSpells().Spells {
+		entities = append(entities, entity{kind: "spell", id: spell.ID, tags: spell.Tags})
+	}
+	equipment := MustLoadEquipment()
+	for _, weapon := range equipment.Weapons {
+		entities = append(entities, entity{kind: "weapon", id: weapon.ID, tags: weapon.Tags})
+	}
+	for _, armor := range equipment.Armors {
+		entities = append(entities, entity{kind: "armor", id: armor.ID, tags: armor.Tags})
+	}
+	for _, item := range equipment.Gear {
+		entities = append(entities, entity{kind: "gear", id: item.ID, tags: item.Tags})
+	}
+	for _, tool := range equipment.Tools {
+		entities = append(entities, entity{kind: "tool", id: tool.ID, tags: tool.Tags})
+	}
+	for _, feat := range MustLoadFeats().Feats {
+		entities = append(entities, entity{kind: "feat", id: feat.ID, tags: feat.Tags})
+	}
+	require.Len(t, entities, 511)
+
+	used := make(map[string]int, len(catalogTags))
+	for _, item := range entities {
+		functions, themes := 0, 0
+		seen := make(map[string]bool, len(item.tags))
+		for _, id := range item.tags {
+			tag, ok := catalogTagByID[id]
+			require.True(t, ok, "%s %q has unknown tag %q", item.kind, item.id, id)
+			assert.False(t, seen[id], "%s %q repeats tag %q", item.kind, item.id, id)
+			seen[id] = true
+			used[id]++
+			switch tag.Axis {
+			case tagAxisFunction:
+				functions++
+			case tagAxisTheme:
+				themes++
+			}
+		}
+		assert.GreaterOrEqual(t, functions, 1, "%s %q has no function tag", item.kind, item.id)
+		assert.LessOrEqual(t, functions, 3, "%s %q has too many function tags", item.kind, item.id)
+		assert.LessOrEqual(t, themes, 2, "%s %q has too many theme tags", item.kind, item.id)
+	}
+	for _, tag := range catalogTags {
+		assert.Positive(t, used[tag.ID], "tag %q is not used", tag.ID)
+	}
+}
+
+func TestTagReviewSample(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("review", "tags.txt"))
+	require.NoError(t, err)
+	text := string(raw)
+	assert.Contains(t, text, "511")
+	for _, tag := range catalogTags {
+		assert.Contains(t, text, tag.ID)
+		assert.Contains(t, text, tag.Name)
+	}
+}
+
+func TestValidateEntityTags(t *testing.T) {
+	tests := []struct {
+		name    string
+		tags    []string
+		wantErr bool
+	}{
+		{name: "Happy path: one function tag", tags: []string{"damage"}},
+		{name: "Happy path: three functions and two themes", tags: []string{"damage", "control", "support", "fire", "mind"}},
+		{name: "Error: no tags", tags: nil, wantErr: true},
+		{name: "Error: unknown tag", tags: []string{"luck"}, wantErr: true},
+		{name: "Error: duplicate tag", tags: []string{"damage", "damage"}, wantErr: true},
+		{name: "Error: theme only", tags: []string{"fire"}, wantErr: true},
+		{name: "Error: four function tags", tags: []string{"damage", "healing", "control", "defense"}, wantErr: true},
+		{name: "Error: three theme tags", tags: []string{"damage", "fire", "cold", "mind"}, wantErr: true},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			err := validateEntityTags("probe", test.tags)
+			if test.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

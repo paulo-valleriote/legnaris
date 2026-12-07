@@ -6,6 +6,9 @@
     {
       "id": "acid_arrow",
       "name": "Acid Arrow",
+      "tags": [
+        "damage"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -34,6 +37,9 @@
     {
       "id": "acid_splash",
       "name": "Acid Splash",
+      "tags": [
+        "damage"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -62,6 +68,10 @@
     {
       "id": "aid",
       "name": "Aid",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -106,6 +116,10 @@
     {
       "id": "alarm",
       "name": "Alarm",
+      "tags": [
+        "defense",
+        "exploration"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -138,6 +152,10 @@
     {
       "id": "alter_self",
       "name": "Alter Self",
+      "tags": [
+        "utility",
+        "stealth"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -165,6 +183,11 @@
     {
       "id": "animal_friendship",
       "name": "Animal Friendship",
+      "tags": [
+        "control",
+        "social",
+        "nature"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -201,6 +224,11 @@
     {
       "id": "animal_messenger",
       "name": "Animal Messenger",
+      "tags": [
+        "social",
+        "exploration",
+        "nature"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
@@ -237,6 +265,10 @@
     {
       "id": "animal_shapes",
       "name": "Animal Shapes",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "level": 8,
       "school": "transmutation",
       "classes": [
@@ -262,6 +294,10 @@
     {
       "id": "animate_dead",
       "name": "Animate Dead",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 3,
       "school": "necromancy",
       "classes": [
@@ -294,6 +330,11 @@
     {
       "id": "animate_objects",
       "name": "Animate Objects",
+      "tags": [
+        "damage",
+        "control",
+        "arcane"
+      ],
       "level": 5,
       "school": "transmutation",
       "classes": [
@@ -327,6 +368,10 @@
     {
       "id": "antilife_shell",
       "name": "Antilife Shell",
+      "tags": [
+        "control",
+        "defense"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -351,6 +396,11 @@
     {
       "id": "antimagic_field",
       "name": "Antimagic Field",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 8,
       "school": "abjuration",
       "classes": [
@@ -383,6 +433,10 @@
     {
       "id": "antipathy_sympathy",
       "name": "Antipathy/Sympathy",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 8,
       "school": "enchantment",
       "classes": [
@@ -420,6 +474,11 @@
     {
       "id": "arcane_eye",
       "name": "Arcane Eye",
+      "tags": [
+        "utility",
+        "exploration",
+        "arcane"
+      ],
       "level": 4,
       "school": "divination",
       "classes": [
@@ -449,6 +508,11 @@
     {
       "id": "arcane_hand",
       "name": "Arcane Hand",
+      "tags": [
+        "damage",
+        "control",
+        "arcane"
+      ],
       "level": 5,
       "school": "evocation",
       "classes": [
@@ -482,6 +546,11 @@
     {
       "id": "arcane_lock",
       "name": "Arcane Lock",
+      "tags": [
+        "defense",
+        "utility",
+        "arcane"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -512,6 +581,10 @@
     {
       "id": "arcane_sword",
       "name": "Arcane Sword",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -547,6 +620,11 @@
     {
       "id": "arcanists_magic_aura",
       "name": "Arcanist's Magic Aura",
+      "tags": [
+        "utility",
+        "stealth",
+        "arcane"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -574,6 +652,11 @@
     {
       "id": "astral_projection",
       "name": "Astral Projection",
+      "tags": [
+        "utility",
+        "mobility",
+        "arcane"
+      ],
       "level": 9,
       "school": "necromancy",
       "classes": [
@@ -627,6 +710,10 @@
     {
       "id": "augury",
       "name": "Augury",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -664,6 +751,11 @@
     {
       "id": "aura_of_life",
       "name": "Aura of Life",
+      "tags": [
+        "healing",
+        "support",
+        "holy"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -691,6 +783,11 @@
     {
       "id": "awaken",
       "name": "Awaken",
+      "tags": [
+        "utility",
+        "social",
+        "nature"
+      ],
       "level": 5,
       "school": "transmutation",
       "classes": [
@@ -726,6 +823,10 @@
     {
       "id": "bane",
       "name": "Bane",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -762,6 +863,10 @@
     {
       "id": "banishment",
       "name": "Banishment",
+      "tags": [
+        "control",
+        "holy"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -807,6 +912,10 @@
     {
       "id": "barkskin",
       "name": "Barkskin",
+      "tags": [
+        "defense",
+        "nature"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -838,6 +947,11 @@
     {
       "id": "beacon_of_hope",
       "name": "Beacon of Hope",
+      "tags": [
+        "healing",
+        "support",
+        "holy"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -862,6 +976,11 @@
     {
       "id": "befuddlement",
       "name": "Befuddlement",
+      "tags": [
+        "damage",
+        "control",
+        "mind"
+      ],
       "level": 8,
       "school": "enchantment",
       "classes": [
@@ -903,6 +1022,10 @@
     {
       "id": "bestow_curse",
       "name": "Bestow Curse",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 3,
       "school": "necromancy",
       "classes": [
@@ -934,6 +1057,11 @@
     {
       "id": "black_tentacles",
       "name": "Black Tentacles",
+      "tags": [
+        "damage",
+        "control",
+        "shadow"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -963,6 +1091,11 @@
     {
       "id": "blade_barrier",
       "name": "Blade Barrier",
+      "tags": [
+        "damage",
+        "control",
+        "holy"
+      ],
       "level": 6,
       "school": "evocation",
       "classes": [
@@ -988,6 +1121,10 @@
     {
       "id": "bless",
       "name": "Bless",
+      "tags": [
+        "support",
+        "holy"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -1022,6 +1159,10 @@
     {
       "id": "blight",
       "name": "Blight",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 4,
       "school": "necromancy",
       "classes": [
@@ -1059,6 +1200,10 @@
     {
       "id": "blindness_deafness",
       "name": "Blindness/Deafness",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -1094,6 +1239,11 @@
     {
       "id": "blink",
       "name": "Blink",
+      "tags": [
+        "defense",
+        "mobility",
+        "arcane"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -1121,6 +1271,10 @@
     {
       "id": "blur",
       "name": "Blur",
+      "tags": [
+        "defense",
+        "stealth"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -1147,6 +1301,10 @@
     {
       "id": "burning_hands",
       "name": "Burning Hands",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -1174,6 +1332,11 @@
     {
       "id": "call_lightning",
       "name": "Call Lightning",
+      "tags": [
+        "damage",
+        "lightning",
+        "nature"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -1198,6 +1361,11 @@
     {
       "id": "calm_emotions",
       "name": "Calm Emotions",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
@@ -1226,6 +1394,10 @@
     {
       "id": "chain_lightning",
       "name": "Chain Lightning",
+      "tags": [
+        "damage",
+        "lightning"
+      ],
       "level": 6,
       "school": "evocation",
       "classes": [
@@ -1259,6 +1431,11 @@
     {
       "id": "charm_monster",
       "name": "Charm Monster",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 4,
       "school": "enchantment",
       "classes": [
@@ -1300,6 +1477,11 @@
     {
       "id": "charm_person",
       "name": "Charm Person",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -1340,6 +1522,10 @@
     {
       "id": "chill_touch",
       "name": "Chill Touch",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 0,
       "school": "necromancy",
       "classes": [
@@ -1371,6 +1557,10 @@
     {
       "id": "chromatic_orb",
       "name": "Chromatic Orb",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -1405,6 +1595,10 @@
     {
       "id": "circle_of_death",
       "name": "Circle of Death",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 6,
       "school": "necromancy",
       "classes": [
@@ -1444,6 +1638,11 @@
     {
       "id": "clairvoyance",
       "name": "Clairvoyance",
+      "tags": [
+        "utility",
+        "exploration",
+        "arcane"
+      ],
       "level": 3,
       "school": "divination",
       "classes": [
@@ -1486,6 +1685,10 @@
     {
       "id": "clone",
       "name": "Clone",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 8,
       "school": "necromancy",
       "classes": [
@@ -1529,6 +1732,11 @@
     {
       "id": "cloudkill",
       "name": "Cloudkill",
+      "tags": [
+        "damage",
+        "control",
+        "poison"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -1558,6 +1766,10 @@
     {
       "id": "color_spray",
       "name": "Color Spray",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 1,
       "school": "illusion",
       "classes": [
@@ -1593,6 +1805,11 @@
     {
       "id": "command",
       "name": "Command",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -1624,6 +1841,11 @@
     {
       "id": "commune",
       "name": "Commune",
+      "tags": [
+        "utility",
+        "exploration",
+        "holy"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -1652,6 +1874,11 @@
     {
       "id": "commune_with_nature",
       "name": "Commune with Nature",
+      "tags": [
+        "utility",
+        "exploration",
+        "nature"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -1680,6 +1907,10 @@
     {
       "id": "comprehend_languages",
       "name": "Comprehend Languages",
+      "tags": [
+        "utility",
+        "social"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -1719,6 +1950,10 @@
     {
       "id": "compulsion",
       "name": "Compulsion",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 4,
       "school": "enchantment",
       "classes": [
@@ -1744,6 +1979,10 @@
     {
       "id": "cone_of_cold",
       "name": "Cone of Cold",
+      "tags": [
+        "damage",
+        "cold"
+      ],
       "level": 5,
       "school": "evocation",
       "classes": [
@@ -1780,6 +2019,10 @@
     {
       "id": "confusion",
       "name": "Confusion",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 4,
       "school": "enchantment",
       "classes": [
@@ -1821,6 +2064,10 @@
     {
       "id": "conjure_animals",
       "name": "Conjure Animals",
+      "tags": [
+        "damage",
+        "nature"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -1849,6 +2096,11 @@
     {
       "id": "conjure_celestial",
       "name": "Conjure Celestial",
+      "tags": [
+        "damage",
+        "support",
+        "holy"
+      ],
       "level": 7,
       "school": "conjuration",
       "classes": [
@@ -1874,6 +2126,10 @@
     {
       "id": "conjure_elemental",
       "name": "Conjure Elemental",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -1903,6 +2159,10 @@
     {
       "id": "conjure_fey",
       "name": "Conjure Fey",
+      "tags": [
+        "damage",
+        "nature"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -1928,6 +2188,10 @@
     {
       "id": "conjure_minor_elementals",
       "name": "Conjure Minor Elementals",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -1956,6 +2220,10 @@
     {
       "id": "conjure_woodland_beings",
       "name": "Conjure Woodland Beings",
+      "tags": [
+        "damage",
+        "nature"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -1984,6 +2252,11 @@
     {
       "id": "contact_other_plane",
       "name": "Contact Other Plane",
+      "tags": [
+        "utility",
+        "exploration",
+        "arcane"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -2011,6 +2284,11 @@
     {
       "id": "contagion",
       "name": "Contagion",
+      "tags": [
+        "damage",
+        "control",
+        "poison"
+      ],
       "level": 5,
       "school": "necromancy",
       "classes": [
@@ -2039,6 +2317,11 @@
     {
       "id": "contingency",
       "name": "Contingency",
+      "tags": [
+        "defense",
+        "utility",
+        "arcane"
+      ],
       "level": 6,
       "school": "abjuration",
       "classes": [
@@ -2069,6 +2352,10 @@
     {
       "id": "continual_flame",
       "name": "Continual Flame",
+      "tags": [
+        "utility",
+        "fire"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -2107,6 +2394,10 @@
     {
       "id": "control_water",
       "name": "Control Water",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 4,
       "school": "transmutation",
       "classes": [
@@ -2144,6 +2435,10 @@
     {
       "id": "control_weather",
       "name": "Control Weather",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 8,
       "school": "transmutation",
       "classes": [
@@ -2180,6 +2475,11 @@
     {
       "id": "counterspell",
       "name": "Counterspell",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -2212,6 +2512,9 @@
     {
       "id": "create_food_and_water",
       "name": "Create Food and Water",
+      "tags": [
+        "utility"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -2240,6 +2543,10 @@
     {
       "id": "create_undead",
       "name": "Create Undead",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 6,
       "school": "necromancy",
       "classes": [
@@ -2279,6 +2586,10 @@
     {
       "id": "create_or_destroy_water",
       "name": "Create or Destroy Water",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -2311,6 +2622,9 @@
     {
       "id": "creation",
       "name": "Creation",
+      "tags": [
+        "utility"
+      ],
       "level": 5,
       "school": "illusion",
       "classes": [
@@ -2344,6 +2658,9 @@
     {
       "id": "cure_wounds",
       "name": "Cure Wounds",
+      "tags": [
+        "healing"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -2383,6 +2700,10 @@
     {
       "id": "dancing_lights",
       "name": "Dancing Lights",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 0,
       "school": "illusion",
       "classes": [
@@ -2419,6 +2740,11 @@
     {
       "id": "darkness",
       "name": "Darkness",
+      "tags": [
+        "control",
+        "stealth",
+        "shadow"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -2454,6 +2780,10 @@
     {
       "id": "darkvision",
       "name": "Darkvision",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -2493,6 +2823,10 @@
     {
       "id": "daylight",
       "name": "Daylight",
+      "tags": [
+        "utility",
+        "holy"
+      ],
       "level": 3,
       "school": "evocation",
       "classes": [
@@ -2533,6 +2867,10 @@
     {
       "id": "death_ward",
       "name": "Death Ward",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -2561,6 +2899,10 @@
     {
       "id": "delayed_blast_fireball",
       "name": "Delayed Blast Fireball",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -2594,6 +2936,10 @@
     {
       "id": "demiplane",
       "name": "Demiplane",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 8,
       "school": "conjuration",
       "classes": [
@@ -2626,6 +2972,11 @@
     {
       "id": "detect_evil_and_good",
       "name": "Detect Evil and Good",
+      "tags": [
+        "utility",
+        "exploration",
+        "holy"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -2653,6 +3004,11 @@
     {
       "id": "detect_magic",
       "name": "Detect Magic",
+      "tags": [
+        "utility",
+        "exploration",
+        "arcane"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -2704,6 +3060,10 @@
     {
       "id": "detect_poison_and_disease",
       "name": "Detect Poison and Disease",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -2743,6 +3103,11 @@
     {
       "id": "detect_thoughts",
       "name": "Detect Thoughts",
+      "tags": [
+        "social",
+        "exploration",
+        "mind"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -2779,6 +3144,10 @@
     {
       "id": "dimension_door",
       "name": "Dimension Door",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -2815,6 +3184,11 @@
     {
       "id": "disguise_self",
       "name": "Disguise Self",
+      "tags": [
+        "social",
+        "stealth",
+        "mind"
+      ],
       "level": 1,
       "school": "illusion",
       "classes": [
@@ -2846,6 +3220,10 @@
     {
       "id": "disintegrate",
       "name": "Disintegrate",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 6,
       "school": "transmutation",
       "classes": [
@@ -2879,6 +3257,11 @@
     {
       "id": "dispel_evil_and_good",
       "name": "Dispel Evil and Good",
+      "tags": [
+        "control",
+        "defense",
+        "holy"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -2911,6 +3294,11 @@
     {
       "id": "dispel_magic",
       "name": "Dispel Magic",
+      "tags": [
+        "control",
+        "utility",
+        "arcane"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -2963,6 +3351,11 @@
     {
       "id": "dissonant_whispers",
       "name": "Dissonant Whispers",
+      "tags": [
+        "damage",
+        "control",
+        "mind"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -2986,6 +3379,10 @@
     {
       "id": "divination",
       "name": "Divination",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 4,
       "school": "divination",
       "classes": [
@@ -3025,6 +3422,12 @@
     {
       "id": "divine_favor",
       "name": "Divine Favor",
+      "tags": [
+        "damage",
+        "support",
+        "holy",
+        "martial"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -3048,6 +3451,11 @@
     {
       "id": "divine_smite",
       "name": "Divine Smite",
+      "tags": [
+        "damage",
+        "holy",
+        "martial"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -3071,6 +3479,11 @@
     {
       "id": "divine_word",
       "name": "Divine Word",
+      "tags": [
+        "damage",
+        "control",
+        "holy"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -3095,6 +3508,11 @@
     {
       "id": "dominate_beast",
       "name": "Dominate Beast",
+      "tags": [
+        "control",
+        "social",
+        "nature"
+      ],
       "level": 4,
       "school": "enchantment",
       "classes": [
@@ -3128,6 +3546,11 @@
     {
       "id": "dominate_monster",
       "name": "Dominate Monster",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 8,
       "school": "enchantment",
       "classes": [
@@ -3165,6 +3588,11 @@
     {
       "id": "dominate_person",
       "name": "Dominate Person",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 5,
       "school": "enchantment",
       "classes": [
@@ -3198,6 +3626,11 @@
     {
       "id": "dragons_breath",
       "name": "Dragon's Breath",
+      "tags": [
+        "damage",
+        "support",
+        "arcane"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -3229,6 +3662,11 @@
     {
       "id": "dream",
       "name": "Dream",
+      "tags": [
+        "utility",
+        "social",
+        "mind"
+      ],
       "level": 5,
       "school": "illusion",
       "classes": [
@@ -3265,6 +3703,10 @@
     {
       "id": "druidcraft",
       "name": "Druidcraft",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -3289,6 +3731,11 @@
     {
       "id": "earthquake",
       "name": "Earthquake",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 8,
       "school": "transmutation",
       "classes": [
@@ -3326,6 +3773,10 @@
     {
       "id": "eldritch_blast",
       "name": "Eldritch Blast",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -3350,6 +3801,10 @@
     {
       "id": "elementalism",
       "name": "Elementalism",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -3382,6 +3837,9 @@
     {
       "id": "enhance_ability",
       "name": "Enhance Ability",
+      "tags": [
+        "support"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -3429,6 +3887,10 @@
     {
       "id": "enlarge_reduce",
       "name": "Enlarge/Reduce",
+      "tags": [
+        "control",
+        "support"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -3469,6 +3931,11 @@
     {
       "id": "ensnaring_strike",
       "name": "Ensnaring Strike",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -3492,6 +3959,10 @@
     {
       "id": "entangle",
       "name": "Entangle",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -3520,6 +3991,11 @@
     {
       "id": "enthrall",
       "name": "Enthrall",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
@@ -3548,6 +4024,11 @@
     {
       "id": "etherealness",
       "name": "Etherealness",
+      "tags": [
+        "stealth",
+        "mobility",
+        "arcane"
+      ],
       "level": 7,
       "school": "conjuration",
       "classes": [
@@ -3588,6 +4069,9 @@
     {
       "id": "expeditious_retreat",
       "name": "Expeditious Retreat",
+      "tags": [
+        "mobility"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -3619,6 +4103,11 @@
     {
       "id": "eyebite",
       "name": "Eyebite",
+      "tags": [
+        "damage",
+        "control",
+        "shadow"
+      ],
       "level": 6,
       "school": "necromancy",
       "classes": [
@@ -3655,6 +4144,9 @@
     {
       "id": "fabricate",
       "name": "Fabricate",
+      "tags": [
+        "utility"
+      ],
       "level": 4,
       "school": "transmutation",
       "classes": [
@@ -3680,6 +4172,10 @@
     {
       "id": "faerie_fire",
       "name": "Faerie Fire",
+      "tags": [
+        "control",
+        "support"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -3707,6 +4203,11 @@
     {
       "id": "faithful_hound",
       "name": "Faithful Hound",
+      "tags": [
+        "damage",
+        "defense",
+        "arcane"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -3736,6 +4237,10 @@
     {
       "id": "false_life",
       "name": "False Life",
+      "tags": [
+        "defense",
+        "shadow"
+      ],
       "level": 1,
       "school": "necromancy",
       "classes": [
@@ -3767,6 +4272,10 @@
     {
       "id": "fear",
       "name": "Fear",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 3,
       "school": "illusion",
       "classes": [
@@ -3806,6 +4315,10 @@
     {
       "id": "feather_fall",
       "name": "Feather Fall",
+      "tags": [
+        "defense",
+        "mobility"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -3842,6 +4355,11 @@
     {
       "id": "find_familiar",
       "name": "Find Familiar",
+      "tags": [
+        "utility",
+        "support",
+        "arcane"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -3873,6 +4391,11 @@
     {
       "id": "find_steed",
       "name": "Find Steed",
+      "tags": [
+        "mobility",
+        "support",
+        "holy"
+      ],
       "level": 2,
       "school": "conjuration",
       "classes": [
@@ -3897,6 +4420,10 @@
     {
       "id": "find_traps",
       "name": "Find Traps",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -3929,6 +4456,10 @@
     {
       "id": "find_the_path",
       "name": "Find the Path",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 6,
       "school": "divination",
       "classes": [
@@ -3967,6 +4498,10 @@
     {
       "id": "finger_of_death",
       "name": "Finger of Death",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 7,
       "school": "necromancy",
       "classes": [
@@ -4000,6 +4535,10 @@
     {
       "id": "fire_bolt",
       "name": "Fire Bolt",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -4028,6 +4567,12 @@
     {
       "id": "fire_shield",
       "name": "Fire Shield",
+      "tags": [
+        "damage",
+        "defense",
+        "fire",
+        "cold"
+      ],
       "level": 4,
       "school": "evocation",
       "classes": [
@@ -4064,6 +4609,10 @@
     {
       "id": "fire_storm",
       "name": "Fire Storm",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -4097,6 +4646,10 @@
     {
       "id": "fireball",
       "name": "Fireball",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 3,
       "school": "evocation",
       "classes": [
@@ -4129,6 +4682,11 @@
     {
       "id": "flame_blade",
       "name": "Flame Blade",
+      "tags": [
+        "damage",
+        "fire",
+        "martial"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -4160,6 +4718,11 @@
     {
       "id": "flame_strike",
       "name": "Flame Strike",
+      "tags": [
+        "damage",
+        "fire",
+        "holy"
+      ],
       "level": 5,
       "school": "evocation",
       "classes": [
@@ -4189,6 +4752,10 @@
     {
       "id": "flaming_sphere",
       "name": "Flaming Sphere",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 2,
       "school": "conjuration",
       "classes": [
@@ -4225,6 +4792,9 @@
     {
       "id": "flesh_to_stone",
       "name": "Flesh to Stone",
+      "tags": [
+        "control"
+      ],
       "level": 6,
       "school": "transmutation",
       "classes": [
@@ -4262,6 +4832,11 @@
     {
       "id": "floating_disk",
       "name": "Floating Disk",
+      "tags": [
+        "utility",
+        "mobility",
+        "arcane"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -4290,6 +4865,9 @@
     {
       "id": "fly",
       "name": "Fly",
+      "tags": [
+        "mobility"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -4325,6 +4903,10 @@
     {
       "id": "fog_cloud",
       "name": "Fog Cloud",
+      "tags": [
+        "control",
+        "stealth"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -4361,6 +4943,10 @@
     {
       "id": "forbiddance",
       "name": "Forbiddance",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 6,
       "school": "abjuration",
       "classes": [
@@ -4391,6 +4977,10 @@
     {
       "id": "forcecage",
       "name": "Forcecage",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -4431,6 +5021,10 @@
     {
       "id": "foresight",
       "name": "Foresight",
+      "tags": [
+        "defense",
+        "support"
+      ],
       "level": 9,
       "school": "divination",
       "classes": [
@@ -4471,6 +5065,10 @@
     {
       "id": "freedom_of_movement",
       "name": "Freedom of Movement",
+      "tags": [
+        "defense",
+        "mobility"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -4511,6 +5109,10 @@
     {
       "id": "freezing_sphere",
       "name": "Freezing Sphere",
+      "tags": [
+        "damage",
+        "cold"
+      ],
       "level": 6,
       "school": "evocation",
       "classes": [
@@ -4544,6 +5146,10 @@
     {
       "id": "gaseous_form",
       "name": "Gaseous Form",
+      "tags": [
+        "defense",
+        "mobility"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -4579,6 +5185,10 @@
     {
       "id": "gate",
       "name": "Gate",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 9,
       "school": "conjuration",
       "classes": [
@@ -4622,6 +5232,10 @@
     {
       "id": "geas",
       "name": "Geas",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 5,
       "school": "enchantment",
       "classes": [
@@ -4662,6 +5276,9 @@
     {
       "id": "gentle_repose",
       "name": "Gentle Repose",
+      "tags": [
+        "utility"
+      ],
       "level": 2,
       "school": "necromancy",
       "classes": [
@@ -4699,6 +5316,10 @@
     {
       "id": "giant_insect",
       "name": "Giant Insect",
+      "tags": [
+        "damage",
+        "nature"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -4724,6 +5345,10 @@
     {
       "id": "glibness",
       "name": "Glibness",
+      "tags": [
+        "social",
+        "support"
+      ],
       "level": 8,
       "school": "enchantment",
       "classes": [
@@ -4751,6 +5376,10 @@
     {
       "id": "globe_of_invulnerability",
       "name": "Globe of Invulnerability",
+      "tags": [
+        "defense",
+        "arcane"
+      ],
       "level": 6,
       "school": "abjuration",
       "classes": [
@@ -4783,6 +5412,11 @@
     {
       "id": "glyph_of_warding",
       "name": "Glyph of Warding",
+      "tags": [
+        "damage",
+        "control",
+        "arcane"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -4821,6 +5455,10 @@
     {
       "id": "goodberry",
       "name": "Goodberry",
+      "tags": [
+        "healing",
+        "nature"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -4852,6 +5490,9 @@
     {
       "id": "grease",
       "name": "Grease",
+      "tags": [
+        "control"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -4884,6 +5525,9 @@
     {
       "id": "greater_invisibility",
       "name": "Greater Invisibility",
+      "tags": [
+        "stealth"
+      ],
       "level": 4,
       "school": "illusion",
       "classes": [
@@ -4916,6 +5560,10 @@
     {
       "id": "greater_restoration",
       "name": "Greater Restoration",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -4963,6 +5611,11 @@
     {
       "id": "guardian_of_faith",
       "name": "Guardian of Faith",
+      "tags": [
+        "damage",
+        "defense",
+        "holy"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -4987,6 +5640,11 @@
     {
       "id": "guards_and_wards",
       "name": "Guards and Wards",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 6,
       "school": "abjuration",
       "classes": [
@@ -5021,6 +5679,9 @@
     {
       "id": "guidance",
       "name": "Guidance",
+      "tags": [
+        "support"
+      ],
       "level": 0,
       "school": "divination",
       "classes": [
@@ -5048,6 +5709,11 @@
     {
       "id": "guiding_bolt",
       "name": "Guiding Bolt",
+      "tags": [
+        "damage",
+        "support",
+        "holy"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -5072,6 +5738,10 @@
     {
       "id": "gust_of_wind",
       "name": "Gust of Wind",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -5111,6 +5781,10 @@
     {
       "id": "hallow",
       "name": "Hallow",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -5142,6 +5816,11 @@
     {
       "id": "hallucinatory_terrain",
       "name": "Hallucinatory Terrain",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 4,
       "school": "illusion",
       "classes": [
@@ -5183,6 +5862,10 @@
     {
       "id": "harm",
       "name": "Harm",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 6,
       "school": "necromancy",
       "classes": [
@@ -5208,6 +5891,10 @@
     {
       "id": "haste",
       "name": "Haste",
+      "tags": [
+        "mobility",
+        "support"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -5240,6 +5927,9 @@
     {
       "id": "heal",
       "name": "Heal",
+      "tags": [
+        "healing"
+      ],
       "level": 6,
       "school": "abjuration",
       "classes": [
@@ -5269,6 +5959,9 @@
     {
       "id": "healing_word",
       "name": "Healing Word",
+      "tags": [
+        "healing"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -5300,6 +5993,11 @@
     {
       "id": "heat_metal",
       "name": "Heat Metal",
+      "tags": [
+        "damage",
+        "control",
+        "fire"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -5332,6 +6030,11 @@
     {
       "id": "hellish_rebuke",
       "name": "Hellish Rebuke",
+      "tags": [
+        "damage",
+        "fire",
+        "shadow"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -5357,6 +6060,10 @@
     {
       "id": "heroes_feast",
       "name": "Heroes' Feast",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -5396,6 +6103,10 @@
     {
       "id": "heroism",
       "name": "Heroism",
+      "tags": [
+        "defense",
+        "support"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -5423,6 +6134,11 @@
     {
       "id": "hex",
       "name": "Hex",
+      "tags": [
+        "damage",
+        "control",
+        "shadow"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -5451,6 +6167,10 @@
     {
       "id": "hideous_laughter",
       "name": "Hideous Laughter",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -5487,6 +6207,10 @@
     {
       "id": "hold_monster",
       "name": "Hold Monster",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 5,
       "school": "enchantment",
       "classes": [
@@ -5528,6 +6252,10 @@
     {
       "id": "hold_person",
       "name": "Hold Person",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
@@ -5576,6 +6304,11 @@
     {
       "id": "holy_aura",
       "name": "Holy Aura",
+      "tags": [
+        "defense",
+        "support",
+        "holy"
+      ],
       "level": 8,
       "school": "abjuration",
       "classes": [
@@ -5606,6 +6339,11 @@
     {
       "id": "hunters_mark",
       "name": "Hunter's Mark",
+      "tags": [
+        "damage",
+        "exploration",
+        "martial"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -5629,6 +6367,10 @@
     {
       "id": "hypnotic_pattern",
       "name": "Hypnotic Pattern",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 3,
       "school": "illusion",
       "classes": [
@@ -5668,6 +6410,10 @@
     {
       "id": "ice_knife",
       "name": "Ice Knife",
+      "tags": [
+        "damage",
+        "cold"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -5703,6 +6449,10 @@
     {
       "id": "ice_storm",
       "name": "Ice Storm",
+      "tags": [
+        "damage",
+        "cold"
+      ],
       "level": 4,
       "school": "evocation",
       "classes": [
@@ -5740,6 +6490,10 @@
     {
       "id": "identify",
       "name": "Identify",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -5773,6 +6527,11 @@
     {
       "id": "illusory_script",
       "name": "Illusory Script",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 1,
       "school": "illusion",
       "classes": [
@@ -5810,6 +6569,10 @@
     {
       "id": "imprisonment",
       "name": "Imprisonment",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 9,
       "school": "abjuration",
       "classes": [
@@ -5845,6 +6608,10 @@
     {
       "id": "incendiary_cloud",
       "name": "Incendiary Cloud",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 8,
       "school": "conjuration",
       "classes": [
@@ -5878,6 +6645,10 @@
     {
       "id": "inflict_wounds",
       "name": "Inflict Wounds",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 1,
       "school": "necromancy",
       "classes": [
@@ -5901,6 +6672,11 @@
     {
       "id": "insect_plague",
       "name": "Insect Plague",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -5938,6 +6714,10 @@
     {
       "id": "instant_summons",
       "name": "Instant Summons",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -5968,6 +6748,10 @@
     {
       "id": "invisibility",
       "name": "Invisibility",
+      "tags": [
+        "stealth",
+        "mind"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -6007,6 +6791,10 @@
     {
       "id": "irresistible_dance",
       "name": "Irresistible Dance",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 6,
       "school": "enchantment",
       "classes": [
@@ -6035,6 +6823,9 @@
     {
       "id": "jump",
       "name": "Jump",
+      "tags": [
+        "mobility"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -6074,6 +6865,10 @@
     {
       "id": "knock",
       "name": "Knock",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -6105,6 +6900,10 @@
     {
       "id": "legend_lore",
       "name": "Legend Lore",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -6158,6 +6957,10 @@
     {
       "id": "lesser_restoration",
       "name": "Lesser Restoration",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -6197,6 +7000,10 @@
     {
       "id": "levitate",
       "name": "Levitate",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -6229,6 +7036,9 @@
     {
       "id": "light",
       "name": "Light",
+      "tags": [
+        "utility"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -6267,6 +7077,10 @@
     {
       "id": "lightning_bolt",
       "name": "Lightning Bolt",
+      "tags": [
+        "damage",
+        "lightning"
+      ],
       "level": 3,
       "school": "evocation",
       "classes": [
@@ -6298,6 +7112,10 @@
     {
       "id": "locate_animals_or_plants",
       "name": "Locate Animals or Plants",
+      "tags": [
+        "exploration",
+        "nature"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -6333,6 +7151,9 @@
     {
       "id": "locate_creature",
       "name": "Locate Creature",
+      "tags": [
+        "exploration"
+      ],
       "level": 4,
       "school": "divination",
       "classes": [
@@ -6381,6 +7202,10 @@
     {
       "id": "locate_object",
       "name": "Locate Object",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -6428,6 +7253,10 @@
     {
       "id": "longstrider",
       "name": "Longstrider",
+      "tags": [
+        "mobility",
+        "support"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -6467,6 +7296,10 @@
     {
       "id": "mage_armor",
       "name": "Mage Armor",
+      "tags": [
+        "defense",
+        "arcane"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -6498,6 +7331,10 @@
     {
       "id": "mage_hand",
       "name": "Mage Hand",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 0,
       "school": "conjuration",
       "classes": [
@@ -6534,6 +7371,10 @@
     {
       "id": "magic_circle",
       "name": "Magic Circle",
+      "tags": [
+        "control",
+        "defense"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -6577,6 +7418,11 @@
     {
       "id": "magic_jar",
       "name": "Magic Jar",
+      "tags": [
+        "control",
+        "utility",
+        "shadow"
+      ],
       "level": 6,
       "school": "necromancy",
       "classes": [
@@ -6607,6 +7453,10 @@
     {
       "id": "magic_missile",
       "name": "Magic Missile",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -6635,6 +7485,11 @@
     {
       "id": "magic_mouth",
       "name": "Magic Mouth",
+      "tags": [
+        "utility",
+        "social",
+        "arcane"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -6670,6 +7525,10 @@
     {
       "id": "magic_weapon",
       "name": "Magic Weapon",
+      "tags": [
+        "support",
+        "martial"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -6705,6 +7564,11 @@
     {
       "id": "magnificent_mansion",
       "name": "Magnificent Mansion",
+      "tags": [
+        "defense",
+        "utility",
+        "arcane"
+      ],
       "level": 7,
       "school": "conjuration",
       "classes": [
@@ -6740,6 +7604,11 @@
     {
       "id": "major_image",
       "name": "Major Image",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 3,
       "school": "illusion",
       "classes": [
@@ -6780,6 +7649,9 @@
     {
       "id": "mass_cure_wounds",
       "name": "Mass Cure Wounds",
+      "tags": [
+        "healing"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -6813,6 +7685,9 @@
     {
       "id": "mass_heal",
       "name": "Mass Heal",
+      "tags": [
+        "healing"
+      ],
       "level": 9,
       "school": "abjuration",
       "classes": [
@@ -6838,6 +7713,9 @@
     {
       "id": "mass_healing_word",
       "name": "Mass Healing Word",
+      "tags": [
+        "healing"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -6865,6 +7743,11 @@
     {
       "id": "mass_suggestion",
       "name": "Mass Suggestion",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 6,
       "school": "enchantment",
       "classes": [
@@ -6901,6 +7784,10 @@
     {
       "id": "maze",
       "name": "Maze",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 8,
       "school": "conjuration",
       "classes": [
@@ -6926,6 +7813,11 @@
     {
       "id": "meld_into_stone",
       "name": "Meld into Stone",
+      "tags": [
+        "defense",
+        "stealth",
+        "nature"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -6957,6 +7849,9 @@
     {
       "id": "mending",
       "name": "Mending",
+      "tags": [
+        "utility"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -7000,6 +7895,11 @@
     {
       "id": "message",
       "name": "Message",
+      "tags": [
+        "utility",
+        "social",
+        "arcane"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -7039,6 +7939,10 @@
     {
       "id": "meteor_swarm",
       "name": "Meteor Swarm",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 9,
       "school": "evocation",
       "classes": [
@@ -7068,6 +7972,10 @@
     {
       "id": "mind_blank",
       "name": "Mind Blank",
+      "tags": [
+        "defense",
+        "mind"
+      ],
       "level": 8,
       "school": "abjuration",
       "classes": [
@@ -7096,6 +8004,10 @@
     {
       "id": "mind_spike",
       "name": "Mind Spike",
+      "tags": [
+        "damage",
+        "mind"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -7134,6 +8046,11 @@
     {
       "id": "minor_illusion",
       "name": "Minor Illusion",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 0,
       "school": "illusion",
       "classes": [
@@ -7173,6 +8090,11 @@
     {
       "id": "mirage_arcane",
       "name": "Mirage Arcane",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 7,
       "school": "illusion",
       "classes": [
@@ -7205,6 +8127,10 @@
     {
       "id": "mirror_image",
       "name": "Mirror Image",
+      "tags": [
+        "defense",
+        "arcane"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -7240,6 +8166,11 @@
     {
       "id": "mislead",
       "name": "Mislead",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 5,
       "school": "illusion",
       "classes": [
@@ -7271,6 +8202,10 @@
     {
       "id": "misty_step",
       "name": "Misty Step",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 2,
       "school": "conjuration",
       "classes": [
@@ -7301,6 +8236,11 @@
     {
       "id": "modify_memory",
       "name": "Modify Memory",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 5,
       "school": "enchantment",
       "classes": [
@@ -7330,6 +8270,11 @@
     {
       "id": "moonbeam",
       "name": "Moonbeam",
+      "tags": [
+        "damage",
+        "nature",
+        "holy"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -7358,6 +8303,10 @@
     {
       "id": "move_earth",
       "name": "Move Earth",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 6,
       "school": "transmutation",
       "classes": [
@@ -7395,6 +8344,11 @@
     {
       "id": "nondetection",
       "name": "Nondetection",
+      "tags": [
+        "defense",
+        "stealth",
+        "arcane"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -7433,6 +8387,11 @@
     {
       "id": "pass_without_trace",
       "name": "Pass without Trace",
+      "tags": [
+        "exploration",
+        "stealth",
+        "nature"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -7464,6 +8423,11 @@
     {
       "id": "passwall",
       "name": "Passwall",
+      "tags": [
+        "utility",
+        "mobility",
+        "arcane"
+      ],
       "level": 5,
       "school": "transmutation",
       "classes": [
@@ -7493,6 +8457,10 @@
     {
       "id": "phantasmal_force",
       "name": "Phantasmal Force",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -7537,6 +8505,11 @@
     {
       "id": "phantasmal_killer",
       "name": "Phantasmal Killer",
+      "tags": [
+        "damage",
+        "control",
+        "mind"
+      ],
       "level": 4,
       "school": "illusion",
       "classes": [
@@ -7566,6 +8539,11 @@
     {
       "id": "phantom_steed",
       "name": "Phantom Steed",
+      "tags": [
+        "utility",
+        "mobility",
+        "arcane"
+      ],
       "level": 3,
       "school": "illusion",
       "classes": [
@@ -7590,6 +8568,10 @@
     {
       "id": "planar_ally",
       "name": "Planar Ally",
+      "tags": [
+        "support",
+        "holy"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -7615,6 +8597,10 @@
     {
       "id": "planar_binding",
       "name": "Planar Binding",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 5,
       "school": "abjuration",
       "classes": [
@@ -7663,6 +8649,10 @@
     {
       "id": "plane_shift",
       "name": "Plane Shift",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 7,
       "school": "conjuration",
       "classes": [
@@ -7709,6 +8699,10 @@
     {
       "id": "plant_growth",
       "name": "Plant Growth",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -7751,6 +8745,10 @@
     {
       "id": "poison_spray",
       "name": "Poison Spray",
+      "tags": [
+        "damage",
+        "poison"
+      ],
       "level": 0,
       "school": "necromancy",
       "classes": [
@@ -7787,6 +8785,11 @@
     {
       "id": "polymorph",
       "name": "Polymorph",
+      "tags": [
+        "control",
+        "utility",
+        "nature"
+      ],
       "level": 4,
       "school": "transmutation",
       "classes": [
@@ -7828,6 +8831,9 @@
     {
       "id": "power_word_heal",
       "name": "Power Word Heal",
+      "tags": [
+        "healing"
+      ],
       "level": 9,
       "school": "enchantment",
       "classes": [
@@ -7856,6 +8862,10 @@
     {
       "id": "power_word_kill",
       "name": "Power Word Kill",
+      "tags": [
+        "damage",
+        "shadow"
+      ],
       "level": 9,
       "school": "enchantment",
       "classes": [
@@ -7892,6 +8902,10 @@
     {
       "id": "power_word_stun",
       "name": "Power Word Stun",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 8,
       "school": "enchantment",
       "classes": [
@@ -7928,6 +8942,10 @@
     {
       "id": "prayer_of_healing",
       "name": "Prayer of Healing",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -7955,6 +8973,10 @@
     {
       "id": "prestidigitation",
       "name": "Prestidigitation",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -7992,6 +9014,11 @@
     {
       "id": "prismatic_spray",
       "name": "Prismatic Spray",
+      "tags": [
+        "damage",
+        "control",
+        "arcane"
+      ],
       "level": 7,
       "school": "evocation",
       "classes": [
@@ -8024,6 +9051,11 @@
     {
       "id": "prismatic_wall",
       "name": "Prismatic Wall",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 9,
       "school": "abjuration",
       "classes": [
@@ -8053,6 +9085,11 @@
     {
       "id": "private_sanctum",
       "name": "Private Sanctum",
+      "tags": [
+        "defense",
+        "stealth",
+        "arcane"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -8082,6 +9119,11 @@
     {
       "id": "produce_flame",
       "name": "Produce Flame",
+      "tags": [
+        "damage",
+        "utility",
+        "fire"
+      ],
       "level": 0,
       "school": "conjuration",
       "classes": [
@@ -8105,6 +9147,11 @@
     {
       "id": "programmed_illusion",
       "name": "Programmed Illusion",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 6,
       "school": "illusion",
       "classes": [
@@ -8140,6 +9187,11 @@
     {
       "id": "project_image",
       "name": "Project Image",
+      "tags": [
+        "utility",
+        "social",
+        "mind"
+      ],
       "level": 7,
       "school": "illusion",
       "classes": [
@@ -8175,6 +9227,9 @@
     {
       "id": "protection_from_energy",
       "name": "Protection from Energy",
+      "tags": [
+        "defense"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -8214,6 +9269,10 @@
     {
       "id": "protection_from_evil_and_good",
       "name": "Protection from Evil and Good",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -8260,6 +9319,10 @@
     {
       "id": "protection_from_poison",
       "name": "Protection from Poison",
+      "tags": [
+        "defense",
+        "poison"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -8295,6 +9358,9 @@
     {
       "id": "purify_food_and_drink",
       "name": "Purify Food and Drink",
+      "tags": [
+        "utility"
+      ],
       "level": 1,
       "school": "transmutation",
       "classes": [
@@ -8327,6 +9393,10 @@
     {
       "id": "raise_dead",
       "name": "Raise Dead",
+      "tags": [
+        "healing",
+        "holy"
+      ],
       "level": 5,
       "school": "necromancy",
       "classes": [
@@ -8366,6 +9436,10 @@
     {
       "id": "ray_of_enfeeblement",
       "name": "Ray of Enfeeblement",
+      "tags": [
+        "control",
+        "shadow"
+      ],
       "level": 2,
       "school": "necromancy",
       "classes": [
@@ -8394,6 +9468,10 @@
     {
       "id": "ray_of_frost",
       "name": "Ray of Frost",
+      "tags": [
+        "damage",
+        "cold"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -8422,6 +9500,10 @@
     {
       "id": "ray_of_sickness",
       "name": "Ray of Sickness",
+      "tags": [
+        "damage",
+        "poison"
+      ],
       "level": 1,
       "school": "necromancy",
       "classes": [
@@ -8450,6 +9532,10 @@
     {
       "id": "regenerate",
       "name": "Regenerate",
+      "tags": [
+        "healing",
+        "nature"
+      ],
       "level": 7,
       "school": "transmutation",
       "classes": [
@@ -8486,6 +9572,10 @@
     {
       "id": "reincarnate",
       "name": "Reincarnate",
+      "tags": [
+        "healing",
+        "nature"
+      ],
       "level": 5,
       "school": "necromancy",
       "classes": [
@@ -8517,6 +9607,10 @@
     {
       "id": "remove_curse",
       "name": "Remove Curse",
+      "tags": [
+        "healing",
+        "support"
+      ],
       "level": 3,
       "school": "abjuration",
       "classes": [
@@ -8552,6 +9646,11 @@
     {
       "id": "resilient_sphere",
       "name": "Resilient Sphere",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 4,
       "school": "abjuration",
       "classes": [
@@ -8581,6 +9680,9 @@
     {
       "id": "resistance",
       "name": "Resistance",
+      "tags": [
+        "defense"
+      ],
       "level": 0,
       "school": "abjuration",
       "classes": [
@@ -8608,6 +9710,10 @@
     {
       "id": "resurrection",
       "name": "Resurrection",
+      "tags": [
+        "healing",
+        "holy"
+      ],
       "level": 7,
       "school": "necromancy",
       "classes": [
@@ -8643,6 +9749,10 @@
     {
       "id": "reverse_gravity",
       "name": "Reverse Gravity",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 7,
       "school": "transmutation",
       "classes": [
@@ -8680,6 +9790,10 @@
     {
       "id": "revivify",
       "name": "Revivify",
+      "tags": [
+        "healing",
+        "holy"
+      ],
       "level": 3,
       "school": "necromancy",
       "classes": [
@@ -8722,6 +9836,11 @@
     {
       "id": "rope_trick",
       "name": "Rope Trick",
+      "tags": [
+        "utility",
+        "stealth",
+        "arcane"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -8749,6 +9868,10 @@
     {
       "id": "sacred_flame",
       "name": "Sacred Flame",
+      "tags": [
+        "damage",
+        "holy"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -8773,6 +9896,10 @@
     {
       "id": "sanctuary",
       "name": "Sanctuary",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -8801,6 +9928,10 @@
     {
       "id": "scorching_ray",
       "name": "Scorching Ray",
+      "tags": [
+        "damage",
+        "fire"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -8829,6 +9960,11 @@
     {
       "id": "scrying",
       "name": "Scrying",
+      "tags": [
+        "utility",
+        "exploration",
+        "arcane"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -8875,6 +10011,11 @@
     {
       "id": "searing_smite",
       "name": "Searing Smite",
+      "tags": [
+        "damage",
+        "fire",
+        "martial"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -8898,6 +10039,10 @@
     {
       "id": "secret_chest",
       "name": "Secret Chest",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 4,
       "school": "conjuration",
       "classes": [
@@ -8940,6 +10085,10 @@
     {
       "id": "see_invisibility",
       "name": "See Invisibility",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 2,
       "school": "divination",
       "classes": [
@@ -8975,6 +10124,11 @@
     {
       "id": "seeming",
       "name": "Seeming",
+      "tags": [
+        "social",
+        "stealth",
+        "mind"
+      ],
       "level": 5,
       "school": "illusion",
       "classes": [
@@ -9008,6 +10162,11 @@
     {
       "id": "sending",
       "name": "Sending",
+      "tags": [
+        "utility",
+        "social",
+        "arcane"
+      ],
       "level": 3,
       "school": "divination",
       "classes": [
@@ -9043,6 +10202,11 @@
     {
       "id": "sequester",
       "name": "Sequester",
+      "tags": [
+        "utility",
+        "stealth",
+        "arcane"
+      ],
       "level": 7,
       "school": "transmutation",
       "classes": [
@@ -9074,6 +10238,11 @@
     {
       "id": "shapechange",
       "name": "Shapechange",
+      "tags": [
+        "utility",
+        "mobility",
+        "nature"
+      ],
       "level": 9,
       "school": "transmutation",
       "classes": [
@@ -9108,6 +10277,10 @@
     {
       "id": "shatter",
       "name": "Shatter",
+      "tags": [
+        "damage",
+        "lightning"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -9144,6 +10317,10 @@
     {
       "id": "shield",
       "name": "Shield",
+      "tags": [
+        "defense",
+        "arcane"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -9172,6 +10349,10 @@
     {
       "id": "shield_of_faith",
       "name": "Shield of Faith",
+      "tags": [
+        "defense",
+        "holy"
+      ],
       "level": 1,
       "school": "abjuration",
       "classes": [
@@ -9204,6 +10385,11 @@
     {
       "id": "shillelagh",
       "name": "Shillelagh",
+      "tags": [
+        "damage",
+        "nature",
+        "martial"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -9231,6 +10417,11 @@
     {
       "id": "shining_smite",
       "name": "Shining Smite",
+      "tags": [
+        "damage",
+        "holy",
+        "martial"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -9254,6 +10445,10 @@
     {
       "id": "shocking_grasp",
       "name": "Shocking Grasp",
+      "tags": [
+        "damage",
+        "lightning"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -9281,6 +10476,10 @@
     {
       "id": "silence",
       "name": "Silence",
+      "tags": [
+        "control",
+        "stealth"
+      ],
       "level": 2,
       "school": "illusion",
       "classes": [
@@ -9313,6 +10512,11 @@
     {
       "id": "silent_image",
       "name": "Silent Image",
+      "tags": [
+        "utility",
+        "stealth",
+        "mind"
+      ],
       "level": 1,
       "school": "illusion",
       "classes": [
@@ -9349,6 +10553,10 @@
     {
       "id": "simulacrum",
       "name": "Simulacrum",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 7,
       "school": "illusion",
       "classes": [
@@ -9380,6 +10588,10 @@
     {
       "id": "sleep",
       "name": "Sleep",
+      "tags": [
+        "control",
+        "mind"
+      ],
       "level": 1,
       "school": "enchantment",
       "classes": [
@@ -9416,6 +10628,10 @@
     {
       "id": "sleet_storm",
       "name": "Sleet Storm",
+      "tags": [
+        "control",
+        "cold"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -9452,6 +10668,9 @@
     {
       "id": "slow",
       "name": "Slow",
+      "tags": [
+        "control"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -9488,6 +10707,10 @@
     {
       "id": "sorcerous_burst",
       "name": "Sorcerous Burst",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -9512,6 +10735,9 @@
     {
       "id": "spare_the_dying",
       "name": "Spare the Dying",
+      "tags": [
+        "healing"
+      ],
       "level": 0,
       "school": "necromancy",
       "classes": [
@@ -9540,6 +10766,11 @@
     {
       "id": "speak_with_animals",
       "name": "Speak with Animals",
+      "tags": [
+        "social",
+        "exploration",
+        "nature"
+      ],
       "level": 1,
       "school": "divination",
       "classes": [
@@ -9575,6 +10806,11 @@
     {
       "id": "speak_with_dead",
       "name": "Speak with Dead",
+      "tags": [
+        "social",
+        "exploration",
+        "shadow"
+      ],
       "level": 3,
       "school": "necromancy",
       "classes": [
@@ -9611,6 +10847,11 @@
     {
       "id": "speak_with_plants",
       "name": "Speak with Plants",
+      "tags": [
+        "social",
+        "exploration",
+        "nature"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -9642,6 +10883,9 @@
     {
       "id": "spider_climb",
       "name": "Spider Climb",
+      "tags": [
+        "mobility"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -9677,6 +10921,11 @@
     {
       "id": "spike_growth",
       "name": "Spike Growth",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 2,
       "school": "transmutation",
       "classes": [
@@ -9709,6 +10958,11 @@
     {
       "id": "spirit_guardians",
       "name": "Spirit Guardians",
+      "tags": [
+        "damage",
+        "control",
+        "holy"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -9736,6 +10990,10 @@
     {
       "id": "spiritual_weapon",
       "name": "Spiritual Weapon",
+      "tags": [
+        "damage",
+        "holy"
+      ],
       "level": 2,
       "school": "evocation",
       "classes": [
@@ -9760,6 +11018,10 @@
     {
       "id": "starry_wisp",
       "name": "Starry Wisp",
+      "tags": [
+        "damage",
+        "holy"
+      ],
       "level": 0,
       "school": "evocation",
       "classes": [
@@ -9788,6 +11050,10 @@
     {
       "id": "stinking_cloud",
       "name": "Stinking Cloud",
+      "tags": [
+        "control",
+        "poison"
+      ],
       "level": 3,
       "school": "conjuration",
       "classes": [
@@ -9824,6 +11090,10 @@
     {
       "id": "stone_shape",
       "name": "Stone Shape",
+      "tags": [
+        "utility",
+        "nature"
+      ],
       "level": 4,
       "school": "transmutation",
       "classes": [
@@ -9860,6 +11130,10 @@
     {
       "id": "stoneskin",
       "name": "Stoneskin",
+      "tags": [
+        "defense",
+        "nature"
+      ],
       "level": 4,
       "school": "transmutation",
       "classes": [
@@ -9903,6 +11177,12 @@
     {
       "id": "storm_of_vengeance",
       "name": "Storm of Vengeance",
+      "tags": [
+        "damage",
+        "control",
+        "lightning",
+        "nature"
+      ],
       "level": 9,
       "school": "conjuration",
       "classes": [
@@ -9928,6 +11208,11 @@
     {
       "id": "suggestion",
       "name": "Suggestion",
+      "tags": [
+        "control",
+        "social",
+        "mind"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
@@ -9967,6 +11252,10 @@
     {
       "id": "summon_dragon",
       "name": "Summon Dragon",
+      "tags": [
+        "damage",
+        "arcane"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -9998,6 +11287,11 @@
     {
       "id": "sunbeam",
       "name": "Sunbeam",
+      "tags": [
+        "damage",
+        "control",
+        "holy"
+      ],
       "level": 6,
       "school": "evocation",
       "classes": [
@@ -10038,6 +11332,11 @@
     {
       "id": "sunburst",
       "name": "Sunburst",
+      "tags": [
+        "damage",
+        "control",
+        "holy"
+      ],
       "level": 8,
       "school": "evocation",
       "classes": [
@@ -10079,6 +11378,11 @@
     {
       "id": "symbol",
       "name": "Symbol",
+      "tags": [
+        "damage",
+        "control",
+        "arcane"
+      ],
       "level": 7,
       "school": "abjuration",
       "classes": [
@@ -10122,6 +11426,10 @@
     {
       "id": "telekinesis",
       "name": "Telekinesis",
+      "tags": [
+        "control",
+        "arcane"
+      ],
       "level": 5,
       "school": "transmutation",
       "classes": [
@@ -10151,6 +11459,11 @@
     {
       "id": "telepathic_bond",
       "name": "Telepathic Bond",
+      "tags": [
+        "utility",
+        "social",
+        "mind"
+      ],
       "level": 5,
       "school": "divination",
       "classes": [
@@ -10184,6 +11497,10 @@
     {
       "id": "teleport",
       "name": "Teleport",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 7,
       "school": "conjuration",
       "classes": [
@@ -10216,6 +11533,10 @@
     {
       "id": "teleportation_circle",
       "name": "Teleportation Circle",
+      "tags": [
+        "mobility",
+        "arcane"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -10259,6 +11580,9 @@
     {
       "id": "thaumaturgy",
       "name": "Thaumaturgy",
+      "tags": [
+        "utility"
+      ],
       "level": 0,
       "school": "transmutation",
       "classes": [
@@ -10283,6 +11607,11 @@
     {
       "id": "thunderwave",
       "name": "Thunderwave",
+      "tags": [
+        "damage",
+        "control",
+        "lightning"
+      ],
       "level": 1,
       "school": "evocation",
       "classes": [
@@ -10318,6 +11647,10 @@
     {
       "id": "time_stop",
       "name": "Time Stop",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 9,
       "school": "transmutation",
       "classes": [
@@ -10345,6 +11678,11 @@
     {
       "id": "tiny_hut",
       "name": "Tiny Hut",
+      "tags": [
+        "defense",
+        "utility",
+        "arcane"
+      ],
       "level": 3,
       "school": "evocation",
       "classes": [
@@ -10376,6 +11714,10 @@
     {
       "id": "tongues",
       "name": "Tongues",
+      "tags": [
+        "utility",
+        "social"
+      ],
       "level": 3,
       "school": "divination",
       "classes": [
@@ -10418,6 +11760,10 @@
     {
       "id": "transport_via_plants",
       "name": "Transport via Plants",
+      "tags": [
+        "mobility",
+        "nature"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -10443,6 +11789,10 @@
     {
       "id": "tree_stride",
       "name": "Tree Stride",
+      "tags": [
+        "mobility",
+        "nature"
+      ],
       "level": 5,
       "school": "conjuration",
       "classes": [
@@ -10471,6 +11821,11 @@
     {
       "id": "true_polymorph",
       "name": "True Polymorph",
+      "tags": [
+        "control",
+        "utility",
+        "nature"
+      ],
       "level": 9,
       "school": "transmutation",
       "classes": [
@@ -10508,6 +11863,10 @@
     {
       "id": "true_resurrection",
       "name": "True Resurrection",
+      "tags": [
+        "healing",
+        "holy"
+      ],
       "level": 9,
       "school": "necromancy",
       "classes": [
@@ -10543,6 +11902,10 @@
     {
       "id": "true_seeing",
       "name": "True Seeing",
+      "tags": [
+        "utility",
+        "exploration"
+      ],
       "level": 6,
       "school": "divination",
       "classes": [
@@ -10590,6 +11953,12 @@
     {
       "id": "true_strike",
       "name": "True Strike",
+      "tags": [
+        "damage",
+        "support",
+        "holy",
+        "martial"
+      ],
       "level": 0,
       "school": "divination",
       "classes": [
@@ -10630,6 +11999,11 @@
     {
       "id": "tsunami",
       "name": "Tsunami",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 8,
       "school": "conjuration",
       "classes": [
@@ -10655,6 +12029,10 @@
     {
       "id": "unseen_servant",
       "name": "Unseen Servant",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 1,
       "school": "conjuration",
       "classes": [
@@ -10691,6 +12069,11 @@
     {
       "id": "vampiric_touch",
       "name": "Vampiric Touch",
+      "tags": [
+        "damage",
+        "healing",
+        "shadow"
+      ],
       "level": 3,
       "school": "necromancy",
       "classes": [
@@ -10722,6 +12105,11 @@
     {
       "id": "vicious_mockery",
       "name": "Vicious Mockery",
+      "tags": [
+        "damage",
+        "control",
+        "mind"
+      ],
       "level": 0,
       "school": "enchantment",
       "classes": [
@@ -10745,6 +12133,9 @@
     {
       "id": "vitriolic_sphere",
       "name": "Vitriolic Sphere",
+      "tags": [
+        "damage"
+      ],
       "level": 4,
       "school": "evocation",
       "classes": [
@@ -10778,6 +12169,11 @@
     {
       "id": "wall_of_fire",
       "name": "Wall of Fire",
+      "tags": [
+        "damage",
+        "control",
+        "fire"
+      ],
       "level": 4,
       "school": "evocation",
       "classes": [
@@ -10815,6 +12211,11 @@
     {
       "id": "wall_of_force",
       "name": "Wall of Force",
+      "tags": [
+        "control",
+        "defense",
+        "arcane"
+      ],
       "level": 5,
       "school": "evocation",
       "classes": [
@@ -10844,6 +12245,11 @@
     {
       "id": "wall_of_ice",
       "name": "Wall of Ice",
+      "tags": [
+        "damage",
+        "control",
+        "cold"
+      ],
       "level": 6,
       "school": "evocation",
       "classes": [
@@ -10873,6 +12279,11 @@
     {
       "id": "wall_of_stone",
       "name": "Wall of Stone",
+      "tags": [
+        "control",
+        "defense",
+        "nature"
+      ],
       "level": 5,
       "school": "evocation",
       "classes": [
@@ -10910,6 +12321,11 @@
     {
       "id": "wall_of_thorns",
       "name": "Wall of Thorns",
+      "tags": [
+        "damage",
+        "control",
+        "nature"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -10939,6 +12355,10 @@
     {
       "id": "warding_bond",
       "name": "Warding Bond",
+      "tags": [
+        "defense",
+        "support"
+      ],
       "level": 2,
       "school": "abjuration",
       "classes": [
@@ -10974,6 +12394,11 @@
     {
       "id": "water_breathing",
       "name": "Water Breathing",
+      "tags": [
+        "exploration",
+        "mobility",
+        "nature"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -11014,6 +12439,10 @@
     {
       "id": "water_walk",
       "name": "Water Walk",
+      "tags": [
+        "mobility",
+        "nature"
+      ],
       "level": 3,
       "school": "transmutation",
       "classes": [
@@ -11054,6 +12483,10 @@
     {
       "id": "web",
       "name": "Web",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 2,
       "school": "conjuration",
       "classes": [
@@ -11086,6 +12519,11 @@
     {
       "id": "weird",
       "name": "Weird",
+      "tags": [
+        "damage",
+        "control",
+        "mind"
+      ],
       "level": 9,
       "school": "illusion",
       "classes": [
@@ -11115,6 +12553,10 @@
     {
       "id": "wind_walk",
       "name": "Wind Walk",
+      "tags": [
+        "mobility",
+        "nature"
+      ],
       "level": 6,
       "school": "transmutation",
       "classes": [
@@ -11144,6 +12586,10 @@
     {
       "id": "wind_wall",
       "name": "Wind Wall",
+      "tags": [
+        "control",
+        "nature"
+      ],
       "level": 3,
       "school": "evocation",
       "classes": [
@@ -11176,6 +12622,10 @@
     {
       "id": "wish",
       "name": "Wish",
+      "tags": [
+        "utility",
+        "arcane"
+      ],
       "level": 9,
       "school": "conjuration",
       "classes": [
@@ -11203,6 +12653,10 @@
     {
       "id": "word_of_recall",
       "name": "Word of Recall",
+      "tags": [
+        "mobility",
+        "holy"
+      ],
       "level": 6,
       "school": "conjuration",
       "classes": [
@@ -11227,6 +12681,10 @@
     {
       "id": "zone_of_truth",
       "name": "Zone of Truth",
+      "tags": [
+        "control",
+        "social"
+      ],
       "level": 2,
       "school": "enchantment",
       "classes": [
