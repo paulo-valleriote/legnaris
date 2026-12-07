@@ -9,7 +9,8 @@ SRD check before QA
 - Wizard 3 (Evoker): PB +2; INT 17 (+3), DEX 14 (+2), CON 14 (+2); HP 20 = 6 + 2x3 + 4x2; AC 12 (no armor); slots 4/2, prepared 6, spell attack +5, save DC 13; Arcane Recovery, Ritual Adept, Scholar, Evocation Savant, Potent Cantrip; 13 GP.
 - Cleric 3 (Life Domain): PB +2; WIS 17 (+3), CON 14 (+2); HP 24 = 8 + 2x3 + 5x2; AC 16 (Chain Shirt + Shield); slots 4/2, prepared 6; Channel Divinity 2; domain spells Aid (2), Bless (1), Cure Wounds (1), Lesser Restoration (2); 15 GP.
 - Ability scores: standard array + background increase + ASI; for example Fighter STR 15+2 (Soldier)+2 (ASI at level 4)=19, CON 14+1=15; Wizard INT 15+2 (Sage)=17; Cleric WIS 15+2 (Acolyte)=17.
-- Equipment: class package A + background package A; gold 4+14=18 (Fighter), 5+8=13 (Wizard), 7+8=15 (Cleric); item weights come from the equipment catalog.
+- Equipment: class package A + background package A; gold 4+14=18 (Fighter), 5+8=13 (Wizard), 7+8=15 (Cleric); item weights come from the equipment catalog, including the ammunition bundle (1 lb/20 Arrows), the Arcane Focus staff (4 lb) and the Spellbook (3 lb).
+- Resources: the template's exclusive recharge field shows the shortest recovery (short rest when the catalog has both); a long rest still recovers all uses.
 
 === Bran — Human Fighter 5 (Champion) ===
 Background: Soldier
@@ -39,7 +40,7 @@ Attacks:
 - Greatsword: to hit 7, damage 2d6 slashing (bonus 4), Mastery: graze
 Spells:
 Inventory:
-- Arrows x20 (0 lb)
+- Arrows x20 (1 lb)
 - Chain Mail x1 (55 lb)
 - Clothes, Traveler's x1 (4 lb)
 - Dice x1 (0 lb)
@@ -52,8 +53,8 @@ Inventory:
 - Shortbow x1 (2 lb)
 - Spear x1 (3 lb)
 Resources:
-- Second Wind max 3 (short 0, long 1, none 0)
-- Action Surge max 1 (short 0, long 1, none 0)
+- Second Wind max 3 (short 1, long 0, none 0)
+- Action Surge max 1 (short 1, long 0, none 0)
 Coins: gp 18
 
 === Iria — Elf Wizard 3 (Evoker) ===
@@ -82,7 +83,7 @@ Attacks:
 - Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery: topple
 Spells:
 Inventory:
-- Arcane Focus x1 (0 lb)
+- Arcane Focus x1 (4 lb)
 - Book x1 (5 lb)
 - Calligrapher's Supplies x1 (5 lb)
 - Dagger x2 (2 lb)
@@ -90,7 +91,7 @@ Inventory:
 - Quarterstaff x1 (4 lb)
 - Robe x2 (8 lb)
 - Scholar's Pack x1 (22 lb)
-- Spellbook x1 (0 lb)
+- Spellbook x1 (3 lb)
 Resources:
 Coins: gp 13
 
@@ -132,5 +133,5 @@ Inventory:
 - Robe x1 (4 lb)
 - Shield x1 (6 lb)
 Resources:
-- Channel Divinity max 2 (short 0, long 1, none 0)
+- Channel Divinity max 2 (short 1, long 0, none 0)
 Coins: gp 15

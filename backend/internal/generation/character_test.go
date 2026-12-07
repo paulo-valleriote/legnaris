@@ -182,3 +182,33 @@ func TestBuildCharacterCircleOfTheLandLeavesTerrainSpellsToThePlayer(t *testing.
 	spells := assembled["spells"].(map[string]any)["list"].(map[string]any)
 	assert.Empty(t, spells)
 }
+
+func TestCharacterVariantWeightsAndRecharge(t *testing.T) {
+	fighter := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	_, assembled := buildCharacterFixture(t, fighter, "Bran", "Fighter", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "inventory", "items", "Arrows", "lineWeight"), 1e-9)
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Second Wind", "rechargeShort"), 1e-9)
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Action Surge", "rechargeShort"), 1e-9)
+
+	wizard := generation.Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	_, assembled = buildCharacterFixture(t, wizard, "Iria", "Wizard", "Elf", []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"})
+	assert.InDelta(t, 4.0, recordNumber(t, assembled, "inventory", "items", "Arcane Focus", "lineWeight"), 1e-9)
+	assert.InDelta(t, 3.0, recordNumber(t, assembled, "inventory", "items", "Spellbook", "lineWeight"), 1e-9)
+
+	cleric := generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"}
+	_, assembled = buildCharacterFixture(t, cleric, "Dara", "Cleric", "Dwarf", []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"})
+	assert.InDelta(t, 1.0, recordNumber(t, assembled, "resources", "list", "Channel Divinity", "rechargeShort"), 1e-9)
+}
+
+func recordNumber(t *testing.T, values map[string]any, group, list, name, field string) float64 {
+	t.Helper()
+	records := values[group].(map[string]any)[list].(map[string]any)
+	for _, raw := range records {
+		record := raw.(map[string]any)
+		if record["name"] == name {
+			return numberAsFloat(record[field])
+		}
+	}
+	t.Fatalf("record %q not found in %s.%s", name, group, list)
+	return 0
+}

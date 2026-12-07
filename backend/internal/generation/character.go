@@ -540,10 +540,10 @@ func characterResources(class catalog.Class, scores map[string]int, level int) [
 			continue
 		}
 		short, long, none := 0, 0, 0
-		if resource.Recharge.LongRest != characterValueNone {
-			long = 1
-		} else if resource.Recharge.ShortRest != characterValueNone {
+		if resource.Recharge.ShortRest != characterValueNone {
 			short = 1
+		} else if resource.Recharge.LongRest != characterValueNone {
+			long = 1
 		} else {
 			none = 1
 		}
@@ -630,7 +630,7 @@ func parseEquipmentText(text string) ([]map[string]any, int) {
 			part = "Dice"
 		}
 		name := normalizeItemName(part)
-		weight := itemWeight(name)
+		weight := itemWeight(name, notes)
 		if quantity <= 0 {
 			quantity = 1
 		}
@@ -663,19 +663,36 @@ func normalizeItemName(name string) string {
 	return name
 }
 
-func itemWeight(name string) float64 {
+func itemWeight(name, notes string) float64 {
+	if strings.EqualFold(name, "Spellbook") {
+		return 3
+	}
 	equipment := catalog.MustLoadEquipment()
+	for _, item := range equipment.Gear {
+		if strings.EqualFold(item.Name, "Ammunition") {
+			for _, variant := range item.Variants {
+				if strings.EqualFold(variant.Name, name) {
+					if variant.Quantity > 0 {
+						return float64(variant.WeightOZ) / 16 / float64(variant.Quantity)
+					}
+					return float64(variant.WeightOZ) / 16
+				}
+			}
+		}
+		if !strings.EqualFold(item.Name, name) {
+			continue
+		}
+		if weight, ok := variantWeight(item, notes); ok {
+			return weight
+		}
+		return float64(item.WeightOZ) / 16
+	}
 	for _, item := range equipment.Weapons {
 		if strings.EqualFold(item.Name, name) {
 			return float64(item.WeightOZ) / 16
 		}
 	}
 	for _, item := range equipment.Armors {
-		if strings.EqualFold(item.Name, name) {
-			return float64(item.WeightOZ) / 16
-		}
-	}
-	for _, item := range equipment.Gear {
 		if strings.EqualFold(item.Name, name) {
 			return float64(item.WeightOZ) / 16
 		}
@@ -688,6 +705,31 @@ func itemWeight(name string) float64 {
 	return 0
 }
 
+func variantWeight(item catalog.GearItem, notes string) (float64, bool) {
+	note := strings.ToLower(strings.TrimSpace(notes))
+	for _, variant := range item.Variants {
+		name := strings.ToLower(variant.Name)
+		matched := note != "" && (strings.Contains(name, note) || strings.Contains(note, strings.Split(name, " ")[0]))
+		if !matched && note == "" {
+			matched = strings.EqualFold(variant.Name, item.Name)
+		}
+		if !matched {
+			continue
+		}
+		if variant.Quantity > 0 {
+			return float64(variant.WeightOZ) / 16 / float64(variant.Quantity), true
+		}
+		return float64(variant.WeightOZ) / 16, true
+	}
+	if note == "" {
+		for _, variant := range item.Variants {
+			if variant.Name == item.Name {
+				return float64(variant.WeightOZ) / 16, true
+			}
+		}
+	}
+	return 0, false
+}
 func characterArmorValues(class catalog.Class, inventory []any) map[string]any {
 	values := map[string]any{
 		"choiceNone": 1, "choiceLight": 0, "choiceMedium": 0, "choiceHeavy": 0,
