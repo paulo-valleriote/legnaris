@@ -1,9 +1,9 @@
-LGN-590 — Content catalog: spells review sample (parts 1-2: cantrips and level 1)
+LGN-590 — Content catalog: spells review sample (parts 1-3: cantrips, levels 1-2)
 Source: System Reference Document 5.2.1, official PDF at https://media.dndbeyond.com/compendium-images/srd/5.2/SRD_CC_v5.2.1.pdf
 Catalog version: srd-5.2.1+1; license: CC-BY-4.0.
-Check these fields against the official PDF: name, level, school, classes, casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
+Check these fields against the official PDF: name, level, school, classes (and class-list conflict), casting time and trigger, range, components and material details, duration (including up-to), concentration and ritual.
 Only names and mechanical data are stored; spell rules text is not part of the catalog.
-This sample covers the 27 SRD cantrips and the 57 level-1 spells. The remaining 50 cited spell names are tracked as pending for later slices.
+This sample covers the 27 SRD cantrips, the 57 level-1 spells and the 57 level-2 spells. The remaining 34 cited spell names are tracked as pending for later slices.
 Spell entries are at their alphabetical positions in the printed Spell Descriptions; each entry cites its printed page.
 
 ========================================================================
@@ -562,7 +562,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a melee weapon or Unarmed Strike
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: Instantaneous
@@ -575,7 +575,7 @@ Level: 1
 School: conjuration
 Classes: ranger (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a weapon
+Casting trigger: immediately after hitting a creature with a weapon
 Range: Self
 Components: V
 Duration: 1 minute
@@ -942,7 +942,7 @@ Level: 1
 School: evocation
 Classes: paladin (level 1)
 Casting time: Bonus action
-Casting trigger: after hitting with a melee weapon or Unarmed Strike
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
 Range: Self
 Components: V
 Duration: 1 minute
@@ -1033,3 +1033,729 @@ Components: V, S, M
 Duration: 1 hour
 Concentration: no
 Ritual: yes
+
+========================================================================
+PART 3 — LEVEL 2 SPELLS (57)
+========================================================================
+
+========================================================================
+Acid Arrow (SRD 5.2.1 p. 107)
+Level: 2
+School: evocation
+Classes: wizard (level 2)
+Casting time: Action
+Range: 90 feet
+Components: V, S, M
+Material: powdered rhubarb leaf
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Aid (SRD 5.2.1 p. 107)
+Level: 2
+School: abjuration
+Classes: bard (level 2), cleric (level 2), druid (level 2), paladin (level 2), ranger (level 2)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: strip of white cloth
+Duration: 8 hours
+Concentration: no
+Ritual: no
+
+========================================================================
+Alter Self (SRD 5.2.1 p. 107)
+Level: 2
+School: transmutation
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Animal Messenger (SRD 5.2.1 p. 108)
+Level: 2
+School: enchantment
+Classes: bard (level 2), druid (level 2), ranger (level 2)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: morsel of food
+Duration: 24 hours
+Concentration: no
+Ritual: yes
+
+========================================================================
+Arcane Lock (SRD 5.2.1 p. 110)
+Level: 2
+School: abjuration
+Classes: wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: gold dust (25+ GP, consumed)
+Duration: Until dispelled
+Concentration: no
+Ritual: no
+
+========================================================================
+Arcanist's Magic Aura (SRD 5.2.1 p. 110)
+Level: 2
+School: illusion
+Classes: wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: small square of silk
+Duration: 24 hours
+Concentration: no
+Ritual: no
+
+========================================================================
+Augury (SRD 5.2.1 p. 111)
+Level: 2
+School: divination
+Classes: cleric (level 2), druid (level 2), wizard (level 2)
+Casting time: 1 minute
+Range: Self
+Components: V, S, M
+Material: specially marked divinatory tokens (25+ GP)
+Duration: Instantaneous
+Concentration: no
+Ritual: yes
+
+========================================================================
+Barkskin (SRD 5.2.1 p. 112)
+Level: 2
+School: transmutation
+Classes: druid (level 2), ranger (level 2)
+Casting time: Bonus action
+Range: Touch
+Components: V, S, M
+Material: handful of bark
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Blindness/Deafness (SRD 5.2.1 p. 113)
+Level: 2
+School: transmutation
+Classes: bard (level 2), cleric (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 120 feet
+Components: V
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Blur (SRD 5.2.1 p. 114)
+Level: 2
+School: illusion
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Calm Emotions (SRD 5.2.1 p. 114)
+Level: 2
+School: enchantment
+Classes: bard (level 2), cleric (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Continual Flame (SRD 5.2.1 p. 119)
+Level: 2
+School: evocation
+Classes: cleric (level 2), druid (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: ruby dust (50+ GP, consumed)
+Duration: Until dispelled
+Concentration: no
+Ritual: no
+
+========================================================================
+Darkness (SRD 5.2.1 p. 122)
+Level: 2
+School: evocation
+Classes: sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, M
+Material: bat fur and a piece of coal
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Darkvision (SRD 5.2.1 p. 122)
+Level: 2
+School: transmutation
+Classes: druid (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: dried carrot
+Duration: 8 hours
+Concentration: no
+Ritual: no
+
+========================================================================
+Detect Thoughts (SRD 5.2.1 p. 123)
+Level: 2
+School: divination
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: copper piece
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Dragon's Breath (SRD 5.2.1 p. 126)
+Level: 2
+School: transmutation
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Bonus action
+Range: Touch
+Components: V, S, M
+Material: hot pepper
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Enhance Ability (SRD 5.2.1 p. 127)
+Level: 2
+School: transmutation
+Classes: bard (level 2), cleric (level 2), druid (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: fur or a feather
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Enlarge/Reduce (SRD 5.2.1 p. 127)
+Level: 2
+School: transmutation
+Classes: bard (level 2), druid (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 30 feet
+Components: V, S, M
+Material: pinch of powdered iron
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Enthrall (SRD 5.2.1 p. 128)
+Level: 2
+School: enchantment
+Classes: bard (level 2), warlock (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Find Steed (SRD 5.2.1 p. 130)
+Level: 2
+School: conjuration
+Classes: paladin (level 2)
+Casting time: Action
+Range: 30 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Find Traps (SRD 5.2.1 p. 131)
+Level: 2
+School: divination
+Classes: cleric (level 2), druid (level 2), ranger (level 2)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Flame Blade (SRD 5.2.1 p. 132)
+Level: 2
+School: evocation
+Classes: druid (level 2), sorcerer (level 2)
+Casting time: Bonus action
+Range: Self
+Components: V, S, M
+Material: sumac leaf
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Flaming Sphere (SRD 5.2.1 p. 132)
+Level: 2
+School: conjuration
+Classes: druid (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: ball of wax
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Gentle Repose (SRD 5.2.1 p. 135)
+Level: 2
+School: necromancy
+Classes: cleric (level 2), paladin (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: 2 copper pieces (consumed)
+Duration: 10 days
+Concentration: no
+Ritual: yes
+
+========================================================================
+Gust of Wind (SRD 5.2.1 p. 138)
+Level: 2
+School: evocation
+Classes: druid (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: legume seed
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Heat Metal (SRD 5.2.1 p. 139)
+Level: 2
+School: transmutation
+Classes: bard (level 2), druid (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: piece of iron and a flame
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Hold Person (SRD 5.2.1 p. 141)
+Level: 2
+School: enchantment
+Classes: bard (level 2), cleric (level 2), druid (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: straight piece of iron
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Invisibility (SRD 5.2.1 p. 143)
+Level: 2
+School: illusion
+Classes: bard (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: eyelash in gum arabic
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Knock (SRD 5.2.1 p. 143)
+Level: 2
+School: transmutation
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Lesser Restoration (SRD 5.2.1 p. 144)
+Level: 2
+School: abjuration
+Classes: bard (level 2), cleric (level 2), druid (level 2), paladin (level 2), ranger (level 2)
+Casting time: Bonus action
+Range: Touch
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Levitate (SRD 5.2.1 p. 144)
+Level: 2
+School: transmutation
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: metal spring
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Locate Animals or Plants (SRD 5.2.1 p. 144)
+Level: 2
+School: divination
+Classes: bard (level 2), druid (level 2), ranger (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: fur from a bloodhound
+Duration: Instantaneous
+Concentration: no
+Ritual: yes
+
+========================================================================
+Locate Object (SRD 5.2.1 p. 145)
+Level: 2
+School: divination
+Classes: bard (level 2), cleric (level 2), druid (level 2), paladin (level 2), ranger (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: forked twig
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Magic Mouth (SRD 5.2.1 p. 146)
+Level: 2
+School: illusion
+Classes: bard (level 2), wizard (level 2)
+Casting time: 1 minute
+Range: 30 feet
+Components: V, S, M
+Material: jade dust (10+ GP, consumed)
+Duration: Until dispelled
+Concentration: no
+Ritual: yes
+
+========================================================================
+Magic Weapon (SRD 5.2.1 p. 146)
+Level: 2
+School: transmutation
+Classes: paladin (level 2), ranger (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Bonus action
+Range: Touch
+Components: V, S
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Mind Spike (SRD 5.2.1 p. 149)
+Level: 2
+School: divination
+Classes: warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: 120 feet
+Components: S
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Mirror Image (SRD 5.2.1 p. 150)
+Level: 2
+School: illusion
+Classes: bard (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S
+Duration: 1 minute
+Concentration: no
+Ritual: no
+
+========================================================================
+Misty Step (SRD 5.2.1 p. 150)
+Level: 2
+School: conjuration
+Classes: sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Bonus action
+Range: Self
+Components: V
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Moonbeam (SRD 5.2.1 p. 150)
+Level: 2
+School: evocation
+Classes: druid (level 2)
+Casting time: Action
+Range: 120 feet
+Components: V, S, M
+Material: moonseed leaf
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Pass without Trace (SRD 5.2.1 p. 151)
+Level: 2
+School: abjuration
+Classes: druid (level 2), ranger (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: ashes from burned mistletoe
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Phantasmal Force (SRD 5.2.1 p. 151)
+Level: 2
+School: illusion
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Class list conflict: header bard, sorcerer, wizard; class lists none
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: bit of fleece
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Prayer of Healing (SRD 5.2.1 p. 154)
+Level: 2
+School: abjuration
+Classes: cleric (level 2), paladin (level 2)
+Casting time: 10 minutes
+Range: 30 feet
+Components: V
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Protection from Poison (SRD 5.2.1 p. 157)
+Level: 2
+School: abjuration
+Classes: cleric (level 2), druid (level 2), paladin (level 2), ranger (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Ray of Enfeeblement (SRD 5.2.1 p. 157)
+Level: 2
+School: necromancy
+Classes: warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Rope Trick (SRD 5.2.1 p. 159)
+Level: 2
+School: transmutation
+Classes: wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: segment of rope
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Scorching Ray (SRD 5.2.1 p. 159)
+Level: 2
+School: evocation
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+See Invisibility (SRD 5.2.1 p. 160)
+Level: 2
+School: divination
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: Self
+Components: V, S, M
+Material: pinch of talc
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Shatter (SRD 5.2.1 p. 161)
+Level: 2
+School: evocation
+Classes: bard (level 2), sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: chip of mica
+Duration: Instantaneous
+Concentration: no
+Ritual: no
+
+========================================================================
+Shining Smite (SRD 5.2.1 p. 162)
+Level: 2
+School: transmutation
+Classes: paladin (level 2)
+Casting time: Bonus action
+Casting trigger: immediately after hitting a creature with a melee weapon or Unarmed Strike
+Range: Self
+Components: V
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Silence (SRD 5.2.1 p. 162)
+Level: 2
+School: illusion
+Classes: bard (level 2), cleric (level 2), ranger (level 2)
+Casting time: Action
+Range: 120 feet
+Components: V, S
+Duration: 10 minutes
+Concentration: yes
+Ritual: yes
+
+========================================================================
+Spider Climb (SRD 5.2.1 p. 164)
+Level: 2
+School: transmutation
+Classes: sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: drop of bitumen and a spider
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Spike Growth (SRD 5.2.1 p. 164)
+Level: 2
+School: transmutation
+Classes: druid (level 2), ranger (level 2)
+Casting time: Action
+Range: 150 feet
+Components: V, S, M
+Material: seven thorns
+Duration: 10 minutes
+Concentration: yes
+Ritual: no
+
+========================================================================
+Spiritual Weapon (SRD 5.2.1 p. 165)
+Level: 2
+School: evocation
+Classes: cleric (level 2)
+Casting time: Bonus action
+Range: 60 feet
+Components: V, S
+Duration: 1 minute
+Concentration: yes
+Ritual: no
+
+========================================================================
+Suggestion (SRD 5.2.1 p. 166)
+Level: 2
+School: enchantment
+Classes: bard (level 2), sorcerer (level 2), warlock (level 2), wizard (level 2)
+Casting time: Action
+Range: 30 feet
+Components: V, M
+Material: drop of honey
+Duration: 8 hours
+Concentration: yes
+Ritual: no
+
+========================================================================
+Warding Bond (SRD 5.2.1 p. 173)
+Level: 2
+School: abjuration
+Classes: cleric (level 2), paladin (level 2)
+Casting time: Action
+Range: Touch
+Components: V, S, M
+Material: platinum rings (50+ GP each, worn by caster and target)
+Duration: 1 hour
+Concentration: no
+Ritual: no
+
+========================================================================
+Web (SRD 5.2.1 p. 174)
+Level: 2
+School: conjuration
+Classes: sorcerer (level 2), wizard (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S, M
+Material: bit of spiderweb
+Duration: 1 hour
+Concentration: yes
+Ritual: no
+
+========================================================================
+Zone of Truth (SRD 5.2.1 p. 175)
+Level: 2
+School: enchantment
+Classes: bard (level 2), cleric (level 2), paladin (level 2)
+Casting time: Action
+Range: 60 feet
+Components: V, S
+Duration: 10 minutes
+Concentration: no
+Ritual: no
