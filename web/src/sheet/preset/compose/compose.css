@@ -1082,6 +1082,29 @@
   padding-block: var(--lg-space-4);
 }
 
+.lg-compose-fields__wide {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lg-compose-fields__row--wide {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--lg-space-4);
+}
+
+.lg-compose-fields__row--wide .lg-compose-fields__label {
+  flex: none;
+}
+
+.lg-compose-fields__row--wide .lg-compose-fields__control {
+  justify-content: stretch;
+}
+
 .lg-compose-fields__label {
   flex: 2 1 0;
   min-inline-size: 0;

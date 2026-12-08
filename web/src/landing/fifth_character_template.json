@@ -66,6 +66,26 @@
               "max_length": 60
             }
           },
+          "size": {
+            "schema": {
+              "type": "text",
+              "label": "Size",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 40
+            }
+          },
+          "creatureType": {
+            "schema": {
+              "type": "text",
+              "label": "Creature type",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 40
+            }
+          },
           "level": {
             "schema": {
               "type": "number",
@@ -76,6 +96,46 @@
               "prefer_default": true,
               "min": 1,
               "max": 20
+            }
+          },
+          "languages": {
+            "schema": {
+              "type": "text",
+              "label": "Languages",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 200
+            }
+          },
+          "tools": {
+            "schema": {
+              "type": "text",
+              "label": "Tools",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 200
+            }
+          },
+          "training": {
+            "schema": {
+              "type": "text",
+              "label": "Training",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 200
+            }
+          },
+          "pendingChoices": {
+            "schema": {
+              "type": "text",
+              "label": "Choices to make",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 4000
             }
           },
           "jackOfAllTrades": {

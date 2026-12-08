@@ -190,7 +190,40 @@ only the accented form (for example "sábia" but not the verb "sabia", and "anã
 phrase. The resolved values are added to
 the user message as values to use exactly and override the parsed identity before `Expand`; the
 selection is per concept, so it is not part of the system-prompt version. The review sample is
-`review/lexicon.txt`. Retries append validation problems. The schema is nested like the Template, covers only leaves
+`review/lexicon.txt`. For the fifth-edition Character, the worker uses a dedicated small schema:
+name, class/species (only when the concept leaves them open) and the six-ability order. The code
+applies the standard array, the background increase and the Ability Score Improvements, then fills
+saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared limit, features by
+level with source, always-prepared spells, starting equipment, attacks and resources from the
+catalog; the model does not fill those fields. The code applies the numeric species and class
+effects it can derive: Dwarven Toughness (+1 HP per level), Draconic Resilience (HP and 10 + DEX +
+CHA AC), Unarmored Defense (Barbarian and Monk), Fast Movement and Unarmored Movement (speed),
+Martial Arts (DEX and the martial die on Monk weapons), Alert initiative proficiency (Criminal), Stonecunning, Breath Weapon, Giant Ancestry,
+Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Arcane Recovery, Magical Cunning, Stroke of Luck and Uncanny Metabolism, plus the Monk Unarmed Strike attack; Relentless Rage (Barbarian 11) stays a feature with its rising DC, not a limited-use resource. It
+creates one attack for every weapon in the starting package, with range and properties. Fighting
+Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
+prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
+Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
+details (`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with
+the per-feature choices, so the sheet document keeps the choices and the details. The text
+is user-facing: `TestCharacterGeneratedTextIsUserFacing` rejects internal markers such as C5/C6,
+Pending, catalog only, not enabled and first legal. The model cannot fill these fields because the
+character path uses `CharacterOrderSchema` (name, class/species and ability order only), and the
+builder overwrites the identity map; `TestCharacterOrderSchemaExcludesSheetDetails` guards it. The
+generation-to-accept path and old sheets without the fields are covered by `CreateWithValues` and
+`PartialUpdate` tests.
+Weapon Mastery notes say whether a weapon's property requires the Weapon Mastery feature, the
+class's chosen weapon types, or is unavailable for the class (for example, Barbarian Weapon
+Mastery requires melee weapons); the feature text gives the class/level limit. Non-casters export
+`Spellcasting: none` instead of the placeholder ability modifier, attack and save DC; Kai's Magic
+Initiate spellcasting ability is a choice. Features and spells respect the 50/100 capacity and
+only always-prepared spells are listed. The review sample is `review/character_sheets.txt`, with
+PB, Initiative, save and skill totals, size/creature type, languages, training, passive Perception
+and per-sheet choices;
+`review/character_coverage.txt` classifies every class feature, subclass feature, species/lineage
+trait and feat, and `character_coverage_test.go` fails when one is unclassified or when a choice
+has no choice text. Retries
+append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
 

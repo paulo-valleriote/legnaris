@@ -445,6 +445,12 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   derived `identity.proficiencyBonus`. The character bonus is `2 + floor((level - 1) / 4)`; the
   stat block bonus is `2 + floor((max(CR, 1) - 1) / 4)`, so CR 0 and every fractional CR give +2.
   `identity.jackOfAllTrades` is a numeric 0/1 flag on the character only.
+  `identity.size`, `identity.creatureType`, `identity.languages`, `identity.tools`,
+  `identity.training` and `identity.pendingChoices` are editable text fields on the character;
+  the builder fills them and the accept path keeps them because they are declared in the Template.
+  The public landing demo uses `fifthDemoCharacterConfig`, the shared preset without the
+  `identity.pendingChoices` field, so the demo stays a finished character while the real sheet
+  keeps the choices.
 - **Abilities** — `abilities.<ability>.score` is entered (default 10) and
   `abilities.<ability>.mod` is `floor((score - 10) / 2)`.
 - **Saves** — `saves.<ability>.prof` (numeric 0/1 flag), `.misc` (entered) and `.total`
@@ -1020,7 +1026,8 @@ per-Template code. The fourteen kinds are:
   other piece draws (identity, armor, movement, hit-point and spellcasting setup, misc bonuses,
   passive choice, coins). An entry may carry `showWhen`, a list of choice flags: the row is drawn
   only while one of them is on, and it subscribes to those paths so a choice change redraws it at
-  once.
+  once. An entry marked `multiline` leaves the grid for a full-width band under it: a textarea
+  that grows with its lines while editing, and read-only text that keeps its line breaks in play.
 - `diceFormulas` — a closed disclosure that, once open, draws the generic form with no value
   control, only the Row and Section dice actions, so a formula is edited or rolled without a mode.
 - `textFields` — bound text leaves with their original label, an inline text edit that commits
