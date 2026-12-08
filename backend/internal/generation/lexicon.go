@@ -38,6 +38,7 @@ type Selection struct {
 	Background       string
 	Level            int
 	Themes           []string
+	Seed             int64
 	ClassSource      string
 	SubclassSource   string
 	SpeciesSource    string
@@ -110,7 +111,7 @@ func ReadSelection(concept string, seed int64) Selection {
 	if seed == 0 {
 		seed = selectionHash(concept)
 	}
-	selection := Selection{Level: 1, LevelSource: "default", ClassSource: fieldModel, SpeciesSource: fieldModel, BackgroundSource: selectionSourceRandom}
+	selection := Selection{Level: 1, Seed: seed, LevelSource: "default", ClassSource: fieldModel, SpeciesSource: fieldModel, BackgroundSource: selectionSourceRandom}
 	if class, doubts := pickSelection(lexicon.classes, text); class.Name != "" {
 		selection.Class = class.Name
 		selection.ClassSource = selectionSourceConcept

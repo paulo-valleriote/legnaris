@@ -130,6 +130,7 @@ func TestReadSelection(t *testing.T) {
 			assert.Equal(t, test.level, selection.Level)
 			assert.Equal(t, test.subclass, selection.Subclass)
 			assert.Equal(t, test.themes, selection.Themes)
+			assert.Equal(t, int64(7), selection.Seed)
 			assert.NotEmpty(t, selection.Background)
 			assert.Contains(t, []string{"concept", "hint", "model"}, selection.ClassSource)
 		})

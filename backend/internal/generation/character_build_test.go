@@ -164,14 +164,14 @@ func TestCharacterBuildSchemaExactCounts(t *testing.T) {
 }
 
 func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
-	selection := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	selection := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker", Seed: 7}
 	order := generation.CharacterOrder{
 		Name: "Iria", Species: "Human",
 		Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
 		Build: &generation.CharacterBuild{
 			Class: "Wizard", Skills: []string{"insight", "investigation"},
-			Cantrips:       []string{"Fire Bolt", "Light", "Mage Hand"},
-			PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"},
+			Cantrips:       []string{"Dancing Lights", "Elementalism", "Message"},
+			PreparedSpells: []string{"Alarm", "Color Spray", "Detect Magic", "Jump", "Longstrider", "Thunderwave"},
 			Scholar:        "investigation", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
 			Languages:      []string{"Dwarvish", "Elvish"},
 			ClassEquipment: "A", BackgroundEquipment: "A",
@@ -187,8 +187,8 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 	for _, raw := range spells {
 		names = append(names, raw.(map[string]any)["name"].(string))
 	}
-	assert.Contains(t, names, "Fire Bolt")
-	assert.Contains(t, names, "Magic Missile")
+	assert.Contains(t, names, "Dancing Lights")
+	assert.Contains(t, names, "Thunderwave")
 	assert.Contains(t, names, "Find Familiar")
 	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["investigation"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["history"].(map[string]any)["rank"], 1e-9)

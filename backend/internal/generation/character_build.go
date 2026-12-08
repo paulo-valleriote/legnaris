@@ -109,8 +109,12 @@ var characterLanguages = []string{
 	"Gnomish", "Goblin", "Halfling", "Orc",
 }
 
-//nolint:gocyclo
 func characterBuildOptionsFor(selection Selection, class catalog.Class) characterBuildOptions {
+	return characterBuildOptionsForMode(selection, class, true)
+}
+
+//nolint:gocyclo
+func characterBuildOptionsForMode(selection Selection, class catalog.Class, filterSpells bool) characterBuildOptions {
 	species, _ := findSpecies(catalog.MustLoadSpecies().Species, selection.Species)
 	background, _ := findBackground(catalog.MustLoadBackgrounds().Backgrounds, selection.Background)
 	level := selection.Level
@@ -133,8 +137,13 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 	for _, name := range characterAlwaysPreparedSpells(species, subclass, level) {
 		alwaysPrepared[name] = true
 	}
-	options.cantrips = characterSpellsWithout(options.cantrips, alwaysPrepared)
-	options.prepared = characterSpellsWithout(options.prepared, alwaysPrepared)
+	if filterSpells {
+		options.cantrips = characterFilterSpellChoices(options.cantrips, selection.Themes, characterSpellChoiceSeed(selection, true), options.cantripCount, alwaysPrepared)
+		options.prepared = characterFilterSpellChoices(options.prepared, selection.Themes, characterSpellChoiceSeed(selection, false), options.preparedCount, alwaysPrepared)
+	} else {
+		options.cantrips = characterSpellsWithout(options.cantrips, alwaysPrepared)
+		options.prepared = characterSpellsWithout(options.prepared, alwaysPrepared)
+	}
 	options.fightingStyles = characterLegalFightingStyles(class, level)
 	options.weaponMastery, options.masteryCount = characterLegalWeaponMastery(class, level)
 	options.expertise, options.expertiseCount = characterLegalExpertise(class, species, background, level)
@@ -607,6 +616,10 @@ func characterHasFeature(class catalog.Class, level int, name string) bool {
 }
 
 func CharacterBuildSchema(selection Selection) (json.RawMessage, error) {
+	return characterBuildSchema(selection, true)
+}
+
+func characterBuildSchema(selection Selection, filterSpells bool) (json.RawMessage, error) {
 	classes := catalog.MustLoad().Classes
 	if selection.Class != "" {
 		filtered := make([]catalog.Class, 0, 1)
@@ -621,7 +634,7 @@ func CharacterBuildSchema(selection Selection) (json.RawMessage, error) {
 	}
 	branches := make([]any, 0, len(classes))
 	for _, class := range classes {
-		branches = append(branches, characterBuildBranchSchema(selection, class))
+		branches = append(branches, characterBuildBranchSchema(selection, class, filterSpells))
 	}
 	speciesNames := make([]string, 0, len(catalog.MustLoadSpecies().Species))
 	for _, species := range catalog.MustLoadSpecies().Species {
@@ -651,8 +664,8 @@ func CharacterBuildSchema(selection Selection) (json.RawMessage, error) {
 }
 
 //nolint:gocyclo
-func characterBuildBranchSchema(selection Selection, class catalog.Class) map[string]any {
-	options := characterBuildOptionsFor(selection, class)
+func characterBuildBranchSchema(selection Selection, class catalog.Class, filterSpells bool) map[string]any {
+	options := characterBuildOptionsForMode(selection, class, filterSpells)
 	properties := map[string]any{
 		characterKeyClass: map[string]any{schemaType: schemaString, schemaEnum: []string{class.Name}},
 	}
@@ -823,6 +836,10 @@ func characterLineageNames(lineages []catalog.Lineage, species string) []string 
 }
 
 func CharacterBuildPrompt(selection Selection) string {
+	return characterBuildPrompt(selection, true)
+}
+
+func characterBuildPrompt(selection Selection, filterSpells bool) string {
 	var b strings.Builder
 	b.WriteString("You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n")
 	b.WriteString("Reply with one JSON object matching the schema and nothing else.\n")
@@ -839,7 +856,7 @@ func CharacterBuildPrompt(selection Selection) string {
 	if selection.Class != "" {
 		class, ok := findClass(catalog.MustLoad().Classes, selection.Class)
 		if ok {
-			options := characterBuildOptionsFor(selection, class)
+			options := characterBuildOptionsForMode(selection, class, filterSpells)
 			writeCharacterBuildOptions(&b, options)
 		}
 	}

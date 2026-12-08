@@ -45,6 +45,7 @@ func (s *MongoStore) Complete(ctx context.Context, id string, values map[string]
 			{Key: fieldPromptVersion, Value: meta.PromptVersion},
 			{Key: fieldCatalogVersion, Value: meta.CatalogVersion},
 			{Key: fieldModel, Value: meta.Model},
+			{Key: fieldSpellSeed, Value: meta.Seed},
 		}},
 		{Key: operatorUnset, Value: releaseFields()},
 	}
@@ -77,6 +78,7 @@ func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, 
 			{Key: fieldPromptVersion, Value: meta.PromptVersion},
 			{Key: fieldCatalogVersion, Value: meta.CatalogVersion},
 			{Key: fieldModel, Value: meta.Model},
+			{Key: fieldSpellSeed, Value: meta.Seed},
 		}},
 		{Key: operatorUnset, Value: releaseFields()},
 	}

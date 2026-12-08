@@ -79,7 +79,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 		values["combat"].(map[string]any)["initiative"] = map[string]any{characterKeyAlert: 1}
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacksWithMastery(inventory, effect.RangedAttack, effectiveClass, level, characterMasterySet(build))}
-	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(class, species, background, subclass, level, build, &violations)}
+	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(selection, class, species, background, subclass, level, build, &violations)}
 	features := values["features"].(map[string]any)[characterKeyList].([]any)
 	features = append(features, characterBuildFeatures(class, species, background, subclass, level, build)...)
 	if len(features) > 50 {
@@ -1178,7 +1178,7 @@ func characterWeaponNotesWithMastery(weapon catalog.Weapon, class catalog.Class,
 }
 
 //nolint:gocyclo
-func characterBuildSpells(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, build *CharacterBuild, violations *int) []any {
+func characterBuildSpells(selection Selection, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, build *CharacterBuild, violations *int) []any {
 	entries := characterSpells(species, subclass, level)
 	seen := map[string]bool{}
 	for _, raw := range entries {
@@ -1280,7 +1280,7 @@ func characterBuildSpells(class catalog.Class, species catalog.Species, backgrou
 	if versatileSpell != "" {
 		add(versatileSpell, 1)
 	}
-	options := characterBuildOptionsFor(Selection{Class: class.Name, Species: species.Name, Background: background.Name, Subclass: subclass, Level: level}, class)
+	options := characterBuildOptionsFor(selection, class)
 	options.cantrips = characterSpellsWithout(options.cantrips, seen)
 	options.prepared = characterSpellsWithout(options.prepared, seen)
 	cantrips, countViolations := characterCorrectList(build.Cantrips, options.cantrips, options.cantripCount)

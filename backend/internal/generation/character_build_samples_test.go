@@ -14,27 +14,27 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		build     generation.CharacterBuild
 	}{
 		{
-			"Bran", generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"},
+			"Bran", generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion", Seed: 7},
 			[]string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
 			generation.CharacterBuild{Class: "Fighter", Skills: []string{"acrobatics", "insight"}, FightingStyle: "Archery", WeaponMastery: []string{"Flail", "Greatsword", "Javelin", "Spear"}, AbilityScoreImprovements: []generation.CharacterAbilityChoice{{Feat: "Ability Score Improvement", Ability: "strength"}}, ClassEquipment: "A", BackgroundEquipment: "A", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, Tools: []string{"Dice"}, Skillful: "perception", VersatileFeat: "Alert"},
 		},
 		{
-			"Iria", generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"},
+			"Iria", generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker", Seed: 7},
 			[]string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
-			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Fire Bolt", "Light", "Mage Hand"}, PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"}, Scholar: "investigation", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
+			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Dancing Lights", "Elementalism", "Message"}, PreparedSpells: []string{"Alarm", "Color Spray", "Detect Magic", "Jump", "Longstrider", "Thunderwave"}, Scholar: "investigation", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
 		},
 		{
-			"Dara", generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"},
+			"Dara", generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain", Seed: 7},
 			[]string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"},
-			generation.CharacterBuild{Class: "Cleric", Skills: []string{"history", "medicine"}, Cantrips: []string{"Guidance", "Light", "Sacred Flame"}, PreparedSpells: []string{"Command", "Guiding Bolt", "Healing Word", "Shield of Faith", "Detect Magic", "Sanctuary"}, Languages: []string{"Giant", "Orc"}, ClassEquipment: "A", BackgroundEquipment: "A", DivineOrder: "Protector", MagicInitiateCantrips: []string{"Mending", "Resistance"}, MagicInitiateSpell: "Detect Evil and Good", MagicInitiateAbility: "wisdom"},
+			generation.CharacterBuild{Class: "Cleric", Skills: []string{"history", "medicine"}, Cantrips: []string{"Guidance", "Light", "Sacred Flame"}, PreparedSpells: []string{"Augury", "Bane", "Guiding Bolt", "Healing Word", "Shield of Faith", "Spiritual Weapon"}, Languages: []string{"Giant", "Orc"}, ClassEquipment: "A", BackgroundEquipment: "A", DivineOrder: "Protector", MagicInitiateCantrips: []string{"Mending", "Resistance"}, MagicInitiateSpell: "Detect Evil and Good", MagicInitiateAbility: "wisdom"},
 		},
 		{
-			"Sora", generation.Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 3, Subclass: "Draconic Sorcery"},
+			"Sora", generation.Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 3, Subclass: "Draconic Sorcery", Seed: 7},
 			[]string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"},
-			generation.CharacterBuild{Class: "Sorcerer", Skills: []string{"insight", "persuasion"}, Cantrips: []string{"Fire Bolt", "Light", "Mage Hand", "Prestidigitation"}, PreparedSpells: []string{"Burning Hands", "Detect Magic", "Magic Missile", "Shield", "Thunderwave", "Grease"}, Metamagic: []string{"Careful Spell", "Quickened Spell"}, Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
+			generation.CharacterBuild{Class: "Sorcerer", Skills: []string{"insight", "persuasion"}, Cantrips: []string{"Fire Bolt", "Light", "Mage Hand", "Dancing Lights"}, PreparedSpells: []string{"Blindness/Deafness", "Charm Person", "Detect Magic", "Magic Missile", "Misty Step", "Suggestion"}, Metamagic: []string{"Careful Spell", "Quickened Spell"}, Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
 		},
 		{
-			"Nix", generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"},
+			"Nix", generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief", Seed: 7},
 			[]string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"},
 			generation.CharacterBuild{Class: "Rogue", Skills: []string{"acrobatics", "athletics", "deception", "insight"}, WeaponMastery: []string{"Dagger", "Shortbow"}, Expertise: []string{"sleightOfHand", "stealth"}, AbilityScoreImprovements: []generation.CharacterAbilityChoice{{Feat: "Ability Score Improvement", Ability: "dexterity"}}, Size: "", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", ThievesCantLanguage: "Gnomish"},
 		},

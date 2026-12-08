@@ -208,7 +208,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
 	system := CharacterBuildPrompt(selection)
-	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: selection.Seed}
 	temperature := Temperature
 	var problems []string
 	var fallbackOrder *CharacterOrder
