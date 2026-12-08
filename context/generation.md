@@ -240,7 +240,9 @@ bonus needed to check Archery (spellbook contents and Evocation Savant are out o
 prepares spells without the full spellbook). The eval is not run with
 paid OpenRouter in this task. C6 reads the specific theme tags selected by C3 (never `common`)
 and builds the class cantrip and prepared-spell crop from the class/level list, after removing
-always-prepared spells. Every theme match is kept; the rest is filled round-robin across the
+fixed and potential always-prepared spells (species, subclass, Magic Initiate, lineage, terrain
+and Human Versatile); the optional block is relaxed per list only when the required count would
+otherwise be unavailable. Every theme match is kept; the rest is filled round-robin across the
 catalog function tags until `max(8, 3 x required)` or the whole list. Without a theme it uses only
 the balanced draw. The crop comes from the same options for schema and prompt, and the builder
 corrects choices inside that crop; the same seed gives the same crop. The seed is stored on the

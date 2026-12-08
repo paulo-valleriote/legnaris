@@ -170,12 +170,12 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 		Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
 		Build: &generation.CharacterBuild{
 			Class: "Wizard", Skills: []string{"insight", "investigation"},
-			Cantrips:       []string{"Dancing Lights", "Elementalism", "Message"},
-			PreparedSpells: []string{"Alarm", "Augury", "Blur", "Chromatic Orb", "Detect Thoughts", "Rope Trick"},
+			Cantrips:       []string{"Acid Splash", "Chill Touch", "Dancing Lights"},
+			PreparedSpells: []string{"Arcane Lock", "Augury", "Blur", "Detect Thoughts", "Rope Trick", "Suggestion"},
 			Scholar:        "investigation", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
 			Languages:      []string{"Dwarvish", "Elvish"},
 			ClassEquipment: "A", BackgroundEquipment: "A",
-			MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar",
+			MagicInitiateCantrips: []string{"Light", "Mage Hand"}, MagicInitiateSpell: "Find Familiar",
 			MagicInitiateAbility: "intelligence",
 		},
 	}
@@ -482,7 +482,7 @@ func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
 }
 
 func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
-	selection := generation.Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: 5}
+	selection := generation.Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: 5, Themes: []string{"poison"}}
 	raw, err := generation.CharacterBuildSchema(selection)
 	require.NoError(t, err)
 	var object map[string]any

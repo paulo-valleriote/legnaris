@@ -79,7 +79,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 		values["combat"].(map[string]any)["initiative"] = map[string]any{characterKeyAlert: 1}
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacksWithMastery(inventory, effect.RangedAttack, effectiveClass, level, characterMasterySet(build))}
-	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(selection, class, species, background, subclass, level, build, &violations)}
+	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(selection, class, species, background, subclass, level, build, fillDefaults, &violations)}
 	features := values["features"].(map[string]any)[characterKeyList].([]any)
 	features = append(features, characterBuildFeatures(class, species, background, subclass, level, build)...)
 	if len(features) > 50 {
@@ -1178,7 +1178,7 @@ func characterWeaponNotesWithMastery(weapon catalog.Weapon, class catalog.Class,
 }
 
 //nolint:gocyclo
-func characterBuildSpells(selection Selection, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, build *CharacterBuild, violations *int) []any {
+func characterBuildSpells(selection Selection, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, build *CharacterBuild, fillDefaults bool, violations *int) []any {
 	entries := characterSpells(species, subclass, level)
 	seen := map[string]bool{}
 	for _, raw := range entries {
@@ -1291,14 +1291,21 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 		grant(versatileSpell, 1)
 	}
 	options := characterBuildOptionsFor(selection, class)
-	dynamicSet := map[string]bool{}
+	dynamicCantrips := map[string]bool{}
+	dynamicPrepared := map[string]bool{}
 	for _, spell := range dynamic {
-		if options.blockedSpells[spell.name] {
-			dynamicSet[spell.name] = true
+		if spell.level == 0 {
+			if fillDefaults || options.blockedCantrips[spell.name] {
+				dynamicCantrips[spell.name] = true
+			}
+			continue
+		}
+		if fillDefaults || options.blockedPrepared[spell.name] {
+			dynamicPrepared[spell.name] = true
 		}
 	}
-	options.cantrips = characterSpellsWithout(options.cantrips, dynamicSet)
-	options.prepared = characterSpellsWithout(options.prepared, dynamicSet)
+	options.cantrips = characterSpellsWithout(options.cantrips, dynamicCantrips)
+	options.prepared = characterSpellsWithout(options.prepared, dynamicPrepared)
 	cantrips, countViolations := characterCorrectList(build.Cantrips, options.cantrips, options.cantripCount)
 	*violations += countViolations
 	for _, name := range cantrips {

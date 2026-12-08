@@ -1,28 +1,28 @@
 LGN-594 (C6) — Spell crop review
 Seed 7 in every case; no paid OpenRouter execution.
-Options are class cantrips and prepared spells after fixed always-prepared spells are removed.
+Options are class cantrips and prepared spells after fixed and potential always-prepared spells are removed.
 
 === Wizard Human Sage 5, no theme ===
 Seed: 7 | Themes: 
-Cantrips (13 -> 12): Acid Splash, Chill Touch, Dancing Lights, Elementalism, Fire Bolt, Light, Mage Hand, Mending, Message, Minor Illusion, Poison Spray, Ray of Frost
+Cantrips (15 -> 12): Acid Splash, Chill Touch, Elementalism, Fire Bolt, Light, Mage Hand, Message, Minor Illusion, Prestidigitation, Ray of Frost, Shocking Grasp, True Strike
 Prepared (65 -> 27): Alter Self, Arcane Lock, Arcanist's Magic Aura, Augury, Blur, Counterspell, Darkvision, Detect Thoughts, Dragon's Breath, Enhance Ability, Flaming Sphere, Fly, Gaseous Form, Glyph of Warding, Invisibility, Locate Object, Magic Circle, Magic Mouth, Magic Weapon, Major Image, Ray of Enfeeblement, Remove Curse, See Invisibility, Sending, Suggestion, Tiny Hut, Vampiric Touch
-Total options: 78 -> 39
-Schema bytes: 5345 -> 4792
-Prompt bytes: 3634 -> 3120
+Total options: 80 -> 39
+Schema bytes: 5376 -> 4800
+Prompt bytes: 3663 -> 3128
 
-=== Cleric Dwarf Soldier 5, theme holy ===
+=== Cleric Dwarf Acolyte 5, theme holy ===
 Seed: 7 | Themes: holy
 Cantrips (7 -> 7): Guidance, Light, Mending, Resistance, Sacred Flame, Spare the Dying, Thaumaturgy
-Prepared (45 -> 27): Bane, Beacon of Hope, Calm Emotions, Command, Daylight, Detect Evil and Good, Detect Poison and Disease, Dispel Magic, Enhance Ability, Glyph of Warding, Guiding Bolt, Healing Word, Inflict Wounds, Locate Object, Meld into Stone, Prayer of Healing, Protection from Energy, Protection from Evil and Good, Remove Curse, Sanctuary, Shield of Faith, Silence, Speak with Dead, Spirit Guardians, Spiritual Weapon, Water Walk, Zone of Truth
-Total options: 52 -> 34
-Schema bytes: 2842 -> 2542
-Prompt bytes: 1637 -> 1355
+Prepared (32 -> 27): Animate Dead, Augury, Beacon of Hope, Calm Emotions, Clairvoyance, Continual Flame, Create Food and Water, Daylight, Dispel Magic, Enhance Ability, Find Traps, Glyph of Warding, Hold Person, Locate Object, Magic Circle, Meld into Stone, Prayer of Healing, Protection from Energy, Protection from Poison, Remove Curse, Silence, Speak with Dead, Spirit Guardians, Spiritual Weapon, Warding Bond, Water Walk, Zone of Truth
+Total options: 39 -> 34
+Schema bytes: 3062 -> 2990
+Prompt bytes: 1753 -> 1686
 
 === Sorcerer Human Sage 5, themes fire+lightning ===
 Seed: 7 | Themes: fire, lightning
-Cantrips (15 -> 15): Acid Splash, Chill Touch, Dancing Lights, Elementalism, Fire Bolt, Light, Mage Hand, Mending, Message, Minor Illusion, Poison Spray, Prestidigitation, Ray of Frost, Shocking Grasp, Sorcerous Burst
-Prepared (49 -> 27): Blink, Burning Hands, Charm Person, Clairvoyance, Comprehend Languages, Counterspell, Darkness, Detect Magic, Detect Thoughts, Enhance Ability, Fireball, Flame Blade, Flaming Sphere, Gaseous Form, Invisibility, Lightning Bolt, Magic Weapon, Mirror Image, Misty Step, Scorching Ray, See Invisibility, Shatter, Sleet Storm, Suggestion, Tongues, Vampiric Touch, Water Breathing
-Total options: 64 -> 42
-Schema bytes: 5310 -> 5005
-Prompt bytes: 3533 -> 3250
+Cantrips (16 -> 15): Acid Splash, Chill Touch, Dancing Lights, Fire Bolt, Light, Mage Hand, Mending, Message, Minor Illusion, Poison Spray, Prestidigitation, Ray of Frost, Shocking Grasp, Sorcerous Burst, True Strike
+Prepared (43 -> 27): Blur, Clairvoyance, Counterspell, Darkness, Darkvision, Daylight, Detect Thoughts, Dispel Magic, Enhance Ability, Fireball, Flame Blade, Flaming Sphere, Gaseous Form, Haste, Knock, Lightning Bolt, Major Image, Misty Step, Protection from Energy, Scorching Ray, See Invisibility, Shatter, Slow, Suggestion, Tongues, Vampiric Touch, Water Breathing
+Total options: 59 -> 42
+Schema bytes: 5225 -> 4976
+Prompt bytes: 3453 -> 3221
 
