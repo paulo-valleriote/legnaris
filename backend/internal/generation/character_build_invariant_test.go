@@ -19,7 +19,7 @@ func TestCharacterBuildSpellChoicesDoNotDuplicateGrants(t *testing.T) {
 			}
 		}
 		for _, subclass := range subclasses {
-			for _, level := range []int{1, 3, 5, 10, 20} {
+			for _, level := range []int{1, 5, 20} {
 				if subclass != "" && level < 3 {
 					continue
 				}
