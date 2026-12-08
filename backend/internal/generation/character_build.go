@@ -162,14 +162,8 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 			}
 		}
 	}
-	options.scholarSkills = append([]string{}, background.Skills...)
-	options.deftExplorerSkills = append([]string{}, background.Skills...)
-	if len(options.scholarSkills) == 0 {
-		options.scholarSkills = append([]string{}, characterSkills...)
-	}
-	if len(options.deftExplorerSkills) == 0 {
-		options.deftExplorerSkills = append([]string{}, characterSkills...)
-	}
+	options.scholarSkills = characterProficientSkills(class, background)
+	options.deftExplorerSkills = characterProficientSkills(class, background)
 	options.tools, options.toolCount = characterLegalTools(class, background)
 	options.languages = characterLanguages
 	if options.skillCount == 0 {
@@ -411,15 +405,20 @@ func characterLegalInvocations(class catalog.Class, level int) ([]string, int) {
 	if count <= 0 {
 		return nil, 0
 	}
-	var out []string
+	var free, dependent []string
 	for _, invocation := range catalog.MustLoadInvocations().Invocations {
-		if invocation.MinimumLevel > level || len(invocation.Prerequisites) > 0 {
+		if invocation.MinimumLevel > level {
 			continue
 		}
-		out = append(out, invocation.Name)
+		if len(invocation.Prerequisites) == 0 {
+			free = append(free, invocation.Name)
+		} else {
+			dependent = append(dependent, invocation.Name)
+		}
 	}
-	sort.Strings(out)
-	return out, count
+	sort.Strings(free)
+	sort.Strings(dependent)
+	return append(free, dependent...), count
 }
 
 func characterAbilityImprovementCount(class catalog.Class, level int) int {
@@ -487,6 +486,22 @@ func characterFeatsByCategory(category string, level int) []string {
 		if feat.Category == category && feat.MinimumLevel <= level {
 			out = append(out, feat.Name)
 		}
+	}
+	sort.Strings(out)
+	return out
+}
+
+func characterProficientSkills(class catalog.Class, background catalog.Background) []string {
+	seen := map[string]bool{}
+	for _, skill := range background.Skills {
+		seen[skill] = true
+	}
+	for _, skill := range class.SkillChoices.From {
+		seen[skill] = true
+	}
+	out := make([]string, 0, len(seen))
+	for skill := range seen {
+		out = append(out, skill)
 	}
 	sort.Strings(out)
 	return out

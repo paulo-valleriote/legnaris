@@ -215,11 +215,14 @@ generation-to-accept path and old sheets without the fields are covered by `Crea
 and `build` as an `anyOf` branch for the resolved class. Each branch uses exact arrays and enums
 from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
 Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
-Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocations with prerequisites
-are out of scope; Skilled is out of scope. Human Versatile Magic Initiate has its own list,
-cantrip, spell and ability fields. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
-missing ones and returns the violation count before/while correcting; `character_build_test.go`
-covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
+Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocation prerequisites are
+validated against the selected build. Scholar and Deft Explorer use the class/background
+proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate has its own list,
+cantrip, spell and ability fields, required once that feat is chosen. The prompt lists the same
+options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+missing ones and returns the violation count before/while correcting; the worker retries a
+response that still has violations, so it never assembles an incomplete sheet.
+`character_build_test.go` covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
 has five legal build samples with their choices and resulting sheet values (spellbook contents and Evocation
 Savant are out of scope; C5 prepares spells without the full spellbook). The eval is not run with

@@ -13,9 +13,9 @@ Details: Medium; Common, Dwarvish, Elvish; Dice
 Attacks: [Flail [Mastery: sap] Greatsword [Mastery: graze; Two-handed] Javelin [Mastery: slow; Thrown] Shortbow [Mastery: vex (choose 4 Simple or Martial weapon types to use it); Ammunition (80/320 ft; arrow); Two-handed] Spear [Mastery: sap; Thrown; Versatile (1d8)]]
 
 === Iria — Human Wizard 3 ===
-Choices: class Wizard; skills [insight investigation]; cantrips [Fire Bolt Light Mage Hand]; prepared [Magic Missile Shield Sleep Thunderwave Detect Magic Feather Fall]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar "history"; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
+Choices: class Wizard; skills [insight investigation]; cantrips [Fire Bolt Light Mage Hand]; prepared [Magic Missile Shield Sleep Thunderwave Detect Magic Feather Fall]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar "investigation"; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
-Skills: [arcana=1 history=2 insight=1 investigation=1 perception=1]
+Skills: [arcana=1 history=1 insight=1 investigation=2 perception=1]
 Spells: [Acid Splash Chill Touch Detect Magic Feather Fall Find Familiar Fire Bolt Light Mage Hand Magic Missile Shield Sleep Thunderwave]
 Features: [Alert Arcane Recovery Evocation Savant Magic Initiate Potent Cantrip Resourceful Ritual Adept Scholar Skillful Spellcasting Versatile Wizard Subclass]
 Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies

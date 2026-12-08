@@ -231,20 +231,24 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 			values, violations, buildErr := BuildCharacterWithChoices(selection, order)
 			if buildErr == nil {
 				meta.MechanicalViolations = violations
-				assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
-				if assembleErr == nil {
-					w.logger.Info(ctx, "character build assembled",
+				if violations == 0 {
+					assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+					if assembleErr == nil {
+						w.logger.Info(ctx, "character build assembled",
+							logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+							logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
+						return assembled, "", meta
+					}
+					w.logger.Error(ctx, "character assembly failed",
 						logger.Attribute{Key: attrGenerationID, Value: doc.ID},
-						logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
-					return assembled, "", meta
+						logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
+						logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
+					return nil, ErrorCodeTemplateUnavailable, meta
 				}
-				w.logger.Error(ctx, "character assembly failed",
-					logger.Attribute{Key: attrGenerationID, Value: doc.ID},
-					logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
-					logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
-				return nil, ErrorCodeTemplateUnavailable, meta
+				orderErr = &OutputError{Problems: []string{fmt.Sprintf("build has %d mechanical violations; choose only legal options", violations)}}
+			} else {
+				orderErr = &OutputError{Problems: []string{buildErr.Error()}}
 			}
-			orderErr = &OutputError{Problems: []string{buildErr.Error()}}
 		}
 		var outputErr *OutputError
 		if !errors.As(orderErr, &outputErr) {

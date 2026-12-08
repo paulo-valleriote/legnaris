@@ -660,7 +660,7 @@ func characterBuildFeatures(class catalog.Class, species catalog.Species, backgr
 	for _, name := range build.Metamagic {
 		add(name, class.Name)
 	}
-	for _, name := range characterValidInvocations(build, level, violations) {
+	for _, name := range characterValidInvocations(build, class, level, violations) {
 		add(name, class.Name)
 	}
 	if species.Name == characterSpeciesDragonborn {
@@ -813,23 +813,46 @@ func appendCharacterResource(values map[string]any, name string, max int, short,
 	values["resources"] = map[string]any{characterKeyList: list}
 }
 
-func characterValidInvocations(build *CharacterBuild, level int, violations *int) []string {
-	selected := map[string]bool{}
+func characterValidInvocations(build *CharacterBuild, class catalog.Class, level int, violations *int) []string {
+	candidates := make([]catalog.Invocation, 0, len(build.Invocations))
+	seen := map[string]bool{}
 	for _, name := range build.Invocations {
 		invocation, ok := characterInvocationByName(name)
 		if !ok || invocation.MinimumLevel > level {
 			(*violations)++
 			continue
 		}
-		if !characterInvocationPrerequisitesMet(invocation, build, selected) {
+		if seen[invocation.ID] {
 			(*violations)++
 			continue
 		}
-		selected[invocation.Name] = true
+		seen[invocation.ID] = true
+		candidates = append(candidates, invocation)
 	}
-	names := make([]string, 0, len(selected))
-	for name := range selected {
-		names = append(names, name)
+	accepted := map[string]catalog.Invocation{}
+	for {
+		changed := false
+		for _, invocation := range candidates {
+			if _, ok := accepted[invocation.ID]; ok {
+				continue
+			}
+			if characterInvocationPrerequisitesMet(invocation, build, accepted, class, level) {
+				accepted[invocation.ID] = invocation
+				changed = true
+			}
+		}
+		if !changed {
+			break
+		}
+	}
+	for _, invocation := range candidates {
+		if _, ok := accepted[invocation.ID]; !ok {
+			(*violations)++
+		}
+	}
+	names := make([]string, 0, len(accepted))
+	for _, invocation := range accepted {
+		names = append(names, invocation.Name)
 	}
 	sort.Strings(names)
 	return names
@@ -844,20 +867,20 @@ func characterInvocationByName(name string) (catalog.Invocation, bool) {
 	return catalog.Invocation{}, false
 }
 
-func characterInvocationPrerequisitesMet(invocation catalog.Invocation, build *CharacterBuild, selected map[string]bool) bool {
+func characterInvocationPrerequisitesMet(invocation catalog.Invocation, build *CharacterBuild, accepted map[string]catalog.Invocation, class catalog.Class, level int) bool {
 	for _, prerequisite := range invocation.Prerequisites {
 		switch prerequisite.Type {
 		case "pact":
 			wanted := "Pact of the " + characterUpperFirst(prerequisite.Value)
-			if !selected[wanted] && !characterBuildHasInvocation(build, wanted) {
+			if !characterAcceptedInvocationNamed(accepted, wanted) {
 				return false
 			}
 		case "invocation":
-			if !selected[prerequisite.Value] && !characterBuildHasInvocationID(build, prerequisite.Value) {
+			if _, ok := accepted[prerequisite.Value]; !ok {
 				return false
 			}
 		case "cantrip_damage", "cantrip_damage_range", "cantrip_attack":
-			if !characterBuildHasDamageCantrip(build) {
+			if !characterBuildHasDamageCantrip(build, class, level) {
 				return false
 			}
 		}
@@ -865,29 +888,24 @@ func characterInvocationPrerequisitesMet(invocation catalog.Invocation, build *C
 	return true
 }
 
-func characterBuildHasInvocation(build *CharacterBuild, name string) bool {
-	for _, candidate := range build.Invocations {
-		if strings.EqualFold(candidate, name) {
+func characterAcceptedInvocationNamed(accepted map[string]catalog.Invocation, name string) bool {
+	for _, invocation := range accepted {
+		if strings.EqualFold(invocation.Name, name) {
 			return true
 		}
 	}
 	return false
 }
 
-func characterBuildHasInvocationID(build *CharacterBuild, id string) bool {
-	for _, name := range build.Invocations {
-		invocation, ok := characterInvocationByName(name)
-		if ok && invocation.ID == id {
-			return true
-		}
-	}
-	return false
-}
-
-func characterBuildHasDamageCantrip(build *CharacterBuild) bool {
+func characterBuildHasDamageCantrip(build *CharacterBuild, class catalog.Class, level int) bool {
+	options, _ := characterLegalCantrips(class, level)
 	for _, name := range build.Cantrips {
+		canonical, ok := characterCanonicalOption(name, options)
+		if !ok {
+			continue
+		}
 		for _, spell := range catalog.MustLoadSpells().Spells {
-			if !strings.EqualFold(spell.Name, name) {
+			if !strings.EqualFold(spell.Name, canonical) {
 				continue
 			}
 			for _, tag := range spell.Tags {
@@ -907,21 +925,39 @@ func characterVersatileMagicInitiate(build *CharacterBuild, level int, violation
 	list, ok := characterCanonicalOption(build.VersatileMagicInitiateList, []string{characterListCleric, characterListDruid, characterListWizard})
 	if !ok {
 		(*violations)++
-		list = characterListCleric
+		return "", nil, ""
 	}
 	options := characterSpellsForList(list, level, true)
-	cantrips, countViolations := characterCorrectList(build.VersatileMagicInitiateCantrips, options, 2)
-	*violations += countViolations
+	cantrips, ok := characterExactOptions(build.VersatileMagicInitiateCantrips, options, 2)
+	if !ok {
+		(*violations)++
+		return list, nil, ""
+	}
 	spellOptions := characterSpellsForList(list, level, false)
 	spell, ok := characterCanonicalOption(build.VersatileMagicInitiateSpell, spellOptions)
 	if !ok {
 		(*violations)++
-		if len(spellOptions) > 0 {
-			spell = spellOptions[0]
-		}
+		return list, cantrips, ""
 	}
 	if _, ok := characterCanonicalOption(build.VersatileMagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}); !ok {
 		(*violations)++
 	}
 	return list, cantrips, spell
+}
+
+func characterExactOptions(values, options []string, count int) ([]string, bool) {
+	if len(values) != count {
+		return nil, false
+	}
+	out := make([]string, 0, count)
+	seen := map[string]bool{}
+	for _, value := range values {
+		canonical, ok := characterCanonicalOption(value, options)
+		if !ok || seen[canonical] {
+			return nil, false
+		}
+		seen[canonical] = true
+		out = append(out, canonical)
+	}
+	return out, true
 }

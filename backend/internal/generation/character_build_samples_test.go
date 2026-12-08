@@ -21,7 +21,7 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		{
 			"Iria", generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"},
 			[]string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
-			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Fire Bolt", "Light", "Mage Hand"}, PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"}, Scholar: "history", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
+			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Fire Bolt", "Light", "Mage Hand"}, PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"}, Scholar: "investigation", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
 		},
 		{
 			"Dara", generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"},

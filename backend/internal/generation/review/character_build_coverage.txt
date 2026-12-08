@@ -18,10 +18,10 @@ resolved | Circle of the Land Spells | Circle terrain enum and subclass spells
 resolved | Circle of the Land terrain | schema terrain enum and subclass spells
 resolved | Class skills | schema exact skill array
 resolved | Defense | Fighting Style enum
-resolved | Deft Explorer | background proficient skill, Expertise, two language choices
+resolved | Deft Explorer | class/background proficient skill, Expertise, two language choices
 resolved | Divine Order | schema enum and class training
 resolved | Draconic Ancestry | species ancestry enum and feature
-resolved | Eldritch Invocations | schema array; invocations with prerequisites are out of scope
+resolved | Eldritch Invocations | schema array; prerequisites validated and illegal picks corrected
 resolved | Elven Lineage | species lineage enum and spells
 resolved | Epic Boon | schema enum and feature name
 out_of_scope | Evocation Savant | spellbook contents are outside C5; prepared spells are modeled
@@ -42,7 +42,7 @@ out_of_scope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices
 resolved | Prepared spells | schema array and spell list
 resolved | Primal Knowledge | schema Barbarian skill enum and proficiency
 resolved | Primal Order | schema enum and class training
-resolved | Scholar | background proficient skill enum and Expertise
+resolved | Scholar | class/background proficient skill enum and Expertise
 out_of_scope | Signature Spells | Wizard capstone choices are outside C5
 resolved | Size | schema species size enum
 out_of_scope | Skilled | Origin feat proficiencies are outside C5
@@ -53,5 +53,5 @@ out_of_scope | Spellbook contents | C5 prepares spells without requiring the ful
 resolved | Thieves' Cant | schema language choice
 resolved | Tools | schema exact tool array
 resolved | Two-Weapon Fighting | Fighting Style enum
-resolved | Versatile | schema Origin feat enum and effect
+resolved | Versatile | schema Origin feat enum and effect; Magic Initiate fields required for generation
 resolved | Weapon Mastery | schema array, class/level limit and attack notes

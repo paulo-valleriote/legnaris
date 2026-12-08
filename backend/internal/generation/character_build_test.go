@@ -165,7 +165,7 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 			Class: "Wizard", Skills: []string{"insight", "investigation"},
 			Cantrips:       []string{"Fire Bolt", "Light", "Mage Hand"},
 			PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"},
-			Scholar:        "history", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
+			Scholar:        "investigation", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
 			Languages:      []string{"Dwarvish", "Elvish"},
 			ClassEquipment: "A", BackgroundEquipment: "A",
 			MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar",
@@ -183,7 +183,8 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 	assert.Contains(t, names, "Fire Bolt")
 	assert.Contains(t, names, "Magic Missile")
 	assert.Contains(t, names, "Find Familiar")
-	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["history"].(map[string]any)["rank"], 1e-9)
+	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["investigation"].(map[string]any)["rank"], 1e-9)
+	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["history"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["perception"].(map[string]any)["rank"], 1e-9)
 }
 
@@ -301,7 +302,9 @@ func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
 	for _, raw := range scholar {
 		scholarOptions = append(scholarOptions, raw.(string))
 	}
-	assert.Equal(t, []string{"arcana", "history"}, scholarOptions)
+	assert.Contains(t, scholarOptions, "investigation")
+	assert.Contains(t, scholarOptions, "medicine")
+	assert.NotContains(t, scholarOptions, "acrobatics")
 
 	build := characterBuildFromSchema(t, wizard)
 	build.Scholar = "medicine"
@@ -321,7 +324,9 @@ func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
 	for _, raw := range deft {
 		deftOptions = append(deftOptions, raw.(string))
 	}
-	assert.Equal(t, []string{"arcana", "history"}, deftOptions)
+	assert.Contains(t, deftOptions, "stealth")
+	assert.Contains(t, deftOptions, "survival")
+	assert.NotContains(t, deftOptions, "acrobatics")
 
 	build = characterBuildFromSchema(t, ranger)
 	build.DeftExplorerSkill = "stealth"
@@ -344,8 +349,8 @@ func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
 	for _, name := range invocations {
 		names = append(names, name.(string))
 	}
-	assert.NotContains(t, names, "Thirsting Blade")
-	assert.NotContains(t, names, "Agonizing Blast")
+	assert.Contains(t, names, "Thirsting Blade")
+	assert.Contains(t, names, "Agonizing Blast")
 	assert.Contains(t, names, "Eldritch Mind")
 
 	for _, invocation := range []string{"Thirsting Blade", "Agonizing Blast"} {
@@ -361,6 +366,45 @@ func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
 		for _, raw := range values["features"].(map[string]any)["list"].([]any) {
 			assert.NotEqual(t, invocation, raw.(map[string]any)["name"])
 		}
+	}
+
+	legal := []struct {
+		name        string
+		invocations []string
+		cantrips    []string
+		want        []string
+	}{
+		{
+			name:        "Pact of the Blade unlocks Thirsting Blade",
+			invocations: []string{"Thirsting Blade", "Pact of the Blade", "Armor of Shadows", "Devil's Sight", "Eldritch Mind"},
+			want:        []string{"Pact of the Blade", "Thirsting Blade"},
+		},
+		{
+			name:        "Eldritch Blast unlocks Agonizing Blast",
+			invocations: []string{"Agonizing Blast", "Armor of Shadows", "Devil's Sight", "Eldritch Mind", "Fiendish Vigor"},
+			cantrips:    []string{"Chill Touch", "Eldritch Blast", "Prestidigitation"},
+			want:        []string{"Agonizing Blast"},
+		},
+	}
+	for _, tc := range legal {
+		t.Run(tc.name, func(t *testing.T) {
+			build := characterBuildFromSchema(t, selection)
+			build.Invocations = append([]string{}, tc.invocations...)
+			if len(tc.cantrips) > 0 {
+				build.Cantrips = append([]string{}, tc.cantrips...)
+			}
+			order := generation.CharacterOrder{Name: "Vex", Species: "Human", Order: []string{"charisma", "constitution", "dexterity", "wisdom", "intelligence", "strength"}, Build: &build}
+			values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+			require.NoError(t, err)
+			assert.Zero(t, violations)
+			featureNames := map[string]bool{}
+			for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+				featureNames[raw.(map[string]any)["name"].(string)] = true
+			}
+			for _, name := range tc.want {
+				assert.True(t, featureNames[name], name)
+			}
+		})
 	}
 }
 
@@ -404,6 +448,17 @@ func TestCharacterBuildVersatileMagicInitiate(t *testing.T) {
 		resources[raw.(map[string]any)["name"].(string)] = true
 	}
 	assert.True(t, resources["Magic Initiate"])
+
+	incomplete := characterBuildFromSchema(t, selection)
+	incomplete.VersatileFeat = "Magic Initiate"
+	incompleteOrder := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}, Build: &incomplete}
+	values, violations, err = generation.BuildCharacterWithChoices(selection, incompleteOrder)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
+		name := raw.(map[string]any)["name"].(string)
+		assert.NotContains(t, []string{"Guidance", "Light", "Bane"}, name)
+	}
 }
 
 func TestCharacterBuildBardTools(t *testing.T) {
