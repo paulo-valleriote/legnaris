@@ -6,8 +6,6 @@ import (
 	"legnaris/backend/internal/generation"
 )
 
-// TestCharacterBuildReviewSamplesAreLegal rebuilds the five review sheets in
-// character_build_sheets.txt and requires zero corrected violations.
 func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 	samples := []struct {
 		name      string
