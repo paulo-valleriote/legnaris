@@ -117,18 +117,18 @@ func TestCharacterWeaponMasteryNotes(t *testing.T) {
 	sorcerer, ok := findClass(catalog.MustLoad().Classes, "Sorcerer")
 	require.True(t, ok)
 
-	assert.Contains(t, characterWeaponNotes(dagger, fighter, 5), "not enabled; choose 4 Simple or Martial")
-	assert.Contains(t, characterWeaponNotes(shortbow, barbarian, 5), "not eligible for Barbarian Weapon Mastery")
-	assert.Contains(t, characterWeaponNotes(dagger, monk, 5), "catalog only; Monk has no Weapon Mastery")
-	assert.Contains(t, characterWeaponNotes(dagger, rogue, 5), "not enabled; choose 2 proficient")
-	assert.Contains(t, characterWeaponNotes(greatsword, rogue, 5), "not eligible for Rogue Weapon Mastery")
-	assert.Contains(t, characterWeaponNotes(dagger, sorcerer, 3), "catalog only; Sorcerer has no Weapon Mastery")
+	assert.Contains(t, characterWeaponNotes(dagger, fighter, 5), "choose 4 Simple or Martial")
+	assert.Contains(t, characterWeaponNotes(shortbow, barbarian, 5), "Barbarian Weapon Mastery requires melee weapons")
+	assert.Contains(t, characterWeaponNotes(dagger, monk, 5), "requires the Weapon Mastery feature")
+	assert.Contains(t, characterWeaponNotes(dagger, rogue, 5), "choose 2 proficient")
+	assert.Contains(t, characterWeaponNotes(greatsword, rogue, 5), "Rogue Weapon Mastery requires Finesse or Light weapons")
+	assert.Contains(t, characterWeaponNotes(dagger, sorcerer, 3), "requires the Weapon Mastery feature")
 	for _, notes := range []string{
 		characterWeaponNotes(dagger, fighter, 5),
 		characterWeaponNotes(shortbow, barbarian, 5),
 		characterWeaponNotes(dagger, monk, 5),
 	} {
-		assert.NotContains(t, notes, "Mastery: ")
+		assert.NotContains(t, notes, "Mastery property: ")
 	}
 }
 

@@ -2,35 +2,35 @@ LGN-592 (C4) — Deterministic character sheets review
 Source: SRD 5.2.1 catalog; no model fills the mechanical fields. The model supplies only the name, class/species when C3 leaves them open, and the six-ability order.
 Seed 7 for the random background; the class/species/level are explicit in these cases. Equipment uses the first starting package from class and background; gold is the sum of both packages.
 Ability scores use the standard array in the model's order, then the background increase, then +2 to the highest score at each Ability Score Improvement, capped at 20.
-Spells lists only always-prepared spells (species and subclass); prepared lists, cantrips, spellbooks and the other class choices remain player choices for C5/C6.
-Each sheet shows PB, Initiative, save and skill totals, size/creature type, languages, tool and weapon/armor training, and passive Perception. Pending choices are listed per sheet. Weapon Mastery notes separate the weapon's catalog mastery property from the class feature: only chosen weapon types can use the property.
+Spells lists only always-prepared spells (species and subclass); prepared lists, cantrips, spellbooks and the other class choices remain player choices.
+Each sheet shows PB, Initiative, save and skill totals, size/creature type, languages, tool and weapon/armor training, and passive Perception. Choices to make are listed per sheet. Weapon Mastery notes say whether a weapon's property needs the Weapon Mastery feature, the class's chosen weapon types, or is unavailable for the class.
 
-Player choices left to C5/C6
+Player choices
 - Fighting Style; Expertise (two proficient skills); Weapon Mastery (class/level limit); Metamagic (two options); Eldritch Invocations.
 - Circle of the Land terrain; species lineage/ancestry/legacy; prepared spells, cantrips, spellbook contents and the Magic Initiate spells/ability.
-- Skill choices (the code takes the first legal class skills), Skillful (Human), the Monk/Bard tool choice, languages and size when the species allows a choice, and the exact Ability Score Improvement allocation (the code adds +2 to the highest score).
+- Skill choices, Skillful (Human), the Monk/Bard tool choice, languages and size when the species allows a choice, and the Ability Score Improvement allocation (+2 applied to the highest score).
 - Divine Order, Scholar, Evocation Savant, Primal Knowledge, Keen Senses, Versatile, Deft Explorer and Thieves' Cant are listed per sheet when present.
 
 SRD check before QA
 - Additional class coverage in the tests: all 12 class starting packages are parsed; Bard's Musical Instrument becomes Lute at 2 lb; Monk's "Artisan's Tools or Musical Instrument chosen..." placeholder is skipped and left to the player; Druid's Circle of the Land terrain and prepared lists stay player choices. Rogue/Paladin/Ranger/Sorcerer/Warlock/Barbarian packages are covered by the same parse test.
-- Fighter 5 (Champion): PB +3; STR 19 (+4), CON 15 (+2), DEX 13 (+1); HP 44 = 10 + 2x5 + 6x4; AC 16 (Chain Mail); Speed 30; Initiative +1; Passive Perception 11; Second Wind 3, Action Surge 1; Weapon Mastery 4 types pending; Skillful/Versatile/Fighting Style pending; attacks for Flail, Greatsword, Javelin, Shortbow and Spear; 18 GP.
-- Wizard 3 (Evoker): PB +2; INT 17 (+3), DEX 14 (+2), CON 14 (+2); HP 20 = 6 + 2x3 + 4x2; AC 12; Speed 30; Initiative +2; Passive Perception 11; slots 4/2, prepared 6, spell attack +5, save DC 13; Spellbook 13 spells pending (6 level 1 + 2 per level + 2 Evocation Savant + 1 new-slot Evocation); Scholar/Evocation Savant/Keen Senses/Elven Lineage/Magic Initiate pending; 13 GP.
-- Cleric 3 (Life Domain): PB +2; WIS 17 (+3), CON 14 (+2); HP 27 = 8 + 2x3 + 5x2 + 3 (Dwarven Toughness); AC 16 (Chain Shirt + Shield); Speed 30; Initiative +1; Passive Perception 13; slots 4/2, prepared 6; Channel Divinity 2 (short rest), Stonecunning 2 (long rest), Magic Initiate 1/long rest; Divine Order pending; domain spells Aid (2), Bless (1), Cure Wounds (1), Lesser Restoration (2); 15 GP.
-- Barbarian 5 (Path of the Berserker): HP 50 = 12 + 2x5 + 7x4; AC 13 = 10 + DEX 1 + CON 2 (Unarmored Defense); Speed 40 (Fast Movement); Initiative +1; Passive Perception 11; Weapon Mastery 3 melee types pending; Shortbow is catalog-only and not eligible; Rages 3 (short rest); Greataxe, Handaxe, Shortbow and Spear attacks; 29 GP.
-- Monk 5 (Warrior of the Open Hand): HP 33 = 8 + 1x5 + 5x4; AC 16 = 10 + DEX 2 + WIS 4 (Unarmored Defense); Speed 40 (Unarmored Movement); Initiative +2; Passive Perception 14; Focus Points 5 (short rest), Uncanny Metabolism 1/long rest; Magic Initiate pending; Dagger, Spear and Unarmed Strike all 1d8 with DEX (Martial Arts); no Weapon Mastery, so mastery properties are catalog-only; tool choice pending; 19 GP.
-- Sorcerer 3 (Draconic Sorcery): HP 23 = 6 + 2x3 + 4x2 + 3 (Draconic Resilience); AC 14 = 10 + DEX 2 + CHA 2; Speed 30; Initiative +2; Passive Perception 11; slots 4/2, prepared 6; Draconic spells; Sorcery Points 3 and Innate Sorcery 2 (long rest); four Sorcerer cantrips and two Metamagic options pending (SRD 5.2.1 p. 64-65; the audit's "three cantrips" is not applied); no Weapon Mastery; 36 GP.
-- Rogue 5 (Thief, Criminal): HP 38 = 8 + 2x5 + 5x4; AC 15 (Leather Armor + DEX 4); Speed 30; Initiative +7 (DEX 4 + PB 3 from Alert); Passive Perception 11; Expertise two skills pending; Weapon Mastery 2 types pending; Dagger, Shortbow and Shortsword attacks; Alert from Criminal; 24 GP.
+- Fighter 5 (Champion): PB +3; STR 19 (+4), CON 15 (+2), DEX 13 (+1); HP 44 = 10 + 2x5 + 6x4; AC 16 (Chain Mail); Speed 30; Initiative +1; Passive Perception 11; Second Wind 3, Action Surge 1; Weapon Mastery 4 types available to choose; Skillful, Versatile and Fighting Style choices are listed; attacks for Flail, Greatsword, Javelin, Shortbow and Spear; 18 GP.
+- Wizard 3 (Evoker): PB +2; INT 17 (+3), DEX 14 (+2), CON 14 (+2); HP 20 = 6 + 2x3 + 4x2; AC 12; Speed 30; Initiative +2; Passive Perception 11; slots 4/2, prepared 6, spell attack +5, save DC 13; Spellbook 13 spells to choose (6 level 1 + 2 per level + 2 Evocation Savant + 1 new-slot Evocation); Scholar/Evocation Savant/Keen Senses/Elven Lineage/Magic Initiate choices are listed; 13 GP.
+- Cleric 3 (Life Domain): PB +2; WIS 17 (+3), CON 14 (+2); HP 27 = 8 + 2x3 + 5x2 + 3 (Dwarven Toughness); AC 16 (Chain Shirt + Shield); Speed 30; Initiative +1; Passive Perception 13; slots 4/2, prepared 6; Channel Divinity 2 (short rest), Stonecunning 2 (long rest), Magic Initiate 1/long rest; Divine Order choice listed; domain spells Aid (2), Bless (1), Cure Wounds (1), Lesser Restoration (2); 15 GP.
+- Barbarian 5 (Path of the Berserker): HP 50 = 12 + 2x5 + 7x4; AC 13 = 10 + DEX 1 + CON 2 (Unarmored Defense); Speed 40 (Fast Movement); Initiative +1; Passive Perception 11; Weapon Mastery 3 melee types available; Shortbow is not available for Barbarian Weapon Mastery (melee only); Rages 3 (short rest); Greataxe, Handaxe, Shortbow and Spear attacks; 29 GP.
+- Monk 5 (Warrior of the Open Hand): HP 33 = 8 + 1x5 + 5x4; AC 16 = 10 + DEX 2 + WIS 4 (Unarmored Defense); Speed 40 (Unarmored Movement); Initiative +2; Passive Perception 14; Focus Points 5 (short rest), Uncanny Metabolism 1/long rest; Magic Initiate choices are listed; Dagger, Spear and Unarmed Strike all 1d8 with DEX (Martial Arts); no Weapon Mastery, so mastery properties require the feature; tool choice listed; 19 GP.
+- Sorcerer 3 (Draconic Sorcery): HP 23 = 6 + 2x3 + 4x2 + 3 (Draconic Resilience); AC 14 = 10 + DEX 2 + CHA 2; Speed 30; Initiative +2; Passive Perception 11; slots 4/2, prepared 6; Draconic spells; Sorcery Points 3 and Innate Sorcery 2 (long rest); four Sorcerer cantrips and two Metamagic options are listed; no Weapon Mastery; 36 GP.
+- Rogue 5 (Thief, Criminal): HP 38 = 8 + 2x5 + 5x4; AC 15 (Leather Armor + DEX 4); Speed 30; Initiative +7 (DEX 4 + PB 3 from Alert); Passive Perception 11; Expertise two skills and Weapon Mastery 2 types are listed; Dagger, Shortbow and Shortsword attacks; Alert from Criminal; 24 GP.
 - Feature resources covered by the table tests: Dragonborn 5 Breath Weapon 3 + Draconic Flight 1/long rest; Goliath 5 Giant Ancestry 3 + Large Form 1/long rest; Cleric 10 Divine Intervention 1/long rest; Monk 5 Uncanny Metabolism 1/long rest and Unarmed Strike in the attack list. Relentless Rage (Barbarian 11) is a repeatable feature with a DC that rises by 5 per use and resets on a short or long rest, so it is not stored as a limited-use resource.
 - Resources: the template's exclusive recharge field shows the shortest recovery (short rest when the catalog has both); a long rest still recovers all uses. The per-sheet lines say "shortest: short rest; long rest recovers all" when applicable.
-- Non-casters Bran, Tor, Kai and Nix export Spellcasting: none instead of the artificial abilityMod 0 / attack 3 / saveDC 11; Kai's Magic Initiate spellcasting ability is listed as pending.
-- Audit divergence: the report says three Sorcerer cantrips, but SRD 5.2.1 p. 64-65 grants four at Sorcerer 3; the sheet uses four. The report's other numeric claims match the SRD.
+- Non-casters Bran, Tor, Kai and Nix export Spellcasting: none instead of the artificial abilityMod 0 / attack 3 / saveDC 11; Kai's Magic Initiate spellcasting ability is listed as a choice.
+- Sorcerer has four cantrips at level 3 (SRD 5.2.1 p. 64-65).
 
 === Bran — Human Fighter 5 (Champion) ===
 Background: Soldier
 Abilities: strength 19 (4)  dexterity 13 (1)  constitution 15 (2)  intelligence 8 (-1)  wisdom 12 (1)  charisma 10 (0)
 Saves: strength +7, constitution +5
 Skills: acrobatics +4, animalHandling +4, athletics +7, intimidation +3
-Details: Medium or Small (pending) Humanoid; Languages: Common + 2 chosen (pending); Tools: choose Gaming Set
+Details: Medium or Small Humanoid; Languages: Common and two chosen languages; Tools: choose Gaming Set
 Training: Armor light, medium, heavy, shields; Weapons Simple and Martial weapons; Passive Perception 11
 PB: +3  Initiative: 1
 HP: 44/44  AC: 16  Speed: 30  Hit Die: 10
@@ -51,22 +51,22 @@ Features:
 - Skillful [Human]
 - Versatile [Human]
 - Savage Attacker [Soldier]
-Pending choices:
-- Fighting Style [Fighter]: Pending C5/C6: pick Archery, Defense, Great Weapon Fighting or Two-Weapon Fighting.
-- Weapon Mastery [Fighter]: Pending C5/C6: choose 4 Simple or Martial weapon types; only the chosen types can use their mastery properties.
-- Skillful [Human]: Pending C5/C6: choose one skill proficiency.
-- Versatile [Human]: Pending C5/C6: choose an Origin feat.
-- Size [Human]: Pending C5/C6: choose Medium or Small.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Fighter]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
-- Tools [Soldier]: Pending C5/C6: choose Gaming Set.
-- Ability Score Improvement allocation [Fighter]: Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.
+Choices to make:
+- Fighting Style [Fighter]: Choose Archery, Defense, Great Weapon Fighting or Two-Weapon Fighting.
+- Weapon Mastery [Fighter]: Choose 4 Simple or Martial weapon types to use their mastery properties.
+- Skillful [Human]: Choose one skill proficiency.
+- Versatile [Human]: Choose an Origin feat.
+- Size [Human]: Choose Medium or Small.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Fighter]: Choose 2 skills from the class list.
+- Tools [Soldier]: Choose Gaming Set.
+- Ability Score Improvement allocation [Fighter]: Ability Score Improvement: +2 is applied to the highest score. Adjust the increase if you prefer another split.
 Attacks:
-- Flail: to hit 7, damage 1d8 bludgeoning (bonus 4), Mastery property: sap (not enabled; choose 4 Simple or Martial weapon types in C5/C6)
-- Greatsword: to hit 7, damage 2d6 slashing (bonus 4), Mastery property: graze (not enabled; choose 4 Simple or Martial weapon types in C5/C6); Heavy; Two-handed
-- Javelin: to hit 7, damage 1d6 piercing (bonus 4), Mastery property: slow (not enabled; choose 4 Simple or Martial weapon types in C5/C6); Thrown (30/120 ft)
-- Shortbow: to hit 4, damage 1d6 piercing (bonus 1), Mastery property: vex (not enabled; choose 4 Simple or Martial weapon types in C5/C6); Ammunition (80/320 ft; arrow); Two-handed
-- Spear: to hit 7, damage 1d6 piercing (bonus 4), Mastery property: sap (not enabled; choose 4 Simple or Martial weapon types in C5/C6); Thrown (20/60 ft); Versatile (1d8)
+- Flail: to hit 7, damage 1d8 bludgeoning (bonus 4), Mastery: sap (choose 4 Simple or Martial weapon types to use it)
+- Greatsword: to hit 7, damage 2d6 slashing (bonus 4), Mastery: graze (choose 4 Simple or Martial weapon types to use it); Heavy; Two-handed
+- Javelin: to hit 7, damage 1d6 piercing (bonus 4), Mastery: slow (choose 4 Simple or Martial weapon types to use it); Thrown (30/120 ft)
+- Shortbow: to hit 4, damage 1d6 piercing (bonus 1), Mastery: vex (choose 4 Simple or Martial weapon types to use it); Ammunition (80/320 ft; arrow); Two-handed
+- Spear: to hit 7, damage 1d6 piercing (bonus 4), Mastery: sap (choose 4 Simple or Martial weapon types to use it); Thrown (20/60 ft); Versatile (1d8)
 Spells:
 Inventory:
 - Arrows x20 (1 lb)
@@ -90,7 +90,7 @@ Background: Sage
 Abilities: strength 8 (-1)  dexterity 14 (2)  constitution 14 (2)  intelligence 17 (3)  wisdom 12 (1)  charisma 10 (0)
 Saves: intelligence +5, wisdom +3
 Skills: arcana +5, history +5, insight +3, investigation +5
-Details: Medium Humanoid; Languages: Common + 2 chosen (pending); Tools: Calligrapher's Supplies
+Details: Medium Humanoid; Languages: Common and two chosen languages; Tools: Calligrapher's Supplies
 Training: Armor none; Weapons Simple weapons; Passive Perception 11
 PB: +2  Initiative: 2
 HP: 20/20  AC: 12  Speed: 30  Hit Die: 6
@@ -109,18 +109,18 @@ Features:
 - Keen Senses [Elf]
 - Trance [Elf]
 - Magic Initiate [Sage]
-Pending choices:
-- Spellcasting [Wizard]: Pending C5/C6: choose 3 cantrips and 6 prepared spells; the prepared spells come from the spellbook, which must contain 13 spells at Wizard 3.
-- Scholar [Wizard]: Pending C5/C6: choose one proficient skill for Expertise.
-- Evocation Savant [Evoker]: Pending C5/C6: choose two Evocation spells of level 1 or 2 for the spellbook and one when gaining a new spell slot level.
-- Elven Lineage [Elf]: Pending C5/C6: choose the elven lineage.
-- Keen Senses [Elf]: Pending C5/C6: choose the Elf skill proficiency.
-- Magic Initiate [Sage]: Pending C5/C6: choose two cantrips and one level 1 spell from the Wizard list, and choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Wizard]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
+Choices to make:
+- Spellcasting [Wizard]: Choose 3 cantrips and 6 prepared spells. The spellbook must contain 13 spells at Wizard 3.
+- Scholar [Wizard]: Choose one proficient skill for Expertise.
+- Evocation Savant [Evoker]: Choose two Evocation spells of level 1 or 2 for the spellbook and one when gaining a new spell slot level.
+- Elven Lineage [Elf]: Choose the elven lineage.
+- Keen Senses [Elf]: Choose the Elf skill proficiency.
+- Magic Initiate [Sage]: Choose two cantrips and one level 1 spell from the Wizard list. Choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Wizard]: Choose 2 skills from the class list.
 Attacks:
-- Dagger: to hit 4, damage 1d4 piercing (bonus 2), Mastery property: nick (catalog only; Wizard has no Weapon Mastery); Finesse; Light; Thrown (20/60 ft)
-- Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery property: topple (catalog only; Wizard has no Weapon Mastery); Versatile (1d8)
+- Dagger: to hit 4, damage 1d4 piercing (bonus 2), Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)
+- Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)
 Spells:
 Inventory:
 - Arcane Focus x1 (4 lb)
@@ -141,7 +141,7 @@ Background: Acolyte
 Abilities: strength 13 (1)  dexterity 12 (1)  constitution 14 (2)  intelligence 8 (-1)  wisdom 17 (3)  charisma 11 (0)
 Saves: wisdom +5, charisma +2
 Skills: history +1, insight +5, medicine +5, religion +1
-Details: Medium Humanoid; Languages: Common + 2 chosen (pending); Tools: Calligrapher's Supplies
+Details: Medium Humanoid; Languages: Common and two chosen languages; Tools: Calligrapher's Supplies
 Training: Armor light, medium, shields; Weapons Simple weapons; Passive Perception 13
 PB: +2  Initiative: 1
 HP: 27/27  AC: 16  Speed: 30  Hit Die: 8
@@ -159,14 +159,14 @@ Features:
 - Dwarven Toughness [Dwarf]
 - Stonecunning [Dwarf]
 - Magic Initiate [Acolyte]
-Pending choices:
-- Spellcasting [Cleric]: Pending C5/C6: choose 3 cantrips and 6 prepared spells from the class list.
-- Divine Order [Cleric]: Pending C5/C6: choose Protector or Thaumaturge.
-- Magic Initiate [Acolyte]: Pending C5/C6: choose two cantrips and one level 1 spell from the Cleric list, and choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Cleric]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
+Choices to make:
+- Spellcasting [Cleric]: Choose 3 cantrips and 6 prepared spells from the class list.
+- Divine Order [Cleric]: Choose Protector or Thaumaturge.
+- Magic Initiate [Acolyte]: Choose two cantrips and one level 1 spell from the Cleric list. Choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Cleric]: Choose 2 skills from the class list.
 Attacks:
-- Mace: to hit 3, damage 1d6 bludgeoning (bonus 1), Mastery property: sap (catalog only; Cleric has no Weapon Mastery)
+- Mace: to hit 3, damage 1d6 bludgeoning (bonus 1), Mastery: sap (requires the Weapon Mastery feature)
 Spells:
 - Aid (level 2, prepared 1)
 - Bless (level 1, prepared 1)
@@ -192,7 +192,7 @@ Background: Soldier
 Abilities: strength 19 (4)  dexterity 13 (1)  constitution 15 (2)  intelligence 8 (-1)  wisdom 12 (1)  charisma 10 (0)
 Saves: strength +7, constitution +5
 Skills: animalHandling +4, athletics +7, intimidation +3, nature +2
-Details: Medium or Small (pending) Humanoid; Languages: Common + 2 chosen (pending); Tools: choose Gaming Set
+Details: Medium or Small Humanoid; Languages: Common and two chosen languages; Tools: choose Gaming Set
 Training: Armor light, medium, shields; Weapons Simple and Martial weapons; Passive Perception 11
 PB: +3  Initiative: 1
 HP: 50/50  AC: 13  Speed: 40  Hit Die: 12
@@ -213,21 +213,21 @@ Features:
 - Skillful [Human]
 - Versatile [Human]
 - Savage Attacker [Soldier]
-Pending choices:
-- Weapon Mastery [Barbarian]: Pending C5/C6: choose 3 Simple or Martial Melee weapon types; only the chosen types can use their mastery properties.
-- Primal Knowledge [Barbarian]: Pending C5/C6: choose the extra Barbarian skill.
-- Skillful [Human]: Pending C5/C6: choose one skill proficiency.
-- Versatile [Human]: Pending C5/C6: choose an Origin feat.
-- Size [Human]: Pending C5/C6: choose Medium or Small.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Barbarian]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
-- Tools [Soldier]: Pending C5/C6: choose Gaming Set.
-- Ability Score Improvement allocation [Barbarian]: Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.
+Choices to make:
+- Weapon Mastery [Barbarian]: Choose 3 Simple or Martial Melee weapon types; only the chosen types can use their mastery properties.
+- Primal Knowledge [Barbarian]: Choose the extra Barbarian skill.
+- Skillful [Human]: Choose one skill proficiency.
+- Versatile [Human]: Choose an Origin feat.
+- Size [Human]: Choose Medium or Small.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Barbarian]: Choose 2 skills from the class list.
+- Tools [Soldier]: Choose Gaming Set.
+- Ability Score Improvement allocation [Barbarian]: Ability Score Improvement: +2 is applied to the highest score. Adjust the increase if you prefer another split.
 Attacks:
-- Greataxe: to hit 7, damage 1d12 slashing (bonus 4), Mastery property: cleave (not enabled; choose 3 Simple or Martial Melee weapon types in C5/C6); Heavy; Two-handed
-- Handaxe: to hit 7, damage 1d6 slashing (bonus 4), Mastery property: vex (not enabled; choose 3 Simple or Martial Melee weapon types in C5/C6); Light; Thrown (20/60 ft)
-- Shortbow: to hit 4, damage 1d6 piercing (bonus 1), Mastery property: vex (catalog only; not eligible for Barbarian Weapon Mastery); Ammunition (80/320 ft; arrow); Two-handed
-- Spear: to hit 7, damage 1d6 piercing (bonus 4), Mastery property: sap (not enabled; choose 3 Simple or Martial Melee weapon types in C5/C6); Thrown (20/60 ft); Versatile (1d8)
+- Greataxe: to hit 7, damage 1d12 slashing (bonus 4), Mastery: cleave (choose 3 Simple or Martial Melee weapon types to use it); Heavy; Two-handed
+- Handaxe: to hit 7, damage 1d6 slashing (bonus 4), Mastery: vex (choose 3 Simple or Martial Melee weapon types to use it); Light; Thrown (20/60 ft)
+- Shortbow: to hit 4, damage 1d6 piercing (bonus 1), Mastery: vex (Barbarian Weapon Mastery requires melee weapons); Ammunition (80/320 ft; arrow); Two-handed
+- Spear: to hit 7, damage 1d6 piercing (bonus 4), Mastery: sap (choose 3 Simple or Martial Melee weapon types to use it); Thrown (20/60 ft); Versatile (1d8)
 Spells:
 Inventory:
 - Arrows x20 (1 lb)
@@ -248,11 +248,11 @@ Background: Acolyte
 Abilities: strength 12 (1)  dexterity 15 (2)  constitution 13 (1)  intelligence 8 (-1)  wisdom 18 (4)  charisma 11 (0)
 Saves: strength +4, dexterity +5
 Skills: acrobatics +5, athletics +4, insight +7, religion +2
-Details: Medium or Small (pending) Humanoid; Languages: Common + 2 chosen (pending); Tools: Choose one type of Artisan's Tools or Musical Instrument (see Equipment); Calligrapher's Supplies
+Details: Medium or Small Humanoid; Languages: Common and two chosen languages; Tools: Choose one type of Artisan's Tools or Musical Instrument (see Equipment); Calligrapher's Supplies
 Training: Armor none; Weapons Simple weapons and Martial weapons that have the Light property; Passive Perception 14
 PB: +3  Initiative: 2
 HP: 33/33  AC: 16  Speed: 40  Hit Die: 8
-Spellcasting: none; Magic Initiate spellcasting ability pending C5/C6
+Spellcasting: none; Magic Initiate spellcasting ability is a choice
 Features:
 - Martial Arts [Monk]
 - Unarmored Defense [Monk]
@@ -270,18 +270,18 @@ Features:
 - Skillful [Human]
 - Versatile [Human]
 - Magic Initiate [Acolyte]
-Pending choices:
-- Skillful [Human]: Pending C5/C6: choose one skill proficiency.
-- Versatile [Human]: Pending C5/C6: choose an Origin feat.
-- Magic Initiate [Acolyte]: Pending C5/C6: choose two cantrips and one level 1 spell from the Cleric list, and choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
-- Size [Human]: Pending C5/C6: choose Medium or Small.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Monk]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
-- Tools [Monk]: Pending C5/C6: Choose one type of Artisan's Tools or Musical Instrument (see Equipment).
-- Ability Score Improvement allocation [Monk]: Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.
+Choices to make:
+- Skillful [Human]: Choose one skill proficiency.
+- Versatile [Human]: Choose an Origin feat.
+- Magic Initiate [Acolyte]: Choose two cantrips and one level 1 spell from the Cleric list. Choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
+- Size [Human]: Choose Medium or Small.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Monk]: Choose 2 skills from the class list.
+- Tools [Monk]: Choose one type of Artisan's Tools or Musical Instrument (see Equipment).
+- Ability Score Improvement allocation [Monk]: Ability Score Improvement: +2 is applied to the highest score. Adjust the increase if you prefer another split.
 Attacks:
-- Dagger: to hit 5, damage 1d8 piercing (bonus 2), Mastery property: nick (catalog only; Monk has no Weapon Mastery); Finesse; Light; Thrown (20/60 ft)
-- Spear: to hit 5, damage 1d8 piercing (bonus 2), Mastery property: sap (catalog only; Monk has no Weapon Mastery); Thrown (20/60 ft); Versatile (1d8)
+- Dagger: to hit 5, damage 1d8 piercing (bonus 2), Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)
+- Spear: to hit 5, damage 1d8 piercing (bonus 2), Mastery: sap (requires the Weapon Mastery feature); Thrown (20/60 ft); Versatile (1d8)
 - Unarmed Strike: to hit 5, damage 1d8 bludgeoning (bonus 2), Martial Arts
 Spells:
 Inventory:
@@ -303,7 +303,7 @@ Background: Sage
 Abilities: strength 8 (-1)  dexterity 14 (2)  constitution 15 (2)  intelligence 10 (0)  wisdom 13 (1)  charisma 15 (2)
 Saves: constitution +4, charisma +4
 Skills: arcana +2, deception +4, history +2, insight +3
-Details: Medium or Small (pending) Humanoid; Languages: Common + 2 chosen (pending); Tools: Calligrapher's Supplies
+Details: Medium or Small Humanoid; Languages: Common and two chosen languages; Tools: Calligrapher's Supplies
 Training: Armor none; Weapons Simple weapons; Passive Perception 11
 PB: +2  Initiative: 2
 HP: 23/23  AC: 14  Speed: 30  Hit Die: 6
@@ -320,19 +320,19 @@ Features:
 - Skillful [Human]
 - Versatile [Human]
 - Magic Initiate [Sage]
-Pending choices:
-- Spellcasting [Sorcerer]: Pending C5/C6: choose 4 cantrips and 6 prepared spells from the class list.
-- Metamagic [Sorcerer]: Pending C5/C6: pick two Metamagic options.
-- Skillful [Human]: Pending C5/C6: choose one skill proficiency.
-- Versatile [Human]: Pending C5/C6: choose an Origin feat.
-- Magic Initiate [Sage]: Pending C5/C6: choose two cantrips and one level 1 spell from the Wizard list, and choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
-- Size [Human]: Pending C5/C6: choose Medium or Small.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Sorcerer]: Pending C5/C6: choose 2 skills from the class list; the sheet uses the first legal picks.
+Choices to make:
+- Spellcasting [Sorcerer]: Choose 4 cantrips and 6 prepared spells from the class list.
+- Metamagic [Sorcerer]: Choose two Metamagic options.
+- Skillful [Human]: Choose one skill proficiency.
+- Versatile [Human]: Choose an Origin feat.
+- Magic Initiate [Sage]: Choose two cantrips and one level 1 spell from the Wizard list. Choose Intelligence, Wisdom, or Charisma as the spellcasting ability.
+- Size [Human]: Choose Medium or Small.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Sorcerer]: Choose 2 skills from the class list.
 Attacks:
-- Dagger: to hit 4, damage 1d4 piercing (bonus 2), Mastery property: nick (catalog only; Sorcerer has no Weapon Mastery); Finesse; Light; Thrown (20/60 ft)
-- Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery property: topple (catalog only; Sorcerer has no Weapon Mastery); Versatile (1d8)
-- Spear: to hit 1, damage 1d6 piercing (bonus -1), Mastery property: sap (catalog only; Sorcerer has no Weapon Mastery); Thrown (20/60 ft); Versatile (1d8)
+- Dagger: to hit 4, damage 1d4 piercing (bonus 2), Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)
+- Quarterstaff: to hit 1, damage 1d6 bludgeoning (bonus -1), Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)
+- Spear: to hit 1, damage 1d6 piercing (bonus -1), Mastery: sap (requires the Weapon Mastery feature); Thrown (20/60 ft); Versatile (1d8)
 Spells:
 - Alter Self (level 2, prepared 1)
 - Chromatic Orb (level 1, prepared 1)
@@ -358,7 +358,7 @@ Background: Criminal
 Abilities: strength 8 (-1)  dexterity 19 (4)  constitution 15 (2)  intelligence 10 (0)  wisdom 13 (1)  charisma 12 (1)
 Saves: dexterity +7, intelligence +3
 Skills: acrobatics +7, athletics +2, deception +4, insight +4, sleightOfHand +7, stealth +7
-Details: Small Humanoid; Languages: Common + 2 chosen (pending), Thieves' Cant + 1 chosen (pending); Tools: Thieves' Tools
+Details: Small Humanoid; Languages: Common and two chosen languages, Thieves' Cant and one chosen language; Tools: Thieves' Tools
 Training: Armor light; Weapons Simple weapons and Martial weapons that have the Finesse or Light property; Passive Perception 11
 PB: +3  Initiative: 7
 HP: 38/38  AC: 15  Speed: 30  Hit Die: 8
@@ -381,17 +381,17 @@ Features:
 - Luck [Halfling]
 - Naturally Stealthy [Halfling]
 - Alert [Criminal]
-Pending choices:
-- Expertise [Rogue]: Pending C5/C6: pick two proficient skills for Expertise.
-- Thieves' Cant [Rogue]: Pending C5/C6: choose one additional language for Thieves' Cant.
-- Weapon Mastery [Rogue]: Pending C5/C6: choose 2 proficient weapon types; only the chosen types can use their mastery properties.
-- Languages [Character]: Pending C5/C6: choose two languages; every character knows Common.
-- Class skills [Rogue]: Pending C5/C6: choose 4 skills from the class list; the sheet uses the first legal picks.
-- Ability Score Improvement allocation [Rogue]: Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.
+Choices to make:
+- Expertise [Rogue]: Choose two proficient skills for Expertise.
+- Thieves' Cant [Rogue]: Choose one additional language for Thieves' Cant.
+- Weapon Mastery [Rogue]: Choose 2 proficient weapon types; only the chosen types can use their mastery properties.
+- Languages [Character]: Choose two languages. You know Common.
+- Class skills [Rogue]: Choose 4 skills from the class list.
+- Ability Score Improvement allocation [Rogue]: Ability Score Improvement: +2 is applied to the highest score. Adjust the increase if you prefer another split.
 Attacks:
-- Dagger: to hit 7, damage 1d4 piercing (bonus 4), Mastery property: nick (not enabled; choose 2 proficient weapon types in C5/C6); Finesse; Light; Thrown (20/60 ft)
-- Shortbow: to hit 7, damage 1d6 piercing (bonus 4), Mastery property: vex (not enabled; choose 2 proficient weapon types in C5/C6); Ammunition (80/320 ft; arrow); Two-handed
-- Shortsword: to hit 7, damage 1d6 piercing (bonus 4), Mastery property: vex (not enabled; choose 2 proficient weapon types in C5/C6); Finesse; Light
+- Dagger: to hit 7, damage 1d4 piercing (bonus 4), Mastery: nick (choose 2 proficient weapon types to use it); Finesse; Light; Thrown (20/60 ft)
+- Shortbow: to hit 7, damage 1d6 piercing (bonus 4), Mastery: vex (choose 2 proficient weapon types to use it); Ammunition (80/320 ft; arrow); Two-handed
+- Shortsword: to hit 7, damage 1d6 piercing (bonus 4), Mastery: vex (choose 2 proficient weapon types to use it); Finesse; Light
 Spells:
 Inventory:
 - Arrows x20 (1 lb)

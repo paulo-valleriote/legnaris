@@ -179,7 +179,7 @@ func TestService_CreateWithValuesAcceptsAssembledFifthCharacter(t *testing.T) {
 	require.NotNil(t, created)
 	identity, ok := created.Data["identity"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, "Medium or Small (pending)", identity["size"])
+	assert.Equal(t, "Medium or Small", identity["size"])
 	assert.Equal(t, "Humanoid", identity["creatureType"])
 	assert.Contains(t, identity["pendingChoices"], "Skillful")
 	assert.Contains(t, identity["pendingChoices"], "Weapon Mastery")

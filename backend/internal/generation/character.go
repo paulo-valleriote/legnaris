@@ -1180,21 +1180,32 @@ func characterSpeedBonus(class catalog.Class, armor map[string]any, level int) i
 	return bonus
 }
 
+func characterWeaponMasteryIneligibleReason(class catalog.Class) string {
+	switch class.Name {
+	case characterClassNameBarbarian:
+		return "Barbarian Weapon Mastery requires melee weapons"
+	case characterClassNameRogue:
+		return "Rogue Weapon Mastery requires Finesse or Light weapons"
+	default:
+		return class.Name + " Weapon Mastery does not allow this weapon"
+	}
+}
+
 func characterWeaponNotes(weapon catalog.Weapon, class catalog.Class, level int) string {
 	var parts []string
 	if weapon.Mastery != "" {
 		switch count := characterWeaponMasteryCount(class, level); {
 		case count == 0:
 			parts = append(parts, fmt.Sprintf(
-				"Mastery property: %s (catalog only; %s has no Weapon Mastery)", weapon.Mastery, class.Name,
+				"Mastery: %s (requires the Weapon Mastery feature)", weapon.Mastery,
 			))
 		case !characterWeaponMasteryEligible(class, weapon):
 			parts = append(parts, fmt.Sprintf(
-				"Mastery property: %s (catalog only; not eligible for %s Weapon Mastery)", weapon.Mastery, class.Name,
+				"Mastery: %s (%s)", weapon.Mastery, characterWeaponMasteryIneligibleReason(class),
 			))
 		default:
 			parts = append(parts, fmt.Sprintf(
-				"Mastery property: %s (not enabled; choose %d %s weapon types in C5/C6)",
+				"Mastery: %s (choose %d %s weapon types to use it)",
 				weapon.Mastery, count, characterWeaponMasteryRestriction(class),
 			))
 		}

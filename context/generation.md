@@ -203,10 +203,15 @@ Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Inter
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
-Magic Initiate spells/ability are left to C5/C6. Each assembled sheet carries identity details
-(`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with the
-per-feature choices, so the sheet document keeps the pending state and the details. The
-generation-to-accept path is covered by a `CreateWithValues` test with a full 5E character.
+Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
+details (`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with
+the per-feature choices, so the sheet document keeps the pending state and the details. The text
+is user-facing: `TestCharacterGeneratedTextIsUserFacing` rejects internal markers such as C5/C6,
+Pending, catalog only, not enabled and first legal. The model cannot fill these fields because the
+character path uses `CharacterOrderSchema` (name, class/species and ability order only), and the
+builder overwrites the identity map; `TestCharacterOrderSchemaExcludesSheetDetails` guards it. The
+generation-to-accept path and old sheets without the fields are covered by `CreateWithValues` and
+`PartialUpdate` tests.
 Weapon Mastery notes say whether a weapon's mastery property is only
 catalog metadata, is not eligible for the class, or is not enabled until the player chooses the
 weapon types; the feature text gives the class/level limit. Non-casters export `Spellcasting: none`

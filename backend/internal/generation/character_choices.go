@@ -17,7 +17,7 @@ func characterChoiceText(name string, class catalog.Class, species catalog.Speci
 			list = "chosen"
 		}
 		return fmt.Sprintf(
-			"Pending C5/C6: choose two cantrips and one level 1 spell from the %s list, and choose Intelligence, Wisdom, or Charisma as the spellcasting ability.",
+			"Choose two cantrips and one level 1 spell from the %s list. Choose Intelligence, Wisdom, or Charisma as the spellcasting ability.",
 			list,
 		)
 	case "Spellcasting":
@@ -25,7 +25,7 @@ func characterChoiceText(name string, class catalog.Class, species catalog.Speci
 	case "Pact Magic":
 		return characterPactMagicChoice(class, level)
 	case "Deft Explorer":
-		return "Pending C5/C6: choose one skill proficiency for Expertise and two languages."
+		return "Choose one skill proficiency for Expertise and two languages."
 	}
 	entry, ok := characterCoverage[name]
 	if !ok || entry.Category != coverageChoice {
@@ -37,11 +37,13 @@ func characterChoiceText(name string, class catalog.Class, species catalog.Speci
 func characterChoiceSentence(evidence string) string {
 	text := strings.TrimSpace(evidence)
 	text = strings.TrimSuffix(text, ".")
-	text = strings.Replace(text, "player picks ", "pick ", 1)
-	text = strings.Replace(text, "player chooses ", "choose ", 1)
-	text = strings.Replace(text, "player may choose ", "you may choose ", 1)
-	text = strings.Replace(text, " in C5/C6", "", 1)
-	return "Pending C5/C6: " + text + "."
+	text = strings.Replace(text, "player picks ", "Choose ", 1)
+	text = strings.Replace(text, "player chooses ", "Choose ", 1)
+	text = strings.Replace(text, "player may choose ", "You may choose ", 1)
+	if text == "" {
+		return ""
+	}
+	return strings.ToUpper(text[:1]) + text[1:] + "."
 }
 
 func characterSpellcastingChoice(class catalog.Class, subclass string, level int) string {
@@ -59,10 +61,10 @@ func characterSpellcastingChoice(class catalog.Class, subclass string, level int
 	if len(parts) == 0 {
 		return ""
 	}
-	text := "Pending C5/C6: choose " + strings.Join(parts, " and ")
+	text := "Choose " + strings.Join(parts, " and ")
 	if class.Name == characterClassNameWizard {
 		text += fmt.Sprintf(
-			"; the prepared spells come from the spellbook, which must contain %d spells at Wizard %d",
+			". The spellbook must contain %d spells at Wizard %d",
 			characterSpellbookCount(class, subclass, level), level,
 		)
 	} else {
@@ -86,7 +88,7 @@ func characterPactMagicChoice(class catalog.Class, level int) string {
 	if len(parts) == 0 {
 		return ""
 	}
-	return "Pending C5/C6: choose " + strings.Join(parts, " and ") + " from the class list."
+	return "Choose " + strings.Join(parts, " and ") + " from the class list."
 }
 
 func characterSpellbookCount(class catalog.Class, subclass string, level int) int {
@@ -148,7 +150,7 @@ func characterWeaponMasteryChoice(class catalog.Class, level int) string {
 		return ""
 	}
 	return fmt.Sprintf(
-		"Pending C5/C6: choose %d %s weapon types; only the chosen types can use their mastery properties.",
+		"Choose %d %s weapon types to use their mastery properties.",
 		count, characterWeaponMasteryRestriction(class),
 	)
 }
@@ -195,28 +197,28 @@ func characterChoiceEntries(features []any, class catalog.Class, species catalog
 		add(name, source, text)
 	}
 	if len(species.Sizes) > 1 {
-		add("Size", species.Name, "Pending C5/C6: choose Medium or Small.")
+		add("Size", species.Name, "Choose Medium or Small.")
 	}
-	add("Languages", "Character", "Pending C5/C6: choose two languages; every character knows Common.")
+	add("Languages", "Character", "Choose two languages. You know Common.")
 	if class.SkillChoices.Count > 0 {
 		add("Class skills", class.Name, fmt.Sprintf(
-			"Pending C5/C6: choose %d skills from the class list; the sheet uses the first legal picks.",
+			"Choose %d skills from the class list.",
 			class.SkillChoices.Count,
 		))
 	}
 	if class.ToolProficiencies != "" && strings.Contains(strings.ToLower(class.ToolProficiencies), "choose") {
-		add("Tools", class.Name, "Pending C5/C6: "+class.ToolProficiencies+".")
+		add("Tools", class.Name, class.ToolProficiencies+".")
 	}
 	if background.ToolProficiency.Mode == "choice" {
-		text := "choose " + background.ToolProficiency.Category
+		text := "Choose " + background.ToolProficiency.Category
 		if background.ToolProficiency.Count > 1 {
-			text = fmt.Sprintf("choose %d %s", background.ToolProficiency.Count, background.ToolProficiency.Category)
+			text = fmt.Sprintf("Choose %d %s", background.ToolProficiency.Count, background.ToolProficiency.Category)
 		}
-		add("Tools", background.Name, "Pending C5/C6: "+text+".")
+		add("Tools", background.Name, text+".")
 	}
 	if level >= 4 {
 		add("Ability Score Improvement allocation", class.Name,
-			"Pending C5/C6: the sheet applies +2 to the highest score; the player may allocate the increase differently.")
+			"Ability Score Improvement: +2 is applied to the highest score. Adjust the increase if you prefer another split.")
 	}
 	if len(entries) > characterChoicesLimit {
 		entries = entries[:characterChoicesLimit]
@@ -229,24 +231,21 @@ func characterSize(species catalog.Species) string {
 	for _, size := range species.Sizes {
 		names = append(names, characterUpperFirst(size))
 	}
-	if len(names) > 1 {
-		return strings.Join(names, " or ") + " (pending)"
-	}
 	return strings.Join(names, " or ")
 }
 
 func characterLanguageText(class catalog.Class, level int) string {
-	parts := []string{"Common + 2 chosen (pending)"}
+	parts := []string{"Common and two chosen languages"}
 	if class.Name == characterClassNameRogue {
-		parts = append(parts, "Thieves' Cant + 1 chosen (pending)")
+		parts = append(parts, "Thieves' Cant and one chosen language")
 	}
 	if class.Name == "Druid" {
 		parts = append(parts, "Druidic")
 	}
 	if class.Name == characterClassNameRanger && level >= 2 {
-		parts = append(parts, "2 chosen from Deft Explorer (pending)")
+		parts = append(parts, "two languages from Deft Explorer")
 	}
-	return strings.Join(parts, ", ")
+	return strings.Join(parts, "; ")
 }
 
 func characterToolsText(class catalog.Class, background catalog.Background) string {
@@ -265,7 +264,7 @@ func characterToolsText(class catalog.Class, background catalog.Background) stri
 		add(tool.Name)
 	}
 	if tool.Mode == "choice" {
-		add("choose " + tool.Category)
+		add("Choose " + tool.Category)
 	}
 	if len(parts) == 0 {
 		return characterValueNone

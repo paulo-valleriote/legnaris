@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 
 	"legnaris/backend/internal/generation"
@@ -184,26 +185,28 @@ func TestCharacterSheetsReviewSample(t *testing.T) {
 		assert.Contains(t, text, name)
 	}
 	for _, line := range []string{
-		"Pending choices:",
-		"Skillful [Human]: Pending C5/C6: choose one skill proficiency.",
-		"Divine Order [Cleric]: Pending C5/C6: choose Protector or Thaumaturge.",
-		"Spellcasting [Wizard]: Pending C5/C6: choose 3 cantrips and 6 prepared spells",
-		"which must contain 13 spells at Wizard 3",
-		"Spellcasting [Sorcerer]: Pending C5/C6: choose 4 cantrips and 6 prepared spells",
+		"Choices to make:",
+		"Skillful [Human]: Choose one skill proficiency.",
+		"Divine Order [Cleric]: Choose Protector or Thaumaturge.",
+		"Spellcasting [Wizard]: Choose 3 cantrips and 6 prepared spells.",
+		"The spellbook must contain 13 spells at Wizard 3.",
+		"Spellcasting [Sorcerer]: Choose 4 cantrips and 6 prepared spells from the class list.",
 		"Spellcasting: none",
 		"Saves: strength +7, constitution +5",
 		"Skills: acrobatics +4, animalHandling +4, athletics +7, intimidation +3",
 		"Saves: dexterity +7, intelligence +3",
 		"Skills: acrobatics +7, athletics +2, deception +4, insight +4, sleightOfHand +7, stealth +7",
 		"PB: +3  Initiative: 7",
-		"Mastery property:",
-		"not eligible for Barbarian Weapon Mastery",
-		"catalog only; Monk has no Weapon Mastery",
+		"Mastery:",
+		"Barbarian Weapon Mastery requires melee weapons",
+		"requires the Weapon Mastery feature",
 		"shortest: short rest; long rest recovers all",
 	} {
 		assert.Contains(t, text, line)
 	}
-	assert.NotContains(t, text, "Spellcasting [Sorcerer]: Pending C5/C6: choose 3 cantrips")
+	for _, banned := range []string{"C5/C6", "Pending C5/C6", "catalog only", "not enabled", "first legal"} {
+		assert.NotContains(t, text, banned)
+	}
 }
 
 func TestBuildCharacterCircleOfTheLandLeavesTerrainSpellsToThePlayer(t *testing.T) {
@@ -538,7 +541,7 @@ func TestCharacterPendingChoices(t *testing.T) {
 			name: "Bran", class: "Fighter", species: "Human", background: "Soldier", level: 5, subclass: "Champion",
 			order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
 			want: map[string]string{
-				"Fighting Style": "Archery", "Weapon Mastery": "choose 4", "Skillful": "skill proficiency",
+				"Fighting Style": "Archery", "Weapon Mastery": "Choose 4", "Skillful": "skill proficiency",
 				"Versatile": "Origin feat", "Size": "Medium or Small",
 			},
 		},
@@ -561,7 +564,7 @@ func TestCharacterPendingChoices(t *testing.T) {
 			name: "Tor", class: "Barbarian", species: "Human", background: "Soldier", level: 5, subclass: "Path of the Berserker",
 			order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
 			want: map[string]string{
-				"Weapon Mastery": "choose 3", "Primal Knowledge": "skill", "Skillful": "skill proficiency",
+				"Weapon Mastery": "Choose 3", "Primal Knowledge": "skill", "Skillful": "skill proficiency",
 			},
 		},
 		{
@@ -582,7 +585,7 @@ func TestCharacterPendingChoices(t *testing.T) {
 			name: "Nix", class: "Rogue", species: "Halfling", background: "Criminal", level: 5, subclass: "Thief",
 			order: []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"},
 			want: map[string]string{
-				"Expertise": "two proficient", "Weapon Mastery": "choose 2", "Thieves' Cant": "language",
+				"Expertise": "two proficient", "Weapon Mastery": "Choose 2", "Thieves' Cant": "language",
 			},
 		},
 	}
@@ -598,7 +601,9 @@ func TestCharacterPendingChoices(t *testing.T) {
 			}
 			for name := range tc.want {
 				if text, ok := featureTextFor(t, assembled, name); ok {
-					assert.Contains(t, text, "Pending C5/C6", name)
+					assert.NotEmpty(t, text, name)
+					assert.NotContains(t, text, "C5/C6", name)
+					assert.NotContains(t, text, "Pending", name)
 				}
 			}
 		})
@@ -630,7 +635,7 @@ func TestCharacterIdentityDetails(t *testing.T) {
 	bran := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	_, assembled := buildCharacterFixture(t, bran, "Bran", "Fighter", "Human", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"})
 	identity := assembled["identity"].(map[string]any)
-	assert.Equal(t, "Medium or Small (pending)", identity["size"])
+	assert.Equal(t, "Medium or Small", identity["size"])
 	assert.Equal(t, "Humanoid", identity["creatureType"])
 	assert.Contains(t, identity["languages"], "Common")
 	assert.Contains(t, identity["tools"], "Gaming Set")
@@ -678,5 +683,75 @@ func TestCharacterPendingChoicesFitTemplate(t *testing.T) {
 			assert.NotEmpty(t, text)
 			assert.LessOrEqual(t, len([]rune(text)), 4000)
 		})
+	}
+}
+
+func TestCharacterGeneratedTextIsUserFacing(t *testing.T) {
+	banned := []string{
+		"C5/C6", "C5", "C6", "Pending", "catalog only", "not enabled",
+		"first legal", "the sheet", "the code", "player picks", "player chooses",
+	}
+	check := func(t *testing.T, assembled map[string]any) {
+		t.Helper()
+		walkStrings(assembled, func(value string) {
+			lower := strings.ToLower(value)
+			for _, term := range banned {
+				assert.NotContains(t, lower, strings.ToLower(term), value)
+			}
+		})
+	}
+	samples := []struct {
+		name, class, species, background string
+		level                            int
+		subclass                         string
+		order                            []string
+	}{
+		{"Bran", "Fighter", "Human", "Soldier", 5, "Champion", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}},
+		{"Iria", "Wizard", "Elf", "Sage", 3, "Evoker", []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"}},
+		{"Dara", "Cleric", "Dwarf", "Acolyte", 3, "Life Domain", []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"}},
+		{"Tor", "Barbarian", "Human", "Soldier", 5, "Path of the Berserker", []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}},
+		{"Kai", "Monk", "Human", "Acolyte", 5, "Warrior of the Open Hand", []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"}},
+		{"Sora", "Sorcerer", "Human", "Sage", 3, "Draconic Sorcery", []string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"}},
+		{"Nix", "Rogue", "Halfling", "Criminal", 5, "Thief", []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"}},
+	}
+	for _, tc := range samples {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			selection := generation.Selection{Class: tc.class, Species: tc.species, Background: tc.background, Level: tc.level, Subclass: tc.subclass}
+			_, assembled := buildCharacterFixture(t, selection, tc.name, tc.class, tc.species, tc.order)
+			check(t, assembled)
+		})
+	}
+	for _, class := range catalog.MustLoad().Classes {
+		t.Run("Happy path: "+class.Name+" at 20", func(t *testing.T) {
+			selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: 20}
+			_, assembled := buildCharacterFixture(t, selection, "Probe", class.Name, "Human", []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"})
+			check(t, assembled)
+		})
+	}
+}
+
+func walkStrings(value any, fn func(string)) {
+	switch typed := value.(type) {
+	case string:
+		fn(typed)
+	case map[string]any:
+		for _, child := range typed {
+			walkStrings(child, fn)
+		}
+	case []any:
+		for _, child := range typed {
+			walkStrings(child, fn)
+		}
+	}
+}
+
+func TestCharacterOrderSchemaExcludesSheetDetails(t *testing.T) {
+	raw, err := generation.CharacterOrderSchema()
+	require.NoError(t, err)
+	schema := string(raw)
+	prompt := generation.CharacterOrderPrompt()
+	for _, field := range []string{"size", "creatureType", "languages", "tools", "training", "pendingChoices"} {
+		assert.NotContains(t, schema, field)
+		assert.NotContains(t, prompt, field)
 	}
 }
