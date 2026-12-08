@@ -38,6 +38,13 @@ describe('landing polish contract', () => {
     expect(blockFor('.lg-landing__bar .lg-landing__cta')).not.toContain('min-height');
   });
 
+  it('Edge: the top bar is inset to the content edges at every width', () => {
+    expect(blockFor('\n.lg-landing__bar {')).toContain('inset-inline: var(--lg-space-24)');
+    const from40 = css.slice(css.indexOf('@media (min-width: 40rem)'));
+    expect(blockIn(from40, '.lg-landing__bar {')).toContain('inset-inline: var(--lg-space-48)');
+    expect(blockIn(wideCss, '.lg-landing__bar {')).toContain('inset-inline: var(--lg-space-48)');
+  });
+
   it('Edge: the sticky CTA sits at the viewport foot and leaves room on wide screens', () => {
     expect(blockFor('.lg-landing__sticky')).toContain('position: fixed');
     const wide = css.slice(css.indexOf('@media (min-width: 40rem)'));
@@ -90,6 +97,22 @@ describe('landing polish contract', () => {
     );
     expect(blockIn(wideCss, '.lg-landing__photo {')).toContain('object-position: 100% 40%');
     expect(blockIn(wideCss, '.lg-landing__scrim {')).toContain('linear-gradient');
+  });
+
+  it('Edge: the spell-slot button keeps the full touch target', () => {
+    expect(blockFor('.lg-hero-sheet__pips {')).toContain('min-height: var(--lg-size-control)');
+  });
+
+  it('Edge: limit-reached controls keep their disabled look through aria-disabled', () => {
+    expect(blockFor(".lg-hero-sheet__step[aria-disabled='true'] {")).toContain('opacity: 0.4');
+    expect(blockFor(".lg-hero-sheet__hp-button[aria-disabled='true'] {")).toContain('opacity: 0.4');
+    expect(blockFor(".lg-hero-sheet__pips[aria-disabled='true'] {")).toContain('opacity: 0.5');
+    expect(blockFor(".lg-hero-sheet__step:hover:not([aria-disabled='true']) {")).toContain(
+      'border-color',
+    );
+    expect(blockFor(".lg-hero-sheet__hp-button:hover:not([aria-disabled='true']) {")).toContain(
+      'border-color',
+    );
   });
 
   it('Happy path: the stacked hero sheet is one bordered panel with stacked blocks', () => {
@@ -150,6 +173,14 @@ describe('landing polish contract', () => {
   it('Edge: campaign names and their meta stay on one line', () => {
     expect(blockFor('\n.lg-gm-table__name {')).toContain('white-space: nowrap');
     expect(blockFor('.lg-gm-table__meta,')).toContain('white-space: nowrap');
+  });
+
+  it('Edge: campaign names grow monotonically, 18 below 80rem and 30 from 80rem', () => {
+    expect(blockFor('\n.lg-gm-table__name {')).toContain('font-size: var(--lg-type-18)');
+    const from80 = css.slice(css.indexOf('@media (min-width: 80rem)'));
+    expect(blockIn(from80, '.lg-gm-table__name {')).toContain('font-size: var(--lg-type-30)');
+    const below80 = css.slice(0, css.indexOf('@media (min-width: 80rem)'));
+    expect(below80).not.toMatch(/\.lg-gm-table__name\s*\{[^}]*--lg-type-30/);
   });
 
   it('Happy path: the close is one compact strip with the title free to take one line', () => {

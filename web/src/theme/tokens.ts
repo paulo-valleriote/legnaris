@@ -279,7 +279,6 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-type-30', 'display title, no upper cap'],
     ['--lg-type-display-sm', 'landing section title, fluid'],
     ['--lg-type-display-md', 'landing hero and closing title, fluid'],
-    ['--lg-type-display-lg', 'landing hero title, fluid'],
     ['--lg-type-display-xl', 'wide landing hero title, fluid'],
   ]),
   ...group('primitive', 'weight', [
@@ -334,7 +333,6 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-size-auth-panel', 'auth panel column width beside the photograph'],
     ['--lg-size-landing-max', 'landing content maximum width'],
     ['--lg-size-landing-hero-min', 'landing hero minimum height'],
-    ['--lg-size-landing-hero-max', 'landing hero maximum height'],
     ['--lg-size-landing-hero-photo', 'landing hero photograph height, wide viewports'],
     [
       '--lg-size-landing-hero-photo-narrow',

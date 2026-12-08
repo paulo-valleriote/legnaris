@@ -98,7 +98,7 @@ export const landingMessages = {
   'landing.demoLoading': 'Loading the live sheet…',
   'landing.demoCtaText': 'That is the sheet doing the math. Start your own and keep playing.',
   'landing.demoCtaAction': 'Start my sheet',
-  'landing.momentSlotSpend': 'Spend a spell slot',
+  'landing.heroSheetSlotSpend': 'Spend a spell slot, {slots} of {slotsMax} left',
   'landing.gmTitle': 'Run the table from one Campaign.',
   'landing.gmLead':
     'Game masters get a shared table, not a shared spreadsheet. The Free plan includes one Campaign.',

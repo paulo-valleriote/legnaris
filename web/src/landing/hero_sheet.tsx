@@ -8,8 +8,8 @@ export const HP_MAX = 24;
 export const SLOTS_MAX = 4;
 
 const STRENGTH_START = 12;
-const HP_START = 17;
-const SLOTS_START = 3;
+export const HP_START = 17;
+export const SLOTS_START = 3;
 const PROFICIENCY_BONUS = 2;
 const CARRY_PER_POINT = 15;
 
@@ -87,19 +87,14 @@ interface DerivedRow {
   readonly value: string;
 }
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.min(max, Math.max(min, value));
+interface DerivedFlash {
+  readonly changed: readonly string[];
+  readonly counts: Readonly<Record<string, number>>;
 }
 
-export function HeroSheet() {
-  const [strength, setStrength] = useState(STRENGTH_START);
-  const [hitPoints, setHitPoints] = useState(HP_START);
-  const [slots, setSlots] = useState(SLOTS_START);
-  const [pulse, setPulse] = useState(0);
-  const [announcement, setAnnouncement] = useState('');
-
+function derivedRows(strength: number): readonly DerivedRow[] {
   const derived = deriveFromStrength(strength);
-  const rows: readonly DerivedRow[] = [
+  return [
     { id: 'save', label: 'landing.heroSheetStrengthSave', value: signed(derived.modifier) },
     { id: 'athletics', label: 'landing.heroSheetAthletics', value: signed(derived.modifier) },
     { id: 'attack', label: 'landing.heroSheetAttack', value: signed(derived.attack) },
@@ -109,6 +104,27 @@ export function HeroSheet() {
       value: messageWith('landing.heroSheetCarryValue', { count: derived.carry }),
     },
   ];
+}
+
+export function changedRowIds(from: number, to: number): readonly string[] {
+  const previous = new Map(derivedRows(from).map((row) => [row.id, row.value]));
+  return derivedRows(to)
+    .filter((row) => previous.get(row.id) !== row.value)
+    .map((row) => row.id);
+}
+
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
+export function HeroSheet() {
+  const [strength, setStrength] = useState(STRENGTH_START);
+  const [hitPoints, setHitPoints] = useState(HP_START);
+  const [slots, setSlots] = useState(SLOTS_START);
+  const [flash, setFlash] = useState<DerivedFlash>({ changed: [], counts: {} });
+  const [announcement, setAnnouncement] = useState('');
+
+  const rows = derivedRows(strength);
 
   const announce = (nextHitPoints: number, nextSlots: number) => {
     setAnnouncement(
@@ -121,23 +137,25 @@ export function HeroSheet() {
     );
   };
 
-  const lowerStrength = () => {
-    const next = clamp(strength - 1, STRENGTH_MIN, STRENGTH_MAX);
+  const stepStrength = (delta: number) => {
+    const next = clamp(strength + delta, STRENGTH_MIN, STRENGTH_MAX);
     if (next === strength) {
       return;
     }
+    const changed = changedRowIds(strength, next);
     setStrength(next);
-    setPulse((value) => value + 1);
+    setFlash((current) => {
+      const counts = { ...current.counts };
+      for (const id of changed) {
+        counts[id] = (counts[id] ?? 0) + 1;
+      }
+      return { changed, counts };
+    });
   };
 
-  const raiseStrength = () => {
-    const next = clamp(strength + 1, STRENGTH_MIN, STRENGTH_MAX);
-    if (next === strength) {
-      return;
-    }
-    setStrength(next);
-    setPulse((value) => value + 1);
-  };
+  const lowerStrength = () => stepStrength(-1);
+
+  const raiseStrength = () => stepStrength(1);
 
   const changeHitPoints = (delta: number) => {
     const next = clamp(hitPoints + delta, 0, HP_MAX);
@@ -216,7 +234,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__step"
             aria-label={message('landing.heroSheetLower')}
-            disabled={strength <= STRENGTH_MIN}
+            aria-disabled={strength <= STRENGTH_MIN || undefined}
             onClick={lowerStrength}
           >
             {message('landing.heroSheetLowerGlyph')}
@@ -225,7 +243,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__step"
             aria-label={message('landing.heroSheetRaise')}
-            disabled={strength >= STRENGTH_MAX}
+            aria-disabled={strength >= STRENGTH_MAX || undefined}
             onClick={raiseStrength}
           >
             {message('landing.heroSheetRaiseGlyph')}
@@ -246,9 +264,9 @@ export function HeroSheet() {
               <dt className="lg-hero-sheet__row-label">{message(row.label)}</dt>
               <dd
                 className={`lg-hero-sheet__row-value${
-                  pulse > 0 ? ' lg-hero-sheet__row-value--flash' : ''
+                  flash.changed.includes(row.id) ? ' lg-hero-sheet__row-value--flash' : ''
                 }`}
-                key={`${row.id}-${pulse}`}
+                key={`${row.id}-${flash.counts[row.id] ?? 0}`}
                 data-testid={`landing-hero-sheet-${row.id}`}
               >
                 {row.value}
@@ -276,7 +294,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__hp-button lg-hero-sheet__hp-button--down"
             aria-label={message('landing.heroSheetDamage5')}
-            disabled={hitPoints <= 0}
+            aria-disabled={hitPoints <= 0 || undefined}
             onClick={() => changeHitPoints(-5)}
           >
             {message('sheet.play.damage5Short')}
@@ -285,7 +303,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__hp-button lg-hero-sheet__hp-button--down"
             aria-label={message('landing.heroSheetDamage1')}
-            disabled={hitPoints <= 0}
+            aria-disabled={hitPoints <= 0 || undefined}
             onClick={() => changeHitPoints(-1)}
           >
             {message('sheet.play.damage1Short')}
@@ -294,7 +312,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__hp-button lg-hero-sheet__hp-button--up"
             aria-label={message('landing.heroSheetHeal1')}
-            disabled={hitPoints >= HP_MAX}
+            aria-disabled={hitPoints >= HP_MAX || undefined}
             onClick={() => changeHitPoints(1)}
           >
             {message('sheet.play.heal1Short')}
@@ -303,7 +321,7 @@ export function HeroSheet() {
             type="button"
             className="lg-hero-sheet__hp-button lg-hero-sheet__hp-button--up"
             aria-label={message('landing.heroSheetHeal5')}
-            disabled={hitPoints >= HP_MAX}
+            aria-disabled={hitPoints >= HP_MAX || undefined}
             onClick={() => changeHitPoints(5)}
           >
             {message('sheet.play.heal5Short')}
@@ -315,8 +333,11 @@ export function HeroSheet() {
             <button
               type="button"
               className="lg-hero-sheet__pips"
-              aria-label={message('landing.momentSlotSpend')}
-              disabled={slots <= 0}
+              aria-label={messageWith('landing.heroSheetSlotSpend', {
+                slots,
+                slotsMax: SLOTS_MAX,
+              })}
+              aria-disabled={slots <= 0 || undefined}
               onClick={spendSlot}
             >
               {Array.from({ length: SLOTS_MAX }, (_value, index) => (

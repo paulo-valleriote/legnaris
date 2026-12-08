@@ -92,8 +92,9 @@ Rules:
 - **Two self-hosted families: Geist and Bricolage Grotesque** (both OFL-1.1), vendored under
   `public/fonts/` with their licenses. Geist is the body family; Bricolage Grotesque 800 is the
   display family, used only on the landing h1, the landing section titles, the hero sheet's
-  numbers and the auth surface's main heading. No third family and no monospace — tabular figures
-  cover numeric alignment. No font, style or script is requested from a third-party origin.
+  numbers, the campaign table's names and masked invite code, and the auth surface's main heading.
+  No third family and no monospace — tabular figures cover numeric alignment. No font, style or
+  script is requested from a third-party origin.
 - `--lg-font-family` leads with `'Geist'` and falls back to the system stack, so text renders
   without the file and never breaks layout. `--lg-font-family-display` leads with
   `'Bricolage Grotesque'` and falls back to `--lg-font-family`.
@@ -334,7 +335,8 @@ no display-scale heading.
   the top-to-bottom fade are the only gradients the product allows. From `64rem` the photograph sits
   behind the upper `40rem` of the hero, object-positioned right, with a left-to-right dark fade and
   a bottom fade into `--lg-color-stage`; the hero keeps its normal document flow and grows with its
-  content, so no node is absolutely positioned over the image. Below `64rem` the photograph is an
+  content, and only the top bar is absolutely positioned over the image, inset to the content
+  edges at every width. Below `64rem` the photograph is an
   `18rem` top band with the castle in frame, fading into the stage behind the headline.
 - **Stage roles.** The whole page sits on the `--lg-color-stage-*` roles, declared in both themes
   with the same values: a teal-black ground (the colour of the hero photograph's rock), an
@@ -353,8 +355,9 @@ no display-scale heading.
   drops to `--lg-type-display-md`, and the closing title and section titles use
   `--lg-type-display-sm`. The auth surface's main heading takes the same family and weight. The
   hero sheet's ability scores, derived values and hit-point total use it too, at
-  `--lg-type-30` and `--lg-type-display-sm`, as do the campaign table's sheet and NPC names at
-  `--lg-type-30`. Section leads sit at `--lg-type-18`, one clear step above body text.
+  `--lg-type-30` and `--lg-type-display-sm`, as do the campaign table's sheet and NPC names, at
+  `--lg-type-18` below `80rem` and `--lg-type-30` from `80rem`. Section leads sit at
+  `--lg-type-18`, one clear step above body text.
 - **Hero sheet.** Under the H1 and its actions sits one playable preview over invented 5e values:
   the character line, a six-box ability grid (Strength selected), its lower and raise steppers, the
   values that follow from Strength, and hit points with four damage and heal buttons plus spell
