@@ -264,7 +264,8 @@ function group(
 
 export const designTokens: readonly DesignToken[] = [
   ...group('primitive', 'font', [
-    ['--lg-font-family', 'self-hosted family with a system fallback'],
+    ['--lg-font-family', 'self-hosted body family with a system fallback'],
+    ['--lg-font-family-display', 'self-hosted display family for the landing and auth titles'],
   ]),
   ...group('primitive', 'type', [
     ['--lg-type-11', 'dense labels on desktop'],
@@ -279,12 +280,14 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-type-display-sm', 'landing section title, fluid'],
     ['--lg-type-display-md', 'landing hero and closing title, fluid'],
     ['--lg-type-display-lg', 'landing hero title, fluid'],
+    ['--lg-type-display-xl', 'wide landing hero title, fluid'],
   ]),
   ...group('primitive', 'weight', [
     ['--lg-font-weight-regular', 'body text'],
     ['--lg-font-weight-medium', 'controls and active labels'],
     ['--lg-font-weight-semibold', 'section titles'],
     ['--lg-font-weight-bold', 'maximal emphasis'],
+    ['--lg-font-weight-display', 'landing and auth display titles'],
   ]),
   ...group('primitive', 'line', [
     ['--lg-line-tight', 'headings'],
@@ -318,6 +321,7 @@ export const designTokens: readonly DesignToken[] = [
   ]),
   ...group('primitive', 'size', [
     ['--lg-size-hairline', 'hairline border width'],
+    ['--lg-size-border-accent', 'accent rule and selected border width'],
     ['--lg-size-row', 'dense list row height'],
     ['--lg-size-control', 'control height'],
     ['--lg-size-nav-min', 'navigation minimum width'],
@@ -331,6 +335,11 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-size-landing-max', 'landing content maximum width'],
     ['--lg-size-landing-hero-min', 'landing hero minimum height'],
     ['--lg-size-landing-hero-max', 'landing hero maximum height'],
+    ['--lg-size-landing-hero-photo', 'landing hero photograph height, wide viewports'],
+    [
+      '--lg-size-landing-hero-photo-narrow',
+      'landing hero photograph band height, stacked viewports',
+    ],
   ]),
   ...group('primitive', 'color', [
     ['--lg-brand-orange-500', 'brand orange ramp: the mark accent and the app icon frame'],
@@ -387,6 +396,7 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-color-stage-line', 'hairline on the landing dark ground'],
     ['--lg-color-stage-accent', 'accent fill on the landing dark ground'],
     ['--lg-color-stage-accent-hover', 'accent fill hover on the landing dark ground'],
+    ['--lg-color-stage-accent-tint', 'faint accent tint behind a selected landing control'],
     ['--lg-color-stage-accent-text', 'text on the landing accent fill'],
     ['--lg-color-stage-focus', 'focus ring on the landing dark ground'],
     ['--lg-color-stage-danger', 'error text and border on the landing dark ground'],

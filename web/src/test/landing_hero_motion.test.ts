@@ -8,13 +8,11 @@ const css = readFileSync(path.resolve(here, '../landing/landing.css'), 'utf8');
 
 const HERO_COPY_SELECTORS = [
   '.lg-landing__bar',
-  '.lg-landing__badge',
   '.lg-landing__hero-title',
-  '.lg-landing__hero-lead',
   '.lg-landing__hero-body .lg-landing__actions',
 ];
 
-const HERO_SHEET_SELECTOR = '.lg-landing__hero-body > .lg-chain';
+const HERO_SHEET_SELECTOR = '.lg-hero-sheet';
 
 function blockFor(selector: string): string {
   const start = css.indexOf(selector);
@@ -86,13 +84,11 @@ describe('the landing hero motion', () => {
     for (const selector of ['.lg-landing__bar', '.lg-landing__hero-title']) {
       expect(delaySteps(animationFor(selector)), `${selector} starts at once`).toBe(0);
     }
-    expect(delaySteps(animationFor('.lg-landing__hero-lead'))).toBe(1);
     expect(delaySteps(animationFor('.lg-landing__hero-body .lg-landing__actions'))).toBe(2);
-    expect(delaySteps(animationFor('.lg-landing__badge'))).toBe(2);
     expect(delaySteps(animationFor(HERO_SHEET_SELECTOR))).toBe(2);
   });
 
-  it('Happy path: the hero Strength chain lifts in without waiting on opacity', () => {
+  it('Happy path: the hero sheet lifts in without waiting on opacity', () => {
     const animation = animationFor(HERO_SHEET_SELECTOR);
 
     expect(animation).toContain('lg-landing-lift');

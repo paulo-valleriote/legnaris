@@ -6,8 +6,7 @@ import { DEMO_PATH, LEGAL_PATH, PRIVACY_PATH, SIGN_IN_PATH, SRD_PATH } from '../
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { CampaignPreview } from './campaign_preview';
-import { DerivationChain } from './derivation_chain';
-import { MomentsSlot } from './moments_slot';
+import { HeroSheet, heroTitleLines } from './hero_sheet';
 import { BrandMark } from '../shell/brand_mark';
 import { ChevronDownIcon } from '../ui/icons';
 import { reportCtaClick, reportHomeVisit } from './funnel_beacon';
@@ -41,23 +40,6 @@ const HERO_SRCSET = ['/images/hero-lava-1280.webp 1280w', '/images/hero-lava-192
 
 const FIFTH_SIGN_UP_PATH = signUpCtaPath('fifth');
 
-interface Step {
-  readonly title: MessageKey;
-  readonly body: MessageKey;
-}
-
-const STEPS: readonly Step[] = [
-  { title: 'landing.step1Title', body: 'landing.step1Body' },
-  { title: 'landing.step2Title', body: 'landing.step2Body' },
-  { title: 'landing.step3Title', body: 'landing.step3Body' },
-];
-
-const GM_STEPS: readonly Step[] = [
-  { title: 'landing.gm1Title', body: 'landing.gm1Body' },
-  { title: 'landing.gm2Title', body: 'landing.gm2Body' },
-  { title: 'landing.gm3Title', body: 'landing.gm3Body' },
-];
-
 const FAQ: readonly {
   readonly question: MessageKey;
   readonly answer: MessageKey;
@@ -81,22 +63,25 @@ export function LandingScreen() {
   const onCtaClick = () => reportCtaClick(apiBaseUrl);
   const heroActions = useRef<HTMLDivElement>(null);
   const stickyShown = useOutOfView(heroActions);
+  const [heroTitleFirst, heroTitleSecond] = heroTitleLines(message('landing.heroTitle'));
 
   return (
     <div className="lg-landing" data-testid="landing">
       <header className="lg-landing__hero">
-        <img
-          className="lg-landing__photo"
-          src="/images/hero-lava-1920.webp"
-          srcSet={HERO_SRCSET}
-          sizes="100vw"
-          width={1920}
-          height={1080}
-          alt=""
-          decoding="async"
-          fetchPriority="high"
-        />
-        <div className="lg-landing__scrim" aria-hidden="true" />
+        <div className="lg-landing__hero-visual" aria-hidden="true">
+          <img
+            className="lg-landing__photo"
+            src="/images/hero-lava-1920.webp"
+            srcSet={HERO_SRCSET}
+            sizes="100vw"
+            width={1920}
+            height={1080}
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+          />
+          <div className="lg-landing__scrim" />
+        </div>
 
         <div className="lg-landing__bar">
           <Link className="lg-landing__brand" to="/" aria-label={message('app.name')}>
@@ -112,8 +97,13 @@ export function LandingScreen() {
 
         <div className="lg-landing__hero-body">
           <div className="lg-landing__hero-copy">
-            <h1 className="lg-landing__hero-title">{message('landing.heroTitle')}</h1>
-            <p className="lg-landing__hero-lead">{message('landing.heroLead')}</p>
+            <h1 className="lg-landing__hero-title">
+              <span className="lg-landing__hero-title-line">{heroTitleFirst}</span>
+              {heroTitleSecond === '' ? null : ' '}
+              {heroTitleSecond === '' ? null : (
+                <span className="lg-landing__hero-title-line">{heroTitleSecond}</span>
+              )}
+            </h1>
             <div className="lg-landing__actions" ref={heroActions}>
               <Link className="lg-landing__cta lg-landing__cta--primary" to={DEMO_PATH}>
                 {message('landing.tryDemo')}
@@ -125,50 +115,25 @@ export function LandingScreen() {
               >
                 {message('landing.create')}
               </Link>
+              <span className="lg-landing__badge">{message('landing.badge')}</span>
             </div>
-            <p className="lg-landing__badge">{message('landing.badge')}</p>
           </div>
-          <DerivationChain />
+          <HeroSheet />
         </div>
       </header>
 
       <main>
-        <section className="lg-landing__section" aria-labelledby="moments-title">
-          <div className="lg-landing__inner">
-            <h2 className="lg-landing__title" id="moments-title">
-              {message('landing.momentsTitle')}
-            </h2>
-            <p className="lg-landing__text lg-landing__lead lg-landing__moments-lead">
-              {message('landing.momentsLead')}
-            </p>
-            <MomentsSlot />
-            <p className="lg-landing__text lg-landing__moments-note">
-              {message('landing.momentNote')}
-            </p>
-          </div>
-        </section>
-
         <section
           className="lg-landing__section lg-landing__section--band"
           aria-labelledby="gm-title"
           data-testid="landing-gm"
         >
           <div className="lg-landing__inner lg-landing__gm">
-            <h2 className="lg-landing__title" id="gm-title">
-              {message('landing.gmTitle')}
-            </h2>
-            <div className="lg-landing__gm-copy">
-              <p className="lg-landing__text lg-landing__lead lg-landing__gm-lead">
-                {message('landing.gmLead')}
-              </p>
-              <ol className="lg-landing__steps" aria-label={message('landing.gmStepsLabel')}>
-                {GM_STEPS.map((step) => (
-                  <li className="lg-landing__step-item" key={step.title}>
-                    <h3 className="lg-landing__step-title">{message(step.title)}</h3>
-                    <p className="lg-landing__text">{message(step.body)}</p>
-                  </li>
-                ))}
-              </ol>
+            <div className="lg-landing__gm-intro">
+              <h2 className="lg-landing__title" id="gm-title">
+                {message('landing.gmTitle')}
+              </h2>
+              <p className="lg-landing__text lg-landing__lead">{message('landing.gmLead')}</p>
             </div>
             <CampaignPreview />
           </div>
@@ -228,19 +193,6 @@ export function LandingScreen() {
           <h2 className="lg-landing__title lg-landing__close-title">
             {message('landing.closeTitle')}
           </h2>
-          <div className="lg-landing__how" data-testid="landing-how">
-            <h3 className="lg-landing__how-title" id="how-title">
-              {message('landing.howTitle')}
-            </h3>
-            <ol className="lg-landing__steps" aria-label={message('landing.howStepsLabel')}>
-              {STEPS.map((step) => (
-                <li className="lg-landing__step-item" key={step.title}>
-                  <h4 className="lg-landing__step-title">{message(step.title)}</h4>
-                  <p className="lg-landing__text">{message(step.body)}</p>
-                </li>
-              ))}
-            </ol>
-          </div>
           <div className="lg-landing__actions">
             <Link
               className="lg-landing__cta lg-landing__cta--primary"

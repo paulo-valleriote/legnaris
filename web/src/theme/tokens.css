@@ -11,6 +11,7 @@
   /* Layer 1 — primitives */
   --lg-font-family:
     'Geist', system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --lg-font-family-display: 'Bricolage Grotesque', var(--lg-font-family);
 
   --lg-type-11: 11px;
   --lg-type-12: 12px;
@@ -24,11 +25,13 @@
   --lg-type-display-sm: clamp(2rem, 1.5rem + 2vw, 3rem);
   --lg-type-display-md: clamp(2.25rem, 1.4rem + 3.6vw, 4rem);
   --lg-type-display-lg: clamp(2.75rem, 1.2rem + 6vw, 5.75rem);
+  --lg-type-display-xl: clamp(2.75rem, 1.2rem + 6vw, 6.75rem);
 
   --lg-font-weight-regular: 400;
   --lg-font-weight-medium: 500;
   --lg-font-weight-semibold: 600;
   --lg-font-weight-bold: 700;
+  --lg-font-weight-display: 800;
 
   --lg-line-tight: 1.2;
   --lg-line-normal: 1.5;
@@ -58,6 +61,7 @@
   --lg-radius-pill: 999px;
 
   --lg-size-hairline: 1px;
+  --lg-size-border-accent: 2px;
   --lg-size-row: 32px;
   --lg-size-control: 44px;
   --lg-size-control-compact: 40px;
@@ -74,6 +78,8 @@
   --lg-size-landing-max: 1280px;
   --lg-size-landing-hero-min: 36rem;
   --lg-size-landing-hero-max: 62rem;
+  --lg-size-landing-hero-photo: 40rem;
+  --lg-size-landing-hero-photo-narrow: 18rem;
 
   --lg-focus-width: 2px;
   --lg-focus-offset: 2px;
@@ -189,6 +195,7 @@
   --lg-color-stage-line: rgba(242, 235, 225, 0.2);
   --lg-color-stage-accent: var(--lg-lava-500);
   --lg-color-stage-accent-hover: var(--lg-lava-400);
+  --lg-color-stage-accent-tint: rgba(242, 106, 46, 0.12);
   --lg-color-stage-accent-text: var(--lg-lava-ink);
   --lg-color-stage-focus: var(--lg-lava-400);
   --lg-color-stage-danger: var(--lg-danger-400);
@@ -238,6 +245,7 @@
   --lg-color-stage-line: rgba(242, 235, 225, 0.2);
   --lg-color-stage-accent: var(--lg-lava-500);
   --lg-color-stage-accent-hover: var(--lg-lava-400);
+  --lg-color-stage-accent-tint: rgba(242, 106, 46, 0.12);
   --lg-color-stage-accent-text: var(--lg-lava-ink);
   --lg-color-stage-focus: var(--lg-lava-400);
   --lg-color-stage-danger: var(--lg-danger-400);

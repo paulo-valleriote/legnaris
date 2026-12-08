@@ -89,16 +89,20 @@ Rules:
 
 ## Typography
 
-- **One self-hosted variable family: Geist** (OFL-1.1), vendored under `public/fonts/geist/` with
-  its license. No second family and no monospace — tabular figures cover numeric alignment. No
-  font, style or script is requested from a third-party origin.
+- **Two self-hosted families: Geist and Bricolage Grotesque** (both OFL-1.1), vendored under
+  `public/fonts/` with their licenses. Geist is the body family; Bricolage Grotesque 800 is the
+  display family, used only on the landing h1, the landing section titles, the hero sheet's
+  numbers and the auth surface's main heading. No third family and no monospace — tabular figures
+  cover numeric alignment. No font, style or script is requested from a third-party origin.
 - `--lg-font-family` leads with `'Geist'` and falls back to the system stack, so text renders
-  without the file and never breaks layout.
+  without the file and never breaks layout. `--lg-font-family-display` leads with
+  `'Bricolage Grotesque'` and falls back to `--lg-font-family`.
 - Loaded with `font-display: swap` and preloaded (`as="font"`, `crossorigin`).
 - **Scale:** `11 / 12 / 13 / 15 / 16 / 18 / 20 / 24 / 30` px (`--lg-type-*`). There is no upper
   cap below the largest step; headings are allowed to exceed body size. Eleven is the desktop floor
   for a dense label; a phone label starts at twelve.
-- **Weights:** 400 regular, 500 medium, 600 semibold, 700 bold.
+- **Weights:** 400 regular, 500 medium, 600 semibold, 700 bold, and 800 display (Bricolage Grotesque
+  only).
 - **Line height:** `--lg-line-tight` (1.2) for headings, `--lg-line-normal` (1.5) for body.
 - **Tabular figures** (`font-variant-numeric: tabular-nums`) on every numeric or derived column so
   values align vertically.
@@ -327,49 +331,65 @@ no display-scale heading.
 - **One photograph, in the hero and on the auth surface.** A self-hosted WebP under `public/images/` in two widths
   (`srcset`), decorative (`alt=""`), never decoding a third-party origin. A scrim built from
   `--lg-color-stage` and `--lg-color-stage-scrim` keeps the type legible over it; the scrim and
-  the top-to-bottom fade are the only gradients the product allows.
+  the top-to-bottom fade are the only gradients the product allows. From `64rem` the photograph sits
+  behind the upper `40rem` of the hero, object-positioned right, with a left-to-right dark fade and
+  a bottom fade into `--lg-color-stage`; the hero keeps its normal document flow and grows with its
+  content, so no node is absolutely positioned over the image. Below `64rem` the photograph is an
+  `18rem` top band with the castle in frame, fading into the stage behind the headline.
 - **Stage roles.** The whole page sits on the `--lg-color-stage-*` roles, declared in both themes
   with the same values: a teal-black ground (the colour of the hero photograph's rock), an
-  alternate band for the game moments and the questions, a raised layer for the moment cards and
-  the contextual action, a lava orange accent sampled from the photograph's lava, a danger tone
+  alternate band for the campaign section, a raised layer for the contextual action, a lava
+  orange accent sampled from the photograph's lava, a danger tone
   for refusals
   (`--lg-color-stage-danger`) and an information tone for an informational notice edge
   (`--lg-color-stage-info`, asserted on the stage band). The landing is therefore always dark, whatever
   the theme, and carries no theme control. The accent is used for the primary action, the sigil's
-  core and the derived values that just recalculated in the derivation chain; the step numerals
-  are muted.
-- **Display type.** Geist 600 at `--lg-type-display-lg` (phone-to-tablet hero), `--lg-type-display-md`
-  (desktop hero and the closing title) and `--lg-type-display-sm` (section titles), `--lg-line-display`
-  and `--lg-tracking-display`. Section leads sit at `--lg-type-18`, one clear step above body text.
-- **Hero demo.** The static hero copy (one H1, the lead and the sign-up action) renders first;
-  below it a `Suspense` fallback reserves the stage and the real 5E Character preset mounts as a
-  lazy chunk over the same in-memory sample character. Its character name is the demo's heading at
-  level 2, under the page's one H1. A first edit or roll reveals the contextual sign-up action,
-  and the demo's own live regions announce the changed values and dice results. A sticky sign-up
-  action sits at the viewport foot below `40rem` and is withdrawn above it.
-- **Rhythm.** Section padding uses `--lg-space-96` and, from the wide breakpoint, `--lg-space-128`.
-  Content is capped at `--lg-size-landing-max`. Rows and questions are hairline-divided, never
-  cards; the bounded objects are the demo sheet's own cards, the three game-moment cards, the
-  derivation chain and the contextual action on `--lg-color-stage-raised`. The steps carry text
-  only; from the wide breakpoint they sit beside the derivation chain, which proves the section
-  title: one typed source (Might, with lower and raise steppers) over three derived rows, each
-  showing its formula.
-- **Proof, not claims.** The hero demo and the game moments mount the product's real sheet
-  components over invented values, with no network request; the moments are exactly level-up,
-  damage and a spent slot, each with one action and a polite result line. The page carries no
-  testimonial, statistic, price or customer claim.
+  core, the hero sheet's and the campaign table's accent rules, the hero sheet's selected ability
+  border and faint tint, its derived values, its spell-slot pips and the masked invite code; the
+  muted labels stay `--lg-color-stage-text-muted`.
+- **Display type.** Bricolage Grotesque 800 (`--lg-font-family-display`, `--lg-font-weight-display`)
+  at `--lg-type-display-xl` on the wide hero, clamped to `6.75rem` with a line height of `1` and
+  `--lg-tracking-display` (never tighter than `-0.04em`, `text-wrap: balance`); the stacked hero
+  drops to `--lg-type-display-md`, and the closing title and section titles use
+  `--lg-type-display-sm`. The auth surface's main heading takes the same family and weight. The
+  hero sheet's ability scores, derived values and hit-point total use it too, at
+  `--lg-type-30` and `--lg-type-display-sm`, as do the campaign table's sheet and NPC names at
+  `--lg-type-30`. Section leads sit at `--lg-type-18`, one clear step above body text.
+- **Hero sheet.** Under the H1 and its actions sits one playable preview over invented 5e values:
+  the character line, a six-box ability grid (Strength selected), its lower and raise steppers, the
+  values that follow from Strength, and hit points with four damage and heal buttons plus spell
+  slots and a long rest. From `64rem` it is not a card: one accent rule spans the content width and
+  three hairline-divided columns (`1.15fr 1fr 1fr`) hold the source, the derived rows and the
+  resources in normal flow. Below `64rem` it is one bordered stage panel with the same three blocks
+  stacked, its accent rule on top and a neutral hairline around it. A change flashes the recalculated
+  values from the text colour back to the accent, in order; the derived list is a polite live
+  region and hit points and slots share a visually hidden polite status.
+- **Rhythm.** Section padding uses `--lg-space-96` and, from the wide breakpoint, `--lg-space-128`;
+  the compact close uses `--lg-space-64` at every width. Content is capped at `--lg-size-landing-max`.
+  Rows and questions are hairline-divided, never cards; the contextual action is the one bounded
+  object, on `--lg-color-stage-raised`, while the hero sheet is a ruled band on a wide screen and one
+  panel on a narrow one. The campaign table replaces the bounded preview card and the numbered
+  steps: one accent rule spans the content width, three hairline-divided columns from `64rem`
+  (`1fr 1.15fr 1fr`) and a stacked list below it, each with a tracked uppercase label, its content
+  and a caption whose title starts at the same height in every column.
+- **Proof, not claims.** The hero sheet runs the real 5E arithmetic over invented values, with no
+  network request. The page carries no testimonial, statistic, price or customer claim.
 - **Motion.** One authored entrance: the photograph settles (`--lg-motion-1200`) and the hero
-  content rises (`--lg-motion-600`, `--lg-ease-out`), staggered by `--lg-motion-120` steps.
-  A game-moment action shows only the real control's own value transition; a derivation-chain
-  change fades each recalculated value from the accent back to the text colour. Everything is
-  zeroed under `prefers-reduced-motion` and content is visible by default.
+  content and hero sheet rise (`--lg-motion-600`, `--lg-ease-out`), staggered by `--lg-motion-120`
+  steps. A Strength change fades each recalculated value from the text colour back to the accent in
+  order (save, Athletics, attack, carrying capacity). Everything is zeroed under
+  `prefers-reduced-motion` and content is visible by default.
 - **Actions.** "Create your character sheet" leads to the 5E Character start intent and "Sign in" to
   `/sign-in`; both are links. Every conversion action (hero, contextual, sticky, close) carries the
-  same start intent. Buttons keep `--lg-radius-md`, never a pill.
+  same start intent. Buttons keep `--lg-radius-md`, never a pill. The close is one compact strip:
+  its title and the primary action share a row from `40rem`, stacked and left aligned below, and the
+  title keeps one line at `1440`.
 - **Accessibility.** Landmarks are `header`, `main` and `footer`; the questions are native
-  `details` disclosures; each game moment is a named article with one polite result line, and its
-  controls are the real sheet controls or a labelled button; the derivation chain's
-  steppers are labelled buttons and its derived rows a polite live list. The stage focus ring is `--lg-color-stage-focus`; the stage text pairs are
+  `details` disclosures; the hero sheet's steppers and damage, heal, slot and rest controls are
+  labelled buttons, its derived rows a polite live list and its hit points and slots a visually
+  hidden polite status. The campaign table is a labelled group with an `h3` per column; its invite
+  code is a decorative masked run of bullets (`aria-hidden`) with a visually hidden text. The stage
+  focus ring is `--lg-color-stage-focus`; the stage text pairs are
   asserted in both themes like every other pair. The landing mounts no ad slot.
 
 ---
