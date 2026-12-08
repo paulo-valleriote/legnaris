@@ -23,10 +23,7 @@ func TestCharacterSpellChoicesFitEveryClassLevelAndTheme(t *testing.T) {
 				selection := Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: level, Themes: theme, Seed: 7}
 				options := characterBuildOptionsFor(selection, class)
 				subclass := characterSubclass(selection, class, level)
-				blocked := map[string]bool{}
-				for _, name := range characterAlwaysPreparedSpells(options.species, subclass, level) {
-					blocked[name] = true
-				}
+				blocked := characterBlockedSpellChoices(options.species, options.background, subclass, level)
 				checkSpellChoiceFit(t, options.cantrips, options.cantripCount, characterLegalCantrips, class, level, theme, blocked)
 				checkSpellChoiceFit(t, options.prepared, options.preparedCount, characterLegalPrepared, class, level, theme, blocked)
 			}
@@ -122,4 +119,53 @@ func TestCharacterSpellChoiceSamplesReview(t *testing.T) {
 	for _, value := range []string{"LGN-594", "Seed 7", "no theme", "Themes: holy", "Themes: fire, lightning", "Schema bytes", "Prompt bytes", "Total options"} {
 		assert.Contains(t, text, value)
 	}
+}
+
+func TestCharacterSpellChoicesCorrectionDoesNotDuplicateGrants(t *testing.T) {
+	cases := []struct {
+		name      string
+		selection Selection
+		build     CharacterBuild
+	}{
+		{
+			name:      "Happy path: Magic Initiate spell is not prepared twice",
+			selection: Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 5, Subclass: "Life Domain", Themes: []string{"holy"}, Seed: 7},
+			build:     CharacterBuild{Class: "Cleric", MagicInitiateSpell: "Detect Evil and Good", PreparedSpells: []string{"Detect Evil and Good"}},
+		},
+		{
+			name:      "Happy path: lineage spell is not prepared twice",
+			selection: Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 5, Subclass: "Evoker", Seed: 7},
+			build:     CharacterBuild{Class: "Wizard", ElvenLineage: "High Elf", PreparedSpells: []string{"Detect Magic"}},
+		},
+		{
+			name:      "Happy path: terrain spell is not prepared twice",
+			selection: Selection{Class: "Druid", Species: "Human", Background: "Sage", Level: 5, Subclass: "Circle of the Land", Seed: 7},
+			build:     CharacterBuild{Class: "Druid", CircleTerrain: "polar", PreparedSpells: []string{"Fog Cloud"}},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			order := CharacterOrder{Name: "Probe", Species: tc.selection.Species, Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &tc.build}
+			values, violations, err := buildCharacterWithChoices(tc.selection, order, true)
+			require.NoError(t, err)
+			assert.Positive(t, violations)
+			seen := map[string]bool{}
+			for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
+				name := raw.(map[string]any)["name"].(string)
+				require.False(t, seen[name], "duplicate spell %s", name)
+				seen[name] = true
+			}
+		})
+	}
+}
+
+func TestCharacterSpellChoicesBlockKnownGrants(t *testing.T) {
+	cleric := Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 5, Subclass: "Life Domain", Themes: []string{"holy"}, Seed: 7}
+	class, _ := findClass(catalog.MustLoad().Classes, cleric.Class)
+	assert.NotContains(t, characterBuildOptionsFor(cleric, class).prepared, "Detect Evil and Good")
+
+	elf := Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 5, Subclass: "Evoker", Seed: 7}
+	class, _ = findClass(catalog.MustLoad().Classes, elf.Class)
+	assert.NotContains(t, characterBuildOptionsFor(elf, class).prepared, "Detect Magic")
+
 }

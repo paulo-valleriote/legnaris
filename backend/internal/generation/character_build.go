@@ -102,6 +102,7 @@ type characterBuildOptions struct {
 	magicInitiateCantrips  []string
 	magicInitiateSpells    []string
 	magicInitiateAbilities []string
+	blockedSpells          map[string]bool
 }
 
 var characterLanguages = []string{
@@ -133,16 +134,33 @@ func characterBuildOptionsForMode(selection Selection, class catalog.Class, filt
 	options.skillCount = class.SkillChoices.Count
 	options.cantrips, options.cantripCount = characterLegalCantrips(class, level)
 	options.prepared, options.preparedCount = characterLegalPrepared(class, level)
-	alwaysPrepared := map[string]bool{}
-	for _, name := range characterAlwaysPreparedSpells(species, subclass, level) {
-		alwaysPrepared[name] = true
+	fixedBlocked := characterFixedSpellChoices(species, subclass, level)
+	optionalBlocked := characterOptionalSpellChoices(species, background, subclass, level)
+	cantripBlocked := map[string]bool{}
+	preparedBlocked := map[string]bool{}
+	for name := range fixedBlocked {
+		cantripBlocked[name] = true
+		preparedBlocked[name] = true
+	}
+	for name := range optionalBlocked {
+		cantripBlocked[name] = true
+		preparedBlocked[name] = true
+	}
+	characterRelaxBlocked(options.cantrips, cantripBlocked, fixedBlocked, options.cantripCount)
+	characterRelaxBlocked(options.prepared, preparedBlocked, fixedBlocked, options.preparedCount)
+	options.blockedSpells = map[string]bool{}
+	for name := range cantripBlocked {
+		options.blockedSpells[name] = true
+	}
+	for name := range preparedBlocked {
+		options.blockedSpells[name] = true
 	}
 	if filterSpells {
-		options.cantrips = characterFilterSpellChoices(options.cantrips, selection.Themes, characterSpellChoiceSeed(selection, true), options.cantripCount, alwaysPrepared)
-		options.prepared = characterFilterSpellChoices(options.prepared, selection.Themes, characterSpellChoiceSeed(selection, false), options.preparedCount, alwaysPrepared)
+		options.cantrips = characterFilterSpellChoices(options.cantrips, selection.Themes, characterSpellChoiceSeed(selection, true), options.cantripCount, cantripBlocked)
+		options.prepared = characterFilterSpellChoices(options.prepared, selection.Themes, characterSpellChoiceSeed(selection, false), options.preparedCount, preparedBlocked)
 	} else {
-		options.cantrips = characterSpellsWithout(options.cantrips, alwaysPrepared)
-		options.prepared = characterSpellsWithout(options.prepared, alwaysPrepared)
+		options.cantrips = characterSpellsWithout(options.cantrips, cantripBlocked)
+		options.prepared = characterSpellsWithout(options.prepared, preparedBlocked)
 	}
 	options.fightingStyles = characterLegalFightingStyles(class, level)
 	options.weaponMastery, options.masteryCount = characterLegalWeaponMastery(class, level)
@@ -224,12 +242,93 @@ func characterBuildOptionsForMode(selection Selection, class catalog.Class, filt
 			options.asiFeats = characterOptionsExcept(options.asiFeats, feat.Name)
 		}
 		if feat.ID == characterFeatMagicInitiateID {
-			options.magicInitiateCantrips = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, true), alwaysPrepared)
-			options.magicInitiateSpells = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, false), alwaysPrepared)
+			options.magicInitiateCantrips = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, true), fixedBlocked)
+			options.magicInitiateSpells = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, false), fixedBlocked)
 			options.magicInitiateAbilities = []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}
 		}
 	}
 	return options
+}
+
+func characterFixedSpellChoices(species catalog.Species, subclass string, level int) map[string]bool {
+	blocked := map[string]bool{}
+	for _, name := range characterAlwaysPreparedSpells(species, subclass, level) {
+		blocked[name] = true
+	}
+	return blocked
+}
+
+//nolint:gocyclo
+func characterOptionalSpellChoices(species catalog.Species, background catalog.Background, subclass string, level int) map[string]bool {
+	blocked := map[string]bool{}
+	if list, ok := characterBackgroundMagicInitiateList(background); ok {
+		for _, name := range characterSpellsForList(list, level, true) {
+			blocked[name] = true
+		}
+		for _, name := range characterSpellsForList(list, level, false) {
+			blocked[name] = true
+		}
+	}
+	for _, lineage := range catalog.MustLoadSpecies().Lineages {
+		if lineage.SpeciesID != species.ID {
+			continue
+		}
+		for _, granted := range lineage.Spells {
+			if granted.Level <= level {
+				blocked[granted.Name] = true
+			}
+		}
+	}
+	if subclass != "" {
+		for _, candidate := range catalog.MustLoadSubclasses().Subclasses {
+			if candidate.Name != subclass {
+				continue
+			}
+			for _, prepared := range candidate.PreparedSpells {
+				if prepared.ClassLevel <= level && prepared.Option != "" {
+					blocked[prepared.Name] = true
+				}
+			}
+		}
+	}
+	if species.Name == characterSpeciesHuman {
+		for _, list := range []string{characterListCleric, characterListDruid, characterListWizard} {
+			for _, name := range characterSpellsForList(list, level, true) {
+				blocked[name] = true
+			}
+			for _, name := range characterSpellsForList(list, level, false) {
+				blocked[name] = true
+			}
+		}
+	}
+	return blocked
+}
+
+func characterBlockedSpellChoices(species catalog.Species, background catalog.Background, subclass string, level int) map[string]bool {
+	blocked := characterFixedSpellChoices(species, subclass, level)
+	for name := range characterOptionalSpellChoices(species, background, subclass, level) {
+		blocked[name] = true
+	}
+	return blocked
+}
+
+func characterRelaxBlocked(candidates []string, blocked, fixed map[string]bool, required int) {
+	if required <= 0 || len(candidates)-len(blocked) >= required {
+		return
+	}
+	names := make([]string, 0, len(blocked))
+	for name := range blocked {
+		if !fixed[name] {
+			names = append(names, name)
+		}
+	}
+	sort.Strings(names)
+	for _, name := range names {
+		delete(blocked, name)
+		if len(candidates)-len(blocked) >= required {
+			return
+		}
+	}
 }
 
 func characterSpellsWithout(options []string, blocked map[string]bool) []string {

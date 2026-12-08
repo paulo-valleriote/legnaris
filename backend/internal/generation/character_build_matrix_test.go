@@ -40,6 +40,7 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 				subclass := characterSubclass(selection, class, level)
 				options := characterBuildOptionsFor(selection, class)
 				t.Run(class.Name+"/"+species.Name+"/"+itoa(level), func(t *testing.T) {
+					t.Parallel()
 					filled := CharacterBuild{}
 					violations := 0
 					characterBuildCorrectChoices(class, species, background, subclass, level, options, &filled, true, &violations)

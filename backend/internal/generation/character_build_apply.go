@@ -1188,6 +1188,11 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 			}
 		}
 	}
+	type grantedSpell struct {
+		name  string
+		level int
+	}
+	var dynamic []grantedSpell
 	add := func(name string, spellLevel int) {
 		if name == "" || seen[name] {
 			return
@@ -1202,6 +1207,11 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 			characterKeyName: name, characterKeyLevel: spell.Level, "prepared": 1,
 			"concentration": boolInt(spell.Concentration), "ritual": boolInt(spell.Ritual), characterKeyNotes: "",
 		})
+	}
+	grant := func(name string, spellLevel int) {
+		if name != "" {
+			dynamic = append(dynamic, grantedSpell{name: name, level: spellLevel})
+		}
 	}
 	lineageName := ""
 	switch species.Name {
@@ -1221,7 +1231,7 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 			found = true
 			for _, granted := range lineage.Spells {
 				if granted.Level <= level {
-					add(granted.Name, granted.Level)
+					grant(granted.Name, granted.Level)
 				}
 			}
 		}
@@ -1244,7 +1254,7 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 			if found {
 				for _, prepared := range candidate.PreparedSpells {
 					if prepared.ClassLevel <= level && strings.EqualFold(prepared.Option, build.CircleTerrain) {
-						add(prepared.Name, prepared.ClassLevel)
+						grant(prepared.Name, prepared.ClassLevel)
 					}
 				}
 			}
@@ -1259,13 +1269,13 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 		cantrips, countViolations := characterCorrectList(build.MagicInitiateCantrips, cantripOptions, 2)
 		*violations += countViolations
 		for _, name := range cantrips {
-			add(name, 0)
+			grant(name, 0)
 		}
 		spellOptions := characterSpellsWithout(characterSpellsForList(list, level, false), seen)
 		spells, countViolations := characterCorrectList([]string{build.MagicInitiateSpell}, spellOptions, 1)
 		*violations += countViolations
 		for _, name := range spells {
-			add(name, 1)
+			grant(name, 1)
 		}
 		if _, ok := characterCanonicalOption(build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}); !ok {
 			*violations++
@@ -1275,14 +1285,20 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 	}
 	_, versatileCantrips, versatileSpell := characterVersatileMagicInitiate(build, background, level, seen, violations)
 	for _, name := range versatileCantrips {
-		add(name, 0)
+		grant(name, 0)
 	}
 	if versatileSpell != "" {
-		add(versatileSpell, 1)
+		grant(versatileSpell, 1)
 	}
 	options := characterBuildOptionsFor(selection, class)
-	options.cantrips = characterSpellsWithout(options.cantrips, seen)
-	options.prepared = characterSpellsWithout(options.prepared, seen)
+	dynamicSet := map[string]bool{}
+	for _, spell := range dynamic {
+		if options.blockedSpells[spell.name] {
+			dynamicSet[spell.name] = true
+		}
+	}
+	options.cantrips = characterSpellsWithout(options.cantrips, dynamicSet)
+	options.prepared = characterSpellsWithout(options.prepared, dynamicSet)
 	cantrips, countViolations := characterCorrectList(build.Cantrips, options.cantrips, options.cantripCount)
 	*violations += countViolations
 	for _, name := range cantrips {
@@ -1292,6 +1308,9 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 	*violations += countViolations
 	for _, name := range prepared {
 		add(name, 0)
+	}
+	for _, spell := range dynamic {
+		add(spell.name, spell.level)
 	}
 	return entries
 }
