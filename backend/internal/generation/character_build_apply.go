@@ -817,6 +817,10 @@ func characterBuildSize(species catalog.Species, build *CharacterBuild, violatio
 func characterBuildLanguages(class catalog.Class, build *CharacterBuild, violations *int) string {
 	parts := []string{"Common"}
 	used := map[string]bool{"Common": true}
+	if class.Name == characterClassNameDruid {
+		parts = append(parts, "Druidic")
+		used["Druidic"] = true
+	}
 	base, countViolations := characterCorrectList(build.Languages, characterLanguages, 2)
 	*violations += countViolations
 	for _, language := range base {

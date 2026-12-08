@@ -710,6 +710,18 @@ func TestCharacterBuildInvocationCantripPrerequisites(t *testing.T) {
 	}
 }
 
+func TestCharacterBuildDruidHasDruidic(t *testing.T) {
+	selection := generation.Selection{Class: "Druid", Species: "Human", Background: "Acolyte", Level: 1}
+	build := characterBuildFromSchema(t, selection)
+	order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"wisdom", "constitution", "dexterity", "intelligence", "charisma", "strength"}, Build: &build}
+	values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.Zero(t, violations)
+	languages := values["identity"].(map[string]any)["languages"].(string)
+	assert.Contains(t, languages, "Druidic")
+	assertUniqueList(t, languages)
+}
+
 func TestCharacterBuildReplenishesDuplicateChoices(t *testing.T) {
 	t.Run("Happy path: duplicate Skillful is replaced", func(t *testing.T) {
 		selection := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}

@@ -65,7 +65,11 @@ func TestCharacterBuildSpellChoicesDoNotDuplicateGrants(t *testing.T) {
 					}
 					assert.Equal(t, expectedSkills, total)
 					identity := values["identity"].(map[string]any)
-					assertUniqueList(t, identity["languages"].(string))
+					languages := identity["languages"].(string)
+					assertUniqueList(t, languages)
+					if class.Name == characterClassNameDruid {
+						assert.Contains(t, languages, "Druidic")
+					}
 					assertUniqueList(t, identity["tools"].(string))
 				})
 			}

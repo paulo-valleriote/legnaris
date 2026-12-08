@@ -222,7 +222,8 @@ proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate h
 cantrip, spell and ability fields, required once that feat is chosen. Prepared and cantrip enums
 exclude spells already granted as always prepared by the species, subclass or background feat;
 the builder also rejects and replenishes duplicates across class, Magic Initiate, lineage, terrain
-and invocations, and counts duplicate skills, languages, tools and feats. An invariant test walks
+and invocations, and counts duplicate skills, languages, tools and feats; a Druid also gets
+Druidic in the identity languages. An invariant test walks
 all classes, subclasses and representative levels to check no spell is duplicated and the spell
 total matches the expected grants plus choices. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
 missing ones and returns the violation count before/while correcting; the worker retries a
