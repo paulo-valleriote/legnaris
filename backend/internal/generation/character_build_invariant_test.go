@@ -349,3 +349,26 @@ func TestCharacterBuildFillDefaultsSanitizesInvalidScalars(t *testing.T) {
 	}
 	assert.False(t, features["not-a-lineage"])
 }
+
+func TestCharacterBuildFillDefaultsRepairsScholarAndBlessedStrike(t *testing.T) {
+	wizard := Selection{Class: "Wizard", Species: "Human", Background: "Acolyte", Level: 3, Subclass: "Evoker"}
+	build := CharacterBuild{Class: "Wizard", Skills: []string{"investigation", "medicine"}, Scholar: "arcana"}
+	order := CharacterOrder{Name: "Iria", Species: "Human", Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"}, Build: &build}
+	values, violations, err := buildCharacterWithChoices(wizard, order, true)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.Contains(t, []string{"insight", "religion"}, build.Scholar)
+	skills := values["skills"].(map[string]any)
+	assert.Equal(t, 2, skills[build.Scholar].(map[string]any)["rank"])
+
+	cleric := Selection{Class: "Cleric", Species: "Human", Background: "Acolyte", Level: 3, Subclass: "Life Domain"}
+	build = CharacterBuild{Class: "Cleric", BlessedStrike: "Divine Strike"}
+	order = CharacterOrder{Name: "Dara", Species: "Human", Order: []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"}, Build: &build}
+	values, violations, err = buildCharacterWithChoices(cleric, order, true)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.Empty(t, build.BlessedStrike)
+	for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+		assert.NotEqual(t, "Divine Strike", raw.(map[string]any)["name"])
+	}
+}

@@ -544,6 +544,8 @@ func characterBuildFillDefaults(class catalog.Class, species catalog.Species, ba
 		characterFillEnum(&build.DivineOrder, options.divineOrder, violations)
 		if characterHasFeature(class, level, characterFeatureBlessedStrikes) {
 			characterFillEnum(&build.BlessedStrike, options.blessedStrike, violations)
+		} else {
+			build.BlessedStrike = ""
 		}
 	}
 	if class.Name == characterClassNameDruid {
@@ -565,10 +567,10 @@ func characterBuildFillDefaults(class catalog.Class, species catalog.Species, ba
 		characterFillUnusedEnum(&build.PrimalKnowledge, options.skills, usedSkills, violations)
 	}
 	if class.Name == characterClassNameWizard && level >= 2 {
-		characterFillEnum(&build.Scholar, options.scholarSkills, violations)
+		characterFillProficientSkill(&build.Scholar, options.scholarSkills, background, build, violations)
 	}
 	if class.Name == characterClassNameRanger && level >= 2 {
-		characterFillEnum(&build.DeftExplorerSkill, options.deftExplorerSkills, violations)
+		characterFillProficientSkill(&build.DeftExplorerSkill, options.deftExplorerSkills, background, build, violations)
 	}
 	if _, ok := characterBackgroundMagicInitiateList(background); ok {
 		characterFillEnum(&build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}, violations)
@@ -584,6 +586,33 @@ func characterBuildFillDefaults(class catalog.Class, species catalog.Species, ba
 		}
 		characterFillEnum(&build.VersatileMagicInitiateSpell, characterSpellsForList(list, level, false), violations)
 		characterFillEnum(&build.VersatileMagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}, violations)
+	}
+}
+
+func characterFillProficientSkill(field *string, options []string, background catalog.Background, build *CharacterBuild, violations *int) {
+	proficient := map[string]bool{}
+	for _, skill := range background.Skills {
+		proficient[skill] = true
+	}
+	for _, skill := range build.Skills {
+		proficient[skill] = true
+	}
+	for _, skill := range []string{build.Skillful, build.KeenSenses, build.PrimalKnowledge} {
+		if skill != "" {
+			proficient[skill] = true
+		}
+	}
+	if canonical, ok := characterCanonicalOption(*field, options); ok && proficient[canonical] {
+		*field = canonical
+		return
+	}
+	(*violations)++
+	*field = ""
+	for _, option := range options {
+		if proficient[option] {
+			*field = option
+			return
+		}
 	}
 }
 
