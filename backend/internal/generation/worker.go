@@ -211,6 +211,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
 	temperature := Temperature
 	var problems []string
+	var fallbackOrder *CharacterOrder
 	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
 		req := llm.Request{
 			System:      system,
@@ -230,6 +231,8 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		if orderErr == nil {
 			values, violations, buildErr := BuildCharacterWithChoices(selection, order)
 			if buildErr == nil {
+				fallback := order
+				fallbackOrder = &fallback
 				meta.MechanicalViolations = violations
 				if violations == 0 {
 					assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
@@ -266,6 +269,24 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 			logger.Attribute{Key: attrFinishReason, Value: resp.FinishReason},
 			logger.Attribute{Key: attrOutputBytes, Value: strconv.Itoa(len(resp.Output))},
 			logger.Attribute{Key: attrErrorCode, Value: ErrorCodeInvalidOutput})
+	}
+	if fallbackOrder != nil {
+		values, violations, buildErr := buildCharacterWithChoices(selection, *fallbackOrder, true)
+		if buildErr == nil {
+			meta.MechanicalViolations = violations
+			assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+			if assembleErr == nil {
+				w.logger.Info(ctx, "character build assembled with corrected choices",
+					logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+					logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
+				return assembled, "", meta
+			}
+			w.logger.Error(ctx, "character assembly failed",
+				logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+				logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
+				logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
+			return nil, ErrorCodeTemplateUnavailable, meta
+		}
 	}
 	return nil, ErrorCodeInvalidOutput, meta
 }

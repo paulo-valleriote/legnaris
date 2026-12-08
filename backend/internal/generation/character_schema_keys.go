@@ -37,6 +37,7 @@ const (
 	characterAbilityCharisma     = "charisma"
 	characterAbilityIntelligence = "intelligence"
 	characterAbilityWisdom       = "wisdom"
+	characterLanguageCommon      = "Common"
 	characterKeyDamage           = "damage"
 	characterFeatMagicInitiateID = "magic_initiate"
 	characterFeatSkilled         = "Skilled"

@@ -309,8 +309,9 @@ material name, cost in copper pieces and whether it is a minimum, per-item cost,
 and consumption; multi-component materials carry their own component list with quantity and
 per-component consumption), duration with an up-to flag, concentration and ritual. The `classes`
 field keeps the per-spell header; where the printed class lists disagree (Phantasmal Force),
-`class_list_conflict` records the header and class-list sides. `attack_roll` records whether the
-spell uses a spell attack roll, so invocation prerequisites can distinguish attacks from saves.
+`class_list_conflict` records the header and class-list sides. `attack_roll` is present and true
+only for the nine damage cantrips that use an attack roll; its absence means false, so invocation
+prerequisites can distinguish attacks from saves.
 Damage, save, area and scaling are not stored. Every spell, equipment item and feat carries tags
 from a closed vocabulary of 22 tags in two axes (10 function and 12 theme), loaded and validated at
 boot; each entity has 1-3 function tags and 1-2 theme tags, with no free text and no tag that only

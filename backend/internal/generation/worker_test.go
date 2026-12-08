@@ -921,6 +921,63 @@ func TestWorkerProcess_CharacterOrderRetriesIncompleteBuild(t *testing.T) {
 	require.NoError(t, f.worker.Process(context.Background(), jobID))
 }
 
+func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
+	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
+		return strings.Contains(string(req.Schema), `"build"`)
+	})).Return(llm.Response{Output: incomplete}, nil).Times(generation.MaxSchemaRetries + 1)
+
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		proficient := 0
+		for _, raw := range values["skills"].(map[string]any) {
+			if raw.(map[string]any)["rank"].(int) > 0 {
+				proficient++
+			}
+		}
+		return identity["class"] == "Fighter" && identity["size"] == "Medium" && proficient == 5
+	}), mock.MatchedBy(func(meta generation.Metadata) bool {
+		return meta.MechanicalViolations > 0
+	})).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}
+
+func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
+	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: incomplete}, nil).Once()
+	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: json.RawMessage(`not json`)}, nil).Twice()
+
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		return identity["class"] == "Fighter" && identity["size"] == "Medium"
+	}), mock.MatchedBy(func(meta generation.Metadata) bool {
+		return meta.MechanicalViolations > 0
+	})).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}
+
 func TestWorkerProcess_CharacterOrder(t *testing.T) {
 	f := newWorkerFixture(t, 5)
 	tmpl := fifthTemplateFixture(t, "fifth_character_v1")

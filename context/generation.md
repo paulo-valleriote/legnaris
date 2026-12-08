@@ -226,8 +226,10 @@ and invocations, and counts duplicate skills, languages, tools and feats; a Drui
 Druidic in the identity languages. An invariant test walks
 all classes, subclasses and representative levels to check no spell is duplicated and the spell
 total matches the expected grants plus choices. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
-missing ones and returns the violation count before/while correcting; the worker retries a
-response that still has violations, so it never assembles an incomplete sheet.
+missing ones and returns the violation count before/while correcting. The worker retries while
+violations remain; on the last attempt it fills any missing choices and assembles the corrected
+sheet with the violation count in metadata and the log, or reuses the last corrected build if the
+final output is unusable. It fails only when no sheet can be assembled.
 `character_build_test.go` covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
 has five legal build samples with their choices and resulting sheet values, including the attack

@@ -7,8 +7,12 @@ import (
 	"legnaris/backend/internal/sheet/catalog"
 )
 
-//nolint:gocyclo
 func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[string]any, int, error) {
+	return buildCharacterWithChoices(selection, order, false)
+}
+
+//nolint:gocyclo
+func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDefaults bool) (map[string]any, int, error) {
 	values, err := BuildCharacter(selection, order)
 	if err != nil {
 		return nil, 0, err
@@ -43,7 +47,11 @@ func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[s
 		level = 20
 	}
 	subclass := characterSubclass(selection, class, level)
+	options := characterBuildOptionsFor(selection, class)
 	violations := 0
+	if fillDefaults {
+		characterBuildFillDefaults(class, species, background, subclass, level, options, build, &violations)
+	}
 	characterBuildSpeciesRequirements(species, build, &violations)
 	characterBuildVersatileFeatChoices(background, build, &violations)
 	if build.Class != "" && !strings.EqualFold(build.Class, class.Name) {
@@ -52,7 +60,6 @@ func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[s
 	if order.Species != "" && selection.Species != "" && !strings.EqualFold(order.Species, selection.Species) {
 		violations++
 	}
-	options := characterBuildOptionsFor(selection, class)
 	if len(options.fightingStyles) > 0 && build.FightingStyle == "" {
 		violations++
 	}
@@ -419,6 +426,183 @@ func characterCorrectList(values, options []string, count int) ([]string, int) {
 		violations++
 	}
 	return out, violations
+}
+
+//nolint:gocyclo
+func characterBuildFillDefaults(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
+	if build.Class == "" {
+		build.Class = class.Name
+	}
+	if build.FightingStyle == "" && len(options.fightingStyles) > 0 {
+		(*violations)++
+		build.FightingStyle = options.fightingStyles[0]
+	}
+	if build.Size == "" && len(species.Sizes) > 1 {
+		(*violations)++
+		build.Size = species.Sizes[0]
+	}
+	usedSkills := map[string]bool{}
+	for _, skill := range background.Skills {
+		usedSkills[skill] = true
+	}
+	for _, skill := range build.Skills {
+		usedSkills[skill] = true
+	}
+	switch species.Name {
+	case characterSpeciesHuman:
+		if build.Skillful == "" {
+			(*violations)++
+			build.Skillful = characterFirstUnusedOption(characterSkills, usedSkills)
+		}
+		if build.VersatileFeat == "" {
+			(*violations)++
+			build.VersatileFeat = characterFirstOption(options.originFeats)
+		}
+	case characterSpeciesElf:
+		if build.KeenSenses == "" {
+			(*violations)++
+			build.KeenSenses = characterFirstUnusedOption([]string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, usedSkills)
+		}
+		if build.ElvenLineage == "" {
+			(*violations)++
+			build.ElvenLineage = characterFirstOption(characterLineageNames(options.lineages, "elf"))
+		}
+	case characterSpeciesGnome:
+		if build.GnomishLineage == "" {
+			(*violations)++
+			build.GnomishLineage = characterFirstOption(characterLineageNames(options.lineages, "gnome"))
+		}
+	case characterSpeciesTiefling:
+		if build.FiendishLegacy == "" {
+			(*violations)++
+			build.FiendishLegacy = characterFirstOption(characterLineageNames(options.lineages, "tiefling"))
+		}
+	case characterSpeciesDragonborn:
+		if build.DraconicAncestry == "" {
+			(*violations)++
+			build.DraconicAncestry = characterFirstOption(characterSpeciesOptionNames(options.speciesOptions))
+		}
+	case characterSpeciesGoliath:
+		if build.GiantAncestry == "" {
+			(*violations)++
+			build.GiantAncestry = characterFirstOption(characterSpeciesOptionNames(options.speciesOptions))
+		}
+	}
+	if class.Name == characterClassNameCleric && build.DivineOrder == "" {
+		(*violations)++
+		build.DivineOrder = characterFirstOption(options.divineOrder)
+	}
+	if class.Name == characterClassNameDruid && build.PrimalOrder == "" {
+		(*violations)++
+		build.PrimalOrder = characterFirstOption(options.primalOrder)
+	}
+	if class.Name == characterClassNameCleric && characterHasFeature(class, level, characterFeatureBlessedStrikes) && build.BlessedStrike == "" {
+		(*violations)++
+		build.BlessedStrike = characterFirstOption(options.blessedStrike)
+	}
+	if len(options.circleTerrain) > 0 && build.CircleTerrain == "" {
+		(*violations)++
+		build.CircleTerrain = options.circleTerrain[0]
+	}
+	if options.epicBoonCount > 0 && build.EpicBoon == "" {
+		(*violations)++
+		build.EpicBoon = characterFirstOption(options.epicBoons)
+	}
+	if class.Name == characterClassNameRogue && build.ThievesCantLanguage == "" {
+		(*violations)++
+		usedLanguages := map[string]bool{characterLanguageCommon: true}
+		for _, language := range build.Languages {
+			usedLanguages[language] = true
+		}
+		build.ThievesCantLanguage = characterFirstUnusedOption(characterLanguages, usedLanguages)
+	}
+	if class.Name == characterClassNameRanger && level >= 2 && len(build.DeftExplorerLanguages) < 2 {
+		(*violations)++
+		usedLanguages := map[string]bool{characterLanguageCommon: true}
+		for _, language := range build.Languages {
+			usedLanguages[language] = true
+		}
+		for _, language := range build.DeftExplorerLanguages {
+			usedLanguages[language] = true
+		}
+		build.DeftExplorerLanguages = append(build.DeftExplorerLanguages, characterFirstUnusedOptions(characterLanguages, usedLanguages, 2-len(build.DeftExplorerLanguages))...)
+	}
+	if class.Name == characterClassNameBarbarian && characterHasFeature(class, level, "Primal Knowledge") && build.PrimalKnowledge == "" {
+		(*violations)++
+		build.PrimalKnowledge = characterFirstUnusedOption(options.skills, usedSkills)
+	}
+	if class.Name == "Wizard" && level >= 2 && build.Scholar == "" {
+		(*violations)++
+		build.Scholar = characterFirstOption(background.Skills)
+		if build.Scholar == "" {
+			build.Scholar = characterFirstOption(options.scholarSkills)
+		}
+	}
+	if class.Name == characterClassNameRanger && level >= 2 && build.DeftExplorerSkill == "" {
+		(*violations)++
+		build.DeftExplorerSkill = characterFirstOption(background.Skills)
+		if build.DeftExplorerSkill == "" {
+			build.DeftExplorerSkill = characterFirstOption(options.deftExplorerSkills)
+		}
+	}
+	if _, ok := characterBackgroundMagicInitiateList(background); ok {
+		if _, ok := characterCanonicalOption(build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}); !ok {
+			(*violations)++
+			build.MagicInitiateAbility = characterAbilityIntelligence
+		}
+	}
+	if strings.EqualFold(build.VersatileFeat, characterFeatMagicInitiate) {
+		lists := characterMagicInitiateListChoices(background)
+		list, ok := characterCanonicalOption(build.VersatileMagicInitiateList, lists)
+		if !ok {
+			(*violations)++
+			list = characterFirstOption(lists)
+			build.VersatileMagicInitiateList = list
+		}
+		if len(build.VersatileMagicInitiateCantrips) != 2 {
+			(*violations)++
+			build.VersatileMagicInitiateCantrips = characterFirstUnusedOptions(characterSpellsForList(list, level, true), map[string]bool{}, 2)
+		}
+		if _, ok := characterCanonicalOption(build.VersatileMagicInitiateSpell, characterSpellsForList(list, level, false)); !ok {
+			(*violations)++
+			build.VersatileMagicInitiateSpell = characterFirstOption(characterSpellsForList(list, level, false))
+		}
+		if _, ok := characterCanonicalOption(build.VersatileMagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}); !ok {
+			(*violations)++
+			build.VersatileMagicInitiateAbility = characterAbilityIntelligence
+		}
+	}
+}
+
+func characterFirstOption(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+func characterFirstUnusedOption(values []string, used map[string]bool) string {
+	for _, value := range values {
+		if !used[value] {
+			return value
+		}
+	}
+	return ""
+}
+
+func characterFirstUnusedOptions(values []string, used map[string]bool, count int) []string {
+	out := make([]string, 0, count)
+	for _, value := range values {
+		if len(out) >= count {
+			break
+		}
+		if used[value] {
+			continue
+		}
+		out = append(out, value)
+		used[value] = true
+	}
+	return out
 }
 
 func characterCanonicalOption(value string, options []string) (string, bool) {
@@ -815,8 +999,8 @@ func characterBuildSize(species catalog.Species, build *CharacterBuild, violatio
 }
 
 func characterBuildLanguages(class catalog.Class, build *CharacterBuild, violations *int) string {
-	parts := []string{"Common"}
-	used := map[string]bool{"Common": true}
+	parts := []string{characterLanguageCommon}
+	used := map[string]bool{characterLanguageCommon: true}
 	if class.Name == characterClassNameDruid {
 		parts = append(parts, "Druidic")
 		used["Druidic"] = true

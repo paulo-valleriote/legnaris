@@ -241,3 +241,23 @@ func itoa(value int) string {
 	}
 	return out
 }
+
+func TestCharacterBuildFillDefaultsCompletesCleric(t *testing.T) {
+	selection := Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"}
+	order := CharacterOrder{Name: "Dara", Species: "Dwarf", Order: []string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"}, Build: &CharacterBuild{Class: "Cleric"}}
+	_, normalViolations, err := BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.Positive(t, normalViolations)
+
+	values, violations, err := buildCharacterWithChoices(selection, order, true)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	seen := map[string]bool{}
+	for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
+		name := raw.(map[string]any)["name"].(string)
+		require.False(t, seen[name], "duplicate spell %s", name)
+		seen[name] = true
+	}
+	assert.Len(t, seen, 16)
+	assert.Equal(t, "Medium", values["identity"].(map[string]any)["size"])
+}
