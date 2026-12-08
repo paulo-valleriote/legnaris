@@ -203,7 +203,6 @@ export const FIFTH_DEMO_SHEET: Sheet = {
       languages: 'Common, Elvish',
       tools: "Calligrapher's Supplies",
       training: 'Armor light, medium, shields; Weapons Simple weapons',
-      pendingChoices: 'Divine Order: choose Protector or Thaumaturge.',
       level: 3,
       jackOfAllTrades: 0,
       proficiencyBonus: 2,
