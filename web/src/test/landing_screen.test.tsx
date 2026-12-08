@@ -2,7 +2,7 @@ import { act } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { message, messages } from '../l10n/strings';
+import { message, messageWith, messages } from '../l10n/strings';
 import { DEMO_PATH, PRIVACY_PATH, SRD_PATH } from '../app/routes';
 import { signUpCtaPath } from '../landing/start_intent';
 import { renderApp } from './render';
@@ -42,44 +42,42 @@ describe('landing screen', () => {
     );
   });
 
-  it('Happy path: the 5E compatible note follows the hero actions, never above the title', async () => {
+  it('Happy path: the 5E compatible badge ends the hero actions row', async () => {
     await visit('/');
 
     const badge = screen.getByText(message('landing.badge'));
     const title = screen.getByRole('heading', { level: 1, name: message('landing.heroTitle') });
-    const demo = within(screen.getByRole('banner')).getByRole('link', {
-      name: message('landing.tryDemo'),
-    });
+    const hero = screen.getByRole('banner');
+    const demo = within(hero).getByRole('link', { name: message('landing.tryDemo') });
+    const create = within(hero).getByRole('link', { name: message('landing.create') });
 
-    expect(message('landing.heroTitle')).toBe(
-      'The living character sheet for players who have outgrown paper.',
-    );
+    expect(message('landing.heroTitle')).toBe('Change one number. Watch the rest follow.');
     expect(message('landing.badge')).toBe('5E compatible');
     expect(badge).toBeVisible();
-    expect(badge.compareDocumentPosition(title) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
-    expect(badge.compareDocumentPosition(demo) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+    expect(title.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(demo.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(create.compareDocumentPosition(badge) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
-  it('Happy path: the sections run moments, campaign, questions, then the close with the three steps', async () => {
+  it('Happy path: the sections run campaign then questions, and the close keeps its title and action', async () => {
     await visit('/');
 
     const headings = within(screen.getByRole('main'))
       .getAllByRole('heading', { level: 2 })
       .map((heading) => heading.textContent);
-    expect(headings).toEqual([
-      message('landing.momentsTitle'),
-      message('landing.gmTitle'),
-      message('landing.faqTitle'),
-    ]);
+    expect(headings).toEqual([message('landing.gmTitle'), message('landing.faqTitle')]);
 
     const footer = screen.getByRole('contentinfo');
-    const how = within(footer).getByTestId('landing-how');
-    const steps = within(how).getByRole('list', { name: message('landing.howStepsLabel') });
-    expect(within(how).getByRole('heading', { name: message('landing.howTitle') })).toBeVisible();
-    expect(within(steps).getAllByRole('listitem')).toHaveLength(3);
+    expect(message('landing.closeTitle')).toBe('Let the sheet do the counting.');
     expect(
       within(footer).getByRole('heading', { level: 2, name: message('landing.closeTitle') }),
     ).toBeInTheDocument();
+    expect(within(footer).getByRole('link', { name: message('landing.create') })).toHaveAttribute(
+      'href',
+      FIFTH_SIGN_UP_PATH,
+    );
+    expect(within(footer).queryByTestId('landing-how')).not.toBeInTheDocument();
+    expect(within(footer).queryByRole('list')).not.toBeInTheDocument();
   });
 
   it('Edge: the close offers one action, sign-up, and leaves sign-in to the top bar', async () => {
@@ -96,31 +94,28 @@ describe('landing screen', () => {
     expect(screen.getAllByRole('link', { name: message('auth.submitLogin') })).toHaveLength(1);
   });
 
-  it('Edge: the moments section continues the hero ground and only the campaign takes the band', async () => {
+  it('Edge: the campaign section follows the hero directly on the band', async () => {
     await visit('/');
 
-    const moments = screen.getByRole('region', { name: message('landing.momentsTitle') });
-    expect(moments).not.toHaveClass('lg-landing__section--band');
+    const main = screen.getByRole('main');
+    expect(within(main).getAllByRole('heading', { level: 2 })[0]).toHaveTextContent(
+      message('landing.gmTitle'),
+    );
     expect(screen.getByTestId('landing-gm')).toHaveClass('lg-landing__section--band');
+    expect(screen.queryByTestId('landing-game-moments')).not.toBeInTheDocument();
   });
 
   it('Happy path: the page presents the 5E positioning verbatim', async () => {
     await visit('/');
 
-    expect(message('landing.heroLead')).toBe(
-      'Replace the printed fifth-edition sheet and the PDF: enter a value once and every modifier, save, skill and spell number recalculates in place while you play.',
-    );
-    expect(message('landing.momentsLead')).toBe(
-      'Take damage, spend a slot, take a long rest. The same sheet recalculates every number in place, mid-session.',
-    );
-    expect(message('landing.step1Body')).toBe(
-      'Pick 5E Character for your hero, or 5E Stat Block for the creatures you run.',
-    );
+    expect(message('landing.heroTitle')).toBe('Change one number. Watch the rest follow.');
     expect(message('landing.faq1Answer')).toBe(
       'Fifth edition. Legnaris is 5E compatible: the 5E Character and 5E Stat Block templates follow the open SRD 5.2.1 rules and do the math for you. Other game systems join only when their rules are openly licensed.',
     );
-    expect(screen.getByText(message('landing.heroLead'))).toBeVisible();
-    expect(screen.getByText(message('landing.step1Body'))).toBeVisible();
+    expect(
+      screen.getByRole('heading', { level: 1, name: message('landing.heroTitle') }),
+    ).toBeVisible();
+    expect(screen.getByText(message('landing.badge'))).toBeVisible();
   });
 
   it('Happy path: the systems answer links the open SRD page', async () => {
@@ -244,23 +239,6 @@ describe('landing screen', () => {
     expect(screen.getAllByRole('group').length).toBeGreaterThanOrEqual(1);
   });
 
-  it('Happy path: the game moments replace the principles and keep the questions and the legal line', async () => {
-    await visit('/');
-
-    expect(
-      screen.getByRole('heading', { level: 2, name: message('landing.momentsTitle') }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 2, name: message('landing.faqTitle') }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(message('landing.faq1Question'))).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('contentinfo')).getByRole('link', {
-        name: message('landing.footer.privacy'),
-      }),
-    ).toHaveAttribute('href', PRIVACY_PATH);
-  });
-
   it('Happy path: the game master section explains the campaign table', async () => {
     await visit('/');
 
@@ -270,18 +248,28 @@ describe('landing screen', () => {
       within(gm).getByRole('heading', { level: 2, name: message('landing.gmTitle') }),
     ).toBeInTheDocument();
     expect(message('landing.gmTitle')).toBe('Run the table from one Campaign.');
-    const steps = within(gm).getByRole('list', { name: message('landing.gmStepsLabel') });
-    expect(within(steps).getAllByRole('heading', { level: 3 })).toHaveLength(3);
-    expect(within(gm).getByTestId('landing-gm-preview')).toBeInTheDocument();
+
+    const table = within(gm).getByTestId('landing-gm-preview');
+    expect(table).toHaveAccessibleName(message('landing.gmPreviewLabel'));
+    expect(table.querySelector('ol')).toBeNull();
+    expect(within(table).getAllByRole('heading', { level: 3 })).toHaveLength(3);
     expect(
-      within(gm).getByRole('heading', { level: 3, name: message('landing.gm1Title') }),
+      within(table).getByRole('heading', {
+        level: 3,
+        name: messageWith('landing.gmInviteLabel', {
+          campaign: message('landing.gmPreviewCampaign'),
+        }),
+      }),
     ).toBeInTheDocument();
     expect(
-      within(gm).getByRole('heading', { level: 3, name: message('landing.gm2Title') }),
+      within(table).getByRole('heading', { level: 3, name: message('campaign.sheetsHeading') }),
     ).toBeInTheDocument();
     expect(
-      within(gm).getByRole('heading', { level: 3, name: message('landing.gm3Title') }),
+      within(table).getByRole('heading', { level: 3, name: message('campaign.npcsHeading') }),
     ).toBeInTheDocument();
+    expect(within(table).getByText(message('landing.gm1Title'))).toBeInTheDocument();
+    expect(within(table).getByText(message('landing.gm2Title'))).toBeInTheDocument();
+    expect(within(table).getByText(message('landing.gm3Title'))).toBeInTheDocument();
   });
 
   it('Happy path: the FAQ answers the export and sharing questions truthfully', async () => {
@@ -376,7 +364,6 @@ describe('landing conversion', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: message('landing.heroTitle') }),
     ).toBeVisible();
-    expect(screen.getByText(message('landing.heroLead'))).toBeVisible();
     expect(
       within(screen.getByRole('banner')).getByRole('link', { name: message('landing.create') }),
     ).toHaveAttribute('href', FIFTH_SIGN_UP_PATH);
@@ -481,25 +468,28 @@ describe('landing mobile conversion bar', () => {
     expect(within(hero).getByRole('link', { name: message('landing.create') })).toHaveClass(
       'lg-landing__cta--outline',
     );
-    expect(within(hero).getByTestId('landing-chain')).toBeInTheDocument();
+    expect(within(hero).getByTestId('landing-hero-sheet')).toBeInTheDocument();
   });
 
-  it('Edge: the hit points moment appears once, in the moments grid', async () => {
+  it('Edge: the home mounts one hero sheet and no game-moments grid', async () => {
     await visit('/');
 
     const hero = screen.getByRole('banner');
-    expect(within(hero).queryByTestId('landing-moment-hp')).not.toBeInTheDocument();
-    expect(await screen.findAllByTestId('landing-moment-hp')).toHaveLength(1);
-    expect(screen.getAllByTestId('landing-chain')).toHaveLength(1);
+    expect(within(hero).getByTestId('landing-hero-sheet')).toBeInTheDocument();
+    expect(screen.queryByTestId('landing-game-moments')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('landing-moment-hp')).not.toBeInTheDocument();
+    expect(screen.getAllByTestId('landing-hero-sheet')).toHaveLength(1);
   });
 
-  it('Happy path: the hero chain recalculates in place from the first paint', async () => {
+  it('Happy path: the hero sheet recalculates in place from the first paint', async () => {
     const user = userEvent.setup();
     await visit('/');
 
     const hero = screen.getByRole('banner');
-    await user.click(within(hero).getByRole('button', { name: message('landing.chainRaise') }));
+    await user.click(within(hero).getByRole('button', { name: message('landing.heroSheetRaise') }));
+    await user.click(within(hero).getByRole('button', { name: message('landing.heroSheetRaise') }));
 
-    expect(within(hero).getByTestId('landing-chain-strength')).toHaveTextContent('17');
+    expect(within(hero).getByTestId('landing-hero-sheet-ability-str')).toHaveTextContent('14');
+    expect(within(hero).getByTestId('landing-hero-sheet-save')).toHaveTextContent('+2');
   });
 });

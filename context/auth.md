@@ -115,7 +115,7 @@ response, log line or URL. The web screens are `/forgot-password` and `/reset-pa
 
 On the sign-in form the `Forgot password?` link sits after the password field and before the submit, so the tab order is Email, Password, Show password, Forgot password?, Sign in; the new-account mode has no such link.
 
-The four auth pages share the stage and the panel: the stage is the page `header` (banner) and the panel is the one `main`, so every landmark rule holds without a second main; the brand link keeps its accessible name. The back link on the code, forgot-password and reset screens is muted (`--lg-color-stage-text-muted`, hover to stage text) rather than the accent; the inline action keeps the accent.
+The four auth pages share the stage and the panel: the stage is the page `header` (banner) and the panel is the one `main`, so every landmark rule holds without a second main; the brand link keeps its accessible name. The back link on the code, forgot-password and reset screens is muted (`--lg-color-stage-text-muted`, hover to stage text) rather than the accent; the inline action keeps the accent. The panel title uses the landing display face (`--lg-font-family-display`, `--lg-font-weight-display`).
 
 ### Refresh rotation
 

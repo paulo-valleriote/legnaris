@@ -149,8 +149,9 @@ body:has(.lg-auth) {
 
 .lg-auth__title {
   margin: 0;
+  font-family: var(--lg-font-family-display);
   font-size: var(--lg-type-30);
-  font-weight: var(--lg-font-weight-semibold);
+  font-weight: var(--lg-font-weight-display);
   line-height: var(--lg-line-display);
   letter-spacing: var(--lg-tracking-display);
   text-wrap: balance;

@@ -1118,10 +1118,9 @@ consecutive pip sections drop the column gap between them.
 The landing demo (`web/src/landing/fifth_demo_sheet.tsx`) reuses the same preset components and the
 `SheetEditStore` interface without the sheet screen: `demo_provider.tsx` builds the real Dice
 context, `demo_store.ts` keeps the sample in memory, and `template_derivation.ts` evaluates the
-demo Template's own formulas after every write. The demo Template and Sheet come from
-`moment_demo.ts`, which points at the invented level 3 Cleric in `fifth_demo_character.ts` decoded
-from the `fifth_character_v1` golden, so the sample derives the same values the server Template
-does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
+demo Template's own formulas after every write. The demo Template and Sheet come from the
+invented level 3 Cleric in `fifth_demo_character.ts` decoded from the `fifth_character_v1` golden,
+so the sample derives the same values the server Template does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
 API or auth call and resets on every mount; it supplies no reset binding, so no Reset bar is drawn.
 Given a `pendingAction`, it wraps the sheet in `PendingCardOverrideProvider`
 (`pending_card.tsx`): the pending card keeps Discard but replaces Preview and Save with that action

@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event';
 import { message, messageWith } from '../l10n/strings';
 import { CampaignPreview } from '../landing/campaign_preview';
 
+const MASKED_CODE_LENGTH = 24;
+
 function preview() {
   return screen.getByTestId('landing-gm-preview');
 }
@@ -24,22 +26,30 @@ function notice() {
   return within(preview()).getByRole('status');
 }
 
+function maskedCode() {
+  return preview().querySelector('.lg-gm-table__code');
+}
+
 describe('the landing Campaign preview', () => {
-  it('Happy path: it shows the linked player sheets and the NPC list as the game master sees them', () => {
+  it('Edge: the invite code is masked, exposes no alphanumeric code and hides its bullets', () => {
     render(<CampaignPreview />);
 
-    expect(preview()).toHaveAccessibleName(message('landing.gmPreviewLabel'));
-    const sheets = within(preview()).getByRole('list', {
-      name: message('campaign.sheetsHeading'),
-    });
-    expect(within(sheets).getAllByRole('listitem')).toHaveLength(2);
-    expect(
-      within(sheets).getByText(messageWith('campaign.playedBy', { name: 'sam' })),
-    ).toBeInTheDocument();
-    expect(
-      within(preview()).getByRole('list', { name: message('campaign.npcsHeading') }),
-    ).toBeInTheDocument();
-    expect(within(preview()).getByText(message('landing.gmPreviewHint'))).toBeInTheDocument();
+    const code = maskedCode();
+    expect(code).not.toBeNull();
+    expect(code).toHaveTextContent('•'.repeat(MASKED_CODE_LENGTH));
+    expect(code!.textContent).not.toMatch(/[A-Za-z0-9]/);
+    expect(code).toHaveAttribute('aria-hidden', 'true');
+    expect(within(preview()).getByText(message('landing.gmInviteHidden'))).toHaveClass(
+      'lg-landing__visually-hidden',
+    );
+  });
+
+  it('Edge: the table draws no ordered list and no numbered step', () => {
+    render(<CampaignPreview />);
+
+    expect(preview().querySelector('ol')).toBeNull();
+    expect(preview().querySelector('.lg-landing__step-item')).toBeNull();
+    expect(preview()).not.toHaveTextContent('01');
   });
 
   it('Edge: the NPC starts hidden from players with an empty notice', () => {
@@ -53,6 +63,48 @@ describe('the landing Campaign preview', () => {
     expect(notice()).toBeEmptyDOMElement();
   });
 
+  it('Happy path: it shows three labelled columns with their captions', () => {
+    render(<CampaignPreview />);
+
+    expect(preview()).toHaveAccessibleName(message('landing.gmPreviewLabel'));
+
+    const inviteHeading = within(preview()).getByRole('heading', {
+      level: 3,
+      name: messageWith('landing.gmInviteLabel', {
+        campaign: message('landing.gmPreviewCampaign'),
+      }),
+    });
+    const sheetsHeading = within(preview()).getByRole('heading', {
+      level: 3,
+      name: message('campaign.sheetsHeading'),
+    });
+    const npcsHeading = within(preview()).getByRole('heading', {
+      level: 3,
+      name: message('campaign.npcsHeading'),
+    });
+
+    expect(inviteHeading).toBeInTheDocument();
+    expect(sheetsHeading).toBeInTheDocument();
+    expect(npcsHeading).toBeInTheDocument();
+
+    const sheets = within(preview()).getByRole('list', {
+      name: message('campaign.sheetsHeading'),
+    });
+    expect(within(sheets).getAllByRole('listitem')).toHaveLength(2);
+    expect(within(sheets).getByText('Mira Thornfield')).toBeInTheDocument();
+    expect(within(sheets).getByText('Odo Brightwater')).toBeInTheDocument();
+    expect(
+      within(sheets).getByText(messageWith('campaign.playedBy', { name: 'sam' })),
+    ).toBeInTheDocument();
+    expect(
+      within(preview()).getByRole('list', { name: message('campaign.npcsHeading') }),
+    ).toBeInTheDocument();
+
+    expect(within(preview()).getByText(message('landing.gm1Title'))).toBeInTheDocument();
+    expect(within(preview()).getByText(message('landing.gm2Title'))).toBeInTheDocument();
+    expect(within(preview()).getByText(message('landing.gm3Title'))).toBeInTheDocument();
+  });
+
   it('Happy path: revealing the NPC shows it to players and announces it', async () => {
     const user = userEvent.setup();
     render(<CampaignPreview />);
@@ -62,7 +114,6 @@ describe('the landing Campaign preview', () => {
     expect(screen.getByTestId('landing-gm-preview-visibility')).toHaveTextContent(
       message('campaign.npcVisible'),
     );
-    expect(within(preview()).getByText(message('landing.gmPreviewHideHint'))).toBeInTheDocument();
     expect(hideButton()).toHaveAttribute('aria-pressed', 'true');
     expect(hideButton()).toHaveTextContent(message('campaign.hideNpcAction'));
     expect(notice()).toHaveTextContent(message('campaign.npcRevealedNotice'));
@@ -80,7 +131,6 @@ describe('the landing Campaign preview', () => {
       message('campaign.npcHidden'),
     );
     expect(revealButton()).toHaveAttribute('aria-pressed', 'false');
-    expect(within(preview()).getByText(message('landing.gmPreviewHint'))).toBeInTheDocument();
     expect(notice()).toHaveTextContent(message('campaign.npcHiddenNotice'));
   });
 

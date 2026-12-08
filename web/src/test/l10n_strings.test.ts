@@ -215,6 +215,10 @@ describe('the parameterized copy resolution', () => {
           mode: 'new account',
           year: 2026,
           label: 'Strength',
+          ability: 'Strength',
+          score: 12,
+          hp: 17,
+          slotsMax: 4,
           state: 'Proficient',
           levels: '4–9',
           position: 2,
@@ -229,6 +233,7 @@ describe('the parameterized copy resolution', () => {
           minimum: 10,
           max: 6,
           name: 'Aragorn',
+          campaign: 'The Sunken Keep',
           size: '1.0 KiB',
           text: 'Hello',
           total: 17,
@@ -566,5 +571,12 @@ describe('landing copy keys and source scan (DESIGN.md, Landing surface)', () =>
   it('Edge: the copyright line refuses to resolve without its year', () => {
     expect(() => messageWith('landing.copyright', {})).toThrow();
     expect(messageWith('landing.copyright', { year: 2026 })).toBe('© 2026 Legnaris');
+  });
+
+  it('Edge: the campaign invite label refuses to resolve without its campaign', () => {
+    expect(() => messageWith('landing.gmInviteLabel', {})).toThrow();
+    expect(messageWith('landing.gmInviteLabel', { campaign: 'The Sunken Keep' })).toBe(
+      'The Sunken Keep · invite code',
+    );
   });
 });
