@@ -1026,7 +1026,8 @@ per-Template code. The fourteen kinds are:
   other piece draws (identity, armor, movement, hit-point and spellcasting setup, misc bonuses,
   passive choice, coins). An entry may carry `showWhen`, a list of choice flags: the row is drawn
   only while one of them is on, and it subscribes to those paths so a choice change redraws it at
-  once.
+  once. An entry marked `multiline` leaves the grid for a full-width band under it: a textarea
+  that grows with its lines while editing, and read-only text that keeps its line breaks in play.
 - `diceFormulas` — a closed disclosure that, once open, draws the generic form with no value
   control, only the Row and Section dice actions, so a formula is edited or rolled without a mode.
 - `textFields` — bound text leaves with their original label, an inline text edit that commits

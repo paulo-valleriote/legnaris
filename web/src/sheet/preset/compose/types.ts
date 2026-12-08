@@ -141,6 +141,7 @@ export interface PresetXpBarPiece {
 export interface PresetTextField {
   readonly path: string;
   readonly showWhen?: readonly string[];
+  readonly multiline?: boolean;
 }
 
 export interface PresetTextFieldsPiece {

@@ -74,14 +74,20 @@ export function fieldsRows(
   return rows;
 }
 
-function FieldRow({ field }: { readonly field: SheetField }) {
+function FieldRow({
+  field,
+  multiline = false,
+}: {
+  readonly field: SheetField;
+  readonly multiline?: boolean;
+}) {
   const { store, editing } = usePresetContext();
   const value = usePresetValue(field.path);
   const labelId = useId();
 
   return (
     <li
-      className={`lg-compose-fields__row${
+      className={`lg-compose-fields__row${multiline ? ' lg-compose-fields__row--wide' : ''}${
         field.schema.isEditable ? '' : ' lg-compose-fields__row--derived'
       }`}
       data-field-path={field.path}
@@ -95,6 +101,7 @@ function FieldRow({ field }: { readonly field: SheetField }) {
           schema={field.schema}
           value={value}
           labelId={labelId}
+          multiline={multiline}
           onChanged={editing ? (next) => store.setPath(field.path, next) : undefined}
         />
       </span>
@@ -175,30 +182,44 @@ export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
     [piece.fields],
   );
   const activeChoices = useActiveChoices(conditions);
+  const visible = piece.fields.filter(
+    (entry) =>
+      entry.showWhen === undefined || entry.showWhen.some((path) => activeChoices.has(path)),
+  );
+  const wide = visible.flatMap((entry) => {
+    const field = entry.multiline === true ? fields.get(entry.path) : undefined;
+    return field === undefined ? [] : [field];
+  });
   const rows = fieldsRows(
-    piece.fields
-      .filter(
-        (entry) =>
-          entry.showWhen === undefined || entry.showWhen.some((path) => activeChoices.has(path)),
-      )
-      .map((entry) => entry.path),
+    visible.filter((entry) => entry.multiline !== true).map((entry) => entry.path),
     fields,
   );
 
-  if (rows.length === 0) {
+  if (rows.length === 0 && wide.length === 0) {
     return null;
   }
 
   const list = (
-    <ul className="lg-compose-fields__list">
-      {rows.map((row) =>
-        row.kind === 'field' ? (
-          <FieldRow key={row.field.path} field={row.field} />
-        ) : (
-          <ExclusiveRow key={row.options[0]?.path} id={row.id} options={row.options} />
-        ),
+    <>
+      {rows.length === 0 ? null : (
+        <ul className="lg-compose-fields__list">
+          {rows.map((row) =>
+            row.kind === 'field' ? (
+              <FieldRow key={row.field.path} field={row.field} />
+            ) : (
+              <ExclusiveRow key={row.options[0]?.path} id={row.id} options={row.options} />
+            ),
+          )}
+        </ul>
       )}
-    </ul>
+      {wide.length === 0 ? null : (
+        <ul className="lg-compose-fields__wide">
+          {wide.map((field) => (
+            <FieldRow key={field.path} field={field} multiline />
+          ))}
+        </ul>
+      )}
+    </>
   );
 
   return (

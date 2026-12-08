@@ -737,6 +737,22 @@ input.lg-field--numeric {
   font-size: var(--lg-type-20);
 }
 
+.lg-field__readonly--multiline {
+  display: block;
+  width: 100%;
+  padding-block: var(--lg-space-8);
+  white-space: pre-line;
+}
+
+textarea.lg-field {
+  field-sizing: content;
+  min-block-size: calc(var(--lg-size-control) * 2);
+  max-block-size: 28rem;
+  padding-block: var(--lg-space-8);
+  line-height: 1.4;
+  resize: vertical;
+}
+
 .lg-field__readonly--derived.lg-field__readonly--numeric {
   font-size: var(--lg-type-24);
 }
