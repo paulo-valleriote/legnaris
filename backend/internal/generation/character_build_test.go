@@ -19,6 +19,8 @@ func TestCharacterBuildCoverage(t *testing.T) {
 		"Cantrips", "Prepared spells", "Spellbook contents", "Magic Initiate",
 		"Circle of the Land terrain", "Species lineage/ancestry/legacy", "Class skills",
 		"Tools", "Languages", "Size", "Ability Score Improvement",
+		"Agonizing Blast (repeatable)", "Eldritch Spear (repeatable)", "Lessons of the First Ones (repeatable)",
+		"Repelling Blast (repeatable)",
 	}
 	expected := append(generation.CharacterChoiceNames(), extra...)
 	coverage := generation.CharacterBuildCoverage()
@@ -29,6 +31,9 @@ func TestCharacterBuildCoverage(t *testing.T) {
 		assert.NotEmpty(t, entry.Detail, name)
 	}
 	assert.Len(t, coverage, len(expected))
+	for _, name := range []string{"Agonizing Blast (repeatable)", "Eldritch Spear (repeatable)", "Lessons of the First Ones (repeatable)", "Repelling Blast (repeatable)"} {
+		assert.Equal(t, "out_of_scope", coverage[name].Status, name)
+	}
 }
 
 func TestCharacterBuildSchemaAndChoices(t *testing.T) {
@@ -531,4 +536,41 @@ func TestCharacterBuildOpenSpeciesSchema(t *testing.T) {
 	_, violations, err := generation.BuildCharacterWithChoices(selection, order)
 	require.NoError(t, err)
 	assert.Zero(t, violations)
+}
+
+func TestCharacterBuildInvocationCantripPrerequisites(t *testing.T) {
+	selection := generation.Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: 5}
+	cases := []struct {
+		name       string
+		invocation string
+		cantrips   []string
+		legal      bool
+	}{
+		{"Happy path: Agonizing Blast accepts a damage save cantrip", "Agonizing Blast", []string{"Poison Spray", "Mage Hand", "Prestidigitation"}, true},
+		{"Edge: Repelling Blast rejects a damage save cantrip", "Repelling Blast", []string{"Poison Spray", "Mage Hand", "Prestidigitation"}, false},
+		{"Happy path: Repelling Blast accepts an attack cantrip", "Repelling Blast", []string{"Chill Touch", "Mage Hand", "Prestidigitation"}, true},
+		{"Edge: Eldritch Spear rejects a touch cantrip", "Eldritch Spear", []string{"Chill Touch", "Mage Hand", "Prestidigitation"}, false},
+		{"Happy path: Eldritch Spear accepts a ranged damage cantrip", "Eldritch Spear", []string{"Eldritch Blast", "Mage Hand", "Prestidigitation"}, true},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			build := characterBuildFromSchema(t, selection)
+			build.Cantrips = append([]string{}, tc.cantrips...)
+			build.Invocations = []string{tc.invocation, "Armor of Shadows", "Devil's Sight", "Eldritch Mind", "Fiendish Vigor"}
+			order := generation.CharacterOrder{Name: "Vex", Species: "Human", Order: []string{"charisma", "constitution", "dexterity", "wisdom", "intelligence", "strength"}, Build: &build}
+			values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+			require.NoError(t, err)
+			featureNames := map[string]bool{}
+			for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+				featureNames[raw.(map[string]any)["name"].(string)] = true
+			}
+			if tc.legal {
+				assert.Zero(t, violations)
+				assert.True(t, featureNames[tc.invocation])
+				return
+			}
+			assert.Positive(t, violations)
+			assert.False(t, featureNames[tc.invocation])
+		})
+	}
 }

@@ -43,8 +43,9 @@ const (
 	characterListDruid           = "druid"
 	characterListWizard          = "wizard"
 
-	coverageDetailFightingStyle   = "Fighting Style enum"
-	coverageDetailEpicBoon        = "Epic Boon enum"
-	coverageDetailWarlockCapstone = "Warlock high-level spell choices are outside C5"
-	coverageDetailLineage         = "species lineage enum and spells"
+	coverageDetailFightingStyle        = "Fighting Style enum"
+	coverageDetailEpicBoon             = "Epic Boon enum"
+	coverageDetailWarlockCapstone      = "Warlock high-level spell choices are outside C5"
+	coverageDetailRepeatableInvocation = "C5 stores a single invocation pick"
+	coverageDetailLineage              = "species lineage enum and spells"
 )

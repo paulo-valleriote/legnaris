@@ -216,7 +216,8 @@ and `build` as an `anyOf` branch for the resolved class. Each branch uses exact 
 from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
 Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
 Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocation prerequisites are
-validated against the selected build. Scholar and Deft Explorer use the class/background
+validated against the selected build, including spell attack-roll and range metadata; repeatable
+invocations are out of scope. Scholar and Deft Explorer use the class/background
 proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate has its own list,
 cantrip, spell and ability fields, required once that feat is chosen. The prompt lists the same
 options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or

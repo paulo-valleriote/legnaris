@@ -4,6 +4,7 @@ Each C5 choice resolved by the schema/builder or explicitly out of scope.
 Status | Choice | Detail
 resolved | Ability Score Improvement | schema exact ASI array and ability increase
 out_of_scope | Additional Fighting Style | C5 models the base Fighting Style only
+out_of_scope | Agonizing Blast (repeatable) | C5 stores a single invocation pick
 resolved | Archery | Fighting Style enum
 resolved | Blessed Strikes | schema enum and feature name
 resolved | Boon of Combat Prowess | Epic Boon enum
@@ -21,7 +22,8 @@ resolved | Defense | Fighting Style enum
 resolved | Deft Explorer | class/background proficient skill, Expertise, two language choices
 resolved | Divine Order | schema enum and class training
 resolved | Draconic Ancestry | species ancestry enum and feature
-resolved | Eldritch Invocations | schema array; prerequisites validated and illegal picks corrected
+resolved | Eldritch Invocations | schema array; prerequisites validated; repeatable picks out_of_scope
+out_of_scope | Eldritch Spear (repeatable) | C5 stores a single invocation pick
 resolved | Elven Lineage | species lineage enum and spells
 resolved | Epic Boon | schema enum and feature name
 out_of_scope | Evocation Savant | spellbook contents are outside C5; prepared spells are modeled
@@ -32,6 +34,7 @@ resolved | Gnomish Lineage | species lineage enum and spells
 resolved | Great Weapon Fighting | Fighting Style enum
 resolved | Keen Senses | schema skill enum and proficiency
 resolved | Languages | schema exact two-language array
+out_of_scope | Lessons of the First Ones (repeatable) | C5 stores a single invocation pick
 resolved | Magic Initiate | schema cantrips, level 1 spell and ability
 out_of_scope | Magical Secrets | extra spell choices are outside C5
 resolved | Metamagic | schema array and feature names
@@ -42,6 +45,7 @@ out_of_scope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices
 resolved | Prepared spells | schema array and spell list
 resolved | Primal Knowledge | schema Barbarian skill enum and proficiency
 resolved | Primal Order | schema enum and class training
+out_of_scope | Repelling Blast (repeatable) | C5 stores a single invocation pick
 resolved | Scholar | class/background proficient skill enum and Expertise
 out_of_scope | Signature Spells | Wizard capstone choices are outside C5
 resolved | Size | schema species size enum

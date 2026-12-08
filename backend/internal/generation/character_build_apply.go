@@ -880,7 +880,7 @@ func characterInvocationPrerequisitesMet(invocation catalog.Invocation, build *C
 				return false
 			}
 		case "cantrip_damage", "cantrip_damage_range", "cantrip_attack":
-			if !characterBuildHasDamageCantrip(build, class, level) {
+			if !characterBuildMeetsCantripPrerequisite(build, class, level, prerequisite.Type) {
 				return false
 			}
 		}
@@ -897,7 +897,7 @@ func characterAcceptedInvocationNamed(accepted map[string]catalog.Invocation, na
 	return false
 }
 
-func characterBuildHasDamageCantrip(build *CharacterBuild, class catalog.Class, level int) bool {
+func characterBuildMeetsCantripPrerequisite(build *CharacterBuild, class catalog.Class, level int, prerequisiteType string) bool {
 	options, _ := characterLegalCantrips(class, level)
 	for _, name := range build.Cantrips {
 		canonical, ok := characterCanonicalOption(name, options)
@@ -908,11 +908,30 @@ func characterBuildHasDamageCantrip(build *CharacterBuild, class catalog.Class, 
 			if !strings.EqualFold(spell.Name, canonical) {
 				continue
 			}
-			for _, tag := range spell.Tags {
-				if tag == characterKeyDamage {
+			if !characterSpellHasTag(spell, characterKeyDamage) {
+				continue
+			}
+			switch prerequisiteType {
+			case "cantrip_damage":
+				return true
+			case "cantrip_damage_range":
+				if spell.Range.Type == "feet" && spell.Range.Distance >= 10 {
+					return true
+				}
+			case "cantrip_attack":
+				if spell.AttackRoll {
 					return true
 				}
 			}
+		}
+	}
+	return false
+}
+
+func characterSpellHasTag(spell catalog.Spell, tag string) bool {
+	for _, candidate := range spell.Tags {
+		if candidate == tag {
+			return true
 		}
 	}
 	return false
