@@ -169,3 +169,16 @@ func TestCharacterSpellChoicesBlockKnownGrants(t *testing.T) {
 	assert.NotContains(t, characterBuildOptionsFor(elf, class).prepared, "Detect Magic")
 
 }
+
+func TestCharacterRelaxBlockedUsesOnlyListCandidates(t *testing.T) {
+	blocked := map[string]bool{"a": true, "b": true, "outside": true}
+	characterRelaxBlocked([]string{"a", "b", "c", "d"}, blocked, map[string]bool{}, map[string]bool{}, 3)
+	assert.True(t, blocked["outside"])
+	assert.False(t, blocked["a"])
+	assert.True(t, blocked["b"])
+
+	blocked = map[string]bool{"a": true, "b": true}
+	characterRelaxBlocked([]string{"a", "b", "c", "d"}, blocked, map[string]bool{}, map[string]bool{"a": true, "b": true}, 3)
+	assert.False(t, blocked["a"])
+	assert.True(t, blocked["b"])
+}
