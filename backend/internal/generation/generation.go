@@ -101,9 +101,10 @@ type Message struct {
 }
 
 type Metadata struct {
-	PromptVersion  string
-	CatalogVersion string
-	Model          string
+	PromptVersion        string
+	CatalogVersion       string
+	Model                string
+	MechanicalViolations int
 }
 
 const (

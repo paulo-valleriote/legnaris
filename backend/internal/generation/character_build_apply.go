@@ -1,0 +1,746 @@
+package generation
+
+import (
+	"sort"
+	"strings"
+
+	"legnaris/backend/internal/sheet/catalog"
+)
+
+//nolint:gocyclo
+func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[string]any, int, error) {
+	values, err := BuildCharacter(selection, order)
+	if err != nil {
+		return nil, 0, err
+	}
+	if order.Build == nil {
+		return values, 0, nil
+	}
+	build := order.Build
+	if selection.Class == "" {
+		selection.Class = firstNonEmpty(build.Class, order.Class)
+	}
+	if selection.Species == "" {
+		selection.Species = order.Species
+	}
+	class, ok := findClass(catalog.MustLoad().Classes, firstNonEmpty(selection.Class, build.Class, order.Class))
+	if !ok {
+		return nil, 0, errUnknownClass(firstNonEmpty(selection.Class, build.Class, order.Class))
+	}
+	species, ok := findSpecies(catalog.MustLoadSpecies().Species, firstNonEmpty(selection.Species, order.Species))
+	if !ok {
+		return nil, 0, errUnknownSpecies(firstNonEmpty(selection.Species, order.Species))
+	}
+	background, ok := findBackground(catalog.MustLoadBackgrounds().Backgrounds, selection.Background)
+	if !ok {
+		return nil, 0, errUnknownBackground(selection.Background)
+	}
+	level := selection.Level
+	if level < 1 {
+		level = 1
+	}
+	if level > 20 {
+		level = 20
+	}
+	subclass := characterSubclass(selection, class, level)
+	violations := 0
+	if build.Class != "" && !strings.EqualFold(build.Class, class.Name) {
+		violations++
+	}
+	if order.Species != "" && selection.Species != "" && !strings.EqualFold(order.Species, selection.Species) {
+		violations++
+	}
+	options := characterBuildOptionsFor(selection, class)
+	if len(options.fightingStyles) > 0 && build.FightingStyle == "" {
+		violations++
+	}
+	effectiveClass := characterBuildClass(class, build, &violations)
+	scores := characterScores(order.Order)
+	applyBackgroundScores(scores, background)
+	characterBuildScores(scores, class, level, build, &violations)
+	values["abilities"] = characterAbilityValues(scores)
+	values["skills"] = characterBuildSkills(class, species, background, build, scores, level, &violations)
+	inventory, gold := characterBuildInventory(effectiveClass, background, build, &violations)
+	values["inventory"] = map[string]any{schemaItems: inventory}
+	values["coins"] = map[string]any{"gp": gold}
+	effect := characterBuildEffect(background, build, &violations)
+	armor := characterArmorValues(effectiveClass, species, subclass, scores, inventory)
+	if effect.AC > 0 && numberIsZero(armor["choiceNone"]) {
+		armor[characterKeyMisc] = numberAsInt(armor[characterKeyMisc]) + effect.AC
+	}
+	values["armor"] = armor
+	values["combat"].(map[string]any)["speed"].(map[string]any)[characterKeyBase] = species.Speed + characterSpeedBonus(effectiveClass, armor, level)
+	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(effectiveClass, inventory)
+	if effect.Initiative {
+		values["combat"].(map[string]any)["initiative"] = map[string]any{characterKeyAlert: 1}
+	}
+	values["attacks"] = map[string]any{characterKeyList: characterAttacksWithMastery(inventory, effect.RangedAttack, effectiveClass, level, characterMasterySet(build))}
+	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(species, subclass, class, level, build, &violations)}
+	features := values["features"].(map[string]any)[characterKeyList].([]any)
+	features = append(features, characterBuildFeatures(class, species, background, subclass, level, build)...)
+	if len(features) > 50 {
+		features = features[:50]
+	}
+	values["features"] = map[string]any{characterKeyList: features}
+	values["identity"].(map[string]any)[characterKeySize] = characterBuildSize(species, build, &violations)
+	values["identity"].(map[string]any)[characterKeyLanguages] = characterBuildLanguages(class, build, &violations)
+	values["identity"].(map[string]any)[characterKeyTools] = characterBuildTools(effectiveClass, background, build, &violations)
+	values["identity"].(map[string]any)[characterKeyTraining] = characterTrainingText(effectiveClass)
+	values["identity"].(map[string]any)["pendingChoices"] = ""
+	if build.VersatileFeat == characterFeatMagicInitiate {
+		appendCharacterResource(values, characterFeatMagicInitiate, 1, false, true)
+	}
+	_ = options
+	return values, violations, nil
+}
+
+func errUnknownClass(name string) error {
+	return &OutputError{Problems: []string{"unknown class " + name}}
+}
+func errUnknownSpecies(name string) error {
+	return &OutputError{Problems: []string{"unknown species " + name}}
+}
+func errUnknownBackground(name string) error {
+	return &OutputError{Problems: []string{"unknown background " + name}}
+}
+
+//nolint:gocyclo
+func characterBuildClass(class catalog.Class, build *CharacterBuild, violations *int) catalog.Class {
+	effective := class
+	addArmor := func(armor string) {
+		for _, current := range effective.ArmorTraining {
+			if current == armor {
+				return
+			}
+		}
+		effective.ArmorTraining = append(effective.ArmorTraining, armor)
+	}
+	addWeapon := func(weapon string) {
+		for _, current := range effective.WeaponTraining {
+			if current == weapon {
+				return
+			}
+		}
+		effective.WeaponTraining = append(effective.WeaponTraining, weapon)
+	}
+	if class.Name == characterClassNameCleric && build.DivineOrder == "" {
+		(*violations)++
+	}
+	if class.Name == characterClassNameDruid && build.PrimalOrder == "" {
+		(*violations)++
+	}
+	if class.Name == characterClassNameCleric && build.DivineOrder != "" {
+		switch build.DivineOrder {
+		case "Protector":
+			addArmor("heavy")
+			addWeapon("martial")
+		case "Thaumaturge":
+		default:
+			*violations++
+		}
+	}
+	if class.Name == characterClassNameDruid && build.PrimalOrder != "" {
+		switch build.PrimalOrder {
+		case "Warden":
+			addArmor("medium")
+			addWeapon("martial")
+		case "Magician":
+		default:
+			*violations++
+		}
+	}
+	return effective
+}
+
+//nolint:gocyclo
+func characterBuildScores(scores map[string]int, class catalog.Class, level int, build *CharacterBuild, violations *int) {
+	count := characterAbilityImprovementCount(class, level)
+	if count == 0 {
+		return
+	}
+	if len(build.AbilityScoreImprovements) > count {
+		*violations += len(build.AbilityScoreImprovements) - count
+	}
+	for index := 0; index < count; index++ {
+		if index >= len(build.AbilityScoreImprovements) {
+			applyDefaultAbilityImprovement(scores)
+			*violations++
+			continue
+		}
+		choice := build.AbilityScoreImprovements[index]
+		if choice.Feat == "" || choice.Feat == characterFeatureAbilityScoreImprovement {
+			ability, ok := characterCanonicalAbility(choice.Ability)
+			if !ok {
+				applyDefaultAbilityImprovement(scores)
+				*violations++
+				continue
+			}
+			scores[ability] = minInt(20, scores[ability]+2)
+			continue
+		}
+		feat, ok := characterFeatByName(choice.Feat)
+		if !ok || feat.MinimumLevel > level || !characterFeatPrerequisitesMet(feat, class, scores) {
+			applyDefaultAbilityImprovement(scores)
+			*violations++
+			continue
+		}
+		if feat.AbilityIncrease != nil {
+			ability := ""
+			if choice.Ability != "" {
+				ability, ok = characterCanonicalAbility(choice.Ability)
+				if !ok {
+					ability = ""
+				}
+			}
+			if ability == "" && len(feat.AbilityChoices) > 0 {
+				ability = feat.AbilityChoices[0]
+			}
+			if ability != "" {
+				scores[ability] = minInt(20, scores[ability]+1)
+			}
+		}
+	}
+}
+
+func applyDefaultAbilityImprovement(scores map[string]int) {
+	best := ""
+	for _, ability := range characterAbilities {
+		if best == "" || scores[ability] > scores[best] {
+			best = ability
+		}
+	}
+	scores[best] = minInt(20, scores[best]+2)
+}
+
+func characterCanonicalAbility(value string) (string, bool) {
+	for _, ability := range characterAbilities {
+		if strings.EqualFold(value, ability) {
+			return ability, true
+		}
+	}
+	return "", false
+}
+
+func characterFeatByName(name string) (catalog.Feat, bool) {
+	for _, feat := range catalog.MustLoadFeats().Feats {
+		if strings.EqualFold(feat.Name, name) {
+			return feat, true
+		}
+	}
+	return catalog.Feat{}, false
+}
+
+func characterFeatPrerequisitesMet(feat catalog.Feat, class catalog.Class, scores map[string]int) bool {
+	for _, prerequisite := range feat.Prerequisites {
+		switch prerequisite.Type {
+		case "ability":
+			matched := false
+			for _, ability := range prerequisite.Abilities {
+				if scores[ability] >= prerequisite.Minimum {
+					matched = true
+				}
+			}
+			if prerequisite.Match == "all" && len(prerequisite.Abilities) > 0 {
+				matched = true
+				for _, ability := range prerequisite.Abilities {
+					if scores[ability] < prerequisite.Minimum {
+						matched = false
+					}
+				}
+			}
+			if !matched {
+				return false
+			}
+		case "feature":
+			switch prerequisite.Feature {
+			case "Fighting Style Feature":
+				if !characterHasFeature(class, 20, characterFeatureFightingStyle) {
+					return false
+				}
+			case "Spellcasting Feature":
+				if class.SpellcastingAbility == "" {
+					return false
+				}
+			}
+		}
+	}
+	return true
+}
+
+//nolint:gocyclo
+func characterBuildSkills(class catalog.Class, species catalog.Species, background catalog.Background, build *CharacterBuild, scores map[string]int, level int, violations *int) map[string]any {
+	chosen := map[string]bool{}
+	for _, skill := range background.Skills {
+		chosen[skill] = true
+	}
+	options := characterLegalSkills(class, background)
+	classSkills, countViolations := characterCorrectList(build.Skills, options, class.SkillChoices.Count)
+	*violations += countViolations
+	for _, skill := range classSkills {
+		chosen[skill] = true
+	}
+	expertise := map[string]bool{}
+	addExtra := func(value string, options []string, rank int) {
+		if value == "" {
+			return
+		}
+		canonical, ok := characterCanonicalOption(value, options)
+		if !ok {
+			*violations++
+			return
+		}
+		chosen[canonical] = true
+		if rank > 1 {
+			expertise[canonical] = true
+		}
+	}
+	if species.Name == characterSpeciesHuman {
+		addExtra(build.Skillful, characterSkills, 1)
+	}
+	if species.Name == characterSpeciesElf {
+		addExtra(build.KeenSenses, []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, 1)
+	}
+	if class.Name == characterClassNameBarbarian {
+		addExtra(build.PrimalKnowledge, class.SkillChoices.From, 1)
+	}
+	if class.Name == characterClassNameRanger && build.DeftExplorerSkill != "" {
+		addExtra(build.DeftExplorerSkill, characterSkills, 2)
+	}
+	if class.Name == characterClassNameWizard {
+		addExtra(build.Scholar, characterSkills, 2)
+	}
+	expertiseOptions := make([]string, 0, len(chosen))
+	for skill := range chosen {
+		expertiseOptions = append(expertiseOptions, skill)
+	}
+	sort.Strings(expertiseOptions)
+	expertiseCount := 0
+	for _, classLevel := range class.Levels {
+		if classLevel.Level > level {
+			break
+		}
+		for _, feature := range classLevel.Features {
+			if strings.EqualFold(feature, characterFeatureExpertise) {
+				expertiseCount += 2
+			}
+		}
+	}
+	if len(build.Expertise) > 0 || expertiseCount > 0 {
+		values, countViolations := characterCorrectList(build.Expertise, expertiseOptions, expertiseCount)
+		*violations += countViolations
+		for _, skill := range values {
+			expertise[skill] = true
+		}
+	}
+	values := make(map[string]any, len(characterSkills))
+	for _, skill := range characterSkills {
+		rank := 0
+		if chosen[skill] {
+			rank = 1
+		}
+		if expertise[skill] {
+			rank = 2
+		}
+		values[skill] = map[string]any{"rank": rank}
+	}
+	return values
+}
+
+func characterCorrectList(values, options []string, count int) ([]string, int) {
+	if count <= 0 {
+		if len(values) > 0 {
+			return nil, len(values)
+		}
+		return nil, 0
+	}
+	violations := 0
+	out := make([]string, 0, count)
+	seen := map[string]bool{}
+	for _, value := range values {
+		canonical, ok := characterCanonicalOption(value, options)
+		if !ok || seen[canonical] {
+			violations++
+			continue
+		}
+		if len(out) >= count {
+			violations++
+			continue
+		}
+		out = append(out, canonical)
+		seen[canonical] = true
+	}
+	for len(out) < count {
+		candidate := ""
+		for _, option := range options {
+			if !seen[option] {
+				candidate = option
+				break
+			}
+		}
+		if candidate == "" {
+			break
+		}
+		out = append(out, candidate)
+		seen[candidate] = true
+		violations++
+	}
+	return out, violations
+}
+
+func characterCanonicalOption(value string, options []string) (string, bool) {
+	for _, option := range options {
+		if strings.EqualFold(value, option) {
+			return option, true
+		}
+	}
+	return "", false
+}
+
+func characterBuildInventory(class catalog.Class, background catalog.Background, build *CharacterBuild, violations *int) ([]any, int) {
+	if len(class.StartingEquipment) > 1 && build.ClassEquipment == "" {
+		(*violations)++
+	}
+	if len(background.Equipment) > 1 && build.BackgroundEquipment == "" {
+		(*violations)++
+	}
+	classIndex := 0
+	if build.ClassEquipment != "" {
+		found := false
+		for index, equipment := range class.StartingEquipment {
+			if strings.EqualFold(equipment.Label, build.ClassEquipment) {
+				classIndex = index
+				found = true
+			}
+		}
+		if !found {
+			*violations++
+		}
+	}
+	backgroundIndex := 0
+	if build.BackgroundEquipment != "" {
+		found := false
+		for index, equipment := range background.Equipment {
+			if strings.EqualFold(equipment.Label, build.BackgroundEquipment) {
+				backgroundIndex = index
+				found = true
+			}
+		}
+		if !found {
+			*violations++
+		}
+	}
+	return characterInventoryAt(class, background, classIndex, backgroundIndex)
+}
+
+func characterBuildEffect(background catalog.Background, build *CharacterBuild, violations *int) characterFeatEffect {
+	effect := characterFeatEffectFor(background.FeatID)
+	add := func(name string) {
+		if name == "" {
+			return
+		}
+		feat, ok := characterFeatByName(name)
+		if !ok {
+			*violations++
+			return
+		}
+		next := characterFeatEffectFor(feat.ID)
+		effect.AC += next.AC
+		effect.RangedAttack += next.RangedAttack
+		effect.Initiative = effect.Initiative || next.Initiative
+	}
+	add(build.FightingStyle)
+	add(build.VersatileFeat)
+	add(build.EpicBoon)
+	for _, choice := range build.AbilityScoreImprovements {
+		add(choice.Feat)
+	}
+	return effect
+}
+
+func characterMasterySet(build *CharacterBuild) map[string]bool {
+	out := map[string]bool{}
+	for _, weapon := range build.WeaponMastery {
+		out[strings.ToLower(weapon)] = true
+	}
+	return out
+}
+
+func characterAttacksWithMastery(inventory []any, rangedAttackBonus int, class catalog.Class, level int, mastery map[string]bool) []any {
+	var attacks []any
+	seen := map[string]bool{}
+	for _, raw := range inventory {
+		item, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		name, _ := item[characterKeyName].(string)
+		if seen[name] {
+			continue
+		}
+		weapon, ok := characterWeapon(name)
+		if !ok {
+			continue
+		}
+		seen[name] = true
+		attacks = append(attacks, characterWeaponAttackWithMastery(weapon, rangedAttackBonus, class, level, mastery))
+		if len(attacks) >= 10 {
+			break
+		}
+	}
+	if len(attacks) == 0 || (class.Name == characterClassNameMonk && len(attacks) < 10) {
+		attacks = append(attacks, characterUnarmedAttack(class, level))
+	}
+	return attacks
+}
+
+func characterWeaponAttackWithMastery(weapon catalog.Weapon, rangedAttackBonus int, class catalog.Class, level int, mastery map[string]bool) map[string]any {
+	attack := characterWeaponAttack(weapon, rangedAttackBonus, class, level)
+	attack[characterKeyNotes] = characterWeaponNotesWithMastery(weapon, class, level, mastery)
+	return attack
+}
+
+func characterWeaponNotesWithMastery(weapon catalog.Weapon, class catalog.Class, level int, mastery map[string]bool) string {
+	notes := characterWeaponNotes(weapon, class, level)
+	if mastery[strings.ToLower(weapon.Name)] {
+		notes = "Mastery: " + weapon.Mastery
+		for _, property := range weapon.Properties {
+			switch property.ID {
+			case "ammunition":
+				notes += "; Ammunition"
+			case "thrown":
+				notes += "; Thrown"
+			case "versatile":
+				notes += "; Versatile (" + property.VersatileDamage + ")"
+			case "two_handed":
+				notes += "; Two-handed"
+			}
+		}
+	}
+	return notes
+}
+
+//nolint:gocyclo
+func characterBuildSpells(species catalog.Species, subclass string, class catalog.Class, level int, build *CharacterBuild, violations *int) []any {
+	entries := characterSpells(species, subclass, level)
+	seen := map[string]bool{}
+	for _, raw := range entries {
+		if record, ok := raw.(map[string]any); ok {
+			if name, ok := record[characterKeyName].(string); ok {
+				seen[name] = true
+			}
+		}
+	}
+	add := func(name string, spellLevel int) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		spell, ok := characterSpell(name)
+		if !ok {
+			*violations++
+			return
+		}
+		entries = append(entries, map[string]any{
+			characterKeyName: name, characterKeyLevel: spell.Level, "prepared": 1,
+			"concentration": boolInt(spell.Concentration), "ritual": boolInt(spell.Ritual), characterKeyNotes: "",
+		})
+	}
+	options := characterBuildOptionsFor(Selection{Class: class.Name, Species: species.Name, Background: "", Level: level}, class)
+	cantrips, countViolations := characterCorrectList(build.Cantrips, options.cantrips, options.cantripCount)
+	*violations += countViolations
+	for _, spell := range cantrips {
+		add(spell, 0)
+	}
+	prepared, countViolations := characterCorrectList(build.PreparedSpells, options.prepared, options.preparedCount)
+	*violations += countViolations
+	for _, spell := range prepared {
+		add(spell, 0)
+	}
+	for _, lineageName := range []string{build.ElvenLineage, build.GnomishLineage, build.FiendishLegacy} {
+		if lineageName == "" {
+			continue
+		}
+		for _, lineage := range catalog.MustLoadSpecies().Lineages {
+			if !strings.EqualFold(lineage.Name, lineageName) {
+				continue
+			}
+			for _, granted := range lineage.Spells {
+				if granted.Level <= level {
+					add(granted.Name, granted.Level)
+				}
+			}
+		}
+	}
+	if build.CircleTerrain != "" {
+		for _, candidate := range catalog.MustLoadSubclasses().Subclasses {
+			if candidate.Name != subclass {
+				continue
+			}
+			valid := false
+			for _, option := range candidate.SpellOptions {
+				if strings.EqualFold(option, build.CircleTerrain) {
+					valid = true
+				}
+			}
+			if !valid {
+				*violations++
+			}
+			for _, prepared := range candidate.PreparedSpells {
+				if prepared.ClassLevel <= level && strings.EqualFold(prepared.Option, build.CircleTerrain) {
+					add(prepared.Name, prepared.ClassLevel)
+				}
+			}
+		}
+	}
+	if build.MagicInitiateSpell != "" {
+		add(build.MagicInitiateSpell, 1)
+	}
+	for _, spell := range build.MagicInitiateCantrips {
+		add(spell, 0)
+	}
+	return entries
+}
+
+func characterSpell(name string) (catalog.Spell, bool) {
+	for _, spell := range catalog.MustLoadSpells().Spells {
+		if strings.EqualFold(spell.Name, name) {
+			return spell, true
+		}
+	}
+	return catalog.Spell{}, false
+}
+
+func boolInt(value bool) int {
+	if value {
+		return 1
+	}
+	return 0
+}
+
+func characterBuildFeatures(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, build *CharacterBuild) []any {
+	seen := map[string]bool{}
+	var out []any
+	add := func(name, source string) {
+		if name == "" || seen[name+"|"+source] {
+			return
+		}
+		seen[name+"|"+source] = true
+		out = append(out, map[string]any{characterKeyName: name, characterKeySource: source, characterKeyText: ""})
+	}
+	add(build.FightingStyle, class.Name)
+	for _, choice := range build.AbilityScoreImprovements {
+		if choice.Feat != "" && choice.Feat != characterFeatureAbilityScoreImprovement {
+			add(choice.Feat, "Feat")
+		}
+	}
+	add(build.EpicBoon, "Feat")
+	for _, name := range build.Metamagic {
+		add(name, class.Name)
+	}
+	for _, name := range build.Invocations {
+		add(name, class.Name)
+	}
+	add(build.DraconicAncestry, species.Name)
+	add(build.ElvenLineage, species.Name)
+	add(build.GnomishLineage, species.Name)
+	add(build.FiendishLegacy, species.Name)
+	add(build.GiantAncestry, species.Name)
+	add(build.VersatileFeat, "Feat")
+	add(build.DivineOrder, class.Name)
+	add(build.PrimalOrder, class.Name)
+	add(build.BlessedStrike, class.Name)
+	add(build.CircleTerrain, subclass)
+	return out
+}
+
+func characterBuildSize(species catalog.Species, build *CharacterBuild, violations *int) string {
+	if build.Size == "" {
+		if len(species.Sizes) > 1 {
+			(*violations)++
+		}
+		return characterSize(species)
+	}
+	canonical, ok := characterCanonicalOption(build.Size, species.Sizes)
+	if !ok {
+		*violations++
+		return characterSize(species)
+	}
+	return characterUpperFirst(canonical)
+}
+
+func characterBuildLanguages(class catalog.Class, build *CharacterBuild, violations *int) string {
+	parts := []string{"Common"}
+	base, countViolations := characterCorrectList(build.Languages, characterLanguages, 2)
+	*violations += countViolations
+	parts = append(parts, base...)
+	if class.Name == characterClassNameRogue && build.ThievesCantLanguage != "" {
+		canonical, ok := characterCanonicalOption(build.ThievesCantLanguage, characterLanguages)
+		if !ok {
+			*violations++
+		} else {
+			parts = append(parts, "Thieves' Cant", canonical)
+		}
+	}
+	if class.Name == characterClassNameRanger && len(build.DeftExplorerLanguages) > 0 {
+		extra, countViolations := characterCorrectList(build.DeftExplorerLanguages, characterLanguages, 2)
+		*violations += countViolations
+		parts = append(parts, extra...)
+	}
+	return strings.Join(parts, ", ")
+}
+
+func characterBuildTools(class catalog.Class, background catalog.Background, build *CharacterBuild, violations *int) string {
+	options, count := characterLegalTools(class, background)
+	chosen, countViolations := characterCorrectList(build.Tools, options, count)
+	*violations += countViolations
+	parts := make([]string, 0, len(chosen)+2)
+	seen := map[string]bool{}
+	add := func(value string) {
+		if value == "" || seen[value] {
+			return
+		}
+		seen[value] = true
+		parts = append(parts, value)
+	}
+	for _, tool := range chosen {
+		add(tool)
+	}
+	for _, fixed := range []string{class.ToolProficiencies, background.ToolProficiency.Name} {
+		if !strings.Contains(strings.ToLower(fixed), "choose") {
+			add(fixed)
+		}
+	}
+	if len(parts) == 0 {
+		return characterValueNone
+	}
+	return strings.Join(parts, ", ")
+}
+
+func appendCharacterResource(values map[string]any, name string, max int, short, long bool) {
+	resources, ok := values["resources"].(map[string]any)
+	if !ok {
+		return
+	}
+	list, ok := resources[characterKeyList].([]any)
+	if !ok {
+		return
+	}
+	for _, raw := range list {
+		if record, ok := raw.(map[string]any); ok && record[characterKeyName] == name {
+			return
+		}
+	}
+	shortValue, longValue, noneValue := 0, 0, 0
+	if short {
+		shortValue = 1
+	} else if long {
+		longValue = 1
+	} else {
+		noneValue = 1
+	}
+	list = append(list, map[string]any{
+		characterKeyName: name, "max": max, "used": 0,
+		"rechargeShort": shortValue, "rechargeLong": longValue, "rechargeNone": noneValue,
+	})
+	values["resources"] = map[string]any{characterKeyList: list}
+}

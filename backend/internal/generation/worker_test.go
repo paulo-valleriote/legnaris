@@ -879,10 +879,11 @@ func TestWorkerProcess_CharacterOrder(t *testing.T) {
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 
 	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
-		return strings.Contains(string(req.Schema), `"order"`) &&
+		return strings.Contains(string(req.Schema), `"build"`) &&
+			strings.Contains(string(req.Schema), `"anyOf"`) &&
 			!strings.Contains(string(req.Schema), `"spellcasting"`) &&
-			strings.Contains(req.System, "order the six ability scores")
-	})).Return(llm.Response{Output: json.RawMessage(`{"name":"Bran","class":"Fighter","species":"Human","order":["strength","constitution","dexterity","wisdom","charisma","intelligence"]}`)}, nil).Once()
+			strings.Contains(req.System, "legal build options")
+	})).Return(llm.Response{Output: json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","constitution","dexterity","wisdom","charisma","intelligence"],"build":{"class":"Fighter","skills":["acrobatics","athletics"],"fightingStyle":"Archery","weaponMastery":["Flail","Greatsword","Javelin","Spear"],"abilityScoreImprovements":[{"feat":"Ability Score Improvement","ability":"strength"}],"classEquipment":"A","backgroundEquipment":"A","size":"medium","skillful":"insight","versatileFeat":"Alert","languages":["Dwarvish","Elvish"],"magicInitiateCantrips":["Light","Mage Hand"],"magicInitiateSpell":"Shield","magicInitiateAbility":"intelligence"}}`)}, nil).Once()
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)
 		return identity["class"] == "Fighter" && identity["subclass"] == "Champion" &&

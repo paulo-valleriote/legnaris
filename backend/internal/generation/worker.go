@@ -29,6 +29,7 @@ const (
 	attrFinishReason = "finish_reason"
 	attrOutputBytes  = "output_bytes"
 	attrError        = "error"
+	attrViolations   = "mechanical_violations"
 )
 
 const maxProblemsBytes = 500
@@ -202,11 +203,11 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG) (map[string]any, string, Metadata) {
 	ctx = llm.WithGenerationID(ctx, doc.ID)
 	selection := ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
-	schema, err := CharacterOrderSchema()
+	schema, err := CharacterBuildSchema(selection)
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	system := CharacterOrderPrompt()
+	system := CharacterBuildPrompt(selection)
 	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
 	temperature := Temperature
 	var problems []string
@@ -225,12 +226,16 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		if resp.Model != "" {
 			meta.Model = resp.Model
 		}
-		order, orderErr := ParseCharacterOrder(resp.Output)
+		order, orderErr := ParseCharacterBuild(resp.Output)
 		if orderErr == nil {
-			values, buildErr := BuildCharacter(selection, order)
+			values, violations, buildErr := BuildCharacterWithChoices(selection, order)
 			if buildErr == nil {
+				meta.MechanicalViolations = violations
 				assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
 				if assembleErr == nil {
+					w.logger.Info(ctx, "character build assembled",
+						logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+						logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
 					return assembled, "", meta
 				}
 				w.logger.Error(ctx, "character assembly failed",
