@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash/fnv"
 	"io"
 	"log/slog"
 	"os"
@@ -866,6 +867,117 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 	})
 }
 
+func TestWorkerProcess_CharacterOrderRetriesIncompleteBuild(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	const concept = "Um guerreiro humano de nivel 5"
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: concept, Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+
+	hash := fnv.New64a()
+	_, _ = hash.Write([]byte(jobID + "\x00" + concept))
+	selection := generation.ReadSelection(concept, int64(hash.Sum64()))
+	require.Equal(t, "Fighter", selection.Class)
+	require.Equal(t, "Human", selection.Species)
+
+	incomplete := characterBuildFromSchema(t, selection)
+	incomplete.Size = ""
+	incomplete.Skillful = ""
+	incomplete.VersatileFeat = ""
+	incompleteOrder := generation.CharacterOrder{
+		Name: "Bran", Species: selection.Species,
+		Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"},
+		Build: &incomplete,
+	}
+	incompleteJSON, err := json.Marshal(incompleteOrder)
+	require.NoError(t, err)
+	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
+		return strings.Contains(string(req.Schema), `"build"`)
+	})).Return(llm.Response{Output: incompleteJSON}, nil).Once()
+
+	complete := characterBuildFromSchema(t, selection)
+	completeOrder := generation.CharacterOrder{
+		Name: "Bran", Species: selection.Species,
+		Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"},
+		Build: &complete,
+	}
+	completeJSON, err := json.Marshal(completeOrder)
+	require.NoError(t, err)
+	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
+		return strings.Contains(req.Prompt, "mechanical violations")
+	})).Return(llm.Response{Output: completeJSON}, nil).Once()
+
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		return identity["class"] == "Fighter" && identity["species"] == "Human"
+	}), mock.Anything).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}
+
+func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter","fightingStyle":"Fireball","skillful":"not-a-skill","versatileFeat":"not-a-feat","weaponMastery":["Fireball"]}}`)
+	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
+		return strings.Contains(string(req.Schema), `"build"`)
+	})).Return(llm.Response{Output: incomplete}, nil).Times(generation.MaxSchemaRetries + 1)
+
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		proficient := 0
+		for _, raw := range values["skills"].(map[string]any) {
+			if raw.(map[string]any)["rank"].(int) > 0 {
+				proficient++
+			}
+		}
+		return identity["class"] == "Fighter" && identity["size"] == "Medium" && proficient == 5
+	}), mock.MatchedBy(func(meta generation.Metadata) bool {
+		return meta.MechanicalViolations > 0
+	})).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}
+
+func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
+	f := newWorkerFixture(t, 5)
+	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+	dag := fixtureDAG(t, tmpl)
+	f.catalog.EXPECT().FetchByID("fifth_character_v1").Return(tmpl, true).Once()
+	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
+	doc := generation.Document{
+		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+	}
+	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
+	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
+	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: incomplete}, nil).Once()
+	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: json.RawMessage(`not json`)}, nil).Twice()
+
+	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
+		identity := values["identity"].(map[string]any)
+		return identity["class"] == "Fighter" && identity["size"] == "Medium"
+	}), mock.MatchedBy(func(meta generation.Metadata) bool {
+		return meta.MechanicalViolations > 0
+	})).Return(true, nil).Once()
+
+	require.NoError(t, f.worker.Process(context.Background(), jobID))
+}
+
 func TestWorkerProcess_CharacterOrder(t *testing.T) {
 	f := newWorkerFixture(t, 5)
 	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
@@ -879,10 +991,11 @@ func TestWorkerProcess_CharacterOrder(t *testing.T) {
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 
 	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
-		return strings.Contains(string(req.Schema), `"order"`) &&
+		return strings.Contains(string(req.Schema), `"build"`) &&
+			strings.Contains(string(req.Schema), `"anyOf"`) &&
 			!strings.Contains(string(req.Schema), `"spellcasting"`) &&
-			strings.Contains(req.System, "order the six ability scores")
-	})).Return(llm.Response{Output: json.RawMessage(`{"name":"Bran","class":"Fighter","species":"Human","order":["strength","constitution","dexterity","wisdom","charisma","intelligence"]}`)}, nil).Once()
+			strings.Contains(req.System, "legal build options")
+	})).Return(llm.Response{Output: json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","constitution","dexterity","wisdom","charisma","intelligence"],"build":{"class":"Fighter","skills":["acrobatics","athletics"],"fightingStyle":"Archery","weaponMastery":["Flail","Greatsword","Javelin","Spear"],"abilityScoreImprovements":[{"feat":"Ability Score Improvement","ability":"strength"}],"classEquipment":"A","backgroundEquipment":"A","size":"medium","skillful":"insight","versatileFeat":"Alert","languages":["Dwarvish","Elvish"],"magicInitiateCantrips":["Light","Mage Hand"],"magicInitiateSpell":"Shield","magicInitiateAbility":"intelligence"}}`)}, nil).Once()
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)
 		return identity["class"] == "Fighter" && identity["subclass"] == "Champion" &&

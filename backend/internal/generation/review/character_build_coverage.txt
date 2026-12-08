@@ -1,0 +1,61 @@
+LGN-593 (C5) — Legal build coverage
+Each C5 choice resolved by the schema/builder or explicitly out of scope.
+
+Status | Choice | Detail
+resolved | Ability Score Improvement | schema exact ASI array and ability increase
+out_of_scope | Additional Fighting Style | C5 models the base Fighting Style only
+out_of_scope | Agonizing Blast (repeatable) | C5 stores a single invocation pick
+resolved | Archery | Fighting Style enum
+resolved | Blessed Strikes | schema enum and feature name
+resolved | Boon of Combat Prowess | Epic Boon enum
+resolved | Boon of Dimensional Travel | Epic Boon enum
+resolved | Boon of Fate | Epic Boon enum
+resolved | Boon of Irresistible Offense | Epic Boon enum
+resolved | Boon of Spell Recall | Epic Boon enum
+resolved | Boon of Truesight | Epic Boon enum
+resolved | Boon of the Night Spirit | Epic Boon enum
+resolved | Cantrips | schema array; excludes always-prepared and replenishes duplicates
+resolved | Circle of the Land Spells | Circle terrain enum and subclass spells
+resolved | Circle of the Land terrain | schema terrain enum and subclass spells
+resolved | Class skills | schema exact skill array
+resolved | Defense | Fighting Style enum
+resolved | Deft Explorer | class/background proficient skill, Expertise, two language choices
+resolved | Divine Order | schema enum and class training
+resolved | Draconic Ancestry | species ancestry enum and feature
+resolved | Eldritch Invocations | schema array; prerequisites validated; repeatable picks out_of_scope
+out_of_scope | Eldritch Spear (repeatable) | C5 stores a single invocation pick
+resolved | Elven Lineage | species lineage enum and spells
+resolved | Epic Boon | schema enum and feature name
+out_of_scope | Evocation Savant | spellbook contents are outside C5; prepared spells are modeled
+resolved | Expertise | schema array limited to proficient skills, rank 2
+resolved | Fiendish Legacy | species lineage enum and spells
+resolved | Fighting Style | schema enum and feat effect
+resolved | Gnomish Lineage | species lineage enum and spells
+resolved | Great Weapon Fighting | Fighting Style enum
+resolved | Keen Senses | schema skill enum and proficiency
+resolved | Languages | schema exact two-language array
+out_of_scope | Lessons of the First Ones (repeatable) | C5 stores a single invocation pick
+resolved | Magic Initiate | schema cantrips, level 1 spell and ability; duplicate list choice handled
+out_of_scope | Magical Secrets | extra spell choices are outside C5
+resolved | Metamagic | schema array and feature names
+out_of_scope | Mystic Arcanum (level 6 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 7 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 8 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices are outside C5
+resolved | Prepared spells | schema array; excludes always-prepared and replenishes duplicates
+resolved | Primal Knowledge | schema Barbarian skill enum and proficiency
+resolved | Primal Order | schema enum and class training
+out_of_scope | Repelling Blast (repeatable) | C5 stores a single invocation pick
+resolved | Scholar | class/background proficient skill enum and Expertise
+out_of_scope | Signature Spells | Wizard capstone choices are outside C5
+resolved | Size | schema species size enum
+out_of_scope | Skilled | Origin feat proficiencies are outside C5
+resolved | Skillful | schema skill enum and proficiency
+resolved | Species lineage/ancestry/legacy | schema enum and lineage spells
+out_of_scope | Spell Mastery | Wizard capstone choices are outside C5
+out_of_scope | Spellbook contents | C5 prepares spells without requiring the full spellbook
+resolved | Thieves' Cant | schema language choice
+resolved | Tools | schema exact tool array
+resolved | Two-Weapon Fighting | Fighting Style enum
+resolved | Versatile | schema Origin feat enum and effect; Magic Initiate fields required for generation
+resolved | Weapon Mastery | schema array, class/level limit and attack notes

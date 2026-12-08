@@ -17,10 +17,11 @@ import (
 )
 
 type CharacterOrder struct {
-	Name    string   `json:"name"`
-	Class   string   `json:"class"`
-	Species string   `json:"species"`
-	Order   []string `json:"order"`
+	Name    string          `json:"name"`
+	Class   string          `json:"class,omitempty"`
+	Species string          `json:"species,omitempty"`
+	Order   []string        `json:"order"`
+	Build   *CharacterBuild `json:"build,omitempty"`
 }
 
 const (
@@ -58,15 +59,15 @@ const (
 )
 
 var characterAbilities = []string{
-	"strength", characterAbilityDexterity, "constitution", "intelligence", "wisdom", "charisma",
+	characterAbilityStrength, characterAbilityDexterity, "constitution", characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma,
 }
 
 var characterStandardArray = []int{15, 14, 13, 12, 10, 8}
 
 var characterSkills = []string{
 	"acrobatics", "animalHandling", "arcana", "athletics", "deception", "history",
-	"insight", "intimidation", "investigation", "medicine", "nature", "perception",
-	"performance", "persuasion", "religion", "sleightOfHand", "stealth", "survival",
+	characterSkillInsight, "intimidation", "investigation", "medicine", "nature", characterSkillPerception,
+	"performance", "persuasion", "religion", "sleightOfHand", "stealth", characterSkillSurvival,
 }
 
 func CharacterOrderSchema() (json.RawMessage, error) {
@@ -75,18 +76,18 @@ func CharacterOrderSchema() (json.RawMessage, error) {
 		return nil, ErrNoTemplate
 	}
 	schema := map[string]any{
-		schemaType:             "object",
-		"additionalProperties": false,
-		"properties": map[string]any{
+		schemaType:                       characterKeyObject,
+		characterKeyAdditionalProperties: false,
+		characterKeyProperties: map[string]any{
 			characterKeyName:    map[string]any{schemaType: schemaString, "maxLength": 60},
 			characterKeyClass:   map[string]any{schemaType: schemaString, schemaEnum: names.Classes},
 			characterKeySpecies: map[string]any{schemaType: schemaString, schemaEnum: names.Species},
-			"order": map[string]any{
-				schemaType: "array", "minItems": 6, "maxItems": 6, "uniqueItems": true,
+			characterKeyOrder: map[string]any{
+				schemaType: characterKeyArray, characterKeyMinItems: 6, characterKeyMaxItems: 6, characterKeyUniqueItems: true,
 				schemaItems: map[string]any{schemaType: schemaString, schemaEnum: characterAbilities},
 			},
 		},
-		"required": []string{characterKeyName, characterKeyClass, characterKeySpecies, "order"},
+		characterKeyRequired: []string{characterKeyName, characterKeyClass, characterKeySpecies, characterKeyOrder},
 	}
 	raw, err := json.Marshal(schema)
 	if err != nil {
@@ -313,7 +314,7 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 	values["combat"].(map[string]any)["speed"].(map[string]any)[characterKeyBase] = species.Speed + characterSpeedBonus(class, armor, level)
 	values["combat"].(map[string]any)["armorStrengthRequirement"] = characterArmorStrength(class, inventory)
 	if effect.Initiative {
-		values["combat"].(map[string]any)["initiative"] = map[string]any{"alert": 1}
+		values["combat"].(map[string]any)["initiative"] = map[string]any{characterKeyAlert: 1}
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack, class, level)}
 	features := characterFeatures(class, species, background, subclass, level)
@@ -392,7 +393,7 @@ func applyAbilityImprovements(scores map[string]int, class catalog.Class, level 
 			break
 		}
 		for _, feature := range classLevel.Features {
-			if feature != "Ability Score Improvement" {
+			if feature != characterFeatureAbilityScoreImprovement {
 				continue
 			}
 			best := ""
@@ -529,8 +530,8 @@ func characterFeatures(class catalog.Class, species catalog.Species, background 
 		}
 		seen[name+"|"+source] = true
 		features = append(features, map[string]any{
-			characterKeyName: name, "source": source,
-			"text": characterChoiceText(name, class, species, background, subclass, level),
+			characterKeyName: name, characterKeySource: source,
+			characterKeyText: characterChoiceText(name, class, species, background, subclass, level),
 		})
 	}
 	for _, classLevel := range class.Levels {
@@ -565,6 +566,34 @@ func characterFeatures(class catalog.Class, species catalog.Species, background 
 		features = features[:50]
 	}
 	return features
+}
+
+func characterAlwaysPreparedSpells(species catalog.Species, subclass string, level int) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(name string) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	for _, granted := range species.Spells {
+		if granted.AlwaysPrepared && granted.Level <= level {
+			add(granted.Name)
+		}
+	}
+	for _, candidate := range catalog.MustLoadSubclasses().Subclasses {
+		if candidate.Name != subclass {
+			continue
+		}
+		for _, prepared := range candidate.PreparedSpells {
+			if prepared.ClassLevel <= level && prepared.Option == "" {
+				add(prepared.Name)
+			}
+		}
+	}
+	return out
 }
 
 func characterSpells(species catalog.Species, subclass string, level int) []any {
@@ -622,13 +651,13 @@ type characterFeatEffect struct {
 
 func characterFeatEffectFor(id string) characterFeatEffect {
 	switch id {
-	case "alert":
+	case characterKeyAlert:
 		return characterFeatEffect{Initiative: true}
 	case "defense":
 		return characterFeatEffect{AC: 1}
 	case "archery":
 		return characterFeatEffect{RangedAttack: 2}
-	case "magic_initiate":
+	case characterFeatMagicInitiateID:
 		return characterFeatEffect{Resource: characterFeatMagicInitiate}
 	default:
 		return characterFeatEffect{}
@@ -705,12 +734,12 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 	switch species.Name {
 	case "Dwarf":
 		add("Stonecunning", pb, false, true)
-	case "Dragonborn":
+	case characterSpeciesDragonborn:
 		add("Breath Weapon", pb, false, true)
 		if level >= 5 {
 			add("Draconic Flight", 1, false, true)
 		}
-	case "Goliath":
+	case characterSpeciesGoliath:
 		add("Giant Ancestry", pb, false, true)
 		if level >= 5 {
 			add("Large Form", 1, false, true)
@@ -723,7 +752,7 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 
 func characterAddClassFeatureResources(add characterAddResource, class catalog.Class, level int) {
 	switch class.Name {
-	case "Cleric":
+	case characterClassNameCleric:
 		if level >= 10 {
 			add("Divine Intervention", 1, false, true)
 		}
@@ -749,6 +778,10 @@ func characterProficiencyBonus(level int) int {
 }
 
 func characterInventory(class catalog.Class, background catalog.Background) ([]any, int) {
+	return characterInventoryAt(class, background, 0, 0)
+}
+
+func characterInventoryAt(class catalog.Class, background catalog.Background, classIndex, backgroundIndex int) ([]any, int) {
 	items := map[string]map[string]any{}
 	gold := 0
 	addText := func(text string) {
@@ -763,11 +796,11 @@ func characterInventory(class catalog.Class, background catalog.Background) ([]a
 			items[key] = item
 		}
 	}
-	if len(class.StartingEquipment) > 0 {
-		addText(class.StartingEquipment[0].Text)
+	if classIndex >= 0 && classIndex < len(class.StartingEquipment) {
+		addText(class.StartingEquipment[classIndex].Text)
 	}
-	if len(background.Equipment) > 0 {
-		addText(background.Equipment[0].Text)
+	if backgroundIndex >= 0 && backgroundIndex < len(background.Equipment) {
+		addText(background.Equipment[backgroundIndex].Text)
 	}
 	names := make([]string, 0, len(items))
 	for name := range items {
@@ -969,7 +1002,7 @@ func characterArmorValues(class catalog.Class, species catalog.Species, subclass
 		setCharacterArmorChoice(values, best)
 	} else if subclass == "Draconic Sorcery" {
 		values["choiceNone"] = 1
-		values[characterKeyMisc] = int(math.Floor(float64(scores["charisma"]-10) / 2))
+		values[characterKeyMisc] = int(math.Floor(float64(scores[characterAbilityCharisma]-10) / 2))
 	} else if class.ID == "barbarian" {
 		values["choiceNone"] = 0
 		values["choiceBarbarian"] = 1
@@ -1081,7 +1114,7 @@ func characterWeapon(name string) (catalog.Weapon, bool) {
 }
 
 func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class catalog.Class, level int) map[string]any {
-	ability := "strength"
+	ability := characterAbilityStrength
 	damage := weapon.Damage
 	for _, property := range weapon.Properties {
 		if property.ID == characterPropertyFinesse {
@@ -1101,7 +1134,7 @@ func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class c
 	}
 	attack := map[string]any{
 		characterKeyName: weapon.Name, characterKeyProficient: 1, characterKeyMisc: misc,
-		"damage": damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon, class, level),
+		characterKeyDamage: damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon, class, level),
 	}
 	for _, candidate := range characterAbilities {
 		attack["ability"+characterUpperFirst(candidate)] = 0
@@ -1121,7 +1154,7 @@ func characterUnarmedAttack(class catalog.Class, level int) map[string]any {
 	}
 	unarmed := map[string]any{
 		characterKeyName: "Unarmed Strike", characterKeyProficient: 1, characterKeyMisc: 0,
-		"damage": damage, characterKeyNotes: notes,
+		characterKeyDamage: damage, characterKeyNotes: notes,
 		"abilityStrength": 0, "abilityDexterity": 0, "abilityConstitution": 0,
 		"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
 	}

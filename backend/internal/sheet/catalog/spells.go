@@ -19,6 +19,7 @@ type Spell struct {
 	Tags              []string           `json:"tags"`
 	Level             int                `json:"level"`
 	School            string             `json:"school"`
+	AttackRoll        bool               `json:"attack_roll,omitempty"`
 	Classes           []SpellClass       `json:"classes"`
 	ClassListConflict *ClassListConflict `json:"class_list_conflict,omitempty"`
 	CastingTime       string             `json:"casting_time"`

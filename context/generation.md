@@ -203,7 +203,7 @@ Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Inter
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
-Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
+Magic Initiate and Human Versatile Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
 details (`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with
 the per-feature choices, so the sheet document keeps the choices and the details. The text
 is user-facing: `TestCharacterGeneratedTextIsUserFacing` rejects internal markers such as C5/C6,
@@ -211,7 +211,34 @@ Pending, catalog only, not enabled and first legal. The model cannot fill these 
 character path uses `CharacterOrderSchema` (name, class/species and ability order only), and the
 builder overwrites the identity map; `TestCharacterOrderSchemaExcludesSheetDetails` guards it. The
 generation-to-accept path and old sheets without the fields are covered by `CreateWithValues` and
-`PartialUpdate` tests.
+`PartialUpdate` tests. C5 adds the legal build schema: no top-level class, `species` at the top,
+and `build` as an `anyOf` branch for the resolved class. Each branch uses exact arrays and enums
+from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
+Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
+Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocation prerequisites are
+validated against the selected build, including spell attack-roll and range metadata; repeatable
+invocations are out of scope. Scholar and Deft Explorer use the class/background
+proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate has its own list,
+cantrip, spell and ability fields, required once that feat is chosen. Prepared and cantrip enums
+exclude spells already granted as always prepared by the species, subclass or background feat;
+the builder also rejects and replenishes duplicates across class, Magic Initiate, lineage, terrain
+and invocations, and counts duplicate skills, languages, tools and feats; a Druid also gets
+Druidic in the identity languages. An invariant test walks
+all classes, subclasses and representative levels to check no spell is duplicated and the spell
+total matches the expected grants plus choices. A matrix test exercises every build choice field
+across all classes and species at levels 1, 5 and 20 in missing, invalid, duplicate and
+out-of-scope cases, through both the counting and the filling paths. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+missing ones, clears choices that belong to another class, species or level, and returns the
+violation count before/while correcting. The worker retries while
+violations remain; on the last attempt it fills any missing choices and assembles the corrected
+sheet with the violation count in metadata and the log, or reuses the last corrected build if the
+final output is unusable. It fails only when no sheet can be assembled.
+`character_build_test.go` covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
+`Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
+has five legal build samples with their choices and resulting sheet values, including the attack
+bonus needed to check Archery (spellbook contents and Evocation Savant are out of scope; C5
+prepares spells without the full spellbook). The eval is not run with
+paid OpenRouter in this task.
 Weapon Mastery notes say whether a weapon's property requires the Weapon Mastery feature, the
 class's chosen weapon types, or is unavailable for the class (for example, Barbarian Weapon
 Mastery requires melee weapons); the feature text gives the class/level limit. Non-casters export
