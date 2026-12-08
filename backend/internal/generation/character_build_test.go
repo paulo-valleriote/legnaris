@@ -375,12 +375,12 @@ func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
 		want        []string
 	}{
 		{
-			name:        "Pact of the Blade unlocks Thirsting Blade",
+			name:        "Happy path: Pact of the Blade unlocks Thirsting Blade",
 			invocations: []string{"Thirsting Blade", "Pact of the Blade", "Armor of Shadows", "Devil's Sight", "Eldritch Mind"},
 			want:        []string{"Pact of the Blade", "Thirsting Blade"},
 		},
 		{
-			name:        "Eldritch Blast unlocks Agonizing Blast",
+			name:        "Happy path: Eldritch Blast unlocks Agonizing Blast",
 			invocations: []string{"Agonizing Blast", "Armor of Shadows", "Devil's Sight", "Eldritch Mind", "Fiendish Vigor"},
 			cantrips:    []string{"Chill Touch", "Eldritch Blast", "Prestidigitation"},
 			want:        []string{"Agonizing Blast"},
