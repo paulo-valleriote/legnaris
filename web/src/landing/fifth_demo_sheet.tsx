@@ -2,14 +2,14 @@ import type { ReactNode } from 'react';
 import { message } from '../l10n/strings';
 import { PendingCardOverrideProvider } from '../sheet/preset/pending_card';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
-import { fifthCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
+import { fifthDemoCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
 import { PresetPlayView } from '../sheet/preset/play_view';
 import { DemoProvider } from './demo_provider';
 import { FIFTH_DEMO_SHEET, FIFTH_DEMO_TEMPLATE } from './fifth_demo_character';
 import { templateDerivation } from './template_derivation';
 import './demo_page.css';
 
-const fifthCharacterPreset = presetFromConfig(fifthCharacterConfig);
+const fifthCharacterPreset = presetFromConfig(fifthDemoCharacterConfig);
 
 const fifthCharacterDerivation = templateDerivation(FIFTH_DEMO_TEMPLATE);
 

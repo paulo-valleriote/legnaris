@@ -146,7 +146,7 @@ func fifthCharacterIdentityGroup() FieldGroup {
 		fifthLanguagesKey:         generatableText(textField("Languages"), 200),
 		fifthToolsKey:             generatableText(textField("Tools"), 200),
 		fifthTrainingKey:          generatableText(textField("Training"), 200),
-		fifthPendingChoicesKey:    generatableText(textField("Pending choices"), 4000),
+		fifthPendingChoicesKey:    generatableText(textField("Choices to make"), 4000),
 		fifthJackOfAllTradesKey:   jack,
 		fieldNameProficiencyBonus: proficiency,
 	}

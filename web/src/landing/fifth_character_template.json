@@ -131,7 +131,7 @@
           "pendingChoices": {
             "schema": {
               "type": "text",
-              "label": "Pending choices",
+              "label": "Choices to make",
               "is_editable": true,
               "default": 0,
               "generatable": true,

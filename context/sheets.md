@@ -448,6 +448,9 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `identity.size`, `identity.creatureType`, `identity.languages`, `identity.tools`,
   `identity.training` and `identity.pendingChoices` are editable text fields on the character;
   the builder fills them and the accept path keeps them because they are declared in the Template.
+  The public landing demo uses `fifthDemoCharacterConfig`, the shared preset without the
+  `identity.pendingChoices` field, so the demo stays a finished character while the real sheet
+  keeps the choices.
 - **Abilities** — `abilities.<ability>.score` is entered (default 10) and
   `abilities.<ability>.mod` is `floor((score - 10) / 2)`.
 - **Saves** — `saves.<ability>.prof` (numeric 0/1 flag), `.misc` (entered) and `.total`

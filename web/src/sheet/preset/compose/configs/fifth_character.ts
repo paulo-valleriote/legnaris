@@ -486,3 +486,14 @@ export const fifthCharacterConfig: PresetConfig = {
     },
   ],
 };
+export const fifthDemoCharacterConfig: PresetConfig = {
+  ...fifthCharacterConfig,
+  pieces: fifthCharacterConfig.pieces.map((piece) =>
+    piece.kind === 'fields' && piece.key === 'identity'
+      ? {
+          ...piece,
+          fields: piece.fields.filter((field) => field.path !== 'identity.pendingChoices'),
+        }
+      : piece,
+  ),
+};
