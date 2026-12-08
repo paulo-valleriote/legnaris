@@ -59,7 +59,7 @@ const (
 )
 
 var characterAbilities = []string{
-	"strength", characterAbilityDexterity, "constitution", characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma,
+	characterAbilityStrength, characterAbilityDexterity, "constitution", characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma,
 }
 
 var characterStandardArray = []int{15, 14, 13, 12, 10, 8}
@@ -1114,7 +1114,7 @@ func characterWeapon(name string) (catalog.Weapon, bool) {
 }
 
 func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class catalog.Class, level int) map[string]any {
-	ability := "strength"
+	ability := characterAbilityStrength
 	damage := weapon.Damage
 	for _, property := range weapon.Properties {
 		if property.ID == characterPropertyFinesse {

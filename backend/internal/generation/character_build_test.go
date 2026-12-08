@@ -368,10 +368,18 @@ func characterBuildFromSchema(t *testing.T, selection generation.Selection) gene
 					}
 				}
 			}
-		case "cantrips", "preparedSpells", "magicInitiateCantrips", "versatileMagicInitiateCantrips":
+		case "cantrips", "preparedSpells", "magicInitiateCantrips":
 			addArray(name, property, usedSpells)
-		case "magicInitiateSpell", "versatileMagicInitiateSpell", "versatileMagicInitiateList", "versatileMagicInitiateAbility", "versatileFeat":
+		case "versatileMagicInitiateCantrips":
+			if build["versatileFeat"] == "Magic Initiate" {
+				addArray(name, property, usedSpells)
+			}
+		case "magicInitiateSpell", "versatileFeat":
 			addEnum(name, property, usedSpells)
+		case "versatileMagicInitiateSpell", "versatileMagicInitiateList", "versatileMagicInitiateAbility":
+			if build["versatileFeat"] == "Magic Initiate" {
+				addEnum(name, property, usedSpells)
+			}
 		case "languages", "deftExplorerLanguages":
 			addArray(name, property, usedLanguages)
 		case "thievesCantLanguage":

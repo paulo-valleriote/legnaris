@@ -36,7 +36,7 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		{
 			"Nix", generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"},
 			[]string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"},
-			generation.CharacterBuild{Class: "Rogue", Skills: []string{"acrobatics", "athletics", "deception", "insight"}, WeaponMastery: []string{"Dagger", "Shortbow"}, Expertise: []string{"sleightOfHand", "stealth"}, AbilityScoreImprovements: []generation.CharacterAbilityChoice{{Feat: "Ability Score Improvement", Ability: "dexterity"}}, Size: "small", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", ThievesCantLanguage: "Gnomish"},
+			generation.CharacterBuild{Class: "Rogue", Skills: []string{"acrobatics", "athletics", "deception", "insight"}, WeaponMastery: []string{"Dagger", "Shortbow"}, Expertise: []string{"sleightOfHand", "stealth"}, AbilityScoreImprovements: []generation.CharacterAbilityChoice{{Feat: "Ability Score Improvement", Ability: "dexterity"}}, Size: "", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", ThievesCantLanguage: "Gnomish"},
 		},
 	}
 	for _, sample := range samples {

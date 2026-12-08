@@ -225,7 +225,9 @@ the builder also rejects and replenishes duplicates across class, Magic Initiate
 and invocations, and counts duplicate skills, languages, tools and feats; a Druid also gets
 Druidic in the identity languages. An invariant test walks
 all classes, subclasses and representative levels to check no spell is duplicated and the spell
-total matches the expected grants plus choices. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+total matches the expected grants plus choices. A matrix test exercises every build choice field
+across all classes and species at levels 1, 5 and 20 in missing, invalid, duplicate and
+out-of-scope cases, through both the counting and the filling paths. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
 missing ones, clears choices that belong to another class, species or level, and returns the
 violation count before/while correcting. The worker retries while
 violations remain; on the last attempt it fills any missing choices and assembles the corrected

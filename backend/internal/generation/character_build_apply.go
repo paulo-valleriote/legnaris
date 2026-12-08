@@ -49,12 +49,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	subclass := characterSubclass(selection, class, level)
 	options := characterBuildOptionsFor(selection, class)
 	violations := 0
-	characterBuildSanitizeSelections(class, species, level, options, build, &violations)
-	if fillDefaults {
-		characterBuildFillDefaults(class, species, background, subclass, level, options, build, &violations)
-	} else {
-		characterCountMissingSelections(class, species, level, options, build, &violations)
-	}
+	characterBuildCorrectChoices(class, species, background, subclass, level, options, build, fillDefaults, &violations)
 	characterBuildSpeciesRequirements(species, build, &violations)
 	characterBuildVersatileFeatChoices(background, build, &violations)
 	if build.Class != "" && !strings.EqualFold(build.Class, class.Name) {
@@ -62,27 +57,6 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	}
 	if order.Species != "" && selection.Species != "" && !strings.EqualFold(order.Species, selection.Species) {
 		violations++
-	}
-	if len(options.fightingStyles) > 0 {
-		style, ok := characterCanonicalOption(build.FightingStyle, options.fightingStyles)
-		if !ok {
-			violations++
-			style = options.fightingStyles[0]
-		}
-		build.FightingStyle = style
-	}
-	if options.masteryCount > 0 {
-		values, countViolations := characterCorrectList(build.WeaponMastery, options.weaponMastery, options.masteryCount)
-		violations += countViolations
-		build.WeaponMastery = values
-	}
-	if options.metamagicCount > 0 {
-		values, countViolations := characterCorrectList(build.Metamagic, options.metamagic, options.metamagicCount)
-		violations += countViolations
-		build.Metamagic = values
-	}
-	if options.invocationCount > 0 {
-		build.Invocations = characterValidInvocations(build, class, level, options, &violations)
 	}
 	effectiveClass := characterBuildClass(class, build, &violations)
 	scores := characterScores(order.Order)
@@ -450,12 +424,51 @@ func characterCorrectList(values, options []string, count int) ([]string, int) {
 }
 
 //nolint:gocyclo
+func characterBuildSanitizeAbilityChoices(background catalog.Background, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
+	if options.asiCount == 0 {
+		characterClearAbilityChoices(&build.AbilityScoreImprovements, violations)
+		return
+	}
+	usedFeats := map[string]bool{}
+	if backgroundFeat, ok := findFeat(catalog.MustLoadFeats().Feats, background.FeatID); ok && !backgroundFeat.Repeatable {
+		usedFeats[strings.ToLower(backgroundFeat.Name)] = true
+	}
+	choices := make([]CharacterAbilityChoice, 0, options.asiCount)
+	for _, choice := range build.AbilityScoreImprovements {
+		if len(choices) >= options.asiCount {
+			(*violations)++
+			continue
+		}
+		name := choice.Feat
+		if name == "" || name == characterFeatureAbilityScoreImprovement {
+			choices = append(choices, choice)
+			continue
+		}
+		feat, ok := characterFeatByName(name)
+		key := strings.ToLower(name)
+		if !ok || feat.MinimumLevel > level || (!feat.Repeatable && usedFeats[key]) {
+			(*violations)++
+			choices = append(choices, CharacterAbilityChoice{Feat: characterFeatureAbilityScoreImprovement, Ability: characterAbilityStrength})
+			continue
+		}
+		usedFeats[key] = true
+		choice.Feat = feat.Name
+		choices = append(choices, choice)
+	}
+	build.AbilityScoreImprovements = choices
+}
+
+func characterClearAbilityChoices(values *[]CharacterAbilityChoice, violations *int) {
+	if len(*values) == 0 {
+		return
+	}
+	(*violations)++
+	*values = nil
+}
+
 func characterCountMissingSelections(class catalog.Class, species catalog.Species, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
 	if class.Name == characterClassNameRogue && build.ThievesCantLanguage == "" {
 		(*violations)++
-	}
-	if class.Name == characterClassNameRanger && level >= 2 && len(build.DeftExplorerLanguages) < 2 {
-		*violations += 2 - len(build.DeftExplorerLanguages)
 	}
 	if class.Name == characterClassNameCleric && characterHasFeature(class, level, characterFeatureBlessedStrikes) && build.BlessedStrike == "" {
 		(*violations)++
@@ -472,7 +485,122 @@ func characterCountMissingSelections(class catalog.Class, species catalog.Specie
 }
 
 //nolint:gocyclo
+func characterBuildCorrectChoices(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions, build *CharacterBuild, fillDefaults bool, violations *int) {
+	characterBuildSanitizeSelections(class, species, level, options, build, violations)
+	characterBuildSanitizeAbilityChoices(background, level, options, build, violations)
+	if fillDefaults {
+		characterBuildFillDefaults(class, species, background, subclass, level, options, build, violations)
+	} else {
+		characterCountMissingSelections(class, species, level, options, build, violations)
+	}
+	if len(options.fightingStyles) > 0 {
+		style, ok := characterCanonicalOption(build.FightingStyle, options.fightingStyles)
+		if !ok {
+			(*violations)++
+			style = options.fightingStyles[0]
+		}
+		build.FightingStyle = style
+	}
+	if options.masteryCount > 0 {
+		values, countViolations := characterCorrectList(build.WeaponMastery, options.weaponMastery, options.masteryCount)
+		*violations += countViolations
+		build.WeaponMastery = values
+	}
+	if options.metamagicCount > 0 {
+		values, countViolations := characterCorrectList(build.Metamagic, options.metamagic, options.metamagicCount)
+		*violations += countViolations
+		build.Metamagic = values
+	}
+	if options.invocationCount > 0 {
+		build.Invocations = characterValidInvocations(build, class, level, options, violations)
+	}
+	if options.skillCount > 0 {
+		values, countViolations := characterCorrectList(build.Skills, options.skills, options.skillCount)
+		*violations += countViolations
+		build.Skills = values
+	}
+	if options.cantripCount > 0 {
+		values, countViolations := characterCorrectList(build.Cantrips, options.cantrips, options.cantripCount)
+		*violations += countViolations
+		build.Cantrips = values
+	}
+	if options.preparedCount > 0 {
+		values, countViolations := characterCorrectList(build.PreparedSpells, options.prepared, options.preparedCount)
+		*violations += countViolations
+		build.PreparedSpells = values
+	}
+	if options.expertiseCount > 0 {
+		values, countViolations := characterCorrectList(build.Expertise, options.expertise, options.expertiseCount)
+		*violations += countViolations
+		build.Expertise = values
+	}
+	values, countViolations := characterCorrectList(build.Languages, characterLanguages, 2)
+	*violations += countViolations
+	build.Languages = values
+	if options.toolCount > 0 {
+		values, countViolations := characterCorrectList(build.Tools, options.tools, options.toolCount)
+		*violations += countViolations
+		build.Tools = values
+	}
+	if class.Name == characterClassNameRanger && level >= 2 {
+		values, countViolations := characterCorrectList(build.DeftExplorerLanguages, characterLanguages, 2)
+		*violations += countViolations
+		build.DeftExplorerLanguages = values
+	}
+	if _, ok := characterBackgroundMagicInitiateList(background); ok {
+		values, countViolations := characterCorrectList(build.MagicInitiateCantrips, options.magicInitiateCantrips, 2)
+		*violations += countViolations
+		build.MagicInitiateCantrips = values
+		values, countViolations = characterCorrectList([]string{build.MagicInitiateSpell}, options.magicInitiateSpells, 1)
+		*violations += countViolations
+		build.MagicInitiateSpell = characterFirstValue(values)
+		characterSanitizeEnum(&build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}, violations)
+	}
+}
+
+func characterFirstValue(values []string) string {
+	if len(values) == 0 {
+		return ""
+	}
+	return values[0]
+}
+
+//nolint:gocyclo
 func characterBuildSanitizeSelections(class catalog.Class, species catalog.Species, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
+	if build.Class != "" && !strings.EqualFold(build.Class, class.Name) {
+		(*violations)++
+		build.Class = class.Name
+	}
+	if len(species.Sizes) > 1 {
+		characterSanitizeEnum(&build.Size, species.Sizes, violations)
+	} else {
+		characterClearEnum(&build.Size, violations)
+	}
+	if len(options.classEquipment) > 0 {
+		characterSanitizeEnum(&build.ClassEquipment, options.classEquipment, violations)
+	} else {
+		characterClearEnum(&build.ClassEquipment, violations)
+	}
+	if len(options.backgroundEquipment) > 0 {
+		characterSanitizeEnum(&build.BackgroundEquipment, options.backgroundEquipment, violations)
+	} else {
+		characterClearEnum(&build.BackgroundEquipment, violations)
+	}
+	if options.skillCount == 0 {
+		characterClearOptions(&build.Skills, violations)
+	}
+	if options.cantripCount == 0 {
+		characterClearOptions(&build.Cantrips, violations)
+	}
+	if options.preparedCount == 0 {
+		characterClearOptions(&build.PreparedSpells, violations)
+	}
+	if options.expertiseCount == 0 {
+		characterClearOptions(&build.Expertise, violations)
+	}
+	if options.toolCount == 0 {
+		characterClearOptions(&build.Tools, violations)
+	}
 	if options.masteryCount == 0 {
 		characterClearOptions(&build.WeaponMastery, violations)
 	}
@@ -490,13 +618,19 @@ func characterBuildSanitizeSelections(class catalog.Class, species catalog.Speci
 	if species.Name == characterSpeciesHuman {
 		characterSanitizeEnum(&build.Skillful, characterSkills, violations)
 		characterSanitizeEnum(&build.VersatileFeat, options.originFeats, violations)
+		if !strings.EqualFold(build.VersatileFeat, characterFeatMagicInitiate) {
+			characterClearEnum(&build.VersatileMagicInitiateList, violations)
+			characterClearOptions(&build.VersatileMagicInitiateCantrips, violations)
+			characterClearEnum(&build.VersatileMagicInitiateSpell, violations)
+			characterClearEnum(&build.VersatileMagicInitiateAbility, violations)
+		}
 	} else {
 		characterClearEnum(&build.Skillful, violations)
 		characterClearEnum(&build.VersatileFeat, violations)
+		characterClearEnum(&build.VersatileMagicInitiateList, violations)
 		characterClearOptions(&build.VersatileMagicInitiateCantrips, violations)
-		build.VersatileMagicInitiateList = ""
-		build.VersatileMagicInitiateSpell = ""
-		build.VersatileMagicInitiateAbility = ""
+		characterClearEnum(&build.VersatileMagicInitiateSpell, violations)
+		characterClearEnum(&build.VersatileMagicInitiateAbility, violations)
 	}
 	if species.Name == characterSpeciesElf {
 		characterSanitizeEnum(&build.KeenSenses, []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, violations)
@@ -561,7 +695,7 @@ func characterBuildSanitizeSelections(class catalog.Class, species catalog.Speci
 	} else {
 		characterClearEnum(&build.DeftExplorerSkill, violations)
 	}
-	if class.Name != characterClassNameRanger {
+	if class.Name != characterClassNameRanger || level < 2 {
 		characterClearOptions(&build.DeftExplorerLanguages, violations)
 	}
 	if class.Name == characterClassNameBarbarian && characterHasFeature(class, level, "Primal Knowledge") {
@@ -613,6 +747,12 @@ func characterClearOptions(values *[]string, violations *int) {
 func characterBuildFillDefaults(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
 	if build.Class == "" {
 		build.Class = class.Name
+	}
+	if len(options.classEquipment) > 0 {
+		characterFillEnum(&build.ClassEquipment, options.classEquipment, violations)
+	}
+	if len(options.backgroundEquipment) > 0 {
+		characterFillEnum(&build.BackgroundEquipment, options.backgroundEquipment, violations)
 	}
 	if len(options.fightingStyles) == 0 {
 		build.FightingStyle = ""
@@ -675,6 +815,39 @@ func characterBuildFillDefaults(class catalog.Class, species catalog.Species, ba
 	}
 	if class.Name != characterClassNameWizard {
 		build.Scholar = ""
+	}
+	if options.asiCount > 0 {
+		usedFeats := map[string]bool{}
+		if backgroundFeat, ok := findFeat(catalog.MustLoadFeats().Feats, background.FeatID); ok && !backgroundFeat.Repeatable {
+			usedFeats[strings.ToLower(backgroundFeat.Name)] = true
+		}
+		choices := make([]CharacterAbilityChoice, 0, options.asiCount)
+		for _, choice := range build.AbilityScoreImprovements {
+			if len(choices) >= options.asiCount {
+				(*violations)++
+				continue
+			}
+			name := choice.Feat
+			if name == "" || name == characterFeatureAbilityScoreImprovement {
+				choices = append(choices, choice)
+				continue
+			}
+			feat, ok := characterFeatByName(name)
+			key := strings.ToLower(name)
+			if !ok || feat.MinimumLevel > level || (!feat.Repeatable && usedFeats[key]) {
+				(*violations)++
+				choices = append(choices, CharacterAbilityChoice{Feat: characterFeatureAbilityScoreImprovement, Ability: characterAbilityStrength})
+				continue
+			}
+			usedFeats[key] = true
+			choice.Feat = feat.Name
+			choices = append(choices, choice)
+		}
+		for len(choices) < options.asiCount {
+			(*violations)++
+			choices = append(choices, CharacterAbilityChoice{Feat: characterFeatureAbilityScoreImprovement, Ability: characterAbilityStrength})
+		}
+		build.AbilityScoreImprovements = choices
 	}
 	characterFillEnum(&build.FightingStyle, options.fightingStyles, violations)
 	if len(species.Sizes) > 1 {

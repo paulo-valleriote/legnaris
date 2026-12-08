@@ -34,6 +34,7 @@ const (
 	characterSpeciesGoliath      = "Goliath"
 	characterSpeciesGnome        = "Gnome"
 	characterSpeciesTiefling     = "Tiefling"
+	characterAbilityStrength     = "strength"
 	characterAbilityCharisma     = "charisma"
 	characterAbilityIntelligence = "intelligence"
 	characterAbilityWisdom       = "wisdom"
