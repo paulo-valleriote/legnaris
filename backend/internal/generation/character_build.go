@@ -771,7 +771,7 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 	if options.subclass == "Circle of the Land" {
 		addEnum("circleTerrain", options.circleTerrain)
 	}
-	if class.Name == "Wizard" && options.level >= 2 {
+	if class.Name == characterClassNameWizard && options.level >= 2 {
 		addEnum("scholar", options.scholarSkills)
 	}
 	if class.Name == characterClassNameRanger && options.level >= 2 {

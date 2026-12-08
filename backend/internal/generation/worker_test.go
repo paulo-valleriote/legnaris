@@ -932,7 +932,7 @@ func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
 		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
-	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
+	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter","fightingStyle":"Fireball","skillful":"not-a-skill","versatileFeat":"not-a-feat","weaponMastery":["Fireball"]}}`)
 	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
 		return strings.Contains(string(req.Schema), `"build"`)
 	})).Return(llm.Response{Output: incomplete}, nil).Times(generation.MaxSchemaRetries + 1)

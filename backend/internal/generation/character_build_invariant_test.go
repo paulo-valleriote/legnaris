@@ -261,3 +261,91 @@ func TestCharacterBuildFillDefaultsCompletesCleric(t *testing.T) {
 	assert.Len(t, seen, 16)
 	assert.Equal(t, "Medium", values["identity"].(map[string]any)["size"])
 }
+
+func TestCharacterBuildFillDefaultsCompletesClassArrays(t *testing.T) {
+	tests := []struct {
+		name      string
+		selection Selection
+		check     func(t *testing.T, build CharacterBuild, features map[string]bool)
+	}{
+		{
+			name: "Fighter", selection: Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"},
+			check: func(t *testing.T, build CharacterBuild, features map[string]bool) {
+				assert.Len(t, build.WeaponMastery, 4)
+			},
+		},
+		{
+			name: "Warlock", selection: Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: 5},
+			check: func(t *testing.T, build CharacterBuild, features map[string]bool) {
+				assert.Len(t, build.Invocations, 5)
+				for _, name := range build.Invocations {
+					assert.True(t, features[name], name)
+				}
+			},
+		},
+		{
+			name: "Sorcerer", selection: Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 5, Subclass: "Draconic Sorcery"},
+			check: func(t *testing.T, build CharacterBuild, features map[string]bool) {
+				assert.Len(t, build.Metamagic, 2)
+				for _, name := range build.Metamagic {
+					assert.True(t, features[name], name)
+				}
+			},
+		},
+	}
+	for _, tc := range tests {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			build := CharacterBuild{Class: tc.selection.Class}
+			switch tc.name {
+			case "Fighter":
+				build.WeaponMastery = []string{"Fireball"}
+			case "Warlock":
+				build.Invocations = []string{"not-an-invocation"}
+			case "Sorcerer":
+				build.Metamagic = []string{"Fireball"}
+			}
+			order := CharacterOrder{Name: "Probe", Species: tc.selection.Species, Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+			values, violations, err := buildCharacterWithChoices(tc.selection, order, true)
+			require.NoError(t, err)
+			assert.Positive(t, violations)
+			features := map[string]bool{}
+			for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+				features[raw.(map[string]any)["name"].(string)] = true
+			}
+			tc.check(t, build, features)
+		})
+	}
+}
+
+func TestCharacterBuildFillDefaultsSanitizesInvalidScalars(t *testing.T) {
+	fighter := Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	build := CharacterBuild{Class: "Fighter", FightingStyle: "Fireball", Skillful: "not-a-skill", VersatileFeat: "not-a-feat"}
+	order := CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+	values, violations, err := buildCharacterWithChoices(fighter, order, true)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.Equal(t, "Archery", build.FightingStyle)
+	assert.Contains(t, characterSkills, build.Skillful)
+	assert.Equal(t, "Alert", build.VersatileFeat)
+	features := map[string]bool{}
+	for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+		features[raw.(map[string]any)["name"].(string)] = true
+	}
+	assert.True(t, features["Archery"])
+	assert.False(t, features["Fireball"])
+	assert.False(t, features["not-a-feat"])
+
+	elf := Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	build = CharacterBuild{Class: "Wizard", KeenSenses: "not-a-skill", ElvenLineage: "not-a-lineage"}
+	order = CharacterOrder{Name: "Iria", Species: "Elf", Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"}, Build: &build}
+	values, violations, err = buildCharacterWithChoices(elf, order, true)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.Contains(t, []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, build.KeenSenses)
+	assert.Contains(t, characterLineageNames(catalog.MustLoadSpecies().Lineages, "elf"), build.ElvenLineage)
+	features = map[string]bool{}
+	for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+		features[raw.(map[string]any)["name"].(string)] = true
+	}
+	assert.False(t, features["not-a-lineage"])
+}
