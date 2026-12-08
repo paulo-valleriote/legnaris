@@ -667,6 +667,12 @@ func TestCharacterBuildOpenSpeciesSchema(t *testing.T) {
 		assert.Contains(t, properties, name)
 	}
 	build := characterBuildFromSchema(t, selection)
+	build.KeenSenses = ""
+	build.ElvenLineage = ""
+	build.GnomishLineage = ""
+	build.FiendishLegacy = ""
+	build.DraconicAncestry = ""
+	build.GiantAncestry = ""
 	order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
 	_, violations, err := generation.BuildCharacterWithChoices(selection, order)
 	require.NoError(t, err)

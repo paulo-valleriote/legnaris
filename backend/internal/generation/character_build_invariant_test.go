@@ -372,3 +372,46 @@ func TestCharacterBuildFillDefaultsRepairsScholarAndBlessedStrike(t *testing.T) 
 		assert.NotEqual(t, "Divine Strike", raw.(map[string]any)["name"])
 	}
 }
+
+func TestCharacterBuildSanitizesOutOfScopeSelections(t *testing.T) {
+	tests := []struct {
+		name      string
+		selection Selection
+		build     CharacterBuild
+		absent    []string
+	}{
+		{
+			name:      "Fighter with Sorcerer and Cleric fields",
+			selection: Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"},
+			build:     CharacterBuild{Class: "Fighter", Metamagic: []string{"Careful Spell"}, DivineOrder: "Protector"},
+			absent:    []string{"Careful Spell", "Protector"},
+		},
+		{
+			name:      "Dwarf Fighter with Human Versatile",
+			selection: Selection{Class: "Fighter", Species: "Dwarf", Background: "Soldier", Level: 5, Subclass: "Champion"},
+			build:     CharacterBuild{Class: "Fighter", VersatileFeat: "Alert"},
+			absent:    []string{"Alert"},
+		},
+		{
+			name:      "Cleric below Blessed Strikes",
+			selection: Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"},
+			build:     CharacterBuild{Class: "Cleric", BlessedStrike: "Divine Strike"},
+			absent:    []string{"Divine Strike"},
+		},
+	}
+	for _, tc := range tests {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			order := CharacterOrder{Name: "Probe", Species: tc.selection.Species, Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &tc.build}
+			values, violations, err := BuildCharacterWithChoices(tc.selection, order)
+			require.NoError(t, err)
+			assert.Positive(t, violations)
+			features := map[string]bool{}
+			for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+				features[raw.(map[string]any)["name"].(string)] = true
+			}
+			for _, name := range tc.absent {
+				assert.False(t, features[name], name)
+			}
+		})
+	}
+}

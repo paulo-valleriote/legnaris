@@ -49,6 +49,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	subclass := characterSubclass(selection, class, level)
 	options := characterBuildOptionsFor(selection, class)
 	violations := 0
+	characterBuildSanitizeSelections(class, species, level, options, build, &violations)
 	if fillDefaults {
 		characterBuildFillDefaults(class, species, background, subclass, level, options, build, &violations)
 	}
@@ -444,6 +445,144 @@ func characterCorrectList(values, options []string, count int) ([]string, int) {
 		violations++
 	}
 	return out, violations
+}
+
+//nolint:gocyclo
+func characterBuildSanitizeSelections(class catalog.Class, species catalog.Species, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
+	if options.masteryCount == 0 {
+		characterClearOptions(&build.WeaponMastery, violations)
+	}
+	if options.metamagicCount == 0 {
+		characterClearOptions(&build.Metamagic, violations)
+	}
+	if options.invocationCount == 0 {
+		characterClearOptions(&build.Invocations, violations)
+	}
+	if len(options.fightingStyles) == 0 {
+		characterClearEnum(&build.FightingStyle, violations)
+	} else {
+		characterSanitizeEnum(&build.FightingStyle, options.fightingStyles, violations)
+	}
+	if species.Name == characterSpeciesHuman {
+		characterSanitizeEnum(&build.Skillful, characterSkills, violations)
+		characterSanitizeEnum(&build.VersatileFeat, options.originFeats, violations)
+	} else {
+		characterClearEnum(&build.Skillful, violations)
+		characterClearEnum(&build.VersatileFeat, violations)
+		characterClearOptions(&build.VersatileMagicInitiateCantrips, violations)
+		build.VersatileMagicInitiateList = ""
+		build.VersatileMagicInitiateSpell = ""
+		build.VersatileMagicInitiateAbility = ""
+	}
+	if species.Name == characterSpeciesElf {
+		characterSanitizeEnum(&build.KeenSenses, []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, violations)
+		characterSanitizeEnum(&build.ElvenLineage, characterLineageNames(options.lineages, "elf"), violations)
+	} else {
+		characterClearEnum(&build.KeenSenses, violations)
+		characterClearEnum(&build.ElvenLineage, violations)
+	}
+	if species.Name == characterSpeciesGnome {
+		characterSanitizeEnum(&build.GnomishLineage, characterLineageNames(options.lineages, "gnome"), violations)
+	} else {
+		characterClearEnum(&build.GnomishLineage, violations)
+	}
+	if species.Name == characterSpeciesTiefling {
+		characterSanitizeEnum(&build.FiendishLegacy, characterLineageNames(options.lineages, "tiefling"), violations)
+	} else {
+		characterClearEnum(&build.FiendishLegacy, violations)
+	}
+	if species.Name == characterSpeciesDragonborn {
+		characterSanitizeEnum(&build.DraconicAncestry, characterSpeciesOptionNames(options.speciesOptions), violations)
+	} else {
+		characterClearEnum(&build.DraconicAncestry, violations)
+	}
+	if species.Name == characterSpeciesGoliath {
+		characterSanitizeEnum(&build.GiantAncestry, characterSpeciesOptionNames(options.speciesOptions), violations)
+	} else {
+		characterClearEnum(&build.GiantAncestry, violations)
+	}
+	if class.Name == characterClassNameCleric {
+		characterSanitizeEnum(&build.DivineOrder, options.divineOrder, violations)
+		if characterHasFeature(class, level, characterFeatureBlessedStrikes) {
+			characterSanitizeEnum(&build.BlessedStrike, options.blessedStrike, violations)
+		} else {
+			characterClearEnum(&build.BlessedStrike, violations)
+		}
+	} else {
+		characterClearEnum(&build.DivineOrder, violations)
+		characterClearEnum(&build.BlessedStrike, violations)
+	}
+	if class.Name == characterClassNameDruid {
+		characterSanitizeEnum(&build.PrimalOrder, options.primalOrder, violations)
+	} else {
+		characterClearEnum(&build.PrimalOrder, violations)
+	}
+	if len(options.circleTerrain) > 0 {
+		characterSanitizeEnum(&build.CircleTerrain, options.circleTerrain, violations)
+	} else {
+		characterClearEnum(&build.CircleTerrain, violations)
+	}
+	if options.epicBoonCount > 0 {
+		characterSanitizeEnum(&build.EpicBoon, options.epicBoons, violations)
+	} else {
+		characterClearEnum(&build.EpicBoon, violations)
+	}
+	if class.Name == characterClassNameRogue {
+		characterSanitizeEnum(&build.ThievesCantLanguage, characterLanguages, violations)
+	} else {
+		characterClearEnum(&build.ThievesCantLanguage, violations)
+	}
+	if class.Name == characterClassNameRanger && level >= 2 {
+		characterSanitizeEnum(&build.DeftExplorerSkill, options.deftExplorerSkills, violations)
+	} else {
+		characterClearEnum(&build.DeftExplorerSkill, violations)
+	}
+	if class.Name != characterClassNameRanger {
+		characterClearOptions(&build.DeftExplorerLanguages, violations)
+	}
+	if class.Name == characterClassNameBarbarian && characterHasFeature(class, level, "Primal Knowledge") {
+		characterSanitizeEnum(&build.PrimalKnowledge, options.skills, violations)
+	} else {
+		characterClearEnum(&build.PrimalKnowledge, violations)
+	}
+	if class.Name == characterClassNameWizard && level >= 2 {
+		characterSanitizeEnum(&build.Scholar, options.scholarSkills, violations)
+	} else {
+		characterClearEnum(&build.Scholar, violations)
+	}
+}
+
+func characterSanitizeEnum(field *string, options []string, violations *int) {
+	if *field == "" {
+		return
+	}
+	canonical, ok := characterCanonicalOption(*field, options)
+	if ok {
+		*field = canonical
+		return
+	}
+	(*violations)++
+	if len(options) > 0 {
+		*field = options[0]
+	} else {
+		*field = ""
+	}
+}
+
+func characterClearEnum(field *string, violations *int) {
+	if *field == "" {
+		return
+	}
+	(*violations)++
+	*field = ""
+}
+
+func characterClearOptions(values *[]string, violations *int) {
+	if len(*values) == 0 {
+		return
+	}
+	(*violations)++
+	*values = nil
 }
 
 //nolint:gocyclo
