@@ -788,3 +788,52 @@ func assertUniqueList(t *testing.T, value string) {
 		seen[part] = true
 	}
 }
+
+func TestCharacterBuildCountsMissingRequiredSelections(t *testing.T) {
+	tests := []struct {
+		name      string
+		selection generation.Selection
+		clear     func(*generation.CharacterBuild)
+	}{
+		{
+			name:      "Happy path: Rogue without Thieves' Cant language",
+			selection: generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"},
+			clear:     func(build *generation.CharacterBuild) { build.ThievesCantLanguage = "" },
+		},
+		{
+			name:      "Happy path: Ranger without Deft Explorer languages",
+			selection: generation.Selection{Class: "Ranger", Species: "Human", Background: "Sage", Level: 5, Subclass: "Hunter"},
+			clear:     func(build *generation.CharacterBuild) { build.DeftExplorerLanguages = nil },
+		},
+		{
+			name:      "Happy path: Cleric without Blessed Strikes",
+			selection: generation.Selection{Class: "Cleric", Species: "Human", Background: "Acolyte", Level: 7, Subclass: "Life Domain"},
+			clear:     func(build *generation.CharacterBuild) { build.BlessedStrike = "" },
+		},
+		{
+			name:      "Happy path: Circle of the Land without terrain",
+			selection: generation.Selection{Class: "Druid", Species: "Human", Background: "Sage", Level: 3, Subclass: "Circle of the Land"},
+			clear:     func(build *generation.CharacterBuild) { build.CircleTerrain = "" },
+		},
+		{
+			name:      "Happy path: level 19 without Epic Boon",
+			selection: generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 19, Subclass: "Champion"},
+			clear:     func(build *generation.CharacterBuild) { build.EpicBoon = "" },
+		},
+		{
+			name:      "Happy path: Barbarian without Primal Knowledge",
+			selection: generation.Selection{Class: "Barbarian", Species: "Human", Background: "Soldier", Level: 3, Subclass: "Path of the Berserker"},
+			clear:     func(build *generation.CharacterBuild) { build.PrimalKnowledge = "" },
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			build := characterBuildFromSchema(t, tc.selection)
+			tc.clear(&build)
+			order := generation.CharacterOrder{Name: "Probe", Species: tc.selection.Species, Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+			_, violations, err := generation.BuildCharacterWithChoices(tc.selection, order)
+			require.NoError(t, err)
+			assert.Positive(t, violations)
+		})
+	}
+}

@@ -52,6 +52,8 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	characterBuildSanitizeSelections(class, species, level, options, build, &violations)
 	if fillDefaults {
 		characterBuildFillDefaults(class, species, background, subclass, level, options, build, &violations)
+	} else {
+		characterCountMissingSelections(class, species, level, options, build, &violations)
 	}
 	characterBuildSpeciesRequirements(species, build, &violations)
 	characterBuildVersatileFeatChoices(background, build, &violations)
@@ -445,6 +447,28 @@ func characterCorrectList(values, options []string, count int) ([]string, int) {
 		violations++
 	}
 	return out, violations
+}
+
+//nolint:gocyclo
+func characterCountMissingSelections(class catalog.Class, species catalog.Species, level int, options characterBuildOptions, build *CharacterBuild, violations *int) {
+	if class.Name == characterClassNameRogue && build.ThievesCantLanguage == "" {
+		(*violations)++
+	}
+	if class.Name == characterClassNameRanger && level >= 2 && len(build.DeftExplorerLanguages) < 2 {
+		*violations += 2 - len(build.DeftExplorerLanguages)
+	}
+	if class.Name == characterClassNameCleric && characterHasFeature(class, level, characterFeatureBlessedStrikes) && build.BlessedStrike == "" {
+		(*violations)++
+	}
+	if len(options.circleTerrain) > 0 && build.CircleTerrain == "" {
+		(*violations)++
+	}
+	if options.epicBoonCount > 0 && build.EpicBoon == "" {
+		(*violations)++
+	}
+	if class.Name == characterClassNameBarbarian && characterHasFeature(class, level, "Primal Knowledge") && build.PrimalKnowledge == "" {
+		(*violations)++
+	}
 }
 
 //nolint:gocyclo
