@@ -129,6 +129,12 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 	options.skillCount = class.SkillChoices.Count
 	options.cantrips, options.cantripCount = characterLegalCantrips(class, level)
 	options.prepared, options.preparedCount = characterLegalPrepared(class, level)
+	alwaysPrepared := map[string]bool{}
+	for _, name := range characterAlwaysPreparedSpells(species, subclass, level) {
+		alwaysPrepared[name] = true
+	}
+	options.cantrips = characterSpellsWithout(options.cantrips, alwaysPrepared)
+	options.prepared = characterSpellsWithout(options.prepared, alwaysPrepared)
 	options.fightingStyles = characterLegalFightingStyles(class, level)
 	options.weaponMastery, options.masteryCount = characterLegalWeaponMastery(class, level)
 	options.expertise, options.expertiseCount = characterLegalExpertise(class, species, background, level)
@@ -203,12 +209,32 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 		options.tools = nil
 	}
 	feat, ok := findFeat(catalog.MustLoadFeats().Feats, background.FeatID)
-	if ok && feat.ID == "magic_initiate" {
-		options.magicInitiateCantrips = characterSpellsForList(background.FeatOption, level, true)
-		options.magicInitiateSpells = characterSpellsForList(background.FeatOption, level, false)
-		options.magicInitiateAbilities = []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}
+	if ok {
+		if !feat.Repeatable {
+			options.originFeats = characterOptionsExcept(options.originFeats, feat.Name)
+			options.asiFeats = characterOptionsExcept(options.asiFeats, feat.Name)
+		}
+		if feat.ID == characterFeatMagicInitiateID {
+			options.magicInitiateCantrips = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, true), alwaysPrepared)
+			options.magicInitiateSpells = characterSpellsWithout(characterSpellsForList(background.FeatOption, level, false), alwaysPrepared)
+			options.magicInitiateAbilities = []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}
+		}
 	}
 	return options
+}
+
+func characterSpellsWithout(options []string, blocked map[string]bool) []string {
+	if len(blocked) == 0 {
+		return options
+	}
+	out := make([]string, 0, len(options))
+	for _, option := range options {
+		if blocked[option] {
+			continue
+		}
+		out = append(out, option)
+	}
+	return out
 }
 
 func characterLegalSkills(class catalog.Class, background catalog.Background) []string {
@@ -699,9 +725,9 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 		addOptionalEnum("size", options.sizes)
 		addOptionalEnum("skillful", characterSkills)
 		addOptionalEnum("versatileFeat", options.originFeats)
-		addOptionalEnum("versatileMagicInitiateList", []string{characterListCleric, characterListDruid, characterListWizard})
-		addOptionalArray("versatileMagicInitiateCantrips", characterMagicInitiateCantrips(options.level), 2)
-		addOptionalEnum("versatileMagicInitiateSpell", characterMagicInitiateSpells(options.level))
+		addOptionalEnum("versatileMagicInitiateList", characterMagicInitiateListChoices(options.background))
+		addOptionalArray("versatileMagicInitiateCantrips", characterVersatileMagicInitiateCantrips(options.background, options.level), 2)
+		addOptionalEnum("versatileMagicInitiateSpell", characterVersatileMagicInitiateSpells(options.background, options.level))
 		addOptionalEnum("versatileMagicInitiateAbility", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 		addOptionalEnum("keenSenses", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
 		addOptionalEnum("draconicAncestry", characterSpeciesOptionsByName(characterSpeciesDragonborn))
@@ -722,9 +748,9 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 	if options.species.Name == characterSpeciesHuman {
 		addEnum("skillful", characterSkills)
 		addEnum("versatileFeat", options.originFeats)
-		addOptionalEnum("versatileMagicInitiateList", []string{characterListCleric, characterListDruid, characterListWizard})
-		addOptionalArray("versatileMagicInitiateCantrips", characterMagicInitiateCantrips(options.level), 2)
-		addOptionalEnum("versatileMagicInitiateSpell", characterMagicInitiateSpells(options.level))
+		addOptionalEnum("versatileMagicInitiateList", characterMagicInitiateListChoices(options.background))
+		addOptionalArray("versatileMagicInitiateCantrips", characterVersatileMagicInitiateCantrips(options.background, options.level), 2)
+		addOptionalEnum("versatileMagicInitiateSpell", characterVersatileMagicInitiateSpells(options.background, options.level))
 		addOptionalEnum("versatileMagicInitiateAbility", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 	}
 	if options.species.Name == characterSpeciesElf {
@@ -845,9 +871,9 @@ func writeCharacterBuildOptions(b *strings.Builder, options characterBuildOption
 	if options.speciesOpen {
 		writeOptionList("Skillful skill", characterSkills)
 		writeOptionList("Origin feat", options.originFeats)
-		writeOptionList("Versatile Magic Initiate list", []string{characterListCleric, characterListDruid, characterListWizard})
-		writeOptionList("Versatile Magic Initiate cantrips", characterMagicInitiateCantrips(options.level))
-		writeOptionList("Versatile Magic Initiate level 1 spell", characterMagicInitiateSpells(options.level))
+		writeOptionList("Versatile Magic Initiate list", characterMagicInitiateListChoices(options.background))
+		writeOptionList("Versatile Magic Initiate cantrips", characterVersatileMagicInitiateCantrips(options.background, options.level))
+		writeOptionList("Versatile Magic Initiate level 1 spell", characterVersatileMagicInitiateSpells(options.background, options.level))
 		writeOptionList("Versatile Magic Initiate ability", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 		writeOptionList("Keen Senses skill", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
 		writeOptionList("Dragonborn ancestry", characterSpeciesOptionsByName(characterSpeciesDragonborn))
@@ -859,9 +885,9 @@ func writeCharacterBuildOptions(b *strings.Builder, options characterBuildOption
 	if options.species.Name == characterSpeciesHuman {
 		writeOptionList("Skillful skill", characterSkills)
 		writeOptionList("Origin feat", options.originFeats)
-		writeOptionList("Versatile Magic Initiate list", []string{characterListCleric, characterListDruid, characterListWizard})
-		writeOptionList("Versatile Magic Initiate cantrips", characterMagicInitiateCantrips(options.level))
-		writeOptionList("Versatile Magic Initiate level 1 spell", characterMagicInitiateSpells(options.level))
+		writeOptionList("Versatile Magic Initiate list", characterMagicInitiateListChoices(options.background))
+		writeOptionList("Versatile Magic Initiate cantrips", characterVersatileMagicInitiateCantrips(options.background, options.level))
+		writeOptionList("Versatile Magic Initiate level 1 spell", characterVersatileMagicInitiateSpells(options.background, options.level))
 		writeOptionList("Versatile Magic Initiate ability", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 	}
 	if options.species.Name == "Elf" {
@@ -912,12 +938,12 @@ func ParseCharacterBuild(raw json.RawMessage) (CharacterOrder, error) {
 	return order, nil
 }
 
-func characterMagicInitiateCantrips(level int) []string {
-	return characterSpellUnion([]string{characterListCleric, characterListDruid, characterListWizard}, level, true)
+func characterVersatileMagicInitiateCantrips(background catalog.Background, level int) []string {
+	return characterSpellUnion(characterMagicInitiateListChoices(background), level, true)
 }
 
-func characterMagicInitiateSpells(level int) []string {
-	return characterSpellUnion([]string{characterListCleric, characterListDruid, characterListWizard}, level, false)
+func characterVersatileMagicInitiateSpells(background catalog.Background, level int) []string {
+	return characterSpellUnion(characterMagicInitiateListChoices(background), level, false)
 }
 
 func characterSpellUnion(lists []string, level int, cantrips bool) []string {

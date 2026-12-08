@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
+	"strings"
 	"testing"
 
 	"legnaris/backend/internal/generation"
@@ -201,6 +203,7 @@ func TestCharacterBuildSheetsReviewSample(t *testing.T) {
 		assert.Contains(t, text, name)
 	}
 	assert.Contains(t, text, "violations 0")
+	assert.Contains(t, text, "Shortbow +6 (Archery +2)")
 	assert.NotContains(t, text, "C5/C6")
 }
 
@@ -229,56 +232,184 @@ func characterBuildFromSchema(t *testing.T, selection generation.Selection) gene
 	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
 	properties := branch["properties"].(map[string]any)
 	build := map[string]any{}
-	for name, rawProperty := range properties {
-		property, ok := rawProperty.(map[string]any)
-		if !ok {
-			continue
-		}
-		if name == "class" {
-			build[name] = firstEnum(property)
-			continue
-		}
-		if enum, ok := property["enum"].([]any); ok && len(enum) > 0 {
-			build[name] = enum[0]
-			continue
-		}
-		if property["type"] == "array" {
-			count := int(numberAsFloat(property["minItems"]))
-			if count <= 0 {
-				continue
+	usedSpells := map[string]bool{}
+	usedSkills := map[string]bool{}
+	usedLanguages := map[string]bool{"Common": true}
+	for _, background := range catalog.MustLoadBackgrounds().Backgrounds {
+		if strings.EqualFold(background.Name, selection.Background) {
+			for _, skill := range background.Skills {
+				usedSkills[skill] = true
 			}
-			items := property["items"].(map[string]any)
-			if itemProperties, ok := items["properties"].(map[string]any); ok {
-				entries := make([]any, 0, count)
-				for index := 0; index < count; index++ {
-					entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
-					if ability, ok := itemProperties["ability"].(map[string]any); ok {
-						entry["ability"] = firstEnum(ability)
-					}
-					entries = append(entries, entry)
+		}
+	}
+	pick := func(enum []any, used map[string]bool) any {
+		for _, raw := range enum {
+			value := raw.(string)
+			if !used[value] {
+				used[value] = true
+				return raw
+			}
+		}
+		if len(enum) > 0 {
+			return enum[0]
+		}
+		return nil
+	}
+	addEnum := func(name string, property map[string]any, used map[string]bool) {
+		enum, _ := property["enum"].([]any)
+		if len(enum) == 0 {
+			return
+		}
+		build[name] = pick(enum, used)
+	}
+	addArray := func(name string, property map[string]any, used map[string]bool) {
+		count := int(numberAsFloat(property["minItems"]))
+		if count <= 0 {
+			return
+		}
+		items := property["items"].(map[string]any)
+		if itemProperties, ok := items["properties"].(map[string]any); ok {
+			entries := make([]any, 0, count)
+			for index := 0; index < count; index++ {
+				entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
+				if ability, ok := itemProperties["ability"].(map[string]any); ok {
+					entry["ability"] = firstEnum(ability)
 				}
-				build[name] = entries
+				entries = append(entries, entry)
+			}
+			build[name] = entries
+			return
+		}
+		enum, _ := items["enum"].([]any)
+		values := make([]any, 0, count)
+		for _, raw := range enum {
+			if len(values) >= count {
+				break
+			}
+			value := raw.(string)
+			if used[value] {
 				continue
 			}
-			enum, _ := items["enum"].([]any)
+			used[value] = true
+			values = append(values, raw)
+		}
+		if len(values) > 0 {
+			build[name] = values
+		}
+	}
+	processed := map[string]bool{}
+	process := func(name string) {
+		if processed[name] {
+			return
+		}
+		rawProperty, ok := properties[name]
+		if !ok {
+			return
+		}
+		processed[name] = true
+		property := rawProperty.(map[string]any)
+		switch name {
+		case "class":
+			build[name] = firstEnum(property)
+		case "skills":
+			addArray(name, property, usedSkills)
+		case "skillful", "keenSenses", "primalKnowledge":
+			addEnum(name, property, usedSkills)
+		case "scholar", "deftExplorerSkill":
+			enum, _ := property["enum"].([]any)
+			for _, raw := range enum {
+				if usedSkills[raw.(string)] {
+					build[name] = raw
+					break
+				}
+			}
+		case "expertise":
+			count := int(numberAsFloat(property["minItems"]))
+			enum, _ := property["items"].(map[string]any)["enum"].([]any)
 			values := make([]any, 0, count)
-			for index := 0; index < count && index < len(enum); index++ {
-				values = append(values, enum[index])
+			for _, raw := range enum {
+				if len(values) >= count {
+					break
+				}
+				if usedSkills[raw.(string)] {
+					values = append(values, raw)
+				}
 			}
 			if len(values) > 0 {
 				build[name] = values
 			}
-			continue
-		}
-		if property["type"] == "object" {
-			items := property["items"].(map[string]any)
-			itemProperties := items["properties"].(map[string]any)
-			entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
-			if ability, ok := itemProperties["ability"].(map[string]any); ok {
-				entry["ability"] = firstEnum(ability)
+		case "elvenLineage", "gnomishLineage", "fiendishLegacy":
+			addEnum(name, property, usedSpells)
+			selected, _ := build[name].(string)
+			for _, lineage := range catalog.MustLoadSpecies().Lineages {
+				if !strings.EqualFold(lineage.Name, selected) {
+					continue
+				}
+				for _, granted := range lineage.Spells {
+					if granted.Level <= selection.Level {
+						usedSpells[granted.Name] = true
+					}
+				}
 			}
-			build[name] = []any{entry}
+		case "circleTerrain":
+			enum, _ := property["enum"].([]any)
+			if len(enum) == 0 {
+				return
+			}
+			build[name] = enum[0]
+			terrain := enum[0].(string)
+			for _, subclass := range catalog.MustLoadSubclasses().Subclasses {
+				if subclass.ClassID != strings.ToLower(selection.Class) {
+					continue
+				}
+				for _, prepared := range subclass.PreparedSpells {
+					if prepared.ClassLevel <= selection.Level && strings.EqualFold(prepared.Option, terrain) {
+						usedSpells[prepared.Name] = true
+					}
+				}
+			}
+		case "cantrips", "preparedSpells", "magicInitiateCantrips", "versatileMagicInitiateCantrips":
+			addArray(name, property, usedSpells)
+		case "magicInitiateSpell", "versatileMagicInitiateSpell", "versatileMagicInitiateList", "versatileMagicInitiateAbility", "versatileFeat":
+			addEnum(name, property, usedSpells)
+		case "languages", "deftExplorerLanguages":
+			addArray(name, property, usedLanguages)
+		case "thievesCantLanguage":
+			addEnum(name, property, usedLanguages)
+		default:
+			if enum, ok := property["enum"].([]any); ok && len(enum) > 0 {
+				build[name] = enum[0]
+			} else if property["type"] == "array" {
+				addArray(name, property, map[string]bool{})
+			} else if property["type"] == "object" {
+				items := property["items"].(map[string]any)
+				itemProperties := items["properties"].(map[string]any)
+				entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
+				if ability, ok := itemProperties["ability"].(map[string]any); ok {
+					entry["ability"] = firstEnum(ability)
+				}
+				build[name] = []any{entry}
+			}
 		}
+	}
+	order := []string{
+		"class", "skills", "skillful", "keenSenses", "primalKnowledge", "expertise",
+		"scholar", "deftExplorerSkill", "elvenLineage", "gnomishLineage", "fiendishLegacy",
+		"circleTerrain", "cantrips", "preparedSpells", "versatileFeat",
+		"magicInitiateCantrips", "magicInitiateSpell", "versatileMagicInitiateList",
+		"versatileMagicInitiateCantrips", "versatileMagicInitiateSpell", "versatileMagicInitiateAbility",
+		"languages", "thievesCantLanguage", "deftExplorerLanguages", "tools",
+	}
+	for _, name := range order {
+		process(name)
+	}
+	remaining := make([]string, 0, len(properties))
+	for name := range properties {
+		remaining = append(remaining, name)
+	}
+	sort.Strings(remaining)
+	for _, name := range remaining {
+		process(name)
 	}
 	encoded, err := json.Marshal(build)
 	require.NoError(t, err)
@@ -456,6 +587,10 @@ func TestCharacterBuildVersatileMagicInitiate(t *testing.T) {
 
 	incomplete := characterBuildFromSchema(t, selection)
 	incomplete.VersatileFeat = "Magic Initiate"
+	incomplete.VersatileMagicInitiateList = ""
+	incomplete.VersatileMagicInitiateCantrips = nil
+	incomplete.VersatileMagicInitiateSpell = ""
+	incomplete.VersatileMagicInitiateAbility = ""
 	incompleteOrder := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}, Build: &incomplete}
 	values, violations, err = generation.BuildCharacterWithChoices(selection, incompleteOrder)
 	require.NoError(t, err)
@@ -572,5 +707,66 @@ func TestCharacterBuildInvocationCantripPrerequisites(t *testing.T) {
 			assert.Positive(t, violations)
 			assert.False(t, featureNames[tc.invocation])
 		})
+	}
+}
+
+func TestCharacterBuildReplenishesDuplicateChoices(t *testing.T) {
+	t.Run("Happy path: duplicate Skillful is replaced", func(t *testing.T) {
+		selection := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+		build := characterBuildFromSchema(t, selection)
+		build.Skillful = build.Skills[0]
+		order := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+		values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+		require.NoError(t, err)
+		assert.Positive(t, violations)
+		proficient := 0
+		for _, raw := range values["skills"].(map[string]any) {
+			if raw.(map[string]any)["rank"].(int) > 0 {
+				proficient++
+			}
+		}
+		assert.Equal(t, 5, proficient)
+	})
+
+	t.Run("Happy path: duplicate Thieves' Cant language is replaced", func(t *testing.T) {
+		selection := generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief"}
+		build := characterBuildFromSchema(t, selection)
+		build.Languages = []string{"Dwarvish", "Elvish"}
+		build.ThievesCantLanguage = "Dwarvish"
+		order := generation.CharacterOrder{Name: "Nix", Species: "Halfling", Order: []string{"dexterity", "constitution", "wisdom", "charisma", "intelligence", "strength"}, Build: &build}
+		values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+		require.NoError(t, err)
+		assert.Positive(t, violations)
+		assertUniqueList(t, values["identity"].(map[string]any)["languages"].(string))
+	})
+
+	t.Run("Happy path: fixed tool is not chosen twice", func(t *testing.T) {
+		selection := generation.Selection{Class: "Monk", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Warrior of the Open Hand"}
+		build := characterBuildFromSchema(t, selection)
+		build.Tools = []string{"Calligrapher's Supplies"}
+		order := generation.CharacterOrder{Name: "Kai", Species: "Human", Order: []string{"dexterity", "wisdom", "constitution", "strength", "charisma", "intelligence"}, Build: &build}
+		values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+		require.NoError(t, err)
+		assert.Positive(t, violations)
+		assertUniqueList(t, values["identity"].(map[string]any)["tools"].(string))
+	})
+
+	t.Run("Happy path: duplicate background feat is counted", func(t *testing.T) {
+		selection := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+		build := characterBuildFromSchema(t, selection)
+		build.VersatileFeat = "Savage Attacker"
+		order := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+		_, violations, err := generation.BuildCharacterWithChoices(selection, order)
+		require.NoError(t, err)
+		assert.Positive(t, violations)
+	})
+}
+
+func assertUniqueList(t *testing.T, value string) {
+	t.Helper()
+	seen := map[string]bool{}
+	for _, part := range strings.Split(value, ", ") {
+		require.False(t, seen[part], "duplicate entry %s", part)
+		seen[part] = true
 	}
 }

@@ -219,14 +219,19 @@ Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocation pr
 validated against the selected build, including spell attack-roll and range metadata; repeatable
 invocations are out of scope. Scholar and Deft Explorer use the class/background
 proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate has its own list,
-cantrip, spell and ability fields, required once that feat is chosen. The prompt lists the same
-options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+cantrip, spell and ability fields, required once that feat is chosen. Prepared and cantrip enums
+exclude spells already granted as always prepared by the species, subclass or background feat;
+the builder also rejects and replenishes duplicates across class, Magic Initiate, lineage, terrain
+and invocations, and counts duplicate skills, languages, tools and feats. An invariant test walks
+all classes, subclasses and representative levels to check no spell is duplicated and the spell
+total matches the expected grants plus choices. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
 missing ones and returns the violation count before/while correcting; the worker retries a
 response that still has violations, so it never assembles an incomplete sheet.
 `character_build_test.go` covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
-has five legal build samples with their choices and resulting sheet values (spellbook contents and Evocation
-Savant are out of scope; C5 prepares spells without the full spellbook). The eval is not run with
+has five legal build samples with their choices and resulting sheet values, including the attack
+bonus needed to check Archery (spellbook contents and Evocation Savant are out of scope; C5
+prepares spells without the full spellbook). The eval is not run with
 paid OpenRouter in this task.
 Weapon Mastery notes say whether a weapon's property requires the Weapon Mastery feature, the
 class's chosen weapon types, or is unavailable for the class (for example, Barbarian Weapon

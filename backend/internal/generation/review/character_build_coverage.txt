@@ -14,7 +14,7 @@ resolved | Boon of Irresistible Offense | Epic Boon enum
 resolved | Boon of Spell Recall | Epic Boon enum
 resolved | Boon of Truesight | Epic Boon enum
 resolved | Boon of the Night Spirit | Epic Boon enum
-resolved | Cantrips | schema array and spell list
+resolved | Cantrips | schema array; excludes always-prepared and replenishes duplicates
 resolved | Circle of the Land Spells | Circle terrain enum and subclass spells
 resolved | Circle of the Land terrain | schema terrain enum and subclass spells
 resolved | Class skills | schema exact skill array
@@ -35,14 +35,14 @@ resolved | Great Weapon Fighting | Fighting Style enum
 resolved | Keen Senses | schema skill enum and proficiency
 resolved | Languages | schema exact two-language array
 out_of_scope | Lessons of the First Ones (repeatable) | C5 stores a single invocation pick
-resolved | Magic Initiate | schema cantrips, level 1 spell and ability
+resolved | Magic Initiate | schema cantrips, level 1 spell and ability; duplicate list choice handled
 out_of_scope | Magical Secrets | extra spell choices are outside C5
 resolved | Metamagic | schema array and feature names
 out_of_scope | Mystic Arcanum (level 6 spell) | Warlock high-level spell choices are outside C5
 out_of_scope | Mystic Arcanum (level 7 spell) | Warlock high-level spell choices are outside C5
 out_of_scope | Mystic Arcanum (level 8 spell) | Warlock high-level spell choices are outside C5
 out_of_scope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices are outside C5
-resolved | Prepared spells | schema array and spell list
+resolved | Prepared spells | schema array; excludes always-prepared and replenishes duplicates
 resolved | Primal Knowledge | schema Barbarian skill enum and proficiency
 resolved | Primal Order | schema enum and class training
 out_of_scope | Repelling Blast (repeatable) | C5 stores a single invocation pick

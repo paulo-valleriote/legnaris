@@ -568,6 +568,34 @@ func characterFeatures(class catalog.Class, species catalog.Species, background 
 	return features
 }
 
+func characterAlwaysPreparedSpells(species catalog.Species, subclass string, level int) []string {
+	seen := map[string]bool{}
+	var out []string
+	add := func(name string) {
+		if name == "" || seen[name] {
+			return
+		}
+		seen[name] = true
+		out = append(out, name)
+	}
+	for _, granted := range species.Spells {
+		if granted.AlwaysPrepared && granted.Level <= level {
+			add(granted.Name)
+		}
+	}
+	for _, candidate := range catalog.MustLoadSubclasses().Subclasses {
+		if candidate.Name != subclass {
+			continue
+		}
+		for _, prepared := range candidate.PreparedSpells {
+			if prepared.ClassLevel <= level && prepared.Option == "" {
+				add(prepared.Name)
+			}
+		}
+	}
+	return out
+}
+
 func characterSpells(species catalog.Species, subclass string, level int) []any {
 	spells := catalog.MustLoadSpells().Spells
 	seen := map[string]bool{}
@@ -629,7 +657,7 @@ func characterFeatEffectFor(id string) characterFeatEffect {
 		return characterFeatEffect{AC: 1}
 	case "archery":
 		return characterFeatEffect{RangedAttack: 2}
-	case "magic_initiate":
+	case characterFeatMagicInitiateID:
 		return characterFeatEffect{Resource: characterFeatMagicInitiate}
 	default:
 		return characterFeatEffect{}
