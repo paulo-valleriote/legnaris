@@ -1025,3 +1025,32 @@ func spellClassIDs(spell Spell) []string {
 	}
 	return ids
 }
+
+func TestSpellAttackRollMetadata(t *testing.T) {
+	expected := map[string]bool{
+		"Acid Splash":     false,
+		"Chill Touch":     true,
+		"Eldritch Blast":  true,
+		"Fire Bolt":       true,
+		"Poison Spray":    false,
+		"Produce Flame":   true,
+		"Ray of Frost":    true,
+		"Sacred Flame":    false,
+		"Shillelagh":      false,
+		"Shocking Grasp":  true,
+		"Sorcerous Burst": true,
+		"Starry Wisp":     true,
+		"True Strike":     true,
+		"Vicious Mockery": false,
+	}
+	seen := 0
+	for _, spell := range MustLoadSpells().Spells {
+		want, ok := expected[spell.Name]
+		if !ok {
+			continue
+		}
+		seen++
+		assert.Equal(t, want, spell.AttackRoll, spell.Name)
+	}
+	assert.Len(t, expected, seen)
+}
