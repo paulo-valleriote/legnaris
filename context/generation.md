@@ -203,7 +203,7 @@ Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Inter
 creates one attack for every weapon in the starting package, with range and properties. Fighting
 Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
 prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
-Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
+Magic Initiate and Human Versatile Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
 details (`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with
 the per-feature choices, so the sheet document keeps the choices and the details. The text
 is user-facing: `TestCharacterGeneratedTextIsUserFacing` rejects internal markers such as C5/C6,
@@ -215,8 +215,9 @@ generation-to-accept path and old sheets without the fields are covered by `Crea
 and `build` as an `anyOf` branch for the resolved class. Each branch uses exact arrays and enums
 from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
 Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
-Primal Order, Circle terrain, languages, tools and Magic Initiate. The prompt lists the same
-options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocations with prerequisites
+are out of scope; Skilled is out of scope. Human Versatile Magic Initiate has its own list,
+cantrip, spell and ability fields. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
 missing ones and returns the violation count before/while correcting; `character_build_test.go`
 covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`

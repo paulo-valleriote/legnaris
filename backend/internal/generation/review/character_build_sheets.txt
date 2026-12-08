@@ -4,25 +4,25 @@ Choices are the build selections; Skills, Spells, Features, Details and Attacks 
 Source: SRD 5.2.1 catalog; no paid OpenRouter execution.
 
 === Bran — Human Fighter 5 ===
-Choices: class Fighter; skills [acrobatics insight]; cantrips []; prepared []; fighting "Archery"; mastery [Flail Greatsword Javelin Spear]; expertise []; metamagic []; ASI [{Ability Score Improvement strength}]; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools [Gaming Set]; magic initiate []/""/""; species ""/""; divine ""; primal ""; terrain ""
+Choices: class Fighter; skills [acrobatics insight]; cantrips []; prepared []; fighting "Archery"; mastery [Flail Greatsword Javelin Spear]; expertise []; metamagic []; ASI [{Ability Score Improvement strength}]; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools [Dice]; magic initiate []/""/""; skillful "perception"; versatile "Alert"; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
 Skills: [acrobatics=1 athletics=1 insight=1 intimidation=1 perception=1]
 Spells: []
 Features: [Ability Score Improvement Action Surge (one use) Alert Archery Extra Attack Fighter Subclass Fighting Style Improved Critical Remarkable Athlete Resourceful Savage Attacker Second Wind Skillful Tactical Mind Tactical Shift Versatile Weapon Mastery]
-Details: Medium; Common, Dwarvish, Elvish; Gaming Set
+Details: Medium; Common, Dwarvish, Elvish; Dice
 Attacks: [Flail [Mastery: sap] Greatsword [Mastery: graze; Two-handed] Javelin [Mastery: slow; Thrown] Shortbow [Mastery: vex (choose 4 Simple or Martial weapon types to use it); Ammunition (80/320 ft; arrow); Two-handed] Spear [Mastery: sap; Thrown; Versatile (1d8)]]
 
 === Iria — Human Wizard 3 ===
-Choices: class Wizard; skills [insight investigation]; cantrips [Fire Bolt Light Mage Hand]; prepared [Magic Missile Shield Sleep Thunderwave Detect Magic Feather Fall]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; species ""/""; divine ""; primal ""; terrain ""
+Choices: class Wizard; skills [insight investigation]; cantrips [Fire Bolt Light Mage Hand]; prepared [Magic Missile Shield Sleep Thunderwave Detect Magic Feather Fall]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar "history"; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
-Skills: [arcana=1 history=1 insight=2 investigation=1 perception=1]
+Skills: [arcana=1 history=2 insight=1 investigation=1 perception=1]
 Spells: [Acid Splash Chill Touch Detect Magic Feather Fall Find Familiar Fire Bolt Light Mage Hand Magic Missile Shield Sleep Thunderwave]
 Features: [Alert Arcane Recovery Evocation Savant Magic Initiate Potent Cantrip Resourceful Ritual Adept Scholar Skillful Spellcasting Versatile Wizard Subclass]
 Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies
 Attacks: [Dagger [Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)] Quarterstaff [Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)]]
 
 === Dara — Dwarf Cleric 3 ===
-Choices: class Cleric; skills [history medicine]; cantrips [Guidance Light Sacred Flame]; prepared [Bless Cure Wounds Healing Word Guiding Bolt Shield of Faith Detect Magic]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size ""; languages [Giant Orc]; tools []; magic initiate [Mending Resistance]/"Detect Evil and Good"/"wisdom"; species ""/""; divine "Protector"; primal ""; terrain ""
+Choices: class Cleric; skills [history medicine]; cantrips [Guidance Light Sacred Flame]; prepared [Bless Cure Wounds Healing Word Guiding Bolt Shield of Faith Detect Magic]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size ""; languages [Giant Orc]; tools []; magic initiate [Mending Resistance]/"Detect Evil and Good"/"wisdom"; skillful ""; versatile ""; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine "Protector"; primal ""; terrain ""
 Build: violations 0
 Skills: [history=1 insight=1 medicine=1 religion=1]
 Spells: [Aid Bless Cure Wounds Detect Evil and Good Detect Magic Guidance Guiding Bolt Healing Word Lesser Restoration Light Mending Resistance Sacred Flame Shield of Faith]
@@ -31,7 +31,7 @@ Details: Medium; Common, Giant, Orc; Calligrapher's Supplies
 Attacks: [Mace [Mastery: sap (requires the Weapon Mastery feature)]]
 
 === Sora — Human Sorcerer 3 ===
-Choices: class Sorcerer; skills [insight persuasion]; cantrips [Fire Bolt Light Mage Hand Prestidigitation]; prepared [Burning Hands Detect Magic Magic Missile Shield Chromatic Orb Grease]; fighting ""; mastery []; expertise []; metamagic [Careful Spell Quickened Spell]; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; species ""/""; divine ""; primal ""; terrain ""
+Choices: class Sorcerer; skills [insight persuasion]; cantrips [Fire Bolt Light Mage Hand Prestidigitation]; prepared [Burning Hands Detect Magic Magic Missile Shield Chromatic Orb Grease]; fighting ""; mastery []; expertise []; metamagic [Careful Spell Quickened Spell]; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Acid Splash Chill Touch]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
 Skills: [arcana=1 history=1 insight=1 perception=1 persuasion=1]
 Spells: [Acid Splash Alter Self Burning Hands Chill Touch Chromatic Orb Command Detect Magic Dragon's Breath Find Familiar Fire Bolt Grease Light Mage Hand Magic Missile Prestidigitation Shield]
@@ -40,7 +40,7 @@ Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies
 Attacks: [Dagger [Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)] Quarterstaff [Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)] Spear [Mastery: sap (requires the Weapon Mastery feature); Thrown (20/60 ft); Versatile (1d8)]]
 
 === Nix — Halfling Rogue 5 ===
-Choices: class Rogue; skills [acrobatics athletics deception insight]; cantrips []; prepared []; fighting ""; mastery [Dagger Shortbow]; expertise [sleightOfHand stealth]; metamagic []; ASI [{Ability Score Improvement dexterity}]; equipment A/A; size "small"; languages [Dwarvish Elvish]; tools []; magic initiate []/""/""; species ""/""; divine ""; primal ""; terrain ""
+Choices: class Rogue; skills [acrobatics athletics deception insight]; cantrips []; prepared []; fighting ""; mastery [Dagger Shortbow]; expertise [sleightOfHand stealth]; metamagic []; ASI [{Ability Score Improvement dexterity}]; equipment A/A; size "small"; languages [Dwarvish Elvish]; tools []; magic initiate []/""/""; skillful ""; versatile ""; scholar ""; deft ""; keen ""; thieves "Gnomish"; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
 Skills: [acrobatics=1 athletics=1 deception=1 insight=1 sleightOfHand=2 stealth=2]
 Spells: []

@@ -2,11 +2,13 @@ package generation_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/sheet/catalog"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,7 +53,7 @@ func TestCharacterBuildSchemaAndChoices(t *testing.T) {
 			AbilityScoreImprovements: []generation.CharacterAbilityChoice{{Feat: "Ability Score Improvement", Ability: "strength"}},
 			ClassEquipment:           "A", BackgroundEquipment: "A", Size: "medium",
 			Skillful: "perception", VersatileFeat: "Alert", Languages: []string{"Dwarvish", "Elvish"},
-			Tools: []string{"Gaming Set"},
+			Tools: []string{"Dice"},
 		},
 	}
 	values, violations, err := generation.BuildCharacterWithChoices(selection, order)
@@ -60,7 +62,7 @@ func TestCharacterBuildSchemaAndChoices(t *testing.T) {
 	identity := values["identity"].(map[string]any)
 	assert.Empty(t, identity["pendingChoices"])
 	assert.Contains(t, identity["languages"], "Dwarvish")
-	assert.Contains(t, identity["tools"], "Gaming Set")
+	assert.Contains(t, identity["tools"], "Dice")
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["acrobatics"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["insight"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["perception"].(map[string]any)["rank"], 1e-9)
@@ -110,6 +112,8 @@ func TestCharacterBuildCoverageReviewSample(t *testing.T) {
 	for name := range generation.CharacterBuildCoverage() {
 		assert.Contains(t, text, name)
 	}
+	assert.NotContains(t, text, "outofscope")
+	assert.Contains(t, text, "out_of_scope")
 }
 
 func TestCharacterBuildSchemaExactCounts(t *testing.T) {
@@ -161,7 +165,7 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 			Class: "Wizard", Skills: []string{"insight", "investigation"},
 			Cantrips:       []string{"Fire Bolt", "Light", "Mage Hand"},
 			PreparedSpells: []string{"Magic Missile", "Shield", "Sleep", "Thunderwave", "Detect Magic", "Feather Fall"},
-			Scholar:        "insight", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
+			Scholar:        "history", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
 			Languages:      []string{"Dwarvish", "Elvish"},
 			ClassEquipment: "A", BackgroundEquipment: "A",
 			MagicInitiateCantrips: []string{"Acid Splash", "Chill Touch"}, MagicInitiateSpell: "Find Familiar",
@@ -179,7 +183,7 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 	assert.Contains(t, names, "Fire Bolt")
 	assert.Contains(t, names, "Magic Missile")
 	assert.Contains(t, names, "Find Familiar")
-	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["insight"].(map[string]any)["rank"], 1e-9)
+	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["history"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["perception"].(map[string]any)["rank"], 1e-9)
 }
 
@@ -192,4 +196,284 @@ func TestCharacterBuildSheetsReviewSample(t *testing.T) {
 	}
 	assert.Contains(t, text, "violations 0")
 	assert.NotContains(t, text, "C5/C6")
+}
+
+func TestCharacterBuildSchemaProducesValidBuilds(t *testing.T) {
+	classes := catalog.MustLoad().Classes
+	for _, class := range classes {
+		for _, level := range []int{1, 5, 20} {
+			t.Run(fmt.Sprintf("%s/%d", class.Name, level), func(t *testing.T) {
+				selection := generation.Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: level}
+				build := characterBuildFromSchema(t, selection)
+				order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+				_, violations, err := generation.BuildCharacterWithChoices(selection, order)
+				require.NoError(t, err)
+				assert.Zero(t, violations)
+			})
+		}
+	}
+}
+
+func characterBuildFromSchema(t *testing.T, selection generation.Selection) generation.CharacterBuild {
+	t.Helper()
+	raw, err := generation.CharacterBuildSchema(selection)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	properties := branch["properties"].(map[string]any)
+	build := map[string]any{}
+	for name, rawProperty := range properties {
+		property, ok := rawProperty.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name == "class" {
+			build[name] = firstEnum(property)
+			continue
+		}
+		if enum, ok := property["enum"].([]any); ok && len(enum) > 0 {
+			build[name] = enum[0]
+			continue
+		}
+		if property["type"] == "array" {
+			count := int(numberAsFloat(property["minItems"]))
+			if count <= 0 {
+				continue
+			}
+			items := property["items"].(map[string]any)
+			if itemProperties, ok := items["properties"].(map[string]any); ok {
+				entries := make([]any, 0, count)
+				for index := 0; index < count; index++ {
+					entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
+					if ability, ok := itemProperties["ability"].(map[string]any); ok {
+						entry["ability"] = firstEnum(ability)
+					}
+					entries = append(entries, entry)
+				}
+				build[name] = entries
+				continue
+			}
+			enum, _ := items["enum"].([]any)
+			values := make([]any, 0, count)
+			for index := 0; index < count && index < len(enum); index++ {
+				values = append(values, enum[index])
+			}
+			if len(values) > 0 {
+				build[name] = values
+			}
+			continue
+		}
+		if property["type"] == "object" {
+			items := property["items"].(map[string]any)
+			itemProperties := items["properties"].(map[string]any)
+			entry := map[string]any{"feat": firstEnum(itemProperties["feat"].(map[string]any))}
+			if ability, ok := itemProperties["ability"].(map[string]any); ok {
+				entry["ability"] = firstEnum(ability)
+			}
+			build[name] = []any{entry}
+		}
+	}
+	encoded, err := json.Marshal(build)
+	require.NoError(t, err)
+	var result generation.CharacterBuild
+	require.NoError(t, json.Unmarshal(encoded, &result))
+	return result
+}
+
+func firstEnum(property map[string]any) any {
+	enum, _ := property["enum"].([]any)
+	if len(enum) == 0 {
+		return nil
+	}
+	return enum[0]
+}
+
+func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
+	wizard := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	raw, err := generation.CharacterBuildSchema(wizard)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	scholar := branch["properties"].(map[string]any)["scholar"].(map[string]any)["enum"].([]any)
+	scholarOptions := make([]string, 0, len(scholar))
+	for _, raw := range scholar {
+		scholarOptions = append(scholarOptions, raw.(string))
+	}
+	assert.Equal(t, []string{"arcana", "history"}, scholarOptions)
+
+	build := characterBuildFromSchema(t, wizard)
+	build.Scholar = "medicine"
+	order := generation.CharacterOrder{Name: "Iria", Species: "Human", Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"}, Build: &build}
+	values, violations, err := generation.BuildCharacterWithChoices(wizard, order)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.InDelta(t, 0.0, values["skills"].(map[string]any)["medicine"].(map[string]any)["rank"], 1e-9)
+
+	ranger := generation.Selection{Class: "Ranger", Species: "Human", Background: "Sage", Level: 5, Subclass: "Hunter"}
+	raw, err = generation.CharacterBuildSchema(ranger)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch = object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	deft := branch["properties"].(map[string]any)["deftExplorerSkill"].(map[string]any)["enum"].([]any)
+	deftOptions := make([]string, 0, len(deft))
+	for _, raw := range deft {
+		deftOptions = append(deftOptions, raw.(string))
+	}
+	assert.Equal(t, []string{"arcana", "history"}, deftOptions)
+
+	build = characterBuildFromSchema(t, ranger)
+	build.DeftExplorerSkill = "stealth"
+	order = generation.CharacterOrder{Name: "Rin", Species: "Human", Order: []string{"dexterity", "wisdom", "constitution", "strength", "intelligence", "charisma"}, Build: &build}
+	values, violations, err = generation.BuildCharacterWithChoices(ranger, order)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+	assert.InDelta(t, 0.0, values["skills"].(map[string]any)["stealth"].(map[string]any)["rank"], 1e-9)
+}
+
+func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
+	selection := generation.Selection{Class: "Warlock", Species: "Human", Background: "Acolyte", Level: 5}
+	raw, err := generation.CharacterBuildSchema(selection)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	invocations := branch["properties"].(map[string]any)["invocations"].(map[string]any)["items"].(map[string]any)["enum"].([]any)
+	names := make([]string, 0, len(invocations))
+	for _, name := range invocations {
+		names = append(names, name.(string))
+	}
+	assert.NotContains(t, names, "Thirsting Blade")
+	assert.NotContains(t, names, "Agonizing Blast")
+	assert.Contains(t, names, "Eldritch Mind")
+
+	for _, invocation := range []string{"Thirsting Blade", "Agonizing Blast"} {
+		build := characterBuildFromSchema(t, selection)
+		build.Invocations = []string{invocation}
+		if invocation == "Agonizing Blast" {
+			build.Cantrips = nil
+		}
+		order := generation.CharacterOrder{Name: "Vex", Species: "Human", Order: []string{"charisma", "constitution", "dexterity", "wisdom", "intelligence", "strength"}, Build: &build}
+		values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+		require.NoError(t, err)
+		assert.Positive(t, violations)
+		for _, raw := range values["features"].(map[string]any)["list"].([]any) {
+			assert.NotEqual(t, invocation, raw.(map[string]any)["name"])
+		}
+	}
+}
+
+func TestCharacterBuildVersatileMagicInitiate(t *testing.T) {
+	selection := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	raw, err := generation.CharacterBuildSchema(selection)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	properties := branch["properties"].(map[string]any)
+	feats := properties["versatileFeat"].(map[string]any)["enum"].([]any)
+	featNames := make([]string, 0, len(feats))
+	for _, raw := range feats {
+		featNames = append(featNames, raw.(string))
+	}
+	assert.Contains(t, featNames, "Magic Initiate")
+	assert.NotContains(t, featNames, "Skilled")
+	for _, name := range []string{"versatileMagicInitiateList", "versatileMagicInitiateCantrips", "versatileMagicInitiateSpell", "versatileMagicInitiateAbility"} {
+		assert.Contains(t, properties, name)
+	}
+
+	build := characterBuildFromSchema(t, selection)
+	build.VersatileFeat = "Magic Initiate"
+	build.VersatileMagicInitiateList = "wizard"
+	build.VersatileMagicInitiateCantrips = []string{"Fire Bolt", "Light"}
+	build.VersatileMagicInitiateSpell = "Shield"
+	build.VersatileMagicInitiateAbility = "intelligence"
+	order := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}, Build: &build}
+	values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.Zero(t, violations)
+	names := map[string]bool{}
+	for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
+		names[raw.(map[string]any)["name"].(string)] = true
+	}
+	assert.True(t, names["Fire Bolt"])
+	assert.True(t, names["Shield"])
+	resources := map[string]bool{}
+	for _, raw := range values["resources"].(map[string]any)["list"].([]any) {
+		resources[raw.(map[string]any)["name"].(string)] = true
+	}
+	assert.True(t, resources["Magic Initiate"])
+}
+
+func TestCharacterBuildBardTools(t *testing.T) {
+	selection := generation.Selection{Class: "Bard", Species: "Human", Background: "Acolyte", Level: 5}
+	raw, err := generation.CharacterBuildSchema(selection)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	tools := branch["properties"].(map[string]any)["tools"].(map[string]any)
+	assert.InDelta(t, 3.0, tools["minItems"].(float64), 1e-9)
+	assert.InDelta(t, 3.0, tools["maxItems"].(float64), 1e-9)
+	assert.Equal(t, true, tools["uniqueItems"])
+	enum := tools["items"].(map[string]any)["enum"].([]any)
+	seen := map[string]bool{}
+	for _, raw := range enum {
+		name := raw.(string)
+		assert.NotEqual(t, "Musical Instrument", name)
+		assert.False(t, seen[name], "duplicate tool option %s", name)
+		seen[name] = true
+	}
+	assert.GreaterOrEqual(t, len(seen), 3)
+
+	build := characterBuildFromSchema(t, selection)
+	order := generation.CharacterOrder{Name: "Lyra", Species: "Human", Order: []string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"}, Build: &build}
+	values, violations, err := generation.BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.Zero(t, violations)
+	assert.Len(t, build.Tools, 3)
+	toolsText := values["identity"].(map[string]any)["tools"].(string)
+	for _, tool := range build.Tools {
+		assert.Contains(t, toolsText, tool)
+	}
+	assert.Contains(t, toolsText, "Calligrapher's Supplies")
+}
+
+func TestCharacterBuildOpenSpeciesRejectsMissingChoices(t *testing.T) {
+	selection := generation.Selection{Class: "Fighter", Species: "", Background: "Soldier", Level: 5}
+	build := characterBuildFromSchema(t, selection)
+	build.Skillful = ""
+	build.VersatileFeat = ""
+	build.Size = ""
+	order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+	_, violations, err := generation.BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.GreaterOrEqual(t, violations, 3)
+
+	elf := generation.Selection{Class: "Fighter", Species: "", Background: "Soldier", Level: 5}
+	build = characterBuildFromSchema(t, elf)
+	build.ElvenLineage = ""
+	order = generation.CharacterOrder{Name: "Probe", Species: "Elf", Order: []string{"dexterity", "strength", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+	_, violations, err = generation.BuildCharacterWithChoices(elf, order)
+	require.NoError(t, err)
+	assert.Positive(t, violations)
+}
+
+func TestCharacterBuildOpenSpeciesSchema(t *testing.T) {
+	selection := generation.Selection{Class: "Fighter", Species: "", Background: "Soldier", Level: 5}
+	raw, err := generation.CharacterBuildSchema(selection)
+	require.NoError(t, err)
+	var object map[string]any
+	require.NoError(t, json.Unmarshal(raw, &object))
+	branch := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+	properties := branch["properties"].(map[string]any)
+	for _, name := range []string{"size", "skillful", "versatileFeat", "versatileMagicInitiateList", "versatileMagicInitiateCantrips", "versatileMagicInitiateSpell", "versatileMagicInitiateAbility", "keenSenses", "draconicAncestry", "elvenLineage", "gnomishLineage", "fiendishLegacy", "giantAncestry"} {
+		assert.Contains(t, properties, name)
+	}
+	build := characterBuildFromSchema(t, selection)
+	order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
+	_, violations, err := generation.BuildCharacterWithChoices(selection, order)
+	require.NoError(t, err)
+	assert.Zero(t, violations)
 }

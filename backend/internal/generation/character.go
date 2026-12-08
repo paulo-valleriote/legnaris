@@ -59,7 +59,7 @@ const (
 )
 
 var characterAbilities = []string{
-	"strength", characterAbilityDexterity, "constitution", "intelligence", "wisdom", "charisma",
+	"strength", characterAbilityDexterity, "constitution", characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma,
 }
 
 var characterStandardArray = []int{15, 14, 13, 12, 10, 8}
@@ -706,12 +706,12 @@ func characterAddSpeciesResources(add characterAddResource, species catalog.Spec
 	switch species.Name {
 	case "Dwarf":
 		add("Stonecunning", pb, false, true)
-	case "Dragonborn":
+	case characterSpeciesDragonborn:
 		add("Breath Weapon", pb, false, true)
 		if level >= 5 {
 			add("Draconic Flight", 1, false, true)
 		}
-	case "Goliath":
+	case characterSpeciesGoliath:
 		add("Giant Ancestry", pb, false, true)
 		if level >= 5 {
 			add("Large Form", 1, false, true)
@@ -974,7 +974,7 @@ func characterArmorValues(class catalog.Class, species catalog.Species, subclass
 		setCharacterArmorChoice(values, best)
 	} else if subclass == "Draconic Sorcery" {
 		values["choiceNone"] = 1
-		values[characterKeyMisc] = int(math.Floor(float64(scores["charisma"]-10) / 2))
+		values[characterKeyMisc] = int(math.Floor(float64(scores[characterAbilityCharisma]-10) / 2))
 	} else if class.ID == "barbarian" {
 		values["choiceNone"] = 0
 		values["choiceBarbarian"] = 1
@@ -1106,7 +1106,7 @@ func characterWeaponAttack(weapon catalog.Weapon, rangedAttackBonus int, class c
 	}
 	attack := map[string]any{
 		characterKeyName: weapon.Name, characterKeyProficient: 1, characterKeyMisc: misc,
-		"damage": damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon, class, level),
+		characterKeyDamage: damage + " " + weapon.DamageType, characterKeyNotes: characterWeaponNotes(weapon, class, level),
 	}
 	for _, candidate := range characterAbilities {
 		attack["ability"+characterUpperFirst(candidate)] = 0
@@ -1126,7 +1126,7 @@ func characterUnarmedAttack(class catalog.Class, level int) map[string]any {
 	}
 	unarmed := map[string]any{
 		characterKeyName: "Unarmed Strike", characterKeyProficient: 1, characterKeyMisc: 0,
-		"damage": damage, characterKeyNotes: notes,
+		characterKeyDamage: damage, characterKeyNotes: notes,
 		"abilityStrength": 0, "abilityDexterity": 0, "abilityConstitution": 0,
 		"abilityIntelligence": 0, "abilityWisdom": 0, "abilityCharisma": 0,
 	}

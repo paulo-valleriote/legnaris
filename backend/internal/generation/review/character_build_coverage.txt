@@ -3,7 +3,7 @@ Each C5 choice resolved by the schema/builder or explicitly out of scope.
 
 Status | Choice | Detail
 resolved | Ability Score Improvement | schema exact ASI array and ability increase
-outofscope | Additional Fighting Style | C5 models the base Fighting Style only
+out_of_scope | Additional Fighting Style | C5 models the base Fighting Style only
 resolved | Archery | Fighting Style enum
 resolved | Blessed Strikes | schema enum and feature name
 resolved | Boon of Combat Prowess | Epic Boon enum
@@ -18,14 +18,14 @@ resolved | Circle of the Land Spells | Circle terrain enum and subclass spells
 resolved | Circle of the Land terrain | schema terrain enum and subclass spells
 resolved | Class skills | schema exact skill array
 resolved | Defense | Fighting Style enum
-resolved | Deft Explorer | schema skill and two language choices
+resolved | Deft Explorer | background proficient skill, Expertise, two language choices
 resolved | Divine Order | schema enum and class training
 resolved | Draconic Ancestry | species ancestry enum and feature
-resolved | Eldritch Invocations | schema array and feature names
+resolved | Eldritch Invocations | schema array; invocations with prerequisites are out of scope
 resolved | Elven Lineage | species lineage enum and spells
 resolved | Epic Boon | schema enum and feature name
-outofscope | Evocation Savant | spellbook contents are outside C5; prepared spells are modeled
-resolved | Expertise | schema array and rank 2
+out_of_scope | Evocation Savant | spellbook contents are outside C5; prepared spells are modeled
+resolved | Expertise | schema array limited to proficient skills, rank 2
 resolved | Fiendish Legacy | species lineage enum and spells
 resolved | Fighting Style | schema enum and feat effect
 resolved | Gnomish Lineage | species lineage enum and spells
@@ -33,23 +33,23 @@ resolved | Great Weapon Fighting | Fighting Style enum
 resolved | Keen Senses | schema skill enum and proficiency
 resolved | Languages | schema exact two-language array
 resolved | Magic Initiate | schema cantrips, level 1 spell and ability
-outofscope | Magical Secrets | extra spell choices are outside C5
+out_of_scope | Magical Secrets | extra spell choices are outside C5
 resolved | Metamagic | schema array and feature names
-outofscope | Mystic Arcanum (level 6 spell) | Warlock high-level spell choices are outside C5
-outofscope | Mystic Arcanum (level 7 spell) | Warlock high-level spell choices are outside C5
-outofscope | Mystic Arcanum (level 8 spell) | Warlock high-level spell choices are outside C5
-outofscope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 6 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 7 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 8 spell) | Warlock high-level spell choices are outside C5
+out_of_scope | Mystic Arcanum (level 9 spell) | Warlock high-level spell choices are outside C5
 resolved | Prepared spells | schema array and spell list
 resolved | Primal Knowledge | schema Barbarian skill enum and proficiency
 resolved | Primal Order | schema enum and class training
-resolved | Scholar | schema proficient skill enum and Expertise
-outofscope | Signature Spells | Wizard capstone choices are outside C5
+resolved | Scholar | background proficient skill enum and Expertise
+out_of_scope | Signature Spells | Wizard capstone choices are outside C5
 resolved | Size | schema species size enum
-outofscope | Skilled | Origin feat proficiencies are outside C5
+out_of_scope | Skilled | Origin feat proficiencies are outside C5
 resolved | Skillful | schema skill enum and proficiency
 resolved | Species lineage/ancestry/legacy | schema enum and lineage spells
-outofscope | Spell Mastery | Wizard capstone choices are outside C5
-outofscope | Spellbook contents | C5 prepares spells without requiring the full spellbook
+out_of_scope | Spell Mastery | Wizard capstone choices are outside C5
+out_of_scope | Spellbook contents | C5 prepares spells without requiring the full spellbook
 resolved | Thieves' Cant | schema language choice
 resolved | Tools | schema exact tool array
 resolved | Two-Weapon Fighting | Fighting Style enum

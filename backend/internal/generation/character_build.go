@@ -10,42 +10,46 @@ import (
 )
 
 type CharacterBuild struct {
-	Class                    string                   `json:"class"`
-	Skills                   []string                 `json:"skills,omitempty"`
-	Cantrips                 []string                 `json:"cantrips,omitempty"`
-	PreparedSpells           []string                 `json:"preparedSpells,omitempty"`
-	FightingStyle            string                   `json:"fightingStyle,omitempty"`
-	WeaponMastery            []string                 `json:"weaponMastery,omitempty"`
-	Expertise                []string                 `json:"expertise,omitempty"`
-	Metamagic                []string                 `json:"metamagic,omitempty"`
-	Invocations              []string                 `json:"invocations,omitempty"`
-	AbilityScoreImprovements []CharacterAbilityChoice `json:"abilityScoreImprovements,omitempty"`
-	EpicBoon                 string                   `json:"epicBoon,omitempty"`
-	ClassEquipment           string                   `json:"classEquipment,omitempty"`
-	BackgroundEquipment      string                   `json:"backgroundEquipment,omitempty"`
-	Size                     string                   `json:"size,omitempty"`
-	DraconicAncestry         string                   `json:"draconicAncestry,omitempty"`
-	ElvenLineage             string                   `json:"elvenLineage,omitempty"`
-	GnomishLineage           string                   `json:"gnomishLineage,omitempty"`
-	FiendishLegacy           string                   `json:"fiendishLegacy,omitempty"`
-	GiantAncestry            string                   `json:"giantAncestry,omitempty"`
-	Skillful                 string                   `json:"skillful,omitempty"`
-	KeenSenses               string                   `json:"keenSenses,omitempty"`
-	VersatileFeat            string                   `json:"versatileFeat,omitempty"`
-	PrimalKnowledge          string                   `json:"primalKnowledge,omitempty"`
-	DivineOrder              string                   `json:"divineOrder,omitempty"`
-	PrimalOrder              string                   `json:"primalOrder,omitempty"`
-	BlessedStrike            string                   `json:"blessedStrike,omitempty"`
-	CircleTerrain            string                   `json:"circleTerrain,omitempty"`
-	Scholar                  string                   `json:"scholar,omitempty"`
-	DeftExplorerSkill        string                   `json:"deftExplorerSkill,omitempty"`
-	Languages                []string                 `json:"languages,omitempty"`
-	DeftExplorerLanguages    []string                 `json:"deftExplorerLanguages,omitempty"`
-	ThievesCantLanguage      string                   `json:"thievesCantLanguage,omitempty"`
-	Tools                    []string                 `json:"tools,omitempty"`
-	MagicInitiateCantrips    []string                 `json:"magicInitiateCantrips,omitempty"`
-	MagicInitiateSpell       string                   `json:"magicInitiateSpell,omitempty"`
-	MagicInitiateAbility     string                   `json:"magicInitiateAbility,omitempty"`
+	Class                          string                   `json:"class"`
+	Skills                         []string                 `json:"skills,omitempty"`
+	Cantrips                       []string                 `json:"cantrips,omitempty"`
+	PreparedSpells                 []string                 `json:"preparedSpells,omitempty"`
+	FightingStyle                  string                   `json:"fightingStyle,omitempty"`
+	WeaponMastery                  []string                 `json:"weaponMastery,omitempty"`
+	Expertise                      []string                 `json:"expertise,omitempty"`
+	Metamagic                      []string                 `json:"metamagic,omitempty"`
+	Invocations                    []string                 `json:"invocations,omitempty"`
+	AbilityScoreImprovements       []CharacterAbilityChoice `json:"abilityScoreImprovements,omitempty"`
+	EpicBoon                       string                   `json:"epicBoon,omitempty"`
+	ClassEquipment                 string                   `json:"classEquipment,omitempty"`
+	BackgroundEquipment            string                   `json:"backgroundEquipment,omitempty"`
+	Size                           string                   `json:"size,omitempty"`
+	DraconicAncestry               string                   `json:"draconicAncestry,omitempty"`
+	ElvenLineage                   string                   `json:"elvenLineage,omitempty"`
+	GnomishLineage                 string                   `json:"gnomishLineage,omitempty"`
+	FiendishLegacy                 string                   `json:"fiendishLegacy,omitempty"`
+	GiantAncestry                  string                   `json:"giantAncestry,omitempty"`
+	Skillful                       string                   `json:"skillful,omitempty"`
+	KeenSenses                     string                   `json:"keenSenses,omitempty"`
+	VersatileFeat                  string                   `json:"versatileFeat,omitempty"`
+	VersatileMagicInitiateList     string                   `json:"versatileMagicInitiateList,omitempty"`
+	VersatileMagicInitiateCantrips []string                 `json:"versatileMagicInitiateCantrips,omitempty"`
+	VersatileMagicInitiateSpell    string                   `json:"versatileMagicInitiateSpell,omitempty"`
+	VersatileMagicInitiateAbility  string                   `json:"versatileMagicInitiateAbility,omitempty"`
+	PrimalKnowledge                string                   `json:"primalKnowledge,omitempty"`
+	DivineOrder                    string                   `json:"divineOrder,omitempty"`
+	PrimalOrder                    string                   `json:"primalOrder,omitempty"`
+	BlessedStrike                  string                   `json:"blessedStrike,omitempty"`
+	CircleTerrain                  string                   `json:"circleTerrain,omitempty"`
+	Scholar                        string                   `json:"scholar,omitempty"`
+	DeftExplorerSkill              string                   `json:"deftExplorerSkill,omitempty"`
+	Languages                      []string                 `json:"languages,omitempty"`
+	DeftExplorerLanguages          []string                 `json:"deftExplorerLanguages,omitempty"`
+	ThievesCantLanguage            string                   `json:"thievesCantLanguage,omitempty"`
+	Tools                          []string                 `json:"tools,omitempty"`
+	MagicInitiateCantrips          []string                 `json:"magicInitiateCantrips,omitempty"`
+	MagicInitiateSpell             string                   `json:"magicInitiateSpell,omitempty"`
+	MagicInitiateAbility           string                   `json:"magicInitiateAbility,omitempty"`
 }
 
 type CharacterAbilityChoice struct {
@@ -59,6 +63,7 @@ type characterBuildOptions struct {
 	background             catalog.Background
 	level                  int
 	subclass               string
+	speciesOpen            bool
 	skills                 []string
 	skillCount             int
 	cantrips               []string
@@ -119,7 +124,7 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 	if selection.Class == class.Name {
 		subclass = characterSubclass(selection, class, level)
 	}
-	options := characterBuildOptions{class: class, species: species, background: background, level: level, subclass: subclass}
+	options := characterBuildOptions{class: class, species: species, background: background, level: level, subclass: subclass, speciesOpen: species.Name == ""}
 	options.skills = characterLegalSkills(class, background)
 	options.skillCount = class.SkillChoices.Count
 	options.cantrips, options.cantripCount = characterLegalCantrips(class, level)
@@ -139,9 +144,12 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 		options.backgroundEquipment = append(options.backgroundEquipment, equipment.Label)
 	}
 	options.sizes = species.Sizes
+	if options.speciesOpen {
+		options.sizes = []string{"small", "medium"}
+	}
 	options.speciesOptions = species.Options
 	options.lineages = catalog.MustLoadSpecies().Lineages
-	options.originFeats = characterFeatsByCategory("origin", 1)
+	options.originFeats = characterOriginFeats(level)
 	options.primalSkills = append([]string{}, class.SkillChoices.From...)
 	options.divineOrder = []string{"Protector", "Thaumaturge"}
 	options.primalOrder = []string{"Magician", "Warden"}
@@ -154,8 +162,14 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 			}
 		}
 	}
-	options.scholarSkills = characterProficientSkills(class, background)
-	options.deftExplorerSkills = characterProficientSkills(class, background)
+	options.scholarSkills = append([]string{}, background.Skills...)
+	options.deftExplorerSkills = append([]string{}, background.Skills...)
+	if len(options.scholarSkills) == 0 {
+		options.scholarSkills = append([]string{}, characterSkills...)
+	}
+	if len(options.deftExplorerSkills) == 0 {
+		options.deftExplorerSkills = append([]string{}, characterSkills...)
+	}
 	options.tools, options.toolCount = characterLegalTools(class, background)
 	options.languages = characterLanguages
 	if options.skillCount == 0 {
@@ -198,7 +212,7 @@ func characterBuildOptionsFor(selection Selection, class catalog.Class) characte
 	if ok && feat.ID == "magic_initiate" {
 		options.magicInitiateCantrips = characterSpellsForList(background.FeatOption, level, true)
 		options.magicInitiateSpells = characterSpellsForList(background.FeatOption, level, false)
-		options.magicInitiateAbilities = []string{"intelligence", "wisdom", "charisma"}
+		options.magicInitiateAbilities = []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}
 	}
 	return options
 }
@@ -327,6 +341,32 @@ func characterLegalWeaponMastery(class catalog.Class, level int) ([]string, int)
 }
 
 func characterLegalExpertise(class catalog.Class, species catalog.Species, background catalog.Background, level int) ([]string, int) {
+	count := characterExpertiseCount(class, level)
+	if count == 0 {
+		return nil, 0
+	}
+	seen := map[string]bool{}
+	out := make([]string, 0, len(characterSkills))
+	add := func(values []string) {
+		for _, value := range values {
+			if seen[value] {
+				continue
+			}
+			seen[value] = true
+			out = append(out, value)
+		}
+	}
+	backgroundSkills := append([]string{}, background.Skills...)
+	sort.Strings(backgroundSkills)
+	add(backgroundSkills)
+	classSkills := append([]string{}, class.SkillChoices.From...)
+	sort.Strings(classSkills)
+	add(classSkills)
+	add(characterSkills)
+	return out, count
+}
+
+func characterExpertiseCount(class catalog.Class, level int) int {
 	count := 0
 	for _, classLevel := range class.Levels {
 		if classLevel.Level > level {
@@ -338,10 +378,7 @@ func characterLegalExpertise(class catalog.Class, species catalog.Species, backg
 			}
 		}
 	}
-	if count == 0 {
-		return nil, 0
-	}
-	return characterProficientSkills(class, background), count
+	return count
 }
 
 func characterLegalMetamagic(class catalog.Class, level int) ([]string, int) {
@@ -376,9 +413,10 @@ func characterLegalInvocations(class catalog.Class, level int) ([]string, int) {
 	}
 	var out []string
 	for _, invocation := range catalog.MustLoadInvocations().Invocations {
-		if invocation.MinimumLevel <= level {
-			out = append(out, invocation.Name)
+		if invocation.MinimumLevel > level || len(invocation.Prerequisites) > 0 {
+			continue
 		}
+		out = append(out, invocation.Name)
 	}
 	sort.Strings(out)
 	return out, count
@@ -432,10 +470,10 @@ func characterLegalEpicBoons(class catalog.Class, level int) ([]string, int) {
 	return characterFeatsByCategory("epic_boon", level), count
 }
 
-func characterFeatsByCategory(category string, level int) []string {
+func characterOriginFeats(level int) []string {
 	var out []string
 	for _, feat := range catalog.MustLoadFeats().Feats {
-		if feat.Category == category && feat.MinimumLevel <= level {
+		if feat.Category == "origin" && feat.MinimumLevel <= level && feat.Name != characterFeatSkilled {
 			out = append(out, feat.Name)
 		}
 	}
@@ -443,17 +481,12 @@ func characterFeatsByCategory(category string, level int) []string {
 	return out
 }
 
-func characterProficientSkills(class catalog.Class, background catalog.Background) []string {
-	seen := map[string]bool{}
-	for _, skill := range background.Skills {
-		seen[skill] = true
-	}
-	for _, skill := range class.SkillChoices.From {
-		seen[skill] = true
-	}
-	out := make([]string, 0, len(seen))
-	for skill := range seen {
-		out = append(out, skill)
+func characterFeatsByCategory(category string, level int) []string {
+	var out []string
+	for _, feat := range catalog.MustLoadFeats().Feats {
+		if feat.Category == category && feat.MinimumLevel <= level {
+			out = append(out, feat.Name)
+		}
 	}
 	sort.Strings(out)
 	return out
@@ -487,6 +520,12 @@ func characterLegalTools(class catalog.Class, background catalog.Background) ([]
 	var out []string
 	for _, tool := range catalog.MustLoadEquipment().Tools {
 		if len(categories) > 0 && !categories[tool.Category] {
+			continue
+		}
+		if len(tool.Variants) > 0 {
+			for _, variant := range tool.Variants {
+				out = append(out, variant.Name)
+			}
 			continue
 		}
 		out = append(out, tool.Name)
@@ -594,6 +633,21 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 		properties[name] = map[string]any{schemaType: schemaString, schemaEnum: values}
 		required = append(required, name)
 	}
+	addOptionalEnum := func(name string, values []string) {
+		if len(values) == 0 {
+			return
+		}
+		properties[name] = map[string]any{schemaType: schemaString, schemaEnum: values}
+	}
+	addOptionalArray := func(name string, values []string, count int) {
+		if len(values) == 0 || count <= 0 {
+			return
+		}
+		properties[name] = map[string]any{
+			schemaType: "array", "minItems": count, "maxItems": count, "uniqueItems": true,
+			schemaItems: map[string]any{schemaType: schemaString, schemaEnum: values},
+		}
+	}
 	addArray("skills", options.skills, options.skillCount)
 	addArray("cantrips", options.cantrips, options.cantripCount)
 	addArray("preparedSpells", options.prepared, options.preparedCount)
@@ -620,24 +674,43 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 	addEnum("classEquipment", options.classEquipment)
 	addEnum("backgroundEquipment", options.backgroundEquipment)
 	addEnum("size", options.sizes)
-	if options.species.Name == "Dragonborn" {
+	if options.species.Name == characterSpeciesDragonborn {
 		addEnum("draconicAncestry", characterSpeciesOptionNames(options.speciesOptions))
 	}
-	if options.species.Name == "Goliath" {
+	if options.species.Name == characterSpeciesGoliath {
 		addEnum("giantAncestry", characterSpeciesOptionNames(options.speciesOptions))
+	}
+	if options.speciesOpen {
+		addOptionalEnum("size", options.sizes)
+		addOptionalEnum("skillful", characterSkills)
+		addOptionalEnum("versatileFeat", options.originFeats)
+		addOptionalEnum("versatileMagicInitiateList", []string{characterListCleric, characterListDruid, characterListWizard})
+		addOptionalArray("versatileMagicInitiateCantrips", characterMagicInitiateCantrips(options.level), 2)
+		addOptionalEnum("versatileMagicInitiateSpell", characterMagicInitiateSpells(options.level))
+		addOptionalEnum("versatileMagicInitiateAbility", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
+		addOptionalEnum("keenSenses", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
+		addOptionalEnum("draconicAncestry", characterSpeciesOptionsByName(characterSpeciesDragonborn))
+		addOptionalEnum("giantAncestry", characterSpeciesOptionsByName(characterSpeciesGoliath))
+		addOptionalEnum("elvenLineage", characterLineageNames(options.lineages, "elf"))
+		addOptionalEnum("gnomishLineage", characterLineageNames(options.lineages, "gnome"))
+		addOptionalEnum("fiendishLegacy", characterLineageNames(options.lineages, "tiefling"))
 	}
 	if options.species.Name == characterSpeciesElf {
 		addEnum("elvenLineage", characterLineageNames(options.lineages, "elf"))
 	}
-	if options.species.Name == "Gnome" {
+	if options.species.Name == characterSpeciesGnome {
 		addEnum("gnomishLineage", characterLineageNames(options.lineages, "gnome"))
 	}
-	if options.species.Name == "Tiefling" {
+	if options.species.Name == characterSpeciesTiefling {
 		addEnum("fiendishLegacy", characterLineageNames(options.lineages, "tiefling"))
 	}
 	if options.species.Name == characterSpeciesHuman {
 		addEnum("skillful", characterSkills)
 		addEnum("versatileFeat", options.originFeats)
+		addOptionalEnum("versatileMagicInitiateList", []string{characterListCleric, characterListDruid, characterListWizard})
+		addOptionalArray("versatileMagicInitiateCantrips", characterMagicInitiateCantrips(options.level), 2)
+		addOptionalEnum("versatileMagicInitiateSpell", characterMagicInitiateSpells(options.level))
+		addOptionalEnum("versatileMagicInitiateAbility", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 	}
 	if options.species.Name == characterSpeciesElf {
 		addEnum("keenSenses", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
@@ -678,6 +751,15 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class) map[st
 		schemaType: characterKeyObject, characterKeyAdditionalProperties: false,
 		characterKeyProperties: properties, characterKeyRequired: required,
 	}
+}
+
+func characterSpeciesOptionsByName(name string) []string {
+	for _, species := range catalog.MustLoadSpecies().Species {
+		if strings.EqualFold(species.Name, name) {
+			return characterSpeciesOptionNames(species.Options)
+		}
+	}
+	return nil
 }
 
 func characterSpeciesOptionNames(options []catalog.SpeciesOption) []string {
@@ -745,9 +827,27 @@ func writeCharacterBuildOptions(b *strings.Builder, options characterBuildOption
 	writeOptionList("size", options.sizes)
 	writeOptionList("languages", options.languages)
 	writeOptionList("tools", options.tools)
+	if options.speciesOpen {
+		writeOptionList("Skillful skill", characterSkills)
+		writeOptionList("Origin feat", options.originFeats)
+		writeOptionList("Versatile Magic Initiate list", []string{characterListCleric, characterListDruid, characterListWizard})
+		writeOptionList("Versatile Magic Initiate cantrips", characterMagicInitiateCantrips(options.level))
+		writeOptionList("Versatile Magic Initiate level 1 spell", characterMagicInitiateSpells(options.level))
+		writeOptionList("Versatile Magic Initiate ability", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
+		writeOptionList("Keen Senses skill", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
+		writeOptionList("Dragonborn ancestry", characterSpeciesOptionsByName(characterSpeciesDragonborn))
+		writeOptionList("Goliath ancestry", characterSpeciesOptionsByName(characterSpeciesGoliath))
+		writeOptionList("Elven lineage", characterLineageNames(options.lineages, "elf"))
+		writeOptionList("Gnomish lineage", characterLineageNames(options.lineages, "gnome"))
+		writeOptionList("Tiefling legacy", characterLineageNames(options.lineages, "tiefling"))
+	}
 	if options.species.Name == characterSpeciesHuman {
 		writeOptionList("Skillful skill", characterSkills)
 		writeOptionList("Origin feat", options.originFeats)
+		writeOptionList("Versatile Magic Initiate list", []string{characterListCleric, characterListDruid, characterListWizard})
+		writeOptionList("Versatile Magic Initiate cantrips", characterMagicInitiateCantrips(options.level))
+		writeOptionList("Versatile Magic Initiate level 1 spell", characterMagicInitiateSpells(options.level))
+		writeOptionList("Versatile Magic Initiate ability", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 	}
 	if options.species.Name == "Elf" {
 		writeOptionList("Keen Senses skill", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
@@ -795,4 +895,28 @@ func ParseCharacterBuild(raw json.RawMessage) (CharacterOrder, error) {
 		return CharacterOrder{}, &OutputError{Problems: []string{"build.class: is required"}}
 	}
 	return order, nil
+}
+
+func characterMagicInitiateCantrips(level int) []string {
+	return characterSpellUnion([]string{characterListCleric, characterListDruid, characterListWizard}, level, true)
+}
+
+func characterMagicInitiateSpells(level int) []string {
+	return characterSpellUnion([]string{characterListCleric, characterListDruid, characterListWizard}, level, false)
+}
+
+func characterSpellUnion(lists []string, level int, cantrips bool) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, list := range lists {
+		for _, name := range characterSpellsForList(list, level, cantrips) {
+			if seen[name] {
+				continue
+			}
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	sort.Strings(out)
+	return out
 }
