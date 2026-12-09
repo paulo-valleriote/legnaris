@@ -19,6 +19,7 @@ const judgeLabelsReserved = arg('--judge-labels-reserved', join(here, 'baselines
 const judgeBaselineTuning = arg('--judge-baseline-tuning', join(here, 'baselines/judge/calibration/iteration-3/tuning-v3.jsonl'));
 const judgeBaselineReserved = arg('--judge-baseline-reserved', join(here, 'baselines/judge/calibration/iteration-3/reserved-v3.jsonl'));
 const judgeTolerance = Number(arg('--judge-tolerance', '5'));
+const controlCommit = arg('--control-commit', 'unknown');
 const outMd = arg('--out-md', join(work, 'c7-report.md'));
 const outJson = arg('--out-json', join(work, 'c7-summary.json'));
 if (!work) {
@@ -73,7 +74,7 @@ function judgePath(split) {
   const labels = split === 'tuning' ? judgeLabelsTuning : judgeLabelsReserved;
   const dir = join(work, 'candidate', 'judge');
   const paths = existsSync(dir)
-    ? readdirSync(dir).filter((name) => name.endsWith(`-${split}.jsonl`)).map((name) => join(dir, name)).sort()
+    ? readdirSync(dir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(dir, name)).sort()
     : [];
   const candidateJson = join(work, 'candidate', 'judge', `report-${split}.json`);
   const baselineJson = join(work, 'candidate', 'judge', `baseline-${split}.json`);
@@ -96,6 +97,7 @@ function judgePath(split) {
 
 function jaccardRows() {
   const baseline = readJSON(repetitionBaselinePath);
+  const targetChange = typeof baseline.target_jaccard_change === 'number' ? baseline.target_jaccard_change : -0.2;
   const rows = [];
   for (const block of blocks) {
     const baselineBlock = baseline.blocks?.[block];
@@ -107,25 +109,25 @@ function jaccardRows() {
       const average = baselineCategory?.mean_jaccard?.average;
       const noise = baselineCategory?.mean_jaccard?.noise;
       const candidateValue = candidateBlock?.categories?.[category]?.mean_jaccard;
-      if (typeof average === 'number' && average === 0 && typeof candidateValue !== 'number') {
-        rows.push({ block, category, candidate: null, baseline: average, target: 0, noise, status: 'pass', detail: 'baseline zero' });
+      if (typeof average === 'number' && average === 0) {
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: average, target: 0, noise, status: 'pass', detail: 'baseline zero' });
         continue;
       }
       if (typeof average !== 'number' || typeof candidateValue !== 'number') {
         rows.push({ block, category, candidate: null, baseline: average, target: null, noise, status: 'not measured', detail: 'missing value' });
         continue;
       }
-      const target = average * 0.8;
+      const target = average * (1 + targetChange);
       const delta = candidateValue - average;
       let status = 'fail';
       let detail = '';
-      if (candidateValue >= target) {
+      if (candidateValue <= target) {
         status = 'pass';
       } else if (typeof noise === 'number' && Math.abs(delta) <= noise) {
         status = 'pass';
-        detail = 'Paulo exception: below target, within noise';
+        detail = 'within baseline noise (Paulo exception)';
       } else {
-        detail = 'below target';
+        detail = 'above target';
       }
       rows.push({ block, category, candidate: candidateValue, baseline: average, target, noise, delta, status, detail });
     }
@@ -200,6 +202,14 @@ function repetitionCost(pass) {
 }
 
 const standard = standardRows();
+const passRateRows = standard.map((row) => {
+  const value = row.candidate?.pass_rate;
+  const status = typeof value !== 'number' ? 'not measured' : (value >= 90 ? 'pass' : 'fail');
+  return { suite: row.suite, value: typeof value === 'number' ? value : null, status };
+});
+const passRateStatus = passRateRows.some((row) => row.status === 'not measured')
+  ? 'not measured'
+  : (passRateRows.every((row) => row.status === 'pass') ? 'pass' : 'fail');
 const jaccard = jaccardRows();
 const judge = judgeRows();
 const candidateCharacter = standard.find((row) => row.suite === 'fifth_character_v1')?.candidate ?? null;
@@ -250,7 +260,7 @@ const jaccardStatus = jaccard.length === 0
 const judgeStatus = judge.some((row) => row.status === 'not measured')
   ? 'not measured'
   : (judge.filter((row) => row.status !== 'info').every((row) => row.status === 'pass') ? 'pass' : 'fail');
-const statuses = [deliveredStatus, jaccardStatus, judgeStatus, costStatus, latencyStatus, failureStatus];
+const statuses = [deliveredStatus, jaccardStatus, judgeStatus, costStatus, latencyStatus, failureStatus, passRateStatus];
 const overall = statuses.every((status) => status === 'pass') ? 'pass' : (statuses.some((status) => status === 'not measured') ? 'not measured' : 'fail');
 
 const lines = [
@@ -258,15 +268,17 @@ const lines = [
   '',
   `Artifacts: ${work}`,
   `Cap: US$ ${money(cap)}`,
+  `Control: ${controlCommit}`,
   '',
   '| Criterion | Value | Limit | Status |',
   '| --- | --- | --- | --- |',
   `| Delivered legality | ${deliveredDetail} | 100% | ${deliveredStatus.toUpperCase()} |`,
-  `| Jaccard | ${jaccardStatus === 'pass' ? 'all block/category means at or above target or accepted by the Paulo exception' : jaccardStatus} | -20% per block/category | ${jaccardStatus.toUpperCase()} |`,
+  `| Jaccard | ${jaccardStatus === 'pass' ? 'all block/category means at or below the -20% target or within baseline noise' : jaccardStatus} | -20% per block/category | ${jaccardStatus.toUpperCase()} |`,
   `| Judge F/C/L | ${judgeStatus === 'pass' ? 'within tolerance' : judgeStatus} | baseline - ${judgeTolerance} pp | ${judgeStatus.toUpperCase()} |`,
   `| Cost | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
   `| p50/p95 | ${latencyStatus} | +20% per suite | ${latencyStatus.toUpperCase()} |`,
   `| Final failure rate | ${failureStatus} | not above control | ${failureStatus.toUpperCase()} |`,
+  `| Standard pass rate | ${passRateRows.map((row) => `${row.suite} ${pct(row.value)}%`).join(', ')} | >=90% per suite | ${passRateStatus.toUpperCase()} |`,
   `| Model error rate | ${modelError} | informative | INFO |`,
   '',
   `Overall: ${overall.toUpperCase()}`,
@@ -283,11 +295,11 @@ lines.push('', '## Judge F/C/L', '', '| Split | Criterion | Candidate exact | Ba
 for (const row of judge) {
   lines.push(`| ${row.split} | ${row.criterion} | ${pct(row.candidate)}% | ${pct(row.baseline)}% | ${row.candidateJudged ?? 0}/${row.baselineJudged ?? 0} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
-lines.push('', '## Standard suites', '', '| Suite | Candidate cost | Control cost | Candidate p50/p95 | Control p50/p95 | Candidate failure | Control failure |', '| --- | --- | --- | --- | --- | --- | --- |');
+lines.push('', '## Standard suites', '', '| Suite | Candidate cost | Control cost | Candidate p50/p95 | Control p50/p95 | Candidate failure | Control failure | Candidate pass rate |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const row of standard) {
   const candidate = row.candidate;
   const control = row.control;
-  lines.push(`| ${row.suite} | ${money(candidate?.cost_usd)} | ${money(control?.cost_usd)} | ${candidate?.latency_p50_ms ?? 'n/a'}/${candidate?.latency_p95_ms ?? 'n/a'} | ${control?.latency_p50_ms ?? 'n/a'}/${control?.latency_p95_ms ?? 'n/a'} | ${pct(candidate?.final_failure_rate)}% | ${pct(control?.final_failure_rate)}% |`);
+  lines.push(`| ${row.suite} | ${money(candidate?.cost_usd)} | ${money(control?.cost_usd)} | ${candidate?.latency_p50_ms ?? 'n/a'}/${candidate?.latency_p95_ms ?? 'n/a'} | ${control?.latency_p50_ms ?? 'n/a'}/${control?.latency_p95_ms ?? 'n/a'} | ${pct(candidate?.final_failure_rate)}% | ${pct(control?.final_failure_rate)}% | ${pct(candidate?.pass_rate)}% |`);
 }
 lines.push('', '## Latency and final failure gates', '', '| Suite | p50 | p95 | Final failure |', '| --- | --- | --- | --- |');
 for (const row of latencyRows) {
@@ -299,6 +311,7 @@ const summary = {
   schema_version: 1,
   artifacts: work,
   cap_usd: cap,
+  control_commit: controlCommit,
   overall,
   delivered: { status: deliveredStatus, detail: deliveredDetail },
   jaccard: { status: jaccardStatus, rows: jaccard },
@@ -306,6 +319,7 @@ const summary = {
   cost: { status: costStatus, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
   latency: { status: latencyStatus, rows: latencyRows },
   final_failure: { status: failureStatus },
+  standard_pass_rate: { status: passRateStatus, rows: passRateRows },
   model_error_rate: modelError,
   standard,
 };

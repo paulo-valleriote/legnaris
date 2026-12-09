@@ -41,19 +41,31 @@ mkdir -p "$work"
 
 control_root="${C7_CONTROL_ROOT:-}"
 control_cleanup=0
-if [[ "$control" == "1" && -z "$control_root" ]]; then
-  control_root="$(mktemp -d "${TMPDIR:-/tmp}/legnaris-c7-control.XXXXXX")"
-  rmdir "$control_root"
-  if ! git worktree add --detach "$control_root" origin/main >/dev/null; then
-    printf 'c7: cannot create the control worktree from origin/main\n' >&2
+control_commit="none"
+control_run=""
+if [[ "$control" == "1" ]]; then
+  if [[ -z "$control_root" ]]; then
+    if ! git fetch origin main --quiet; then
+      printf 'c7: cannot fetch origin/main for the control\n' >&2
+      exit 1
+    fi
+    control_root="$(mktemp -d "${TMPDIR:-/tmp}/legnaris-c7-control.XXXXXX")"
+    rmdir "$control_root"
+    if ! git worktree add --detach "$control_root" origin/main >/dev/null; then
+      printf 'c7: cannot create the control worktree from origin/main\n' >&2
+      exit 1
+    fi
+    control_cleanup=1
+  fi
+  if ! control_commit="$(git -C "$control_root" rev-parse HEAD 2>/dev/null)"; then
+    printf 'c7: cannot read the control commit from %s\n' "$control_root" >&2
     exit 1
   fi
-  control_cleanup=1
-fi
-if [[ "$control" == "1" ]]; then
-  python3 - "$control_root" <<'PY'
-import os, sys
-path = os.path.join(sys.argv[1], 'evals/generation/run.sh')
+  control_run="$control_root/evals/generation/run.sh.c7"
+  cp "$control_root/evals/generation/run.sh" "$control_run"
+  python3 - "$control_run" <<'PY'
+import sys
+path = sys.argv[1]
 text = open(path).read()
 needle = '  info="$("$GENEVAL_BIN" --template "$template_id" --kind "$kind" -info)"\n'
 if needle not in text:
@@ -67,6 +79,9 @@ open(path, 'w').write(text)
 PY
 fi
 cleanup() {
+  if [[ -n "$control_run" && -f "$control_run" ]]; then
+    rm -f "$control_run"
+  fi
   if [[ "$control_cleanup" == "1" ]]; then
     git worktree remove --force "$control_root" >/dev/null 2>&1 || true
   fi
@@ -134,7 +149,11 @@ run_standard() {
   for suite in "${suites[@]}"; do
     stop_if_capped
     rem="$(remaining)"
-    if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" EVAL_MAX_COST_USD="$rem" EVAL_ARTIFACT_DIR="$work/$pass/standard" ./evals/generation/run.sh "$suite"); then
+    local run_script="evals/generation/run.sh"
+    if [[ "$pass" == "control" ]]; then
+      run_script="evals/generation/run.sh.c7"
+    fi
+    if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" EVAL_MAX_COST_USD="$rem" EVAL_ARTIFACT_DIR="$work/$pass/standard" bash "$run_script" "$suite"); then
       if [[ -f "$work/$pass/standard/cost-$suite.jsonl.blocked" ]]; then
         stop_if_capped
         write_spend capped
@@ -242,7 +261,7 @@ if node -e 'process.exit(Number(process.argv[1]) > Number(process.argv[2]) ? 0 :
   write_spend over-cap
   exit 1
 fi
-if ! node evals/generation/c7-report.mjs --work "$work" --cap "$cap" --out-md "$work/c7-report.md" --out-json "$work/c7-summary.json"; then
+if ! node evals/generation/c7-report.mjs --work "$work" --cap "$cap" --control-commit "$control_commit" --out-md "$work/c7-report.md" --out-json "$work/c7-summary.json"; then
   write_spend gate-failed
   exit 1
 fi
