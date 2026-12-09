@@ -618,10 +618,14 @@ and asserts `configPathErrors` is empty.
   `hitPoints.maximum` = `floor(N × (M + 1) / 2)` + `hitPoints.conBonus`; `hitPoints.current`
   and `hitPoints.temp` are entered. The `hitPoints.maximum` Row rolls
   `{hitPoints.count}d{hitPoints.size} + hitPoints.conBonus` and is marked a non-d20 test, so the
-  Roll offers no mode even for d20 dice.
+  Roll offers no mode even for d20 dice. The generation accept path sets
+  `hitPoints.current` to `hitPoints.maximum` when the model leaves it at zero and keeps an
+  entered positive current.
 - **Initiative and speed (stat block)** — `initiative.modifier` is entered and the derived
   `initiative.score` = 10 + modifier is never imported; its Roll is
-  `1d20 + initiative.modifier + exhaustion.penalty`. `speed.walk|fly|swim|climb|burrow` are
+  `1d20 + initiative.modifier + exhaustion.penalty`. The delivered check also requires the
+  modifier to equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, allowing a
+  special modifier when a record mentions an Initiative bonus. `speed.walk|fly|swim|climb|burrow` are
   entered as printed (walk defaults to 30) and each derived `<speed>Total` is
   `entered > 0 ? entered − 5 × exhaustion.level : 0`, so a printed speed has no floor while an
   unprinted 0 stays 0; the Strength-requirement penalty is character only.
@@ -629,7 +633,10 @@ and asserts `configPathErrors` is empty.
   name-and-text Record lists. `actions` holds a name, an `actionAbility` exclusive group of
   numeric choices (one per ability), the `proficient` flag, `misc`, a derived
   `toHit` = ability modifier + PB if proficient + misc, damage and notes; its Records roll
-  `1d20 + @.toHit + exhaustion.penalty` as a d20 test. `resources` holds a name, `max`, `used`,
+  `1d20 + @.toHit + exhaustion.penalty` as a d20 test. The generation accept path rewrites a
+  named weapon action's damage to the catalog die (the versatile die when the notes use it) and
+  the selected ability modifier; a custom action without an ability selection keeps its text.
+  `resources` holds a name, `max`, `used`,
   the derived `remaining` = max − used and a recharge text, so Legendary Resistance, X/Day and
   Recharge 5-6 are entered as printed. `details.resistances|immunities|senses|languages` are
   text. Every Record list holds at most 50 Records.

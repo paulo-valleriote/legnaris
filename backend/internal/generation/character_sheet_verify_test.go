@@ -10,6 +10,10 @@ import (
 	"strings"
 	"testing"
 
+	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/sheet/template"
+
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -20,7 +24,15 @@ func legalSheetForVerify(t *testing.T) map[string]any {
 	order := CharacterOrder{Name: "Iria", Species: "Human", Order: []string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"}, Build: &CharacterBuild{Class: "Wizard"}}
 	values, _, err := buildCharacterWithChoices(selection, order, true)
 	require.NoError(t, err)
-	return values
+	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
+	require.NoError(t, err)
+	tmpl, ok := registry.FetchByID("fifth_character_v1")
+	require.True(t, ok)
+	dag, ok := registry.DAG("fifth_character_v1")
+	require.True(t, ok)
+	assembled, err := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+	require.NoError(t, err)
+	return assembled
 }
 
 func TestCharacterSheetViolationsAcceptsLegalSheet(t *testing.T) {
@@ -66,24 +78,24 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 		{
 			name: "Error: illegal spell",
 			mutate: func(sheet map[string]any) {
-				list := sheetObject(sheet["spells"])["list"].([]any)
-				sheetObject(list[0])["name"] = "Cure Wounds"
+				rows := sheetRows(sheetObject(sheet["spells"])["list"])
+				sheetObject(rows[0])["name"] = "Cure Wounds"
 			},
 			want: "not legal for Wizard",
 		},
 		{
 			name: "Error: duplicate spell",
 			mutate: func(sheet map[string]any) {
-				list := sheetObject(sheet["spells"])["list"].([]any)
-				sheetObject(list[1])["name"] = sheetText(sheetObject(list[0])["name"])
+				rows := sheetRows(sheetObject(sheet["spells"])["list"])
+				sheetObject(rows[1])["name"] = sheetText(sheetObject(rows[0])["name"])
 			},
 			want: "duplicate",
 		},
 		{
 			name: "Error: illegal feature",
 			mutate: func(sheet map[string]any) {
-				list := sheetObject(sheet["features"])["list"].([]any)
-				sheetObject(list[0])["name"] = "Divine Strike"
+				rows := sheetRows(sheetObject(sheet["features"])["list"])
+				sheetObject(rows[0])["name"] = "Divine Strike"
 			},
 			want: "not legal for Wizard",
 		},

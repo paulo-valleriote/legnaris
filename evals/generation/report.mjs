@@ -110,7 +110,7 @@ const modelErrorRate = mechanicalCases > 0 ? (mechanicalIllegal.length * 100) / 
 const extraAttempts = traceCasesList.reduce((sum, item) => sum + Math.max(0, Number(item.attempts ?? 0) - 1), 0);
 const extraAttemptLabel = extraAttempts === 1 ? 'attempt' : 'attempts';
 if (deliveredIllegal.length > 0) {
-  problems.push(`${deliveredIllegal.length} delivered character sheet(s) are illegal`);
+  problems.push(`${deliveredIllegal.length} delivered sheet(s) are illegal`);
 } else if (deliveredCases === 0 && mechanicalIllegal.length > 0) {
   problems.push(`${mechanicalIllegal.length} mechanical-legality case(s) have corrected choices`);
 }

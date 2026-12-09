@@ -395,7 +395,7 @@ func TestReportMechanicalLegality(t *testing.T) {
 		t.Fatalf("report should fail: %v\n%s", err, out)
 	}
 	report := string(out)
-	for _, want := range []string{"| Delivered legality | 0.0% |", "| Model error rate | 100.0% (1/1 sheets, 0 extra attempts) |", "delivered character sheet"} {
+	for _, want := range []string{"| Delivered legality | 0.0% |", "| Model error rate | 100.0% (1/1 sheets, 0 extra attempts) |", "delivered sheet(s) are illegal"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)
 		}

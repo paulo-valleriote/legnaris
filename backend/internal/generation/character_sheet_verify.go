@@ -61,6 +61,7 @@ func CharacterSheetViolations(sheet map[string]any) []string {
 	issues = append(issues, characterSheetSpellIssues(sheet, class, species, background, subclass, level, options)...)
 	issues = append(issues, characterSheetFeatureIssues(sheet, class, species, background, subclass, level, options)...)
 	issues = append(issues, characterSheetDetailIssues(sheet, class, species, background, options)...)
+	issues = append(issues, characterSheetMathIssues(sheet, level)...)
 	sort.Strings(issues)
 	return issues
 }

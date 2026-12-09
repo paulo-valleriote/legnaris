@@ -92,6 +92,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacksWithMastery(inventory, effect.RangedAttack, effectiveClass, level, characterMasterySet(build))}
 	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(selection, class, species, background, subclass, level, build, fillDefaults, &violations)}
+	characterBuildGrantSpellcasting(values, class, species, build)
 	features := values["features"].(map[string]any)[characterKeyList].([]any)
 	features = append(features, characterBuildFeatures(class, species, background, subclass, level, build)...)
 	if len(features) > 50 {
@@ -108,6 +109,45 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	}
 	_ = options
 	return values, violations, nil
+}
+
+func characterBuildGrantSpellcasting(values map[string]any, class catalog.Class, species catalog.Species, build *CharacterBuild) {
+	if class.SpellcastingAbility != "" {
+		return
+	}
+	spells, _ := values["spells"].(map[string]any)
+	rows, _ := spells[characterKeyList].([]any)
+	if len(rows) == 0 {
+		return
+	}
+	ability := build.MagicInitiateAbility
+	if ability == "" {
+		ability = build.VersatileMagicInitiateAbility
+	}
+	if ability == "" {
+		lineage := firstNonEmpty(build.ElvenLineage, build.GnomishLineage, build.FiendishLegacy)
+		for _, candidate := range catalog.MustLoadSpecies().Lineages {
+			if candidate.SpeciesID != species.ID || !strings.EqualFold(candidate.Name, lineage) {
+				continue
+			}
+			if len(candidate.SpellcastingAbilityChoices) > 0 {
+				ability = candidate.SpellcastingAbilityChoices[0]
+			}
+			break
+		}
+	}
+	if ability == "" {
+		return
+	}
+	spellcasting, _ := values["spellcasting"].(map[string]any)
+	if spellcasting == nil {
+		return
+	}
+	spellcasting[characterValueNone] = 0
+	for _, candidate := range characterAbilities {
+		spellcasting["ability"+characterUpperFirst(candidate)] = 0
+	}
+	spellcasting["ability"+characterUpperFirst(ability)] = 1
 }
 
 func errUnknownClass(name string) error {
