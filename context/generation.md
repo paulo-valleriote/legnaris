@@ -237,8 +237,8 @@ Choices that the request does not constrain (size, Skillful, Origin feat, ancest
 Magic Initiate, Deft Explorer skill) are filled deterministically before validation; they do not
 count as model error and do not trigger a retry. The retry path stays for choices that change the
 meaning of the sheet (class, species, background, concept gear or role, spells and text). The
-build prompt tells the model it may omit those choices; `CharacterBuildPromptRevision` is 2 for
-this change. `character_build_test.go` covers valid, invalid and exact-count cases.
+build prompt tells the model it may omit those choices, and the schema marks them optional so an
+omission stays valid; `CharacterBuildPromptRevision` is 3 for this change. `character_build_test.go` covers valid, invalid and exact-count cases.
 `review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
 has five legal build samples with their choices and resulting sheet values, including the attack

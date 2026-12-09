@@ -1,6 +1,7 @@
 package generation_test
 
 import (
+	"encoding/json"
 	"testing"
 
 	"legnaris/backend/internal/generation"
@@ -10,11 +11,50 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
+func TestCharacterBuildSchemaMakesRequestUnconstrainedFieldsOptional(t *testing.T) {
+	cases := []struct {
+		name      string
+		selection generation.Selection
+		optional  []string
+	}{
+		{
+			name: "Human Acolyte Fighter", selection: generation.Selection{Class: "Fighter", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Champion"},
+			optional: []string{"size", "skillful", "versatileFeat", "magicInitiateCantrips", "magicInitiateSpell", "magicInitiateAbility"},
+		},
+		{
+			name: "Elf Wizard", selection: generation.Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"},
+			optional: []string{"size", "keenSenses", "elvenLineage"},
+		},
+		{
+			name: "Ranger", selection: generation.Selection{Class: "Ranger", Species: "Human", Background: "Soldier", Level: 5},
+			optional: []string{"size", "skillful", "versatileFeat", "deftExplorerSkill"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			raw, err := generation.CharacterBuildSchema(tc.selection)
+			require.NoError(t, err)
+			var object map[string]any
+			require.NoError(t, json.Unmarshal(raw, &object))
+			build := object["properties"].(map[string]any)["build"].(map[string]any)["anyOf"].([]any)[0].(map[string]any)
+			required := map[string]bool{}
+			for _, name := range build["required"].([]any) {
+				required[name.(string)] = true
+			}
+			for _, name := range tc.optional {
+				assert.False(t, required[name], name)
+			}
+			assert.True(t, required["class"])
+		})
+	}
+}
+
 func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 	human := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	elf := generation.Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"}
 	gnome := generation.Selection{Class: "Wizard", Species: "Gnome", Background: "Sage", Level: 3, Subclass: "Evoker"}
 	tiefling := generation.Selection{Class: "Rogue", Species: "Tiefling", Background: "Criminal", Level: 5, Subclass: "Thief"}
+	acolyte := generation.Selection{Class: "Fighter", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Champion"}
 	dragonborn := generation.Selection{Class: "Fighter", Species: "Dragonborn", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	goliath := generation.Selection{Class: "Fighter", Species: "Goliath", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	ranger := generation.Selection{Class: "Ranger", Species: "Human", Background: "Soldier", Level: 5}
@@ -57,6 +97,24 @@ func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 				assert.NotEmpty(t, build.VersatileMagicInitiateAbility)
 				assert.Contains(t, spellNames(values), build.VersatileMagicInitiateSpell)
 			},
+		},
+		{
+			name: "Background Magic Initiate choices are missing", selection: acolyte,
+			mutate: func(build *generation.CharacterBuild) {
+				build.MagicInitiateCantrips = nil
+				build.MagicInitiateSpell = ""
+				build.MagicInitiateAbility = ""
+			},
+			check: checkMagicInitiateFilled("MagicInitiate"),
+		},
+		{
+			name: "Background Magic Initiate choices are invalid", selection: acolyte,
+			mutate: func(build *generation.CharacterBuild) {
+				build.MagicInitiateCantrips = []string{"Fireball", "Fireball"}
+				build.MagicInitiateSpell = "Fireball"
+				build.MagicInitiateAbility = "strength"
+			},
+			check: checkMagicInitiateFilled("MagicInitiate"),
 		},
 		{
 			name: "Size is missing", selection: human,
@@ -144,6 +202,28 @@ func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 				assert.Empty(t, generation.CharacterSheetViolations(assembled))
 			}
 		})
+	}
+}
+
+func checkMagicInitiateFilled(prefix string) func(*testing.T, generation.CharacterBuild, map[string]any) {
+	return func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+		t.Helper()
+		cantrips := build.MagicInitiateCantrips
+		spell := build.MagicInitiateSpell
+		ability := build.MagicInitiateAbility
+		if prefix == "Versatile" {
+			cantrips = build.VersatileMagicInitiateCantrips
+			spell = build.VersatileMagicInitiateSpell
+			ability = build.VersatileMagicInitiateAbility
+		}
+		require.Len(t, cantrips, 2)
+		require.NotEmpty(t, spell)
+		require.NotEmpty(t, ability)
+		names := spellNames(values)
+		for _, name := range cantrips {
+			assert.Contains(t, names, name)
+		}
+		assert.Contains(t, names, spell)
 	}
 }
 

@@ -627,6 +627,17 @@ func characterBuildFillRequestUnconstrained(class catalog.Class, species catalog
 	default:
 		characterBuildClearVersatile(build)
 	}
+	if len(options.magicInitiateCantrips) > 0 {
+		if !characterExactOptionsValid(build.MagicInitiateCantrips, options.magicInitiateCantrips, 2) {
+			build.MagicInitiateCantrips = characterFirstUnusedOptions(options.magicInitiateCantrips, map[string]bool{}, 2)
+		}
+		characterFillEnum(&build.MagicInitiateSpell, options.magicInitiateSpells, &ignored)
+		characterFillEnum(&build.MagicInitiateAbility, options.magicInitiateAbilities, &ignored)
+	} else {
+		build.MagicInitiateCantrips = nil
+		build.MagicInitiateSpell = ""
+		build.MagicInitiateAbility = ""
+	}
 }
 
 func characterCanonicalOrEmpty(value string, options []string) string {
@@ -1085,9 +1096,6 @@ func characterBuildFillDefaults(class catalog.Class, species catalog.Species, ba
 	if class.Name == characterClassNameWizard && level >= 2 {
 		characterFillProficientSkill(&build.Scholar, options.scholarSkills, background, build, violations)
 	}
-	if _, ok := characterBackgroundMagicInitiateList(background); ok {
-		characterFillEnum(&build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}, violations)
-	}
 }
 
 func characterFillProficientSkill(field *string, options []string, background catalog.Background, build *CharacterBuild, violations *int) {
@@ -1431,22 +1439,28 @@ func characterBuildSpells(selection Selection, class catalog.Class, species cata
 	}
 	if list, ok := characterBackgroundMagicInitiateList(background); ok {
 		cantripOptions := characterSpellsWithout(characterSpellsForList(list, level, true), seen)
-		cantrips, countViolations := characterCorrectList(build.MagicInitiateCantrips, cantripOptions, 2)
-		*violations += countViolations
+		if !characterExactOptionsValid(build.MagicInitiateCantrips, cantripOptions, 2) {
+			build.MagicInitiateCantrips = characterFirstUnusedOptions(cantripOptions, seen, 2)
+		}
+		cantrips, _ := characterCorrectList(build.MagicInitiateCantrips, cantripOptions, 2)
+		build.MagicInitiateCantrips = cantrips
 		for _, name := range cantrips {
 			grant(name, 0)
 		}
 		spellOptions := characterSpellsWithout(characterSpellsForList(list, level, false), seen)
-		spells, countViolations := characterCorrectList([]string{build.MagicInitiateSpell}, spellOptions, 1)
-		*violations += countViolations
+		characterFillEnum(&build.MagicInitiateSpell, spellOptions, violations)
+		spells, _ := characterCorrectList([]string{build.MagicInitiateSpell}, spellOptions, 1)
+		build.MagicInitiateSpell = characterFirstValue(spells)
 		for _, name := range spells {
 			grant(name, 1)
 		}
 		if _, ok := characterCanonicalOption(build.MagicInitiateAbility, []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma}); !ok {
-			*violations++
+			build.MagicInitiateAbility = characterAbilityIntelligence
 		}
-	} else if len(build.MagicInitiateCantrips) > 0 || build.MagicInitiateSpell != "" || build.MagicInitiateAbility != "" {
-		*violations++
+	} else {
+		build.MagicInitiateCantrips = nil
+		build.MagicInitiateSpell = ""
+		build.MagicInitiateAbility = ""
 	}
 	_, versatileCantrips, versatileSpell := characterVersatileMagicInitiate(build, background, level, seen, violations)
 	for _, name := range versatileCantrips {

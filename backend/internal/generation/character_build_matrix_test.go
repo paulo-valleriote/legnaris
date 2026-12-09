@@ -81,7 +81,11 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 							field.set(&build, append(duplicate, duplicate[0]))
 							violations = 0
 							characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, false, &violations)
-							assert.Positive(t, violations, field.name)
+							if characterBuildRequestUnconstrainedField(field.name) {
+								assert.Zero(t, violations, field.name)
+							} else {
+								assert.Positive(t, violations, field.name)
+							}
 							violations = 0
 							characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, true, &violations)
 							assertMatrixSlice(t, build, field, values, count)
@@ -110,6 +114,7 @@ func characterBuildRequestUnconstrainedField(name string) bool {
 		"GiantAncestry", "Skillful", "KeenSenses", "VersatileFeat",
 		"VersatileMagicInitiateList", "VersatileMagicInitiateSpell",
 		"VersatileMagicInitiateAbility", "VersatileMagicInitiateCantrips",
+		"MagicInitiateCantrips", "MagicInitiateSpell", "MagicInitiateAbility",
 		"DeftExplorerSkill":
 		return true
 	default:
