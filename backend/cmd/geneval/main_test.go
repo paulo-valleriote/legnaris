@@ -592,8 +592,8 @@ func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
 		concept string
 		class   string
 	}{
-		{concept: "Um guerreiro que odeia fogo", class: "Fighter"},
-		{concept: "Um mago anão de nível 3", class: "Wizard"},
+		{concept: "a fighter who hates fire", class: "Fighter"},
+		{concept: "a level 3 dwarf wizard", class: "Wizard"},
 	}
 	for _, testCase := range cases {
 		order := fmt.Sprintf(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":%q}}`, testCase.class)
