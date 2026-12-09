@@ -55,6 +55,8 @@ func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 	gnome := generation.Selection{Class: "Wizard", Species: "Gnome", Background: "Sage", Level: 3, Subclass: "Evoker"}
 	tiefling := generation.Selection{Class: "Rogue", Species: "Tiefling", Background: "Criminal", Level: 5, Subclass: "Thief"}
 	acolyte := generation.Selection{Class: "Fighter", Species: "Human", Background: "Acolyte", Level: 5, Subclass: "Champion"}
+	sageWizard := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	acolyteCleric := generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain"}
 	dragonborn := generation.Selection{Class: "Fighter", Species: "Dragonborn", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	goliath := generation.Selection{Class: "Fighter", Species: "Goliath", Background: "Soldier", Level: 5, Subclass: "Champion"}
 	ranger := generation.Selection{Class: "Ranger", Species: "Human", Background: "Soldier", Level: 5}
@@ -100,6 +102,24 @@ func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 		},
 		{
 			name: "Background Magic Initiate choices are missing", selection: acolyte,
+			mutate: func(build *generation.CharacterBuild) {
+				build.MagicInitiateCantrips = nil
+				build.MagicInitiateSpell = ""
+				build.MagicInitiateAbility = ""
+			},
+			check: checkMagicInitiateFilled("MagicInitiate"),
+		},
+		{
+			name: "Sage Wizard background Magic Initiate avoids class spells", selection: sageWizard,
+			mutate: func(build *generation.CharacterBuild) {
+				build.MagicInitiateCantrips = nil
+				build.MagicInitiateSpell = ""
+				build.MagicInitiateAbility = ""
+			},
+			check: checkMagicInitiateFilled("MagicInitiate"),
+		},
+		{
+			name: "Acolyte Cleric background Magic Initiate avoids class spells", selection: acolyteCleric,
 			mutate: func(build *generation.CharacterBuild) {
 				build.MagicInitiateCantrips = nil
 				build.MagicInitiateSpell = ""
@@ -222,8 +242,12 @@ func checkMagicInitiateFilled(prefix string) func(*testing.T, generation.Charact
 		names := spellNames(values)
 		for _, name := range cantrips {
 			assert.Contains(t, names, name)
+			assert.NotContains(t, build.Cantrips, name)
+			assert.NotContains(t, build.PreparedSpells, name)
 		}
 		assert.Contains(t, names, spell)
+		assert.NotContains(t, build.Cantrips, spell)
+		assert.NotContains(t, build.PreparedSpells, spell)
 	}
 }
 
