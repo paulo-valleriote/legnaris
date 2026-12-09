@@ -62,7 +62,7 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 		want   string
 	}{
 		{
-			name: "illegal spell",
+			name: "Error: illegal spell",
 			mutate: func(sheet map[string]any) {
 				list := sheetObject(sheet["spells"])["list"].([]any)
 				sheetObject(list[0])["name"] = "Cure Wounds"
@@ -70,7 +70,7 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 			want: "not legal for Wizard",
 		},
 		{
-			name: "duplicate spell",
+			name: "Error: duplicate spell",
 			mutate: func(sheet map[string]any) {
 				list := sheetObject(sheet["spells"])["list"].([]any)
 				sheetObject(list[1])["name"] = sheetText(sheetObject(list[0])["name"])
@@ -78,7 +78,7 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 			want: "duplicate",
 		},
 		{
-			name: "illegal feature",
+			name: "Error: illegal feature",
 			mutate: func(sheet map[string]any) {
 				list := sheetObject(sheet["features"])["list"].([]any)
 				sheetObject(list[0])["name"] = "Divine Strike"
@@ -86,35 +86,35 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 			want: "not legal for Wizard",
 		},
 		{
-			name: "illegal subclass",
+			name: "Error: illegal subclass",
 			mutate: func(sheet map[string]any) {
 				sheetObject(sheet["identity"])["subclass"] = "Life Domain"
 			},
 			want: "identity.subclass",
 		},
 		{
-			name: "illegal size",
+			name: "Error: illegal size",
 			mutate: func(sheet map[string]any) {
 				sheetObject(sheet["identity"])["size"] = "Large"
 			},
 			want: "identity.size",
 		},
 		{
-			name: "illegal save",
+			name: "Error: illegal save",
 			mutate: func(sheet map[string]any) {
 				sheetObject(sheetObject(sheet["saves"])["strength"])["prof"] = 1
 			},
 			want: "saves.strength",
 		},
 		{
-			name: "extra skill proficiency",
+			name: "Error: extra skill proficiency",
 			mutate: func(sheet map[string]any) {
 				sheetObject(sheetObject(sheet["skills"])["athletics"])["rank"] = 1
 			},
 			want: "6 proficient choices",
 		},
 		{
-			name: "illegal language",
+			name: "Error: illegal language",
 			mutate: func(sheet map[string]any) {
 				identity := sheetObject(sheet["identity"])
 				identity["languages"] = sheetText(identity["languages"]) + ", Klingon"
@@ -122,7 +122,7 @@ func TestCharacterSheetViolationsCatchesIllegalChoices(t *testing.T) {
 			want: "Klingon",
 		},
 		{
-			name: "illegal tool",
+			name: "Error: illegal tool",
 			mutate: func(sheet map[string]any) {
 				identity := sheetObject(sheet["identity"])
 				identity["tools"] = "Poisoner's Kit"
