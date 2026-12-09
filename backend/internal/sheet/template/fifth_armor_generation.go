@@ -35,6 +35,10 @@ var armorGenerationRules = []armorGenerationRule{
 }
 
 func NormalizeGenerated(tmpl *Template, dag *DAG, kind plan.SheetKind, concept string, values map[string]any) (map[string]any, error) {
+	if tmpl != nil && tmpl.GameSystemID == GameSystemFifth &&
+		(kind == plan.KindNPC || kind == plan.KindEnemy) {
+		normalizeStatBlockValues(values)
+	}
 	updates := normalizeArmorUpdates(tmpl, kind, concept, values)
 	if len(updates) == 0 {
 		return values, nil

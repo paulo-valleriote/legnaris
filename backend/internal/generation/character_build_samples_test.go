@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/plan"
 )
 
 func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
@@ -45,7 +46,13 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		if err != nil || violations != 0 {
 			t.Fatalf("%s: violations=%d err=%v", sample.name, violations, err)
 		}
-		if issues := generation.CharacterSheetViolations(values); len(issues) > 0 {
+		tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+		dag := fixtureDAG(t, tmpl)
+		assembled, err := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+		if err != nil {
+			t.Fatalf("%s: assemble: %v", sample.name, err)
+		}
+		if issues := generation.CharacterSheetViolations(assembled); len(issues) > 0 {
 			t.Fatalf("%s: sheet is illegal: %v", sample.name, issues)
 		}
 	}
