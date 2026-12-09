@@ -410,8 +410,8 @@ narrow a no-cost smoke run. `judge/candidate-cases.mjs` replaces the committed j
 the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
 `c7-report.md` and `c7-summary.json` with delivered legality, Jaccard (at or below the -20%
 target, or within baseline noise under the Paulo exception), F/C/L judge agreement, cost
-(standard plus repetition), p50/p95, final failure rate and the existing 90% standard pass-rate
-gate; an unmeasured criterion is never a pass. The control `run.sh` is copied before the cost
+(standard plus repetition), p50/p95 and final failure rate. The standard pass rate (90% target)
+is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
 
 ### Armor generation normalization

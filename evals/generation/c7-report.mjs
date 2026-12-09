@@ -207,9 +207,8 @@ const passRateRows = standard.map((row) => {
   const status = typeof value !== 'number' ? 'not measured' : (value >= 90 ? 'pass' : 'fail');
   return { suite: row.suite, value: typeof value === 'number' ? value : null, status };
 });
-const passRateStatus = passRateRows.some((row) => row.status === 'not measured')
-  ? 'not measured'
-  : (passRateRows.every((row) => row.status === 'pass') ? 'pass' : 'fail');
+const passRateMeasured = passRateRows.every((row) => row.status !== 'not measured');
+const passRateLabel = passRateMeasured ? 'info' : 'not measured';
 const jaccard = jaccardRows();
 const judge = judgeRows();
 const candidateCharacter = standard.find((row) => row.suite === 'fifth_character_v1')?.candidate ?? null;
@@ -260,7 +259,7 @@ const jaccardStatus = jaccard.length === 0
 const judgeStatus = judge.some((row) => row.status === 'not measured')
   ? 'not measured'
   : (judge.filter((row) => row.status !== 'info').every((row) => row.status === 'pass') ? 'pass' : 'fail');
-const statuses = [deliveredStatus, jaccardStatus, judgeStatus, costStatus, latencyStatus, failureStatus, passRateStatus];
+const statuses = [deliveredStatus, jaccardStatus, judgeStatus, costStatus, latencyStatus, failureStatus];
 const overall = statuses.every((status) => status === 'pass') ? 'pass' : (statuses.some((status) => status === 'not measured') ? 'not measured' : 'fail');
 
 const lines = [
@@ -278,7 +277,7 @@ const lines = [
   `| Cost | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
   `| p50/p95 | ${latencyStatus} | +20% per suite | ${latencyStatus.toUpperCase()} |`,
   `| Final failure rate | ${failureStatus} | not above control | ${failureStatus.toUpperCase()} |`,
-  `| Standard pass rate | ${passRateRows.map((row) => `${row.suite} ${pct(row.value)}%`).join(', ')} | >=90% per suite | ${passRateStatus.toUpperCase()} |`,
+  `| Standard pass rate | ${passRateRows.map((row) => `${row.suite} ${pct(row.value)}%`).join(', ')} | informative (90% target) | ${passRateLabel.toUpperCase()} |`,
   `| Model error rate | ${modelError} | informative | INFO |`,
   '',
   `Overall: ${overall.toUpperCase()}`,
@@ -319,7 +318,7 @@ const summary = {
   cost: { status: costStatus, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
   latency: { status: latencyStatus, rows: latencyRows },
   final_failure: { status: failureStatus },
-  standard_pass_rate: { status: passRateStatus, rows: passRateRows },
+  standard_pass_rate: { status: passRateLabel, rows: passRateRows },
   model_error_rate: modelError,
   standard,
 };

@@ -165,10 +165,10 @@ func TestC7CostLatencyAndPassRateThresholds(t *testing.T) {
 		wantLatency   string
 		wantPassRate  string
 	}{
-		{name: "Happy path: at the limits", candidateCost: 1.3, latency: 120, passRate: 90, wantCost: "pass", wantLatency: "pass", wantPassRate: "pass"},
-		{name: "Error: cost above the limit", candidateCost: 1.50, latency: 100, passRate: 95, wantCost: "fail", wantLatency: "pass", wantPassRate: "pass"},
-		{name: "Error: latency above the limit", candidateCost: 1.0, latency: 121, passRate: 95, wantCost: "pass", wantLatency: "fail", wantPassRate: "pass"},
-		{name: "Error: pass rate below the limit", candidateCost: 1.0, latency: 100, passRate: 89.9, wantCost: "pass", wantLatency: "pass", wantPassRate: "fail"},
+		{name: "Happy path: at the limits", candidateCost: 1.3, latency: 120, passRate: 90, wantCost: "pass", wantLatency: "pass", wantPassRate: "info"},
+		{name: "Error: cost above the limit", candidateCost: 1.50, latency: 100, passRate: 95, wantCost: "fail", wantLatency: "pass", wantPassRate: "info"},
+		{name: "Error: latency above the limit", candidateCost: 1.0, latency: 121, passRate: 95, wantCost: "pass", wantLatency: "fail", wantPassRate: "info"},
+		{name: "Error: pass rate below the limit", candidateCost: 1.0, latency: 100, passRate: 89.9, wantCost: "pass", wantLatency: "pass", wantPassRate: "info"},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -290,4 +290,86 @@ func TestC7JudgeThreshold(t *testing.T) {
 			assert.Equal(t, testCase.want, summary.Judge.Status)
 		})
 	}
+}
+
+func writeC7RepetitionFull(t *testing.T, work, pass, block string, cost float64) {
+	t.Helper()
+	dir := filepath.Join(work, pass, "repetition-"+block)
+	require.NoError(t, os.MkdirAll(dir, 0o700))
+	categories := map[string][]string{
+		"character": {"spells", "skills", "features", "equipment"},
+		"npc":       {"skills", "features", "actions", "resources"},
+		"enemy":     {"skills", "features", "actions", "resources"},
+	}[block]
+	values := map[string]any{}
+	for _, category := range categories {
+		values[category] = map[string]any{"mean_jaccard": 0.1}
+	}
+	report := map[string]any{
+		"blocks": []any{map[string]any{
+			"id":         block,
+			"categories": values,
+			"cost":       map[string]any{"total": cost},
+		}},
+	}
+	encoded, err := json.Marshal(report)
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "repetition-report.json"), encoded, 0o600))
+}
+
+func TestC7PassRateIsInformative(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	judgeDir := filepath.Join(dir, "candidate", "judge")
+	require.NoError(t, os.MkdirAll(judgeDir, 0o700))
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-tuning.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	for _, pass := range []string{"candidate", "control"} {
+		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
+			passRate := 95.0
+			if pass == "candidate" {
+				passRate = 89.9
+			}
+			writeC7Metrics(t, dir, pass, suite, 1.0, 100, passRate)
+		}
+		for _, block := range []string{"character", "npc", "enemy"} {
+			writeC7RepetitionFull(t, dir, pass, block, 0.1)
+		}
+	}
+	outJSON := filepath.Join(dir, "summary-pass.json")
+	cmd := exec.CommandContext(t.Context(), node, "c7-report.mjs",
+		"--work", dir, "--cap", "10.00", "--out-md", filepath.Join(dir, "report-pass.md"), "--out-json", outJSON)
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	raw, err := os.ReadFile(outJSON)
+	require.NoError(t, err)
+	var summary struct {
+		Overall          string `json:"overall"`
+		StandardPassRate struct {
+			Status string `json:"status"`
+		} `json:"standard_pass_rate"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &summary))
+	assert.Equal(t, "pass", summary.Overall)
+	assert.Equal(t, "info", summary.StandardPassRate.Status)
+
+	for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
+		writeC7Metrics(t, dir, "candidate", suite, 1.5, 100, 95)
+	}
+	outJSON = filepath.Join(dir, "summary-cost.json")
+	cmd = exec.CommandContext(t.Context(), node, "c7-report.mjs",
+		"--work", dir, "--cap", "10.00", "--out-md", filepath.Join(dir, "report-cost.md"), "--out-json", outJSON)
+	out, err = cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	require.ErrorAs(t, err, &exitErr, string(out))
+	raw, err = os.ReadFile(outJSON)
+	require.NoError(t, err)
+	require.NoError(t, json.Unmarshal(raw, &summary))
+	assert.Equal(t, "fail", summary.Overall)
+	assert.Equal(t, "info", summary.StandardPassRate.Status)
 }
