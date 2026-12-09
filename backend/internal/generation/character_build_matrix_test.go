@@ -51,7 +51,9 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 						field.set(&build, "invalid-choice")
 						violations = 0
 						characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, false, &violations)
-						if field.required(class, species, level, options) || build.Class != "" {
+						if characterBuildRequestUnconstrainedField(field.name) {
+							assert.Zero(t, violations, field.name)
+						} else if field.required(class, species, level, options) || build.Class != "" {
 							assert.Positive(t, violations, field.name)
 						}
 						violations = 0
@@ -65,7 +67,11 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 						field.set(&build, []string{"invalid-choice"})
 						violations = 0
 						characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, false, &violations)
-						assert.Positive(t, violations, field.name)
+						if characterBuildRequestUnconstrainedField(field.name) {
+							assert.Zero(t, violations, field.name)
+						} else {
+							assert.Positive(t, violations, field.name)
+						}
 						violations = 0
 						characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, true, &violations)
 						assertMatrixSlice(t, build, field, values, count)
@@ -75,7 +81,11 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 							field.set(&build, append(duplicate, duplicate[0]))
 							violations = 0
 							characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, false, &violations)
-							assert.Positive(t, violations, field.name)
+							if characterBuildRequestUnconstrainedField(field.name) {
+								assert.Zero(t, violations, field.name)
+							} else {
+								assert.Positive(t, violations, field.name)
+							}
 							violations = 0
 							characterBuildCorrectChoices(class, species, background, subclass, level, options, &build, true, &violations)
 							assertMatrixSlice(t, build, field, values, count)
@@ -95,6 +105,20 @@ func TestCharacterBuildChoiceMatrix(t *testing.T) {
 				})
 			}
 		}
+	}
+}
+
+func characterBuildRequestUnconstrainedField(name string) bool {
+	switch name {
+	case "Size", "DraconicAncestry", "ElvenLineage", "GnomishLineage", "FiendishLegacy",
+		"GiantAncestry", "Skillful", "KeenSenses", "VersatileFeat",
+		"VersatileMagicInitiateList", "VersatileMagicInitiateSpell",
+		"VersatileMagicInitiateAbility", "VersatileMagicInitiateCantrips",
+		"MagicInitiateCantrips", "MagicInitiateSpell", "MagicInitiateAbility",
+		"DeftExplorerSkill":
+		return true
+	default:
+		return false
 	}
 }
 

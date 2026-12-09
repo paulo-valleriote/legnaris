@@ -434,7 +434,7 @@ func firstEnum(property map[string]any) any {
 	return enum[0]
 }
 
-func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
+func TestCharacterBuildRejectsUnproficientScholarAndFillsDeftExplorer(t *testing.T) {
 	wizard := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker"}
 	raw, err := generation.CharacterBuildSchema(wizard)
 	require.NoError(t, err)
@@ -477,8 +477,10 @@ func TestCharacterBuildRejectsUnproficientScholarAndDeftExplorer(t *testing.T) {
 	order = generation.CharacterOrder{Name: "Rin", Species: "Human", Order: []string{"dexterity", "wisdom", "constitution", "strength", "intelligence", "charisma"}, Build: &build}
 	values, violations, err = generation.BuildCharacterWithChoices(ranger, order)
 	require.NoError(t, err)
-	assert.Positive(t, violations)
+	assert.Zero(t, violations)
+	assert.NotEqual(t, "stealth", build.DeftExplorerSkill)
 	assert.InDelta(t, 0.0, values["skills"].(map[string]any)["stealth"].(map[string]any)["rank"], 1e-9)
+	assert.InDelta(t, 2.0, values["skills"].(map[string]any)[build.DeftExplorerSkill].(map[string]any)["rank"], 1e-9)
 }
 
 func TestCharacterBuildInvocationPrerequisites(t *testing.T) {
@@ -602,11 +604,17 @@ func TestCharacterBuildVersatileMagicInitiate(t *testing.T) {
 	incompleteOrder := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"}, Build: &incomplete}
 	values, violations, err = generation.BuildCharacterWithChoices(selection, incompleteOrder)
 	require.NoError(t, err)
-	assert.Positive(t, violations)
+	assert.Zero(t, violations)
+	assert.Len(t, incomplete.VersatileMagicInitiateCantrips, 2)
+	assert.NotEmpty(t, incomplete.VersatileMagicInitiateSpell)
+	names = map[string]bool{}
 	for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
-		name := raw.(map[string]any)["name"].(string)
-		assert.NotContains(t, []string{"Guidance", "Light", "Bane"}, name)
+		names[raw.(map[string]any)["name"].(string)] = true
 	}
+	for _, name := range incomplete.VersatileMagicInitiateCantrips {
+		assert.True(t, names[name], name)
+	}
+	assert.True(t, names[incomplete.VersatileMagicInitiateSpell], incomplete.VersatileMagicInitiateSpell)
 }
 
 func TestCharacterBuildBardTools(t *testing.T) {
@@ -643,7 +651,7 @@ func TestCharacterBuildBardTools(t *testing.T) {
 	assert.Contains(t, toolsText, "Calligrapher's Supplies")
 }
 
-func TestCharacterBuildOpenSpeciesRejectsMissingChoices(t *testing.T) {
+func TestCharacterBuildOpenSpeciesFillsMissingChoices(t *testing.T) {
 	selection := generation.Selection{Class: "Fighter", Species: "", Background: "Soldier", Level: 5}
 	build := characterBuildFromSchema(t, selection)
 	build.Skillful = ""
@@ -652,7 +660,7 @@ func TestCharacterBuildOpenSpeciesRejectsMissingChoices(t *testing.T) {
 	order := generation.CharacterOrder{Name: "Probe", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
 	_, violations, err := generation.BuildCharacterWithChoices(selection, order)
 	require.NoError(t, err)
-	assert.GreaterOrEqual(t, violations, 3)
+	assert.Zero(t, violations)
 
 	elf := generation.Selection{Class: "Fighter", Species: "", Background: "Soldier", Level: 5}
 	build = characterBuildFromSchema(t, elf)
@@ -660,7 +668,7 @@ func TestCharacterBuildOpenSpeciesRejectsMissingChoices(t *testing.T) {
 	order = generation.CharacterOrder{Name: "Probe", Species: "Elf", Order: []string{"dexterity", "strength", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
 	_, violations, err = generation.BuildCharacterWithChoices(elf, order)
 	require.NoError(t, err)
-	assert.Positive(t, violations)
+	assert.Zero(t, violations)
 }
 
 func TestCharacterBuildOpenSpeciesSchema(t *testing.T) {
@@ -744,7 +752,7 @@ func TestCharacterBuildReplenishesDuplicateChoices(t *testing.T) {
 		order := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
 		values, violations, err := generation.BuildCharacterWithChoices(selection, order)
 		require.NoError(t, err)
-		assert.Positive(t, violations)
+		assert.Zero(t, violations)
 		proficient := 0
 		for _, raw := range values["skills"].(map[string]any) {
 			if raw.(map[string]any)["rank"].(int) > 0 {
@@ -784,7 +792,8 @@ func TestCharacterBuildReplenishesDuplicateChoices(t *testing.T) {
 		order := generation.CharacterOrder{Name: "Bran", Species: "Human", Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}, Build: &build}
 		_, violations, err := generation.BuildCharacterWithChoices(selection, order)
 		require.NoError(t, err)
-		assert.Positive(t, violations)
+		assert.Zero(t, violations)
+		assert.NotEqual(t, "Savage Attacker", build.VersatileFeat)
 	})
 }
 

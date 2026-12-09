@@ -741,12 +741,12 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class, filter
 	addEnum("epicBoon", options.epicBoons)
 	addEnum("classEquipment", options.classEquipment)
 	addEnum("backgroundEquipment", options.backgroundEquipment)
-	addEnum("size", options.sizes)
+	addOptionalEnum("size", options.sizes)
 	if options.species.Name == characterSpeciesDragonborn {
-		addEnum("draconicAncestry", characterSpeciesOptionNames(options.speciesOptions))
+		addOptionalEnum("draconicAncestry", characterSpeciesOptionNames(options.speciesOptions))
 	}
 	if options.species.Name == characterSpeciesGoliath {
-		addEnum("giantAncestry", characterSpeciesOptionNames(options.speciesOptions))
+		addOptionalEnum("giantAncestry", characterSpeciesOptionNames(options.speciesOptions))
 	}
 	if options.speciesOpen {
 		addOptionalEnum("size", options.sizes)
@@ -764,24 +764,24 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class, filter
 		addOptionalEnum("fiendishLegacy", characterLineageNames(options.lineages, "tiefling"))
 	}
 	if options.species.Name == characterSpeciesElf {
-		addEnum("elvenLineage", characterLineageNames(options.lineages, "elf"))
+		addOptionalEnum("elvenLineage", characterLineageNames(options.lineages, "elf"))
 	}
 	if options.species.Name == characterSpeciesGnome {
-		addEnum("gnomishLineage", characterLineageNames(options.lineages, "gnome"))
+		addOptionalEnum("gnomishLineage", characterLineageNames(options.lineages, "gnome"))
 	}
 	if options.species.Name == characterSpeciesTiefling {
-		addEnum("fiendishLegacy", characterLineageNames(options.lineages, "tiefling"))
+		addOptionalEnum("fiendishLegacy", characterLineageNames(options.lineages, "tiefling"))
 	}
 	if options.species.Name == characterSpeciesHuman {
-		addEnum("skillful", characterSkills)
-		addEnum("versatileFeat", options.originFeats)
+		addOptionalEnum("skillful", characterSkills)
+		addOptionalEnum("versatileFeat", options.originFeats)
 		addOptionalEnum("versatileMagicInitiateList", characterMagicInitiateListChoices(options.background))
 		addOptionalArray("versatileMagicInitiateCantrips", characterVersatileMagicInitiateCantrips(options.background, options.level), 2)
 		addOptionalEnum("versatileMagicInitiateSpell", characterVersatileMagicInitiateSpells(options.background, options.level))
 		addOptionalEnum("versatileMagicInitiateAbility", []string{characterAbilityIntelligence, characterAbilityWisdom, characterAbilityCharisma})
 	}
 	if options.species.Name == characterSpeciesElf {
-		addEnum("keenSenses", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
+		addOptionalEnum("keenSenses", []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival})
 	}
 	if class.Name == characterClassNameBarbarian && characterHasFeature(class, options.level, "Primal Knowledge") {
 		addEnum("primalKnowledge", options.primalSkills)
@@ -802,7 +802,7 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class, filter
 		addEnum("scholar", options.scholarSkills)
 	}
 	if class.Name == characterClassNameRanger && options.level >= 2 {
-		addEnum("deftExplorerSkill", options.deftExplorerSkills)
+		addOptionalEnum("deftExplorerSkill", options.deftExplorerSkills)
 		addArray("deftExplorerLanguages", options.languages, 2)
 	}
 	if class.Name == characterClassNameRogue {
@@ -811,9 +811,9 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class, filter
 	addArray("languages", options.languages, 2)
 	addArray("tools", options.tools, options.toolCount)
 	if len(options.magicInitiateCantrips) > 0 {
-		addArray("magicInitiateCantrips", options.magicInitiateCantrips, 2)
-		addEnum("magicInitiateSpell", options.magicInitiateSpells)
-		addEnum("magicInitiateAbility", options.magicInitiateAbilities)
+		addOptionalArray("magicInitiateCantrips", options.magicInitiateCantrips, 2)
+		addOptionalEnum("magicInitiateSpell", options.magicInitiateSpells)
+		addOptionalEnum("magicInitiateAbility", options.magicInitiateAbilities)
 	}
 	return map[string]any{
 		schemaType: characterKeyObject, characterKeyAdditionalProperties: false,
@@ -849,11 +849,12 @@ func characterLineageNames(lineages []catalog.Lineage, species string) []string 
 	return out
 }
 
-const CharacterBuildPromptRevision = 1
+const CharacterBuildPromptRevision = 3
 
 const characterBuildPromptPreamble = "You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n" +
 	"Reply with one JSON object matching the schema and nothing else.\n" +
-	"Choose exact counts; the schema lists only legal options for each class branch.\n"
+	"Choose exact counts; the schema lists only legal options for each class branch.\n" +
+	"Omit a choice the concept does not constrain (size, Skillful, Origin feat, ancestry or lineage, Magic Initiate); the server fills it.\n"
 
 func CharacterBuildPromptVersion(templateID string) string {
 	return PromptVersion(templateID + "\n" + characterBuildPromptPreamble + "\nrevision=" + strconv.Itoa(CharacterBuildPromptRevision))
