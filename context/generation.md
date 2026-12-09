@@ -349,9 +349,9 @@ as `mechanical_violations` plus the independent delivered-sheet violations as
 `delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
 model error rate (corrected sheets and extra attempts) shown as information. The delivered check
-inspects the assembled sheet against the catalog (identity, saves, skills and expertise, spells,
-features, size, languages and tools); any nonzero count fails the gate. A corrected sheet that is
-legal passes but stays in the model error rate. C7 runs the new path with
+inspects the character against the catalog (identity, saves, skills and expertise, spells,
+features, size, languages and tools) and the stat block against its derived math; any nonzero
+count fails the gate. A corrected sheet that is legal passes but stays in the model error rate. C7 runs the new path with
 `EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
 character build prompt varies by selection, so its ledger entries carry one stable suite version
 (`CharacterBuildPromptVersion`, template ID plus `CharacterBuildPromptRevision`) while the trace
@@ -408,9 +408,10 @@ ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an
 worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION`
 narrow a no-cost smoke run. `judge/candidate-cases.mjs` replaces the committed judge sheets with
 the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
-`c7-report.md` and `c7-summary.json` with delivered legality, Jaccard (at or below the -20%
-target, or within baseline noise under the Paulo exception), F/C/L judge agreement, cost
-(standard plus repetition), p50/p95 and final failure rate. The standard pass rate (90% target)
+`c7-report.md` and `c7-summary.json` with delivered legality across the character, stat block
+and enemy suites, Jaccard (at or below the -20% target, or within baseline noise under the Paulo
+exception), F/C/L judge agreement, cost (standard plus repetition), p50/p95 and final failure
+rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
 

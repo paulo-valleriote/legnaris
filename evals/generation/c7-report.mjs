@@ -212,16 +212,16 @@ const passRateLabel = passRateMeasured ? 'info' : 'not measured';
 const jaccard = jaccardRows();
 const judge = judgeRows();
 const candidateCharacter = standard.find((row) => row.suite === 'fifth_character_v1')?.candidate ?? null;
-const deliveredStatus = candidateCharacter
-  && typeof candidateCharacter.delivered_cases === 'number'
-  && candidateCharacter.delivered_cases === candidateCharacter.cases
-  && candidateCharacter.cases > 0
-  && candidateCharacter.delivered_illegal === 0
-  ? 'pass'
-  : 'fail';
-const deliveredDetail = candidateCharacter
-  ? `${candidateCharacter.delivered_cases}/${candidateCharacter.cases} sheets, ${candidateCharacter.delivered_illegal} illegal`
-  : 'candidate report missing';
+const deliveredRows = standard.map((row) => row.candidate).filter((candidate) => candidate && typeof candidate.delivered_cases === 'number');
+const deliveredCases = deliveredRows.reduce((sum, candidate) => sum + candidate.delivered_cases, 0);
+const deliveredIllegal = deliveredRows.reduce((sum, candidate) => sum + candidate.delivered_illegal, 0);
+const deliveredExpected = standard.reduce((sum, row) => sum + (row.candidate?.cases ?? 0), 0);
+const deliveredMeasured = deliveredRows.length === standard.length
+  && deliveredRows.every((candidate) => candidate.delivered_cases === candidate.cases);
+const deliveredStatus = deliveredMeasured && deliveredCases > 0 && deliveredIllegal === 0 ? 'pass' : 'fail';
+const deliveredDetail = deliveredMeasured
+  ? `${deliveredCases}/${deliveredExpected} sheets, ${deliveredIllegal} illegal`
+  : 'candidate reports missing delivered data';
 const modelError = candidateCharacter
   ? `${pct(candidateCharacter.model_error_rate)}% (${candidateCharacter.corrected_sheets}/${candidateCharacter.model_sheets} corrected sheets, ${candidateCharacter.extra_attempts} extra attempts)`
   : 'not measured';
