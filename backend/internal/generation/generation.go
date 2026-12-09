@@ -79,6 +79,7 @@ type Document struct {
 	PromptVersion     string         `bson:"prompt_version,omitempty"`
 	CatalogVersion    string         `bson:"catalog_version,omitempty"`
 	Model             string         `bson:"model,omitempty"`
+	SpellSeed         int64          `bson:"spell_seed,omitempty"`
 	Quota             Reservation    `bson:"quota"`
 	CreatedAt         time.Time      `bson:"created_at"`
 	ExpiresAt         time.Time      `bson:"expires_at"`
@@ -105,6 +106,7 @@ type Metadata struct {
 	CatalogVersion       string
 	Model                string
 	MechanicalViolations int
+	Seed                 int64
 }
 
 const (

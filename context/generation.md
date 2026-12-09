@@ -238,7 +238,18 @@ final output is unusable. It fails only when no sheet can be assembled.
 has five legal build samples with their choices and resulting sheet values, including the attack
 bonus needed to check Archery (spellbook contents and Evocation Savant are out of scope; C5
 prepares spells without the full spellbook). The eval is not run with
-paid OpenRouter in this task.
+paid OpenRouter in this task. C6 reads the specific theme tags selected by C3 (never `common`)
+and builds the class cantrip and prepared-spell crop from the class/level list, after removing
+only the fixed always-prepared spells (species and subclass). Optional Magic Initiate, lineage,
+terrain and Human Versatile choices do not block the class pool; duplicates are resolved after
+the choices, adjusting the optional side. Every theme match is kept; the rest is filled round-robin across the
+catalog function tags until `max(8, 3 x required)` or the whole list. Without a theme it uses only
+the balanced draw. The crop comes from the same options for schema and prompt, and the builder
+corrects choices inside that crop; the same seed gives the same crop. The seed is stored on the
+generation document as `spell_seed` and shown in `review/spell_choice_samples.txt`, which also
+records the crop by spell level, counts and schema/prompt bytes before and after the filter, with
+theme-picked spells marked. A matrix test
+checks every class and level with and without themes after always-prepared spells are removed.
 Weapon Mastery notes say whether a weapon's property requires the Weapon Mastery feature, the
 class's chosen weapon types, or is unavailable for the class (for example, Barbarian Weapon
 Mastery requires melee weapons); the feature text gives the class/level limit. Non-casters export
