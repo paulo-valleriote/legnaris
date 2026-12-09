@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -34,5 +33,5 @@ func TestC7ReportDoesNotPassWithoutMeasurements(t *testing.T) {
 	assert.Equal(t, "not measured", summary.Overall)
 	assert.Contains(t, string(out), "Overall: NOT MEASURED")
 	assert.Contains(t, string(out), "A criterion with no measurement is never a pass.")
-	assert.True(t, strings.Contains(string(out), "NOT MEASURED"))
+	assert.Contains(t, string(out), "NOT MEASURED")
 }
