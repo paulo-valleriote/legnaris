@@ -24,6 +24,7 @@ work="${REPETITION_ARTIFACT_DIR:-$root/evals/generation/.artifacts/repetition-$(
 mkdir -p "$work/samples"
 cap="${REPETITION_MAX_COST_USD:-1.00}"
 blocks="${REPETITION_BLOCKS:-all}"
+export EVAL_CHARACTER_BUILD="${EVAL_CHARACTER_BUILD:-1}"
 
 bin="$work/geneval"
 go build -trimpath -o "$bin" ./backend/cmd/geneval

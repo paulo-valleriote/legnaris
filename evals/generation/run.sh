@@ -104,6 +104,8 @@ YAML
   cat "$report_path"
   cp "$work/results-$suite.json" "$artifact_dir/results-$suite.json" 2>/dev/null || true
   cp "$EVAL_TRACE_PATH" "$artifact_dir/trace-$suite.jsonl" 2>/dev/null || true
+  cp "$EVAL_COST_LEDGER" "$artifact_dir/cost-$suite.jsonl" 2>/dev/null || true
+  cp "$EVAL_COST_LEDGER.blocked" "$artifact_dir/cost-$suite.jsonl.blocked" 2>/dev/null || true
 
   if [[ "$eval_status" -ne 0 || "$report_status" -ne 0 ]]; then
     status=1

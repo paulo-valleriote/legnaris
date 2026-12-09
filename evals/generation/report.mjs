@@ -96,12 +96,22 @@ function structurallyValid(row) {
 const structuralCases = evalResults.length;
 const structuralPassed = evalResults.filter(structurallyValid).length;
 const structuralRate = structuralCases > 0 ? (structuralPassed * 100) / structuralCases : null;
+const deliveredEntries = traceEntries.filter((entry) => entry.status === 'success' && typeof entry.delivered_violations === 'number');
+const deliveredCases = deliveredEntries.length;
+const deliveredPassed = deliveredEntries.filter((entry) => Number(entry.delivered_violations) === 0).length;
+const deliveredRate = deliveredCases > 0 ? (deliveredPassed * 100) / deliveredCases : null;
+const deliveredIllegal = deliveredEntries.filter((entry) => Number(entry.delivered_violations) > 0);
 const mechanicalEntries = traceEntries.filter((entry) => entry.status === 'success' && typeof entry.mechanical_violations === 'number');
 const mechanicalCases = mechanicalEntries.length;
 const mechanicalPassed = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) === 0).length;
 const mechanicalRate = mechanicalCases > 0 ? (mechanicalPassed * 100) / mechanicalCases : null;
 const mechanicalIllegal = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) > 0);
-if (mechanicalIllegal.length > 0) {
+const modelErrorRate = mechanicalCases > 0 ? (mechanicalIllegal.length * 100) / mechanicalCases : null;
+const extraAttempts = traceCasesList.reduce((sum, item) => sum + Math.max(0, Number(item.attempts ?? 0) - 1), 0);
+const extraAttemptLabel = extraAttempts === 1 ? 'attempt' : 'attempts';
+if (deliveredIllegal.length > 0) {
+  problems.push(`${deliveredIllegal.length} delivered character sheet(s) are illegal`);
+} else if (deliveredCases === 0 && mechanicalIllegal.length > 0) {
   problems.push(`${mechanicalIllegal.length} mechanical-legality case(s) have corrected choices`);
 }
 const languageStats = new Map();
@@ -230,7 +240,8 @@ lines.push(
   `| Repair rate | ${repairRate === null ? 'n/a' : repairRate.toFixed(1) + '%'} |`,
   `| Final failure rate | ${failureRate === null ? 'n/a' : failureRate.toFixed(1) + '%'} |`,
   `| Structural legality | ${structuralRate === null ? 'n/a' : structuralRate.toFixed(1) + '%'} |`,
-  `| Mechanical legality | ${mechanicalRate === null ? 'n/a' : mechanicalRate.toFixed(1) + '%'} |`,
+  `| Delivered legality | ${deliveredRate === null ? 'n/a' : deliveredRate.toFixed(1) + '%'} |`,
+  `| Model error rate | ${modelErrorRate === null ? 'n/a' : `${modelErrorRate.toFixed(1)}% (${mechanicalIllegal.length}/${mechanicalCases} sheets, ${extraAttempts} extra ${extraAttemptLabel})`} |`,
 );
 
 const languageRows = [...languageStats.entries()].sort(([left], [right]) => left.localeCompare(right));

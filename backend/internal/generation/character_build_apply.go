@@ -11,6 +11,10 @@ func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[s
 	return buildCharacterWithChoices(selection, order, false)
 }
 
+func BuildCharacterWithChoicesFill(selection Selection, order CharacterOrder) (map[string]any, int, error) {
+	return buildCharacterWithChoices(selection, order, true)
+}
+
 //nolint:gocyclo
 func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDefaults bool) (map[string]any, int, error) {
 	if order.Build != nil {

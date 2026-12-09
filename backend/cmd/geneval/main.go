@@ -62,6 +62,8 @@ type traceEntry struct {
 	Attempt              int            `json:"attempt"`
 	Status               string         `json:"status"`
 	MechanicalViolations *int           `json:"mechanical_violations,omitempty"`
+	DeliveredViolations  *int           `json:"delivered_violations,omitempty"`
+	DeliveredProblems    []string       `json:"delivered_problems,omitempty"`
 	RawOutput            string         `json:"raw_output,omitempty"`
 	AssembledSheet       map[string]any `json:"assembled_sheet,omitempty"`
 	Error                string         `json:"error,omitempty"`
@@ -392,6 +394,7 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 	return nil
 }
 
+//nolint:gocyclo
 func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	selection := generation.ReadSelection(concept, 0)
 	system := generation.CharacterBuildPrompt(selection)
@@ -402,6 +405,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 	version := generation.PromptVersion(system)
 	temperature := generation.Temperature
 	problems := []string(nil)
+	var fallbackOrder *generation.CharacterOrder
 	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
 		if err := spendAllowed(ledgerPath, maxCost); err != nil {
 			return nil, err
@@ -436,6 +440,8 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 			problems = outputProblems(orderErr)
 			continue
 		}
+		fallback := order
+		fallbackOrder = &fallback
 		values, violations, buildErr := generation.BuildCharacterWithChoices(selection, order)
 		if buildErr != nil {
 			entry.Status = traceStatusRepair
@@ -444,6 +450,17 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 				return nil, traceErr
 			}
 			problems = outputProblems(buildErr)
+			continue
+		}
+		if violations > 0 {
+			entry.Status = traceStatusRepair
+			entry.Error = fmt.Sprintf("build has %d mechanical violations; choose only legal options", violations)
+			violationsCopy := violations
+			entry.MechanicalViolations = &violationsCopy
+			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
+				return nil, traceErr
+			}
+			problems = []string{entry.Error}
 			continue
 		}
 		assembled, assembleErr := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
@@ -459,10 +476,33 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		violationsCopy := violations
 		entry.MechanicalViolations = &violationsCopy
 		entry.AssembledSheet = assembled
+		recordDeliveredProblems(&entry, assembled)
 		if err := recordTrace(tracePath, entry); err != nil {
 			return nil, err
 		}
 		return assembled, nil
+	}
+	if fallbackOrder != nil {
+		values, violations, buildErr := generation.BuildCharacterWithChoicesFill(selection, *fallbackOrder)
+		if buildErr == nil {
+			assembled, assembleErr := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+			if assembleErr == nil {
+				entry := traceEntry{
+					Commit: commit, PromptVersion: version, CatalogVersion: catalog.Version,
+					Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
+					Attempt: generation.MaxSchemaRetries + 1, Status: traceStatusSuccess,
+					At: time.Now().UTC().Format(time.RFC3339),
+				}
+				violationsCopy := violations
+				entry.MechanicalViolations = &violationsCopy
+				entry.AssembledSheet = assembled
+				recordDeliveredProblems(&entry, assembled)
+				if err := recordTrace(tracePath, entry); err != nil {
+					return nil, err
+				}
+				return assembled, nil
+			}
+		}
 	}
 	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
 	_ = recordTrace(tracePath, traceEntry{
@@ -472,6 +512,16 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		At: time.Now().UTC().Format(time.RFC3339),
 	})
 	return nil, fmt.Errorf("%s", finalError)
+}
+
+func recordDeliveredProblems(entry *traceEntry, assembled map[string]any) {
+	issues := generation.CharacterSheetViolations(assembled)
+	count := len(issues)
+	entry.DeliveredViolations = &count
+	if len(issues) > 5 {
+		issues = issues[:5]
+	}
+	entry.DeliveredProblems = issues
 }
 
 func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte) (map[string]any, bool, error) {

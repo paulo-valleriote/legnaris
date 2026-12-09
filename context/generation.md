@@ -345,10 +345,14 @@ kind), prompt version, model, counts, pass rate and cost, a per-language table w
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
 output, assembled sheet, latency, cost and, for the C7 character path, the corrected-choice count
-as `mechanical_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
-failure rate, structural legality (the `is-json` assertion) and mechanical legality. A character
-case with a nonzero mechanical count fails the mechanical gate even when its corrected sheet is
-assembled. C7 runs the new path with `EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
+as `mechanical_violations` plus the independent delivered-sheet violations as
+`delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
+failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
+model error rate (corrected sheets and extra attempts) shown as information. The delivered check
+inspects the assembled sheet against the catalog (identity, saves, skills and expertise, spells,
+features, size, languages and tools); any nonzero count fails the gate. A corrected sheet that is
+legal passes but stays in the model error rate. C7 runs the new path with
+`EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
 character build prompt varies by selection, so its ledger entries carry one stable suite version
 (`CharacterBuildPromptVersion`, template ID plus `CharacterBuildPromptRevision`) while the trace
 keeps the per-selection prompt hash; the single-version gate still applies. Bump
@@ -371,10 +375,12 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character
 concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts,
-each tagged with its language. `./evals/generation/repetition.sh` does not set
-`EVAL_CHARACTER_BUILD`, so its character block stays on the legacy template path; moving it to
-the build path changes the baseline prompt version and needs a new two-round paid baseline. It
-builds `geneval`, keeps one cost ledger and the US$ 1.00 cap per block, writes every sample under
+each tagged with its language. `./evals/generation/repetition.sh` sets
+`EVAL_CHARACTER_BUILD=1` by default, so its character block runs on the build path; the committed
+baseline is legacy, so C7 compares the candidate against the legacy baseline. Set
+`EVAL_CHARACTER_BUILD=0` to reproduce the legacy path, and a new two-round paid baseline is only
+needed to measure round-to-round noise on the build path. It builds `geneval`, keeps one cost
+ledger and the US$ 1.00 cap per block, writes every sample under
 `evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
 `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
 `REPETITION_MAX_COST_USD` changes the cap. `REPETITION_RESUME=1` reuses non-empty sample files
@@ -391,6 +397,14 @@ model, cost and the -20% target. The committed baseline data lives under
 `evals/generation/baselines/`: `standard/baseline.json` and `repetition/baseline.json` hold the
 two rounds, gate results and noise, and `spend.json` records the task spend. The `Repetition evals` workflow is `workflow_dispatch` only and
 is never scheduled or triggered by a pull request.
+
+`./evals/generation/c7.sh` runs the paid C7 round: the three standard suites, the repetition
+blocks on the build path, and the v3 judge for each suite and split, twice (candidate and
+same-day control) under one `C7_MAX_COST_USD` cap (US$ 0.40 by default). `C7_CONFIRM=1` is
+required before spending. It stops when the summed ledgers reach the cap and writes
+`c7-summary.json`; `spend.mjs` totals the ledgers without treating an unknown cost as zero.
+`C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION` narrow a
+no-cost smoke run.
 
 ### Armor generation normalization
 

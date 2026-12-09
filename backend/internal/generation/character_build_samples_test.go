@@ -41,9 +41,12 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 	}
 	for _, sample := range samples {
 		order := generation.CharacterOrder{Name: sample.name, Species: sample.selection.Species, Order: sample.order, Build: &sample.build}
-		_, violations, err := generation.BuildCharacterWithChoices(sample.selection, order)
+		values, violations, err := generation.BuildCharacterWithChoices(sample.selection, order)
 		if err != nil || violations != 0 {
 			t.Fatalf("%s: violations=%d err=%v", sample.name, violations, err)
+		}
+		if issues := generation.CharacterSheetViolations(values); len(issues) > 0 {
+			t.Fatalf("%s: sheet is illegal: %v", sample.name, issues)
 		}
 	}
 }
