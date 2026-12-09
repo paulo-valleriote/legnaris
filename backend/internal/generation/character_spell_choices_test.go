@@ -23,7 +23,7 @@ func TestCharacterSpellChoicesFitEveryClassLevelAndTheme(t *testing.T) {
 				selection := Selection{Class: class.Name, Species: "Human", Background: "Acolyte", Level: level, Themes: theme, Seed: 7}
 				options := characterBuildOptionsFor(selection, class)
 				subclass := characterSubclass(selection, class, level)
-				blocked := characterBlockedSpellChoices(options.species, options.background, subclass, level)
+				blocked := characterFixedSpellChoices(options.species, subclass, level)
 				checkSpellChoiceFit(t, options.cantrips, options.cantripCount, characterLegalCantrips, class, level, theme, blocked)
 				checkSpellChoiceFit(t, options.prepared, options.preparedCount, characterLegalPrepared, class, level, theme, blocked)
 			}
@@ -159,26 +159,20 @@ func TestCharacterSpellChoicesCorrectionDoesNotDuplicateGrants(t *testing.T) {
 	}
 }
 
-func TestCharacterSpellChoicesBlockKnownGrants(t *testing.T) {
-	cleric := Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 5, Subclass: "Life Domain", Themes: []string{"holy"}, Seed: 7}
-	class, _ := findClass(catalog.MustLoad().Classes, cleric.Class)
-	assert.NotContains(t, characterBuildOptionsFor(cleric, class).prepared, "Detect Evil and Good")
-
-	elf := Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 5, Subclass: "Evoker", Seed: 7}
-	class, _ = findClass(catalog.MustLoad().Classes, elf.Class)
-	assert.NotContains(t, characterBuildOptionsFor(elf, class).prepared, "Detect Magic")
-
-}
-
-func TestCharacterRelaxBlockedUsesOnlyListCandidates(t *testing.T) {
-	blocked := map[string]bool{"a": true, "b": true, "outside": true}
-	characterRelaxBlocked([]string{"a", "b", "c", "d"}, blocked, map[string]bool{}, map[string]bool{}, 3)
-	assert.True(t, blocked["outside"])
-	assert.False(t, blocked["a"])
-	assert.True(t, blocked["b"])
-
-	blocked = map[string]bool{"a": true, "b": true}
-	characterRelaxBlocked([]string{"a", "b", "c", "d"}, blocked, map[string]bool{}, map[string]bool{"a": true, "b": true}, 3)
-	assert.False(t, blocked["a"])
-	assert.True(t, blocked["b"])
+func TestCharacterSpellChoicesPoolOnlyRemovesFixedGrants(t *testing.T) {
+	backgrounds := catalog.MustLoadBackgrounds().Backgrounds
+	for _, class := range catalog.MustLoad().Classes {
+		for level := 1; level <= 20; level++ {
+			for _, background := range backgrounds {
+				selection := Selection{Class: class.Name, Species: "Human", Background: background.Name, Level: level, Seed: 7}
+				options := characterBuildOptionsForMode(selection, class, false)
+				subclass := characterSubclass(selection, class, level)
+				blocked := characterFixedSpellChoices(options.species, subclass, level)
+				fullCantrips, _ := characterLegalCantrips(class, level)
+				fullPrepared, _ := characterLegalPrepared(class, level)
+				assert.ElementsMatch(t, characterSpellsWithout(fullCantrips, blocked), options.cantrips, class.Name+"/"+background.Name+"/"+itoa(level))
+				assert.ElementsMatch(t, characterSpellsWithout(fullPrepared, blocked), options.prepared, class.Name+"/"+background.Name+"/"+itoa(level))
+			}
+		}
+	}
 }

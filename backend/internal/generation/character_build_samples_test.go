@@ -21,7 +21,7 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		{
 			"Iria", generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 3, Subclass: "Evoker", Seed: 7},
 			[]string{"intelligence", "dexterity", "constitution", "wisdom", "charisma", "strength"},
-			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Acid Splash", "Chill Touch", "Dancing Lights"}, PreparedSpells: []string{"Arcane Lock", "Augury", "Blur", "Detect Thoughts", "Rope Trick", "Suggestion"}, Scholar: "investigation", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Light", "Mage Hand"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
+			generation.CharacterBuild{Class: "Wizard", Skills: []string{"insight", "investigation"}, Cantrips: []string{"Acid Splash", "Chill Touch", "Dancing Lights"}, PreparedSpells: []string{"Alarm", "Blur", "Color Spray", "Detect Magic", "Dragon's Breath", "Thunderwave"}, Scholar: "investigation", Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Light", "Mage Hand"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
 		},
 		{
 			"Dara", generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain", Seed: 7},
@@ -31,7 +31,7 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		{
 			"Sora", generation.Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 3, Subclass: "Draconic Sorcery", Seed: 7},
 			[]string{"charisma", "dexterity", "constitution", "wisdom", "intelligence", "strength"},
-			generation.CharacterBuild{Class: "Sorcerer", Skills: []string{"insight", "persuasion"}, Cantrips: []string{"Dancing Lights", "Elementalism", "Fire Bolt", "Sorcerous Burst"}, PreparedSpells: []string{"Blur", "Darkness", "Detect Thoughts", "Misty Step", "Scorching Ray", "Suggestion"}, Metamagic: []string{"Careful Spell", "Quickened Spell"}, Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Light", "Mage Hand"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
+			generation.CharacterBuild{Class: "Sorcerer", Skills: []string{"insight", "persuasion"}, Cantrips: []string{"Dancing Lights", "Elementalism", "Fire Bolt", "Sorcerous Burst"}, PreparedSpells: []string{"Blur", "Darkness", "Detect Thoughts", "Magic Missile", "Misty Step", "Suggestion"}, Metamagic: []string{"Careful Spell", "Quickened Spell"}, Size: "medium", Languages: []string{"Dwarvish", "Elvish"}, ClassEquipment: "A", BackgroundEquipment: "A", Skillful: "perception", VersatileFeat: "Alert", MagicInitiateCantrips: []string{"Light", "Mage Hand"}, MagicInitiateSpell: "Find Familiar", MagicInitiateAbility: "intelligence"},
 		},
 		{
 			"Nix", generation.Selection{Class: "Rogue", Species: "Halfling", Background: "Criminal", Level: 5, Subclass: "Thief", Seed: 7},

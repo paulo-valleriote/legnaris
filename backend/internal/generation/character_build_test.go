@@ -171,7 +171,7 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 		Build: &generation.CharacterBuild{
 			Class: "Wizard", Skills: []string{"insight", "investigation"},
 			Cantrips:       []string{"Acid Splash", "Chill Touch", "Dancing Lights"},
-			PreparedSpells: []string{"Arcane Lock", "Augury", "Blur", "Detect Thoughts", "Rope Trick", "Suggestion"},
+			PreparedSpells: []string{"Alarm", "Blur", "Color Spray", "Detect Magic", "Dragon's Breath", "Thunderwave"},
 			Scholar:        "investigation", Size: "medium", Skillful: "perception", VersatileFeat: "Alert",
 			Languages:      []string{"Dwarvish", "Elvish"},
 			ClassEquipment: "A", BackgroundEquipment: "A",
@@ -188,7 +188,7 @@ func TestCharacterBuildAppliesSpellAndScholarChoices(t *testing.T) {
 		names = append(names, raw.(map[string]any)["name"].(string))
 	}
 	assert.Contains(t, names, "Dancing Lights")
-	assert.Contains(t, names, "Rope Trick")
+	assert.Contains(t, names, "Thunderwave")
 	assert.Contains(t, names, "Find Familiar")
 	assert.InDelta(t, 2.0, values["skills"].(map[string]any)["investigation"].(map[string]any)["rank"], 1e-9)
 	assert.InDelta(t, 1.0, values["skills"].(map[string]any)["history"].(map[string]any)["rank"], 1e-9)

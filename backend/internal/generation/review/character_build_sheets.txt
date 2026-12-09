@@ -14,10 +14,10 @@ Attacks: [Flail [Mastery: sap] Greatsword [Mastery: graze; Two-handed] Javelin [
 Attack bonuses: Flail +7, Greatsword +7, Javelin +7, Shortbow +6 (Archery +2), Spear +7
 
 === Iria — Human Wizard 3 ===
-Choices: class Wizard; skills [insight investigation]; cantrips [Acid Splash Chill Touch Dancing Lights]; prepared [Arcane Lock Augury Blur Detect Thoughts Rope Trick Suggestion]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Light Mage Hand]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar "investigation"; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
+Choices: class Wizard; skills [insight investigation]; cantrips [Acid Splash Chill Touch Dancing Lights]; prepared [Alarm Blur Color Spray Detect Magic Dragon's Breath Thunderwave]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Light Mage Hand]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar "investigation"; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
 Skills: [arcana=1 history=1 insight=1 investigation=2 perception=1]
-Spells: [Acid Splash Arcane Lock Augury Blur Chill Touch Dancing Lights Detect Thoughts Find Familiar Light Mage Hand Rope Trick Suggestion]
+Spells: [Acid Splash Alarm Blur Chill Touch Color Spray Dancing Lights Detect Magic Dragon's Breath Find Familiar Light Mage Hand Thunderwave]
 Features: [Alert Arcane Recovery Evocation Savant Magic Initiate Potent Cantrip Resourceful Ritual Adept Scholar Skillful Spellcasting Versatile Wizard Subclass]
 Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies
 Attacks: [Dagger [Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)] Quarterstaff [Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)]]
@@ -32,10 +32,10 @@ Details: Medium; Common, Giant, Orc; Calligrapher's Supplies
 Attacks: [Mace [Mastery: sap (requires the Weapon Mastery feature)]]
 
 === Sora — Human Sorcerer 3 ===
-Choices: class Sorcerer; skills [insight persuasion]; cantrips [Dancing Lights Elementalism Fire Bolt Sorcerous Burst]; prepared [Blur Darkness Detect Thoughts Misty Step Scorching Ray Suggestion]; fighting ""; mastery []; expertise []; metamagic [Careful Spell Quickened Spell]; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Light Mage Hand]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
+Choices: class Sorcerer; skills [insight persuasion]; cantrips [Dancing Lights Elementalism Fire Bolt Sorcerous Burst]; prepared [Blur Darkness Detect Thoughts Magic Missile Misty Step Suggestion]; fighting ""; mastery []; expertise []; metamagic [Careful Spell Quickened Spell]; ASI []; equipment A/A; size "medium"; languages [Dwarvish Elvish]; tools []; magic initiate [Light Mage Hand]/"Find Familiar"/"intelligence"; skillful "perception"; versatile "Alert"; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine ""; primal ""; terrain ""
 Build: violations 0
 Skills: [arcana=1 history=1 insight=1 perception=1 persuasion=1]
-Spells: [Alter Self Blur Chromatic Orb Command Dancing Lights Darkness Detect Thoughts Dragon's Breath Elementalism Find Familiar Fire Bolt Light Mage Hand Misty Step Scorching Ray Sorcerous Burst Suggestion]
+Spells: [Alter Self Blur Chromatic Orb Command Dancing Lights Darkness Detect Thoughts Dragon's Breath Elementalism Find Familiar Fire Bolt Light Mage Hand Magic Missile Misty Step Sorcerous Burst Suggestion]
 Features: [Alert Careful Spell Draconic Resilience Draconic Spells Font of Magic Innate Sorcery Magic Initiate Metamagic Quickened Spell Resourceful Skillful Sorcerer Subclass Spellcasting Versatile]
 Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies
 Attacks: [Dagger [Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)] Quarterstaff [Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)] Spear [Mastery: sap (requires the Weapon Mastery feature); Thrown (20/60 ft); Versatile (1d8)]]
