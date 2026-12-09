@@ -23,10 +23,10 @@ Details: Medium; Common, Dwarvish, Elvish; Calligrapher's Supplies
 Attacks: [Dagger [Mastery: nick (requires the Weapon Mastery feature); Finesse; Light; Thrown (20/60 ft)] Quarterstaff [Mastery: topple (requires the Weapon Mastery feature); Versatile (1d8)]]
 
 === Dara — Dwarf Cleric 3 ===
-Choices: class Cleric; skills [history medicine]; cantrips [Guidance Light Mending]; prepared [Augury Blindness/Deafness Calm Emotions Enhance Ability Prayer of Healing Spiritual Weapon]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size ""; languages [Giant Orc]; tools []; magic initiate [Sacred Flame Spare the Dying]/"Detect Evil and Good"/"wisdom"; skillful ""; versatile ""; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine "Protector"; primal ""; terrain ""
+Choices: class Cleric; skills [history medicine]; cantrips [Guidance Light Mending]; prepared [Bane Guiding Bolt Healing Word Shield of Faith Blindness/Deafness Spiritual Weapon]; fighting ""; mastery []; expertise []; metamagic []; ASI []; equipment A/A; size ""; languages [Giant Orc]; tools []; magic initiate [Sacred Flame Spare the Dying]/"Detect Evil and Good"/"wisdom"; skillful ""; versatile ""; scholar ""; deft ""; keen ""; thieves ""; ancestry/lineage ""/""; divine "Protector"; primal ""; terrain ""
 Build: violations 0
 Skills: [history=1 insight=1 medicine=1 religion=1]
-Spells: [Aid Augury Bless Blindness/Deafness Calm Emotions Cure Wounds Detect Evil and Good Enhance Ability Guidance Lesser Restoration Light Mending Prayer of Healing Sacred Flame Spare the Dying Spiritual Weapon]
+Spells: [Aid Bane Bless Blindness/Deafness Cure Wounds Detect Evil and Good Guiding Bolt Healing Word Lesser Restoration Light Mending Sacred Flame Shield of Faith Spare the Dying Spiritual Weapon]
 Features: [Channel Divinity Cleric Subclass Darkvision Disciple of Life Divine Order Dwarven Resilience Dwarven Toughness Life Domain Spells Magic Initiate Preserve Life Protector Spellcasting Stonecunning]
 Details: Medium; Common, Giant, Orc; Calligrapher's Supplies
 Attacks: [Mace [Mastery: sap (requires the Weapon Mastery feature)]]

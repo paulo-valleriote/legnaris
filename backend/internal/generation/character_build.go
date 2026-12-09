@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"sort"
+	"strconv"
 	"strings"
 
 	"legnaris/backend/internal/sheet/catalog"
@@ -848,15 +849,23 @@ func characterLineageNames(lineages []catalog.Lineage, species string) []string 
 	return out
 }
 
+const CharacterBuildPromptRevision = 1
+
+const characterBuildPromptPreamble = "You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n" +
+	"Reply with one JSON object matching the schema and nothing else.\n" +
+	"Choose exact counts; the schema lists only legal options for each class branch.\n"
+
+func CharacterBuildPromptVersion(templateID string) string {
+	return PromptVersion(templateID + "\n" + characterBuildPromptPreamble + "\nrevision=" + strconv.Itoa(CharacterBuildPromptRevision))
+}
+
 func CharacterBuildPrompt(selection Selection) string {
 	return characterBuildPrompt(selection, true)
 }
 
 func characterBuildPrompt(selection Selection, filterSpells bool) string {
 	var b strings.Builder
-	b.WriteString("You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n")
-	b.WriteString("Reply with one JSON object matching the schema and nothing else.\n")
-	b.WriteString("Choose exact counts; the schema lists only legal options for each class branch.\n")
+	b.WriteString(characterBuildPromptPreamble)
 	if selection.Class != "" {
 		fmt.Fprintf(&b, "The resolved class is %s; use that branch.\n", selection.Class)
 	}

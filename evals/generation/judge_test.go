@@ -178,14 +178,86 @@ func TestJudgeReport(t *testing.T) {
 	}
 	require.NoError(t, os.WriteFile(judgePath, []byte(strings.Join(lines, "\n")+"\n"), 0o600))
 
+	jsonPath := filepath.Join(dir, "report.json")
 	cmd := exec.CommandContext(t.Context(), node, "judge/report.mjs",
-		"--labels", labelsPath, "--split", "reserved", "--judges", judgePath)
+		"--labels", labelsPath, "--split", "reserved", "--judges", judgePath, "--json", jsonPath)
 	out, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(out))
+	jsonRaw, err := os.ReadFile(jsonPath)
+	require.NoError(t, err)
+	var summary struct {
+		Overall []struct {
+			Key       string  `json:"key"`
+			ExactRate float64 `json:"exactRate"`
+		} `json:"overall"`
+	}
+	require.NoError(t, json.Unmarshal(jsonRaw, &summary))
+	require.Len(t, summary.Overall, 4)
+	assert.Equal(t, "fidelity", summary.Overall[0].Key)
+	assert.InDelta(t, 100.0, summary.Overall[0].ExactRate, 1e-9)
 	report := string(out)
 	assert.Contains(t, report, "| Fidelity | 10 | 10 | 100.0% | 0 | 0.0% |")
 	assert.Contains(t, report, "| Coherence | 10 | 10 | 100.0% | 0 | 0.0% |")
 	assert.Contains(t, report, "Fidelity: PASS")
+}
+
+func TestCandidateCasesReplaceSheets(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	casesPath := filepath.Join(dir, "cases.jsonl")
+	writeJSONLines(t, casesPath,
+		map[string]any{
+			"id": "A01", "suite": "fifth_enemy_v1", "split": "tuning",
+			"concept": "match", "sheet": map[string]any{"identity": map[string]any{"name": "old"}},
+		},
+		map[string]any{
+			"id": "A02", "suite": "fifth_enemy_v1", "split": "tuning",
+			"concept": "missing", "sheet": map[string]any{"identity": map[string]any{"name": "old"}},
+		})
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	writeJSONLine(t, tracePath, map[string]any{
+		"concept": "match", "status": "repair", "assembled_sheet": map[string]any{"identity": map[string]any{"name": "repair"}},
+	})
+	writeJSONLine(t, tracePath, map[string]any{
+		"concept": "match", "status": "success", "assembled_sheet": map[string]any{"identity": map[string]any{"name": "candidate"}},
+	})
+	outPath := filepath.Join(dir, "candidate.jsonl")
+	cmd := exec.CommandContext(t.Context(), node, "judge/candidate-cases.mjs",
+		"--cases", casesPath, "--trace", tracePath, "--suite", "fifth_enemy_v1", "--out", outPath)
+	stdout, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(stdout))
+	rows := strings.Split(strings.TrimSpace(string(mustReadFile(t, outPath))), "\n")
+	require.Len(t, rows, 1)
+	var row struct {
+		ID    string         `json:"id"`
+		Sheet map[string]any `json:"sheet"`
+	}
+	require.NoError(t, json.Unmarshal([]byte(rows[0]), &row))
+	assert.Equal(t, "A01", row.ID)
+	identity, _ := row.Sheet["identity"].(map[string]any)
+	assert.Equal(t, "candidate", identity["name"])
+}
+
+func mustReadFile(t *testing.T, path string) []byte {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return raw
+}
+
+func writeJSONLines(t *testing.T, path string, values ...any) {
+	t.Helper()
+	lines := make([]string, 0, len(values))
+	for _, value := range values {
+		encoded, err := json.Marshal(value)
+		require.NoError(t, err)
+		lines = append(lines, string(encoded))
+	}
+	require.NoError(t, os.WriteFile(path, []byte(strings.Join(lines, "\n")+"\n"), 0o600))
 }
 
 func writeJSONLine(t *testing.T, path string, value any) {

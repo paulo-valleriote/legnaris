@@ -344,8 +344,19 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95,
-repair rate, final failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
+output, assembled sheet, latency, cost and, for the C7 character path, the corrected-choice count
+as `mechanical_violations` plus the independent delivered-sheet violations as
+`delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
+failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
+model error rate (corrected sheets and extra attempts) shown as information. The delivered check
+inspects the assembled sheet against the catalog (identity, saves, skills and expertise, spells,
+features, size, languages and tools); any nonzero count fails the gate. A corrected sheet that is
+legal passes but stays in the model error rate. C7 runs the new path with
+`EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
+character build prompt varies by selection, so its ledger entries carry one stable suite version
+(`CharacterBuildPromptVersion`, template ID plus `CharacterBuildPromptRevision`) while the trace
+keeps the per-selection prompt hash; the single-version gate still applies. Bump
+`CharacterBuildPromptRevision` when the build prompt or schema changes.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
@@ -364,7 +375,11 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character
 concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts,
-each tagged with its language. `./evals/generation/repetition.sh` builds `geneval`, keeps one cost
+each tagged with its language. `./evals/generation/repetition.sh` sets
+`EVAL_CHARACTER_BUILD=1` by default, so its character block runs on the build path; the committed
+baseline is legacy, so C7 compares the candidate against the legacy baseline. Set
+`EVAL_CHARACTER_BUILD=0` to reproduce the legacy path, and a new two-round paid baseline is only
+needed to measure round-to-round noise on the build path. It builds `geneval`, keeps one cost
 ledger and the US$ 1.00 cap per block, writes every sample under
 `evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
 `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
@@ -382,6 +397,22 @@ model, cost and the -20% target. The committed baseline data lives under
 `evals/generation/baselines/`: `standard/baseline.json` and `repetition/baseline.json` hold the
 two rounds, gate results and noise, and `spend.json` records the task spend. The `Repetition evals` workflow is `workflow_dispatch` only and
 is never scheduled or triggered by a pull request.
+
+`./evals/generation/c7.sh` runs the paid C7 round: the three standard suites and the
+repetition blocks on the build path for the candidate, the same suites from a fetched
+`origin/main` for the same-day control (the control commit is recorded), and the v3 judge on the
+candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
+default). `C7_CONFIRM=1` is required before spending. It
+stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
+ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
+worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION`
+narrow a no-cost smoke run. `judge/candidate-cases.mjs` replaces the committed judge sheets with
+the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
+`c7-report.md` and `c7-summary.json` with delivered legality, Jaccard (at or below the -20%
+target, or within baseline noise under the Paulo exception), F/C/L judge agreement, cost
+(standard plus repetition), p50/p95 and final failure rate. The standard pass rate (90% target)
+is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
+ledger/report patch, so a supplied worktree is not modified.
 
 ### Armor generation normalization
 

@@ -26,7 +26,7 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 		{
 			"Dara", generation.Selection{Class: "Cleric", Species: "Dwarf", Background: "Acolyte", Level: 3, Subclass: "Life Domain", Seed: 7},
 			[]string{"wisdom", "constitution", "strength", "dexterity", "charisma", "intelligence"},
-			generation.CharacterBuild{Class: "Cleric", Skills: []string{"history", "medicine"}, Cantrips: []string{"Guidance", "Light", "Mending"}, PreparedSpells: []string{"Augury", "Blindness/Deafness", "Calm Emotions", "Enhance Ability", "Prayer of Healing", "Spiritual Weapon"}, Languages: []string{"Giant", "Orc"}, ClassEquipment: "A", BackgroundEquipment: "A", DivineOrder: "Protector", MagicInitiateCantrips: []string{"Sacred Flame", "Spare the Dying"}, MagicInitiateSpell: "Detect Evil and Good", MagicInitiateAbility: "wisdom"},
+			generation.CharacterBuild{Class: "Cleric", Skills: []string{"history", "medicine"}, Cantrips: []string{"Guidance", "Light", "Mending"}, PreparedSpells: []string{"Bane", "Guiding Bolt", "Healing Word", "Shield of Faith", "Blindness/Deafness", "Spiritual Weapon"}, Languages: []string{"Giant", "Orc"}, ClassEquipment: "A", BackgroundEquipment: "A", DivineOrder: "Protector", MagicInitiateCantrips: []string{"Sacred Flame", "Spare the Dying"}, MagicInitiateSpell: "Detect Evil and Good", MagicInitiateAbility: "wisdom"},
 		},
 		{
 			"Sora", generation.Selection{Class: "Sorcerer", Species: "Human", Background: "Sage", Level: 3, Subclass: "Draconic Sorcery", Seed: 7},
@@ -41,9 +41,12 @@ func TestCharacterBuildReviewSamplesAreLegal(t *testing.T) {
 	}
 	for _, sample := range samples {
 		order := generation.CharacterOrder{Name: sample.name, Species: sample.selection.Species, Order: sample.order, Build: &sample.build}
-		_, violations, err := generation.BuildCharacterWithChoices(sample.selection, order)
+		values, violations, err := generation.BuildCharacterWithChoices(sample.selection, order)
 		if err != nil || violations != 0 {
 			t.Fatalf("%s: violations=%d err=%v", sample.name, violations, err)
+		}
+		if issues := generation.CharacterSheetViolations(values); len(issues) > 0 {
+			t.Fatalf("%s: sheet is illegal: %v", sample.name, issues)
 		}
 	}
 }

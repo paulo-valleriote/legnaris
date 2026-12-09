@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -203,6 +204,17 @@ func TestRunInfo(t *testing.T) {
 		assert.True(t, strings.HasPrefix(info.PromptVersion, "v1+"))
 		assert.Len(t, info.PromptVersion, len("v1+")+12)
 		assert.Equal(t, catalog.Version, info.CatalogVersion)
+	})
+	t.Run("Happy path: the character build path reports its stable suite version", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info"}, getenv(map[string]string{"EVAL_CHARACTER_BUILD": "1"}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+
+		require.Zero(t, code, stderr.String())
+		var info evalInfo
+		require.NoError(t, json.Unmarshal(stdout.Bytes(), &info))
+		assert.Equal(t, generation.CharacterBuildPromptVersion("fifth_character_v1"), info.PromptVersion)
 	})
 }
 
@@ -535,4 +547,94 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	assert.InDelta(t, 16.0, armor["base"], 0)
 	assert.InDelta(t, 1.0, armor["choiceHeavy"], 0)
 	assert.InDelta(t, 16.0, armor["armorClass"], 0)
+}
+
+func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	order := `{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`
+	results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+		results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+	}
+	client := &fakeClient{results: results}
+
+	code, stdout, stderr := runWithClient(t, env, client, "a veteran city guard")
+	require.Zero(t, code, stderr)
+	require.NotEmpty(t, stdout)
+	var values map[string]any
+	require.NoError(t, json.Unmarshal([]byte(stdout), &values))
+	assert.Equal(t, "Fighter", values["identity"].(map[string]any)["class"])
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var entry traceEntry
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var candidate traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &candidate))
+		if candidate.Status == traceStatusSuccess {
+			entry = candidate
+		}
+	}
+	require.NotNil(t, entry.MechanicalViolations)
+	assert.Positive(t, *entry.MechanicalViolations)
+	require.NotNil(t, entry.DeliveredViolations)
+	assert.Zero(t, *entry.DeliveredViolations, entry.DeliveredProblems)
+	assert.NotNil(t, entry.AssembledSheet)
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, generation.MaxSchemaRetries+1)
+	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
+	for _, ledgerEntry := range entries {
+		assert.Equal(t, stable, ledgerEntry.PromptVersion)
+	}
+	selection := generation.ReadSelection("a veteran city guard", 0)
+	assert.Equal(t, generation.PromptVersion(generation.CharacterBuildPrompt(selection)), entry.PromptVersion)
+	assert.NotEqual(t, stable, entry.PromptVersion)
+}
+
+func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	cases := []struct {
+		concept string
+		class   string
+	}{
+		{concept: "a fighter who hates fire", class: "Fighter"},
+		{concept: "a level 3 dwarf wizard", class: "Wizard"},
+	}
+	for _, testCase := range cases {
+		order := fmt.Sprintf(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":%q}}`, testCase.class)
+		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+		}
+		client := &fakeClient{results: results}
+		code, _, stderr := runWithClient(t, env, client, testCase.concept)
+		require.Zero(t, code, stderr)
+	}
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, len(cases)*(generation.MaxSchemaRetries+1))
+	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
+	for _, entry := range entries {
+		assert.Equal(t, stable, entry.PromptVersion)
+	}
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	versions := make(map[string]struct{})
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &entry))
+		versions[entry.PromptVersion] = struct{}{}
+		assert.NotEqual(t, stable, entry.PromptVersion)
+	}
+	assert.Len(t, versions, len(cases))
 }
