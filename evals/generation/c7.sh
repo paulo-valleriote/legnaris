@@ -18,7 +18,7 @@ if [[ "${C7_CONFIRM:-}" != "1" ]]; then
   exit 1
 fi
 
-cap="${C7_MAX_COST_USD:-0.40}"
+cap="${C7_MAX_COST_USD:-0.60}"
 control="${C7_CONTROL:-1}"
 work="${C7_ARTIFACT_DIR:-$root/evals/generation/.artifacts/c7-$(date -u +%Y%m%dT%H%M%SZ)}"
 if ! node -e 'const cap = Number(process.argv[1]); process.exit(Number.isFinite(cap) && cap > 0 ? 0 : 1)' "$cap"; then

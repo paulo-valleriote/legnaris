@@ -400,7 +400,7 @@ is never scheduled or triggered by a pull request.
 
 `./evals/generation/c7.sh` runs the paid C7 round: the three standard suites, the repetition
 blocks on the build path, and the v3 judge for each suite and split, twice (candidate and
-same-day control) under one `C7_MAX_COST_USD` cap (US$ 0.40 by default). `C7_CONFIRM=1` is
+same-day control) under one `C7_MAX_COST_USD` cap (US$ 0.60 by default). `C7_CONFIRM=1` is
 required before spending. It stops when the summed ledgers reach the cap and writes
 `c7-summary.json`; `spend.mjs` totals the ledgers without treating an unknown cost as zero.
 `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION` narrow a
