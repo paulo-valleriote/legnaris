@@ -339,6 +339,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		}
 		entry.Status = traceStatusSuccess
 		entry.AssembledSheet = values
+		recordDeliveredProblems(&entry, kind, values)
 		if err := recordTrace(tracePath, entry); err != nil {
 			return nil, err
 		}
@@ -476,7 +477,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		violationsCopy := violations
 		entry.MechanicalViolations = &violationsCopy
 		entry.AssembledSheet = assembled
-		recordDeliveredProblems(&entry, assembled)
+		recordDeliveredProblems(&entry, plan.KindCharacter, assembled)
 		if err := recordTrace(tracePath, entry); err != nil {
 			return nil, err
 		}
@@ -496,7 +497,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 				violationsCopy := violations
 				entry.MechanicalViolations = &violationsCopy
 				entry.AssembledSheet = assembled
-				recordDeliveredProblems(&entry, assembled)
+				recordDeliveredProblems(&entry, plan.KindCharacter, assembled)
 				if err := recordTrace(tracePath, entry); err != nil {
 					return nil, err
 				}
@@ -514,8 +515,8 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 	return nil, fmt.Errorf("%s", finalError)
 }
 
-func recordDeliveredProblems(entry *traceEntry, assembled map[string]any) {
-	issues := generation.CharacterSheetViolations(assembled)
+func recordDeliveredProblems(entry *traceEntry, kind plan.SheetKind, assembled map[string]any) {
+	issues := generation.DeliveredSheetViolations(kind, assembled)
 	count := len(issues)
 	entry.DeliveredViolations = &count
 	if len(issues) > 5 {

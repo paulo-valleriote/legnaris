@@ -4,6 +4,7 @@ package generation
 
 import (
 	"fmt"
+	"os"
 	"testing"
 
 	"legnaris/backend/internal/engine"
@@ -201,6 +202,15 @@ func TestStatBlockSheetViolationsDetectMathContradictions(t *testing.T) {
 			},
 		},
 		{
+			name: "Error: initiative modifier is neither dexterity nor dexterity plus proficiency",
+			want: "initiative.modifier",
+			mutate: func(sheet map[string]any) {
+				row := sheetObject(sheet["initiative"])
+				row["modifier"] = 7.0
+				row["score"] = 17.0
+			},
+		},
+		{
 			name: "Error: attack to hit is wrong",
 			want: "actions.Dagger.toHit",
 			mutate: func(sheet map[string]any) {
@@ -233,6 +243,40 @@ func TestStatBlockSheetViolationsDetectMathContradictions(t *testing.T) {
 	}
 }
 
+func TestStatBlockSheetViolationsAcceptsInitiativeExceptions(t *testing.T) {
+	t.Run("Happy path: initiative equals the dexterity modifier plus proficiency bonus", func(t *testing.T) {
+		sheet := legalStatBlockSheetForVerify()
+		row := sheetObject(sheet["initiative"])
+		row["modifier"] = 4.0
+		row["score"] = 14.0
+		assert.Empty(t, StatBlockSheetViolations(sheet))
+	})
+
+	t.Run("Happy path: a record that mentions initiative allows a special modifier", func(t *testing.T) {
+		sheet := legalStatBlockSheetForVerify()
+		row := sheetObject(sheet["initiative"])
+		row["modifier"] = 7.0
+		row["score"] = 17.0
+		sheet["traits"] = map[string]any{
+			"r00000000000000000000000000000000": map[string]any{
+				"name": "Alert", "text": "The scout has a +5 bonus to Initiative.",
+			},
+		}
+		assert.Empty(t, StatBlockSheetViolations(sheet))
+	})
+}
+
+func TestDeliveredSheetViolationsDispatchesByKind(t *testing.T) {
+	statBlock := legalStatBlockSheetForVerify()
+	sheetObject(statBlock["hitPoints"])["current"] = 0.0
+	issues := DeliveredSheetViolations(plan.KindEnemy, statBlock)
+	require.NotEmpty(t, issues)
+	assert.Contains(t, joinIssues(issues), "hitPoints.current")
+
+	character := legalSheetForVerify(t)
+	assert.Empty(t, DeliveredSheetViolations(plan.KindCharacter, character))
+}
+
 func TestCharacterSheetFeatureTextGaps(t *testing.T) {
 	sheet := legalSheetForVerify(t)
 	for _, raw := range sheetRows(sheetObject(sheet["features"])["list"]) {
@@ -263,7 +307,7 @@ func TestCharacterSheetViolationsExhaustiveBuilds(t *testing.T) {
 	require.NotEmpty(t, backgrounds)
 
 	for classIndex, class := range classes {
-		for level := 1; level <= 20; level++ {
+		for _, level := range []int{1, 5, 11, 20} {
 			name := fmt.Sprintf("%s level %d", class.Name, level)
 			t.Run(name, func(t *testing.T) {
 				t.Parallel()
@@ -289,6 +333,37 @@ func TestCharacterSheetViolationsExhaustiveBuilds(t *testing.T) {
 					Species:    speciesEntry.Name,
 					Background: background.Name,
 					Level:      5,
+					Seed:       7,
+				}
+				assertLegalCharacterBuild(t, tmpl, dag, selection)
+			})
+		}
+	}
+}
+
+func TestCharacterSheetViolationsFullClassLevelMatrix(t *testing.T) {
+	if os.Getenv("EXHAUSTIVE_SHEET_MATRIX") != "1" {
+		t.Skip("set EXHAUSTIVE_SHEET_MATRIX=1 to run every class at every level")
+	}
+	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
+	require.NoError(t, err)
+	tmpl, ok := registry.FetchByID("fifth_character_v1")
+	require.True(t, ok)
+	dag, ok := registry.DAG("fifth_character_v1")
+	require.True(t, ok)
+	classes := catalog.MustLoad().Classes
+	species := catalog.MustLoadSpecies().Species
+	backgrounds := catalog.MustLoadBackgrounds().Backgrounds
+	for classIndex, class := range classes {
+		for level := 1; level <= 20; level++ {
+			name := fmt.Sprintf("%s level %d", class.Name, level)
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				selection := Selection{
+					Class:      class.Name,
+					Species:    species[(classIndex+level)%len(species)].Name,
+					Background: backgrounds[(classIndex+level)%len(backgrounds)].Name,
+					Level:      level,
 					Seed:       7,
 				}
 				assertLegalCharacterBuild(t, tmpl, dag, selection)

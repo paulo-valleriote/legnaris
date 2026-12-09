@@ -430,12 +430,17 @@ zero `hitPoints.current` becomes `hitPoints.maximum`, a named weapon action take
 (the versatile die when the notes use it) and the selected ability modifier, and a custom action
 without an ability selection keeps its text. Character builds choose a spellcasting ability for
 spells granted by a species lineage or Magic Initiate when the class has none.
-`CharacterSheetViolations` is the independent delivered-sheet check and now recalculates
+`CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
+checks for the character and stat block/enemy paths; `geneval` records the result as
+`delivered_violations` and the standard report gates on it. The character check recalculates
 abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
 current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
-DC, and the stat-block CR proficiency, saves, skills, HP, AC, initiative and action damage.
-Empty feature text is exposed by `CharacterSheetFeatureTextGaps` as a content signal instead of a
-hard violation because the catalog stores no feature prose.
+DC. The stat block check recalculates CR proficiency, saves, skills, HP maximum and current, AC,
+initiative, action to-hit, catalog weapon damage and damage bonus. The stat block initiative
+modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, unless a
+record mentions an Initiative bonus. Empty feature text is exposed by
+`CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
+catalog stores no feature prose.
 
 ### Judge calibration
 

@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet/catalog"
 )
 
@@ -209,11 +210,18 @@ func CharacterSheetFeatureTextGaps(sheet map[string]any) []string {
 	return warnings
 }
 
+func DeliveredSheetViolations(kind plan.SheetKind, sheet map[string]any) []string {
+	if kind == plan.KindNPC || kind == plan.KindEnemy {
+		return StatBlockSheetViolations(sheet)
+	}
+	return CharacterSheetViolations(sheet)
+}
+
 func StatBlockSheetViolations(sheet map[string]any) []string {
 	mods, proficiency, issues := statBlockAbilityIssues(sheet)
 	issues = append(issues, statBlockHitPointIssues(sheet)...)
 	issues = append(issues, statBlockArmorIssues(sheet, mods)...)
-	issues = append(issues, statBlockInitiativeIssues(sheet)...)
+	issues = append(issues, statBlockInitiativeIssues(sheet, mods, proficiency)...)
 	issues = append(issues, statBlockActionIssues(sheet, mods, proficiency)...)
 	return issues
 }
@@ -296,12 +304,31 @@ func statBlockArmorIssues(sheet map[string]any, mods map[string]int) []string {
 	return nil
 }
 
-func statBlockInitiativeIssues(sheet map[string]any) []string {
+func statBlockInitiativeIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
 	initiative := sheetObject(sheet["initiative"])
-	if sheetNumber(initiative["score"]) != 10+sheetNumber(initiative["modifier"]) {
-		return []string{fmt.Sprintf("initiative.score %d should be %d", sheetNumber(initiative["score"]), 10+sheetNumber(initiative["modifier"]))}
+	modifier := sheetNumber(initiative["modifier"])
+	var issues []string
+	if sheetNumber(initiative["score"]) != 10+modifier {
+		issues = append(issues, fmt.Sprintf("initiative.score %d should be %d", sheetNumber(initiative["score"]), 10+modifier))
 	}
-	return nil
+	dexterity := mods[characterAbilityDexterity]
+	if statBlockMentionsInitiative(sheet) || modifier == dexterity || modifier == dexterity+proficiency {
+		return issues
+	}
+	issues = append(issues, fmt.Sprintf("initiative.modifier %d should be %d or %d", modifier, dexterity, dexterity+proficiency))
+	return issues
+}
+
+func statBlockMentionsInitiative(sheet map[string]any) bool {
+	for _, section := range []string{"traits", "bonusActions", "reactions", "legendaryActions", "resources"} {
+		for _, raw := range sheetRows(sheet[section]) {
+			row := sheetObject(raw)
+			if strings.Contains(strings.ToLower(sheetText(row["name"])+" "+sheetText(row["text"])), "initiative") {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
