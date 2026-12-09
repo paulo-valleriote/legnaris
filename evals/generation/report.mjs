@@ -96,6 +96,14 @@ function structurallyValid(row) {
 const structuralCases = evalResults.length;
 const structuralPassed = evalResults.filter(structurallyValid).length;
 const structuralRate = structuralCases > 0 ? (structuralPassed * 100) / structuralCases : null;
+const mechanicalEntries = traceEntries.filter((entry) => entry.status === 'success' && typeof entry.mechanical_violations === 'number');
+const mechanicalCases = mechanicalEntries.length;
+const mechanicalPassed = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) === 0).length;
+const mechanicalRate = mechanicalCases > 0 ? (mechanicalPassed * 100) / mechanicalCases : null;
+const mechanicalIllegal = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) > 0);
+if (mechanicalIllegal.length > 0) {
+  problems.push(`${mechanicalIllegal.length} mechanical-legality case(s) have corrected choices`);
+}
 const languageStats = new Map();
 let missingLanguages = 0;
 for (const row of evalResults) {
@@ -222,6 +230,7 @@ lines.push(
   `| Repair rate | ${repairRate === null ? 'n/a' : repairRate.toFixed(1) + '%'} |`,
   `| Final failure rate | ${failureRate === null ? 'n/a' : failureRate.toFixed(1) + '%'} |`,
   `| Structural legality | ${structuralRate === null ? 'n/a' : structuralRate.toFixed(1) + '%'} |`,
+  `| Mechanical legality | ${mechanicalRate === null ? 'n/a' : mechanicalRate.toFixed(1) + '%'} |`,
 );
 
 const languageRows = [...languageStats.entries()].sort(([left], [right]) => left.localeCompare(right));

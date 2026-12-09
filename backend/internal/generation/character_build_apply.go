@@ -13,6 +13,14 @@ func BuildCharacterWithChoices(selection Selection, order CharacterOrder) (map[s
 
 //nolint:gocyclo
 func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDefaults bool) (map[string]any, int, error) {
+	if order.Build != nil {
+		if order.Class == "" {
+			order.Class = order.Build.Class
+		}
+		if selection.Class == "" {
+			selection.Class = order.Build.Class
+		}
+	}
 	values, err := BuildCharacter(selection, order)
 	if err != nil {
 		return nil, 0, err

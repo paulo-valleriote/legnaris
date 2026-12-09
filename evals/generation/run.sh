@@ -23,6 +23,7 @@ trap cleanup EXIT
 go build -trimpath -o "$work/geneval" ./backend/cmd/geneval
 
 export GENEVAL_BIN="$work/geneval"
+export EVAL_CHARACTER_BUILD="${EVAL_CHARACTER_BUILD:-1}"
 export EVAL_MAX_COST_USD="${EVAL_MAX_COST_USD:-1.00}"
 export EVAL_COMMIT="${EVAL_COMMIT:-$(git rev-parse HEAD)}"
 artifact_dir="${EVAL_ARTIFACT_DIR:-$root/evals/generation/.artifacts}"

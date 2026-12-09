@@ -344,8 +344,11 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95,
-repair rate, final failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
+output, assembled sheet, latency, cost and, for the C7 character path, the corrected-choice count
+as `mechanical_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
+failure rate, structural legality (the `is-json` assertion) and mechanical legality. A character
+case with a nonzero mechanical count fails the mechanical gate even when its corrected sheet is
+assembled. C7 runs the new path with `EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion

@@ -536,3 +536,29 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	assert.InDelta(t, 1.0, armor["choiceHeavy"], 0)
 	assert.InDelta(t, 16.0, armor["armorClass"], 0)
 }
+
+func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	order := `{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`
+	client := &fakeClient{results: []fakeResult{{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}}}}
+
+	code, stdout, stderr := runWithClient(t, env, client, "a veteran city guard")
+	require.Zero(t, code, stderr)
+	require.NotEmpty(t, stdout)
+	var values map[string]any
+	require.NoError(t, json.Unmarshal([]byte(stdout), &values))
+	assert.Equal(t, "Fighter", values["identity"].(map[string]any)["class"])
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var entry traceEntry
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+	require.NotNil(t, entry.MechanicalViolations)
+	assert.Positive(t, *entry.MechanicalViolations)
+	assert.NotNil(t, entry.AssembledSheet)
+	assert.NotEmpty(t, entry.RawOutput)
+}

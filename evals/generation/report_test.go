@@ -10,6 +10,13 @@ import (
 	"testing"
 )
 
+func requireNoError(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestReportFailureReason(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -261,6 +268,43 @@ func TestReportMetrics(t *testing.T) {
 		`| Final failure rate | 0.0% |`,
 		`| Structural legality | 100.0% |`,
 	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
+func TestReportMechanicalLegality(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 1, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "classic/01", "metadata": map[string]any{"language": "en"}}},
+			},
+		},
+	})
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	requireNoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := `{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":1,"status":"success","mechanical_violations":1,"cost_usd":0.01,"latency_ms":1}` + "\n"
+	requireNoError(t, os.WriteFile(tracePath, []byte(trace), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("report should fail: %v\n%s", err, out)
+	}
+	report := string(out)
+	for _, want := range []string{"| Mechanical legality | 0.0% |", "mechanical-legality case"} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)
 		}
