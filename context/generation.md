@@ -233,7 +233,13 @@ violation count before/while correcting. The worker retries while
 violations remain; on the last attempt it fills any missing choices and assembles the corrected
 sheet with the violation count in metadata and the log, or reuses the last corrected build if the
 final output is unusable. It fails only when no sheet can be assembled.
-`character_build_test.go` covers valid, invalid and exact-count cases. `review/character_build_coverage.txt` maps every C4
+Choices that the request does not constrain (size, Skillful, Origin feat, ancestry or lineage,
+Magic Initiate, Deft Explorer skill) are filled deterministically before validation; they do not
+count as model error and do not trigger a retry. The retry path stays for choices that change the
+meaning of the sheet (class, species, background, concept gear or role, spells and text). The
+build prompt tells the model it may omit those choices; `CharacterBuildPromptRevision` is 2 for
+this change. `character_build_test.go` covers valid, invalid and exact-count cases.
+`review/character_build_coverage.txt` maps every C4
 `Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
 has five legal build samples with their choices and resulting sheet values, including the attack
 bonus needed to check Archery (spellbook contents and Evocation Savant are out of scope; C5

@@ -1,0 +1,172 @@
+package generation_test
+
+import (
+	"testing"
+
+	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/plan"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
+	human := generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	elf := generation.Selection{Class: "Wizard", Species: "Elf", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	gnome := generation.Selection{Class: "Wizard", Species: "Gnome", Background: "Sage", Level: 3, Subclass: "Evoker"}
+	tiefling := generation.Selection{Class: "Rogue", Species: "Tiefling", Background: "Criminal", Level: 5, Subclass: "Thief"}
+	dragonborn := generation.Selection{Class: "Fighter", Species: "Dragonborn", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	goliath := generation.Selection{Class: "Fighter", Species: "Goliath", Background: "Soldier", Level: 5, Subclass: "Champion"}
+	ranger := generation.Selection{Class: "Ranger", Species: "Human", Background: "Soldier", Level: 5}
+	cases := []struct {
+		name      string
+		selection generation.Selection
+		mutate    func(*generation.CharacterBuild)
+		check     func(*testing.T, generation.CharacterBuild, map[string]any)
+	}{
+		{
+			name: "Skillful is missing", selection: human,
+			mutate: func(build *generation.CharacterBuild) { build.Skillful = "" },
+			check:  checkSkillFilled("Skillful"),
+		},
+		{
+			name: "Skillful is invalid", selection: human,
+			mutate: func(build *generation.CharacterBuild) { build.Skillful = "not-a-skill" },
+			check:  checkSkillFilled("Skillful"),
+		},
+		{
+			name: "Versatile feat is missing", selection: human,
+			mutate: func(build *generation.CharacterBuild) { build.VersatileFeat = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.VersatileFeat)
+			},
+		},
+		{
+			name: "Versatile Magic Initiate choices are missing", selection: human,
+			mutate: func(build *generation.CharacterBuild) {
+				build.VersatileFeat = "Magic Initiate"
+				build.VersatileMagicInitiateList = ""
+				build.VersatileMagicInitiateCantrips = nil
+				build.VersatileMagicInitiateSpell = ""
+				build.VersatileMagicInitiateAbility = ""
+			},
+			check: func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+				assert.NotEmpty(t, build.VersatileMagicInitiateList)
+				assert.Len(t, build.VersatileMagicInitiateCantrips, 2)
+				assert.NotEmpty(t, build.VersatileMagicInitiateSpell)
+				assert.NotEmpty(t, build.VersatileMagicInitiateAbility)
+				assert.Contains(t, spellNames(values), build.VersatileMagicInitiateSpell)
+			},
+		},
+		{
+			name: "Size is missing", selection: human,
+			mutate: func(build *generation.CharacterBuild) { build.Size = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+				assert.NotEmpty(t, build.Size)
+				assert.Contains(t, []string{"Small", "Medium"}, values["identity"].(map[string]any)["size"])
+			},
+		},
+		{
+			name: "Keen Senses is missing", selection: elf,
+			mutate: func(build *generation.CharacterBuild) { build.KeenSenses = "" },
+			check:  checkSkillFilled("KeenSenses"),
+		},
+		{
+			name: "Elven lineage is missing", selection: elf,
+			mutate: func(build *generation.CharacterBuild) { build.ElvenLineage = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.ElvenLineage)
+			},
+		},
+		{
+			name: "Gnomish lineage is missing", selection: gnome,
+			mutate: func(build *generation.CharacterBuild) { build.GnomishLineage = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.GnomishLineage)
+			},
+		},
+		{
+			name: "Fiendish legacy is missing", selection: tiefling,
+			mutate: func(build *generation.CharacterBuild) { build.FiendishLegacy = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.FiendishLegacy)
+			},
+		},
+		{
+			name: "Draconic ancestry is missing", selection: dragonborn,
+			mutate: func(build *generation.CharacterBuild) { build.DraconicAncestry = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.DraconicAncestry)
+			},
+		},
+		{
+			name: "Giant ancestry is missing", selection: goliath,
+			mutate: func(build *generation.CharacterBuild) { build.GiantAncestry = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, _ map[string]any) {
+				assert.NotEmpty(t, build.GiantAncestry)
+			},
+		},
+		{
+			name: "Deft Explorer skill is missing", selection: ranger,
+			mutate: func(build *generation.CharacterBuild) { build.DeftExplorerSkill = "" },
+			check: func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+				assert.NotEmpty(t, build.DeftExplorerSkill)
+				skill := values["skills"].(map[string]any)[build.DeftExplorerSkill].(map[string]any)
+				assert.InDelta(t, 2.0, skill["rank"], 1e-9)
+			},
+		},
+	}
+	for _, tc := range cases {
+		t.Run("Happy path: "+tc.name, func(t *testing.T) {
+			for _, fill := range []bool{false, true} {
+				build := characterBuildFromSchema(t, tc.selection)
+				tc.mutate(&build)
+				order := generation.CharacterOrder{
+					Name:    "Probe",
+					Species: tc.selection.Species,
+					Order:   []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"},
+					Build:   &build,
+				}
+				var values map[string]any
+				var violations int
+				var err error
+				if fill {
+					values, violations, err = generation.BuildCharacterWithChoicesFill(tc.selection, order)
+				} else {
+					values, violations, err = generation.BuildCharacterWithChoices(tc.selection, order)
+				}
+				require.NoError(t, err)
+				assert.Zero(t, violations)
+				tc.check(t, build, values)
+				tmpl := fifthTemplateFixture(t, "fifth_character_v1")
+				assembled, err := generation.AssembleCharacter(tmpl, fixtureDAG(t, tmpl), plan.KindCharacter, values)
+				require.NoError(t, err)
+				assert.Empty(t, generation.CharacterSheetViolations(assembled))
+			}
+		})
+	}
+}
+
+func checkSkillFilled(field string) func(*testing.T, generation.CharacterBuild, map[string]any) {
+	return func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+		t.Helper()
+		skill := ""
+		switch field {
+		case "Skillful":
+			skill = build.Skillful
+		case "KeenSenses":
+			skill = build.KeenSenses
+		}
+		require.NotEmpty(t, skill)
+		row := values["skills"].(map[string]any)[skill].(map[string]any)
+		assert.InDelta(t, 1.0, row["rank"], 1e-9)
+	}
+}
+
+func spellNames(values map[string]any) []string {
+	names := make([]string, 0)
+	for _, raw := range values["spells"].(map[string]any)["list"].([]any) {
+		names = append(names, raw.(map[string]any)["name"].(string))
+	}
+	return names
+}

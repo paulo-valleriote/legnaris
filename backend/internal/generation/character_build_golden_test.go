@@ -8,9 +8,9 @@ import (
 	"legnaris/backend/internal/generation"
 )
 
-const characterBuildGoldenRevision = 1
+const characterBuildGoldenRevision = 2
 
-const characterBuildGoldenPrompt = "80d895965c6ee924e5596ac1bb8243973525e80d479405f2214593e4300094af"
+const characterBuildGoldenPrompt = "69f21d0cb97358e21ca3b71853661e265723bdb4837c0bbe9eee2d5043ec90f0"
 
 const characterBuildGoldenSchema = "5b918c50c4df14cfec36557f89339c400e9c0eb23416951c9e9ceca13f750665"
 

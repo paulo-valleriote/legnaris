@@ -849,11 +849,12 @@ func characterLineageNames(lineages []catalog.Lineage, species string) []string 
 	return out
 }
 
-const CharacterBuildPromptRevision = 1
+const CharacterBuildPromptRevision = 2
 
 const characterBuildPromptPreamble = "You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n" +
 	"Reply with one JSON object matching the schema and nothing else.\n" +
-	"Choose exact counts; the schema lists only legal options for each class branch.\n"
+	"Choose exact counts; the schema lists only legal options for each class branch.\n" +
+	"Omit a choice the concept does not constrain (size, Skillful, Origin feat, ancestry or lineage, Magic Initiate); the server fills it.\n"
 
 func CharacterBuildPromptVersion(templateID string) string {
 	return PromptVersion(templateID + "\n" + characterBuildPromptPreamble + "\nrevision=" + strconv.Itoa(CharacterBuildPromptRevision))
