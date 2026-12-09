@@ -110,6 +110,23 @@ func TestCharacterBuildFillsRequestUnconstrainedChoices(t *testing.T) {
 			check: checkMagicInitiateFilled("MagicInitiate"),
 		},
 		{
+			name: "Cleric Acolyte background Magic Initiate avoids fixed domain spells", selection: acolyteCleric,
+			mutate: func(build *generation.CharacterBuild) {
+				build.MagicInitiateCantrips = nil
+				build.MagicInitiateSpell = ""
+				build.MagicInitiateAbility = ""
+				build.PreparedSpells = []string{"Augury", "Bane", "Calm Emotions", "Create or Destroy Water", "Detect Evil and Good", "Detect Magic"}
+			},
+			check: func(t *testing.T, build generation.CharacterBuild, values map[string]any) {
+				checkMagicInitiateFilled("MagicInitiate")(t, build, values)
+				fixed := []string{"Aid", "Bless", "Cure Wounds", "Lesser Restoration"}
+				for _, name := range build.MagicInitiateCantrips {
+					assert.NotContains(t, fixed, name)
+				}
+				assert.NotContains(t, fixed, build.MagicInitiateSpell)
+			},
+		},
+		{
 			name: "Sage Wizard background Magic Initiate avoids class spells", selection: sageWizard,
 			mutate: func(build *generation.CharacterBuild) {
 				build.MagicInitiateCantrips = nil
