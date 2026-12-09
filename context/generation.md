@@ -425,6 +425,18 @@ counts with a wearing phrase, so mending or keeping armor does not select it. Th
 now allows 0. This change is after the `618c2b41` baseline; it changes the fifth-character
 `prompt_version` from `v1+f92f5dcfb46b` to `v1+4c11154da704` because the output schema changed.
 
+The same post-assembly normalization repairs stat block values without another model call: a
+zero `hitPoints.current` becomes `hitPoints.maximum`, a named weapon action takes the catalog die
+(the versatile die when the notes use it) and the selected ability modifier, and a custom action
+without an ability selection keeps its text. Character builds choose a spellcasting ability for
+spells granted by a species lineage or Magic Initiate when the class has none.
+`CharacterSheetViolations` is the independent delivered-sheet check and now recalculates
+abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
+current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
+DC, and the stat-block CR proficiency, saves, skills, HP, AC, initiative and action damage.
+Empty feature text is exposed by `CharacterSheetFeatureTextGaps` as a content signal instead of a
+hard violation because the catalog stores no feature prose.
+
 ### Judge calibration
 
 `evals/generation/judge` prepares the four-criterion LLM judge without running it in CI:
