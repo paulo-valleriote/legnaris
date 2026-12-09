@@ -348,7 +348,11 @@ output, assembled sheet, latency, cost and, for the C7 character path, the corre
 as `mechanical_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate, structural legality (the `is-json` assertion) and mechanical legality. A character
 case with a nonzero mechanical count fails the mechanical gate even when its corrected sheet is
-assembled. C7 runs the new path with `EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default.
+assembled. C7 runs the new path with `EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
+character build prompt varies by selection, so its ledger entries carry one stable suite version
+(`CharacterBuildPromptVersion`, template ID plus `CharacterBuildPromptRevision`) while the trace
+keeps the per-selection prompt hash; the single-version gate still applies. Bump
+`CharacterBuildPromptRevision` when the build prompt or schema changes.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
@@ -367,8 +371,10 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character
 concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts,
-each tagged with its language. `./evals/generation/repetition.sh` builds `geneval`, keeps one cost
-ledger and the US$ 1.00 cap per block, writes every sample under
+each tagged with its language. `./evals/generation/repetition.sh` does not set
+`EVAL_CHARACTER_BUILD`, so its character block stays on the legacy template path; moving it to
+the build path changes the baseline prompt version and needs a new two-round paid baseline. It
+builds `geneval`, keeps one cost ledger and the US$ 1.00 cap per block, writes every sample under
 `evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
 `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
 `REPETITION_MAX_COST_USD` changes the cap. `REPETITION_RESUME=1` reuses non-empty sample files

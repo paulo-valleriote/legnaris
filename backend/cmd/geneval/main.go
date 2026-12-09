@@ -119,6 +119,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		return 1
 	}
 	version := generation.PromptVersion(system)
+	characterBuild := kind == plan.KindCharacter && strings.TrimSpace(getenv("EVAL_CHARACTER_BUILD")) == "1"
+	if characterBuild {
+		version = generation.CharacterBuildPromptVersion(tmpl.ID)
+	}
 	model := modelFromEnvironment(getenv)
 
 	if *infoOnly {
@@ -169,8 +173,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		commit = "unknown"
 	}
 	var values map[string]any
-	if kind == plan.KindCharacter && strings.TrimSpace(getenv("EVAL_CHARACTER_BUILD")) == "1" {
-		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, ledgerPath, model, maxCost, tracePath, commit)
+	if characterBuild {
+		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, ledgerPath, version, model, maxCost, tracePath, commit)
 	} else {
 		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost, tracePath, commit)
 	}
@@ -388,7 +392,7 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 	return nil
 }
 
-func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept, ledgerPath, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	selection := generation.ReadSelection(concept, 0)
 	system := generation.CharacterBuildPrompt(selection)
 	schema, err := generation.CharacterBuildSchema(selection)
@@ -419,7 +423,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		if err != nil {
 			return nil, traceError(tracePath, entry, err)
 		}
-		if err := recordAttemptCost(ledgerPath, version, model, maxCost, resp, &entry); err != nil {
+		if err := recordAttemptCost(ledgerPath, ledgerVersion, model, maxCost, resp, &entry); err != nil {
 			return nil, traceError(tracePath, entry, err)
 		}
 		order, orderErr := generation.ParseCharacterBuild(resp.Output)

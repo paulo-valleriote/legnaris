@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -203,6 +204,17 @@ func TestRunInfo(t *testing.T) {
 		assert.True(t, strings.HasPrefix(info.PromptVersion, "v1+"))
 		assert.Len(t, info.PromptVersion, len("v1+")+12)
 		assert.Equal(t, catalog.Version, info.CatalogVersion)
+	})
+	t.Run("Happy path: the character build path reports its stable suite version", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info"}, getenv(map[string]string{"EVAL_CHARACTER_BUILD": "1"}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+
+		require.Zero(t, code, stderr.String())
+		var info evalInfo
+		require.NoError(t, json.Unmarshal(stdout.Bytes(), &info))
+		assert.Equal(t, generation.CharacterBuildPromptVersion("fifth_character_v1"), info.PromptVersion)
 	})
 }
 
@@ -561,4 +573,49 @@ func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
 	assert.Positive(t, *entry.MechanicalViolations)
 	assert.NotNil(t, entry.AssembledSheet)
 	assert.NotEmpty(t, entry.RawOutput)
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, 1)
+	assert.Equal(t, generation.CharacterBuildPromptVersion("fifth_character_v1"), entries[0].PromptVersion)
+	selection := generation.ReadSelection("a veteran city guard", 0)
+	assert.Equal(t, generation.PromptVersion(generation.CharacterBuildPrompt(selection)), entry.PromptVersion)
+	assert.NotEqual(t, entries[0].PromptVersion, entry.PromptVersion)
+}
+
+func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	cases := []struct {
+		concept string
+		class   string
+	}{
+		{concept: "Um guerreiro que odeia fogo", class: "Fighter"},
+		{concept: "Um mago anão de nível 3", class: "Wizard"},
+	}
+	for _, testCase := range cases {
+		order := fmt.Sprintf(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":%q}}`, testCase.class)
+		client := &fakeClient{results: []fakeResult{{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}}}}
+		code, _, stderr := runWithClient(t, env, client, testCase.concept)
+		require.Zero(t, code, stderr)
+	}
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, 2)
+	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
+	assert.Equal(t, stable, entries[0].PromptVersion)
+	assert.Equal(t, stable, entries[1].PromptVersion)
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	versions := make(map[string]struct{})
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &entry))
+		versions[entry.PromptVersion] = struct{}{}
+		assert.NotEqual(t, stable, entry.PromptVersion)
+	}
+	assert.Len(t, versions, len(cases))
 }
