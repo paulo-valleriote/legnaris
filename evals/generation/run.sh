@@ -98,7 +98,7 @@ YAML
   printf '\n### Eval suite: %s (%s, %s)\n' "$suite" "$template_id" "$kind"
   report_path="$artifact_dir/report-$suite.md"
   set +e
-  node evals/generation/report.mjs "$work/results-$suite.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD" "$EVAL_TRACE_PATH" >"$report_path"
+  node evals/generation/report.mjs "$work/results-$suite.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD" "$EVAL_TRACE_PATH" "$artifact_dir/report-$suite.json" >"$report_path"
   report_status=$?
   set -e
   cat "$report_path"

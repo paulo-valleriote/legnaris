@@ -398,13 +398,18 @@ model, cost and the -20% target. The committed baseline data lives under
 two rounds, gate results and noise, and `spend.json` records the task spend. The `Repetition evals` workflow is `workflow_dispatch` only and
 is never scheduled or triggered by a pull request.
 
-`./evals/generation/c7.sh` runs the paid C7 round: the three standard suites, the repetition
-blocks on the build path, and the v3 judge for each suite and split, twice (candidate and
-same-day control) under one `C7_MAX_COST_USD` cap (US$ 0.60 by default). `C7_CONFIRM=1` is
-required before spending. It stops when the summed ledgers reach the cap and writes
-`c7-summary.json`; `spend.mjs` totals the ledgers without treating an unknown cost as zero.
-`C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION` narrow a
-no-cost smoke run.
+`./evals/generation/c7.sh` runs the paid C7 round: the three standard suites and the
+repetition blocks on the build path for the candidate, the same suites from `origin/main` for
+the same-day control, and the v3 judge on the candidate sheets for each suite and split, under
+one `C7_MAX_COST_USD` cap (US$ 0.60 by default). `C7_CONFIRM=1` is required before spending. It
+stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
+ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
+worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION`
+narrow a no-cost smoke run. `judge/candidate-cases.mjs` replaces the committed judge sheets with
+the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
+`c7-report.md` and `c7-summary.json` with delivered legality, Jaccard (including the Paulo
+exception), F/C/L judge agreement, cost, p50/p95 and final failure rate; an unmeasured criterion
+is never a pass.
 
 ### Armor generation normalization
 

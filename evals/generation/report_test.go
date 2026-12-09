@@ -252,11 +252,22 @@ func TestReportMetrics(t *testing.T) {
 		t.Fatalf("write trace: %v", err)
 	}
 
+	metricsPath := filepath.Join(dir, "metrics.json")
 	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
-		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath, metricsPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("run report: %v\n%s", err, out)
+	}
+	metricsRaw, err := os.ReadFile(metricsPath)
+	requireNoError(t, err)
+	var metrics map[string]any
+	requireNoError(t, json.Unmarshal(metricsRaw, &metrics))
+	if metrics["cost_usd"] != 0.02 {
+		t.Fatalf("metrics cost = %v, want 0.02", metrics["cost_usd"])
+	}
+	if metrics["latency_p50_ms"] != float64(100) {
+		t.Fatalf("metrics p50 = %v, want 100", metrics["latency_p50_ms"])
 	}
 
 	report := string(out)

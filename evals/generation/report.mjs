@@ -1,6 +1,6 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const [resultsPath, ledgerPath, infoJSON, capRaw, tracePath] = process.argv.slice(2);
+const [resultsPath, ledgerPath, infoJSON, capRaw, tracePath, metricsPath] = process.argv.slice(2);
 const info = JSON.parse(infoJSON);
 const cap = Number(capRaw);
 const problems = [];
@@ -267,6 +267,38 @@ if (problems.length > 0) {
   lines.push('', `Gate failures: ${problems.join('; ')}.`);
 }
 const report = `${lines.join('\n')}\n`;
+
+if (metricsPath) {
+  const metrics = {
+    suite: info.template_id,
+    kind: info.kind,
+    prompt_version: versionLabel,
+    model: modelLabel,
+    cases,
+    passed: Number(stats.successes ?? 0),
+    failed: Number(stats.failures ?? 0),
+    errors: Number(stats.errors ?? 0),
+    pass_rate: rate,
+    cost_usd: cost,
+    cost_cap_usd: cap,
+    cost_per_sheet: costPerSheet,
+    latency_p50_ms: latencyP50,
+    latency_p95_ms: latencyP95,
+    repair_rate: repairRate,
+    final_failure_rate: failureRate,
+    structural_legality: structuralRate,
+    delivered_legality: deliveredRate,
+    delivered_cases: deliveredCases,
+    delivered_illegal: deliveredIllegal.length,
+    model_error_rate: modelErrorRate,
+    corrected_sheets: mechanicalIllegal.length,
+    model_sheets: mechanicalCases,
+    extra_attempts: extraAttempts,
+    gate,
+    problems,
+  };
+  writeFileSync(metricsPath, `${JSON.stringify(metrics, null, 2)}\n`);
+}
 
 process.stdout.write(report);
 if (process.env.GITHUB_STEP_SUMMARY) {
