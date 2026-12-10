@@ -180,10 +180,15 @@ run_repetition() {
   else
     stage_root="$root"
   fi
+  local -a run_env
   for block in "${blocks[@]}"; do
     stop_if_capped
     rem="$(remaining)"
-    if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" REPETITION_BLOCKS="$block" REPETITION_MAX_COST_USD="$rem" REPETITION_MANIFEST="$root/evals/generation/repetition/cases.json" REPETITION_ARTIFACT_DIR="$work/$pass/repetition-$block" ./evals/generation/repetition.sh); then
+    run_env=(EVAL_CHARACTER_BUILD="$build" REPETITION_BLOCKS="$block" REPETITION_MAX_COST_USD="$rem" REPETITION_MANIFEST="$root/evals/generation/repetition/cases.json" REPETITION_ARTIFACT_DIR="$work/$pass/repetition-$block")
+    if [[ "$pass" == "control" ]]; then
+      run_env+=(REPETITION_NO_SEED=1)
+    fi
+    if ! (cd "$stage_root" && env "${run_env[@]}" ./evals/generation/repetition.sh); then
       if [[ -f "$work/$pass/repetition-$block/cost-$block.jsonl.blocked" ]]; then
         stop_if_capped
         write_spend capped

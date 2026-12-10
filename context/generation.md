@@ -413,7 +413,9 @@ block: skills, features/traits, actions and resources). The C7 gate compares the
 categories with the same-day control report when it exists, falling back to the committed baseline;
 the committed baseline is shown as a separate informative value. The control repetition pass runs the
 branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
-the metric and the sample count are the same as the candidate. A control report is used only after a
+the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
+because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the
+main code, only the eval script and manifest come from the branch. A control report is used only after a
 successful recalculation with a matching sample count; a stale report, a missing sample or a count
 mismatch makes the row `not measured` with an explicit `reference_source` instead of silently
 reusing the old report. For the character it also excludes the
