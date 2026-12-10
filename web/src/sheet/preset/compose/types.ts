@@ -1,5 +1,5 @@
 import type { MessageKey } from '../../../l10n/strings';
-import type { PresetHeaderProps, PresetLayoutBlock, PresetSectionNav } from '../types';
+import type { PresetHeaderProps, PresetLayoutBlock } from '../types';
 
 export interface PresetIdentityHeader {
   readonly name: string;
@@ -212,7 +212,6 @@ export interface PresetConfig {
   readonly pieces: readonly PresetPiece[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
-  readonly sectionNav?: PresetSectionNav;
   readonly helpBoxed?: MessageKey;
 }
 

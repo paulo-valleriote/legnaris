@@ -74,11 +74,4 @@ export const horrorConfig: PresetConfig = {
     { sections: ['weapons', 'gear', 'sanity'] },
   ],
   helpBoxed: 'sheet.helpBoxedPreset',
-  sectionNav: {
-    after: 'derived',
-    targets: [
-      { label: 'sheet.play.skills', sections: ['skills'] },
-      { label: 'preset.horror.weapons', sections: ['weapons'] },
-    ],
-  },
 };

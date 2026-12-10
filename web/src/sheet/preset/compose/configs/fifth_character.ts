@@ -424,25 +424,6 @@ export const fifthCharacterConfig: PresetConfig = {
     },
     { sections: ['rests', 'diceFormulas'] },
   ],
-  sectionNav: {
-    after: 'identity',
-    targets: [
-      { label: 'preset.nav.abilities', sections: ['abilities'] },
-      {
-        label: 'preset.nav.combat',
-        sections: [
-          'attacks',
-          'conditions',
-          'deathSavesSuccesses',
-          'deathSavesFailures',
-          'hitPoints',
-        ],
-      },
-      { label: 'preset.nav.items', sections: ['inventory'] },
-      { label: 'preset.nav.spells', sections: ['spellSlots', 'spells'] },
-      { label: 'preset.nav.resources', sections: ['features', 'resources'] },
-    ],
-  },
   narrowLayout: [
     {
       sections: [

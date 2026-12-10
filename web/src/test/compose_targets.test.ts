@@ -12,6 +12,14 @@ function ruleFor(selector: string, block: string): string {
   return block.slice(start, block.indexOf('}', start));
 }
 
+describe('compose section width', () => {
+  it('Edge: the stat block roll mode fills the width of its preset section', () => {
+    expect(css).toMatch(
+      /@media \(min-width: 40\.0625rem\) \{\s*\.lg-preset__section > \.lg-compose-roll-mode \{[^}]*width: 100%;/,
+    );
+  });
+});
+
 describe('compose inline edit touch targets', () => {
   it.each([
     {
