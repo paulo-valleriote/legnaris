@@ -19,6 +19,7 @@ const judgeLabelsReserved = arg('--judge-labels-reserved', join(here, 'baselines
 const judgeBaselineTuning = arg('--judge-baseline-tuning', join(here, 'baselines/judge/calibration/iteration-3/tuning-v3.jsonl'));
 const judgeBaselineReserved = arg('--judge-baseline-reserved', join(here, 'baselines/judge/calibration/iteration-3/reserved-v3.jsonl'));
 const judgeTolerance = Number(arg('--judge-tolerance', '5'));
+const repetitionCasesPath = arg('--repetition-cases', join(here, 'repetition/cases.json'));
 const controlCommit = arg('--control-commit', 'unknown');
 const outMd = arg('--out-md', join(work, 'c7-report.md'));
 const outJson = arg('--out-json', join(work, 'c7-summary.json'));
@@ -95,6 +96,24 @@ function judgePath(split) {
   return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport };
 }
 
+function controlRepetitionReport(block) {
+  const dir = join(work, 'control', `repetition-${block}`);
+  const path = join(dir, 'repetition-report.json');
+  const current = existsSync(path) ? readJSON(path) : null;
+  const samples = join(dir, 'samples');
+  if (!existsSync(samples)) {
+    return current;
+  }
+  const recalculated = join(dir, 'recalculated');
+  try {
+    execFileSync('node', [join(here, 'repetition.mjs'), repetitionCasesPath, samples, recalculated, block, String(cap)], { cwd: repo, stdio: 'ignore' });
+  } catch {
+    return current;
+  }
+  const recalculatedPath = join(recalculated, 'repetition-report.json');
+  return existsSync(recalculatedPath) ? readJSON(recalculatedPath) : current;
+}
+
 function jaccardRows() {
   const baseline = readJSON(repetitionBaselinePath);
   const targetChange = typeof baseline.target_jaccard_change === 'number' ? baseline.target_jaccard_change : -0.2;
@@ -105,8 +124,7 @@ function jaccardRows() {
     const candidatePath = join(work, 'candidate', `repetition-${block}`, 'repetition-report.json');
     const candidate = existsSync(candidatePath) ? readJSON(candidatePath) : null;
     const candidateBlock = candidate?.blocks?.find((item) => item.id === block);
-    const controlPath = join(work, 'control', `repetition-${block}`, 'repetition-report.json');
-    const control = existsSync(controlPath) ? readJSON(controlPath) : null;
+    const control = controlRepetitionReport(block);
     const controlBlock = control?.blocks?.find((item) => item.id === block);
     for (const [category, baselineCategory] of Object.entries(baselineBlock.categories ?? {})) {
       const average = baselineCategory?.mean_jaccard?.average;

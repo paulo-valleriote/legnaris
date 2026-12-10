@@ -431,7 +431,7 @@ is never scheduled or triggered by a pull request.
 
 `./evals/generation/c7.sh` runs the paid C7 round: the three standard suites and the
 repetition blocks on the build path for the candidate, the same suites from a fetched
-`origin/main` for the same-day control (the control commit is recorded), and the v3 judge on the
+`origin/main` for the same-day control (the control commit is recorded), and the v4 judge on the
 candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
 default). `C7_CONFIRM=1` is required before spending. It
 stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the

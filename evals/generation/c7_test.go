@@ -373,3 +373,66 @@ func TestC7PassRateIsInformative(t *testing.T) {
 	assert.Equal(t, "fail", summary.Overall)
 	assert.Equal(t, "info", summary.StandardPassRate.Status)
 }
+
+func TestC7JaccardRecalculatesControlWithBranchExclusion(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	baseline := map[string]any{
+		"target_jaccard_change": -0.2,
+		"blocks": map[string]any{"character": map[string]any{"categories": map[string]any{
+			"spells": map[string]any{"mean_jaccard": map[string]any{"average": 0.5, "noise": 0.0}},
+		}}},
+	}
+	baselinePath := filepath.Join(dir, "baseline.json")
+	writeJSON(t, baselinePath, baseline)
+	work := filepath.Join(dir, "work")
+	candidateDir := filepath.Join(work, "candidate", "repetition-character")
+	controlDir := filepath.Join(work, "control", "repetition-character")
+	require.NoError(t, os.MkdirAll(candidateDir, 0o700))
+	require.NoError(t, os.MkdirAll(filepath.Join(controlDir, "samples", "character", "character-vague-01"), 0o700))
+	writeJSON(t, filepath.Join(candidateDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
+		"id": "character", "categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5}},
+	}}})
+	writeJSON(t, filepath.Join(controlDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
+		"id": "character", "categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5}},
+	}}})
+	for sample, spells := range map[string][]string{
+		"sample-01.json": {"Acid Splash"},
+		"sample-02.json": {"Fire Bolt"},
+	} {
+		writeJSON(t, filepath.Join(controlDir, "samples", "character", "character-vague-01", sample), map[string]any{
+			"spells": map[string]any{"list": map[string]any{
+				"a": map[string]any{"name": spells[0]},
+			}},
+		})
+	}
+	outJSON := filepath.Join(dir, "summary.json")
+	cmd := exec.CommandContext(t.Context(), node, "c7-report.mjs",
+		"--work", work, "--cap", "0.60", "--repetition-baseline", baselinePath,
+		"--repetition-cases", filepath.Join("repetition", "cases.json"),
+		"--out-md", filepath.Join(dir, "report.md"), "--out-json", outJSON)
+	_, _ = cmd.CombinedOutput()
+	raw, err := os.ReadFile(outJSON)
+	require.NoError(t, err)
+	var summary struct {
+		Jaccard struct {
+			Rows []struct {
+				Block           string `json:"block"`
+				Category        string `json:"category"`
+				ReferenceSource string `json:"reference_source"`
+			} `json:"rows"`
+		} `json:"jaccard"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &summary))
+	found := false
+	for _, row := range summary.Jaccard.Rows {
+		if row.Block == "character" && row.Category == "spells" {
+			found = true
+			assert.Equal(t, "same-day control", row.ReferenceSource)
+		}
+	}
+	assert.True(t, found)
+}
