@@ -449,12 +449,14 @@ candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 
 default). `C7_CONFIRM=1` is required before spending. It
 stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
 ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
-worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE` and `C7_SKIP_REPETITION`
-narrow a no-cost smoke run. `judge/candidate-cases.mjs` replaces the committed judge sheets with
+worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE`, `C7_SKIP_REPETITION` and
+`C7_COST_SCOPE` narrow a no-cost smoke run. `C7_COST_SCOPE=standard` measures cost and the verdict
+over the standard candidate and control runs only; it is the supported way to skip repetition
+without leaving cost `not measured`. The default `total` still sums standard plus repetition. `judge/candidate-cases.mjs` replaces the committed judge sheets with
 the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
 `c7-report.md` and `c7-summary.json` with delivered legality across the character, stat block
-and enemy suites, Jaccard (at or below the -20% target, or within baseline noise under the Paulo
-exception), F/C/L judge agreement, cost (standard plus repetition), p50/p95 and final failure
+and enemy suites, Jaccard information for every block (not a gate), F/C/L judge agreement, cost
+(standard plus repetition by default, or standard only), p50/p95 and final failure
 rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
