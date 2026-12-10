@@ -656,3 +656,29 @@ func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
 	}
 	assert.Len(t, versions, len(cases))
 }
+
+func TestRunCharacterBuildSeedChangesSpellCrop(t *testing.T) {
+	concept := "An elven wizard of level 10 who studies in a tower."
+	order := `{"name":"Probe","species":"Elf","order":["intelligence","dexterity","constitution","wisdom","charisma","strength"],"build":{"class":"Wizard"}}`
+	runSeed := func(t *testing.T, seed string) llm.Request {
+		t.Helper()
+		env := baseEnv(t)
+		env["EVAL_CHARACTER_BUILD"] = "1"
+		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+		}
+		client := &fakeClient{results: results}
+		code, _, stderr := runWithClient(t, env, client, "--seed", seed, concept)
+		require.Zero(t, code, stderr)
+		require.NotEmpty(t, client.requests)
+		return client.requests[0]
+	}
+	first := runSeed(t, "11")
+	second := runSeed(t, "12")
+	again := runSeed(t, "11")
+	assert.NotEqual(t, first.System, second.System)
+	assert.NotEqual(t, string(first.Schema), string(second.Schema))
+	assert.Equal(t, first.System, again.System)
+	assert.Equal(t, string(first.Schema), string(again.Schema))
+}
