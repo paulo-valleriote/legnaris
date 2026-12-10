@@ -1,0 +1,75 @@
+package sheet
+
+import (
+	"legnaris/backend/shared/maputils"
+)
+
+const (
+	fifthCharacterTemplateID = "fifth_character_v1"
+	fifthStatBlockTemplateID = "fifth_stat_block_v1"
+)
+
+func fifthHitPointValues(templateID string, data map[string]any) (current, maximum float64, ok bool) {
+	var group map[string]any
+	switch templateID {
+	case fifthCharacterTemplateID:
+		combat, _ := data["combat"].(map[string]any)
+		group, _ = combat["hp"].(map[string]any)
+		if group == nil {
+			return 0, 0, false
+		}
+		current, _ = maputils.ToFloat64(group["current"])
+		maximum, _ = maputils.ToFloat64(group["max"])
+	case fifthStatBlockTemplateID:
+		group, _ = data["hitPoints"].(map[string]any)
+		if group == nil {
+			return 0, 0, false
+		}
+		current, _ = maputils.ToFloat64(group["current"])
+		maximum, _ = maputils.ToFloat64(group["maximum"])
+	default:
+		return 0, 0, false
+	}
+	return current, maximum, true
+}
+
+func setFifthHitPointCurrent(templateID string, data map[string]any, current float64) {
+	switch templateID {
+	case fifthCharacterTemplateID:
+		combat, _ := data["combat"].(map[string]any)
+		group, _ := combat["hp"].(map[string]any)
+		if group != nil {
+			group["current"] = current
+		}
+	case fifthStatBlockTemplateID:
+		group, _ := data["hitPoints"].(map[string]any)
+		if group != nil {
+			group["current"] = current
+		}
+	}
+}
+
+func fullHitPointsForNewSheet(templateID string, data map[string]any) {
+	_, maximum, ok := fifthHitPointValues(templateID, data)
+	if ok && maximum > 0 {
+		setFifthHitPointCurrent(templateID, data, maximum)
+	}
+}
+
+func preserveFifthHitPoints(templateID string, before, after map[string]any) {
+	oldCurrent, oldMaximum, ok := fifthHitPointValues(templateID, before)
+	if !ok {
+		return
+	}
+	newCurrent, newMaximum, ok := fifthHitPointValues(templateID, after)
+	if !ok || newMaximum <= 0 {
+		return
+	}
+	switch {
+	case oldMaximum > 0 && oldCurrent == oldMaximum:
+		newCurrent = newMaximum
+	case oldCurrent > newMaximum:
+		newCurrent = newMaximum
+	}
+	setFifthHitPointCurrent(templateID, after, newCurrent)
+}

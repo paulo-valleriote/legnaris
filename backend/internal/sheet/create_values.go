@@ -127,6 +127,7 @@ func (s *ServiceImpl) seedInitialData(base creationBase) (map[string]any, error)
 	if err := maputils.ApplyUpdates(initialData, derivedEffects); err != nil {
 		return nil, translateMapErr("create", err)
 	}
+	fullHitPointsForNewSheet(base.tmpl.ID, initialData)
 	return initialData, nil
 }
 
@@ -157,6 +158,7 @@ func (s *ServiceImpl) CreateWithValues(ctx context.Context, cmd CreateWithValues
 	if err != nil {
 		return nil, err
 	}
+	fullHitPointsForNewSheet(base.tmpl.ID, data)
 
 	name, err = nameForSheet(base.tmpl, data, name)
 	if err != nil {
