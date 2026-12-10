@@ -13,6 +13,7 @@ if [[ -z "${LLM_API_KEY:-}" ]]; then
   printf 'LLM_API_KEY is not set. Export it or add it to .env before running C7.\n' >&2
   exit 1
 fi
+export LLM_REASONING_EFFORT="${LLM_REASONING_EFFORT:-none}"
 if [[ "${C7_CONFIRM:-}" != "1" ]]; then
   printf 'set C7_CONFIRM=1 after the paid round is authorized.\n' >&2
   exit 1

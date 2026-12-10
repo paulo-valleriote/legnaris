@@ -688,7 +688,7 @@ func TestRunTraceRecordsResponseMetadataOnError(t *testing.T) {
 	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
 	env["EVAL_TRACE_PATH"] = tracePath
 	env["EVAL_COMMIT"] = "abc123"
-	client := &fakeClient{results: []fakeResult{{
+	empty := fakeResult{
 		resp: llm.Response{
 			Model:        "probe/model",
 			Provider:     "together",
@@ -696,13 +696,20 @@ func TestRunTraceRecordsResponseMetadataOnError(t *testing.T) {
 			Usage:        llm.Usage{PromptTokens: 900, CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.0015)},
 		},
 		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
-	}}}
+	}
+	client := &fakeClient{results: []fakeResult{empty, empty}}
 	code, _, _ := runWithClient(t, env, client, "a veteran city guard")
 	require.NotZero(t, code)
 	data, err := os.ReadFile(tracePath)
 	require.NoError(t, err)
 	var entry traceEntry
-	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var candidate traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &candidate))
+		if candidate.Status == traceStatusError {
+			entry = candidate
+		}
+	}
 	assert.Equal(t, traceStatusError, entry.Status)
 	assert.Equal(t, "length", entry.FinishReason)
 	assert.Equal(t, "together", entry.Provider)
@@ -710,4 +717,50 @@ func TestRunTraceRecordsResponseMetadataOnError(t *testing.T) {
 	assert.Equal(t, 6000, entry.CompletionTokens)
 	assert.Equal(t, 6000, entry.ReasoningTokens)
 	assert.Contains(t, entry.Error, "completion content is empty")
+}
+
+func TestGenerateWithRetryRecordsTransientAndCost(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	client := &fakeClient{results: []fakeResult{
+		{
+			resp: llm.Response{Model: "probe/model", Provider: "together", FinishReason: "length",
+				Usage: llm.Usage{PromptTokens: 900, CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.01)}},
+			err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+		},
+		{resp: llm.Response{Output: []byte("{}"), Model: "probe/model", Provider: "together",
+			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 50, CostUSD: ptrFloat(0.001)}}},
+	}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, 0, &entry)
+	require.NoError(t, err)
+	require.Len(t, client.requests, 2)
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var retry traceEntry
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &retry))
+	assert.Equal(t, traceStatusRetry, retry.Status)
+	assert.Equal(t, "length", retry.FinishReason)
+	assert.Equal(t, "together", retry.Provider)
+	assert.Equal(t, 6000, retry.ReasoningTokens)
+	assert.Contains(t, retry.Error, "completion content is empty")
+	assert.Len(t, readLedger(t, ledgerPath), 2)
+}
+
+func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Model: "probe/model", Provider: "together", FinishReason: "length",
+			Usage: llm.Usage{CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.60)}},
+		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry)
+	require.Error(t, err)
+	require.Len(t, client.requests, 1)
+	_, statErr := os.Stat(ledgerPath + ".blocked")
+	require.NoError(t, statErr)
 }
