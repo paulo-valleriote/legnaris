@@ -131,3 +131,46 @@ func TestService_CreateWithValuesPresetStartsFull(t *testing.T) {
 	}, nil)
 	require.NoError(t, err)
 }
+
+func TestService_PartialUpdateKeepsExplicitHitPointDamage(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		current float64
+	}{
+		{name: "Happy path: a full sheet takes damage", current: 5},
+		{name: "Happy path: a full sheet reaches zero", current: 0},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+			dag := dags["fifth_character_v1"]
+			data := fifthSpentCharacterData(t, tmpl, dag)
+			max, _ := maputils.Get(data, []string{"combat", "hp", "max"})
+			maximum, _ := maputils.ToFloat64(max)
+			hp, _ := maputils.Get(data, []string{"combat", "hp"})
+			hp.(map[string]any)["current"] = maximum
+			stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000ab", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+			repo := mocks.NewMockRepository(t)
+			repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+			var updated map[string]any
+			repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(1), mock.Anything).RunAndReturn(func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+				updated, _ = updates["data"].(map[string]any)
+				return 2, nil
+			}).Once()
+			svc := sheet.NewService(repo, nil, dags, logger.NewLogger(slog.LevelError), events.NoOp{},
+				sheet.WithPlanLimits(planFor(t, ownerUserID, plan.Free), runInline(t)),
+			)
+			_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+				SheetID: stored.ID, OwnerID: ownerUserID,
+				Data: map[string]any{"combat": map[string]any{"hp": map[string]any{"current": tc.current}}},
+			})
+			require.NoError(t, err)
+			require.NotNil(t, updated)
+			current, _ := maputils.Get(updated, []string{"combat", "hp", "current"})
+			newMax, _ := maputils.Get(updated, []string{"combat", "hp", "max"})
+			currentNumber, _ := maputils.ToFloat64(current)
+			newMaxNumber, _ := maputils.ToFloat64(newMax)
+			assert.InDelta(t, tc.current, currentNumber, 0)
+			assert.InDelta(t, maximum, newMaxNumber, 0)
+		})
+	}
+}

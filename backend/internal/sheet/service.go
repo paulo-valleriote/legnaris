@@ -330,7 +330,7 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 	if err != nil {
 		return nil, translateDAGErr(err)
 	}
-	preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged)
+	preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged, updates)
 
 	return &preparedSave{
 		templateID: storedSheet.TemplateID,
