@@ -596,6 +596,12 @@ func characterBuildFillRequestUnconstrained(class catalog.Class, species catalog
 	} else {
 		build.Size = ""
 	}
+	if len(options.classEquipment) > 0 {
+		characterFillEnumSeeded(&build.ClassEquipment, options.classEquipment, options.seed, "classEquipment", &ignored)
+	}
+	if len(options.backgroundEquipment) > 0 {
+		characterFillEnumSeeded(&build.BackgroundEquipment, options.backgroundEquipment, options.seed, "backgroundEquipment", &ignored)
+	}
 	build.ElvenLineage = ""
 	build.GnomishLineage = ""
 	build.FiendishLegacy = ""

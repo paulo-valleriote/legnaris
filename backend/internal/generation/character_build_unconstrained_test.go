@@ -302,6 +302,8 @@ func TestCharacterBuildSeededFillVariesFreeChoices(t *testing.T) {
 	base.VersatileMagicInitiateCantrips = nil
 	base.VersatileMagicInitiateSpell = ""
 	base.VersatileMagicInitiateAbility = ""
+	base.ClassEquipment = ""
+	base.BackgroundEquipment = ""
 	run := func(seed int64) generation.CharacterBuild {
 		build := base
 		selection.Seed = seed
@@ -317,10 +319,11 @@ func TestCharacterBuildSeededFillVariesFreeChoices(t *testing.T) {
 	assert.Equal(t, first.Skillful, again.Skillful)
 	assert.Equal(t, first.VersatileFeat, again.VersatileFeat)
 	assert.Equal(t, first.Size, again.Size)
+	assert.Equal(t, first.ClassEquipment, again.ClassEquipment)
 	seen := map[string]bool{}
 	for seed := int64(1); seed <= 20; seed++ {
 		build := run(seed)
-		seen[build.Skillful+"|"+build.VersatileFeat+"|"+build.Size] = true
+		seen[build.Skillful+"|"+build.VersatileFeat+"|"+build.Size+"|"+build.ClassEquipment] = true
 	}
 	assert.Greater(t, len(seen), 1)
 }
