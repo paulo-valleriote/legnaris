@@ -62,6 +62,8 @@ if [[ "$control" == "1" ]]; then
     exit 1
   fi
   control_run="$control_root/evals/generation/run.sh.c7"
+  cp "$root/evals/generation/repetition.sh" "$control_root/evals/generation/repetition.sh"
+  cp "$root/evals/generation/repetition.mjs" "$control_root/evals/generation/repetition.mjs"
   cp "$control_root/evals/generation/run.sh" "$control_run"
   python3 - "$control_run" <<'PY'
 import sys
@@ -181,7 +183,7 @@ run_repetition() {
   for block in "${blocks[@]}"; do
     stop_if_capped
     rem="$(remaining)"
-    if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" REPETITION_BLOCKS="$block" REPETITION_MAX_COST_USD="$rem" REPETITION_ARTIFACT_DIR="$work/$pass/repetition-$block" ./evals/generation/repetition.sh); then
+    if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" REPETITION_BLOCKS="$block" REPETITION_MAX_COST_USD="$rem" REPETITION_MANIFEST="$root/evals/generation/repetition/cases.json" REPETITION_ARTIFACT_DIR="$work/$pass/repetition-$block" ./evals/generation/repetition.sh); then
       if [[ -f "$work/$pass/repetition-$block/cost-$block.jsonl.blocked" ]]; then
         stop_if_capped
         write_spend capped

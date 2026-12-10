@@ -14,7 +14,7 @@ if [[ -z "${LLM_API_KEY:-}" ]]; then
   exit 1
 fi
 
-manifest="$root/evals/generation/repetition/cases.json"
+manifest="${REPETITION_MANIFEST:-$root/evals/generation/repetition/cases.json}"
 if [[ ! -f "$manifest" ]]; then
   printf 'repetition manifest is missing: %s\n' "$manifest" >&2
   exit 1

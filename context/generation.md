@@ -411,7 +411,12 @@ an existing two-round artifact directory for that retry. The report computes pai
 over the free choices per category (Character: spells, skills, features and equipment; stat
 block: skills, features/traits, actions and resources). The C7 gate compares the character
 categories with the same-day control report when it exists, falling back to the committed baseline;
-the committed baseline is shown as a separate informative value. For the character it also excludes the
+the committed baseline is shown as a separate informative value. The control repetition pass runs the
+branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
+the metric and the sample count are the same as the candidate. A control report is used only after a
+successful recalculation with a matching sample count; a stale report, a missing sample or a count
+mismatch makes the row `not measured` with an explicit `reference_source` instead of silently
+reusing the old report. For the character it also excludes the
 fixed parts derived from the catalog for that sheet's class, subclass, species, background and
 level: the feature entries the builder adds, every item of both class and background equipment
 package options (A and B, not only the chosen one), the tool aliases and the always-prepared

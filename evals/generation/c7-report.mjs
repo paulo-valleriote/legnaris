@@ -96,22 +96,63 @@ function judgePath(split) {
   return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport };
 }
 
+function countSampleFiles(root) {
+  if (!existsSync(root)) {
+    return 0;
+  }
+  let count = 0;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const full = join(root, entry.name);
+    if (entry.isDirectory()) {
+      count += countSampleFiles(full);
+    } else if (/^sample-\d+\.json$/.test(entry.name)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+function expectedRepetitionSamples(block) {
+  try {
+    const cases = readJSON(repetitionCasesPath);
+    const entry = cases.blocks?.find((item) => item.id === block);
+    return entry ? Number(entry.samples ?? 0) * (entry.concepts?.length ?? 0) : null;
+  } catch {
+    return null;
+  }
+}
+
 function controlRepetitionReport(block) {
   const dir = join(work, 'control', `repetition-${block}`);
   const path = join(dir, 'repetition-report.json');
+  if (!existsSync(dir)) {
+    return { report: null, source: 'committed baseline', reason: 'no same-day control' };
+  }
   const current = existsSync(path) ? readJSON(path) : null;
   const samples = join(dir, 'samples');
   if (!existsSync(samples)) {
-    return current;
+    return { report: current, source: 'control unavailable', reason: 'control samples are missing' };
+  }
+  const expected = expectedRepetitionSamples(block);
+  const actual = countSampleFiles(samples);
+  if (expected === null || actual !== expected) {
+    return {
+      report: current,
+      source: 'control sample count mismatch',
+      reason: `control has ${actual} samples, manifest expects ${expected ?? 'unknown'}`,
+    };
   }
   const recalculated = join(dir, 'recalculated');
   try {
     execFileSync('node', [join(here, 'repetition.mjs'), repetitionCasesPath, samples, recalculated, block, String(cap)], { cwd: repo, stdio: 'ignore' });
   } catch {
-    return current;
+    return { report: current, source: 'control recalculation failed', reason: 'recalculation failed; the old report is not used' };
   }
   const recalculatedPath = join(recalculated, 'repetition-report.json');
-  return existsSync(recalculatedPath) ? readJSON(recalculatedPath) : current;
+  if (!existsSync(recalculatedPath)) {
+    return { report: current, source: 'control recalculation failed', reason: 'recalculated report is missing; the old report is not used' };
+  }
+  return { report: readJSON(recalculatedPath), source: 'same-day control' };
 }
 
 function jaccardRows() {
@@ -125,20 +166,32 @@ function jaccardRows() {
     const candidate = existsSync(candidatePath) ? readJSON(candidatePath) : null;
     const candidateBlock = candidate?.blocks?.find((item) => item.id === block);
     const control = controlRepetitionReport(block);
-    const controlBlock = control?.blocks?.find((item) => item.id === block);
+    const controlBlock = control.report?.blocks?.find((item) => item.id === block);
+    const countsMatch = typeof candidateBlock?.valid_samples !== 'number' || typeof controlBlock?.valid_samples !== 'number'
+      ? true
+      : candidateBlock.valid_samples === controlBlock.valid_samples;
     for (const [category, baselineCategory] of Object.entries(baselineBlock.categories ?? {})) {
       const average = baselineCategory?.mean_jaccard?.average;
       const noise = baselineCategory?.mean_jaccard?.noise;
       const candidateValue = candidateBlock?.categories?.[category]?.mean_jaccard;
-      const controlValue = controlBlock?.categories?.[category]?.mean_jaccard;
-      const reference = typeof controlValue === 'number' ? controlValue : average;
-      const referenceSource = typeof controlValue === 'number' ? 'same-day control' : 'committed baseline';
+      const categoryControlValue = countsMatch ? controlBlock?.categories?.[category]?.mean_jaccard : undefined;
+      const sameDay = control.source === 'same-day control' && typeof categoryControlValue === 'number';
+      const committed = control.source === 'committed baseline';
+      const referenceSource = sameDay ? 'same-day control' : (committed ? 'committed baseline' : control.source);
+      const controlDetail = sameDay || committed
+        ? ''
+        : (countsMatch ? control.reason : `candidate has ${candidateBlock?.valid_samples} samples, control has ${controlBlock?.valid_samples}`);
+      if (!sameDay && !committed) {
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: null, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: null, noise, status: 'not measured', detail: controlDetail });
+        continue;
+      }
+      const reference = sameDay ? categoryControlValue : average;
       if (typeof reference === 'number' && reference === 0) {
-        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: reference, committed_baseline: average, reference_source: referenceSource, target: 0, noise, status: 'pass', detail: `${referenceSource} zero` });
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: 0, noise, status: 'pass', detail: `${referenceSource} zero` });
         continue;
       }
       if (typeof reference !== 'number' || typeof candidateValue !== 'number') {
-        rows.push({ block, category, candidate: null, baseline: reference, committed_baseline: average, reference_source: referenceSource, target: null, noise, status: 'not measured', detail: 'missing value' });
+        rows.push({ block, category, candidate: null, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: null, noise, status: 'not measured', detail: 'missing value' });
         continue;
       }
       const target = reference * (1 + targetChange);
@@ -153,7 +206,7 @@ function jaccardRows() {
       } else {
         detail = 'above target';
       }
-      rows.push({ block, category, candidate: candidateValue, baseline: reference, committed_baseline: average, reference_source: referenceSource, target, noise, delta, status, detail });
+      rows.push({ block, category, candidate: candidateValue, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target, noise, delta, status, detail });
     }
   }
   return rows;
