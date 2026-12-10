@@ -77,6 +77,12 @@
   }
 }
 
+/* The landing bar floats over its hero; on the demo page it is a normal header row. */
+.lg-demo .lg-landing__bar {
+  position: static;
+  width: 100%;
+}
+
 .lg-demo__actions {
   display: flex;
   flex-wrap: wrap;
