@@ -250,7 +250,8 @@ violations remain; on the last attempt it fills any missing choices and assemble
 sheet with the violation count in metadata and the log, or reuses the last corrected build if the
 final output is unusable. It fails only when no sheet can be assembled.
 Choices that the request does not constrain (size, Skillful, Origin feat, ancestry or lineage,
-Magic Initiate, Deft Explorer skill) are filled deterministically before validation; they do not
+Magic Initiate, Deft Explorer skill) are filled before validation from the same recorded seed used
+for the spell crop, so the same seed repeats the fill and a different seed varies it; they do not
 count as model error and do not trigger a retry. The retry path stays for choices that change the
 meaning of the sheet (class, species, background, concept gear or role, spells and text). The
 build prompt tells the model it may omit those choices, and the schema marks them optional so an
