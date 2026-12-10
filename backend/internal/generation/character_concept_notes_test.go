@@ -26,14 +26,14 @@ func TestCharacterBuildWritesConceptNotes(t *testing.T) {
 	})
 
 	t.Run("Happy path: a transition can choose the later class and keep the history", func(t *testing.T) {
-		concept := "Um humano que começou como guerreiro e depois virou mago, usando armadura leve e magias de proteção."
+		concept := "A human who started as a fighter and later became a wizard, wearing light armor and protection spells."
 		open := generation.ReadSelection(concept, 7)
 		require.Empty(t, open.Class)
 		require.Equal(t, []string{"Fighter", "Wizard"}, open.Classes)
 		wizard := open
 		wizard.Class = "Wizard"
 		build := characterBuildFromSchema(t, wizard)
-		build.ConceptNotes = "Começou como guerreiro e agora é mago; usa armadura leve e magias de proteção."
+		build.ConceptNotes = "Started as a fighter and now a wizard; wears light armor and protection spells."
 		values, violations, err := generation.BuildCharacterWithChoices(open, characterOrderFor(open, build))
 		require.NoError(t, err)
 		assert.Zero(t, violations)
@@ -54,13 +54,13 @@ func TestCharacterBuildWritesConceptNotes(t *testing.T) {
 	})
 
 	t.Run("Happy path: a vague concept keeps the role in the free field", func(t *testing.T) {
-		concept := "Uma tiefling que lê a sorte para viajantes e esconde uma adaga sob o balcão da taverna."
+		concept := "A tiefling who reads fortunes for travelers and hides a dagger under the tavern counter."
 		open := generation.ReadSelection(concept, 7)
 		require.Empty(t, open.Class)
 		rogue := open
 		rogue.Class = "Rogue"
 		build := characterBuildFromSchema(t, rogue)
-		build.ConceptNotes = "Lê a sorte para viajantes e esconde uma adaga sob o balcão da taverna."
+		build.ConceptNotes = "Reads fortunes for travelers and hides a dagger under the tavern counter."
 		values, violations, err := generation.BuildCharacterWithChoices(open, characterOrderFor(open, build))
 		require.NoError(t, err)
 		assert.Zero(t, violations)

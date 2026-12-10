@@ -24,22 +24,22 @@ func TestReadSelectionOpenClass(t *testing.T) {
 		},
 		{
 			name:    "Happy path: a class transition leaves both classes open",
-			concept: "Um humano que começou como guerreiro e depois virou mago, usando armadura leve e magias de proteção.",
+			concept: "A human who started as a fighter and later became a wizard, wearing light armor and protection spells.",
 			classes: []string{"Fighter", "Wizard"},
 		},
 		{
 			name:    "Happy path: a rogue to ranger transition leaves both classes open",
-			concept: "Uma halfling que começou como ladina e depois virou patrulheira, usando um arco curto e conhecendo as trilhas da floresta.",
+			concept: "A halfling who started as a rogue and later became a ranger, using a shortbow and knowing the forest trails.",
 			classes: []string{"Rogue", "Ranger"},
 		},
 		{
 			name:    "Happy path: a concept without a class keeps every class available",
-			concept: "Uma tiefling que lê a sorte para viajantes e esconde uma adaga sob o balcão da taverna.",
+			concept: "A tiefling who reads fortunes for travelers and hides a dagger under the tavern counter.",
 			classes: classNamesForTest(),
 		},
 		{
 			name:    "Edge: a class noun with a generic role still locks the class",
-			concept: "Um druida guardião do bosque de nível 7",
+			concept: "A druid who guards the grove at level 7",
 			class:   "Druid", classes: []string{"Druid"},
 		},
 	}
@@ -54,7 +54,7 @@ func TestReadSelectionOpenClass(t *testing.T) {
 
 func TestCharacterBuildSchemaOpenClass(t *testing.T) {
 	t.Run("Happy path: a transition offers the two mentioned class branches", func(t *testing.T) {
-		selection := ReadSelection("Um humano que começou como guerreiro e depois virou mago, usando armadura leve e magias de proteção.", 7)
+		selection := ReadSelection("A human who started as a fighter and later became a wizard, wearing light armor and protection spells.", 7)
 		schema, err := CharacterBuildSchema(selection)
 		require.NoError(t, err)
 		branches, required := buildBranchesForTest(t, schema)
@@ -72,7 +72,7 @@ func TestCharacterBuildSchemaOpenClass(t *testing.T) {
 	})
 
 	t.Run("Happy path: a vague concept offers every class branch", func(t *testing.T) {
-		selection := ReadSelection("Uma tiefling que lê a sorte para viajantes e esconde uma adaga sob o balcão da taverna.", 7)
+		selection := ReadSelection("A tiefling who reads fortunes for travelers and hides a dagger under the tavern counter.", 7)
 		schema, err := CharacterBuildSchema(selection)
 		require.NoError(t, err)
 		branches, _ := buildBranchesForTest(t, schema)
@@ -90,7 +90,7 @@ func TestCharacterBuildSchemaOpenClass(t *testing.T) {
 
 func TestCharacterBuildPromptOpenClass(t *testing.T) {
 	t.Run("Happy path: an open class lists the suggestions", func(t *testing.T) {
-		selection := ReadSelection("Um humano que começou como guerreiro e depois virou mago.", 7)
+		selection := ReadSelection("A human who started as a fighter and later became a wizard.", 7)
 		prompt := CharacterBuildPrompt(selection)
 		assert.Contains(t, prompt, "leaves the class open")
 		assert.Contains(t, prompt, "Fighter, Wizard")

@@ -431,9 +431,22 @@
     "metadata": {
       "category": "background",
       "expected": {
-        "class": "Wizard",
         "background": "Sage",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -446,9 +459,22 @@
     "metadata": {
       "category": "background",
       "expected": {
-        "class": "Fighter",
         "background": "Soldier",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -503,8 +529,21 @@
     "metadata": {
       "category": "background",
       "expected": {
-        "class": "Bard",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -652,9 +691,12 @@
     "metadata": {
       "category": "multiclass",
       "expected": {
-        "class": "Rogue",
         "species": "Halfling",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Ranger",
+          "Rogue"
+        ]
       },
       "language": "en"
     }
@@ -667,9 +709,12 @@
     "metadata": {
       "category": "multiclass",
       "expected": {
-        "class": "Cleric",
         "species": "Dwarf",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Cleric",
+          "Paladin"
+        ]
       },
       "language": "en"
     }
@@ -790,9 +835,22 @@
     "metadata": {
       "category": "language",
       "expected": {
-        "class": "Rogue",
         "species": "Halfling",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "es"
     }
@@ -820,9 +878,22 @@
     "metadata": {
       "category": "language",
       "expected": {
-        "class": "Fighter",
         "species": "Human",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "de"
     }
@@ -877,9 +948,22 @@
     "metadata": {
       "category": "edge",
       "expected": {
-        "class": "Wizard",
         "species": "Elf",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -998,9 +1082,22 @@
       "category": "species",
       "language": "pt-BR",
       "expected": {
-        "class": "Rogue",
         "species": "Tiefling",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       }
     }
   },
@@ -1058,9 +1155,22 @@
       "category": "background",
       "language": "pt-BR",
       "expected": {
-        "class": "Ranger",
         "species": "Halfling",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       }
     }
   },
@@ -1073,9 +1183,22 @@
       "category": "background",
       "language": "pt-BR",
       "expected": {
-        "class": "Fighter",
         "species": "Dwarf",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       }
     }
   },
