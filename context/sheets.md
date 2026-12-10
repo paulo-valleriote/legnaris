@@ -496,7 +496,8 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   and `.temp` are entered and `.max` = base + Con mod × level + per-level × level + misc.
   A new character starts with `current` = `max`; on an edit, a sheet that was full follows the new
   maximum, while a damaged sheet keeps its current value (and is clamped if the new maximum is
-  lower). Imported data keeps its current value, including 0. `combat.carryingCapacity` = Strength × 15.
+  lower). An edit that sends `current` explicitly is kept as sent (damage, healing or 0).
+  Imported data keeps its current value, including 0. `combat.carryingCapacity` = Strength × 15.
 - **Status (character)** — `status.xp` is entered independently of `identity.level`;
   `status.heroicInspiration` is a numeric 0/1 flag; `status.conditions.<condition>` has one
   numeric 0/1 flag for every SRD condition except Exhaustion, each label carrying its rule text;
@@ -611,7 +612,8 @@ and asserts `configPathErrors` is empty.
   entered, `hitPoints.conBonus` = N × Con modifier is derived and
   `hitPoints.maximum` = `floor(N × (M + 1) / 2)` + `hitPoints.conBonus`; `hitPoints.current`
   and `hitPoints.temp` are entered. A new stat block starts with `current` = `maximum`; an edit
-  follows the same full/damaged rule as the character, and import keeps the current value. The
+  follows the same full/damaged rule as the character, and an explicit `current` edit is kept as
+  sent. Import keeps the current value. The
   `hitPoints.maximum` Row rolls
   `{hitPoints.count}d{hitPoints.size} + hitPoints.conBonus` and is marked a non-d20 test, so the
   Roll offers no mode even for d20 dice.
