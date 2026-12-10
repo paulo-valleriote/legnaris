@@ -764,3 +764,18 @@ func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
 	_, statErr := os.Stat(ledgerPath + ".blocked")
 	require.NoError(t, statErr)
 }
+
+func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Model: "probe/model", FinishReason: "stop"},
+		err:  fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	require.Error(t, err)
+	require.Len(t, client.requests, 1)
+	_, statErr := os.Stat(ledgerPath + ".blocked")
+	require.NoError(t, statErr)
+}
