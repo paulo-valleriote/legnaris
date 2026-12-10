@@ -68,6 +68,11 @@ type traceEntry struct {
 	RawOutput            string         `json:"raw_output,omitempty"`
 	AssembledSheet       map[string]any `json:"assembled_sheet,omitempty"`
 	Error                string         `json:"error,omitempty"`
+	FinishReason         string         `json:"finish_reason,omitempty"`
+	Provider             string         `json:"provider,omitempty"`
+	PromptTokens         int            `json:"prompt_tokens,omitempty"`
+	CompletionTokens     int            `json:"completion_tokens,omitempty"`
+	ReasoningTokens      int            `json:"reasoning_tokens,omitempty"`
 	CostUSD              *float64       `json:"cost_usd,omitempty"`
 	LatencyMS            int64          `json:"latency_ms"`
 	At                   string         `json:"at"`
@@ -320,6 +325,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 			LatencyMS:      latencyMS,
 			At:             time.Now().UTC().Format(time.RFC3339),
 		}
+		recordResponseMeta(&entry, resp)
 		if err != nil {
 			return nil, traceError(tracePath, entry, err)
 		}
@@ -370,6 +376,17 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		return nil, err
 	}
 	return nil, fmt.Errorf("%s", finalError)
+}
+
+func recordResponseMeta(entry *traceEntry, resp llm.Response) {
+	if resp.Model != "" {
+		entry.Model = resp.Model
+	}
+	entry.FinishReason = resp.FinishReason
+	entry.Provider = resp.Provider
+	entry.PromptTokens = resp.Usage.PromptTokens
+	entry.CompletionTokens = resp.Usage.CompletionTokens
+	entry.ReasoningTokens = resp.Usage.ReasoningTokens
 }
 
 func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, resp llm.Response, entry *traceEntry) error {
@@ -434,6 +451,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 			Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 			Attempt: attempt + 1, LatencyMS: latencyMS, At: time.Now().UTC().Format(time.RFC3339),
 		}
+		recordResponseMeta(&entry, resp)
 		if err != nil {
 			return nil, traceError(tracePath, entry, err)
 		}

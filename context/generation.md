@@ -367,7 +367,8 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency, cost and, for the C7 character path, the corrected-choice count
+output, assembled sheet, latency, cost, finish reason, provider, prompt/completion/reasoning
+tokens and, for the C7 character path, the corrected-choice count
 as `mechanical_violations` plus the independent delivered-sheet violations as
 `delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate, structural legality (the `is-json` assertion) and delivered legality, with the

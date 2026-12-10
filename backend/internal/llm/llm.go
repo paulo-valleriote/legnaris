@@ -41,6 +41,7 @@ type Response struct {
 	Usage        Usage
 	FinishReason string
 	Model        string
+	Provider     string
 }
 
 type generationIDKey struct{}

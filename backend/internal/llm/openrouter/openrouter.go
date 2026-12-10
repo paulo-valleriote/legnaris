@@ -272,11 +272,6 @@ func (c *Client) parse(ctx context.Context, raw []byte, latency time.Duration) (
 			completionAttrs(reasonNoChoices, body)...)
 	}
 	content := body.Choices[0].Message.Content
-	reason, err := classifyCompletion(body.finishReason(), content)
-	if err != nil {
-		return llm.Response{}, c.failure(ctx, http.StatusOK, latency, err, completionAttrs(reason, body)...)
-	}
-
 	usage := llm.Usage{
 		PromptTokens:     body.Usage.PromptTokens,
 		CompletionTokens: body.Usage.CompletionTokens,
@@ -287,6 +282,11 @@ func (c *Client) parse(ctx context.Context, raw []byte, latency time.Duration) (
 	model := body.Model
 	if model == "" {
 		model = c.model
+	}
+	resp := llm.Response{Output: json.RawMessage(content), Usage: usage, FinishReason: body.finishReason(), Model: model, Provider: body.Provider}
+	reason, err := classifyCompletion(body.finishReason(), content)
+	if err != nil {
+		return resp, c.failure(ctx, http.StatusOK, latency, err, completionAttrs(reason, body)...)
 	}
 	c.logger.Info(ctx, "llm generation completed", withGenerationID(ctx, []logger.Attribute{
 		{Key: "model", Value: model},
@@ -299,7 +299,7 @@ func (c *Client) parse(ctx context.Context, raw []byte, latency time.Duration) (
 		{Key: "reasoning_tokens", Value: strconv.Itoa(usage.ReasoningTokens)},
 		{Key: "finish_reason", Value: body.finishReason()},
 	})...)
-	return llm.Response{Output: json.RawMessage(content), Usage: usage, FinishReason: body.finishReason(), Model: model}, nil
+	return resp, nil
 }
 
 func classifyCompletion(finish, content string) (string, error) {
@@ -394,8 +394,9 @@ type providerRouting struct {
 }
 
 type chatResponse struct {
-	Model   string `json:"model"`
-	Choices []struct {
+	Model    string `json:"model"`
+	Provider string `json:"provider"`
+	Choices  []struct {
 		Message struct {
 			Content string `json:"content"`
 		} `json:"message"`
