@@ -130,17 +130,21 @@ func (w *Worker) Process(ctx context.Context, id string) error {
 
 func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, string, Metadata) {
 	ctx = llm.WithGenerationID(ctx, doc.ID)
+	seed := doc.SpellSeed
+	if seed == 0 {
+		seed = RandomSeed()
+	}
 	tmpl, dag, code := w.resolve(doc.TemplateID)
 	if code != "" {
 		return nil, code, Metadata{}
 	}
 	kind := plan.SheetKind(documentKind(doc.Kind))
 	if kind == plan.KindCharacter && tmpl.ID == "fifth_character_v1" {
-		return w.generateCharacter(ctx, doc, tmpl, dag)
+		return w.generateCharacter(ctx, doc, tmpl, dag, seed)
 	}
 	var selection Selection
 	if kind == plan.KindCharacter {
-		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+		selection = ReadSelection(doc.Concept, seed)
 	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
@@ -150,7 +154,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
 
 	temperature := Temperature
 	var problems []string
@@ -200,15 +204,15 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	return nil, ErrorCodeInvalidOutput, meta
 }
 
-func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG) (map[string]any, string, Metadata) {
+func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG, seed int64) (map[string]any, string, Metadata) {
 	ctx = llm.WithGenerationID(ctx, doc.ID)
-	selection := ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+	selection := ReadSelection(doc.Concept, seed)
 	schema, err := CharacterBuildSchema(selection)
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
 	system := CharacterBuildPrompt(selection)
-	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: selection.Seed}
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
 	temperature := Temperature
 	var problems []string
 	var fallbackOrder *CharacterOrder

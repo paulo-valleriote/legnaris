@@ -176,3 +176,18 @@ func TestCharacterSpellChoicesPoolOnlyRemovesFixedGrants(t *testing.T) {
 		}
 	}
 }
+
+func TestCharacterSpellCropSeed(t *testing.T) {
+	t.Run("Happy path: the same seed reproduces the crop", func(t *testing.T) {
+		options := []string{"Acid Splash", "Chill Touch", "Dancing Lights", "Fire Bolt", "Light", "Mage Hand", "Minor Illusion", "Poison Spray", "Prestidigitation", "Ray of Frost", "Shocking Grasp", "True Strike"}
+		first := characterFilterSpellChoices(options, nil, 11, 3, nil)
+		again := characterFilterSpellChoices(options, nil, 11, 3, nil)
+		assert.Equal(t, first, again)
+	})
+	t.Run("Happy path: a different seed varies the crop", func(t *testing.T) {
+		options := []string{"Acid Splash", "Chill Touch", "Dancing Lights", "Fire Bolt", "Light", "Mage Hand", "Minor Illusion", "Poison Spray", "Prestidigitation", "Ray of Frost", "Shocking Grasp", "True Strike"}
+		first := characterFilterSpellChoices(options, nil, 11, 3, nil)
+		second := characterFilterSpellChoices(options, nil, 12, 3, nil)
+		assert.NotEqual(t, first, second)
+	})
+}

@@ -512,6 +512,24 @@ func TestRunTrace(t *testing.T) {
 		assert.NotNil(t, entry.AssembledSheet)
 		assert.NotNil(t, entry.CostUSD)
 		assert.GreaterOrEqual(t, entry.LatencyMS, int64(0))
+		assert.Positive(t, entry.Seed)
+	})
+
+	t.Run("Happy path: an explicit seed is recorded in the trace", func(t *testing.T) {
+		env := baseEnv(t)
+		tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+		env["EVAL_TRACE_PATH"] = tracePath
+		env["EVAL_COMMIT"] = "abc123"
+		client := &fakeClient{results: []fakeResult{{resp: draftResponse(t, ptrFloat(0.001))}}}
+
+		code, _, stderr := runWithClient(t, env, client, "--seed", "123456", "a veteran city guard")
+		require.Zero(t, code, stderr)
+
+		data, err := os.ReadFile(tracePath)
+		require.NoError(t, err)
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+		assert.Equal(t, int64(123456), entry.Seed)
 	})
 }
 

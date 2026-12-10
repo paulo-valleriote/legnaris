@@ -221,7 +221,13 @@ Pending, catalog only, not enabled and first legal. The model cannot fill these 
 character path uses `CharacterOrderSchema` (name, class/species and ability order only), and the
 builder overwrites the identity map; `TestCharacterOrderSchemaExcludesSheetDetails` guards it. The
 generation-to-accept path and old sheets without the fields are covered by `CreateWithValues` and
-`PartialUpdate` tests. C5 adds the legal build schema: no top-level class, `species` at the top,
+`PartialUpdate` tests. Every generation draws a random seed when it starts, records it as
+`spell_seed` on the generation document and as `seed` in the eval trace, and uses it only for the
+class spell crop; the seed is not written to the sheet and is not exported or imported. Old
+documents without `spell_seed` keep the previous behavior, with no migration or backfill. The
+repetition runner passes a fresh per-sample seed and writes it beside the sample, so the same seed
+plus the same concept reproduces the crop. The fixed equipment package and the deterministic
+features are unaffected by the seed. C5 adds the legal build schema: no top-level class, `species` at the top,
 and `build` as an `anyOf` branch for the resolved class. Each branch uses exact arrays and enums
 from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
 Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
@@ -403,10 +409,17 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources), excludes names fixed by the concept or
-declared in the dataset's `fixed` lists, and reports the repeated-name rate by suite and language. It has no
-quality gate: a nonzero exit means a sample failed to generate, not that a metric crossed a
-threshold. `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
+block: skills, features/traits, actions and resources). For the character it also excludes the
+fixed parts derived from the catalog for that sheet's class, subclass, species, background and
+level: the feature entries the builder adds and the class/background equipment package items; the
+same rule applies to the candidate, the control and any baseline rerun. The full metric without
+that catalog exclusion stays in the JSON as `full_mean_jaccard` and in a separate informative
+table. Names fixed by the concept or declared in the dataset's `fixed` lists are excluded in both
+views. The report also shows the repeated-name rate by suite and language. It has no quality gate:
+a nonzero exit means a sample failed to generate, not that a metric crossed a threshold. The
+committed baseline predates the catalog exclusion, so a paid baseline rerun is required before the
+gated comparison; the fixed-floor evidence is the A08 sample (12 of its 14 feature names and 9 of
+its 12 equipment names are catalog/package entries and leave the gated metric). `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
 after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with
 the Jaccard averages and round-to-round noise by suite and language, commit, prompt versions,
 model, cost and the -20% target. The committed baseline data lives under
