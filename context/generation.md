@@ -410,11 +410,12 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources). Character Jaccard is informative only (user decision of 10/12): the model stays free and the
+block: skills, features/traits, actions and resources). Jaccard is informative in all blocks (user decision of 11/12): the model stays free and the
 optimal-choice floor is accepted, so it does not decide the C7 verdict. The report shows the values,
-the `n` of each category, the matched same-day control and a line recording the decision. NPC and
-enemy Jaccard keep the gate with a same-day control; a missing or unmatched control is `not measured`,
-never a pass or a committed-baseline pass. The control repetition pass runs the
+the `n` of each category, the matched same-day control, the noise and a line recording the decision.
+A category with no free choices on either side is `info` with that reason; a category empty on only
+one side, a missing control or an unmatched control is also `info` with an explicit detail. Nothing
+in Jaccard is a pass or a fail. The control repetition pass runs the
 branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
 the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
 because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the
