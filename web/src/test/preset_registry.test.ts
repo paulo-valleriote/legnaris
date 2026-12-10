@@ -49,7 +49,6 @@ describe('presetFromConfig', () => {
     const config = presetConfig({
       layout: [...layout],
       narrowLayout: [...narrowLayout],
-      sectionNav: { after: 'vitals' },
     });
 
     const preset = presetFromConfig(config);
@@ -59,7 +58,6 @@ describe('presetFromConfig', () => {
     expect(preset.sections.map((section) => section.key)).toEqual(['vitals', 'charges']);
     expect(preset.layout).toEqual(layout);
     expect(preset.narrowLayout).toEqual(narrowLayout);
-    expect(preset.sectionNav).toEqual({ after: 'vitals' });
   });
 
   it('Edge: optional layout blocks are absent when the config omits them', () => {
@@ -67,6 +65,5 @@ describe('presetFromConfig', () => {
 
     expect(preset.layout).toBeUndefined();
     expect(preset.narrowLayout).toBeUndefined();
-    expect(preset.sectionNav).toBeUndefined();
   });
 });

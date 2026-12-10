@@ -968,7 +968,7 @@ to the preset rather than branches in the screen.
 The composable library (`preset/compose/`) is the generic half of that registry. One data-only
 `PresetConfig` per Template carries its `templateId`, an identity `header` binding (the name Field
 path and an optional subtitle Field path), an ordered `pieces` list and the same `layout` /
-`narrowLayout` / `sectionNav` blocks as a `SheetPreset`; `presetFromConfig` marks its column blocks
+`narrowLayout` blocks as a `SheetPreset`; `presetFromConfig` marks its column blocks
 with `columnsClassName`, so the compose configs lay out with
 `repeat(auto-fit, minmax(20rem, 1fr))`. A piece carries a
 stable `key`, a `kind` and its Field-path bindings, and holds no React, no strings and no
@@ -1081,10 +1081,7 @@ the only ones that roll an explicit `1d100`, and `compose/brp.ts` holds its pure
 bonus rules. Together the pieces bind every editable leaf of their Template, and none needs
 per-Template React.
 
-A preset that declares `sectionNav` draws a section chip row (`preset/section_nav.tsx` over the pure
-`preset/section_nav_targets.ts`): chips are full `--lg-size-control` tab stops in a horizontally
-scrolling `nav`, tapping one scrolls its heading into view and focuses it, and the current Section
-follows the scroll. Every rollable total shares one affordance through `rollable_value.tsx`: text
+Every rollable total shares one affordance through `rollable_value.tsx`: text
 colour, a dashed underline and an accent fill on hover or focus, while every typeable value is a
 bordered box. A d20 rollable takes the roll mode: Shift-click rolls with advantage, Alt-click with
 disadvantage (Shift wins), and a long press, the Context Menu key or Shift+F10 opens a dialog with
@@ -1120,7 +1117,7 @@ accessible name when the name does not already contain it as a whole token
 (`nameWithVisibleText` in `web/src/sheet/inline_edit.tsx`: `Strength, 12`, `Roll Initiative, d20,
 0`), so voice control can target what is on screen (WCAG 2.5.3). Compose group and table titles
 render through `GroupTitle`, at h2 by default and h3 under the `/demo` page's h2 character heading
-(`PresetProvider` `groupHeadingLevel`); the section nav anchors on either level. The temporary hit
+(`PresetProvider` `groupHeadingLevel`). The temporary hit
 points value and each ability score keep at least a 40px hit area (44px on a coarse pointer).
 
 The 5E Character header names `rollMode` as its `trailing` piece: the adapter draws that piece at
@@ -1138,10 +1135,9 @@ consecutive pip sections drop the column gap between them.
 The landing demo (`web/src/landing/fifth_demo_sheet.tsx`) reuses the same preset components and the
 `SheetEditStore` interface without the sheet screen: `demo_provider.tsx` builds the real Dice
 context, `demo_store.ts` keeps the sample in memory, and `template_derivation.ts` evaluates the
-demo Template's own formulas after every write. The demo Template and Sheet come from
-`moment_demo.ts`, which points at the invented level 3 Cleric in `fifth_demo_character.ts` decoded
-from the `fifth_character_v1` golden, so the sample derives the same values the server Template
-does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
+demo Template's own formulas after every write. The demo Template and Sheet come from the
+invented level 3 Cleric in `fifth_demo_character.ts` decoded from the `fifth_character_v1` golden,
+so the sample derives the same values the server Template does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
 API or auth call and resets on every mount; it supplies no reset binding, so no Reset bar is drawn.
 Given a `pendingAction`, it wraps the sheet in `PendingCardOverrideProvider`
 (`pending_card.tsx`): the pending card keeps Discard but replaces Preview and Save with that action
@@ -1186,7 +1182,7 @@ the whole Dice block, never a credential. View state (collapsed Sections, pinned
 explainer seen, settings open) lives in `localStorage` under `lg.sheet-view.<sheetId>`, record
 version 1, local to the viewer and never sent. Every local write and delete is best-effort.
 
-**Play feedback (roll labels, HP undo, desktop section nav).** The Dice panel names a field term by its Template schema label (`web/src/sheet/dice_label.ts`: own label, then parent label plus leaf, then a humanized path; never a dotted path) and hides zero-valued field terms; the total is unchanged and nothing is system-specific. The compose hit-point track keeps the last Damage or Heal as an undo entry (`aria-live` line with an Undo button, cleared after 8 s, on use, or by the next apply) (the divider between Heal and Damage was later removed). An undo that returns a value to the saved baseline removes that path from the pending set (both edit stores drop any written path whose value matches the saved one), so the pending card clears unless an earlier unsaved value or another change is still pending. The preset section chip row is now drawn on wide screens too, sticky at the top of the Play body; the 5E Character config places conditions under the ability grid.
+**Play feedback (roll labels and HP undo).** The Dice panel names a field term by its Template schema label (`web/src/sheet/dice_label.ts`: own label, then parent label plus leaf, then a humanized path; never a dotted path) and hides zero-valued field terms; the total is unchanged and nothing is system-specific. The compose hit-point track keeps the last Damage or Heal as an undo entry (`aria-live` line with an Undo button, cleared after 8 s, on use, or by the next apply) (the divider between Heal and Damage was later removed). An undo that returns a value to the saved baseline removes that path from the pending set (both edit stores drop any written path whose value matches the saved one), so the pending card clears unless an earlier unsaved value or another change is still pending. The 5E Character config places conditions under the ability grid.
 
 ### Export
 
@@ -1282,9 +1278,9 @@ Web:
   dock;
   `layout_store.ts` — committed/staged layout, commit and backup.
 - `web/src/sheet/preset/` — template-id registry, `play_view.tsx` (ordered section slots, column
-  and narrow layouts, optional section nav), `rollable_value.tsx` (the reusable roll target),
-  `pending_card.tsx` and `pending_changes.ts` (the preset save bar and its pure summary),
-  `section_nav.tsx` with `section_nav_targets.ts`; `compose/` — the data-only `PresetConfig`
+  and narrow layouts), `rollable_value.tsx` (the reusable roll target),
+  `pending_card.tsx` and `pending_changes.ts` (the preset save bar and its pure summary);
+  `compose/` — the data-only `PresetConfig`
   contract, its `presetFromConfig` adapter, the pure `configPathErrors` validation and the generic
   pieces; `inline_edit.tsx` — the reusable single-path inline editor (inline on a wide viewport, a
   schema-typed bottom sheet on a phone, with Cancel and Save actions beside Return and Escape).

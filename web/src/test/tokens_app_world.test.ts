@@ -49,6 +49,7 @@ const textPairs: readonly (readonly [string, string, number])[] = [
   ['--lg-color-accent-text', '--lg-color-accent-hover', 4.5],
   ['--lg-color-danger', '--lg-color-surface', 4.5],
   ['--lg-color-danger-text', '--lg-color-danger', 4.5],
+  ['--lg-color-success', '--lg-color-stage-band', 4.5],
   ['--lg-color-focus', '--lg-color-bg', 3],
   ['--lg-color-focus', '--lg-color-surface', 3],
 ];

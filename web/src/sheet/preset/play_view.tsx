@@ -2,8 +2,7 @@ import { Fragment, type ComponentType } from 'react';
 import { useNarrowViewport } from '../inline_edit';
 import { PendingChangesCard } from './pending_card';
 import { usePresetContext } from './preset_context';
-import { PresetSectionNav } from './section_nav';
-import type { PresetLayoutBlock, PresetSectionNavTarget, SheetPreset } from './types';
+import type { PresetLayoutBlock, SheetPreset } from './types';
 import './preset.css';
 
 function sectionComponents(preset: SheetPreset): ReadonlyMap<string, ComponentType> {
@@ -13,15 +12,9 @@ function sectionComponents(preset: SheetPreset): ReadonlyMap<string, ComponentTy
 function SectionList({
   keys,
   components,
-  wrap,
-  navAfter,
-  navTargets,
 }: {
   readonly keys: readonly string[];
   readonly components: ReadonlyMap<string, ComponentType>;
-  readonly wrap: boolean;
-  readonly navAfter?: string;
-  readonly navTargets?: readonly PresetSectionNavTarget[];
 }) {
   return (
     <>
@@ -29,14 +22,11 @@ function SectionList({
         const Component = components.get(key);
         return (
           <Fragment key={key}>
-            {Component === undefined ? null : wrap ? (
+            {Component === undefined ? null : (
               <div className="lg-preset__section" data-preset-section={key}>
                 <Component />
               </div>
-            ) : (
-              <Component />
             )}
-            {navAfter === key && <PresetSectionNav skipKey={key} targets={navTargets} />}
           </Fragment>
         );
       })}
@@ -47,16 +37,10 @@ function SectionList({
 function LayoutBlock({
   block,
   components,
-  wrap,
-  navAfter,
-  navTargets,
   columnsClassName,
 }: {
   readonly block: PresetLayoutBlock;
   readonly components: ReadonlyMap<string, ComponentType>;
-  readonly wrap: boolean;
-  readonly navAfter?: string;
-  readonly navTargets?: readonly PresetSectionNavTarget[];
   readonly columnsClassName?: string;
 }) {
   if ('columns' in block) {
@@ -67,13 +51,7 @@ function LayoutBlock({
       <div className={className}>
         {block.columns.map((column, position) => (
           <div className="lg-preset__column" key={`column-${position}`}>
-            <SectionList
-              keys={column}
-              components={components}
-              wrap={wrap}
-              navAfter={navAfter}
-              navTargets={navTargets}
-            />
+            <SectionList keys={column} components={components} />
           </div>
         ))}
       </div>
@@ -82,13 +60,7 @@ function LayoutBlock({
 
   return (
     <div className="lg-preset__block">
-      <SectionList
-        keys={block.sections}
-        components={components}
-        wrap={wrap}
-        navAfter={navAfter}
-        navTargets={navTargets}
-      />
+      <SectionList keys={block.sections} components={components} />
     </div>
   );
 }
@@ -98,37 +70,19 @@ export function PresetPlayView({ preset }: { readonly preset: SheetPreset }) {
   const narrow = useNarrowViewport();
   const components = sectionComponents(preset);
   const layout = narrow && preset.narrowLayout !== undefined ? preset.narrowLayout : preset.layout;
-  const nav = preset.sectionNav;
-  const navTargets = nav?.targets;
-  const wrap = narrow || nav !== undefined;
-  const navAfter = narrow ? nav?.after : undefined;
-  const topNav = !narrow && nav !== undefined;
 
   return (
     <div className={`lg-preset${editing ? '' : ' lg-preset--locked'}`} data-testid="sheet-play">
       {readOnly ? null : <PendingChangesCard />}
       {layout === undefined ? (
-        <>
-          {topNav && <PresetSectionNav targets={navTargets} />}
-          <SectionList
-            keys={preset.sections.map(({ key }) => key)}
-            components={components}
-            wrap={wrap}
-            navAfter={navAfter}
-            navTargets={navTargets}
-          />
-        </>
+        <SectionList keys={preset.sections.map(({ key }) => key)} components={components} />
       ) : (
         <div className="lg-preset__body">
-          {topNav && <PresetSectionNav targets={navTargets} />}
           {layout.map((block, index) => (
             <LayoutBlock
               key={index}
               block={block}
               components={components}
-              wrap={wrap}
-              navAfter={navAfter}
-              navTargets={navTargets}
               columnsClassName={preset.columnsClassName}
             />
           ))}
