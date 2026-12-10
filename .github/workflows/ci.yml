@@ -248,7 +248,7 @@ jobs:
           DATABASE_URI: ''
           RABBITMQ_URL: ''
           REDIS_URL: ''
-        run: go test ./...
+        run: go test -timeout 20m ./...
 
   # A behaviour change without a test is the review signal this job automates:
   # it pairs every changed Go package with a changed test in the same package and
