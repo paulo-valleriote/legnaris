@@ -9,7 +9,11 @@
       "expected": {
         "class": "Fighter",
         "species": "Human",
-        "level": 1
+        "level": 1,
+        "notes": [
+          "longsword",
+          "shield"
+        ]
       },
       "language": "en"
     }
@@ -1129,9 +1133,12 @@
       "category": "multiclass",
       "language": "pt-BR",
       "expected": {
-        "class": "Fighter",
         "species": "Human",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Fighter",
+          "Wizard"
+        ]
       }
     }
   },
@@ -1144,9 +1151,12 @@
       "category": "multiclass",
       "language": "pt-BR",
       "expected": {
-        "class": "Rogue",
         "species": "Halfling",
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Rogue",
+          "Ranger"
+        ]
       }
     }
   },

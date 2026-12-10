@@ -181,16 +181,26 @@ fifth-edition denylist as a case-insensitive, whole-word match, so a term like "
 concept in `<concept>` tags (angle brackets replaced) and labels
 it with the kind; before the call, `ReadSelection` resolves the concept in pt-BR or English:
 class, species, background and level, ignoring negated mentions, using indirect hints only when
-there is no explicit class, taking the first explicit class and species, defaulting the level to 1
-and clamping it to 1-20, and deriving the class's subclass from level 3. No class or species leaves
-the choice to the model; a missing background is drawn from the catalog with a seeded RNG. The same lexicon
+there is no explicit class, defaulting the level to 1 and clamping it to 1-20, and deriving the
+class's subclass from level 3. An explicit class locks the branch. Two or more class mentions, or
+one class mention with a transition phrase, leave `Selection.Class` empty and put the legal
+suggestions in `Selection.Classes`; a vague concept lists every class. The model picks one class
+from that list, and the sheet still has one class at a time (multiclass is out of scope). Species
+and background stay as before; a missing background is drawn from the catalog with a seeded RNG.
+The `conceptNotes` free text preserves the concept's role, history and items that do not fit the
+fixed equipment package; it complements class, subclass, species and background and never changes
+the package. The same lexicon
 reads specific theme tags for C6; `common` is never a concept theme. Accent-sensitive aliases match
 only the accented form (for example "sábia" but not the verb "sabia", and "anã" but not the name
 "Ana"); common words and one-word subclass names are deliberately left out or require their full
 phrase. The resolved values are added to
 the user message as values to use exactly and override the parsed identity before `Expand`; the
 selection is per concept, so it is not part of the system-prompt version. The review sample is
-`review/lexicon.txt`. For the fifth-edition Character, the worker uses a dedicated small schema:
+`review/lexicon.txt`. The dedicated build schema for an open class has one `anyOf` branch per
+suggested class, and every branch accepts `build.conceptNotes` (600 runes); the builder writes it
+to `identity.conceptNotes`, which is stored and round-trips through export/import. The build
+prompt revision 4 asks the model to use that field for the role, history and cited items outside
+the package. For the fifth-edition Character, the worker uses a dedicated small schema:
 name, class/species (only when the concept leaves them open) and the six-ability order. The code
 applies the standard array, the background increase and the Ability Score Improvements, then fills
 saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared limit, features by

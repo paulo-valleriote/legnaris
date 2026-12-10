@@ -12,6 +12,7 @@ import (
 
 type CharacterBuild struct {
 	Class                          string                   `json:"class"`
+	ConceptNotes                   string                   `json:"conceptNotes,omitempty"`
 	Skills                         []string                 `json:"skills,omitempty"`
 	Cantrips                       []string                 `json:"cantrips,omitempty"`
 	PreparedSpells                 []string                 `json:"preparedSpells,omitempty"`
@@ -128,7 +129,7 @@ func characterBuildOptionsForMode(selection Selection, class catalog.Class, filt
 		level = 20
 	}
 	subclass := ""
-	if selection.Class == class.Name {
+	if selection.Class == "" || selection.Class == class.Name {
 		subclass = characterSubclass(selection, class, level)
 	}
 	options := characterBuildOptions{class: class, species: species, background: background, level: level, subclass: subclass, speciesOpen: species.Name == ""}
@@ -635,10 +636,18 @@ func CharacterBuildSchema(selection Selection) (json.RawMessage, error) {
 
 func characterBuildSchema(selection Selection, filterSpells bool) (json.RawMessage, error) {
 	classes := catalog.MustLoad().Classes
+	allowedClasses := selection.Classes
 	if selection.Class != "" {
-		filtered := make([]catalog.Class, 0, 1)
+		allowedClasses = []string{selection.Class}
+	}
+	if len(allowedClasses) > 0 {
+		allowed := make(map[string]bool, len(allowedClasses))
+		for _, name := range allowedClasses {
+			allowed[strings.ToLower(name)] = true
+		}
+		filtered := make([]catalog.Class, 0, len(allowedClasses))
 		for _, class := range classes {
-			if strings.EqualFold(class.Name, selection.Class) {
+			if allowed[strings.ToLower(class.Name)] {
 				filtered = append(filtered, class)
 			}
 		}
@@ -660,7 +669,7 @@ func characterBuildSchema(selection Selection, filterSpells bool) (json.RawMessa
 		schemaType:                       characterKeyObject,
 		characterKeyAdditionalProperties: false,
 		characterKeyProperties: map[string]any{
-			characterKeyName:    map[string]any{schemaType: schemaString, "maxLength": 60},
+			characterKeyName:    map[string]any{schemaType: schemaString, schemaMaxLength: 60},
 			characterKeySpecies: map[string]any{schemaType: schemaString, schemaEnum: speciesNames},
 			characterKeyOrder: map[string]any{
 				schemaType: characterKeyArray, characterKeyMinItems: 6, characterKeyMaxItems: 6, characterKeyUniqueItems: true,
@@ -682,6 +691,7 @@ func characterBuildBranchSchema(selection Selection, class catalog.Class, filter
 	options := characterBuildOptionsForMode(selection, class, filterSpells)
 	properties := map[string]any{
 		characterKeyClass: map[string]any{schemaType: schemaString, schemaEnum: []string{class.Name}},
+		"conceptNotes":    map[string]any{schemaType: schemaString, schemaMaxLength: 600},
 	}
 	required := []string{characterKeyClass}
 	addArray := func(name string, values []string, count int) {
@@ -849,12 +859,13 @@ func characterLineageNames(lineages []catalog.Lineage, species string) []string 
 	return out
 }
 
-const CharacterBuildPromptRevision = 3
+const CharacterBuildPromptRevision = 4
 
 const characterBuildPromptPreamble = "You name a fifth-edition character, order the six ability scores, and choose the legal build options.\n" +
 	"Reply with one JSON object matching the schema and nothing else.\n" +
 	"Choose exact counts; the schema lists only legal options for each class branch.\n" +
-	"Omit a choice the concept does not constrain (size, Skillful, Origin feat, ancestry or lineage, Magic Initiate); the server fills it.\n"
+	"Omit a choice the concept does not constrain (size, Skillful, Origin feat, ancestry or lineage, Magic Initiate); the server fills it.\n" +
+	"Use build.conceptNotes (max 600) for the concept's role, history and items outside the fixed equipment package; it complements class, subclass, species and background and never changes the fixed package.\n"
 
 func CharacterBuildPromptVersion(templateID string) string {
 	return PromptVersion(templateID + "\n" + characterBuildPromptPreamble + "\nrevision=" + strconv.Itoa(CharacterBuildPromptRevision))
@@ -869,6 +880,14 @@ func characterBuildPrompt(selection Selection, filterSpells bool) string {
 	b.WriteString(characterBuildPromptPreamble)
 	if selection.Class != "" {
 		fmt.Fprintf(&b, "The resolved class is %s; use that branch.\n", selection.Class)
+	} else {
+		suggestions := selection.Classes
+		if len(suggestions) == 0 {
+			for _, class := range catalog.MustLoad().Classes {
+				suggestions = append(suggestions, class.Name)
+			}
+		}
+		fmt.Fprintf(&b, "The concept leaves the class open; choose one of: %s.\n", strings.Join(suggestions, ", "))
 	}
 	if selection.Species != "" {
 		fmt.Fprintf(&b, "The resolved species is %s.\n", selection.Species)

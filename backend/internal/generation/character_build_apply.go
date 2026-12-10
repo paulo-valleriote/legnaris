@@ -101,6 +101,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	values["identity"].(map[string]any)[characterKeySize] = characterBuildSize(species, build, &violations)
 	values["identity"].(map[string]any)[characterKeyLanguages] = characterBuildLanguages(class, build, &violations)
 	values["identity"].(map[string]any)[characterKeyTools] = characterBuildTools(effectiveClass, background, build, &violations)
+	values["identity"].(map[string]any)["conceptNotes"] = characterConceptNotes(build.ConceptNotes)
 	values["identity"].(map[string]any)[characterKeyTraining] = characterTrainingText(effectiveClass)
 	values["identity"].(map[string]any)["pendingChoices"] = ""
 	if build.VersatileFeat == characterFeatMagicInitiate {
@@ -1617,6 +1618,14 @@ func characterBuildVersatileFeatChoices(background catalog.Background, build *Ch
 			(*violations)++
 		}
 	}
+}
+
+func characterConceptNotes(value string) string {
+	runes := []rune(strings.TrimSpace(value))
+	if len(runes) > 600 {
+		runes = runes[:600]
+	}
+	return string(runes)
 }
 
 func characterBuildSize(species catalog.Species, build *CharacterBuild, _ *int) string {

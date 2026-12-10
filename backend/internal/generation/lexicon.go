@@ -33,6 +33,7 @@ type selectionLexiconFile struct {
 
 type Selection struct {
 	Class            string
+	Classes          []string
 	Subclass         string
 	Species          string
 	Background       string
@@ -51,6 +52,7 @@ type selectionAlias struct {
 	Name            string
 	Word            string
 	AccentSensitive bool
+	Primary         bool
 }
 
 type selectionText struct {
@@ -74,6 +76,7 @@ type selectionMention struct {
 	Word    string
 	At      int
 	Negated bool
+	Primary bool
 }
 
 const (
@@ -112,14 +115,37 @@ func ReadSelection(concept string, seed int64) Selection {
 		seed = selectionHash(concept)
 	}
 	selection := Selection{Level: 1, Seed: seed, LevelSource: "default", ClassSource: fieldModel, SpeciesSource: fieldModel, BackgroundSource: selectionSourceRandom}
-	if class, doubts := pickSelection(lexicon.classes, text); class.Name != "" {
-		selection.Class = class.Name
+	classes, strong := selectionClassMentions(lexicon.classes, text)
+	switch {
+	case selectionHasTransition(text) && len(classes) >= 2:
+		selection.Classes = classes
+		selection.ClassSource = fieldModel
+		selection.Doubts = append(selection.Doubts, "class open: "+strings.Join(classes, ", "))
+	case len(strong) >= 2:
+		selection.Classes = classes
+		selection.ClassSource = fieldModel
+		selection.Doubts = append(selection.Doubts, "class open: "+strings.Join(classes, ", "))
+	case len(strong) == 1:
+		selection.Class = strong[0]
+		selection.Classes = []string{strong[0]}
 		selection.ClassSource = selectionSourceConcept
-		selection.Doubts = append(selection.Doubts, doubts...)
-	} else if hint, doubts := pickSelection(lexicon.hints, text); hint.Name != "" {
-		selection.Class = hint.Name
-		selection.ClassSource = selectionSourceHint
-		selection.Doubts = append(selection.Doubts, doubts...)
+	case len(classes) >= 2:
+		selection.Classes = classes
+		selection.ClassSource = fieldModel
+		selection.Doubts = append(selection.Doubts, "class open: "+strings.Join(classes, ", "))
+	case len(classes) == 1:
+		selection.Class = classes[0]
+		selection.Classes = classes
+		selection.ClassSource = selectionSourceConcept
+	default:
+		if hint, doubts := pickSelection(lexicon.hints, text); hint.Name != "" {
+			selection.Class = hint.Name
+			selection.Classes = []string{hint.Name}
+			selection.ClassSource = selectionSourceHint
+			selection.Doubts = append(selection.Doubts, doubts...)
+		} else {
+			selection.Classes = selectionClassNameList(lexicon.classes)
+		}
 	}
 	if species, doubts := pickSelection(lexicon.species, text); species.Name != "" {
 		selection.Species = species.Name
@@ -202,6 +228,7 @@ func classByID(classes []catalog.Class, id string) string {
 
 func appendSelectionAliases(list []selectionAlias, name string, words []string) []selectionAlias {
 	seen := make(map[string]bool, len(words)*2)
+	position := 0
 	add := func(word string, accentSensitive bool) {
 		if word == "" {
 			return
@@ -214,7 +241,8 @@ func appendSelectionAliases(list []selectionAlias, name string, words []string) 
 			return
 		}
 		seen[key] = true
-		list = append(list, selectionAlias{Name: name, Word: word, AccentSensitive: accentSensitive})
+		list = append(list, selectionAlias{Name: name, Word: word, AccentSensitive: accentSensitive, Primary: position < 3})
+		position++
 	}
 	for _, word := range words {
 		word = normalizeSelectionText(word)
@@ -264,6 +292,59 @@ func unaccentSelectionText(value string) string {
 	return builder.String()
 }
 
+func selectionClassMentions(aliases []selectionAlias, text selectionText) ([]string, []string) {
+	mentions := findSelectionMentions(aliases, text)
+	sort.SliceStable(mentions, func(i, j int) bool {
+		if mentions[i].At == mentions[j].At {
+			return len(mentions[i].Word) > len(mentions[j].Word)
+		}
+		return mentions[i].At < mentions[j].At
+	})
+	seen := map[string]bool{}
+	seenStrong := map[string]bool{}
+	all := make([]string, 0, len(mentions))
+	strong := make([]string, 0, len(mentions))
+	for _, mention := range mentions {
+		if mention.Negated {
+			continue
+		}
+		if !seen[mention.Name] {
+			seen[mention.Name] = true
+			all = append(all, mention.Name)
+		}
+		if mention.Primary && !seenStrong[mention.Name] {
+			seenStrong[mention.Name] = true
+			strong = append(strong, mention.Name)
+		}
+	}
+	return all, strong
+}
+
+func selectionHasTransition(text selectionText) bool {
+	for _, marker := range []string{
+		"comecou", "virou", "depois", "former", "formerly", "used to", "later became",
+		"turned into", "started as", "ex-",
+	} {
+		if strings.Contains(text.plain, marker) {
+			return true
+		}
+	}
+	return false
+}
+
+func selectionClassNameList(aliases []selectionAlias) []string {
+	seen := map[string]bool{}
+	out := make([]string, 0, len(aliases))
+	for _, alias := range aliases {
+		if seen[alias.Name] {
+			continue
+		}
+		seen[alias.Name] = true
+		out = append(out, alias.Name)
+	}
+	return out
+}
+
 func pickSelection(aliases []selectionAlias, text selectionText) (selectionMention, []string) {
 	mentions := findSelectionMentions(aliases, text)
 	sort.SliceStable(mentions, func(i, j int) bool {
@@ -309,6 +390,7 @@ func findSelectionMentions(aliases []selectionAlias, text selectionText) []selec
 				Word:    alias.Word,
 				At:      at,
 				Negated: selectionNegated(value, at),
+				Primary: alias.Primary,
 			})
 		}
 	}

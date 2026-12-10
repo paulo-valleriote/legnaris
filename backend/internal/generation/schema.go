@@ -16,7 +16,8 @@ const (
 	fieldTypeText   = "text"
 	fieldTypeBool   = "bool"
 
-	schemaType = "type"
+	schemaType      = "type"
+	schemaMaxLength = "maxLength"
 )
 
 var (

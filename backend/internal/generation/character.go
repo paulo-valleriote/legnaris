@@ -79,7 +79,7 @@ func CharacterOrderSchema() (json.RawMessage, error) {
 		schemaType:                       characterKeyObject,
 		characterKeyAdditionalProperties: false,
 		characterKeyProperties: map[string]any{
-			characterKeyName:    map[string]any{schemaType: schemaString, "maxLength": 60},
+			characterKeyName:    map[string]any{schemaType: schemaString, schemaMaxLength: 60},
 			characterKeyClass:   map[string]any{schemaType: schemaString, schemaEnum: names.Classes},
 			characterKeySpecies: map[string]any{schemaType: schemaString, schemaEnum: names.Species},
 			characterKeyOrder: map[string]any{

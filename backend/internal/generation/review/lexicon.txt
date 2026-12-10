@@ -5,10 +5,12 @@ Seed for the random background and subclass below: 7. A different job id changes
 Rules applied
 - Class, species, background and level are read from the concept in pt-BR or English.
 - A negated mention is ignored. Indirect hints are used only when there is no explicit class name.
-- The first explicit class and species win; later different names are reported as a doubt.
+- One strong class mention locks the class; two strong mentions, or a transition phrase such as
+  "depois" or "virou", leave the class open with the mentioned classes as suggestions.
 - No level means level 1; a level outside 1–20 is clamped.
 - Subclass is set from level 3 on: an explicit subclass if it belongs to the class, otherwise the class's catalog subclass.
-- No class or species leaves the choice to the model. A missing background is drawn by the code (seed above).
+- A concept without a class leaves every class available to the model; a missing species leaves the
+  species open, and a missing background is drawn by the code (seed above).
 - Themes are read from the same text: specific themes only; `common` is a catalog fallback, never a concept theme.
 - Function tags are not read by this lexicon.
 
@@ -125,3 +127,10 @@ How to change
 - Class, species, background, subclass and theme words live in `backend/internal/generation/data/lexicon.json`; the matcher is `lexicon.go`.
 - Add or remove aliases in the maps; keep the canonical names exactly as the catalog uses them.
 - Run `go test ./backend/internal/generation` and update this sample when a case changes.
+
+Transition examples (class open)
+- "Um humano que começou como guerreiro e depois virou mago, usando armadura leve e magias de proteção."
+  Classes: Fighter, Wizard | Species: Human (concept) | Background: model/random | Level: 1 | Subclass: none
+  The model may choose Wizard and record the Fighter history in identity.conceptNotes.
+- "Uma halfling que começou como ladina e depois virou patrulheira, usando um arco curto e conhecendo as trilhas da floresta."
+  Classes: Rogue, Ranger | Species: Halfling (concept) | Background: model/random | Level: 1 | Subclass: none

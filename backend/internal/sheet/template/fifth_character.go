@@ -19,6 +19,7 @@ const (
 	fifthToolsKey          = "tools"
 	fifthTrainingKey       = "training"
 	fifthPendingChoicesKey = "pendingChoices"
+	fifthConceptNotesKey   = "conceptNotes"
 
 	fifthSubclassMinLevel = 3
 
@@ -105,7 +106,7 @@ func fifthSaveProficiencyPaths() [][]string {
 var fifthCharacterIdentityOrder = []string{
 	fieldNameName, fifthClassKey, fifthSubclassKey, fifthSpeciesKey, fifthBackgroundKey,
 	fifthSizeKey, fifthCreatureTypeKey, fifthLevelKey, fifthLanguagesKey, fifthToolsKey,
-	fifthTrainingKey, fifthPendingChoicesKey, fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
+	fifthTrainingKey, fifthPendingChoicesKey, fifthConceptNotesKey, fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
 }
 
 var fifthExhaustionOrder = []string{fifthExhaustionLevelKey, fifthExhaustionPenaltyKey}
@@ -147,6 +148,7 @@ func fifthCharacterIdentityGroup() FieldGroup {
 		fifthToolsKey:             generatableText(textField("Tools"), 200),
 		fifthTrainingKey:          generatableText(textField("Training"), 200),
 		fifthPendingChoicesKey:    generatableText(textField("Choices to make"), 4000),
+		fifthConceptNotesKey:      generatableText(textField("Concept notes"), 600),
 		fifthJackOfAllTradesKey:   jack,
 		fieldNameProficiencyBonus: proficiency,
 	}

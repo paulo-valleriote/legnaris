@@ -446,6 +446,10 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `identity.challengeRating` (0–30, fractional CRs entered as `0.125`, `0.25`, `0.5`) and the
   derived `identity.proficiencyBonus`. The character bonus is `2 + floor((level - 1) / 4)`; the
   stat block bonus is `2 + floor((max(CR, 1) - 1) / 4)`, so CR 0 and every fractional CR give +2.
+  `identity.conceptNotes` (text, editable, 600 runes, character only) keeps the concept's role,
+  history and cited items outside the fixed equipment package; it complements class, subclass,
+  species and background, is written by the builder from `build.conceptNotes` and survives
+  export/import with the rest of the data map.
   `identity.jackOfAllTrades` is a numeric 0/1 flag on the character only.
   `identity.size`, `identity.creatureType`, `identity.languages`, `identity.tools`,
   `identity.training` and `identity.pendingChoices` are editable text fields on the character;
