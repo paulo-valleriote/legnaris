@@ -907,6 +907,12 @@
   display: flex;
 }
 
+@media (min-width: 40.0625rem) {
+  .lg-preset__section > .lg-compose-roll-mode {
+    width: 100%;
+  }
+}
+
 .lg-compose-roll-mode {
   display: inline-flex;
   gap: var(--lg-space-2);
