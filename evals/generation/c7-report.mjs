@@ -105,20 +105,26 @@ function jaccardRows() {
     const candidatePath = join(work, 'candidate', `repetition-${block}`, 'repetition-report.json');
     const candidate = existsSync(candidatePath) ? readJSON(candidatePath) : null;
     const candidateBlock = candidate?.blocks?.find((item) => item.id === block);
+    const controlPath = join(work, 'control', `repetition-${block}`, 'repetition-report.json');
+    const control = existsSync(controlPath) ? readJSON(controlPath) : null;
+    const controlBlock = control?.blocks?.find((item) => item.id === block);
     for (const [category, baselineCategory] of Object.entries(baselineBlock.categories ?? {})) {
       const average = baselineCategory?.mean_jaccard?.average;
       const noise = baselineCategory?.mean_jaccard?.noise;
       const candidateValue = candidateBlock?.categories?.[category]?.mean_jaccard;
-      if (typeof average === 'number' && average === 0) {
-        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: average, target: 0, noise, status: 'pass', detail: 'baseline zero' });
+      const controlValue = controlBlock?.categories?.[category]?.mean_jaccard;
+      const reference = typeof controlValue === 'number' ? controlValue : average;
+      const referenceSource = typeof controlValue === 'number' ? 'same-day control' : 'committed baseline';
+      if (typeof reference === 'number' && reference === 0) {
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: reference, committed_baseline: average, reference_source: referenceSource, target: 0, noise, status: 'pass', detail: `${referenceSource} zero` });
         continue;
       }
-      if (typeof average !== 'number' || typeof candidateValue !== 'number') {
-        rows.push({ block, category, candidate: null, baseline: average, target: null, noise, status: 'not measured', detail: 'missing value' });
+      if (typeof reference !== 'number' || typeof candidateValue !== 'number') {
+        rows.push({ block, category, candidate: null, baseline: reference, committed_baseline: average, reference_source: referenceSource, target: null, noise, status: 'not measured', detail: 'missing value' });
         continue;
       }
-      const target = average * (1 + targetChange);
-      const delta = candidateValue - average;
+      const target = reference * (1 + targetChange);
+      const delta = candidateValue - reference;
       let status = 'fail';
       let detail = '';
       if (candidateValue <= target) {
@@ -129,7 +135,7 @@ function jaccardRows() {
       } else {
         detail = 'above target';
       }
-      rows.push({ block, category, candidate: candidateValue, baseline: average, target, noise, delta, status, detail });
+      rows.push({ block, category, candidate: candidateValue, baseline: reference, committed_baseline: average, reference_source: referenceSource, target, noise, delta, status, detail });
     }
   }
   return rows;
@@ -284,11 +290,11 @@ const lines = [
   '',
   '## Jaccard by block/category',
   '',
-  '| Block | Category | Candidate | Baseline | Target | Noise | Status |',
+  '| Block | Category | Candidate | Reference | Target | Noise | Status |',
   '| --- | --- | --- | --- | --- | --- | --- |',
 ];
 for (const row of jaccard) {
-  lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${num(row.baseline)} | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
+  lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${num(row.baseline)} (${row.reference_source ?? 'baseline'}) | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
 lines.push('', '## Judge F/C/L', '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
 for (const row of judge) {

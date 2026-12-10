@@ -21,6 +21,8 @@ const rubricPath = new URL(getArg('--rubric', './rubric-v1.md'), import.meta.url
 const promptPath = new URL(getArg('--prompt', './prompt-v1.md'), import.meta.url);
 const schemaPath = new URL('./schema.json', import.meta.url);
 const baseURL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
+const maxTokens = Number(process.env.JUDGE_MAX_TOKENS || '8000');
+const reasoningEffort = process.env.JUDGE_REASONING_EFFORT || 'medium';
 
 const rubric = readFileSync(rubricPath, 'utf8');
 const prompt = readFileSync(promptPath, 'utf8');
@@ -41,7 +43,7 @@ const cases = readFileSync(casesPath, 'utf8')
 if (flag('--info')) {
   const counts = {};
   for (const item of cases) counts[item.suite] = (counts[item.suite] || 0) + 1;
-  process.stdout.write(`${JSON.stringify({ cases: cases.length, counts, split, suite: suite || 'all', model, rubric_version: rubricVersion, prompt_version: promptVersion, reasoning_effort: 'medium', temperature: 0, cap }, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ cases: cases.length, counts, split, suite: suite || 'all', model, rubric_version: rubricVersion, prompt_version: promptVersion, reasoning_effort: reasoningEffort, max_tokens: maxTokens, temperature: 0, cap }, null, 2)}\n`);
   process.exit(0);
 }
 if (!outputPath || !ledgerPath) {
@@ -115,8 +117,8 @@ async function callModel(item) {
       model,
       provider: { require_parameters: true, allow_fallbacks: true },
       temperature: 0,
-      max_tokens: 4000,
-      reasoning: { effort: 'medium' },
+      max_tokens: maxTokens,
+      reasoning: { effort: reasoningEffort },
       response_format: { type: 'json_schema', json_schema: { name: 'judge', strict: true, schema } },
       messages: [
         { role: 'system', content: system },
@@ -204,7 +206,7 @@ for (const item of cases) {
     model: result ? result.model : model,
     rubric_version: rubricVersion,
     prompt_version: promptVersion,
-    reasoning_effort: 'medium',
+    reasoning_effort: reasoningEffort,
     temperature: 0,
     attempts,
     cost_usd: totalCost,

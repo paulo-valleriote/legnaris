@@ -409,7 +409,9 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources). For the character it also excludes the
+block: skills, features/traits, actions and resources). The C7 gate compares the character
+categories with the same-day control report when it exists, falling back to the committed baseline;
+the committed baseline is shown as a separate informative value. For the character it also excludes the
 fixed parts derived from the catalog for that sheet's class, subclass, species, background and
 level: the feature entries the builder adds and the class/background equipment package items; the
 same rule applies to the candidate, the control and any baseline rerun. The full metric without
@@ -478,8 +480,13 @@ catalog stores no feature prose.
 fidelity, internal coherence, specificity and language, each 1–3 with English anchors and a
 justification before the score. The judge gets only the concept and the assembled sheet; it never
 gets the category, prompt version, human labels or result. It uses the same
-`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` and temperature `0`, two retries
-for an invalid response and then `not_judged`, its own ledger and a US$ 1.00 cap per suite.
+`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` (override
+`JUDGE_REASONING_EFFORT`) and temperature `0`, a `JUDGE_MAX_TOKENS` budget (default 8000, which
+fixes the earlier 4000-token length stop), two retries for an invalid response and then
+`not_judged`, its own ledger and a US$ 1.00 cap per suite. Rubric v4 records the 2026-12-09 user
+decision: English catalog names are acceptable in a pt-BR request and concept items outside the
+fixed package may live in `identity.conceptNotes`; a baseline re-evaluation under v4 is a paid
+judge run planned separately.
 `evals/generation/baselines/judge/` holds Paulo's 20 tuning labels and 10 reserved labels; only
 the tuning labels may change the rubric or prompt, and the reserved ones are validation only.
 `run.mjs` records the model, rubric, prompt, iteration, scores and cost; `report.mjs` reports

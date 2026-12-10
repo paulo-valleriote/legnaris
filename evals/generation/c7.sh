@@ -218,7 +218,7 @@ run_judge() {
       if ! node evals/generation/judge/run.mjs \
         --cases "$candidate_cases" \
         --suite "$suite" --split "$split" --iteration 1 \
-        --rubric ./rubric-v3.md --prompt ./prompt-v3.md \
+        --rubric ./rubric-v4.md --prompt ./prompt-v4.md \
         --output "$work/$pass/judge/$suite-$split.jsonl" \
         --ledger "$work/$pass/judge/cost-$suite-$split.jsonl" \
         --cap "$rem"; then

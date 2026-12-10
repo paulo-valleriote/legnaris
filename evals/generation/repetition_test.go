@@ -175,10 +175,11 @@ func TestRepetitionCases(t *testing.T) {
 		template string
 		kind     string
 		concepts int
+		samples  int
 	}{
-		"character": {template: "fifth_character_v1", kind: "character", concepts: 10},
-		"npc":       {template: "fifth_stat_block_v1", kind: "npc", concepts: 5},
-		"enemy":     {template: "fifth_stat_block_v1", kind: "enemy", concepts: 5},
+		"character": {template: "fifth_character_v1", kind: "character", concepts: 10, samples: 10},
+		"npc":       {template: "fifth_stat_block_v1", kind: "npc", concepts: 5, samples: 20},
+		"enemy":     {template: "fifth_stat_block_v1", kind: "enemy", concepts: 5, samples: 20},
 	}
 	require.Len(t, manifest.Blocks, len(expected))
 	for _, block := range manifest.Blocks {
@@ -186,7 +187,7 @@ func TestRepetitionCases(t *testing.T) {
 		require.True(t, ok, "unexpected block %q", block.ID)
 		assert.Equal(t, want.template, block.TemplateID)
 		assert.Equal(t, want.kind, block.Kind)
-		assert.Equal(t, 10, block.Samples)
+		assert.Equal(t, want.samples, block.Samples)
 		require.Len(t, block.Concepts, want.concepts)
 		vague := 0
 		for _, concept := range block.Concepts {
