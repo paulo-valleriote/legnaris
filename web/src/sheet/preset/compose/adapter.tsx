@@ -197,7 +197,6 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
       .map((piece) => ({ key: piece.key, Component: pieceComponent(piece) })),
     ...(config.layout === undefined ? {} : { layout: config.layout }),
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),
-    ...(config.sectionNav === undefined ? {} : { sectionNav: config.sectionNav }),
     columnsClassName: 'lg-preset__columns--compose',
     ...(config.helpBoxed === undefined ? {} : { helpBoxed: config.helpBoxed }),
   };

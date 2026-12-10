@@ -7,6 +7,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const webRoot = path.resolve(here, '../..');
 const themeDir = path.resolve(here, '../theme');
 const fontDir = path.resolve(webRoot, 'public/fonts/geist');
+const displayFontDir = path.resolve(webRoot, 'public/fonts/bricolage');
 
 function read(relative: string): string {
   const file = path.resolve(webRoot, relative);
@@ -68,28 +69,57 @@ describe('self-hosted font assets', () => {
     expect(thirdPartyFontUrls(read('src/theme/__no_such_fonts.css'))).toEqual([]);
   });
 
-  it('Happy path: the font artifact and its OFL license are committed beside each other', () => {
+  it('Happy path: the font artifacts and their OFL licenses are committed beside each other', () => {
     expect(existsSync(path.join(fontDir, 'Geist-Variable.woff2'))).toBe(true);
     expect(hasCommittedLicense(fontDir)).toBe(true);
+    expect(existsSync(path.join(displayFontDir, 'bricolage-grotesque-800-latin.woff2'))).toBe(true);
+    expect(existsSync(path.join(displayFontDir, 'bricolage-grotesque-800-latin-ext.woff2'))).toBe(
+      true,
+    );
+    expect(hasCommittedLicense(displayFontDir)).toBe(true);
   });
 
-  it('Happy path: fonts.css declares one self-hosted variable face with swap', () => {
+  it('Happy path: fonts.css declares the self-hosted body face with swap', () => {
     const blocks = fontFaceBlocks(fontsCss());
-    expect(blocks).toHaveLength(1);
-    expect(blocks[0]).toContain("font-family: 'Geist'");
-    expect(blocks[0]).toContain("url('/fonts/geist/Geist-Variable.woff2')");
-    expect(blocks[0]).toContain("format('woff2')");
-    expect(blocks[0]).toMatch(/font-weight:\s*100\s+900/);
-    expect(blocks[0]).toMatch(/font-display:\s*swap/);
+    const geist = blocks.find((block) => block.includes("font-family: 'Geist'")) ?? '';
+    expect(blocks).toHaveLength(3);
+    expect(geist).toContain("url('/fonts/geist/Geist-Variable.woff2')");
+    expect(geist).toContain("format('woff2')");
+    expect(geist).toMatch(/font-weight:\s*100\s+900/);
+    expect(geist).toMatch(/font-display:\s*swap/);
     expect(thirdPartyFontUrls(fontsCss())).toEqual([]);
   });
 
-  it('Happy path: index.html preloads the same-origin font for the first paint', () => {
-    const preload = indexHtml().match(/<link[^>]*rel="preload"[^>]*>/i)?.[0] ?? '';
-    expect(preload).toContain('as="font"');
-    expect(preload).toContain('type="font/woff2"');
-    expect(preload).toContain('crossorigin');
-    expect(preload).toContain('/fonts/geist/Geist-Variable.woff2');
+  it('Happy path: fonts.css declares the display family in two unicode ranges with swap', () => {
+    const display = fontFaceBlocks(fontsCss()).filter((block) =>
+      block.includes("font-family: 'Bricolage Grotesque'"),
+    );
+    expect(display).toHaveLength(2);
+    expect(display[0]).toContain("url('/fonts/bricolage/bricolage-grotesque-800-latin.woff2')");
+    expect(display[0]).toContain('unicode-range');
+    expect(display[0]).toContain('U+0000-00FF');
+    expect(display[1]).toContain("url('/fonts/bricolage/bricolage-grotesque-800-latin-ext.woff2')");
+    expect(display[1]).toContain('U+0100-02BA');
+    for (const block of display) {
+      expect(block).toContain("format('woff2')");
+      expect(block).toMatch(/font-weight:\s*800/);
+      expect(block).toMatch(/font-display:\s*swap/);
+    }
+  });
+
+  it('Happy path: index.html preloads both same-origin families for the first paint', () => {
+    const preloads = [...indexHtml().matchAll(/<link[^>]*rel="preload"[^>]*>/gi)].map(
+      (match) => match[0],
+    );
+    expect(preloads.length).toBeGreaterThanOrEqual(2);
+    for (const preload of preloads) {
+      expect(preload).toContain('as="font"');
+      expect(preload).toContain('type="font/woff2"');
+      expect(preload).toContain('crossorigin');
+    }
+    const hrefs = preloads.join('\n');
+    expect(hrefs).toContain('/fonts/geist/Geist-Variable.woff2');
+    expect(hrefs).toContain('/fonts/bricolage/bricolage-grotesque-800-latin.woff2');
   });
 
   it('Happy path: --lg-font-family leads with the vendored family and keeps a system fallback', () => {
@@ -99,6 +129,15 @@ describe('self-hosted font assets', () => {
         ?.trim() ?? '';
     expect(value.startsWith("'Geist'")).toBe(true);
     expect(value).toContain('system-ui');
+  });
+
+  it('Happy path: --lg-font-family-display leads with the display family and falls back to body', () => {
+    const value =
+      tokensCss()
+        .match(/--lg-font-family-display\s*:\s*([^;]+);/)?.[1]
+        ?.trim() ?? '';
+    expect(value.startsWith("'Bricolage Grotesque'")).toBe(true);
+    expect(value).toContain('var(--lg-font-family)');
   });
 
   it('Edge: no theme source or index.html loads a third-party font, style or script', () => {
