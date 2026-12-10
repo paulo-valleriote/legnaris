@@ -724,3 +724,74 @@ func TestC7CharacterJaccardRejectsDifferentControlConcepts(t *testing.T) {
 	assert.Nil(t, row.Baseline)
 	assert.Contains(t, row.Detail, "concepts differ")
 }
+
+func TestC7DeliveredLegalityAndFinalFailureStillFail(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	judgeDir := filepath.Join(dir, "candidate", "judge")
+	require.NoError(t, os.MkdirAll(judgeDir, 0o700))
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-tuning.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	for _, pass := range []string{"candidate", "control"} {
+		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
+			writeC7Metrics(t, dir, pass, suite, 1.0, 100, 95)
+		}
+		for _, block := range []string{"character", "npc", "enemy"} {
+			writeC7RepetitionFull(t, dir, pass, block, 0.1, 0.1)
+		}
+	}
+	repetitionBaseline, repetitionCases := writeC7PassRateRepetitionFixture(t, dir)
+	run := func() struct {
+		Overall   string `json:"overall"`
+		Delivered struct {
+			Status string `json:"status"`
+		} `json:"delivered"`
+		FinalFailure struct {
+			Status string `json:"status"`
+		} `json:"final_failure"`
+	} {
+		outJSON := filepath.Join(dir, "summary-fail.json")
+		cmd := exec.CommandContext(t.Context(), "node", "c7-report.mjs",
+			"--work", dir, "--cap", "10.00", "--repetition-baseline", repetitionBaseline,
+			"--repetition-cases", repetitionCases,
+			"--out-md", filepath.Join(dir, "report-fail.md"), "--out-json", outJSON)
+		_, _ = cmd.CombinedOutput()
+		raw, err := os.ReadFile(outJSON)
+		require.NoError(t, err)
+		var summary struct {
+			Overall   string `json:"overall"`
+			Delivered struct {
+				Status string `json:"status"`
+			} `json:"delivered"`
+			FinalFailure struct {
+				Status string `json:"status"`
+			} `json:"final_failure"`
+		}
+		require.NoError(t, json.Unmarshal(raw, &summary))
+		return summary
+	}
+	reportPath := filepath.Join(dir, "candidate", "standard", "report-fifth_character_v1.json")
+	rewrite := func(field string, value any) {
+		raw, err := os.ReadFile(reportPath)
+		require.NoError(t, err)
+		var report map[string]any
+		require.NoError(t, json.Unmarshal(raw, &report))
+		report[field] = value
+		writeJSON(t, reportPath, report)
+	}
+
+	assert.Equal(t, "pass", run().Overall)
+	rewrite("delivered_illegal", 3)
+	summary := run()
+	assert.Equal(t, "fail", summary.Overall)
+	assert.Equal(t, "fail", summary.Delivered.Status)
+	rewrite("delivered_illegal", 0)
+	rewrite("final_failure_rate", 0.2)
+	summary = run()
+	assert.Equal(t, "fail", summary.Overall)
+	assert.Equal(t, "fail", summary.FinalFailure.Status)
+}

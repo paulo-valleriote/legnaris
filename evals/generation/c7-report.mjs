@@ -357,7 +357,7 @@ const jaccardStatus = 'info';
 const judgeStatus = judge.some((row) => row.status === 'not measured')
   ? 'not measured'
   : (judge.filter((row) => row.status !== 'info').every((row) => row.status === 'pass') ? 'pass' : 'fail');
-const statuses = [deliveredStatus, ...(jaccardStatus === 'info' ? [] : [jaccardStatus]), judgeStatus, costStatus, latencyStatus, failureStatus];
+const statuses = [deliveredStatus, judgeStatus, costStatus, latencyStatus, failureStatus];
 const overall = statuses.every((status) => status === 'pass') ? 'pass' : (statuses.some((status) => status === 'not measured') ? 'not measured' : 'fail');
 
 const lines = [
