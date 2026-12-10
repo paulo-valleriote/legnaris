@@ -106,6 +106,7 @@ type characterBuildOptions struct {
 	magicInitiateAbilities []string
 	blockedCantrips        map[string]bool
 	blockedPrepared        map[string]bool
+	seed                   int64
 }
 
 var characterLanguages = []string{
@@ -132,7 +133,7 @@ func characterBuildOptionsForMode(selection Selection, class catalog.Class, filt
 	if selection.Class == "" || selection.Class == class.Name {
 		subclass = characterSubclass(selection, class, level)
 	}
-	options := characterBuildOptions{class: class, species: species, background: background, level: level, subclass: subclass, speciesOpen: species.Name == ""}
+	options := characterBuildOptions{class: class, species: species, background: background, level: level, subclass: subclass, speciesOpen: species.Name == "", seed: selection.Seed}
 	options.skills = characterLegalSkills(class, background)
 	options.skillCount = class.SkillChoices.Count
 	options.cantrips, options.cantripCount = characterLegalCantrips(class, level)
