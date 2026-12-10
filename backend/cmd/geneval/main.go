@@ -405,7 +405,8 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 
 //nolint:gocyclo
 func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept string, seed int64, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
-	selection := generation.ReadSelection(concept, seed)
+	selection := generation.ReadSelection(concept, 0)
+	selection.Seed = seed
 	system := generation.CharacterBuildPrompt(selection)
 	schema, err := generation.CharacterBuildSchema(selection)
 	if err != nil {

@@ -144,7 +144,8 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	}
 	var selection Selection
 	if kind == plan.KindCharacter {
-		selection = ReadSelection(doc.Concept, seed)
+		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+		selection.Seed = seed
 	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
@@ -206,7 +207,8 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 
 func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG, seed int64) (map[string]any, string, Metadata) {
 	ctx = llm.WithGenerationID(ctx, doc.ID)
-	selection := ReadSelection(doc.Concept, seed)
+	selection := ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+	selection.Seed = seed
 	schema, err := CharacterBuildSchema(selection)
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
