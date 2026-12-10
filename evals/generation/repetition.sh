@@ -64,11 +64,14 @@ while IFS=$'\t' read -r block template kind id concept samples; do
   fi
   for ((sample = 1; sample <= samples; sample++)); do
     output="$(printf '%s/sample-%02d.json' "$sample_dir" "$sample")"
+    seed_file="$(printf '%s/sample-%02d.seed' "$sample_dir" "$sample")"
     if [[ "${REPETITION_RESUME:-0}" == "1" && -s "$output" ]]; then
       rm -f "$output.error"
       continue
     fi
-    if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" "$concept" >"$output" 2>"$output.error"; then
+    seed="$(od -An -N4 -tu4 /dev/urandom | tr -d ' \n')"
+    printf '%s\n' "$seed" >"$seed_file"
+    if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" --seed "$seed" "$concept" >"$output" 2>"$output.error"; then
       rm -f "$output.error"
     else
       rm -f "$output"

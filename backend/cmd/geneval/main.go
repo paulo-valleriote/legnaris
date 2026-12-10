@@ -53,6 +53,7 @@ type costEntry struct {
 
 type traceEntry struct {
 	Commit               string         `json:"commit"`
+	Seed                 int64          `json:"seed,omitempty"`
 	PromptVersion        string         `json:"prompt_version"`
 	CatalogVersion       string         `json:"catalog_version"`
 	Model                string         `json:"model"`
@@ -101,6 +102,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	infoOnly := flags.Bool("info", false, "print the prompt version, model and template without calling the provider")
 	templateID := flags.String("template", "", "template id; empty uses the default template")
 	kindFlag := flags.String("kind", string(defaultEvalKind), "sheet kind")
+	seedFlag := flags.Int64("seed", 0, "spell crop seed; 0 picks a random generation seed")
 	if err := flags.Parse(args); err != nil {
 		return 2
 	}
@@ -148,6 +150,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		_, _ = fmt.Fprintln(stderr, "geneval: a concept is required")
 		return 2
 	}
+	seed := *seedFlag
+	if seed == 0 {
+		seed = generation.RandomSeed()
+	}
 
 	ledgerPath := strings.TrimSpace(getenv("EVAL_COST_LEDGER"))
 	if ledgerPath == "" {
@@ -176,9 +182,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	}
 	var values map[string]any
 	if characterBuild {
-		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, ledgerPath, version, model, maxCost, tracePath, commit)
+		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
 	} else {
-		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost, tracePath, commit)
+		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
@@ -277,7 +283,7 @@ const (
 	traceStatusError   = "error"
 )
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
@@ -303,6 +309,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		latencyMS := time.Since(startedAt).Milliseconds()
 		entry := traceEntry{
 			Commit:         commit,
+			Seed:           seed,
 			PromptVersion:  promptVersion,
 			CatalogVersion: catalog.Version,
 			Model:          model,
@@ -348,6 +355,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
 	if err := recordTrace(tracePath, traceEntry{
 		Commit:         commit,
+		Seed:           seed,
 		PromptVersion:  promptVersion,
 		CatalogVersion: catalog.Version,
 		Model:          model,
@@ -396,8 +404,9 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 }
 
 //nolint:gocyclo
-func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept string, seed int64, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	selection := generation.ReadSelection(concept, 0)
+	selection.Seed = seed
 	system := generation.CharacterBuildPrompt(selection)
 	schema, err := generation.CharacterBuildSchema(selection)
 	if err != nil {
@@ -421,7 +430,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		})
 		latencyMS := time.Since(startedAt).Milliseconds()
 		entry := traceEntry{
-			Commit: commit, PromptVersion: version, CatalogVersion: catalog.Version,
+			Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
 			Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 			Attempt: attempt + 1, LatencyMS: latencyMS, At: time.Now().UTC().Format(time.RFC3339),
 		}
@@ -489,7 +498,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 			assembled, assembleErr := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
 			if assembleErr == nil {
 				entry := traceEntry{
-					Commit: commit, PromptVersion: version, CatalogVersion: catalog.Version,
+					Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
 					Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 					Attempt: generation.MaxSchemaRetries + 1, Status: traceStatusSuccess,
 					At: time.Now().UTC().Format(time.RFC3339),
@@ -507,7 +516,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 	}
 	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
 	_ = recordTrace(tracePath, traceEntry{
-		Commit: commit, PromptVersion: version, CatalogVersion: catalog.Version, Model: model,
+		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version, Model: model,
 		TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 		Attempt: generation.MaxSchemaRetries + 1, Status: traceStatusFailed, Error: finalError,
 		At: time.Now().UTC().Format(time.RFC3339),

@@ -876,7 +876,7 @@ func TestWorkerProcess_CharacterOrderRetriesIncompleteBuild(t *testing.T) {
 	const concept = "Um guerreiro humano de nivel 5"
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
-		Concept: concept, Status: generation.StatusRunning, Quota: dailyReservation,
+		Concept: concept, Status: generation.StatusRunning, Quota: dailyReservation, SpellSeed: 7,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 
@@ -928,7 +928,7 @@ func TestWorkerProcess_CharacterOrderFillsUnconstrainedChoicesWithoutRetry(t *te
 	const concept = "Um guerreiro humano de nivel 5"
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
-		Concept: concept, Status: generation.StatusRunning, Quota: dailyReservation,
+		Concept: concept, Status: generation.StatusRunning, Quota: dailyReservation, SpellSeed: 7,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 
@@ -971,7 +971,7 @@ func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
 	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
-		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation, SpellSeed: 7,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter","fightingStyle":"Fireball","skillful":"not-a-skill","versatileFeat":"not-a-feat","weaponMastery":["Fireball"]}}`)
@@ -1003,7 +1003,7 @@ func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
 	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
-		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation, SpellSeed: 7,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
@@ -1028,7 +1028,7 @@ func TestWorkerProcess_CharacterOrder(t *testing.T) {
 	f.catalog.EXPECT().DAG("fifth_character_v1").Return(dag, true).Once()
 	doc := generation.Document{
 		ID: jobID, UserID: userID, TemplateID: "fifth_character_v1", Kind: "character",
-		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation,
+		Concept: "Um guerreiro humano de nivel 5", Status: generation.StatusRunning, Quota: dailyReservation, SpellSeed: 7,
 	}
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 
@@ -1042,7 +1042,9 @@ func TestWorkerProcess_CharacterOrder(t *testing.T) {
 		identity := values["identity"].(map[string]any)
 		return identity["class"] == "Fighter" && identity["subclass"] == "Champion" &&
 			identity["species"] == "Human" && fmt.Sprint(identity["level"]) == "5"
-	}), mock.Anything).Return(true, nil).Once()
+	}), mock.MatchedBy(func(meta generation.Metadata) bool {
+		return meta.Seed > 0
+	})).Return(true, nil).Once()
 
 	require.NoError(t, f.worker.Process(context.Background(), jobID))
 }

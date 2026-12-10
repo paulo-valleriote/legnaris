@@ -512,6 +512,24 @@ func TestRunTrace(t *testing.T) {
 		assert.NotNil(t, entry.AssembledSheet)
 		assert.NotNil(t, entry.CostUSD)
 		assert.GreaterOrEqual(t, entry.LatencyMS, int64(0))
+		assert.Positive(t, entry.Seed)
+	})
+
+	t.Run("Happy path: an explicit seed is recorded in the trace", func(t *testing.T) {
+		env := baseEnv(t)
+		tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+		env["EVAL_TRACE_PATH"] = tracePath
+		env["EVAL_COMMIT"] = "abc123"
+		client := &fakeClient{results: []fakeResult{{resp: draftResponse(t, ptrFloat(0.001))}}}
+
+		code, _, stderr := runWithClient(t, env, client, "--seed", "123456", "a veteran city guard")
+		require.Zero(t, code, stderr)
+
+		data, err := os.ReadFile(tracePath)
+		require.NoError(t, err)
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+		assert.Equal(t, int64(123456), entry.Seed)
 	})
 }
 
@@ -637,4 +655,30 @@ func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
 		assert.NotEqual(t, stable, entry.PromptVersion)
 	}
 	assert.Len(t, versions, len(cases))
+}
+
+func TestRunCharacterBuildSeedChangesSpellCrop(t *testing.T) {
+	concept := "An elven wizard of level 10 who studies in a tower."
+	order := `{"name":"Probe","species":"Elf","order":["intelligence","dexterity","constitution","wisdom","charisma","strength"],"build":{"class":"Wizard"}}`
+	runSeed := func(t *testing.T, seed string) llm.Request {
+		t.Helper()
+		env := baseEnv(t)
+		env["EVAL_CHARACTER_BUILD"] = "1"
+		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+		}
+		client := &fakeClient{results: results}
+		code, _, stderr := runWithClient(t, env, client, "--seed", seed, concept)
+		require.Zero(t, code, stderr)
+		require.NotEmpty(t, client.requests)
+		return client.requests[0]
+	}
+	first := runSeed(t, "11")
+	second := runSeed(t, "12")
+	again := runSeed(t, "11")
+	assert.NotEqual(t, first.System, second.System)
+	assert.NotEqual(t, string(first.Schema), string(second.Schema))
+	assert.Equal(t, first.System, again.System)
+	assert.Equal(t, string(first.Schema), string(again.Schema))
 }
