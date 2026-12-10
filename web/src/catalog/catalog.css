@@ -151,6 +151,16 @@
   color: var(--lg-color-text-subtle);
 }
 
+.lg-create-sheet__license a {
+  color: var(--lg-color-link);
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.lg-create-sheet__license a:hover {
+  color: var(--lg-color-link-hover);
+}
+
 .lg-create-sheet__error {
   margin: 0;
   font-size: var(--lg-type-15);
