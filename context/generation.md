@@ -414,7 +414,8 @@ block: skills, features/traits, actions and resources). Character Jaccard is inf
 optimal-choice floor is accepted, so it does not decide the C7 verdict. The report shows the values,
 the `n` of each category, the matched same-day control and a line recording the decision. NPC and
 enemy Jaccard keep the gate with a same-day control; a missing or unmatched control is `not measured`,
-never a pass or a committed-baseline pass. The control repetition pass runs the
+never a pass or a committed-baseline pass. A category with no free choices on either side is `info`
+with that reason and does not block the gate; a category empty on only one side stays `not measured`. The control repetition pass runs the
 branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
 the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
 because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the

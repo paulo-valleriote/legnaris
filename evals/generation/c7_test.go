@@ -613,7 +613,8 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 			writeJSON(t, baselinePath, map[string]any{
 				"target_jaccard_change": -0.2,
 				"blocks": map[string]any{"npc": map[string]any{"categories": map[string]any{
-					"skills": map[string]any{"mean_jaccard": map[string]any{"average": 0.5, "noise": 0.0}},
+					"skills":    map[string]any{"mean_jaccard": map[string]any{"average": 0.5, "noise": 0.0}},
+					"resources": map[string]any{"mean_jaccard": map[string]any{"average": 0.5, "noise": 0.0}},
 				}}},
 			})
 			casesPath := filepath.Join(dir, "cases.json")
@@ -629,7 +630,10 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 			require.NoError(t, os.MkdirAll(candidateDir, 0o700))
 			writeJSON(t, filepath.Join(candidateDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
 				"id": "npc", "valid_samples": 2, "details": []any{map[string]any{"id": "concept-01"}},
-				"categories": map[string]any{"skills": map[string]any{"mean_jaccard": tc.candidate, "concepts": 1}},
+				"categories": map[string]any{
+					"skills":    map[string]any{"mean_jaccard": tc.candidate, "concepts": 1},
+					"resources": map[string]any{"concepts": 0},
+				},
 			}}})
 			if tc.withControl {
 				controlDir := filepath.Join(work, "control", "repetition-npc")
@@ -637,7 +641,10 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 				require.NoError(t, os.MkdirAll(samplesDir, 0o700))
 				writeJSON(t, filepath.Join(controlDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
 					"id": "npc", "valid_samples": 2, "details": []any{map[string]any{"id": "concept-01"}},
-					"categories": map[string]any{"skills": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
+					"categories": map[string]any{
+						"skills":    map[string]any{"mean_jaccard": 0.5, "concepts": 1},
+						"resources": map[string]any{"concepts": 0},
+					},
 				}}})
 				writeJSON(t, filepath.Join(samplesDir, "sample-01.json"), map[string]any{"skills": map[string]any{
 					"acrobatics": map[string]any{"rank": 1}, "stealth": map[string]any{"rank": 1},
@@ -667,10 +674,33 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 				} `json:"jaccard"`
 			}
 			require.NoError(t, json.Unmarshal(raw, &summary))
-			require.Len(t, summary.Jaccard.Rows, 1)
-			row := summary.Jaccard.Rows[0]
+			require.Len(t, summary.Jaccard.Rows, 2)
+			var row, resources *struct {
+				Block    string   `json:"block"`
+				Category string   `json:"category"`
+				Status   string   `json:"status"`
+				Baseline *float64 `json:"baseline"`
+				Detail   string   `json:"detail"`
+			}
+			for index := range summary.Jaccard.Rows {
+				item := &summary.Jaccard.Rows[index]
+				switch item.Category {
+				case "skills":
+					row = item
+				case "resources":
+					resources = item
+				}
+			}
+			require.NotNil(t, row)
+			require.NotNil(t, resources)
 			assert.Equal(t, tc.want, row.Status, row.Detail)
 			assert.Equal(t, tc.want, summary.Jaccard.Status)
+			if tc.withControl {
+				assert.Equal(t, "info", resources.Status)
+				assert.Contains(t, resources.Detail, "no free choices")
+			} else {
+				assert.Equal(t, "not measured", resources.Status)
+			}
 			if tc.want == "not measured" {
 				assert.Nil(t, row.Baseline)
 			}

@@ -216,6 +216,16 @@ function jaccardRows() {
         });
         continue;
       }
+      const candidateEmpty = typeof candidateValue !== 'number' && candidateCategory.concepts === 0;
+      const controlEmpty = typeof controlValue !== 'number' && controlCategory.concepts === 0;
+      if (candidateEmpty && controlEmpty && control.source === 'same-day control' && countsMatch && conceptsMatch) {
+        rows.push({
+          block, category, candidate: null, n, control_n: controlN, baseline: null, committed_baseline: average,
+          reference_source: referenceSource, reference_detail: '', target: null, noise,
+          delta: null, status: 'info', detail: 'no free choices on either side',
+        });
+        continue;
+      }
       if (!sameDay) {
         rows.push({
           block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, n, control_n: controlN,
@@ -378,7 +388,7 @@ const latencyMeasured = latencyRows.every((row) => row.p50.measured && row.p95.m
 const latencyStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((row) => row.p50.pass && row.p95.pass) ? 'pass' : 'fail');
 const failureStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((row) => row.failure.pass) ? 'pass' : 'fail');
 
-const gatedJaccard = jaccard.filter((row) => row.block !== 'character');
+const gatedJaccard = jaccard.filter((row) => row.block !== 'character' && row.status !== 'info');
 const jaccardStatus = gatedJaccard.length === 0
   ? 'info'
   : (gatedJaccard.every((row) => row.status === 'pass') ? 'pass' : (gatedJaccard.some((row) => row.status === 'not measured') ? 'not measured' : 'fail'));
