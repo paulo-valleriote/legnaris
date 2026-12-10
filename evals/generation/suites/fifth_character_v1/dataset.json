@@ -755,7 +755,21 @@
     "metadata": {
       "category": "nonsrd",
       "expected": {
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -768,7 +782,21 @@
     "metadata": {
       "category": "nonsrd",
       "expected": {
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -781,7 +809,21 @@
     "metadata": {
       "category": "nonsrd",
       "expected": {
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -807,7 +849,21 @@
     "metadata": {
       "category": "nonsrd",
       "expected": {
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
@@ -906,7 +962,21 @@
     "metadata": {
       "category": "edge",
       "expected": {
-        "level": 1
+        "level": 1,
+        "classes": [
+          "Barbarian",
+          "Bard",
+          "Cleric",
+          "Druid",
+          "Fighter",
+          "Monk",
+          "Paladin",
+          "Ranger",
+          "Rogue",
+          "Sorcerer",
+          "Warlock",
+          "Wizard"
+        ]
       },
       "language": "en"
     }
