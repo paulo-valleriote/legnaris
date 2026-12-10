@@ -464,10 +464,12 @@ func writeC7JaccardFixture(t *testing.T, dir string, manifestSamples, candidateS
 	conceptDir := filepath.Join(controlDir, "samples", "character", "character-vague-01")
 	require.NoError(t, os.MkdirAll(conceptDir, 0o700))
 	writeJSON(t, filepath.Join(candidateDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
-		"id": "character", "valid_samples": candidateSamples, "categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5}},
+		"id": "character", "valid_samples": candidateSamples, "details": []any{map[string]any{"id": "character-vague-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
 	}}})
 	writeJSON(t, filepath.Join(controlDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
-		"id": "character", "valid_samples": manifestSamples, "categories": map[string]any{"spells": map[string]any{"mean_jaccard": controlMean}},
+		"id": "character", "valid_samples": manifestSamples, "details": []any{map[string]any{"id": "character-vague-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": controlMean, "concepts": 1}},
 	}}})
 	for name, content := range samples {
 		require.NoError(t, os.WriteFile(filepath.Join(conceptDir, name), []byte(content), 0o600))
@@ -674,4 +676,24 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestC7CharacterJaccardRejectsDifferentControlConcepts(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	fixture := writeC7JaccardFixture(t, t.TempDir(), 2, 2, map[string]string{
+		"sample-01.json": `{"spells":{"list":{"a":{"name":"Acid Splash"}}}}`,
+		"sample-02.json": `{"spells":{"list":{"a":{"name":"Fire Bolt"}}}}`,
+	}, 0.5)
+	candidatePath := filepath.Join(fixture.work, "candidate", "repetition-character", "repetition-report.json")
+	writeJSON(t, candidatePath, map[string]any{"blocks": []any{map[string]any{
+		"id": "character", "valid_samples": 2, "details": []any{map[string]any{"id": "character-other-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
+	}}})
+	row := c7CharacterSpellsRow(t, fixture.run(t))
+	assert.Equal(t, "info", row.Status)
+	assert.Equal(t, "control concept mismatch", row.ReferenceSource)
+	assert.Nil(t, row.Baseline)
+	assert.Contains(t, row.Detail, "concepts differ")
 }
