@@ -177,15 +177,21 @@ function packageTextWords(text) {
   return new Set(normalizeName(text).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean));
 }
 
+function stemWord(word) {
+  if (word.endsWith('es')) {
+    return word.slice(0, -2);
+  }
+  if (word.endsWith('s')) {
+    return word.slice(0, -1);
+  }
+  return word;
+}
+
 function packageContains(texts, name) {
-  const words = normalizeName(name).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean);
-  const singular = words.length > 0 && words[words.length - 1].endsWith('s')
-    ? [...words.slice(0, -1), words[words.length - 1].slice(0, -1)]
-    : words;
+  const words = normalizeName(name).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean).map(stemWord);
   for (const text of texts) {
-    const textWords = packageTextWords(text);
-    const fits = (candidate) => candidate.length > 0 && candidate.every((word) => textWords.has(word));
-    if (fits(words) || (singular.length !== words.length && fits(singular))) {
+    const textWords = new Set([...packageTextWords(text)].map(stemWord));
+    if (words.length > 0 && words.every((word) => textWords.has(word))) {
       return true;
     }
   }
