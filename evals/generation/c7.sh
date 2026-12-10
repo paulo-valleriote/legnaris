@@ -20,6 +20,11 @@ fi
 
 cap="${C7_MAX_COST_USD:-0.60}"
 control="${C7_CONTROL:-1}"
+cost_scope="${C7_COST_SCOPE:-total}"
+if [[ "$cost_scope" != "total" && "$cost_scope" != "standard" ]]; then
+  printf 'C7_COST_SCOPE must be total or standard, got %s\n' "$cost_scope" >&2
+  exit 1
+fi
 work="${C7_ARTIFACT_DIR:-$root/evals/generation/.artifacts/c7-$(date -u +%Y%m%dT%H%M%SZ)}"
 if ! node -e 'const cap = Number(process.argv[1]); process.exit(Number.isFinite(cap) && cap > 0 ? 0 : 1)' "$cap"; then
   printf 'C7_MAX_COST_USD must be a positive number, got %s\n' "$cap" >&2
@@ -268,7 +273,7 @@ if node -e 'process.exit(Number(process.argv[1]) > Number(process.argv[2]) ? 0 :
   write_spend over-cap
   exit 1
 fi
-if ! node evals/generation/c7-report.mjs --work "$work" --cap "$cap" --control-commit "$control_commit" --out-md "$work/c7-report.md" --out-json "$work/c7-summary.json"; then
+if ! node evals/generation/c7-report.mjs --work "$work" --cap "$cap" --control-commit "$control_commit" --cost-scope "$cost_scope" --out-md "$work/c7-report.md" --out-json "$work/c7-summary.json"; then
   write_spend gate-failed
   exit 1
 fi

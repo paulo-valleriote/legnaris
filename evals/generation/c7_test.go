@@ -795,3 +795,57 @@ func TestC7DeliveredLegalityAndFinalFailureStillFail(t *testing.T) {
 	assert.Equal(t, "fail", summary.Overall)
 	assert.Equal(t, "fail", summary.FinalFailure.Status)
 }
+
+func TestC7CostScopeStandardMeasuresWithoutRepetition(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	judgeDir := filepath.Join(dir, "candidate", "judge")
+	require.NoError(t, os.MkdirAll(judgeDir, 0o700))
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-tuning.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
+	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	for _, pass := range []string{"candidate", "control"} {
+		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
+			writeC7Metrics(t, dir, pass, suite, 1.0, 100, 95)
+		}
+	}
+	run := func(scope string) struct {
+		Overall string `json:"overall"`
+		Cost    struct {
+			Status string `json:"status"`
+			Scope  string `json:"scope"`
+		} `json:"cost"`
+	} {
+		outJSON := filepath.Join(dir, "summary-cost-"+scope+".json")
+		cmd := exec.CommandContext(t.Context(), "node", "c7-report.mjs",
+			"--work", dir, "--cap", "10.00", "--cost-scope", scope,
+			"--out-md", filepath.Join(dir, "report-cost-"+scope+".md"), "--out-json", outJSON)
+		_, _ = cmd.CombinedOutput()
+		raw, err := os.ReadFile(outJSON)
+		require.NoError(t, err)
+		var summary struct {
+			Overall string `json:"overall"`
+			Cost    struct {
+				Status string `json:"status"`
+				Scope  string `json:"scope"`
+			} `json:"cost"`
+		}
+		require.NoError(t, json.Unmarshal(raw, &summary))
+		return summary
+	}
+	summary := run("standard")
+	assert.Equal(t, "standard", summary.Cost.Scope)
+	assert.Equal(t, "pass", summary.Cost.Status)
+	assert.Equal(t, "pass", summary.Overall)
+	assert.Equal(t, "not measured", run("total").Cost.Status)
+
+	for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
+		writeC7Metrics(t, dir, "candidate", suite, 1.5, 100, 95)
+	}
+	summary = run("standard")
+	assert.Equal(t, "fail", summary.Cost.Status)
+	assert.Equal(t, "fail", summary.Overall)
+}
