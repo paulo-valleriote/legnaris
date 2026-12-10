@@ -413,8 +413,10 @@ block: skills, features/traits, actions and resources). The C7 gate compares the
 categories with the same-day control report when it exists, falling back to the committed baseline;
 the committed baseline is shown as a separate informative value. For the character it also excludes the
 fixed parts derived from the catalog for that sheet's class, subclass, species, background and
-level: the feature entries the builder adds and the class/background equipment package items; the
-same rule applies to the candidate, the control and any baseline rerun. The full metric without
+level: the feature entries the builder adds, every item of both class and background equipment
+package options (A and B, not only the chosen one), the tool aliases and the always-prepared
+spells granted by the subclass, species or lineage; the same rule applies to the candidate, the
+control and any baseline rerun. The full metric without
 that catalog exclusion stays in the JSON as `full_mean_jaccard` and in a separate informative
 table. Names fixed by the concept or declared in the dataset's `fixed` lists are excluded in both
 views. The report also shows the repeated-name rate by suite and language. It has no quality gate:
