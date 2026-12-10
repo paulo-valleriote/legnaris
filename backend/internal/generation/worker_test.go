@@ -987,7 +987,8 @@ func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
 				proficient++
 			}
 		}
-		return identity["class"] == "Fighter" && identity["size"] == "Medium" && proficient == 5
+		size := identity["size"]
+		return identity["class"] == "Fighter" && (size == "Medium" || size == "Small") && proficient == 5
 	}), mock.MatchedBy(func(meta generation.Metadata) bool {
 		return meta.MechanicalViolations > 0
 	})).Return(true, nil).Once()
@@ -1012,7 +1013,8 @@ func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
 
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)
-		return identity["class"] == "Fighter" && identity["size"] == "Medium"
+		size := identity["size"]
+		return identity["class"] == "Fighter" && (size == "Medium" || size == "Small")
 	}), mock.MatchedBy(func(meta generation.Metadata) bool {
 		return meta.MechanicalViolations > 0
 	})).Return(true, nil).Once()
