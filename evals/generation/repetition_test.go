@@ -476,3 +476,52 @@ func TestRepetitionCatalogFixedSpells(t *testing.T) {
 	assert.InDelta(t, 0.0, result.Blocks[0].Categories["spells"].MeanJaccard, 1e-9)
 	assert.InDelta(t, 0.5, result.Blocks[0].Categories["spells"].FullMeanJaccard, 1e-9)
 }
+
+func TestRepetitionStemsPluralPackageItems(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+	dir := t.TempDir()
+	manifestPath := filepath.Join(dir, "cases.json")
+	writeJSON(t, manifestPath, map[string]any{
+		"cost_cap_usd": 1.0,
+		"blocks": []any{map[string]any{
+			"id": "character", "template_id": "fifth_character_v1", "kind": "character", "samples": 2,
+			"concepts": []any{map[string]any{
+				"id": "concept-01", "profile": "specific", "concept": "A test barbarian.",
+				"fixed": map[string]any{"spells": []string{}, "skills": []string{}, "features": []string{}, "equipment": []string{}},
+			}},
+		}},
+	})
+	conceptDir := filepath.Join(dir, "samples", "character", "concept-01")
+	require.NoError(t, os.MkdirAll(conceptDir, 0o755))
+	identity := map[string]any{"class": "Barbarian", "species": "Human", "background": "Sage", "level": 3}
+	writeJSON(t, filepath.Join(conceptDir, "sample-01.json"), map[string]any{
+		"identity":  identity,
+		"inventory": map[string]any{"items": map[string]any{"a": map[string]any{"name": "Handaxe"}, "b": map[string]any{"name": "Rope"}}},
+	})
+	writeJSON(t, filepath.Join(conceptDir, "sample-02.json"), map[string]any{
+		"identity":  identity,
+		"inventory": map[string]any{"items": map[string]any{"a": map[string]any{"name": "Handaxe"}, "b": map[string]any{"name": "Torch"}}},
+	})
+	ledgerPath := filepath.Join(dir, "cost-character.jsonl")
+	require.NoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+	cmd := exec.CommandContext(t.Context(), node, "repetition.mjs", manifestPath, filepath.Join(dir, "samples"), dir, "character", "0.50")
+	out, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(out))
+	encoded, err := os.ReadFile(filepath.Join(dir, "repetition-report.json"))
+	require.NoError(t, err)
+	var result struct {
+		Blocks []struct {
+			Categories map[string]struct {
+				MeanJaccard     float64 `json:"mean_jaccard"`
+				FullMeanJaccard float64 `json:"full_mean_jaccard"`
+			} `json:"categories"`
+		} `json:"blocks"`
+	}
+	require.NoError(t, json.Unmarshal(encoded, &result))
+	require.Len(t, result.Blocks, 1)
+	assert.InDelta(t, 0.0, result.Blocks[0].Categories["equipment"].MeanJaccard, 1e-9)
+	assert.InDelta(t, 0.333333, result.Blocks[0].Categories["equipment"].FullMeanJaccard, 1e-6)
+}

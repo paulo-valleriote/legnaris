@@ -177,21 +177,30 @@ function packageTextWords(text) {
   return new Set(normalizeName(text).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean));
 }
 
-function stemWord(word) {
-  if (word.endsWith('es')) {
-    return word.slice(0, -2);
+function stemCandidates(word) {
+  const candidates = new Set([word]);
+  if (word.endsWith('ies')) {
+    candidates.add(`${word.slice(0, -3)}y`);
   }
   if (word.endsWith('s')) {
-    return word.slice(0, -1);
+    candidates.add(word.slice(0, -1));
   }
-  return word;
+  if (word.endsWith('es')) {
+    candidates.add(word.slice(0, -2));
+  }
+  return candidates;
 }
 
 function packageContains(texts, name) {
-  const words = normalizeName(name).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean).map(stemWord);
+  const words = normalizeName(name).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean).map(stemCandidates);
   for (const text of texts) {
-    const textWords = new Set([...packageTextWords(text)].map(stemWord));
-    if (words.length > 0 && words.every((word) => textWords.has(word))) {
+    const textWords = new Set();
+    for (const word of packageTextWords(text)) {
+      for (const candidate of stemCandidates(word)) {
+        textWords.add(candidate);
+      }
+    }
+    if (words.length > 0 && words.every((candidates) => [...candidates].some((candidate) => textWords.has(candidate)))) {
       return true;
     }
   }
