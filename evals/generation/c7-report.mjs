@@ -22,10 +22,15 @@ const judgeTolerance = Number(arg('--judge-tolerance', '5'));
 const jaccardDecision = 'Jaccard is informative in all blocks (user decision 11/12): the model stays free, the optimal-choice floor is accepted, and the C7 verdict does not use it.';
 const repetitionCasesPath = arg('--repetition-cases', join(here, 'repetition/cases.json'));
 const controlCommit = arg('--control-commit', 'unknown');
+const costScope = arg('--cost-scope', 'total');
 const outMd = arg('--out-md', join(work, 'c7-report.md'));
 const outJson = arg('--out-json', join(work, 'c7-summary.json'));
 if (!work) {
   process.stderr.write('c7-report.mjs needs --work <artifact-dir>\n');
+  process.exit(2);
+}
+if (costScope !== 'total' && costScope !== 'standard') {
+  process.stderr.write('c7-report.mjs --cost-scope must be total or standard\n');
   process.exit(2);
 }
 
@@ -327,14 +332,14 @@ const modelError = candidateCharacter
   : 'not measured';
 
 const standardMeasured = standard.every((row) => row.candidate && row.control);
-const candidateRepetitionCost = repetitionCost('candidate');
-const controlRepetitionCost = repetitionCost('control');
+const candidateRepetitionCost = costScope === 'standard' ? { total: 0, measured: true } : repetitionCost('candidate');
+const controlRepetitionCost = costScope === 'standard' ? { total: 0, measured: true } : repetitionCost('control');
 const candidateStandardCost = standard.reduce((sum, row) => sum + (row.candidate?.cost_usd ?? 0), 0);
 const controlStandardCost = standard.reduce((sum, row) => sum + (row.control?.cost_usd ?? 0), 0);
 const candidateCost = candidateStandardCost + candidateRepetitionCost.total;
 const controlCost = controlStandardCost + controlRepetitionCost.total;
 const costLimited = controlCost > 0 ? controlCost * 1.3 : null;
-const costMeasured = standardMeasured && candidateRepetitionCost.measured && controlRepetitionCost.measured;
+const costMeasured = standardMeasured && (costScope === 'standard' || (candidateRepetitionCost.measured && controlRepetitionCost.measured));
 const costStatus = !costMeasured ? 'not measured' : (controlCost > 0 && candidateCost <= costLimited ? 'pass' : 'fail');
 
 const latencyRows = standard.map((row) => {
@@ -372,7 +377,7 @@ const lines = [
   `| Delivered legality | ${deliveredDetail} | 100% | ${deliveredStatus.toUpperCase()} |`,
   `| Jaccard | informative in all blocks; values, n, matched control and decision below | user decision 11/12 | INFO |`,
   `| Judge F/C/L | ${judgeStatus === 'pass' ? 'within tolerance' : judgeStatus} | baseline - ${judgeTolerance} pp | ${judgeStatus.toUpperCase()} |`,
-  `| Cost | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
+  `| Cost (${costScope}) | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
   `| p50/p95 | ${latencyStatus} | +20% per suite | ${latencyStatus.toUpperCase()} |`,
   `| Final failure rate | ${failureStatus} | not above control | ${failureStatus.toUpperCase()} |`,
   `| Standard pass rate | ${passRateRows.map((row) => `${row.suite} ${pct(row.value)}%`).join(', ')} | informative (90% target) | ${passRateLabel.toUpperCase()} |`,
@@ -414,7 +419,7 @@ const summary = {
   delivered: { status: deliveredStatus, detail: deliveredDetail },
   jaccard: { status: jaccardStatus, decision: jaccardDecision, rows: jaccard },
   judge: { status: judgeStatus, tolerance: judgeTolerance, rows: judge },
-  cost: { status: costStatus, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
+  cost: { status: costStatus, scope: costScope, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
   latency: { status: latencyStatus, rows: latencyRows },
   final_failure: { status: failureStatus },
   standard_pass_rate: { status: passRateLabel, rows: passRateRows },
