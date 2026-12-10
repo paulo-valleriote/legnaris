@@ -39,7 +39,7 @@ func TestC7ReportDoesNotPassWithoutMeasurements(t *testing.T) {
 	assert.Contains(t, string(out), "NOT MEASURED")
 }
 
-func TestC7JaccardDirection(t *testing.T) {
+func TestC7CharacterJaccardIsInformative(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not installed")
@@ -61,10 +61,10 @@ func TestC7JaccardDirection(t *testing.T) {
 		candidate float64
 		want      string
 	}{
-		{name: "Happy path: well below the target", candidate: 0.10, want: "pass"},
-		{name: "Edge: above target within baseline noise", candidate: 0.30, want: "pass"},
-		{name: "Error: above target beyond noise", candidate: 0.50, want: "fail"},
-		{name: "Error: maximum repetition", candidate: 1.00, want: "fail"},
+		{name: "Happy path: well below the target", candidate: 0.10, want: "info"},
+		{name: "Edge: above target within baseline noise", candidate: 0.30, want: "info"},
+		{name: "Error: above target beyond noise", candidate: 0.50, want: "info"},
+		{name: "Error: maximum repetition", candidate: 1.00, want: "info"},
 	}
 	for _, testCase := range tests {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -95,7 +95,10 @@ func TestC7JaccardDirection(t *testing.T) {
 			require.NoError(t, err)
 			var summary struct {
 				Jaccard struct {
-					Rows []struct {
+					Status            string `json:"status"`
+					CharacterStatus   string `json:"character_status"`
+					CharacterDecision string `json:"character_decision"`
+					Rows              []struct {
 						Block    string `json:"block"`
 						Category string `json:"category"`
 						Status   string `json:"status"`
@@ -104,6 +107,8 @@ func TestC7JaccardDirection(t *testing.T) {
 				} `json:"jaccard"`
 			}
 			require.NoError(t, json.Unmarshal(raw, &summary))
+			assert.Equal(t, "informative", summary.Jaccard.CharacterStatus)
+			assert.Contains(t, summary.Jaccard.CharacterDecision, "user decision 10/12")
 			found := false
 			for _, row := range summary.Jaccard.Rows {
 				if row.Block == "character" && row.Category == "spells" {
@@ -112,6 +117,10 @@ func TestC7JaccardDirection(t *testing.T) {
 				}
 			}
 			assert.True(t, found, "character spells row missing")
+			markdown, err := os.ReadFile(filepath.Join(dir, "report.md"))
+			require.NoError(t, err)
+			assert.Contains(t, string(markdown), "Character Jaccard is informative only")
+			assert.Contains(t, string(markdown), "| Block | Category | Candidate | n | Reference | n control |")
 		})
 	}
 }
@@ -455,10 +464,12 @@ func writeC7JaccardFixture(t *testing.T, dir string, manifestSamples, candidateS
 	conceptDir := filepath.Join(controlDir, "samples", "character", "character-vague-01")
 	require.NoError(t, os.MkdirAll(conceptDir, 0o700))
 	writeJSON(t, filepath.Join(candidateDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
-		"id": "character", "valid_samples": candidateSamples, "categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5}},
+		"id": "character", "valid_samples": candidateSamples, "details": []any{map[string]any{"id": "character-vague-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
 	}}})
 	writeJSON(t, filepath.Join(controlDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
-		"id": "character", "valid_samples": manifestSamples, "categories": map[string]any{"spells": map[string]any{"mean_jaccard": controlMean}},
+		"id": "character", "valid_samples": manifestSamples, "details": []any{map[string]any{"id": "character-vague-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": controlMean, "concepts": 1}},
 	}}})
 	for name, content := range samples {
 		require.NoError(t, os.WriteFile(filepath.Join(conceptDir, name), []byte(content), 0o600))
@@ -540,7 +551,7 @@ func TestC7JaccardRecalculatesControlWithBranchExclusion(t *testing.T) {
 	}, 0.5)
 	row := c7CharacterSpellsRow(t, fixture.run(t))
 	assert.Equal(t, "same-day control", row.ReferenceSource)
-	assert.Equal(t, "pass", row.Status)
+	assert.Equal(t, "info", row.Status)
 	require.NotNil(t, row.Baseline)
 	assert.InDelta(t, 0.0, *row.Baseline, 1e-9)
 }
@@ -555,10 +566,10 @@ func TestC7JaccardDoesNotUseAStaleControlReport(t *testing.T) {
 			"sample-02.json": `{"spells":{"list":{"a":{"name":"Fire Bolt"}}}}`,
 		}, 0.5)
 		row := c7CharacterSpellsRow(t, fixture.run(t))
-		assert.Equal(t, "not measured", row.Status)
+		assert.Equal(t, "info", row.Status)
 		assert.Equal(t, "control sample count mismatch", row.ReferenceSource)
 		assert.Nil(t, row.Baseline)
-		assert.Contains(t, row.Detail, "control has")
+		assert.Contains(t, row.Detail, "candidate has")
 	})
 	t.Run("recalculation failure", func(t *testing.T) {
 		fixture := writeC7JaccardFixture(t, t.TempDir(), 2, 2, map[string]string{
@@ -566,7 +577,7 @@ func TestC7JaccardDoesNotUseAStaleControlReport(t *testing.T) {
 			"sample-02.json": `not json`,
 		}, 0.5)
 		row := c7CharacterSpellsRow(t, fixture.run(t))
-		assert.Equal(t, "not measured", row.Status)
+		assert.Equal(t, "info", row.Status)
 		assert.Equal(t, "control recalculation failed", row.ReferenceSource)
 		assert.Nil(t, row.Baseline)
 	})
@@ -576,8 +587,113 @@ func TestC7JaccardDoesNotUseAStaleControlReport(t *testing.T) {
 			"sample-02.json": `{"spells":{"list":{"a":{"name":"Fire Bolt"}}}}`,
 		}, 0.5)
 		row := c7CharacterSpellsRow(t, fixture.run(t))
-		assert.Equal(t, "not measured", row.Status)
-		assert.Equal(t, "same-day control", row.ReferenceSource)
+		assert.Equal(t, "info", row.Status)
+		assert.Equal(t, "control sample count mismatch", row.ReferenceSource)
 		assert.Contains(t, row.Detail, "candidate has 3 samples, control has 2")
 	})
+}
+
+func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	for _, tc := range []struct {
+		name        string
+		candidate   float64
+		withControl bool
+		want        string
+	}{
+		{name: "Happy path: below the same-day target", candidate: 0.10, withControl: true, want: "pass"},
+		{name: "Error: above the same-day target", candidate: 0.50, withControl: true, want: "fail"},
+		{name: "Edge: no same-day control is not measured", candidate: 0.10, withControl: false, want: "not measured"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			baselinePath := filepath.Join(dir, "baseline.json")
+			writeJSON(t, baselinePath, map[string]any{
+				"target_jaccard_change": -0.2,
+				"blocks": map[string]any{"npc": map[string]any{"categories": map[string]any{
+					"skills": map[string]any{"mean_jaccard": map[string]any{"average": 0.5, "noise": 0.0}},
+				}}},
+			})
+			casesPath := filepath.Join(dir, "cases.json")
+			writeJSON(t, casesPath, map[string]any{"blocks": []any{map[string]any{
+				"id": "npc", "template_id": "fifth_stat_block_v1", "kind": "npc", "samples": 2,
+				"concepts": []any{map[string]any{
+					"id": "concept-01", "profile": "specific", "concept": "A test npc.",
+					"fixed": map[string]any{"spells": []string{}, "skills": []string{}, "features": []string{}, "equipment": []string{}},
+				}},
+			}}})
+			work := filepath.Join(dir, "work")
+			candidateDir := filepath.Join(work, "candidate", "repetition-npc")
+			require.NoError(t, os.MkdirAll(candidateDir, 0o700))
+			writeJSON(t, filepath.Join(candidateDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
+				"id": "npc", "valid_samples": 2, "details": []any{map[string]any{"id": "concept-01"}},
+				"categories": map[string]any{"skills": map[string]any{"mean_jaccard": tc.candidate, "concepts": 1}},
+			}}})
+			if tc.withControl {
+				controlDir := filepath.Join(work, "control", "repetition-npc")
+				samplesDir := filepath.Join(controlDir, "samples", "npc", "concept-01")
+				require.NoError(t, os.MkdirAll(samplesDir, 0o700))
+				writeJSON(t, filepath.Join(controlDir, "repetition-report.json"), map[string]any{"blocks": []any{map[string]any{
+					"id": "npc", "valid_samples": 2, "details": []any{map[string]any{"id": "concept-01"}},
+					"categories": map[string]any{"skills": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
+				}}})
+				writeJSON(t, filepath.Join(samplesDir, "sample-01.json"), map[string]any{"skills": map[string]any{
+					"acrobatics": map[string]any{"rank": 1}, "stealth": map[string]any{"rank": 1},
+				}})
+				writeJSON(t, filepath.Join(samplesDir, "sample-02.json"), map[string]any{"skills": map[string]any{
+					"acrobatics": map[string]any{"rank": 1}, "perception": map[string]any{"rank": 1},
+				}})
+			}
+			outJSON := filepath.Join(dir, "summary.json")
+			cmd := exec.CommandContext(t.Context(), "node", "c7-report.mjs",
+				"--work", work, "--cap", "0.60", "--repetition-baseline", baselinePath,
+				"--repetition-cases", casesPath,
+				"--out-md", filepath.Join(dir, "report.md"), "--out-json", outJSON)
+			_, _ = cmd.CombinedOutput()
+			raw, err := os.ReadFile(outJSON)
+			require.NoError(t, err)
+			var summary struct {
+				Jaccard struct {
+					Status string `json:"status"`
+					Rows   []struct {
+						Block    string   `json:"block"`
+						Category string   `json:"category"`
+						Status   string   `json:"status"`
+						Baseline *float64 `json:"baseline"`
+						Detail   string   `json:"detail"`
+					} `json:"rows"`
+				} `json:"jaccard"`
+			}
+			require.NoError(t, json.Unmarshal(raw, &summary))
+			require.Len(t, summary.Jaccard.Rows, 1)
+			row := summary.Jaccard.Rows[0]
+			assert.Equal(t, tc.want, row.Status, row.Detail)
+			assert.Equal(t, tc.want, summary.Jaccard.Status)
+			if tc.want == "not measured" {
+				assert.Nil(t, row.Baseline)
+			}
+		})
+	}
+}
+
+func TestC7CharacterJaccardRejectsDifferentControlConcepts(t *testing.T) {
+	if _, err := exec.LookPath("node"); err != nil {
+		t.Skip("node is not installed")
+	}
+	fixture := writeC7JaccardFixture(t, t.TempDir(), 2, 2, map[string]string{
+		"sample-01.json": `{"spells":{"list":{"a":{"name":"Acid Splash"}}}}`,
+		"sample-02.json": `{"spells":{"list":{"a":{"name":"Fire Bolt"}}}}`,
+	}, 0.5)
+	candidatePath := filepath.Join(fixture.work, "candidate", "repetition-character", "repetition-report.json")
+	writeJSON(t, candidatePath, map[string]any{"blocks": []any{map[string]any{
+		"id": "character", "valid_samples": 2, "details": []any{map[string]any{"id": "character-other-01"}},
+		"categories": map[string]any{"spells": map[string]any{"mean_jaccard": 0.5, "concepts": 1}},
+	}}})
+	row := c7CharacterSpellsRow(t, fixture.run(t))
+	assert.Equal(t, "info", row.Status)
+	assert.Equal(t, "control concept mismatch", row.ReferenceSource)
+	assert.Nil(t, row.Baseline)
+	assert.Contains(t, row.Detail, "concepts differ")
 }
