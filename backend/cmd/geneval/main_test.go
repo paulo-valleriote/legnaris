@@ -760,6 +760,8 @@ func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
 	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry)
 	require.Error(t, err)
+	assert.Contains(t, err.Error(), "completion content is empty")
+	assert.Contains(t, err.Error(), "cost cap")
 	require.Len(t, client.requests, 1)
 	_, statErr := os.Stat(ledgerPath + ".blocked")
 	require.NoError(t, statErr)
@@ -775,6 +777,8 @@ func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
 	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
 	require.Error(t, err)
+	assert.Contains(t, err.Error(), "completion content is empty")
+	assert.Contains(t, err.Error(), "cost is unknown")
 	require.Len(t, client.requests, 1)
 	_, statErr := os.Stat(ledgerPath + ".blocked")
 	require.NoError(t, statErr)
