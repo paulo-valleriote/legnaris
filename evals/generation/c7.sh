@@ -143,6 +143,17 @@ stop_if_capped() {
   fi
 }
 
+stop_if_blocked() {
+  local file="$1"
+  if [[ -f "$file" ]] && grep -qi 'unknown' "$file"; then
+    write_spend unknown-cost
+    exit 1
+  fi
+  stop_if_capped
+  write_spend capped
+  exit 1
+}
+
 run_standard() {
   local pass="$1"
   local suite rem stage_root
@@ -163,9 +174,7 @@ run_standard() {
     fi
     if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" EVAL_MAX_COST_USD="$rem" EVAL_ARTIFACT_DIR="$work/$pass/standard" bash "$run_script" "$suite"); then
       if [[ -f "$work/$pass/standard/cost-$suite.jsonl.blocked" ]]; then
-        stop_if_capped
-        write_spend capped
-        exit 1
+        stop_if_blocked "$work/$pass/standard/cost-$suite.jsonl.blocked"
       fi
       if [[ ! -f "$work/$pass/standard/results-$suite.json" || ! -f "$work/$pass/standard/trace-$suite.jsonl" ]]; then
         write_spend stage-failed
@@ -196,9 +205,7 @@ run_repetition() {
     fi
     if ! (cd "$stage_root" && env "${run_env[@]}" ./evals/generation/repetition.sh); then
       if [[ -f "$work/$pass/repetition-$block/cost-$block.jsonl.blocked" ]]; then
-        stop_if_capped
-        write_spend capped
-        exit 1
+        stop_if_blocked "$work/$pass/repetition-$block/cost-$block.jsonl.blocked"
       fi
       if [[ ! -f "$work/$pass/repetition-$block/repetition-report.json" ]]; then
         write_spend stage-failed
@@ -236,9 +243,7 @@ run_judge() {
         --ledger "$work/$pass/judge/cost-$suite-$split.jsonl" \
         --cap "$rem"; then
         if [[ -f "$work/$pass/judge/cost-$suite-$split.jsonl.blocked" ]]; then
-          stop_if_capped
-          write_spend capped
-          exit 1
+          stop_if_blocked "$work/$pass/judge/cost-$suite-$split.jsonl.blocked"
         fi
       fi
       stop_if_capped
