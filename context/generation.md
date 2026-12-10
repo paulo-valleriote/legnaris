@@ -410,9 +410,11 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources). The C7 gate compares the character
-categories with the same-day control report when it exists, falling back to the committed baseline;
-the committed baseline is shown as a separate informative value. The control repetition pass runs the
+block: skills, features/traits, actions and resources). Character Jaccard is informative only (user decision of 10/12): the model stays free and the
+optimal-choice floor is accepted, so it does not decide the C7 verdict. The report shows the values,
+the `n` of each category, the matched same-day control and a line recording the decision. NPC and
+enemy Jaccard keep the gate with a same-day control; a missing or unmatched control is `not measured`,
+never a pass or a committed-baseline pass. The control repetition pass runs the
 branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
 the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
 because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the
@@ -429,8 +431,8 @@ that catalog exclusion stays in the JSON as `full_mean_jaccard` and in a separat
 table. Names fixed by the concept or declared in the dataset's `fixed` lists are excluded in both
 views. The report also shows the repeated-name rate by suite and language. It has no quality gate:
 a nonzero exit means a sample failed to generate, not that a metric crossed a threshold. The
-committed baseline predates the catalog exclusion, so a paid baseline rerun is required before the
-gated comparison; the fixed-floor evidence is the A08 sample (12 of its 14 feature names and 9 of
+committed baseline predates the catalog exclusion, so it stays informative and the NPC/enemy gate
+requires a same-day control; the fixed-floor evidence is the A08 sample (12 of its 14 feature names and 9 of
 its 12 equipment names are catalog/package entries and leave the gated metric). `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
 after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with
 the Jaccard averages and round-to-round noise by suite and language, commit, prompt versions,
