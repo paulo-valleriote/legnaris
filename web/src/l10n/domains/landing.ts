@@ -157,11 +157,12 @@ export const landingMessages = {
   'landing.footer.srd': 'SRD attribution',
   'landing.footer.licenses': 'Licenses',
   'landing.copyright': '© {year} Legnaris',
-  'demo.endIdle': 'Every number on this sheet is live. Make one for your own character.',
+  'demo.endIdle':
+    'Every number here updates as you change the values. Create a sheet for your own character.',
   'demo.actionsLabel': 'Demo actions',
-  'demo.title': 'The whole sheet, out of the page.',
+  'demo.title': 'Try a 5E character sheet.',
   'demo.lead':
-    'Tap a modifier to roll it, or a value in a box to change it. The real 5E sheet, no account, no network.',
+    'Tap a modifier to roll it, or a value in a box to change it. Nothing is saved, and you do not need an account.',
   'demo.pendingNote': 'Demo only: changes reset when you leave',
   'demo.backHome': 'Back to home',
 } as const;
