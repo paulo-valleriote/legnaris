@@ -128,11 +128,79 @@ function packageTexts(sheet) {
   return texts;
 }
 
+function catalogFixedSpells(sheet) {
+  const identity = sheet?.identity;
+  if (!identity || typeof identity !== 'object') {
+    return [];
+  }
+  const data = catalog();
+  const level = Number(identity.level) || 1;
+  const names = new Set();
+  const species = catalogEntry(data.species, identity.species);
+  if (species) {
+    for (const spell of species.spells ?? []) {
+      if (spell.always_prepared && Number(spell.level) <= level) {
+        names.add(spell.name);
+      }
+    }
+    for (const lineage of data.lineages) {
+      if (lineage.species_id !== species.id) {
+        continue;
+      }
+      for (const spell of lineage.spells ?? []) {
+        if (spell.always_prepared && Number(spell.level) <= level) {
+          names.add(spell.name);
+        }
+      }
+    }
+  }
+  const subclass = catalogEntry(data.subclasses, identity.subclass);
+  if (subclass) {
+    for (const prepared of subclass.prepared_spells ?? []) {
+      if (Number(prepared.class_level) <= level && (prepared.option ?? '') === '') {
+        names.add(prepared.name);
+      }
+    }
+  }
+  return [...names];
+}
+
+function toolNames(sheet) {
+  const text = sheet?.identity?.tools;
+  if (typeof text !== 'string') {
+    return [];
+  }
+  return text.split(',').map((value) => value.trim()).filter((value) => value !== '');
+}
+
+function packageTextWords(text) {
+  return new Set(normalizeName(text).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean));
+}
+
+function stemCandidates(word) {
+  const candidates = new Set([word]);
+  if (word.endsWith('ies')) {
+    candidates.add(`${word.slice(0, -3)}y`);
+  }
+  if (word.endsWith('s')) {
+    candidates.add(word.slice(0, -1));
+  }
+  if (word.endsWith('es')) {
+    candidates.add(word.slice(0, -2));
+  }
+  return candidates;
+}
+
 function packageContains(texts, name) {
-  const normalized = normalizeName(name);
-  const singular = normalized.endsWith('s') ? normalized.slice(0, -1) : normalized;
+  const words = normalizeName(name).replace(/[^\p{L}\p{N}' ]/gu, ' ').split(/\s+/).filter(Boolean).map(stemCandidates);
   for (const text of texts) {
-    if (text.includes(normalized) || (singular !== normalized && text.includes(singular))) {
+    const textWords = new Set();
+    for (const word of packageTextWords(text)) {
+      for (const candidate of stemCandidates(word)) {
+        textWords.add(candidate);
+      }
+    }
+    if (words.length > 0 && words.every((candidates) => [...candidates].some((candidate) => textWords.has(candidate)))) {
       return true;
     }
   }
@@ -141,9 +209,13 @@ function packageContains(texts, name) {
 
 function freeEquipmentNames(names, fixed, concept, sheet) {
   const texts = packageTexts(sheet);
+  const tools = toolNames(sheet).map(normalizeName);
   return names.filter((name) => {
     const normalized = normalizeName(name);
     if (fixed.some((value) => normalized === value || normalized.includes(value))) {
+      return false;
+    }
+    if (tools.some((tool) => normalized === tool || normalized.includes(tool) || tool.includes(normalized))) {
       return false;
     }
     if (packageContains(texts, name)) {
@@ -410,6 +482,9 @@ for (const block of blocks) {
         }
         if (category.key === 'features') {
           return freeNames(category.extract(sheet), [...fixed, ...catalogFixedFeatures(sheet).map(normalizeName)], concept.concept);
+        }
+        if (category.key === 'spells') {
+          return freeNames(category.extract(sheet), [...fixed, ...catalogFixedSpells(sheet).map(normalizeName)], concept.concept);
         }
         return freeNames(category.extract(sheet), fixed, concept.concept);
       });

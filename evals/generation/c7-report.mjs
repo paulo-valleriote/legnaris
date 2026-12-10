@@ -19,6 +19,7 @@ const judgeLabelsReserved = arg('--judge-labels-reserved', join(here, 'baselines
 const judgeBaselineTuning = arg('--judge-baseline-tuning', join(here, 'baselines/judge/calibration/iteration-3/tuning-v3.jsonl'));
 const judgeBaselineReserved = arg('--judge-baseline-reserved', join(here, 'baselines/judge/calibration/iteration-3/reserved-v3.jsonl'));
 const judgeTolerance = Number(arg('--judge-tolerance', '5'));
+const repetitionCasesPath = arg('--repetition-cases', join(here, 'repetition/cases.json'));
 const controlCommit = arg('--control-commit', 'unknown');
 const outMd = arg('--out-md', join(work, 'c7-report.md'));
 const outJson = arg('--out-json', join(work, 'c7-summary.json'));
@@ -95,6 +96,65 @@ function judgePath(split) {
   return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport };
 }
 
+function countSampleFiles(root) {
+  if (!existsSync(root)) {
+    return 0;
+  }
+  let count = 0;
+  for (const entry of readdirSync(root, { withFileTypes: true })) {
+    const full = join(root, entry.name);
+    if (entry.isDirectory()) {
+      count += countSampleFiles(full);
+    } else if (/^sample-\d+\.json$/.test(entry.name)) {
+      count++;
+    }
+  }
+  return count;
+}
+
+function expectedRepetitionSamples(block) {
+  try {
+    const cases = readJSON(repetitionCasesPath);
+    const entry = cases.blocks?.find((item) => item.id === block);
+    return entry ? Number(entry.samples ?? 0) * (entry.concepts?.length ?? 0) : null;
+  } catch {
+    return null;
+  }
+}
+
+function controlRepetitionReport(block) {
+  const dir = join(work, 'control', `repetition-${block}`);
+  const path = join(dir, 'repetition-report.json');
+  if (!existsSync(dir)) {
+    return { report: null, source: 'committed baseline', reason: 'no same-day control' };
+  }
+  const current = existsSync(path) ? readJSON(path) : null;
+  const samples = join(dir, 'samples');
+  if (!existsSync(samples)) {
+    return { report: current, source: 'control unavailable', reason: 'control samples are missing' };
+  }
+  const expected = expectedRepetitionSamples(block);
+  const actual = countSampleFiles(samples);
+  if (expected === null || actual !== expected) {
+    return {
+      report: current,
+      source: 'control sample count mismatch',
+      reason: `control has ${actual} samples, manifest expects ${expected ?? 'unknown'}`,
+    };
+  }
+  const recalculated = join(dir, 'recalculated');
+  try {
+    execFileSync('node', [join(here, 'repetition.mjs'), repetitionCasesPath, samples, recalculated, block, String(cap)], { cwd: repo, stdio: 'ignore' });
+  } catch {
+    return { report: current, source: 'control recalculation failed', reason: 'recalculation failed; the old report is not used' };
+  }
+  const recalculatedPath = join(recalculated, 'repetition-report.json');
+  if (!existsSync(recalculatedPath)) {
+    return { report: current, source: 'control recalculation failed', reason: 'recalculated report is missing; the old report is not used' };
+  }
+  return { report: readJSON(recalculatedPath), source: 'same-day control' };
+}
+
 function jaccardRows() {
   const baseline = readJSON(repetitionBaselinePath);
   const targetChange = typeof baseline.target_jaccard_change === 'number' ? baseline.target_jaccard_change : -0.2;
@@ -105,20 +165,37 @@ function jaccardRows() {
     const candidatePath = join(work, 'candidate', `repetition-${block}`, 'repetition-report.json');
     const candidate = existsSync(candidatePath) ? readJSON(candidatePath) : null;
     const candidateBlock = candidate?.blocks?.find((item) => item.id === block);
+    const control = controlRepetitionReport(block);
+    const controlBlock = control.report?.blocks?.find((item) => item.id === block);
+    const countsMatch = typeof candidateBlock?.valid_samples !== 'number' || typeof controlBlock?.valid_samples !== 'number'
+      ? true
+      : candidateBlock.valid_samples === controlBlock.valid_samples;
     for (const [category, baselineCategory] of Object.entries(baselineBlock.categories ?? {})) {
       const average = baselineCategory?.mean_jaccard?.average;
       const noise = baselineCategory?.mean_jaccard?.noise;
       const candidateValue = candidateBlock?.categories?.[category]?.mean_jaccard;
-      if (typeof average === 'number' && average === 0) {
-        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: average, target: 0, noise, status: 'pass', detail: 'baseline zero' });
+      const categoryControlValue = countsMatch ? controlBlock?.categories?.[category]?.mean_jaccard : undefined;
+      const sameDay = control.source === 'same-day control' && typeof categoryControlValue === 'number';
+      const committed = control.source === 'committed baseline';
+      const referenceSource = sameDay ? 'same-day control' : (committed ? 'committed baseline' : control.source);
+      const controlDetail = sameDay || committed
+        ? ''
+        : (countsMatch ? control.reason : `candidate has ${candidateBlock?.valid_samples} samples, control has ${controlBlock?.valid_samples}`);
+      if (!sameDay && !committed) {
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: null, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: null, noise, status: 'not measured', detail: controlDetail });
         continue;
       }
-      if (typeof average !== 'number' || typeof candidateValue !== 'number') {
-        rows.push({ block, category, candidate: null, baseline: average, target: null, noise, status: 'not measured', detail: 'missing value' });
+      const reference = sameDay ? categoryControlValue : average;
+      if (typeof reference === 'number' && reference === 0) {
+        rows.push({ block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: 0, noise, status: 'pass', detail: `${referenceSource} zero` });
         continue;
       }
-      const target = average * (1 + targetChange);
-      const delta = candidateValue - average;
+      if (typeof reference !== 'number' || typeof candidateValue !== 'number') {
+        rows.push({ block, category, candidate: null, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target: null, noise, status: 'not measured', detail: 'missing value' });
+        continue;
+      }
+      const target = reference * (1 + targetChange);
+      const delta = candidateValue - reference;
       let status = 'fail';
       let detail = '';
       if (candidateValue <= target) {
@@ -129,7 +206,7 @@ function jaccardRows() {
       } else {
         detail = 'above target';
       }
-      rows.push({ block, category, candidate: candidateValue, baseline: average, target, noise, delta, status, detail });
+      rows.push({ block, category, candidate: candidateValue, baseline: reference, committed_baseline: average, reference_source: referenceSource, reference_detail: controlDetail, target, noise, delta, status, detail });
     }
   }
   return rows;
@@ -284,11 +361,11 @@ const lines = [
   '',
   '## Jaccard by block/category',
   '',
-  '| Block | Category | Candidate | Baseline | Target | Noise | Status |',
+  '| Block | Category | Candidate | Reference | Target | Noise | Status |',
   '| --- | --- | --- | --- | --- | --- | --- |',
 ];
 for (const row of jaccard) {
-  lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${num(row.baseline)} | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
+  lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${num(row.baseline)} (${row.reference_source ?? 'baseline'}) | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
 lines.push('', '## Judge F/C/L', '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
 for (const row of judge) {

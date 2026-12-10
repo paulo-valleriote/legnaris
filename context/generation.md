@@ -410,10 +410,21 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources). For the character it also excludes the
+block: skills, features/traits, actions and resources). The C7 gate compares the character
+categories with the same-day control report when it exists, falling back to the committed baseline;
+the committed baseline is shown as a separate informative value. The control repetition pass runs the
+branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
+the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
+because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the
+main code, only the eval script and manifest come from the branch. A control report is used only after a
+successful recalculation with a matching sample count; a stale report, a missing sample or a count
+mismatch makes the row `not measured` with an explicit `reference_source` instead of silently
+reusing the old report. For the character it also excludes the
 fixed parts derived from the catalog for that sheet's class, subclass, species, background and
-level: the feature entries the builder adds and the class/background equipment package items; the
-same rule applies to the candidate, the control and any baseline rerun. The full metric without
+level: the feature entries the builder adds, every item of both class and background equipment
+package options (A and B, not only the chosen one), the tool aliases and the always-prepared
+spells granted by the subclass, species or lineage; the same rule applies to the candidate, the
+control and any baseline rerun. The full metric without
 that catalog exclusion stays in the JSON as `full_mean_jaccard` and in a separate informative
 table. Names fixed by the concept or declared in the dataset's `fixed` lists are excluded in both
 views. The report also shows the repeated-name rate by suite and language. It has no quality gate:
@@ -430,7 +441,7 @@ is never scheduled or triggered by a pull request.
 
 `./evals/generation/c7.sh` runs the paid C7 round: the three standard suites and the
 repetition blocks on the build path for the candidate, the same suites from a fetched
-`origin/main` for the same-day control (the control commit is recorded), and the v3 judge on the
+`origin/main` for the same-day control (the control commit is recorded), and the v4 judge on the
 candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
 default). `C7_CONFIRM=1` is required before spending. It
 stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
@@ -479,8 +490,13 @@ catalog stores no feature prose.
 fidelity, internal coherence, specificity and language, each 1–3 with English anchors and a
 justification before the score. The judge gets only the concept and the assembled sheet; it never
 gets the category, prompt version, human labels or result. It uses the same
-`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` and temperature `0`, two retries
-for an invalid response and then `not_judged`, its own ledger and a US$ 1.00 cap per suite.
+`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` (override
+`JUDGE_REASONING_EFFORT`) and temperature `0`, a `JUDGE_MAX_TOKENS` budget (default 8000, which
+fixes the earlier 4000-token length stop), two retries for an invalid response and then
+`not_judged`, its own ledger and a US$ 1.00 cap per suite. Rubric v4 records the 2026-12-09 user
+decision: English catalog names are acceptable in a pt-BR request and concept items outside the
+fixed package may live in `identity.conceptNotes`; a baseline re-evaluation under v4 is a paid
+judge run planned separately.
 `evals/generation/baselines/judge/` holds Paulo's 20 tuning labels and 10 reserved labels; only
 the tuning labels may change the rubric or prompt, and the reserved ones are validation only.
 `run.mjs` records the model, rubric, prompt, iteration, scores and cost; `report.mjs` reports
