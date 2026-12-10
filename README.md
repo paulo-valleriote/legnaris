@@ -70,7 +70,7 @@ Legnaris is live and in development.
 - Only 5E, through SRD 5.2.1. There are no user-made templates.
 - The interface is English only.
 - Opening and saving a sheet need the network. There is no offline editing.
-- Sheets cannot be exported or imported.
+- A sheet exports as a JSON file and imports back through the catalog (up to 1 MiB and one plan slot).
 - The campaign chat is the only real-time feature. The Game Master's view of a sheet can be a minute behind.
 - Production is one server and one database member: no failover, and backups are manual.
 - The load-test target for saves (100 requests per second, p95 under 200 ms) has no recorded passing run.
