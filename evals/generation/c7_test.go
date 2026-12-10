@@ -95,10 +95,9 @@ func TestC7CharacterJaccardIsInformative(t *testing.T) {
 			require.NoError(t, err)
 			var summary struct {
 				Jaccard struct {
-					Status            string `json:"status"`
-					CharacterStatus   string `json:"character_status"`
-					CharacterDecision string `json:"character_decision"`
-					Rows              []struct {
+					Status   string `json:"status"`
+					Decision string `json:"decision"`
+					Rows     []struct {
 						Block    string `json:"block"`
 						Category string `json:"category"`
 						Status   string `json:"status"`
@@ -107,8 +106,8 @@ func TestC7CharacterJaccardIsInformative(t *testing.T) {
 				} `json:"jaccard"`
 			}
 			require.NoError(t, json.Unmarshal(raw, &summary))
-			assert.Equal(t, "informative", summary.Jaccard.CharacterStatus)
-			assert.Contains(t, summary.Jaccard.CharacterDecision, "user decision 10/12")
+			assert.Equal(t, "info", summary.Jaccard.Status)
+			assert.Contains(t, summary.Jaccard.Decision, "user decision 11/12")
 			found := false
 			for _, row := range summary.Jaccard.Rows {
 				if row.Block == "character" && row.Category == "spells" {
@@ -119,7 +118,7 @@ func TestC7CharacterJaccardIsInformative(t *testing.T) {
 			assert.True(t, found, "character spells row missing")
 			markdown, err := os.ReadFile(filepath.Join(dir, "report.md"))
 			require.NoError(t, err)
-			assert.Contains(t, string(markdown), "Character Jaccard is informative only")
+			assert.Contains(t, string(markdown), "Jaccard is informative in all blocks")
 			assert.Contains(t, string(markdown), "| Block | Category | Candidate | n | Reference | n control |")
 		})
 	}
@@ -301,7 +300,7 @@ func TestC7JudgeThreshold(t *testing.T) {
 	}
 }
 
-func writeC7RepetitionFull(t *testing.T, work, pass, block string, cost float64) {
+func writeC7RepetitionFull(t *testing.T, work, pass, block string, cost, jaccard float64) {
 	t.Helper()
 	dir := filepath.Join(work, pass, "repetition-"+block)
 	require.NoError(t, os.MkdirAll(dir, 0o700))
@@ -312,7 +311,7 @@ func writeC7RepetitionFull(t *testing.T, work, pass, block string, cost float64)
 	}[block]
 	values := map[string]any{}
 	for _, category := range categories {
-		values[category] = map[string]any{"mean_jaccard": 0.1}
+		values[category] = map[string]any{"mean_jaccard": jaccard}
 	}
 	report := map[string]any{
 		"blocks": []any{map[string]any{
@@ -347,7 +346,11 @@ func TestC7PassRateIsInformative(t *testing.T) {
 			writeC7Metrics(t, dir, pass, suite, 1.0, 100, passRate)
 		}
 		for _, block := range []string{"character", "npc", "enemy"} {
-			writeC7RepetitionFull(t, dir, pass, block, 0.1)
+			jaccard := 0.1
+			if pass == "candidate" {
+				jaccard = 1.0
+			}
+			writeC7RepetitionFull(t, dir, pass, block, 0.1, jaccard)
 		}
 	}
 	repetitionBaseline, repetitionCases := writeC7PassRateRepetitionFixture(t, dir)
@@ -593,7 +596,7 @@ func TestC7JaccardDoesNotUseAStaleControlReport(t *testing.T) {
 	})
 }
 
-func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
+func TestC7NpcJaccardIsInformative(t *testing.T) {
 	if _, err := exec.LookPath("node"); err != nil {
 		t.Skip("node is not installed")
 	}
@@ -601,11 +604,10 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 		name        string
 		candidate   float64
 		withControl bool
-		want        string
 	}{
-		{name: "Happy path: below the same-day target", candidate: 0.10, withControl: true, want: "pass"},
-		{name: "Error: above the same-day target", candidate: 0.50, withControl: true, want: "fail"},
-		{name: "Edge: no same-day control is not measured", candidate: 0.10, withControl: false, want: "not measured"},
+		{name: "Happy path: below the target", candidate: 0.10, withControl: true},
+		{name: "Edge: above the target is still informative", candidate: 0.50, withControl: true},
+		{name: "Edge: no same-day control is still informative", candidate: 0.10, withControl: false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -693,16 +695,11 @@ func TestC7NpcJaccardUsesOnlyAMatchedSameDayControl(t *testing.T) {
 			}
 			require.NotNil(t, row)
 			require.NotNil(t, resources)
-			assert.Equal(t, tc.want, row.Status, row.Detail)
-			assert.Equal(t, tc.want, summary.Jaccard.Status)
+			assert.Equal(t, "info", row.Status, row.Detail)
+			assert.Equal(t, "info", summary.Jaccard.Status)
+			assert.Equal(t, "info", resources.Status)
 			if tc.withControl {
-				assert.Equal(t, "info", resources.Status)
 				assert.Contains(t, resources.Detail, "no free choices")
-			} else {
-				assert.Equal(t, "not measured", resources.Status)
-			}
-			if tc.want == "not measured" {
-				assert.Nil(t, row.Baseline)
 			}
 		})
 	}

@@ -19,7 +19,7 @@ const judgeLabelsReserved = arg('--judge-labels-reserved', join(here, 'baselines
 const judgeBaselineTuning = arg('--judge-baseline-tuning', join(here, 'baselines/judge/calibration/iteration-3/tuning-v3.jsonl'));
 const judgeBaselineReserved = arg('--judge-baseline-reserved', join(here, 'baselines/judge/calibration/iteration-3/reserved-v3.jsonl'));
 const judgeTolerance = Number(arg('--judge-tolerance', '5'));
-const characterJaccardDecision = 'Character Jaccard is informative only (user decision 10/12): the model stays free, the optimal-choice floor is accepted, and the C7 verdict does not use it.';
+const jaccardDecision = 'Jaccard is informative in all blocks (user decision 11/12): the model stays free, the optimal-choice floor is accepted, and the C7 verdict does not use it.';
 const repetitionCasesPath = arg('--repetition-cases', join(here, 'repetition/cases.json'));
 const controlCommit = arg('--control-commit', 'unknown');
 const outMd = arg('--out-md', join(work, 'c7-report.md'));
@@ -202,68 +202,33 @@ function jaccardRows() {
       const mismatchDetail = !countsMatch
         ? `candidate has ${candidateBlock?.valid_samples} samples, control has ${controlBlock?.valid_samples}`
         : (!conceptsMatch ? 'candidate and control concepts differ' : control.reason);
-      if (block === 'character') {
-        let detail = 'informative by user decision 10/12';
-        if (!sameDay && control.source === 'committed baseline') {
-          detail = 'informative; committed baseline (no matched control)';
-        } else if (!sameDay) {
-          detail = mismatchDetail || 'no matched control';
-        }
-        rows.push({
-          block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, n, control_n: controlN,
-          baseline: typeof reference === 'number' ? reference : null, committed_baseline: average,
-          reference_source: referenceSource, reference_detail: detail, target, noise, delta, status: 'info', detail,
-        });
-        continue;
-      }
       const candidateEmpty = typeof candidateValue !== 'number' && candidateCategory.concepts === 0;
       const controlEmpty = typeof controlValue !== 'number' && controlCategory.concepts === 0;
-      if (candidateEmpty && controlEmpty && control.source === 'same-day control' && countsMatch && conceptsMatch) {
-        rows.push({
-          block, category, candidate: null, n, control_n: controlN, baseline: null, committed_baseline: average,
-          reference_source: referenceSource, reference_detail: '', target: null, noise,
-          delta: null, status: 'info', detail: 'no free choices on either side',
-        });
-        continue;
-      }
-      if (!sameDay) {
-        rows.push({
-          block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, n, control_n: controlN,
-          baseline: null, committed_baseline: average, reference_source: referenceSource, reference_detail: mismatchDetail,
-          target: null, noise, delta: null, status: 'not measured', detail: mismatchDetail || 'no matched same-day control',
-        });
-        continue;
-      }
-      if (typeof controlValue === 'number' && controlValue === 0) {
-        rows.push({
-          block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, n, control_n: controlN,
-          baseline: controlValue, committed_baseline: average, reference_source: referenceSource, reference_detail: '',
-          target: 0, noise, delta, status: 'pass', detail: 'same-day control zero',
-        });
-        continue;
-      }
-      if (typeof candidateValue !== 'number') {
-        rows.push({
-          block, category, candidate: null, n, control_n: controlN, baseline: controlValue, committed_baseline: average,
-          reference_source: referenceSource, reference_detail: '', target, noise, delta: null,
-          status: 'not measured', detail: 'missing value',
-        });
-        continue;
-      }
-      let status = 'fail';
-      let detail = '';
-      if (candidateValue <= target) {
-        status = 'pass';
-      } else if (typeof noise === 'number' && Math.abs(delta) <= noise) {
-        status = 'pass';
-        detail = 'within baseline noise (Paulo exception)';
+      const matchedControl = control.source === 'same-day control' && countsMatch && conceptsMatch;
+      let detail;
+      if (matchedControl && candidateEmpty && controlEmpty) {
+        detail = 'no free choices on either side';
+      } else if (matchedControl && candidateEmpty) {
+        detail = 'candidate has no free choices';
+      } else if (matchedControl && controlEmpty) {
+        detail = 'control has no free choices';
+      } else if (sameDay) {
+        if (typeof candidateValue !== 'number') {
+          detail = 'missing value';
+        } else if (controlValue === 0) {
+          detail = 'same-day control zero';
+        } else {
+          detail = 'informative by user decision 11/12';
+        }
+      } else if (control.source === 'committed baseline') {
+        detail = 'informative; committed baseline (no matched control)';
       } else {
-        detail = 'above target';
+        detail = mismatchDetail || 'no matched control';
       }
       rows.push({
-        block, category, candidate: candidateValue, n, control_n: controlN, baseline: controlValue,
-        committed_baseline: average, reference_source: referenceSource, reference_detail: '',
-        target, noise, delta, status, detail,
+        block, category, candidate: typeof candidateValue === 'number' ? candidateValue : null, n, control_n: controlN,
+        baseline: typeof reference === 'number' ? reference : null, committed_baseline: average,
+        reference_source: referenceSource, reference_detail: detail, target, noise, delta, status: 'info', detail,
       });
     }
   }
@@ -388,10 +353,7 @@ const latencyMeasured = latencyRows.every((row) => row.p50.measured && row.p95.m
 const latencyStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((row) => row.p50.pass && row.p95.pass) ? 'pass' : 'fail');
 const failureStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((row) => row.failure.pass) ? 'pass' : 'fail');
 
-const gatedJaccard = jaccard.filter((row) => row.block !== 'character' && row.status !== 'info');
-const jaccardStatus = gatedJaccard.length === 0
-  ? 'info'
-  : (gatedJaccard.every((row) => row.status === 'pass') ? 'pass' : (gatedJaccard.some((row) => row.status === 'not measured') ? 'not measured' : 'fail'));
+const jaccardStatus = 'info';
 const judgeStatus = judge.some((row) => row.status === 'not measured')
   ? 'not measured'
   : (judge.filter((row) => row.status !== 'info').every((row) => row.status === 'pass') ? 'pass' : 'fail');
@@ -408,8 +370,7 @@ const lines = [
   '| Criterion | Value | Limit | Status |',
   '| --- | --- | --- | --- |',
   `| Delivered legality | ${deliveredDetail} | 100% | ${deliveredStatus.toUpperCase()} |`,
-  `| Jaccard (NPC/enemy) | ${jaccardStatus === 'pass' ? 'all NPC/enemy block/category means at or below the -20% target or within baseline noise' : jaccardStatus} | -20% per block/category with same-day control | ${jaccardStatus.toUpperCase()} |`,
-  `| Jaccard (character) | informative; n and matched control below | user decision 10/12 | INFO |`,
+  `| Jaccard | informative in all blocks; values, n, matched control and decision below | user decision 11/12 | INFO |`,
   `| Judge F/C/L | ${judgeStatus === 'pass' ? 'within tolerance' : judgeStatus} | baseline - ${judgeTolerance} pp | ${judgeStatus.toUpperCase()} |`,
   `| Cost | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
   `| p50/p95 | ${latencyStatus} | +20% per suite | ${latencyStatus.toUpperCase()} |`,
@@ -427,7 +388,7 @@ const lines = [
 for (const row of jaccard) {
   lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${row.n ?? 'n/a'} | ${num(row.baseline)} (${row.reference_source ?? 'baseline'}) | ${row.control_n ?? 'n/a'} | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
-lines.push('', characterJaccardDecision);
+lines.push('', jaccardDecision);
 lines.push('', '## Judge F/C/L', '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
 for (const row of judge) {
   lines.push(`| ${row.split} | ${row.criterion} | ${pct(row.candidate)}% | ${pct(row.baseline)}% | ${row.candidateJudged ?? 0}/${row.baselineJudged ?? 0} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
@@ -451,7 +412,7 @@ const summary = {
   control_commit: controlCommit,
   overall,
   delivered: { status: deliveredStatus, detail: deliveredDetail },
-  jaccard: { status: jaccardStatus, character_status: 'informative', character_decision: characterJaccardDecision, rows: jaccard },
+  jaccard: { status: jaccardStatus, decision: jaccardDecision, rows: jaccard },
   judge: { status: judgeStatus, tolerance: judgeTolerance, rows: judge },
   cost: { status: costStatus, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
   latency: { status: latencyStatus, rows: latencyRows },
