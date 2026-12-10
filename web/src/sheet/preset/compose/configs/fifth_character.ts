@@ -299,6 +299,7 @@ const pieces: readonly PresetPiece[] = [
       ),
       { path: 'identity.training', multiline: true },
       { path: 'identity.pendingChoices', multiline: true },
+      { path: 'identity.conceptNotes', multiline: true },
       ...paths(
         'identity.level',
         'identity.jackOfAllTrades',

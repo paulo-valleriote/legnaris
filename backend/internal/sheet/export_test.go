@@ -81,3 +81,21 @@ func TestExportFilename(t *testing.T) {
 		})
 	}
 }
+
+func TestService_Export_KeepsConceptNotes(t *testing.T) {
+	stored := sheet.Sheet{
+		ID: "01900000-0000-7000-8000-0000000000aa", OwnerID: "01900000-0000-7000-8000-0000000000bb",
+		TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Name: "Bran",
+		Data: map[string]any{"identity": map[string]any{"conceptNotes": "Longsword and shield; served in the city guard."}},
+	}
+	repo := mocks.NewMockRepository(t)
+	repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(&stored, nil).Once()
+	service := sheet.NewService(repo, nil, nil, logger.NewLogger(slog.LevelError), events.NoOp{})
+
+	doc, err := service.Export(context.Background(), stored.OwnerID, stored.ID)
+	require.NoError(t, err)
+	identity := doc.Sheet.Data["identity"].(map[string]any)
+	assert.Equal(t, "Longsword and shield; served in the city guard.", identity["conceptNotes"])
+	identity["conceptNotes"] = "changed"
+	assert.Equal(t, "Longsword and shield; served in the city guard.", stored.Data["identity"].(map[string]any)["conceptNotes"])
+}

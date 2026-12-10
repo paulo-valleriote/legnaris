@@ -113,7 +113,7 @@ func TestFifthTemplates_Registered(t *testing.T) {
 			identity: []string{
 				"name", fifthClassKey, fifthSubclassKey, fifthSpeciesKey, fifthBackgroundKey,
 				fifthSizeKey, fifthCreatureTypeKey, "level", fifthLanguagesKey, fifthToolsKey,
-				fifthTrainingKey, fifthPendingChoicesKey, fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
+				fifthTrainingKey, fifthPendingChoicesKey, fifthConceptNotesKey, fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
 			},
 		},
 		{

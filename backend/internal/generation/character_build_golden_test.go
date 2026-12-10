@@ -8,11 +8,11 @@ import (
 	"legnaris/backend/internal/generation"
 )
 
-const characterBuildGoldenRevision = 3
+const characterBuildGoldenRevision = 4
 
-const characterBuildGoldenPrompt = "69f21d0cb97358e21ca3b71853661e265723bdb4837c0bbe9eee2d5043ec90f0"
+const characterBuildGoldenPrompt = "d5d0d6cf0af083dc7541de1d408131d24f4356a708cb568f45cbd4b2624be305"
 
-const characterBuildGoldenSchema = "7fdf6f33e9be8ab0b097cd51b7337ca816deb1e63687715ec6034617fac98aa9"
+const characterBuildGoldenSchema = "6e0aafc2ac1a49fe4cbc41634488ae05c1eb33618257cdfa5ae67ba89d5cd844"
 
 func TestCharacterBuildPromptGolden(t *testing.T) {
 	selection := generation.Selection{Class: "Wizard", Species: "Human", Background: "Sage", Level: 20, Subclass: "Evoker", Seed: 7, Themes: []string{"fire"}}

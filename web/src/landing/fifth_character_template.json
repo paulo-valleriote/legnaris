@@ -138,6 +138,16 @@
               "max_length": 4000
             }
           },
+          "conceptNotes": {
+            "schema": {
+              "type": "text",
+              "label": "Concept notes",
+              "is_editable": true,
+              "default": 0,
+              "generatable": true,
+              "max_length": 600
+            }
+          },
           "jackOfAllTrades": {
             "schema": {
               "type": "number",

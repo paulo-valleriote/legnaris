@@ -44,6 +44,14 @@ describe('the identity long text fields', () => {
     expect(screen.getByRole('textbox', { name: 'Training' }).tagName).toBe('TEXTAREA');
   });
 
+  it('Happy path: concept notes draw a multiline box in the wide band', () => {
+    renderIdentity(true);
+
+    const notes = screen.getByRole('textbox', { name: 'Concept notes' });
+    expect(notes.tagName).toBe('TEXTAREA');
+    expect(document.querySelector('[data-field-path="identity.conceptNotes"]')).not.toBeNull();
+  });
+
   it('Happy path: a typed choice list keeps its line breaks in the pending edit', async () => {
     const user = userEvent.setup();
     const { store } = renderIdentity(true);
