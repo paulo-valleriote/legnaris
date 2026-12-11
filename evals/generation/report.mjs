@@ -107,7 +107,13 @@ const mechanicalPassed = mechanicalEntries.filter((entry) => Number(entry.mechan
 const mechanicalRate = mechanicalCases > 0 ? (mechanicalPassed * 100) / mechanicalCases : null;
 const mechanicalIllegal = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) > 0);
 const modelErrorRate = mechanicalCases > 0 ? (mechanicalIllegal.length * 100) / mechanicalCases : null;
-const extraAttempts = traceCasesList.reduce((sum, item) => sum + Math.max(0, Number(item.attempts ?? 0) - 1), 0);
+// A trace has one record per model call and per repair, so count model calls per case and subtract one per case.
+const callsPerConcept = new Map();
+for (const entry of traceEntries) {
+  if (typeof entry.raw_output !== 'string' || entry.raw_output === '') continue;
+  callsPerConcept.set(entry.concept, (callsPerConcept.get(entry.concept) ?? 0) + 1);
+}
+const extraAttempts = [...callsPerConcept.values()].reduce((sum, calls) => sum + Math.max(0, calls - 1), 0);
 const extraAttemptLabel = extraAttempts === 1 ? 'attempt' : 'attempts';
 if (deliveredIllegal.length > 0) {
   problems.push(`${deliveredIllegal.length} delivered sheet(s) are illegal`);

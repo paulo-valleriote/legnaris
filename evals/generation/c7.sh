@@ -70,6 +70,9 @@ if [[ "$control" == "1" ]]; then
   control_run="$control_root/evals/generation/run.sh.c7"
   cp "$root/evals/generation/repetition.sh" "$control_root/evals/generation/repetition.sh"
   cp "$root/evals/generation/repetition.mjs" "$control_root/evals/generation/repetition.mjs"
+  # Freeze the eval inputs: control runs the same datasets and assertions as the candidate, not main's older copies.
+  cp -R "$root/evals/generation/suites/." "$control_root/evals/generation/suites/"
+  cp -R "$root/evals/generation/assertions/." "$control_root/evals/generation/assertions/"
   cp "$control_root/evals/generation/run.sh" "$control_run"
   python3 - "$control_run" <<'PY'
 import sys
@@ -271,7 +274,7 @@ run_pass() {
 printf 'c7: cap US$ %s, control %s, artifacts %s\n' "$cap" "$control" "$work"
 run_pass candidate 1
 if [[ "$control" == "1" ]]; then
-  run_pass control 0
+  run_pass control 1
 fi
 final_total="$(total_spend)"
 if node -e 'process.exit(Number(process.argv[1]) > Number(process.argv[2]) ? 0 : 1)' "$final_total" "$cap"; then

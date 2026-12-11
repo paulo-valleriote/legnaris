@@ -141,21 +141,25 @@ function extract(response) {
     const reasoning = response?.usage?.completion_tokens_details?.reasoning_tokens ?? 'unknown';
     const error = new Error(`judge response has no content (finish_reason=${finish}, completion_tokens=${completion}, reasoning_tokens=${reasoning})`);
     error.cost = cost;
+    error.finishReason = choice?.finish_reason ?? null;
     throw error;
   }
   let parsed;
+  const finishReason = choice?.finish_reason ?? null;
   try {
     parsed = JSON.parse(content);
   } catch (error) {
     error.cost = cost;
+    error.finishReason = finishReason;
     throw error;
   }
   if (!validJudge(parsed)) {
     const error = new Error('judge response does not match the rubric schema');
     error.cost = cost;
+    error.finishReason = finishReason;
     throw error;
   }
-  return { parsed, cost, model: response.model || model };
+  return { parsed, cost, model: response.model || model, finishReason };
 }
 
 let failed = false;
@@ -164,6 +168,7 @@ for (const item of cases) {
   let result = null;
   let totalCost = 0;
   let attempts = 0;
+  let lastFinish = null;
   for (let attempt = 0; attempt <= 2; attempt++) {
     attempts = attempt + 1;
     if (ledgerHasUnknown()) {
@@ -194,6 +199,7 @@ for (const item of cases) {
         recordCost(0, false);
       }
       lastError = error instanceof Error ? error.message : String(error);
+      lastFinish = error?.finishReason ?? null;
     }
   }
   const entry = {
@@ -209,6 +215,7 @@ for (const item of cases) {
     reasoning_effort: reasoningEffort,
     temperature: 0,
     attempts,
+    finish_reason: result ? result.finishReason : lastFinish,
     cost_usd: totalCost,
     latency_ms: result ? result.latency : 0,
     at: new Date().toISOString(),

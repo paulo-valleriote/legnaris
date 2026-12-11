@@ -502,6 +502,12 @@ record mentions an Initiative bonus. Empty feature text is exposed by
 `CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
 catalog stores no feature prose.
 
+### C7 harness comparison (LGN-618)
+
+- The C7 control is judged with the same rubric (v4) on the same datasets and assertions as the candidate; the baseline is the same-day control. Without a same-day control judged with v4, the judge gate is not measured; the committed v3 calibration is not used.
+- `extra_attempts` counts model calls per case minus one (not per trace record). The judge row records `finish_reason`.
+- Still open: the rotulagem labels for A05/A11/R06 and the Oath of Devotion spell text need a QA/PO decision.
+
 ### Judge calibration
 
 `evals/generation/judge` prepares the four-criterion LLM judge without running it in CI:
