@@ -26,7 +26,7 @@ func TestOathOfDevotionSpellsTextOnSheet(t *testing.T) {
 		switch feature["name"] {
 		case "Oath of Devotion Spells":
 			found = true
-			assert.Equal(t, "You always have the following spells prepared: Protection from Evil and Good and Shield of Faith (Paladin level 3); Aid and Zone of Truth (level 5); Beacon of Hope and Dispel Magic (level 9). These spells are always prepared and do not count against the number of spells you can prepare.", feature["text"])
+			assert.Equal(t, "Always prepared, not counted against your prepared limit: Protection from Evil and Good, Shield of Faith (3); Aid, Zone of Truth (5); Beacon of Hope, Dispel Magic (9); Freedom of Movement, Guardian of Faith (13); Commune, Flame Strike (17).", feature["text"])
 		case "Sacred Weapon":
 			assert.Empty(t, feature["text"])
 		}
