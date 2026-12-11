@@ -77,12 +77,18 @@ function ensureControlMetrics(suite) {
 }
 
 function judgePath(split) {
-  const baselineJudgePath = split === 'tuning' ? judgeBaselineTuning : judgeBaselineReserved;
   const labels = split === 'tuning' ? judgeLabelsTuning : judgeLabelsReserved;
   const dir = join(work, 'candidate', 'judge');
   const paths = existsSync(dir)
     ? readdirSync(dir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(dir, name)).sort()
     : [];
+  // Baseline: the same-day control judged with the same rubric (v4). Fall back to the committed v3 calibration only when the control was not judged.
+  const controlDir = join(work, 'control', 'judge');
+  const controlPaths = existsSync(controlDir)
+    ? readdirSync(controlDir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(controlDir, name)).sort()
+    : [];
+  const baselineSource = controlPaths.length > 0 ? 'same-day control (rubric-v4)' : 'committed calibration (rubric-v3)';
+  const baselineJudgePath = controlPaths.length > 0 ? controlPaths.join(',') : (split === 'tuning' ? judgeBaselineTuning : judgeBaselineReserved);
   const candidateJson = join(work, 'candidate', 'judge', `report-${split}.json`);
   const baselineJson = join(work, 'candidate', 'judge', `baseline-${split}.json`);
   if (paths.length > 0) {
@@ -99,7 +105,7 @@ function judgePath(split) {
   }
   const candidate = existsSync(candidateJson) ? readJSON(candidateJson) : null;
   const baselineReport = existsSync(baselineJson) ? readJSON(baselineJson) : null;
-  return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport };
+  return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport, baselineSource };
 }
 
 function countSampleFiles(root) {
@@ -267,6 +273,7 @@ function judgeRows() {
         candidate: candidate.exactRate,
         baseline: baseline.exactRate,
         candidateJudged: candidate.judged,
+        baselineSource: result.baselineSource,
         baselineJudged: baseline.judged,
         tolerance: judgeTolerance,
         status,
@@ -394,7 +401,8 @@ for (const row of jaccard) {
   lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${row.n ?? 'n/a'} | ${num(row.baseline)} (${row.reference_source ?? 'baseline'}) | ${row.control_n ?? 'n/a'} | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
 lines.push('', jaccardDecision);
-lines.push('', '## Judge F/C/L', '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
+const judgeBaselineSources = [...new Set(judge.map((row) => row.baselineSource).filter(Boolean))];
+lines.push('', '## Judge F/C/L', '', `Baseline: ${judgeBaselineSources.join('; ') || 'not measured'}`, '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
 for (const row of judge) {
   lines.push(`| ${row.split} | ${row.criterion} | ${pct(row.candidate)}% | ${pct(row.baseline)}% | ${row.candidateJudged ?? 0}/${row.baselineJudged ?? 0} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
