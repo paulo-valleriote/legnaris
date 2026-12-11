@@ -13,6 +13,12 @@ import {
   requireNumber,
 } from '../parse';
 
+export interface AggregateSchema {
+  readonly list: string;
+  readonly field: string;
+  readonly op: 'sum' | 'count';
+}
+
 export interface FieldSchema {
   readonly type: string;
   readonly label: string;
@@ -25,6 +31,7 @@ export interface FieldSchema {
   readonly columnLabel?: string;
   readonly flag?: boolean;
   readonly maxLength?: number;
+  readonly aggregate?: AggregateSchema;
 }
 
 export interface LeafNode {
@@ -118,6 +125,20 @@ function parseDependsOn(value: unknown): readonly (readonly string[])[] | undefi
   });
 }
 
+function parseAggregate(value: unknown): AggregateSchema | undefined {
+  if (value === undefined || value === null) {
+    return undefined;
+  }
+  if (!isPlainObject(value)) {
+    throw drift('template aggregate is not an object');
+  }
+  const op = requireString(value, 'op');
+  if (op !== 'sum' && op !== 'count') {
+    throw drift('template aggregate op is neither sum nor count');
+  }
+  return { list: requireString(value, 'list'), field: requireString(value, 'field'), op };
+}
+
 function parseFieldSchema(value: unknown): FieldSchema {
   if (!isPlainObject(value)) {
     throw drift('template leaf schema is not an object');
@@ -134,6 +155,7 @@ function parseFieldSchema(value: unknown): FieldSchema {
     optionLabel: optionalString(value, 'option_label'),
     columnLabel: optionalString(value, 'column_label'),
     flag: optionalBoolean(value, 'flag'),
+    aggregate: parseAggregate(value['aggregate']),
     ...(value['max_length'] === undefined || value['max_length'] === null
       ? {}
       : { maxLength: requireNumber(value, 'max_length') }),

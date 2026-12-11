@@ -972,7 +972,8 @@ per-Template code. The fourteen kinds are:
   pressed toggle that commits through `usePresetCommit` and is named for what it does (a filled
   pip offers to clear to its own index minus one), and a zero maximum draws nothing. A track shows
   its filled count, and may declare a group `heading`, a short visible `label` (accessible names keep
-  the field label) and `critical`.
+  the field label) and `critical`; a track draws at most 40 pips, so a nonsensical maximum cannot
+  freeze or blank the page.
 - `abilityGrid` — one cell per bound `score`/`modifier` pair, the signed modifier rolled inside an
   accent ring and the score edited through the boxed `InlineEdit`, so the roll target and the edit
   target never look alike.

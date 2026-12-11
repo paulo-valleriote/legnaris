@@ -146,6 +146,12 @@ describe('the pips piece', () => {
     expect(screen.getByRole('group', { name: /Charges Used/ })).toBeInTheDocument();
   });
 
+  it('Edge: a huge max draws the capped markers instead of crashing the page', () => {
+    renderPreset(<Pips piece={pips('charges.used', 999999999999)} />);
+
+    expect(screen.getAllByRole('button', { name: /Charges Used/ })).toHaveLength(40);
+  });
+
   it('Happy path: a pip commits the new count through the edit store', async () => {
     const user = userEvent.setup();
     const { store } = renderPreset(<Pips piece={pips('charges.used', 'charges.limit')} />);

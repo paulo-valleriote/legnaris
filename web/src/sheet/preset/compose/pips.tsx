@@ -19,11 +19,13 @@ interface PipsBodyProps {
 
 type PipsDecoration = Pick<PresetPipsPiece, 'heading' | 'label' | 'critical'>;
 
+const MAX_PIP_MARKERS = 40;
+
 function pipLimit(max: number): number {
   if (!Number.isFinite(max)) {
     return 0;
   }
-  return Math.max(0, Math.trunc(max));
+  return Math.min(MAX_PIP_MARKERS, Math.max(0, Math.trunc(max)));
 }
 
 function pipCount(value: unknown, limit: number): number {
