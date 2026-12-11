@@ -64,6 +64,13 @@ func newWorkerFixture(t *testing.T, threshold int) workerFixture {
 
 func newWorkerFixtureWithNow(t *testing.T, threshold int, now func() time.Time) workerFixture {
 	t.Helper()
+	f := newUnrecordedWorkerFixtureWithNow(t, threshold, now)
+	f.jobs.EXPECT().RecordPrompt(mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
+	return f
+}
+
+func newUnrecordedWorkerFixtureWithNow(t *testing.T, threshold int, now func() time.Time) workerFixture {
+	t.Helper()
 	f := workerFixture{
 		jobs:    mocks.NewMockJobStore(t),
 		catalog: mocks.NewMockCatalog(t),
@@ -867,7 +874,7 @@ func TestWorkerProcess_RecordsPromptVersionAndActualModel(t *testing.T) {
 	})
 }
 
-func TestWorkerProcess_CharacterOrderRetriesIncompleteBuild(t *testing.T) {
+func TestWorkerProcess_CharacterOrderCorrectsIncompleteBuildWithoutRetry(t *testing.T) {
 	f := newWorkerFixture(t, 5)
 	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
 	dag := fixtureDAG(t, tmpl)
@@ -898,18 +905,6 @@ func TestWorkerProcess_CharacterOrderRetriesIncompleteBuild(t *testing.T) {
 	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
 		return strings.Contains(string(req.Schema), `"build"`)
 	})).Return(llm.Response{Output: incompleteJSON}, nil).Once()
-
-	complete := characterBuildFromSchema(t, selection)
-	completeOrder := generation.CharacterOrder{
-		Name: "Bran", Species: selection.Species,
-		Order: []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"},
-		Build: &complete,
-	}
-	completeJSON, err := json.Marshal(completeOrder)
-	require.NoError(t, err)
-	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
-		return strings.Contains(req.Prompt, "mechanical violations")
-	})).Return(llm.Response{Output: completeJSON}, nil).Once()
 
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)
@@ -963,7 +958,7 @@ func TestWorkerProcess_CharacterOrderFillsUnconstrainedChoicesWithoutRetry(t *te
 	require.NoError(t, f.worker.Process(context.Background(), jobID))
 }
 
-func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
+func TestWorkerProcess_CharacterOrderDeliversCorrectedBuildOnFirstCall(t *testing.T) {
 	f := newWorkerFixture(t, 5)
 	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
 	dag := fixtureDAG(t, tmpl)
@@ -977,7 +972,7 @@ func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
 	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter","fightingStyle":"Fireball","skillful":"not-a-skill","versatileFeat":"not-a-feat","weaponMastery":["Fireball"]}}`)
 	f.client.EXPECT().Generate(mock.Anything, mock.MatchedBy(func(req llm.Request) bool {
 		return strings.Contains(string(req.Schema), `"build"`)
-	})).Return(llm.Response{Output: incomplete}, nil).Times(generation.MaxSchemaRetries + 1)
+	})).Return(llm.Response{Output: incomplete}, nil).Once()
 
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)
@@ -996,7 +991,7 @@ func TestWorkerProcess_CharacterOrderDeliversCorrectedBuild(t *testing.T) {
 	require.NoError(t, f.worker.Process(context.Background(), jobID))
 }
 
-func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
+func TestWorkerProcess_CharacterOrderDeliversCorrectedBuildWithoutAskingAgain(t *testing.T) {
 	f := newWorkerFixture(t, 5)
 	tmpl := fifthTemplateFixture(t, "fifth_character_v1")
 	dag := fixtureDAG(t, tmpl)
@@ -1009,7 +1004,6 @@ func TestWorkerProcess_CharacterOrderUsesEarlierCorrectedBuild(t *testing.T) {
 	f.jobs.EXPECT().ClaimQueued(mock.Anything, jobID, mock.Anything, f.lease()).Return(doc, true, nil).Once()
 	incomplete := json.RawMessage(`{"name":"Bran","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)
 	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: incomplete}, nil).Once()
-	f.client.EXPECT().Generate(mock.Anything, mock.Anything).Return(llm.Response{Output: json.RawMessage(`not json`)}, nil).Twice()
 
 	f.jobs.EXPECT().Complete(mock.Anything, jobID, mock.MatchedBy(func(values map[string]any) bool {
 		identity := values["identity"].(map[string]any)

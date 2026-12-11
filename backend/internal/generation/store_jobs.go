@@ -72,14 +72,7 @@ func (s *MongoStore) FailExpired(ctx context.Context, id string, now time.Time, 
 
 func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, meta Metadata) (Document, bool, error) {
 	update := bson.D{
-		{Key: operatorSet, Value: bson.D{
-			{Key: fieldStatus, Value: StatusFailed},
-			{Key: fieldErrorCode, Value: code},
-			{Key: fieldPromptVersion, Value: meta.PromptVersion},
-			{Key: fieldCatalogVersion, Value: meta.CatalogVersion},
-			{Key: fieldModel, Value: meta.Model},
-			{Key: fieldSpellSeed, Value: meta.Seed},
-		}},
+		{Key: operatorSet, Value: failFields(code, meta)},
 		{Key: operatorUnset, Value: releaseFields()},
 	}
 	var before Document
@@ -92,6 +85,32 @@ func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, 
 		return Document{}, false, fmt.Errorf("fail generation: %w", err)
 	}
 	return before, true, nil
+}
+
+func failFields(code string, meta Metadata) bson.D {
+	fields := bson.D{
+		{Key: fieldStatus, Value: StatusFailed},
+		{Key: fieldErrorCode, Value: code},
+	}
+	if meta.PromptVersion != "" {
+		fields = append(fields, bson.E{Key: fieldPromptVersion, Value: meta.PromptVersion})
+	}
+	if meta.CatalogVersion != "" {
+		fields = append(fields, bson.E{Key: fieldCatalogVersion, Value: meta.CatalogVersion})
+	}
+	if meta.Model != "" {
+		fields = append(fields, bson.E{Key: fieldModel, Value: meta.Model})
+	}
+	return append(fields, bson.E{Key: fieldSpellSeed, Value: meta.Seed})
+}
+
+func (s *MongoStore) RecordPrompt(ctx context.Context, id, promptVersion string) error {
+	filter := bson.D{{Key: fieldID, Value: id}, {Key: fieldStatus, Value: StatusRunning}}
+	update := bson.D{{Key: operatorSet, Value: bson.D{{Key: fieldPromptVersion, Value: promptVersion}}}}
+	if _, err := s.generations.UpdateOne(ctx, filter, update); err != nil {
+		return fmt.Errorf("record prompt version of generation %s: %w", id, err)
+	}
+	return nil
 }
 
 func releaseFields() bson.D {
