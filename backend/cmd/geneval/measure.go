@@ -51,6 +51,7 @@ type kindCalls struct {
 	MaxCalls         int         `json:"max_calls"`
 	Histogram        map[int]int `json:"calls_histogram"`
 	PromptTokens     int         `json:"prompt_tokens"`
+	PromptPerCall    int         `json:"prompt_tokens_per_call"`
 	CompletionTokens int         `json:"completion_tokens"`
 }
 
@@ -89,7 +90,16 @@ func summarizeTraces(paths []string) (map[string]*kindCalls, error) {
 			return nil, err
 		}
 	}
+	for _, total := range totals {
+		if total.Calls > 0 {
+			total.PromptPerCall = total.PromptTokens / total.Calls
+		}
+	}
 	return totals, nil
+}
+
+func isDeterministicFallback(entry traceEntry) bool {
+	return entry.Status == traceStatusSuccess && entry.FinishReason == "" && entry.RawOutput == ""
 }
 
 func summarizeTraceFile(path string, totals map[string]*kindCalls) error {
@@ -120,7 +130,7 @@ func summarizeTraceFile(path string, totals map[string]*kindCalls) error {
 		if err := sharedjson.DecodeBytes(scanner.Bytes(), &entry); err != nil {
 			return fmt.Errorf("%s: %w", path, err)
 		}
-		if strings.HasPrefix(entry.Error, measureSummaryError) {
+		if strings.HasPrefix(entry.Error, measureSummaryError) || isDeterministicFallback(entry) {
 			continue
 		}
 		if open == nil || entry.Attempt == measureFirstAttempt || open.kind != entry.Kind {

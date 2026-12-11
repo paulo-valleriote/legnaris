@@ -59,8 +59,8 @@ func TestSummarizeTraces(t *testing.T) {
 	t.Run("Happy path: lines are grouped into generations by the first attempt", func(t *testing.T) {
 		path := writeTrace(t,
 			traceEntry{Kind: "character", Attempt: 1, Status: traceStatusRetry, PromptTokens: 100, CompletionTokens: 10},
-			traceEntry{Kind: "character", Attempt: 2, Status: traceStatusSuccess, PromptTokens: 100, CompletionTokens: 10},
-			traceEntry{Kind: "character", Attempt: 1, Status: traceStatusSuccess, PromptTokens: 50, CompletionTokens: 5},
+			traceEntry{Kind: "character", Attempt: 2, Status: traceStatusSuccess, FinishReason: "stop", RawOutput: "{}", PromptTokens: 100, CompletionTokens: 10},
+			traceEntry{Kind: "character", Attempt: 1, Status: traceStatusSuccess, FinishReason: "stop", RawOutput: "{}", PromptTokens: 50, CompletionTokens: 5},
 		)
 
 		totals, err := summarizeTraces([]string{path})
@@ -73,6 +73,7 @@ func TestSummarizeTraces(t *testing.T) {
 		assert.Equal(t, map[int]int{1: 1, 2: 1}, character.Histogram)
 		assert.Equal(t, 250, character.PromptTokens)
 		assert.Equal(t, 25, character.CompletionTokens)
+		assert.Equal(t, 83, character.PromptPerCall)
 	})
 
 	t.Run("Edge: the summary line after a rejected generation is not a call", func(t *testing.T) {
@@ -93,6 +94,21 @@ func TestSummarizeTraces(t *testing.T) {
 		totals, err := summarizeTraces([]string{path})
 		require.NoError(t, err)
 		assert.Empty(t, totals)
+	})
+
+	t.Run("Edge: a deterministic fallback entry after the calls is not a call", func(t *testing.T) {
+		path := writeTrace(t,
+			traceEntry{Kind: "character", Attempt: 1, Status: traceStatusRepair, FinishReason: "stop", RawOutput: "{}", PromptTokens: 100},
+			traceEntry{Kind: "character", Attempt: 3, Status: traceStatusSuccess, PromptTokens: 0},
+		)
+
+		totals, err := summarizeTraces([]string{path})
+		require.NoError(t, err)
+		character := totals["character"]
+		assert.Equal(t, 1, character.Cases)
+		assert.Equal(t, 1, character.Calls)
+		assert.Equal(t, 1, character.MaxCalls)
+		assert.Equal(t, 100, character.PromptPerCall)
 	})
 
 	t.Run("Error: a line that is not JSON fails the summary", func(t *testing.T) {
