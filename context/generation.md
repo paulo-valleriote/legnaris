@@ -466,6 +466,11 @@ rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
 
+### Character fallback legality (LGN-615)
+
+- The deterministic fallback fill never offers a feat the character already has through the class: when the class grants a Fighting Style, every Fighting Style feat is removed from the origin and ASI feat options and counted as used, so a sheet cannot hold two styles. The regression fixture is `backend/internal/generation/testdata/fallback_legality/ranger_level15_human.json`.
+- Open: the worker still does not run the sheet checker on the fallback sheet (LGN-615 part b is waiting for product approval); the checker runs only in geneval.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block

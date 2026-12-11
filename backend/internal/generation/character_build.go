@@ -225,6 +225,10 @@ func characterBuildOptionsForMode(selection Selection, class catalog.Class, filt
 	if len(options.tools) == 0 {
 		options.tools = nil
 	}
+	for _, style := range options.fightingStyles {
+		options.originFeats = characterOptionsExcept(options.originFeats, style)
+		options.asiFeats = characterOptionsExcept(options.asiFeats, style)
+	}
 	feat, ok := findFeat(catalog.MustLoadFeats().Feats, background.FeatID)
 	if ok {
 		if !feat.Repeatable {
