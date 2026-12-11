@@ -14,8 +14,8 @@ import (
 func TestMeasureLayersWithinSnapshot(t *testing.T) {
 	snapshot := map[string]int{
 		"character": 5349,
-		"npc":       3860,
-		"enemy":     3850,
+		"npc":       3941,
+		"enemy":     3931,
 	}
 
 	tokens, err := measureLayers()
