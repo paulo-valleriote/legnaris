@@ -682,3 +682,32 @@ func TestRunCharacterBuildSeedChangesSpellCrop(t *testing.T) {
 	assert.Equal(t, first.System, again.System)
 	assert.Equal(t, string(first.Schema), string(again.Schema))
 }
+
+func TestRunTraceRecordsResponseMetadataOnError(t *testing.T) {
+	env := baseEnv(t)
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{
+			Model:        "probe/model",
+			Provider:     "together",
+			FinishReason: "length",
+			Usage:        llm.Usage{PromptTokens: 900, CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.0015)},
+		},
+		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}}}
+	code, _, _ := runWithClient(t, env, client, "a veteran city guard")
+	require.NotZero(t, code)
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var entry traceEntry
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+	assert.Equal(t, traceStatusError, entry.Status)
+	assert.Equal(t, "length", entry.FinishReason)
+	assert.Equal(t, "together", entry.Provider)
+	assert.Equal(t, 900, entry.PromptTokens)
+	assert.Equal(t, 6000, entry.CompletionTokens)
+	assert.Equal(t, 6000, entry.ReasoningTokens)
+	assert.Contains(t, entry.Error, "completion content is empty")
+}

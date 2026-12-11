@@ -98,8 +98,9 @@ func TestGenerationID(t *testing.T) {
 }
 
 func TestResponseCarriesModel(t *testing.T) {
-	response := llm.Response{Model: "deepseek/deepseek-v4.1-flash-1017"}
+	response := llm.Response{Model: "deepseek/deepseek-v4.1-flash-1017", Provider: "together"}
 	assert.Equal(t, "deepseek/deepseek-v4.1-flash-1017", response.Model)
+	assert.Equal(t, "together", response.Provider)
 }
 
 func TestUsageCost(t *testing.T) {
