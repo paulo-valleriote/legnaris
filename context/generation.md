@@ -476,7 +476,11 @@ ledger/report patch, so a supplied worktree is not modified.
 ### Character fallback legality (LGN-615)
 
 - The deterministic fallback fill never offers a feat the character already has through the class: when the class grants a Fighting Style, every Fighting Style feat is removed from the origin and ASI feat options and counted as used, so a sheet cannot hold two styles. The regression fixture is `backend/internal/generation/testdata/fallback_legality/ranger_level15_human.json`.
-- Open: the worker still does not run the sheet checker on the fallback sheet (LGN-615 part b is waiting for product approval); the checker runs only in geneval.
+- Decided by the user: the worker does not re-validate the fallback sheet (LGN-615 part b is not built). The fallback still delivers the sheet even when the sheet checker finds a violation, with no re-validation, refund or interface warning; the checker runs only in geneval.
+
+### Oath of Devotion Spells text (LGN-618)
+
+- The sheet's `Oath of Devotion Spells` feature carries the always-prepared text approved by QA (235 characters; the feature text field is limited to 300). It is set in `characterRecordOathOfDevotionSpells`, which runs on the base feature list, so both the fill path and the build path record it. The text names the spells for levels 3, 5, 9, 13 and 17, as in `subclasses.json`. Regression test: `character_oath_test.go`.
 
 ### Armor generation normalization
 
