@@ -108,8 +108,16 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	templateID := flags.String("template", "", "template id; empty uses the default template")
 	kindFlag := flags.String("kind", string(defaultEvalKind), "sheet kind")
 	seedFlag := flags.Int64("seed", 0, "spell crop seed; 0 picks a random generation seed")
+	layersFlag := flags.Bool("layers", false, "print the estimated prompt tokens per layer for each sheet kind, without calling the provider")
+	traceSummaryFlag := flags.Bool("trace-summary", false, "summarize provider calls per generation from the trace files given as arguments")
 	if err := flags.Parse(args); err != nil {
 		return 2
+	}
+	if *layersFlag {
+		return printLayers(stdout, stderr)
+	}
+	if *traceSummaryFlag {
+		return printTraceSummary(flags.Args(), stdout, stderr)
 	}
 
 	kind := plan.SheetKind(strings.TrimSpace(*kindFlag))
