@@ -19,7 +19,7 @@ type fallbackFixture struct {
 	Outputs []string `json:"outputs"`
 }
 
-func fallbackDeliveredViolations(t *testing.T, name string) []string {
+func fallbackAssembledSheet(t *testing.T, name string) map[string]any {
 	t.Helper()
 	raw, err := os.ReadFile(filepath.Join("testdata", "fallback_legality", name+".json"))
 	require.NoError(t, err)
@@ -43,13 +43,32 @@ func fallbackDeliveredViolations(t *testing.T, name string) []string {
 	dag := fixtureDAG(t, tmpl)
 	assembled, err := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
 	require.NoError(t, err)
-	return generation.DeliveredSheetViolations(plan.KindCharacter, assembled)
+	return assembled
+}
+
+func fallbackDeliveredViolations(t *testing.T, name string) []string {
+	t.Helper()
+	return generation.DeliveredSheetViolations(plan.KindCharacter, fallbackAssembledSheet(t, name))
 }
 
 func TestFallbackFillDeliversLegalSheetsForRecordedCases(t *testing.T) {
-	for _, name := range []string{"ranger_level15_human"} {
+	for _, name := range []string{"ranger_level15_human", "nomad_level1_elf"} {
 		t.Run(name, func(t *testing.T) {
 			assert.Empty(t, fallbackDeliveredViolations(t, name))
 		})
 	}
+}
+
+func TestKeenSensesChoiceIsRecordedOnTheSheet(t *testing.T) {
+	sheet := fallbackAssembledSheet(t, "nomad_level1_elf")
+	features := sheet["features"].(map[string]any)["list"].(map[string]any)
+	found := false
+	for _, raw := range features {
+		feature := raw.(map[string]any)
+		if feature["name"] == "Keen Senses" {
+			found = true
+			assert.Regexp(t, `^Chosen: (insight|perception|survival)$`, feature["text"])
+		}
+	}
+	assert.True(t, found, "Keen Senses feature missing")
 }

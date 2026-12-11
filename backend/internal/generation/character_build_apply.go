@@ -93,6 +93,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	values["spells"] = map[string]any{characterKeyList: characterBuildSpells(selection, class, species, background, subclass, level, build, fillDefaults, &violations)}
 	characterBuildGrantSpellcasting(values, class, species, build)
 	features := values["features"].(map[string]any)[characterKeyList].([]any)
+	characterRecordKeenSenses(features, build)
 	features = append(features, characterBuildFeatures(class, species, background, subclass, level, build)...)
 	if len(features) > 50 {
 		features = features[:50]
@@ -455,7 +456,11 @@ func characterFillRequestUnconstrainedSkills(class catalog.Class, species catalo
 		characterFillUnusedEnumSeeded(&build.Skillful, characterSkills, used, seed, "skillful", &ignored)
 	}
 	if species.Name == characterSpeciesElf {
-		characterFillUnusedEnumSeeded(&build.KeenSenses, []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}, used, seed, "keenSenses", &ignored)
+		keen := []string{characterSkillInsight, characterSkillPerception, characterSkillSurvival}
+		if len(characterUnusedOptions(keen, used)) == 0 {
+			characterFreeKeenSenses(class, background, build, used, keen, seed)
+		}
+		characterFillUnusedEnumSeeded(&build.KeenSenses, keen, used, seed, "keenSenses", &ignored)
 	}
 	if class.Name == characterClassNameRanger && level >= 2 {
 		characterFillProficientSkillSeeded(&build.DeftExplorerSkill, characterProficientSkills(class, background), background, build, seed, "deftExplorer", &ignored)
@@ -1920,4 +1925,68 @@ func characterOptionsExcept(options []string, excluded string) []string {
 		}
 	}
 	return out
+}
+
+const characterFeatureKeenSenses = "Keen Senses"
+
+func characterFreeKeenSenses(class catalog.Class, background catalog.Background, build *CharacterBuild, used map[string]bool, keen []string, seed int64) {
+	backgroundHas := func(skill string) bool {
+		for _, name := range background.Skills {
+			if name == skill {
+				return true
+			}
+		}
+		return false
+	}
+	var movable []string
+	for _, skill := range build.Skills {
+		for _, option := range keen {
+			if skill == option && !backgroundHas(skill) {
+				movable = append(movable, skill)
+			}
+		}
+	}
+	if len(movable) == 0 {
+		return
+	}
+	moved := characterSeededOption(movable, seed, "keenSensesSwap")
+	legal := characterLegalSkills(class, background)
+	reserved := map[string]bool{}
+	for skill := range used {
+		reserved[skill] = true
+	}
+	delete(reserved, moved)
+	for _, option := range keen {
+		if option != moved {
+			reserved[option] = true
+		}
+	}
+	replacement := characterFirstUnusedOptionsSeeded(legal, reserved, 1, seed, "keenSensesClassSwap")
+	if len(replacement) == 0 {
+		return
+	}
+	next := make([]string, 0, len(build.Skills))
+	for _, skill := range build.Skills {
+		if skill != moved {
+			next = append(next, skill)
+		}
+	}
+	build.Skills = append(next, replacement...)
+	delete(used, moved)
+	used[replacement[0]] = true
+}
+
+func characterRecordKeenSenses(features []any, build *CharacterBuild) {
+	if build.KeenSenses == "" {
+		return
+	}
+	for _, raw := range features {
+		feature, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name, _ := feature[characterKeyName].(string); name == characterFeatureKeenSenses {
+			feature[characterKeyText] = "Chosen: " + build.KeenSenses
+		}
+	}
 }
