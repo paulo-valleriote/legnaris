@@ -28,7 +28,7 @@ func TestOathOfDevotionSpellsTextOnSheet(t *testing.T) {
 			found = true
 			assert.Equal(t, "You always have the following spells prepared: Protection from Evil and Good and Shield of Faith (Paladin level 3); Aid and Zone of Truth (level 5); Beacon of Hope and Dispel Magic (level 9). These spells are always prepared and do not count against the number of spells you can prepare.", feature["text"])
 		case "Sacred Weapon":
-			assert.Equal(t, "", feature["text"])
+			assert.Empty(t, feature["text"])
 		}
 	}
 	assert.True(t, found, "Oath of Devotion Spells feature missing")
