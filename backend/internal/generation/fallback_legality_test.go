@@ -52,7 +52,7 @@ func fallbackDeliveredViolations(t *testing.T, name string) []string {
 }
 
 func TestFallbackFillDeliversLegalSheetsForRecordedCases(t *testing.T) {
-	for _, name := range []string{"nomad_level1_elf"} {
+	for _, name := range []string{"ranger_level15_human", "nomad_level1_elf"} {
 		t.Run(name, func(t *testing.T) {
 			assert.Empty(t, fallbackDeliveredViolations(t, name))
 		})

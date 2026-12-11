@@ -51,8 +51,9 @@ func normalizeStatBlockActions(values map[string]any) {
 			continue
 		}
 		weapon, known := statBlockCatalogWeapon(name)
+		unarmed := statBlockIsUnarmedStrike(name)
 		selected := statBlockActionAbilitySelected(record)
-		if !known && !selected {
+		if !known && !unarmed && !selected {
 			continue
 		}
 		die, damageType := statBlockActionDamage(name, asText(record[fifthStatBlockRecordDamageKey]), asText(record[fifthStatBlockRecordNotesKey]))
@@ -111,7 +112,14 @@ func statBlockActionAbilityBonus(record, abilities map[string]any) int {
 	return bonus
 }
 
+func statBlockIsUnarmedStrike(name string) bool {
+	return strings.Contains(strings.ToLower(name), "unarmed")
+}
+
 func statBlockActionDamage(name, damage, notes string) (string, string) {
+	if statBlockIsUnarmedStrike(name) {
+		return "1d4", lastDamageWord(damage)
+	}
 	if weapon, ok := statBlockCatalogWeapon(name); ok {
 		die := weapon.Damage
 		for _, property := range weapon.Properties {

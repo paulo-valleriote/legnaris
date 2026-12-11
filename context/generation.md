@@ -470,6 +470,14 @@ ledger/report patch, so a supplied worktree is not modified.
 
 - An Elf's Keen Senses picks one of Insight, Perception or Survival. When the class and background picks already use all three, the fallback frees one class pick from that set (chosen by seed), gives the class slot the first legal unused skill outside the set, and gives Keen Senses the freed skill. The sheet's Keen Senses feature text then reads `Chosen: <skill>`. The regression fixture is `testdata/fallback_legality/nomad_level1_elf.json`.
 
+### Stat block checker regression (LGN-617)
+
+- The R05 sheet fixture (`testdata/stat_block_checker/`) pins that the stat block checker reads Nature with Intelligence (SRD 5.2.1): a judge that reads it with Wisdom is wrong, not the sheet.
+### Character fallback legality (LGN-615)
+
+- The deterministic fallback fill never offers a feat the character already has through the class: when the class grants a Fighting Style, every Fighting Style feat is removed from the origin and ASI feat options and counted as used, so a sheet cannot hold two styles. The regression fixture is `backend/internal/generation/testdata/fallback_legality/ranger_level15_human.json`.
+- Open: the worker still does not run the sheet checker on the fallback sheet (LGN-615 part b is waiting for product approval); the checker runs only in geneval.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block
