@@ -513,6 +513,9 @@ func characterBuildSanitizeAbilityChoices(background catalog.Background, level i
 	if backgroundFeat, ok := findFeat(catalog.MustLoadFeats().Feats, background.FeatID); ok && !backgroundFeat.Repeatable {
 		usedFeats[strings.ToLower(backgroundFeat.Name)] = true
 	}
+	for _, style := range options.fightingStyles {
+		usedFeats[strings.ToLower(style)] = true
+	}
 	choices := make([]CharacterAbilityChoice, 0, options.asiCount)
 	for _, choice := range build.AbilityScoreImprovements {
 		if len(choices) >= options.asiCount {
