@@ -112,8 +112,6 @@ func statBlockActionAbilityBonus(record, abilities map[string]any) int {
 	return bonus
 }
 
-// statBlockIsUnarmedStrike matches the checker's rule (generation
-// statBlockWeaponDamage): any unarmed strike deals 1d4, whatever the model wrote.
 func statBlockIsUnarmedStrike(name string) bool {
 	return strings.Contains(strings.ToLower(name), "unarmed")
 }
