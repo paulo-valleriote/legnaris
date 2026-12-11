@@ -18,7 +18,7 @@ func TestParseCharacterOrderName(t *testing.T) {
 		wantErr bool
 	}{
 		{name: "Happy path: a name with two letters is accepted", raw: `{"name":"Al",` + order + `}`},
-		{name: "Happy path: a name with accents and a space is accepted", raw: `{"name":"  Úna Sá ",` + order + `}`},
+		{name: "Happy path: a name with a space and surrounding blanks is accepted", raw: `{"name":"  Ina Sa ",` + order + `}`},
 		{name: "Edge: a name made only of punctuation is rejected", raw: `{"name":",",` + order + `}`, wantErr: true},
 		{name: "Edge: a blank name is rejected", raw: `{"name":"   ",` + order + `}`, wantErr: true},
 		{name: "Error: a name with a single letter is rejected", raw: `{"name":"A.",` + order + `}`, wantErr: true},

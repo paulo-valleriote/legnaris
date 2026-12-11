@@ -558,7 +558,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   title or flavor never raises the level, that the subclass stays empty below level 3, that
   exactly two save proficiencies are set from the class's two saving throws (listed per class),
   that the proficiency bonus follows the level, and that the sheet stays compact; the stat block
-  asks for an SRD or original creature and takes the challenge rating from the concept. The
+  asks for an SRD or original creature and takes the challenge rating from the concept against a CR scale by party level (LGN-619). The
   `fifth` Game system supplies the brief, the allowed class, subclass, species, background and
   condition names, the two saving throws for each class, and a denylist of product and setting
   terms (including `race`); boot rejects an unknown or unaccepted guidance kind and empty text.
