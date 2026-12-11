@@ -39,7 +39,7 @@ func TestJudgeInfo(t *testing.T) {
 		assert.Equal(t, want, info.Cases)
 		assert.Equal(t, "deepseek/deepseek-v4.1-flash-1017", info.Model)
 		assert.Equal(t, "medium", info.ReasoningEffort)
-		assert.Equal(t, 8000, info.MaxTokens)
+		assert.Equal(t, 16000, info.MaxTokens)
 		assert.Zero(t, info.Temperature)
 		assert.InDelta(t, 1.0, info.Cap, 1e-9)
 		assert.NotEmpty(t, info.RubricVersion)

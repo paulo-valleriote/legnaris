@@ -323,6 +323,11 @@ func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string
 			w.report(ctx, probe, breaker.OutcomeSuccess)
 			return resp, ""
 		}
+		if errors.Is(err, llm.ErrInvalidOutput) {
+			w.observer.GenerationAttempt(resp.Model, promptVersion, duration, resp.Usage, AttemptResultSuccess)
+			w.report(ctx, probe, breaker.OutcomeSuccess)
+			return resp, ""
+		}
 		w.observer.GenerationAttempt("", promptVersion, duration, llm.Usage{}, AttemptResultError)
 		w.report(ctx, probe, classifyLLM(err))
 

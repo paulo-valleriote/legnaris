@@ -8,6 +8,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"unicode"
 
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet/catalog"
@@ -103,13 +104,23 @@ func CharacterOrderPrompt() string {
 		"If the resolved selection below names a class or species, use it exactly."
 }
 
+func characterNameValid(name string) bool {
+	count := 0
+	for _, r := range name {
+		if unicode.IsLetter(r) || unicode.IsDigit(r) {
+			count++
+		}
+	}
+	return count >= 2
+}
+
 func ParseCharacterOrder(raw json.RawMessage) (CharacterOrder, error) {
 	var order CharacterOrder
 	if err := sharedjson.DecodeBytesStrict(raw, &order); err != nil {
 		return CharacterOrder{}, &OutputError{Problems: []string{"output is not a valid character order"}}
 	}
-	if strings.TrimSpace(order.Name) == "" {
-		return CharacterOrder{}, &OutputError{Problems: []string{"name: is required"}}
+	if !characterNameValid(order.Name) {
+		return CharacterOrder{}, &OutputError{Problems: []string{"name: must have at least two letters or digits"}}
 	}
 	if !characterSet(order.Order) {
 		return CharacterOrder{}, &OutputError{Problems: []string{"order: must list all six abilities exactly once"}}

@@ -399,6 +399,10 @@ func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, 
 		if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
 			return resp, traceError(tracePath, *entry, fmt.Errorf("%w; %w", err, costErr))
 		}
+		if errors.Is(err, llm.ErrInvalidOutput) {
+			entry.Error = ""
+			return resp, nil
+		}
 		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries {
 			entry.Status = traceStatusRetry
 			entry.Error = err.Error()
