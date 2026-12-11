@@ -276,7 +276,7 @@ describe('landing screen', () => {
     await visit('/');
 
     expect(message('landing.faq4Answer')).toBe(
-      'No. Sheets have no export or import; they stay in your Legnaris account.',
+      'Yes. Export JSON on a sheet downloads it as a file; Import JSON in the catalog creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
     );
     expect(message('landing.faq5Answer')).toBe(
       'Yes, through a Campaign. Your game master shares an invite code, you join and link one character, and the game master reads it without editing it.',
@@ -291,7 +291,8 @@ describe('landing screen', () => {
       .map(([, text]) => text)
       .join('\n');
 
-    expect(copy).not.toContain('JSON');
+    expect(copy).toContain('Export JSON');
+    expect(copy).toContain('1 MiB');
     expect(copy).not.toContain('self-host');
     expect(copy).not.toContain('no sharing or game master tools');
   });

@@ -121,8 +121,9 @@ export const landingMessages = {
   'landing.faq3Question': 'What happens if I lose connection or the page crashes?',
   'landing.faq3Answer':
     'Your pending edits are kept as a local draft and restored the next time you open the sheet.',
-  'landing.faq4Question': 'Can I take my sheet somewhere else?',
-  'landing.faq4Answer': 'No. Sheets have no export or import; they stay in your Legnaris account.',
+  'landing.faq4Question': 'Can I export or import my sheet?',
+  'landing.faq4Answer':
+    'Yes. Export JSON on a sheet downloads it as a file; Import JSON in the catalog creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
   'landing.faq5Question': 'Can I share a sheet with my table?',
   'landing.faq5Answer':
     'Yes, through a Campaign. Your game master shares an invite code, you join and link one character, and the game master reads it without editing it.',
