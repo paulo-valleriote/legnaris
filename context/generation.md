@@ -482,6 +482,14 @@ ledger/report patch, so a supplied worktree is not modified.
 
 - The sheet's `Oath of Devotion Spells` feature carries the always-prepared text approved by QA (235 characters; the feature text field is limited to 300). It is set in `characterRecordOathOfDevotionSpells`, which runs on the base feature list, so both the fill path and the build path record it. The text names the spells for levels 3, 5, 9, 13 and 17, as in `subclasses.json`. Regression test: `character_oath_test.go`.
 
+### Stage 0 prompt and output fixes (LGN-619)
+
+- Output that is not JSON after a `stop` finish is `llm.ErrInvalidOutput` (wraps `llm.ErrPermanent`). The OpenRouter client returns the response with the error, the worker and geneval hand its output to the normal parse, and the output is a schema problem: it spends one of the schema retries and ends as `invalid_output` when they run out, not `provider_failed`. Truncated JSON (`length`) is still transient.
+- A character name needs at least two letters or digits (`characterNameValid`). A name such as `,` passes the non-empty check but fails the sheet checker (`name is empty`), so `ParseCharacterOrder` now rejects it as a schema problem.
+- The stat block prompt (NPC and enemy) states a challenge rating scale by party level, with the weak fractions only for weak creatures. The scale is written for this prompt, not taken from the evaluation cases. Changing the guidance changes the prompt version hash; the version number stays.
+- The judge default output limit is 16000 tokens (`JUDGE_MAX_TOKENS`, was 8000), so a long rationale is not cut off. The criteria are unchanged.
+- Tests: `worker_invalid_output_test.go`, `character_name_test.go`, `TestGenerateNonJSONContentIsInvalidOutput` (openrouter), `prompt_guidance_test.go`, `evals/generation/judge_test.go`.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block

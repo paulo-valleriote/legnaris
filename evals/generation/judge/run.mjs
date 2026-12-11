@@ -21,7 +21,7 @@ const rubricPath = new URL(getArg('--rubric', './rubric-v1.md'), import.meta.url
 const promptPath = new URL(getArg('--prompt', './prompt-v1.md'), import.meta.url);
 const schemaPath = new URL('./schema.json', import.meta.url);
 const baseURL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
-const maxTokens = Number(process.env.JUDGE_MAX_TOKENS || '8000');
+const maxTokens = Number(process.env.JUDGE_MAX_TOKENS || '16000');
 const reasoningEffort = process.env.JUDGE_REASONING_EFFORT || 'medium';
 
 const rubric = readFileSync(rubricPath, 'utf8');

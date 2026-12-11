@@ -310,7 +310,7 @@ func classifyCompletion(finish, content string) (string, error) {
 		if finish == finishLength {
 			return reasonInvalidJSON, fmt.Errorf("%w: truncated output is not valid JSON", llm.ErrTransient)
 		}
-		return reasonInvalidJSON, fmt.Errorf("%w: output is not valid JSON", llm.ErrPermanent)
+		return reasonInvalidJSON, fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput)
 	case finish == finishLength:
 		return reasonTruncated, fmt.Errorf("%w: output was truncated", llm.ErrTransient)
 	default:

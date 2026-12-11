@@ -354,6 +354,33 @@ func TestGenerateMalformedResponseIsPermanent(t *testing.T) {
 	}
 }
 
+func TestGenerateNonJSONContentIsInvalidOutput(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+	}{
+		{name: "Happy path: content that is not JSON keeps the output for the caller", content: `hello`},
+		{name: "Edge: truncated-looking JSON with a stop reason keeps the output", content: `{"name":`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := chatCompletionBody(t, tc.content, "stop", 0)
+			client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, body)
+			})
+
+			resp, err := client.Generate(context.Background(), testRequest())
+
+			require.ErrorIs(t, err, llm.ErrInvalidOutput)
+			require.ErrorIs(t, err, llm.ErrPermanent)
+			require.NotErrorIs(t, err, llm.ErrTransient)
+			assert.Equal(t, tc.content, string(resp.Output))
+			assert.Equal(t, "stop", resp.FinishReason)
+		})
+	}
+}
+
 func TestGenerateOversizedResponseIsPermanent(t *testing.T) {
 	padding := strings.Repeat(" ", 1<<20)
 	client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {

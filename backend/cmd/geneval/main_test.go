@@ -749,6 +749,22 @@ func TestGenerateWithRetryRecordsTransientAndCost(t *testing.T) {
 	assert.Len(t, readLedger(t, ledgerPath), 2)
 }
 
+func TestGenerateWithRetryReturnsNonJSONOutputForRepair(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Output: []byte("hello"), Model: "probe/model", FinishReason: "stop",
+			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 5, CostUSD: ptrFloat(0.001)}},
+		err: fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	require.NoError(t, err)
+	assert.Equal(t, "hello", string(resp.Output))
+	require.Len(t, client.requests, 1)
+	assert.Len(t, readLedger(t, ledgerPath), 1)
+}
+
 func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
 	dir := t.TempDir()
 	ledgerPath := filepath.Join(dir, "cost.jsonl")
