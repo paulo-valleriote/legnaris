@@ -1924,14 +1924,8 @@ func characterOptionsExcept(options []string, excluded string) []string {
 	return out
 }
 
-// characterFeatureKeenSenses is the Elf feature whose skill choice is recorded.
 const characterFeatureKeenSenses = "Keen Senses"
 
-// characterFreeKeenSenses runs when every Keen Senses option is already a
-// class pick, so the Elf proficiency could not be added (the sheet then had
-// one proficiency less than the checker expects). It moves one class pick that
-// sits in the Keen Senses set onto Keen Senses and gives the class slot the
-// first legal unused skill that is outside that set.
 func characterFreeKeenSenses(class catalog.Class, background catalog.Background, build *CharacterBuild, used map[string]bool, keen []string, seed int64) {
 	backgroundHas := func(skill string) bool {
 		for _, name := range background.Skills {
@@ -1979,8 +1973,6 @@ func characterFreeKeenSenses(class catalog.Class, background catalog.Background,
 	used[replacement[0]] = true
 }
 
-// characterRecordKeenSenses writes the chosen Keen Senses skill into the
-// feature text, so the sheet shows what was picked instead of the prompt.
 func characterRecordKeenSenses(features []any, build *CharacterBuild) {
 	if build.KeenSenses == "" {
 		return

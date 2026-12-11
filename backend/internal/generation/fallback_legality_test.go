@@ -13,8 +13,6 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// Regression for LGN-615/616: the deterministic fallback must deliver sheets
-// that pass the sheet checker. Fixtures are recorded model outputs (no provider).
 type fallbackFixture struct {
 	Concept string   `json:"concept"`
 	Seed    int64    `json:"seed"`
@@ -54,7 +52,7 @@ func fallbackDeliveredViolations(t *testing.T, name string) []string {
 }
 
 func TestFallbackFillDeliversLegalSheetsForRecordedCases(t *testing.T) {
-	for _, name := range []string{"nomad_level1_elf"} { // ranger_level15_human: LGN-615
+	for _, name := range []string{"nomad_level1_elf"} {
 		t.Run(name, func(t *testing.T) {
 			assert.Empty(t, fallbackDeliveredViolations(t, name))
 		})
