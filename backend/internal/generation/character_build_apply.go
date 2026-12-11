@@ -1976,6 +1976,22 @@ func characterFreeKeenSenses(class catalog.Class, background catalog.Background,
 	used[replacement[0]] = true
 }
 
+const characterFeatureOathOfDevotionSpells = "Oath of Devotion Spells"
+
+const characterOathOfDevotionSpellsText = "Always prepared, not counted against your prepared limit: L3 Protection from Evil and Good, Shield of Faith; L5 Aid, Zone of Truth; L9 Beacon of Hope, Dispel Magic; L13 Freedom of Movement, Guardian of Faith; L17 Commune, Flame Strike."
+
+func characterRecordOathOfDevotionSpells(features []any) {
+	for _, raw := range features {
+		feature, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name, _ := feature[characterKeyName].(string); name == characterFeatureOathOfDevotionSpells {
+			feature[characterKeyText] = characterOathOfDevotionSpellsText
+		}
+	}
+}
+
 func characterRecordKeenSenses(features []any, build *CharacterBuild) {
 	if build.KeenSenses == "" {
 		return
