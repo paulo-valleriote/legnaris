@@ -82,13 +82,15 @@ function judgePath(split) {
   const paths = existsSync(dir)
     ? readdirSync(dir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(dir, name)).sort()
     : [];
-  // Baseline: the same-day control judged with the same rubric (v4). Fall back to the committed v3 calibration only when the control was not judged.
   const controlDir = join(work, 'control', 'judge');
   const controlPaths = existsSync(controlDir)
     ? readdirSync(controlDir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(controlDir, name)).sort()
     : [];
-  const baselineSource = controlPaths.length > 0 ? 'same-day control (rubric-v4)' : 'committed calibration (rubric-v3)';
-  const baselineJudgePath = controlPaths.length > 0 ? controlPaths.join(',') : (split === 'tuning' ? judgeBaselineTuning : judgeBaselineReserved);
+  if (controlPaths.length === 0) {
+    return { measured: false, reason: 'no same-day control judged with rubric v4', baselineSource: 'not measured' };
+  }
+  const baselineSource = 'same-day control (rubric-v4)';
+  const baselineJudgePath = controlPaths.join(',');
   const candidateJson = join(work, 'candidate', 'judge', `report-${split}.json`);
   const baselineJson = join(work, 'candidate', 'judge', `baseline-${split}.json`);
   if (paths.length > 0) {
