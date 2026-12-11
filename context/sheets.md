@@ -753,6 +753,10 @@ are in [dice](dice.md).
 The response is only the changed derived leaves, nested. A PATCH whose values do not change
 returns `{}` and recomputes nothing. Sheets nest at most five levels; deeper input is 400.
 
+### Stat block unarmed strike (LGN-617)
+
+- The stat block normalizer fixes an Unarmed Strike to 1d4 (the checker's rule) and keeps the damage type the model wrote. Other actions keep the catalog-or-ability rule. The Nature total follows SRD 5.2.1 (Intelligence); the judge's Wisdom reading of R05 was a judge error, pinned by `stat_block_checker_test.go`.
+
 ### Record lists
 
 A Template list declares a Record shape, a label, a display column order and a required capacity
