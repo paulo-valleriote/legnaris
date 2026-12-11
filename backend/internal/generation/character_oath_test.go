@@ -26,7 +26,7 @@ func TestOathOfDevotionSpellsTextOnSheet(t *testing.T) {
 		switch feature["name"] {
 		case "Oath of Devotion Spells":
 			found = true
-			assert.Equal(t, "Always prepared, not counted against your prepared limit: Protection from Evil and Good, Shield of Faith (3); Aid, Zone of Truth (5); Beacon of Hope, Dispel Magic (9); Freedom of Movement, Guardian of Faith (13); Commune, Flame Strike (17).", feature["text"])
+			assert.Equal(t, "Always prepared, not counted against your prepared limit: L3 Protection from Evil and Good, Shield of Faith; L5 Aid, Zone of Truth; L9 Beacon of Hope, Dispel Magic; L13 Freedom of Movement, Guardian of Faith; L17 Commune, Flame Strike.", feature["text"])
 		case "Sacred Weapon":
 			assert.Empty(t, feature["text"])
 		}

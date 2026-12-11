@@ -1978,7 +1978,7 @@ func characterFreeKeenSenses(class catalog.Class, background catalog.Background,
 
 const characterFeatureOathOfDevotionSpells = "Oath of Devotion Spells"
 
-const characterOathOfDevotionSpellsText = "Always prepared, not counted against your prepared limit: Protection from Evil and Good, Shield of Faith (3); Aid, Zone of Truth (5); Beacon of Hope, Dispel Magic (9); Freedom of Movement, Guardian of Faith (13); Commune, Flame Strike (17)."
+const characterOathOfDevotionSpellsText = "Always prepared, not counted against your prepared limit: L3 Protection from Evil and Good, Shield of Faith; L5 Aid, Zone of Truth; L9 Beacon of Hope, Dispel Magic; L13 Freedom of Movement, Guardian of Faith; L17 Commune, Flame Strike."
 
 func characterRecordOathOfDevotionSpells(features []any) {
 	for _, raw := range features {

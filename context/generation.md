@@ -480,7 +480,7 @@ ledger/report patch, so a supplied worktree is not modified.
 
 ### Oath of Devotion Spells text (LGN-618)
 
-- The sheet's `Oath of Devotion Spells` feature carries the always-prepared text approved by QA (240 characters; the feature text field is limited to 300). It is set in `characterRecordOathOfDevotionSpells`, which runs on the base feature list, so both the fill path and the build path record it. The text names the spells for levels 3, 5, 9, 13 and 17, as in `subclasses.json`. Regression test: `character_oath_test.go`.
+- The sheet's `Oath of Devotion Spells` feature carries the always-prepared text approved by QA (235 characters; the feature text field is limited to 300). It is set in `characterRecordOathOfDevotionSpells`, which runs on the base feature list, so both the fill path and the build path record it. The text names the spells for levels 3, 5, 9, 13 and 17, as in `subclasses.json`. Regression test: `character_oath_test.go`.
 
 ### Armor generation normalization
 
