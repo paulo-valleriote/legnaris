@@ -1976,6 +1976,22 @@ func characterFreeKeenSenses(class catalog.Class, background catalog.Background,
 	used[replacement[0]] = true
 }
 
+const characterFeatureOathOfDevotionSpells = "Oath of Devotion Spells"
+
+const characterOathOfDevotionSpellsText = "You always have the following spells prepared: Protection from Evil and Good and Shield of Faith (Paladin level 3); Aid and Zone of Truth (level 5); Beacon of Hope and Dispel Magic (level 9). These spells are always prepared and do not count against the number of spells you can prepare."
+
+func characterRecordOathOfDevotionSpells(features []any) {
+	for _, raw := range features {
+		feature, ok := raw.(map[string]any)
+		if !ok {
+			continue
+		}
+		if name, _ := feature[characterKeyName].(string); name == characterFeatureOathOfDevotionSpells {
+			feature[characterKeyText] = characterOathOfDevotionSpellsText
+		}
+	}
+}
+
 func characterRecordKeenSenses(features []any, build *CharacterBuild) {
 	if build.KeenSenses == "" {
 		return

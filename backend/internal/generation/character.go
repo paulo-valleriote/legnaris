@@ -318,6 +318,7 @@ func BuildCharacter(selection Selection, order CharacterOrder) (map[string]any, 
 	}
 	values["attacks"] = map[string]any{characterKeyList: characterAttacks(inventory, effect.RangedAttack, class, level)}
 	features := characterFeatures(class, species, background, subclass, level)
+	characterRecordOathOfDevotionSpells(features)
 	values["features"] = map[string]any{characterKeyList: features}
 	choices := characterChoiceEntries(features, class, species, background, level)
 	values["identity"].(map[string]any)["pendingChoices"] = characterPendingChoicesText(choices)
