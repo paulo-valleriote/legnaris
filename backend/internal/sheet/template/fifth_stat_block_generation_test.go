@@ -47,6 +47,18 @@ func TestNormalizeStatBlockValues(t *testing.T) {
 		assert.InDelta(t, 12.0, hp[fifthStatBlockHitPointsCurrentKey], 0)
 	})
 
+	t.Run("Happy path: an unarmed strike is 1d4 whatever the model wrote", func(t *testing.T) {
+		values := statBlockNormalizeValues()
+		values[fifthStatBlockActionsSection] = map[string]any{
+			"a": map[string]any{
+				fifthStatBlockRecordNameKey: "Unarmed Strike", fifthStatBlockRecordDamageKey: "1d6 bludgeoning",
+				fifthStatBlockRecordNotesKey: "Melee attack.",
+			},
+		}
+		normalizeStatBlockValues(values)
+		assert.Equal(t, "1d4 bludgeoning", statBlockAction(values, "a")[fifthStatBlockRecordDamageKey])
+	})
+
 	t.Run("Happy path: the catalog die overrides a wrong weapon die", func(t *testing.T) {
 		values := statBlockNormalizeValues()
 		values[fifthStatBlockActionsSection] = map[string]any{
