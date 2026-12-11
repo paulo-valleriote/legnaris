@@ -372,7 +372,9 @@ tokens and, for the C7 character path, the corrected-choice count
 as `mechanical_violations` plus the independent delivered-sheet violations as
 `delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
-model error rate (corrected sheets and extra attempts) shown as information. The delivered check
+model error rate (corrected sheets and extra attempts) shown as information. A transient provider
+error such as an empty completion is retried once; the failed attempt is a `retry` trace entry with
+its finish reason, provider, tokens and cost, and the ledger/cap apply to both attempts. The delivered check
 inspects the character against the catalog (identity, saves, skills and expertise, spells,
 features, size, languages and tools) and the stat block against its derived math; any nonzero
 count fails the gate. A corrected sheet that is legal passes but stays in the model error rate. C7 runs the new path with
@@ -447,7 +449,9 @@ is never scheduled or triggered by a pull request.
 repetition blocks on the build path for the candidate, the same suites from a fetched
 `origin/main` for the same-day control (the control commit is recorded), and the v4 judge on the
 candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
-default). `C7_CONFIRM=1` is required before spending. It
+default). `C7_CONFIRM=1` is required before spending; `c7.sh` exports
+`LLM_REASONING_EFFORT=none` unless set, because the provider default reasoning consumes the
+completion budget. It
 stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
 ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
 worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE`, `C7_SKIP_REPETITION` and
