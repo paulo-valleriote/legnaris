@@ -160,6 +160,66 @@ describe('the demo edit store', () => {
     expect(pendingCount(store.getState())).toBe(0);
   });
 
+  it('Happy path: a list row keeps its text edit and joins the pending work', () => {
+    const store = openDemo();
+
+    store.setPath('attacks.list.r00000000000000000000000000000001.name', 'Renamed attack');
+
+    expect(read(store, 'attacks.list.r00000000000000000000000000000001.name')).toBe(
+      'Renamed attack',
+    );
+    expect(store.getState().editedPaths).toEqual(
+      new Set(['attacks.list.r00000000000000000000000000000001.name']),
+    );
+  });
+
+  it('Happy path: a row quantity recomputes the line weight and the total weight', () => {
+    const store = openDemo();
+
+    expect(read(store, 'inventory.totalWeight')).toBe(57);
+
+    store.setPath('inventory.items.r00000000000000000000000000000006.quantity', 100);
+
+    expect(read(store, 'inventory.items.r00000000000000000000000000000006.lineWeight')).toBe(5);
+    expect(read(store, 'inventory.totalWeight')).toBe(61);
+    expect(store.getState().editedPaths.has('inventory.totalWeight')).toBe(false);
+  });
+
+  it('Happy path: an attack Misc recomputes its to-hit', () => {
+    const store = openDemo();
+    const path = 'attacks.list.r00000000000000000000000000000001';
+    const before = read(store, `${path}.toHit`);
+
+    store.setPath(`${path}.misc`, 5);
+
+    expect(read(store, `${path}.misc`)).toBe(5);
+    expect(read(store, `${path}.toHit`)).toBe(Number(before) + 5);
+  });
+
+  it('Happy path: an attack ability select writes every sibling and the to-hit follows', () => {
+    const store = openDemo();
+    const path = 'attacks.list.r00000000000000000000000000000001';
+    const before = Number(read(store, `${path}.toHit`));
+
+    store.setExclusive(`${path}.abilityDexterity`, [
+      `${path}.abilityStrength`,
+      `${path}.abilityDexterity`,
+    ]);
+
+    expect(read(store, `${path}.abilityStrength`)).toBe(0);
+    expect(read(store, `${path}.abilityDexterity`)).toBe(1);
+    expect(read(store, `${path}.toHit`)).not.toBe(before);
+  });
+
+  it('Happy path: the attuned count follows the rows', () => {
+    const store = openDemo();
+
+    store.setPath('inventory.items.r00000000000000000000000000000002.attuned', 1);
+    store.setPath('inventory.items.r00000000000000000000000000000003.attuned', 1);
+
+    expect(read(store, 'inventory.attuned')).toBe(2);
+  });
+
   it('Edge: restore reads no local record and dispose leaves the state alone', async () => {
     const store = openDemo();
 
