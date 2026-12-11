@@ -13,6 +13,7 @@ if [[ -z "${LLM_API_KEY:-}" ]]; then
   printf 'LLM_API_KEY is not set. Export it or add it to .env before running C7.\n' >&2
   exit 1
 fi
+export LLM_REASONING_EFFORT="${LLM_REASONING_EFFORT:-none}"
 if [[ "${C7_CONFIRM:-}" != "1" ]]; then
   printf 'set C7_CONFIRM=1 after the paid round is authorized.\n' >&2
   exit 1
@@ -69,6 +70,9 @@ if [[ "$control" == "1" ]]; then
   control_run="$control_root/evals/generation/run.sh.c7"
   cp "$root/evals/generation/repetition.sh" "$control_root/evals/generation/repetition.sh"
   cp "$root/evals/generation/repetition.mjs" "$control_root/evals/generation/repetition.mjs"
+  # Freeze the eval inputs: control runs the same datasets and assertions as the candidate, not main's older copies.
+  cp -R "$root/evals/generation/suites/." "$control_root/evals/generation/suites/"
+  cp -R "$root/evals/generation/assertions/." "$control_root/evals/generation/assertions/"
   cp "$control_root/evals/generation/run.sh" "$control_run"
   python3 - "$control_run" <<'PY'
 import sys
@@ -142,6 +146,17 @@ stop_if_capped() {
   fi
 }
 
+stop_if_blocked() {
+  local file="$1"
+  if [[ -f "$file" ]] && grep -qi 'unknown' "$file"; then
+    write_spend unknown-cost
+    exit 1
+  fi
+  stop_if_capped
+  write_spend capped
+  exit 1
+}
+
 run_standard() {
   local pass="$1"
   local suite rem stage_root
@@ -162,9 +177,7 @@ run_standard() {
     fi
     if ! (cd "$stage_root" && EVAL_CHARACTER_BUILD="$build" EVAL_MAX_COST_USD="$rem" EVAL_ARTIFACT_DIR="$work/$pass/standard" bash "$run_script" "$suite"); then
       if [[ -f "$work/$pass/standard/cost-$suite.jsonl.blocked" ]]; then
-        stop_if_capped
-        write_spend capped
-        exit 1
+        stop_if_blocked "$work/$pass/standard/cost-$suite.jsonl.blocked"
       fi
       if [[ ! -f "$work/$pass/standard/results-$suite.json" || ! -f "$work/$pass/standard/trace-$suite.jsonl" ]]; then
         write_spend stage-failed
@@ -195,9 +208,7 @@ run_repetition() {
     fi
     if ! (cd "$stage_root" && env "${run_env[@]}" ./evals/generation/repetition.sh); then
       if [[ -f "$work/$pass/repetition-$block/cost-$block.jsonl.blocked" ]]; then
-        stop_if_capped
-        write_spend capped
-        exit 1
+        stop_if_blocked "$work/$pass/repetition-$block/cost-$block.jsonl.blocked"
       fi
       if [[ ! -f "$work/$pass/repetition-$block/repetition-report.json" ]]; then
         write_spend stage-failed
@@ -235,9 +246,7 @@ run_judge() {
         --ledger "$work/$pass/judge/cost-$suite-$split.jsonl" \
         --cap "$rem"; then
         if [[ -f "$work/$pass/judge/cost-$suite-$split.jsonl.blocked" ]]; then
-          stop_if_capped
-          write_spend capped
-          exit 1
+          stop_if_blocked "$work/$pass/judge/cost-$suite-$split.jsonl.blocked"
         fi
       fi
       stop_if_capped
@@ -265,7 +274,7 @@ run_pass() {
 printf 'c7: cap US$ %s, control %s, artifacts %s\n' "$cap" "$control" "$work"
 run_pass candidate 1
 if [[ "$control" == "1" ]]; then
-  run_pass control 0
+  run_pass control 1
 fi
 final_total="$(total_spend)"
 if node -e 'process.exit(Number(process.argv[1]) > Number(process.argv[2]) ? 0 : 1)' "$final_total" "$cap"; then

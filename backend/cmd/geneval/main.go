@@ -68,6 +68,11 @@ type traceEntry struct {
 	RawOutput            string         `json:"raw_output,omitempty"`
 	AssembledSheet       map[string]any `json:"assembled_sheet,omitempty"`
 	Error                string         `json:"error,omitempty"`
+	FinishReason         string         `json:"finish_reason,omitempty"`
+	Provider             string         `json:"provider,omitempty"`
+	PromptTokens         int            `json:"prompt_tokens,omitempty"`
+	CompletionTokens     int            `json:"completion_tokens,omitempty"`
+	ReasoningTokens      int            `json:"reasoning_tokens,omitempty"`
 	CostUSD              *float64       `json:"cost_usd,omitempty"`
 	LatencyMS            int64          `json:"latency_ms"`
 	At                   string         `json:"at"`
@@ -277,8 +282,11 @@ func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 }
 
 const (
+	MaxTransientRetries = 1
+
 	traceStatusSuccess = "success"
 	traceStatusRepair  = "repair"
+	traceStatusRetry   = "retry"
 	traceStatusFailed  = "failed"
 	traceStatusError   = "error"
 )
@@ -298,15 +306,6 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		if err := spendAllowed(ledgerPath, maxCost); err != nil {
 			return nil, err
 		}
-		startedAt := time.Now()
-		resp, err := client.Generate(ctx, llm.Request{
-			System:      system,
-			Prompt:      generation.UserPrompt(kind, concept, problems),
-			Schema:      schema,
-			MaxTokens:   generation.MaxOutputTokens,
-			Temperature: &temperature,
-		})
-		latencyMS := time.Since(startedAt).Milliseconds()
 		entry := traceEntry{
 			Commit:         commit,
 			Seed:           seed,
@@ -317,14 +316,17 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 			Kind:           string(kind),
 			Concept:        concept,
 			Attempt:        attempt + 1,
-			LatencyMS:      latencyMS,
 			At:             time.Now().UTC().Format(time.RFC3339),
 		}
+		resp, err := generateWithRetry(ctx, client, llm.Request{
+			System:      system,
+			Prompt:      generation.UserPrompt(kind, concept, problems),
+			Schema:      schema,
+			MaxTokens:   generation.MaxOutputTokens,
+			Temperature: &temperature,
+		}, ledgerPath, promptVersion, model, maxCost, tracePath, attempt, &entry)
 		if err != nil {
-			return nil, traceError(tracePath, entry, err)
-		}
-		if err := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, &entry); err != nil {
-			return nil, traceError(tracePath, entry, err)
+			return nil, err
 		}
 		values, retry, err := buildValues(tmpl, dag, kind, concept, resp.Output)
 		if err != nil {
@@ -370,6 +372,54 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		return nil, err
 	}
 	return nil, fmt.Errorf("%s", finalError)
+}
+
+func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, attempt int, entry *traceEntry) (llm.Response, error) {
+	for transient := 0; ; transient++ {
+		if err := spendAllowed(ledgerPath, maxCost); err != nil {
+			return llm.Response{}, traceError(tracePath, *entry, err)
+		}
+		entry.CostUSD = nil
+		entry.RawOutput = ""
+		entry.Error = ""
+		startedAt := time.Now()
+		resp, err := client.Generate(ctx, req)
+		entry.Attempt = attempt*(MaxTransientRetries+1) + transient + 1
+		entry.LatencyMS = time.Since(startedAt).Milliseconds()
+		entry.At = time.Now().UTC().Format(time.RFC3339)
+		recordResponseMeta(entry, resp)
+		if err == nil {
+			if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+				return resp, traceError(tracePath, *entry, costErr)
+			}
+			entry.Error = ""
+			return resp, nil
+		}
+		_, known := resp.Usage.Cost()
+		if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+			return resp, traceError(tracePath, *entry, fmt.Errorf("%w; %w", err, costErr))
+		}
+		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries {
+			entry.Status = traceStatusRetry
+			entry.Error = err.Error()
+			if traceErr := recordTrace(tracePath, *entry); traceErr != nil {
+				return resp, traceErr
+			}
+			continue
+		}
+		return resp, traceError(tracePath, *entry, err)
+	}
+}
+
+func recordResponseMeta(entry *traceEntry, resp llm.Response) {
+	if resp.Model != "" {
+		entry.Model = resp.Model
+	}
+	entry.FinishReason = resp.FinishReason
+	entry.Provider = resp.Provider
+	entry.PromptTokens = resp.Usage.PromptTokens
+	entry.CompletionTokens = resp.Usage.CompletionTokens
+	entry.ReasoningTokens = resp.Usage.ReasoningTokens
 }
 
 func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, resp llm.Response, entry *traceEntry) error {
@@ -420,25 +470,20 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		if err := spendAllowed(ledgerPath, maxCost); err != nil {
 			return nil, err
 		}
-		startedAt := time.Now()
-		resp, err := client.Generate(ctx, llm.Request{
+		entry := traceEntry{
+			Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
+			Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
+			Attempt: attempt + 1, At: time.Now().UTC().Format(time.RFC3339),
+		}
+		resp, err := generateWithRetry(ctx, client, llm.Request{
 			System:      system,
 			Prompt:      generation.UserPromptWithSelection(plan.KindCharacter, concept, problems, selection),
 			Schema:      schema,
 			MaxTokens:   generation.MaxOutputTokens,
 			Temperature: &temperature,
-		})
-		latencyMS := time.Since(startedAt).Milliseconds()
-		entry := traceEntry{
-			Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
-			Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
-			Attempt: attempt + 1, LatencyMS: latencyMS, At: time.Now().UTC().Format(time.RFC3339),
-		}
+		}, ledgerPath, ledgerVersion, model, maxCost, tracePath, attempt, &entry)
 		if err != nil {
-			return nil, traceError(tracePath, entry, err)
-		}
-		if err := recordAttemptCost(ledgerPath, ledgerVersion, model, maxCost, resp, &entry); err != nil {
-			return nil, traceError(tracePath, entry, err)
+			return nil, err
 		}
 		order, orderErr := generation.ParseCharacterBuild(resp.Output)
 		if orderErr != nil {

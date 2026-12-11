@@ -367,11 +367,14 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency, cost and, for the C7 character path, the corrected-choice count
+output, assembled sheet, latency, cost, finish reason, provider, prompt/completion/reasoning
+tokens and, for the C7 character path, the corrected-choice count
 as `mechanical_violations` plus the independent delivered-sheet violations as
 `delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
 failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
-model error rate (corrected sheets and extra attempts) shown as information. The delivered check
+model error rate (corrected sheets and extra attempts) shown as information. A transient provider
+error such as an empty completion is retried once; the failed attempt is a `retry` trace entry with
+its finish reason, provider, tokens and cost, and the ledger/cap apply to both attempts. The delivered check
 inspects the character against the catalog (identity, saves, skills and expertise, spells,
 features, size, languages and tools) and the stat block against its derived math; any nonzero
 count fails the gate. A corrected sheet that is legal passes but stays in the model error rate. C7 runs the new path with
@@ -446,7 +449,9 @@ is never scheduled or triggered by a pull request.
 repetition blocks on the build path for the candidate, the same suites from a fetched
 `origin/main` for the same-day control (the control commit is recorded), and the v4 judge on the
 candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
-default). `C7_CONFIRM=1` is required before spending. It
+default). `C7_CONFIRM=1` is required before spending; `c7.sh` exports
+`LLM_REASONING_EFFORT=none` unless set, because the provider default reasoning consumes the
+completion budget. It
 stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
 ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
 worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE`, `C7_SKIP_REPETITION` and
@@ -460,6 +465,18 @@ and enemy suites, Jaccard information for every block (not a gate), F/C/L judge 
 rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
+
+### Keen Senses choice (LGN-616)
+
+- An Elf's Keen Senses picks one of Insight, Perception or Survival. When the class and background picks already use all three, the fallback frees one class pick from that set (chosen by seed), gives the class slot the first legal unused skill outside the set, and gives Keen Senses the freed skill. The sheet's Keen Senses feature text then reads `Chosen: <skill>`. The regression fixture is `testdata/fallback_legality/nomad_level1_elf.json`.
+
+### Stat block checker regression (LGN-617)
+
+- The R05 sheet fixture (`testdata/stat_block_checker/`) pins that the stat block checker reads Nature with Intelligence (SRD 5.2.1): a judge that reads it with Wisdom is wrong, not the sheet.
+### Character fallback legality (LGN-615)
+
+- The deterministic fallback fill never offers a feat the character already has through the class: when the class grants a Fighting Style, every Fighting Style feat is removed from the origin and ASI feat options and counted as used, so a sheet cannot hold two styles. The regression fixture is `backend/internal/generation/testdata/fallback_legality/ranger_level15_human.json`.
+- Open: the worker still does not run the sheet checker on the fallback sheet (LGN-615 part b is waiting for product approval); the checker runs only in geneval.
 
 ### Armor generation normalization
 
@@ -488,6 +505,12 @@ modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency 
 record mentions an Initiative bonus. Empty feature text is exposed by
 `CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
 catalog stores no feature prose.
+
+### C7 harness comparison (LGN-618)
+
+- The C7 control is judged with the same rubric (v4) on the same datasets and assertions as the candidate; the baseline is the same-day control. Without a same-day control judged with v4, the judge gate is not measured; the committed v3 calibration is not used.
+- `extra_attempts` counts model calls per case minus one (not per trace record). The judge row records `finish_reason`.
+- Still open: the rotulagem labels for A05/A11/R06 and the Oath of Devotion spell text need a QA/PO decision.
 
 ### Judge calibration
 

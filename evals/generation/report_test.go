@@ -422,8 +422,8 @@ func TestReportDeliveredLegalWithModelErrors(t *testing.T) {
 	requireNoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
 	tracePath := filepath.Join(dir, "trace.jsonl")
 	trace := strings.Join([]string{
-		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":1,"status":"repair","mechanical_violations":3,"latency_ms":100}`,
-		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":2,"status":"success","mechanical_violations":3,"delivered_violations":0,"latency_ms":100}`,
+		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":1,"status":"repair","raw_output":"{}","mechanical_violations":3,"latency_ms":100}`,
+		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":2,"status":"success","raw_output":"{}","mechanical_violations":3,"delivered_violations":0,"latency_ms":100}`,
 	}, "\n") + "\n"
 	requireNoError(t, os.WriteFile(tracePath, []byte(trace), 0o600))
 
