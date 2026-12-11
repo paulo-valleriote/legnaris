@@ -222,6 +222,16 @@ func TestC7CostLatencyAndPassRateThresholds(t *testing.T) {
 	}
 }
 
+func writeSameDayControlJudge(t *testing.T, dir string) {
+	t.Helper()
+	controlJudgeDir := filepath.Join(dir, "control", "judge")
+	require.NoError(t, os.MkdirAll(controlJudgeDir, 0o700))
+	writeJudgeFixture(t, filepath.Join(controlJudgeDir, "fifth_character_v1-tuning.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
+	writeJudgeFixture(t, filepath.Join(controlJudgeDir, "fifth_character_v1-reserved.jsonl"),
+		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+}
+
 func writeJudgeFixture(t *testing.T, path string, labelsPath, split string, failFidelity bool) {
 	t.Helper()
 	raw, err := os.ReadFile(labelsPath)
@@ -283,6 +293,7 @@ func TestC7JudgeThreshold(t *testing.T) {
 				filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", testCase.failFidelity)
 			writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
 				filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", testCase.failFidelity)
+			writeSameDayControlJudge(t, dir)
 			outJSON := filepath.Join(dir, "summary.json")
 			cmd := exec.CommandContext(t.Context(), node, "c7-report.mjs",
 				"--work", dir, "--cap", "10.00", "--out-md", filepath.Join(dir, "report.md"), "--out-json", outJSON)
@@ -337,6 +348,7 @@ func TestC7PassRateIsInformative(t *testing.T) {
 		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
 	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
 		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	writeSameDayControlJudge(t, dir)
 	for _, pass := range []string{"candidate", "control"} {
 		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
 			passRate := 95.0
@@ -736,6 +748,7 @@ func TestC7DeliveredLegalityAndFinalFailureStillFail(t *testing.T) {
 		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
 	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
 		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	writeSameDayControlJudge(t, dir)
 	for _, pass := range []string{"candidate", "control"} {
 		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
 			writeC7Metrics(t, dir, pass, suite, 1.0, 100, 95)
@@ -807,6 +820,7 @@ func TestC7CostScopeStandardMeasuresWithoutRepetition(t *testing.T) {
 		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", false)
 	writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
 		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", false)
+	writeSameDayControlJudge(t, dir)
 	for _, pass := range []string{"candidate", "control"} {
 		for _, suite := range []string{"fifth_character_v1", "fifth_stat_block_v1", "fifth_enemy_v1"} {
 			writeC7Metrics(t, dir, pass, suite, 1.0, 100, 95)
