@@ -466,6 +466,10 @@ rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
 ledger/report patch, so a supplied worktree is not modified.
 
+### Stat block checker regression (LGN-617)
+
+- The R05 sheet fixture (`testdata/stat_block_checker/`) pins that the stat block checker reads Nature with Intelligence (SRD 5.2.1): a judge that reads it with Wisdom is wrong, not the sheet.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block
