@@ -27,6 +27,9 @@ export const generationMessages = {
   'generate.conceptExample.enemy':
     'For example: A bandit captain who holds the east road and answers to no lord.',
   'generate.languageNote': 'The generated text follows the language of your concept.',
+  'generate.partyLevelLabel': 'Party level',
+  'generate.partyLevelHint':
+    'The challenge rating follows the level of the party. A CR or a level written in the concept wins.',
   'generate.counter': '{count} of 1000 characters (at least 10)',
   'generate.tooShort': 'Write at least 10 characters.',
   'generate.tooLong': 'Keep the concept to 1000 characters or fewer.',

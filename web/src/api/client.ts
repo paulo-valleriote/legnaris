@@ -162,6 +162,7 @@ export interface CreateGenerationInput {
   readonly templateId: string;
   readonly kind: SheetKind;
   readonly concept: string;
+  readonly partyLevel?: number;
 }
 
 export interface AcceptGenerationInput {
@@ -313,6 +314,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           template_id: input.templateId,
           kind: input.kind,
           concept: input.concept,
+          ...(input.partyLevel === undefined ? {} : { partyLevel: input.partyLevel }),
         }),
         parseCreatedGenerationId,
       ),
