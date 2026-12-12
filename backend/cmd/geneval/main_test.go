@@ -574,14 +574,11 @@ func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
 	env["EVAL_TRACE_PATH"] = tracePath
 	env["EVAL_COMMIT"] = "abc123"
 	order := `{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`
-	results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
-	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
-		results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
-	}
-	client := &fakeClient{results: results}
+	client := &fakeClient{results: []fakeResult{{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}}}}
 
 	code, stdout, stderr := runWithClient(t, env, client, "a veteran city guard")
 	require.Zero(t, code, stderr)
+	require.Len(t, client.requests, 1, "a build with mechanical violations is corrected on the same call")
 	require.NotEmpty(t, stdout)
 	var values map[string]any
 	require.NoError(t, json.Unmarshal([]byte(stdout), &values))
@@ -604,7 +601,7 @@ func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
 	assert.NotNil(t, entry.AssembledSheet)
 
 	entries := readLedger(t, env["EVAL_COST_LEDGER"])
-	require.Len(t, entries, generation.MaxSchemaRetries+1)
+	require.Len(t, entries, 1)
 	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
 	for _, ledgerEntry := range entries {
 		assert.Equal(t, stable, ledgerEntry.PromptVersion)
@@ -629,17 +626,14 @@ func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		order := fmt.Sprintf(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":%q}}`, testCase.class)
-		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
-		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
-			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
-		}
-		client := &fakeClient{results: results}
+		client := &fakeClient{results: []fakeResult{{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}}}}
 		code, _, stderr := runWithClient(t, env, client, testCase.concept)
 		require.Zero(t, code, stderr)
+		require.Len(t, client.requests, 1)
 	}
 
 	entries := readLedger(t, env["EVAL_COST_LEDGER"])
-	require.Len(t, entries, len(cases)*(generation.MaxSchemaRetries+1))
+	require.Len(t, entries, len(cases))
 	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
 	for _, entry := range entries {
 		assert.Equal(t, stable, entry.PromptVersion)
@@ -733,7 +727,7 @@ func TestGenerateWithRetryRecordsTransientAndCost(t *testing.T) {
 			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 50, CostUSD: ptrFloat(0.001)}}},
 	}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, 0, &entry)
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, 0, &entry, generation.NewCallBudget())
 	require.NoError(t, err)
 	require.Len(t, client.requests, 2)
 
@@ -758,7 +752,7 @@ func TestGenerateWithRetryReturnsNonJSONOutputForRepair(t *testing.T) {
 		err: fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry, generation.NewCallBudget())
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(resp.Output))
 	require.Len(t, client.requests, 1)
@@ -774,7 +768,7 @@ func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
 		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry)
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry, generation.NewCallBudget())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "completion content is empty")
 	assert.Contains(t, err.Error(), "cost cap")
@@ -791,7 +785,7 @@ func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
 		err:  fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry, generation.NewCallBudget())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "completion content is empty")
 	assert.Contains(t, err.Error(), "cost is unknown")

@@ -506,6 +506,15 @@ ledger/report patch, so a supplied worktree is not modified.
 - A failure write with empty metadata (the lease reaper, `FailExpired`) no longer clears the prompt version, catalog version or model already on the document.
 - Tests: `worker_budget_test.go`, `store_fail_fields_test.go`; the character tests `CorrectsIncompleteBuildWithoutRetry`, `DeliversCorrectedBuildOnFirstCall` and `DeliversCorrectedBuildWithoutAskingAgain` replace the repair-call expectations.
 
+### Eval harness shares the worker's loop (LGN-631)
+
+`geneval` no longer has its own generation loop. `generation.DraftCharacter` (character build) and `generation.DraftSheet` (NPC and enemy) hold the schema-attempt loop, the repair rules and the call budget that the worker uses; `geneval` (`draftCharacter`, `draft`) supplies only the provider transport (`evalDraft.call`, with transport retries spending the same `generation.CallBudget`) and the trace (`evalDraft.record`). Each schema attempt is reported once to the caller as `generation.Attempt`, with its outcome.
+
+- A character build with mechanical violations is corrected on the same provider call and delivered (`AttemptCorrected`). It is no longer sent back to the model, so a violating generation costs one call, as in the worker.
+- Each generation spends at most `MaxProviderCalls` (3) provider requests, transport retries included, for all three kinds.
+- Trace attempts: `success` for an accepted or corrected sheet (`mechanical_violations` is the count of the build the model chose), `repair` for a rejected reply, `failed` for a non-output error, and the final `failed` entry with `output rejected after 3 attempts` when the budget ends. The character tests compare calls and sheet between `draftCharacter` and `DraftCharacter`, the same function the worker calls.
+- The control of a C7 round is `origin/main` built in its own worktree: `evals/generation/c7.sh` copies `run.sh` from the control tree (`run.sh.c7`) and `repetition.sh` builds `geneval` from the tree it runs in, so the control keeps measuring `main`'s own harness and loop. The judge and the report are shared by both passes (they run from the candidate tree).
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block
