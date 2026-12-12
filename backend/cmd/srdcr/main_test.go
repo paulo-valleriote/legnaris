@@ -80,3 +80,41 @@ func TestBandRangesUseQuartilesAndRanges(t *testing.T) {
 		assert.Equal(t, Range{Lo: 697, Mid: 697, Hi: 697}, got)
 	})
 }
+
+func TestReadBlocksAcceptsDragonCRAndFlatAndSplitHits(t *testing.T) {
+	text := strings.Join([]string{
+		"Gold Dragon Wyrmling",
+		"Large Dragon, Lawful Good",
+		"AC 17 (Natural Armor)",
+		"HP 60 (8d10 + 16)",
+		"CR 3 (700 XP; PB +2)",
+		"Actions",
+		"Bite. Melee Attack Roll: +6, reach 5 ft. Hit: 11",
+		"(2d10 + 4) Piercing damage.",
+		"Rat",
+		"Tiny Beast, Unaligned",
+		"AC 10",
+		"HP 1 (1d4 - 1)",
+		"CR 0 (XP 10; PB +2)",
+		"Actions",
+		"Bite. Melee Attack Roll: +0, reach 5 ft. Hit: 1 Piercing damage.",
+	}, "\n")
+
+	blocks := readBlocks(strings.Split(text, "\n"))
+	require.Len(t, blocks, 2)
+
+	t.Run("Happy path: a dragon CR written as 700 XP reads the block", func(t *testing.T) {
+		dragon := blocks[0]
+		assert.Equal(t, "3", dragon.cr)
+		assert.Equal(t, 17, dragon.ac)
+		assert.Equal(t, 60, dragon.hp)
+		assert.Equal(t, 6, dragon.attack)
+		assert.Equal(t, 11, dragon.hit)
+	})
+
+	t.Run("Edge: a flat damage hit with no dice reads the damage", func(t *testing.T) {
+		rat := blocks[1]
+		assert.Equal(t, "0", rat.cr)
+		assert.Equal(t, 1, rat.hit)
+	})
+}

@@ -329,8 +329,8 @@
       },
       "hit_damage": {
         "lo": 1,
-        "mid": 2,
-        "hi": 3
+        "mid": 1,
+        "hi": 1
       }
     },
     {
@@ -439,8 +439,8 @@
     },
     {
       "cr": "2",
-      "samples": 40,
-      "own_samples": 40,
+      "samples": 42,
+      "own_samples": 42,
       "method": "quartiles",
       "ac": {
         "lo": 12,
@@ -458,15 +458,15 @@
         "hi": 6
       },
       "hit_damage": {
-        "lo": 7,
+        "lo": 8,
         "mid": 10,
         "hi": 11
       }
     },
     {
       "cr": "3",
-      "samples": 24,
-      "own_samples": 24,
+      "samples": 25,
+      "own_samples": 25,
       "method": "quartiles",
       "ac": {
         "lo": 13,
@@ -474,9 +474,9 @@
         "hi": 15
       },
       "hp": {
-        "lo": 56,
+        "lo": 58,
         "mid": 65,
-        "hi": 69
+        "hi": 68
       },
       "attack_bonus": {
         "lo": 5,
@@ -484,9 +484,9 @@
         "hi": 6
       },
       "hit_damage": {
-        "lo": 7,
-        "mid": 10,
-        "hi": 13
+        "lo": 8,
+        "mid": 9,
+        "hi": 12
       }
     },
     {
@@ -543,8 +543,8 @@
     },
     {
       "cr": "6",
-      "samples": 10,
-      "own_samples": 10,
+      "samples": 11,
+      "own_samples": 11,
       "method": "quartiles",
       "ac": {
         "lo": 14,
@@ -552,8 +552,8 @@
         "hi": 17
       },
       "hp": {
-        "lo": 100,
-        "mid": 119,
+        "lo": 103,
+        "mid": 123,
         "hi": 127
       },
       "attack_bonus": {
@@ -590,7 +590,7 @@
       "hit_damage": {
         "lo": 10,
         "mid": 13,
-        "hi": 15
+        "hi": 21
       }
     },
     {
@@ -616,7 +616,7 @@
       "hit_damage": {
         "lo": 10,
         "mid": 12,
-        "hi": 17
+        "hi": 19
       }
     },
     {
@@ -666,8 +666,8 @@
         "hi": 10
       },
       "hit_damage": {
-        "lo": 13,
-        "mid": 17,
+        "lo": 12,
+        "mid": 15,
         "hi": 17
       }
     },
@@ -803,8 +803,8 @@
       },
       "hit_damage": {
         "lo": 15,
-        "mid": 16,
-        "hi": 19
+        "mid": 19,
+        "hi": 23
       }
     },
     {
@@ -855,8 +855,8 @@
       },
       "hit_damage": {
         "lo": 16,
-        "mid": 18,
-        "hi": 19
+        "mid": 19,
+        "hi": 21
       }
     },
     {
@@ -884,8 +884,8 @@
       },
       "hit_damage": {
         "lo": 17,
-        "mid": 18,
-        "hi": 20
+        "mid": 20,
+        "hi": 21
       }
     },
     {
@@ -996,7 +996,7 @@
         "hi": 17
       },
       "hit_damage": {
-        "lo": 17,
+        "lo": 18,
         "mid": 18,
         "hi": 19
       }
@@ -1025,7 +1025,7 @@
         "hi": 17
       },
       "hit_damage": {
-        "lo": 18,
+        "lo": 19,
         "mid": 19,
         "hi": 19
       }
@@ -1055,9 +1055,9 @@
         "hi": 17
       },
       "hit_damage": {
-        "lo": 18,
+        "lo": 19,
         "mid": 19,
-        "hi": 24
+        "hi": 23
       }
     }
   ]

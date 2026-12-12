@@ -68,12 +68,12 @@ type block struct {
 }
 
 var (
-	crLine      = regexp.MustCompile(`^CR (\S+) \(XP ([\d,]+)(?:, or [\d,]+ in lair)?; PB \+(\d+)\)`)
+	crLine      = regexp.MustCompile(`^CR (\S+) \((?:XP ([\d,]+)|([\d,]+) XP)(?:, or [\d,]+ in lair)?; PB \+(\d+)\)`)
 	acLine      = regexp.MustCompile(`^AC (\d+)\b`)
 	hpLine      = regexp.MustCompile(`^HP (\d+)\b`)
 	typeLine    = regexp.MustCompile(`^(Tiny|Small|Medium|Large|Huge|Gargantuan)\b`)
 	attackLine  = regexp.MustCompile(`(?:Melee|Ranged)(?: Spell)? Attack Roll: ([+-]\d+)`)
-	hitLine     = regexp.MustCompile(`Hit: (\d+) \(`)
+	hitLine     = regexp.MustCompile(`Hit: (\d+)\b`)
 	xpRow       = regexp.MustCompile(`^(\S+) ([\d,]+)(?: or [\d,]+)? (\S+) ([\d,]+)$`)
 	budgetRow   = regexp.MustCompile(`^(\d+) ([\d,]+) ([\d,]+) ([\d,]+)$`)
 	pbRow       = regexp.MustCompile(`^(\d+)–(\d+) \+(\d+) (\d+)–(\d+) \+(\d+)$`)
