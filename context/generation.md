@@ -528,6 +528,19 @@ ledger/report patch, so a supplied worktree is not modified.
 - The prompt and the schema are unchanged; the model still writes `classEquipment`, and the build overrides it only when cited gear is usable.
 - Tests: `character_concept_gear_test.go`.
 
+### SRD challenge rating data and rules (LGN-640)
+
+Part 1 of LGN-640: the data and the rules that choose a challenge rating in code. The stat block still asks the model for CR until part 2 wires these rules into the template.
+
+- Source: SRD 5.2.1 (CC-BY-4.0), the PDF with SHA-256 `8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87` (364 pages). The attribution is already in the product: the `/srd` page with the CC-BY sentence, linked from the landing page and the demo footer.
+- Data: `backend/internal/sheet/catalog/data/srd-5.2.1+1/challenge.json`, loaded and validated by `LoadChallenge`. It holds the XP for each CR (34 rows; the SRD's "0 or 10" row for CR 0 is stored as 0), the proficiency bonus ranges (checked against `2 + floor((CR - 1) / 4)`, with CR 0 to 1/2 at 1), the XP budget per character for levels 1 to 20 (low, moderate, high), and stat bands per CR.
+- Stat bands come from the 327 stat blocks of the SRD. Each band has `samples`, `method` and `lo`/`mid`/`hi` for AC, HP, attack bonus and hit damage. `quartiles` (4 or more blocks) uses the 25th and 75th percentiles, rounded outward; `range` (2 or 3 blocks) uses the minimum and maximum; `single` (1 block) is a point. Hit damage is the largest single hit of a block; riders and multiattack are not summed, so this band is the least stable one.
+- Reproduce the data: `node scripts/srd/extract-text.mjs <SRD_CC_v5.2.1.pdf> <pdfjs-dist/legacy/build/pdf.mjs> <srd.txt>` with `pdfjs-dist` 4.x installed, then `go run ./backend/cmd/srdcr -in <srd.txt> -out backend/internal/sheet/catalog/data/srd-5.2.1+1/challenge.json`. The generator reads the text header with the PDF hash, so the JSON records its source.
+- Rule `ChallengeRatingForParty(data, level, tier)`: the party is four characters (`ChallengePartySize`). The threat tier picks the XP budget per character: `weak` uses Low, `fair` uses Moderate, `strong` uses High, and `legendary` uses High (pending decision). The encounter budget is four times that value. The CR is the highest CR whose XP fits the budget and that has at least `ChallengeMinSamples` (4) stat blocks. Levels outside 1 to 20 and unknown tiers are errors.
+- Explicit CR in the concept wins (`ExplicitChallengeRating`): `CR n` or `challenge rating n`, with n from 0 to 30 and the fractions 1/8, 1/4 and 1/2. A value above 30 becomes 30; other fractions are ignored.
+- Known limits: the SRD has no stat block for CR 18 and CR 25 to 29, and 1 to 3 blocks for CR 19 to 24 and CR 30. A high-level party with a high budget can still get CR 21 under the current rule; the cap above CR 17 is pending the CTO's decision.
+- Tests: `challenge_rules_test.go` (data, budget rule, explicit CR) and `backend/cmd/srdcr/main_test.go` (parser on `testdata/fixture.txt`, with an excerpt of the SRD text).
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block
