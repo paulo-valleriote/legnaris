@@ -62,6 +62,7 @@ for suite in "${suites[@]}"; do
 
   export GENEVAL_TEMPLATE="$template_id"
   export GENEVAL_KIND="$kind"
+  export GENEVAL_DATASET="$suite_dir/dataset.json"
   export EVAL_COST_LEDGER="$work/cost-$suite.jsonl"
   export EVAL_TRACE_PATH="$work/trace-$suite.jsonl"
 

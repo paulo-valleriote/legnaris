@@ -17,4 +17,16 @@ fi
 if [[ -n "${GENEVAL_KIND:-}" ]]; then
   args+=(--kind "$GENEVAL_KIND")
 fi
+if [[ -n "${GENEVAL_DATASET:-}" ]]; then
+  party_level="$(node -e '
+    const fs = require("fs");
+    const cases = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+    const match = cases.find((testCase) => testCase.vars && testCase.vars.concept === process.argv[2]);
+    const level = match && match.metadata ? match.metadata.partyLevel : undefined;
+    if (level !== undefined) process.stdout.write(String(level));
+  ' "$GENEVAL_DATASET" "$1")"
+  if [[ -n "$party_level" ]]; then
+    args+=(--party-level "$party_level")
+  fi
+fi
 exec "$GENEVAL_BIN" "${args[@]}" "$1"
