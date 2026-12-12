@@ -541,14 +541,13 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(rawSchema, &schema))
 	object := sampleObject(t, schema)
-	object["identity"].(map[string]any)["challengeRating"] = float64(1)
 	armor := object["armor"].(map[string]any)
 	armor["base"] = float64(17)
 	armor["misc"] = float64(0)
 	raw, err := json.Marshal(object)
 	require.NoError(t, err)
 
-	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "A veteran with a longsword", raw)
+	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "A veteran with a longsword", raw, generation.Selection{})
 	require.NoError(t, err)
 	assert.False(t, retry)
 	armor = values["armor"].(map[string]any)
@@ -558,7 +557,7 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	object["armor"].(map[string]any)["base"] = float64(0)
 	raw, err = json.Marshal(object)
 	require.NoError(t, err)
-	values, retry, err = buildValues(tmpl, dag, plan.KindNPC, "A veteran who wears chain mail", raw)
+	values, retry, err = buildValues(tmpl, dag, plan.KindNPC, "A veteran who wears chain mail", raw, generation.Selection{})
 	require.NoError(t, err)
 	assert.False(t, retry)
 	armor = values["armor"].(map[string]any)
@@ -792,4 +791,28 @@ func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
 	require.Len(t, client.requests, 1)
 	_, statErr := os.Stat(ledgerPath + ".blocked")
 	require.NoError(t, statErr)
+}
+
+func TestBuildValuesMergesTheCodeChallengeRating(t *testing.T) {
+	tmpl, dag, err := loadTemplate("fifth_stat_block_v1")
+	require.NoError(t, err)
+	rawSchema, err := generation.OutputSchema(tmpl, plan.KindNPC)
+	require.NoError(t, err)
+	var schema map[string]any
+	require.NoError(t, json.Unmarshal(rawSchema, &schema))
+	object := sampleObject(t, schema)
+	armor := object["armor"].(map[string]any)
+	armor["base"] = float64(17)
+	armor["misc"] = float64(0)
+	raw, err := json.Marshal(object)
+	require.NoError(t, err)
+
+	selection, err := generation.StatBlockSelection(tmpl, "CR 5 orc chief", 0, nil)
+	require.NoError(t, err)
+	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "CR 5 orc chief", raw, selection)
+	require.NoError(t, err)
+	assert.False(t, retry)
+	identity := values["identity"].(map[string]any)
+	assert.InDelta(t, 5.0, identity["challengeRating"], 1e-9)
+	assert.InDelta(t, 3.0, identity["proficiencyBonus"], 1e-9)
 }

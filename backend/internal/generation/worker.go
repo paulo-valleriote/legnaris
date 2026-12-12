@@ -146,6 +146,12 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	if kind == plan.KindCharacter {
 		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
 		selection.Seed = seed
+	} else {
+		statBlock, err := StatBlockSelection(tmpl, doc.Concept, seed, doc.PartyLevel)
+		if err != nil {
+			return nil, ErrorCodeTemplateUnavailable, Metadata{}
+		}
+		selection = statBlock
 	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
@@ -158,10 +164,11 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
 	w.recordPrompt(ctx, doc, meta.PromptVersion)
 	draft, err := DraftSheet(ctx, SheetInput{
-		Kind:    kind,
-		Concept: doc.Concept,
-		System:  system,
-		Schema:  schema,
+		Kind:      kind,
+		Concept:   doc.Concept,
+		Selection: selection,
+		System:    system,
+		Schema:    schema,
 		Parse: func(output []byte) (map[string]any, error) {
 			return parseAndAssemble(tmpl, dag, kind, doc.Concept, output, selection)
 		},
@@ -360,7 +367,7 @@ func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.Shee
 	if err != nil {
 		return nil, err
 	}
-	values, err := Assemble(tmpl, dag, kind, expanded)
+	values, err := AssembleResolved(tmpl, dag, kind, expanded, resolvedChallengeValues(selection.Challenge))
 	if err != nil {
 		return nil, err
 	}

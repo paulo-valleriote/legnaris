@@ -154,7 +154,7 @@ throws, so a rule change changes the guidance; a test pins the generated prompt 
 Stat Block guidance is keyed to NPC and enemy; it
 sends an out-of-SRD concept to the closest SRD option, turns a monster outside the SRD into an
 original creature, names a creature with an SRD or an original name, leans NPCs on SRD non-player
-character stat blocks and enemies on SRD monsters, takes the challenge rating from the concept and
+character stat blocks and enemies on SRD monsters, leaves the challenge rating to the code (LGN-640 part 2) and
 asks for trait and action text as a short paraphrase of at most about 300 runes. `fantasy_v1`
 keeps its guidance in the shared layer, with the level and experience rules, so its assembled
 prompt stays byte-identical, pinned by snapshot tests for each kind. The
@@ -530,7 +530,7 @@ ledger/report patch, so a supplied worktree is not modified.
 
 ### SRD challenge rating data and rules (LGN-640)
 
-Part 1 of LGN-640: the data and the rules that choose a challenge rating in code. The stat block still asks the model for CR until part 2 wires these rules into the template.
+Part 1 of LGN-640: the data and the rules that choose a challenge rating in code. Part 2 wires them into the stat block (see "Challenge rating set by the code (LGN-640 part 2)" below).
 
 - Source: SRD 5.2.1 (CC-BY-4.0), the PDF with SHA-256 `8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87` (364 pages). The attribution is already in the product: the `/srd` page with the CC-BY sentence, linked from the landing page and the demo footer.
 - Data: `backend/internal/sheet/catalog/data/srd-5.2.1+1/challenge.json`, loaded and validated by `LoadChallenge`. It holds the XP for each CR (34 rows; the SRD's "0 or 10" row for CR 0 is stored as 0), the proficiency bonus ranges (checked against `2 + floor((CR - 1) / 4)`, with CR 0 to 1/2 at 1), the XP budget per character for levels 1 to 20 (low, moderate, high), and stat bands per CR.
@@ -539,7 +539,19 @@ Part 1 of LGN-640: the data and the rules that choose a challenge rating in code
 - Rule `ChallengeRatingForParty(data, level, tier)`: the party is four characters (`ChallengePartySize`). The threat tier picks the XP budget per character: `weak` uses Low, `fair` uses Moderate, `strong` uses High, and `legendary` uses High too, so `strong` and `legendary` give the same CR (the SRD has no budget above High). The encounter budget is four times that value. The CR is the highest CR whose XP fits the budget, capped at CR 17 (`ChallengeBudgetCap`): the SRD has too few stat blocks above 17 to build reliable bands. Levels outside 1 to 20 and unknown tiers are errors.
 - Explicit CR in the concept wins (`ExplicitChallengeRating`): `CR n` or `challenge rating n`, with n from 0 to 30 and the fractions 1/8, 1/4 and 1/2. A value above 30 becomes 30; other fractions are ignored. An explicit CR above 17 keeps the requested CR, and `StatBandFor` gives the CR 17 band as a floor only (its `lo` values as minimums, no maximum), because no reliable band exists above 17.
 - Known limits: the SRD has no stat block for CR 18 and CR 25 to 29, and 1 to 3 blocks for CR 19 to 24 and CR 30, so those bands are not used for budgets. Pooled bands for CR 12 and 14 are wider than their own blocks suggest; the PR lists every band.
-- Tests: `challenge_rules_test.go` (data, budget rule, explicit CR) and `backend/cmd/srdcr/main_test.go` (parser on `testdata/fixture.txt`, with an excerpt of the SRD text).
+- Tests: `challenge_rules_test.go` (data, budget rule, explicit CR) and `backend/cmd/srdcr/main_test.go` (parser on `testdata/fixture.txt`, with an excerpt of the SRD text, plus inline cases for the `(700 XP; PB +2)` CR form, a flat hit and a hit number at the end of a line).
+
+### Challenge rating set by the code (LGN-640 part 2)
+
+- The stat block (NPC and enemy) no longer asks the model for a challenge rating. `challengeRating` is a state field (not generatable), so it is not in the output schema, and the proficiency bonus derives from it. The guidance no longer carries the CR scale.
+- `resolveChallenge(concept, level)` (`backend/internal/generation/challenge_choice.go`): an explicit CR in the concept wins; otherwise `ChallengeRatingForParty` with the party level from the concept (`ReadSelection`, clamped to 1 to 20) and the threat tier from the concept words, whole words only, EN and PT. Legendary words (legendary, legend, mythic, ancient, ancestral, lendário, mítico) win first, then strong (strong, powerful, elite, boss, deadly, dangerous, forte, poderoso, perigoso, mortal, chefe), then weak (weak, minor, feeble, harmless, frail, fraco, inofensivo); a concept with none is fair.
+- The user prompt states the code's CR and the stat ranges to fit: armor class, hit points, attack bonus and damage per hit, as lo to hi with the typical (mid) value. Above CR 17 the ranges are minimums only ("at least"), because the table stops at 17.
+- `AssembleResolved` merges the code's CR into the values before the DAG recalculates, so the proficiency bonus and the XP derive from it. The model cannot set it: a model output with `challengeRating` is an unknown key and retries.
+- The guidance text changed, so the NPC and enemy prompt version hashes change. The stat block golden (`testdata/templates/fifth_stat_block_v1.json`) drops `generatable` on the challenge rating and nothing else.
+- The generation request takes an optional `partyLevel` (integer 1 to 20, JSON key `partyLevel`; OpenAPI in `backend/internal/app/openapi.yaml` and `api/openapi.yaml`). Outside 1 to 20 is `INVALID_REQUEST` (`MsgPartyLevelRange`). It is stored on the generation document (`party_level`) only for `npc` and `enemy`; a character request ignores it.
+- The level behind the CR, in this order: a level the concept states ("level 5", "nível 5", clamped to 1 to 20 as before), then `partyLevel`, then 1. An explicit CR in the concept still wins over all of them (`StatBlockSelection`, used by the worker and by the eval harness).
+- Tests: `challenge_choice_internal_test.go` (threat words, CR choice, prompt ranges, schema without the CR, sheet derivation), `fifth_stat_block_guidance_test.go`, `content_metadata_test.go`, `cmd/geneval/main_test.go` (no CR in the model object).
+- Not done in this part: the eval datasets and baselines under `evals/generation` still record CR from earlier model output; they are not re-run and no paid run was made.
 
 ### Armor generation normalization
 

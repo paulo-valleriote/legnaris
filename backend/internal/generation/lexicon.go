@@ -32,6 +32,7 @@ type selectionLexiconFile struct {
 }
 
 type Selection struct {
+	Challenge        challengeChoice
 	Class            string
 	Classes          []string
 	Subclass         string

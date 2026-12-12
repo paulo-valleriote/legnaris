@@ -13,6 +13,10 @@ import (
 var ErrAssembleFailed = errors.New("generation: template could not assemble the generated values")
 
 func Assemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, values map[string]any) (map[string]any, error) {
+	return AssembleResolved(tmpl, dag, kind, values, nil)
+}
+
+func AssembleResolved(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, values, resolved map[string]any) (map[string]any, error) {
 	if tmpl == nil || dag == nil {
 		return nil, ErrNoTemplate
 	}
@@ -30,7 +34,7 @@ func Assemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, v
 		return nil, assembleFailure("apply seed derivations", err)
 	}
 
-	updates, err := maputils.FlattenPathKeys(filterGenerated(tmpl.Fields, kind, values))
+	updates, err := maputils.FlattenPathKeys(mergeNested(filterGenerated(tmpl.Fields, kind, values), resolved))
 	if err != nil {
 		return nil, assembleFailure("flatten values", err)
 	}
@@ -130,4 +134,21 @@ func seedNested(group template.FieldGroup, includeLists bool) map[string]any {
 		}
 	}
 	return out
+}
+
+func mergeNested(base, extra map[string]any) map[string]any {
+	for key, value := range extra {
+		nested, ok := value.(map[string]any)
+		if !ok {
+			base[key] = value
+			continue
+		}
+		target, ok := base[key].(map[string]any)
+		if !ok {
+			target = map[string]any{}
+			base[key] = target
+		}
+		mergeNested(target, nested)
+	}
+	return base
 }

@@ -312,13 +312,18 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
 	})
+	selection, err := generation.StatBlockSelection(tmpl, concept, seed, nil)
+	if err != nil {
+		return nil, err
+	}
 	result, err := generation.DraftSheet(ctx, generation.SheetInput{
-		Kind:    kind,
-		Concept: concept,
-		System:  system,
-		Schema:  schema,
+		Kind:      kind,
+		Concept:   concept,
+		Selection: selection,
+		System:    system,
+		Schema:    schema,
 		Parse: func(output []byte) (map[string]any, error) {
-			values, retry, err := buildValues(tmpl, dag, kind, concept, output)
+			values, retry, err := buildValues(tmpl, dag, kind, concept, output, selection)
 			if err != nil && retry {
 				var outputErr *generation.OutputError
 				if !errors.As(err, &outputErr) {
@@ -548,7 +553,7 @@ func recordDeliveredProblems(entry *traceEntry, kind plan.SheetKind, assembled m
 	entry.DeliveredProblems = issues
 }
 
-func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte) (map[string]any, bool, error) {
+func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte, selection generation.Selection) (map[string]any, bool, error) {
 	object, err := generation.ParseOutput(output)
 	if err != nil {
 		return nil, true, err
@@ -557,7 +562,7 @@ func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind
 	if err != nil {
 		return nil, true, err
 	}
-	values, err := generation.Assemble(tmpl, dag, kind, expanded)
+	values, err := generation.AssembleSelected(tmpl, dag, kind, expanded, selection)
 	if err != nil {
 		return nil, false, err
 	}

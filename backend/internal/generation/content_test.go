@@ -112,9 +112,9 @@ func TestSystemPrompt_ContentChecks(t *testing.T) {
 		assert.Contains(t, character, "hitDice.primary.size (Hit Die size, number) [min 6, max 12, one of: 6, 8, 10, 12]")
 	})
 
-	t.Run("Happy path: the challenge rating has no keep-default hint", func(t *testing.T) {
-		assert.Contains(t, statBlock, "identity.challengeRating (Challenge rating, number) [min 0, max 30]\n")
-		assert.NotContains(t, statBlock, "challengeRating (Challenge rating, number) [min 0, max 30, keep")
+	t.Run("Happy path: the challenge rating is not a field the model fills in", func(t *testing.T) {
+		assert.NotContains(t, statBlock, "identity.challengeRating")
+		assert.NotContains(t, statBlock, "identity.proficiencyBonus")
 	})
 
 	t.Run("Happy path: experience points keep zero unless the concept states otherwise", func(t *testing.T) {
