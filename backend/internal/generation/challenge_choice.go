@@ -108,11 +108,11 @@ func challengeRangeText(value catalog.ChallengeRange, floorOnly bool, format str
 	return fmt.Sprintf(format, value.Lo) + " to " + fmt.Sprintf(format, value.Hi) + " (typical " + fmt.Sprintf(format, value.Mid) + ")"
 }
 
-func StatBlockSelection(tmpl *template.Template, concept string, seed int64) (Selection, error) {
+func StatBlockSelection(tmpl *template.Template, concept string, seed int64, partyLevel *int) (Selection, error) {
 	if !template.HasChallengeRating(tmpl) {
 		return Selection{}, nil
 	}
-	choice, err := resolveChallenge(concept, ReadSelection(concept, seed).Level)
+	choice, err := resolveChallenge(concept, challengeLevel(concept, seed, partyLevel))
 	if err != nil {
 		return Selection{}, err
 	}
@@ -121,4 +121,15 @@ func StatBlockSelection(tmpl *template.Template, concept string, seed int64) (Se
 
 func AssembleSelected(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, values map[string]any, selection Selection) (map[string]any, error) {
 	return AssembleResolved(tmpl, dag, kind, values, resolvedChallengeValues(selection.Challenge))
+}
+
+func challengeLevel(concept string, seed int64, partyLevel *int) int {
+	text := ReadSelection(concept, seed)
+	if text.LevelSource == selectionSourceConcept || text.LevelSource == selectionSourceClamped {
+		return text.Level
+	}
+	if partyLevel != nil {
+		return *partyLevel
+	}
+	return challengeLevelMin
 }

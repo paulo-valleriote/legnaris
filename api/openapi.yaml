@@ -5260,6 +5260,11 @@ components:
         template_id: {type: string}
         kind: {type: string}
         concept: {type: string}
+        partyLevel:
+          type: integer
+          minimum: 1
+          maximum: 20
+          description: Optional party level for npc and enemy stat blocks. A level in the concept wins; without either, the level is 1.
     GenerationAcceptRequest:
       type: object
       required: [sheet_name, values]

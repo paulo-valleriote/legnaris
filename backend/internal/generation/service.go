@@ -48,6 +48,7 @@ type CreateCommand struct {
 	TemplateID string
 	Kind       string
 	Concept    string
+	PartyLevel *int
 }
 
 type AcceptCommand struct {
@@ -115,6 +116,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (string, error)
 		TemplateID:   cmd.TemplateID,
 		Kind:         string(kind),
 		Concept:      SanitizeConcept(cmd.Concept),
+		PartyLevel:   partyLevelFor(kind, cmd.PartyLevel),
 		Status:       StatusQueued,
 		ActiveUserID: cmd.UserID,
 		CreatedAt:    now,
@@ -365,7 +367,18 @@ func validateCreate(cmd CreateCommand) (plan.SheetKind, error) {
 	if length < MinConceptLength || length > MaxConceptLength {
 		return "", apperr.NewError(apperr.CodeInvalidRequest, MsgConceptLength, nil)
 	}
+	if cmd.PartyLevel != nil && (*cmd.PartyLevel < MinPartyLevel || *cmd.PartyLevel > MaxPartyLevel) {
+		return "", apperr.NewError(apperr.CodeInvalidRequest, MsgPartyLevelRange, nil)
+	}
 	return kind, nil
+}
+
+func partyLevelFor(kind plan.SheetKind, level *int) *int {
+	if level == nil || (kind != plan.KindNPC && kind != plan.KindEnemy) {
+		return nil
+	}
+	value := *level
+	return &value
 }
 
 func validateID(id string) error {
