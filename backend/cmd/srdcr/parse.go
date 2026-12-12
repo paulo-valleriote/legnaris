@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const minBandSamples = 4
+
 type Document struct {
 	SourceSHA256 string
 	Pages        int
@@ -43,13 +45,15 @@ type Range struct {
 }
 
 type Band struct {
-	CR        string `json:"cr"`
-	Samples   int    `json:"samples"`
-	Method    string `json:"method"`
-	AC        Range  `json:"ac"`
-	HP        Range  `json:"hp"`
-	Attack    *Range `json:"attack_bonus"`
-	HitDamage *Range `json:"hit_damage"`
+	CR         string   `json:"cr"`
+	Samples    int      `json:"samples"`
+	OwnSamples int      `json:"own_samples"`
+	PooledFrom []string `json:"pooled_from,omitempty"`
+	Method     string   `json:"method"`
+	AC         Range    `json:"ac"`
+	HP         Range    `json:"hp"`
+	Attack     *Range   `json:"attack_bonus"`
+	HitDamage  *Range   `json:"hit_damage"`
 }
 
 type block struct {
@@ -320,32 +324,59 @@ func bandsFrom(blocks []block) []Band {
 	}
 	sort.Slice(crs, func(i, j int) bool { return crValue(crs[i]) < crValue(crs[j]) })
 	bands := make([]Band, 0, len(crs))
-	for _, cr := range crs {
-		group := byCR[cr]
-		var ac, hp, atk, hit []float64
-		for _, b := range group {
-			ac = append(ac, float64(b.ac))
-			hp = append(hp, float64(b.hp))
-			if b.hasAtk {
-				atk = append(atk, float64(b.attack))
-			}
-			if b.hasHit {
-				hit = append(hit, float64(b.hit))
-			}
-		}
-		method := methodFor(len(group))
-		band := Band{CR: cr, Samples: len(group), Method: method, AC: rangeOf(ac, method), HP: rangeOf(hp, method)}
-		if len(atk) > 0 {
-			r := rangeOf(atk, methodFor(len(atk)))
-			band.Attack = &r
-		}
-		if len(hit) > 0 {
-			r := rangeOf(hit, methodFor(len(hit)))
-			band.HitDamage = &r
-		}
-		bands = append(bands, band)
+	for index, cr := range crs {
+		own := byCR[cr]
+		group, pooled := poolFor(own, index, crs, byCR)
+		bands = append(bands, bandOf(cr, own, group, pooled))
 	}
 	return bands
+}
+
+func poolFor(own []block, index int, crs []string, byCR map[string][]block) ([]block, []string) {
+	group := append([]block{}, own...)
+	var from []string
+	left, right := index-1, index+1
+	for len(group) < minBandSamples && (left >= 0 || right < len(crs)) {
+		if left >= 0 {
+			group = append(group, byCR[crs[left]]...)
+			from = append(from, crs[left])
+			left--
+		}
+		if len(group) < minBandSamples && right < len(crs) {
+			group = append(group, byCR[crs[right]]...)
+			from = append(from, crs[right])
+			right++
+		}
+	}
+	return group, from
+}
+
+func bandOf(cr string, own, group []block, pooled []string) Band {
+	var ac, hp, atk, hit []float64
+	for _, b := range group {
+		ac = append(ac, float64(b.ac))
+		hp = append(hp, float64(b.hp))
+		if b.hasAtk {
+			atk = append(atk, float64(b.attack))
+		}
+		if b.hasHit {
+			hit = append(hit, float64(b.hit))
+		}
+	}
+	method := methodFor(len(group))
+	band := Band{
+		CR: cr, Samples: len(group), OwnSamples: len(own), PooledFrom: pooled, Method: method,
+		AC: rangeOf(ac, method), HP: rangeOf(hp, method),
+	}
+	if len(atk) > 0 {
+		r := rangeOf(atk, methodFor(len(atk)))
+		band.Attack = &r
+	}
+	if len(hit) > 0 {
+		r := rangeOf(hit, methodFor(len(hit)))
+		band.HitDamage = &r
+	}
+	return band
 }
 
 func methodFor(n int) string {

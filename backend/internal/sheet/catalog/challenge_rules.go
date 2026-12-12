@@ -20,6 +20,7 @@ const (
 	ChallengePartySize  = 4
 	ChallengeMinSamples = 4
 	ChallengeMaxRating  = 30
+	ChallengeBudgetCap  = 17
 	challengeMinLevel   = 1
 	challengeMaxLevel   = 20
 )
@@ -53,6 +54,10 @@ func ChallengeRatingForParty(data *ChallengeData, level int, tier ThreatTier) (s
 	total := perCharacter * ChallengePartySize
 	chosen := ""
 	for _, cr := range data.SortedCRs() {
+		value, _ := ChallengeRatingValue(cr)
+		if value > ChallengeBudgetCap {
+			continue
+		}
 		xp, _ := data.XPForCR(cr)
 		if xp > total {
 			continue
@@ -89,4 +94,17 @@ func ExplicitChallengeRating(concept string) (string, bool) {
 		number = ChallengeMaxRating
 	}
 	return strconv.Itoa(number), true
+}
+
+func StatBandFor(data *ChallengeData, cr string) (ChallengeBand, bool, bool) {
+	value, ok := ChallengeRatingValue(cr)
+	if !ok {
+		return ChallengeBand{}, false, false
+	}
+	if value > ChallengeBudgetCap {
+		band, found := data.BandFor(strconv.Itoa(ChallengeBudgetCap))
+		return band, true, found
+	}
+	band, found := data.BandFor(cr)
+	return band, false, found
 }

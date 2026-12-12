@@ -310,6 +310,7 @@
     {
       "cr": "0",
       "samples": 30,
+      "own_samples": 30,
       "method": "quartiles",
       "ac": {
         "lo": 10,
@@ -335,6 +336,7 @@
     {
       "cr": "1/8",
       "samples": 19,
+      "own_samples": 19,
       "method": "quartiles",
       "ac": {
         "lo": 12,
@@ -360,6 +362,7 @@
     {
       "cr": "1/4",
       "samples": 32,
+      "own_samples": 32,
       "method": "quartiles",
       "ac": {
         "lo": 11,
@@ -385,6 +388,7 @@
     {
       "cr": "1/2",
       "samples": 27,
+      "own_samples": 27,
       "method": "quartiles",
       "ac": {
         "lo": 11,
@@ -410,6 +414,7 @@
     {
       "cr": "1",
       "samples": 27,
+      "own_samples": 27,
       "method": "quartiles",
       "ac": {
         "lo": 12,
@@ -435,6 +440,7 @@
     {
       "cr": "2",
       "samples": 40,
+      "own_samples": 40,
       "method": "quartiles",
       "ac": {
         "lo": 12,
@@ -460,6 +466,7 @@
     {
       "cr": "3",
       "samples": 24,
+      "own_samples": 24,
       "method": "quartiles",
       "ac": {
         "lo": 13,
@@ -485,6 +492,7 @@
     {
       "cr": "4",
       "samples": 16,
+      "own_samples": 16,
       "method": "quartiles",
       "ac": {
         "lo": 12,
@@ -510,6 +518,7 @@
     {
       "cr": "5",
       "samples": 25,
+      "own_samples": 25,
       "method": "quartiles",
       "ac": {
         "lo": 14,
@@ -535,6 +544,7 @@
     {
       "cr": "6",
       "samples": 10,
+      "own_samples": 10,
       "method": "quartiles",
       "ac": {
         "lo": 14,
@@ -560,6 +570,7 @@
     {
       "cr": "7",
       "samples": 6,
+      "own_samples": 6,
       "method": "quartiles",
       "ac": {
         "lo": 17,
@@ -585,6 +596,7 @@
     {
       "cr": "8",
       "samples": 10,
+      "own_samples": 10,
       "method": "quartiles",
       "ac": {
         "lo": 15,
@@ -610,6 +622,7 @@
     {
       "cr": "9",
       "samples": 8,
+      "own_samples": 8,
       "method": "quartiles",
       "ac": {
         "lo": 15,
@@ -635,6 +648,7 @@
     {
       "cr": "10",
       "samples": 6,
+      "own_samples": 6,
       "method": "quartiles",
       "ac": {
         "lo": 17,
@@ -660,6 +674,7 @@
     {
       "cr": "11",
       "samples": 7,
+      "own_samples": 7,
       "method": "quartiles",
       "ac": {
         "lo": 17,
@@ -684,32 +699,37 @@
     },
     {
       "cr": "12",
-      "samples": 2,
-      "method": "range",
+      "samples": 9,
+      "own_samples": 2,
+      "pooled_from": [
+        "11"
+      ],
+      "method": "quartiles",
       "ac": {
         "lo": 17,
-        "mid": 18,
-        "hi": 18
+        "mid": 17,
+        "hi": 17
       },
       "hp": {
         "lo": 170,
-        "mid": 174,
-        "hi": 178
+        "mid": 195,
+        "hi": 212
       },
       "attack_bonus": {
-        "lo": 8,
-        "mid": 9,
-        "hi": 9
+        "lo": 9,
+        "mid": 10,
+        "hi": 10
       },
       "hit_damage": {
-        "lo": 13,
-        "mid": 20,
-        "hi": 27
+        "lo": 14,
+        "mid": 19,
+        "hi": 26
       }
     },
     {
       "cr": "13",
       "samples": 6,
+      "own_samples": 6,
       "method": "quartiles",
       "ac": {
         "lo": 16,
@@ -734,17 +754,21 @@
     },
     {
       "cr": "14",
-      "samples": 3,
-      "method": "range",
+      "samples": 9,
+      "own_samples": 3,
+      "pooled_from": [
+        "13"
+      ],
+      "method": "quartiles",
       "ac": {
-        "lo": 18,
+        "lo": 17,
         "mid": 18,
-        "hi": 19
+        "hi": 18
       },
       "hp": {
         "lo": 184,
         "mid": 195,
-        "hi": 228
+        "hi": 221
       },
       "attack_bonus": {
         "lo": 10,
@@ -760,6 +784,7 @@
     {
       "cr": "15",
       "samples": 4,
+      "own_samples": 4,
       "method": "quartiles",
       "ac": {
         "lo": 17,
@@ -785,6 +810,7 @@
     {
       "cr": "16",
       "samples": 5,
+      "own_samples": 5,
       "method": "quartiles",
       "ac": {
         "lo": 19,
@@ -810,6 +836,7 @@
     {
       "cr": "17",
       "samples": 4,
+      "own_samples": 4,
       "method": "quartiles",
       "ac": {
         "lo": 18,
@@ -834,57 +861,66 @@
     },
     {
       "cr": "19",
-      "samples": 1,
-      "method": "single",
+      "samples": 5,
+      "own_samples": 1,
+      "pooled_from": [
+        "17"
+      ],
+      "method": "quartiles",
       "ac": {
         "lo": 19,
         "mid": 19,
         "hi": 19
       },
       "hp": {
-        "lo": 287,
-        "mid": 287,
+        "lo": 243,
+        "mid": 256,
         "hi": 287
       },
       "attack_bonus": {
-        "lo": 14,
-        "mid": 14,
-        "hi": 14
-      },
-      "hit_damage": {
-        "lo": 21,
-        "mid": 21,
-        "hi": 21
-      }
-    },
-    {
-      "cr": "20",
-      "samples": 3,
-      "method": "range",
-      "ac": {
-        "lo": 20,
-        "mid": 20,
-        "hi": 21
-      },
-      "hp": {
-        "lo": 332,
-        "mid": 333,
-        "hi": 337
-      },
-      "attack_bonus": {
-        "lo": 14,
+        "lo": 13,
         "mid": 14,
         "hi": 14
       },
       "hit_damage": {
         "lo": 17,
-        "mid": 19,
-        "hi": 26
+        "mid": 18,
+        "hi": 20
+      }
+    },
+    {
+      "cr": "20",
+      "samples": 4,
+      "own_samples": 3,
+      "pooled_from": [
+        "19"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 19,
+        "mid": 20,
+        "hi": 21
+      },
+      "hp": {
+        "lo": 320,
+        "mid": 333,
+        "hi": 334
+      },
+      "attack_bonus": {
+        "lo": 14,
+        "mid": 14,
+        "hi": 14
+      },
+      "hit_damage": {
+        "lo": 18,
+        "mid": 20,
+        "hi": 23
       }
     },
     {
       "cr": "21",
       "samples": 4,
+      "own_samples": 4,
       "method": "quartiles",
       "ac": {
         "lo": 20,
@@ -909,67 +945,79 @@
     },
     {
       "cr": "22",
-      "samples": 2,
-      "method": "range",
+      "samples": 6,
+      "own_samples": 2,
+      "pooled_from": [
+        "21"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 21,
+        "mid": 21,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 328,
+        "mid": 367,
+        "hi": 394
+      },
+      "attack_bonus": {
+        "lo": 15,
+        "mid": 15,
+        "hi": 15
+      },
+      "hit_damage": {
+        "lo": 17,
+        "mid": 19,
+        "hi": 22
+      }
+    },
+    {
+      "cr": "23",
+      "samples": 5,
+      "own_samples": 3,
+      "pooled_from": [
+        "22"
+      ],
+      "method": "quartiles",
       "ac": {
         "lo": 21,
         "mid": 22,
         "hi": 22
       },
       "hp": {
-        "lo": 402,
-        "mid": 423,
-        "hi": 444
-      },
-      "attack_bonus": {
-        "lo": 15,
-        "mid": 16,
-        "hi": 16
-      },
-      "hit_damage": {
-        "lo": 17,
-        "mid": 18,
-        "hi": 18
-      }
-    },
-    {
-      "cr": "23",
-      "samples": 3,
-      "method": "range",
-      "ac": {
-        "lo": 18,
-        "mid": 22,
-        "hi": 22
-      },
-      "hp": {
-        "lo": 468,
-        "mid": 481,
+        "lo": 444,
+        "mid": 468,
         "hi": 481
       },
       "attack_bonus": {
         "lo": 16,
-        "mid": 17,
+        "mid": 16,
         "hi": 17
       },
       "hit_damage": {
-        "lo": 18,
-        "mid": 19,
+        "lo": 17,
+        "mid": 18,
         "hi": 19
       }
     },
     {
       "cr": "24",
-      "samples": 2,
-      "method": "range",
+      "samples": 5,
+      "own_samples": 2,
+      "pooled_from": [
+        "23"
+      ],
+      "method": "quartiles",
       "ac": {
         "lo": 22,
         "mid": 22,
         "hi": 22
       },
       "hp": {
-        "lo": 507,
-        "mid": 527,
-        "hi": 546
+        "lo": 481,
+        "mid": 481,
+        "hi": 507
       },
       "attack_bonus": {
         "lo": 17,
@@ -977,34 +1025,39 @@
         "hi": 17
       },
       "hit_damage": {
-        "lo": 19,
+        "lo": 18,
         "mid": 19,
         "hi": 19
       }
     },
     {
       "cr": "30",
-      "samples": 1,
-      "method": "single",
+      "samples": 6,
+      "own_samples": 1,
+      "pooled_from": [
+        "24",
+        "23"
+      ],
+      "method": "quartiles",
       "ac": {
-        "lo": 25,
-        "mid": 25,
-        "hi": 25
+        "lo": 22,
+        "mid": 22,
+        "hi": 22
       },
       "hp": {
-        "lo": 697,
-        "mid": 697,
-        "hi": 697
+        "lo": 481,
+        "mid": 494,
+        "hi": 537
       },
       "attack_bonus": {
-        "lo": 19,
-        "mid": 19,
-        "hi": 19
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
       },
       "hit_damage": {
-        "lo": 36,
-        "mid": 36,
-        "hi": 36
+        "lo": 18,
+        "mid": 19,
+        "hi": 24
       }
     }
   ]

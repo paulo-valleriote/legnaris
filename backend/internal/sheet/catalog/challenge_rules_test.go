@@ -66,10 +66,18 @@ func TestChallengeRatingForPartyFollowsTheXPBudget(t *testing.T) {
 		assert.Equal(t, "16", cr)
 	})
 
-	t.Run("Edge: a level-20 legendary threat stops at the last CR with enough samples", func(t *testing.T) {
+	t.Run("Edge: a level-20 legendary threat is capped at CR 17 by the budget rule", func(t *testing.T) {
 		cr, err := ChallengeRatingForParty(data, 20, ThreatLegendary)
 		require.NoError(t, err)
-		assert.Equal(t, "21", cr)
+		assert.Equal(t, "17", cr)
+	})
+
+	t.Run("Happy path: legendary and high use the same budget, so they give the same CR", func(t *testing.T) {
+		strong, err := ChallengeRatingForParty(data, 11, ThreatStrong)
+		require.NoError(t, err)
+		legendary, err := ChallengeRatingForParty(data, 11, ThreatLegendary)
+		require.NoError(t, err)
+		assert.Equal(t, strong, legendary)
 	})
 }
 
@@ -116,5 +124,34 @@ func TestExplicitChallengeRatingInConcept(t *testing.T) {
 	t.Run("Edge: a concept without a CR gives none", func(t *testing.T) {
 		_, ok := ExplicitChallengeRating("A guard captain who patrols the city walls.")
 		assert.False(t, ok)
+	})
+}
+
+func TestStatBandsPoolThinRatingsAndFloorAboveTheCap(t *testing.T) {
+	data := MustLoadChallenge()
+
+	t.Run("Happy path: CR 12 has two blocks of its own and borrows CR 11 to reach four", func(t *testing.T) {
+		band, floorOnly, ok := StatBandFor(data, "12")
+		require.True(t, ok)
+		assert.False(t, floorOnly)
+		assert.Equal(t, 2, band.OwnSamples)
+		assert.Equal(t, 9, band.Samples)
+		assert.Equal(t, []string{"11"}, band.PooledFrom)
+	})
+
+	t.Run("Happy path: a CR with enough blocks is not pooled", func(t *testing.T) {
+		band, _, ok := StatBandFor(data, "5")
+		require.True(t, ok)
+		assert.Equal(t, band.OwnSamples, band.Samples)
+		assert.Empty(t, band.PooledFrom)
+	})
+
+	t.Run("Edge: an explicit CR above 17 keeps the CR 17 floor and no ceiling", func(t *testing.T) {
+		floor, floorOnly, ok := StatBandFor(data, "25")
+		require.True(t, ok)
+		assert.True(t, floorOnly)
+		cr17, _ := data.BandFor("17")
+		assert.Equal(t, cr17.AC.Lo, floor.AC.Lo)
+		assert.Equal(t, cr17.HP.Lo, floor.HP.Lo)
 	})
 }

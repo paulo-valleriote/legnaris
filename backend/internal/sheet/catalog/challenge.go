@@ -47,13 +47,15 @@ type ChallengeRange struct {
 }
 
 type ChallengeBand struct {
-	CR        string          `json:"cr"`
-	Samples   int             `json:"samples"`
-	Method    string          `json:"method"`
-	AC        ChallengeRange  `json:"ac"`
-	HP        ChallengeRange  `json:"hp"`
-	Attack    *ChallengeRange `json:"attack_bonus"`
-	HitDamage *ChallengeRange `json:"hit_damage"`
+	CR         string          `json:"cr"`
+	Samples    int             `json:"samples"`
+	OwnSamples int             `json:"own_samples"`
+	PooledFrom []string        `json:"pooled_from,omitempty"`
+	Method     string          `json:"method"`
+	AC         ChallengeRange  `json:"ac"`
+	HP         ChallengeRange  `json:"hp"`
+	Attack     *ChallengeRange `json:"attack_bonus"`
+	HitDamage  *ChallengeRange `json:"hit_damage"`
 }
 
 var (
@@ -165,6 +167,9 @@ func (data *ChallengeData) validateBands() error {
 		last = value
 		if band.Samples <= 0 || !challengeMethods[band.Method] {
 			return fmt.Errorf("challenge band CR %q has no samples or an unknown method", band.CR)
+		}
+		if band.OwnSamples < 0 || band.OwnSamples > band.Samples || (len(band.PooledFrom) > 0) != (band.Samples > band.OwnSamples) {
+			return fmt.Errorf("challenge band CR %q has inconsistent pooled samples", band.CR)
 		}
 		for _, r := range []ChallengeRange{band.AC, band.HP} {
 			if r.Lo > r.Mid || r.Mid > r.Hi {
