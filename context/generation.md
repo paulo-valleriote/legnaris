@@ -515,6 +515,17 @@ ledger/report patch, so a supplied worktree is not modified.
 - Trace attempts: `success` for an accepted or corrected sheet (`mechanical_violations` is the count of the build the model chose), `repair` for a rejected reply, `failed` for a non-output error, and the final `failed` entry with `output rejected after 3 attempts` when the budget ends. The character tests compare calls and sheet between `draftCharacter` and `DraftCharacter`, the same function the worker calls.
 - The control of a C7 round is `origin/main` built in its own worktree: `evals/generation/c7.sh` copies `run.sh` from the control tree (`run.sh.c7`) and `repetition.sh` builds `geneval` from the tree it runs in, so the control keeps measuring `main`'s own harness and loop. The judge and the report are shared by both passes (they run from the candidate tree).
 
+### Concept gear in the deterministic build (LGN-641)
+
+- `ReadSelection` reads the weapons and armor, shields included, that the concept names as whole words (a plural `s` is allowed) and stores them in `Selection.Gear`, in concept order.
+- Only gear the class can use counts: a weapon needs its category in the class weapon training and no weapon restriction for that category; armor needs its category in the class armor training, with shields matched as `shields`. Other gear is ignored by the build.
+- When a usable item is in one of the class starting-equipment options, the build uses the option that holds the most cited items. The model's `classEquipment` label is then ignored, with no violation.
+- When no option holds them, the build uses the class gold option and buys the cited items in concept order while their price fits the gold. Items the gold cannot cover are left out of the inventory and stay in `conceptNotes`. Silver change is dropped because the sheet stores whole GP.
+- Attacks and armor class come from the inventory, so they follow the items that were bought.
+- Examples: a fighter who favors a longsword and shield gets Longsword (15 GP) and Shield (10 GP) from option C; a paladin with a greatsword and a breastplate buys the greatsword (50 GP) and leaves the breastplate (400 GP) out of the 150 GP option B.
+- The prompt and the schema are unchanged; the model still writes `classEquipment`, and the build overrides it only when cited gear is usable.
+- Tests: `character_concept_gear_test.go`.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block

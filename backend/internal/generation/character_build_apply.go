@@ -75,7 +75,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	characterBuildScores(scores, class, level, build, background, &violations)
 	values["abilities"] = characterAbilityValues(scores)
 	values["skills"] = characterBuildSkills(class, species, background, build, scores, level, &violations)
-	inventory, gold := characterBuildInventory(effectiveClass, background, build, &violations)
+	inventory, gold := characterBuildInventory(effectiveClass, background, build, selection.Gear, &violations)
 	values["inventory"] = map[string]any{schemaItems: inventory}
 	values["coins"] = map[string]any{"gp": gold}
 	effect := characterBuildEffect(background, build, &violations)
@@ -1260,11 +1260,27 @@ func characterCanonicalOption(value string, options []string) (string, bool) {
 	return "", false
 }
 
-func characterBuildInventory(class catalog.Class, background catalog.Background, build *CharacterBuild, violations *int) ([]any, int) {
-	if len(class.StartingEquipment) > 1 && build.ClassEquipment == "" {
+func characterBuildInventory(class catalog.Class, background catalog.Background, build *CharacterBuild, gear []string, violations *int) ([]any, int) {
+	if len(background.Equipment) > 1 && build.BackgroundEquipment == "" {
 		(*violations)++
 	}
-	if len(background.Equipment) > 1 && build.BackgroundEquipment == "" {
+	backgroundIndex := 0
+	if build.BackgroundEquipment != "" {
+		found := false
+		for index, equipment := range background.Equipment {
+			if strings.EqualFold(equipment.Label, build.BackgroundEquipment) {
+				backgroundIndex = index
+				found = true
+			}
+		}
+		if !found {
+			*violations++
+		}
+	}
+	if inventory, gold, ok := characterConceptInventory(class, background, backgroundIndex, characterConceptGearLegal(class, gear)); ok {
+		return inventory, gold
+	}
+	if len(class.StartingEquipment) > 1 && build.ClassEquipment == "" {
 		(*violations)++
 	}
 	classIndex := 0
@@ -1273,19 +1289,6 @@ func characterBuildInventory(class catalog.Class, background catalog.Background,
 		for index, equipment := range class.StartingEquipment {
 			if strings.EqualFold(equipment.Label, build.ClassEquipment) {
 				classIndex = index
-				found = true
-			}
-		}
-		if !found {
-			*violations++
-		}
-	}
-	backgroundIndex := 0
-	if build.BackgroundEquipment != "" {
-		found := false
-		for index, equipment := range background.Equipment {
-			if strings.EqualFold(equipment.Label, build.BackgroundEquipment) {
-				backgroundIndex = index
 				found = true
 			}
 		}

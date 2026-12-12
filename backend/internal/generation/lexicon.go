@@ -46,6 +46,7 @@ type Selection struct {
 	BackgroundSource string
 	LevelSource      string
 	Doubts           []string
+	Gear             []string
 }
 
 type selectionAlias struct {
@@ -172,6 +173,7 @@ func ReadSelection(concept string, seed int64) Selection {
 	selection.Subclass, selection.SubclassSource = subclass, source
 	selection.Doubts = append(selection.Doubts, doubts...)
 	selection.Themes = pickThemes(lexicon.themes, text)
+	selection.Gear = pickConceptGear(text.plain)
 	return selection
 }
 
