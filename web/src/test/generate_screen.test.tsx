@@ -8,12 +8,17 @@ import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { parseMarkdown } from '../legal/privacy_markdown';
 import { policyMarkdown } from '../legal/privacy_policy';
 import { message } from '../l10n/strings';
-import { PARTY_LEVEL_STORAGE_KEY } from '../generate/party_level_store';
+import {
+  browserPartyLevelStorage,
+  clearPartyLevel,
+  readPartyLevel,
+  writePartyLevel,
+} from '../generate/party_level_store';
 import { renderApp } from './render';
 import { TEMPLATE_ID, templateDetailPayload } from './sheet_fixtures';
 
 afterEach(() => {
-  window.localStorage.removeItem(PARTY_LEVEL_STORAGE_KEY);
+  clearPartyLevel(browserPartyLevelStorage());
 });
 
 const BASE_URL = 'http://api.test';
@@ -496,7 +501,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
   });
 
   it('Happy path: the NPC form starts at the remembered level and stores a new choice', async () => {
-    window.localStorage.setItem(PARTY_LEVEL_STORAGE_KEY, '7');
+    writePartyLevel(browserPartyLevelStorage(), 7);
     const fake = renderGenerate(
       {
         'POST /generations': ok({ id: GENERATION_ID }, 202),
@@ -517,11 +522,11 @@ describe('generate per Sheet kind (LGN-187)', () => {
 
     await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
     expect(createdBody(fake)).toMatchObject({ kind: 'npc', partyLevel: 11 });
-    expect(window.localStorage.getItem(PARTY_LEVEL_STORAGE_KEY)).toBe('11');
+    expect(readPartyLevel(browserPartyLevelStorage())).toBe(11);
   });
 
   it('Edge: an invalid remembered level falls back to 1 without failing', async () => {
-    window.localStorage.setItem(PARTY_LEVEL_STORAGE_KEY, '99');
+    writePartyLevel(browserPartyLevelStorage(), 99);
     renderGenerate(
       {
         'POST /generations': ok({ id: GENERATION_ID }, 202),

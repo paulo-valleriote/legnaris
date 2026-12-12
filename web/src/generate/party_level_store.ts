@@ -7,6 +7,7 @@ export const DEFAULT_PARTY_LEVEL = 1;
 export interface PartyLevelStorage {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
+  removeItem?(key: string): void;
 }
 
 export function browserPartyLevelStorage(): PartyLevelStorage | undefined {
@@ -35,6 +36,17 @@ export function readPartyLevel(storage: PartyLevelStorage | undefined): number {
     return DEFAULT_PARTY_LEVEL;
   }
   return level;
+}
+
+export function clearPartyLevel(storage: PartyLevelStorage | undefined): void {
+  if (storage === undefined || typeof storage.removeItem !== 'function') {
+    return;
+  }
+  try {
+    storage.removeItem(PARTY_LEVEL_STORAGE_KEY);
+  } catch {
+    return;
+  }
 }
 
 export function writePartyLevel(storage: PartyLevelStorage | undefined, level: number): void {

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_PARTY_LEVEL,
   PARTY_LEVEL_STORAGE_KEY,
+  clearPartyLevel,
   readPartyLevel,
   writePartyLevel,
   type PartyLevelStorage,
@@ -15,6 +16,9 @@ function memoryStorage(
     getItem: () => value,
     setItem: (_key, next) => {
       value = next;
+    },
+    removeItem: () => {
+      value = null;
     },
     value: () => value,
   };
@@ -50,6 +54,16 @@ describe('the remembered party level', () => {
     expect(readPartyLevel(broken)).toBe(DEFAULT_PARTY_LEVEL);
     expect(() => writePartyLevel(broken, 9)).not.toThrow();
     expect(() => writePartyLevel(undefined, 9)).not.toThrow();
+  });
+
+  it('Happy path: clearing removes the stored level', () => {
+    const storage = memoryStorage();
+
+    writePartyLevel(storage, 9);
+    clearPartyLevel(storage);
+
+    expect(storage.value()).toBeNull();
+    expect(readPartyLevel(storage)).toBe(DEFAULT_PARTY_LEVEL);
   });
 
   it('Happy path: writing keeps the chosen level under the shared key', () => {
