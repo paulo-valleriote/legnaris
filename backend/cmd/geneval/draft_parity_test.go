@@ -140,3 +140,14 @@ func TestDraftSheetSpendsTheSharedBudget(t *testing.T) {
 		}
 	}
 }
+
+func TestDraftStopsSpendingWhenTheTraceCannotBeWritten(t *testing.T) {
+	tmpl, dag, err := loadTemplate("fifth_character_v1")
+	require.NoError(t, err)
+	client := &fakeClient{results: scriptedResults([]string{"not json", "not json", "not json"})}
+	blocked := filepath.Join(t.TempDir(), "missing", "trace.jsonl")
+	_, err = draftCharacter(context.Background(), client, tmpl, dag, "a veteran city guard", 7,
+		filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, blocked, "abc123")
+	require.Error(t, err)
+	assert.Len(t, client.requests, 1, "a trace write failure must stop the generation before the next provider call")
+}

@@ -478,6 +478,9 @@ func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, ma
 }
 
 func (d *evalDraft) call(ctx context.Context, attempt int, req llm.Request, budget *generation.CallBudget) (llm.Response, error) {
+	if d.err != nil {
+		return llm.Response{}, d.err
+	}
 	if err := spendAllowed(d.ledgerPath, d.maxCost); err != nil {
 		return llm.Response{}, err
 	}
