@@ -807,7 +807,7 @@ func TestBuildValuesMergesTheCodeChallengeRating(t *testing.T) {
 	raw, err := json.Marshal(object)
 	require.NoError(t, err)
 
-	selection, err := generation.StatBlockSelection(tmpl, "CR 5 orc chief", 0)
+	selection, err := generation.StatBlockSelection(tmpl, "CR 5 orc chief", 0, nil)
 	require.NoError(t, err)
 	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "CR 5 orc chief", raw, selection)
 	require.NoError(t, err)

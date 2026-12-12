@@ -312,7 +312,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
 	})
-	selection, err := generation.StatBlockSelection(tmpl, concept, seed)
+	selection, err := generation.StatBlockSelection(tmpl, concept, seed, nil)
 	if err != nil {
 		return nil, err
 	}
