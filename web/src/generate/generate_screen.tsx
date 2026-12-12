@@ -19,6 +19,7 @@ import { Dialog } from '../ui/dialog';
 import { Field } from '../ui/field';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
+import { Select } from '../ui/select';
 import { ErrorState } from '../ui/state';
 import { TemplateName } from '../catalog/template_name';
 import {
@@ -36,6 +37,11 @@ import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
 import type { ConsentDisclosure } from './llm_consent';
 import { UpgradeDialog } from './upgrade_dialog';
 import './generate.css';
+
+const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
+  value: String(index + 1),
+  label: String(index + 1),
+}));
 
 interface PreviewState {
   readonly generationId: string;
@@ -194,6 +200,7 @@ export function GenerateScreen() {
       : { kind: 'waiting', generationId: handedOver, startedAt: Date.now() };
   });
   const [concept, setConcept] = useState('');
+  const [partyLevel, setPartyLevel] = useState(1);
   const [knownKind, setKnownKind] = useState<SheetKind>(queryKind);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -344,6 +351,7 @@ export function GenerateScreen() {
         templateId,
         kind: queryKind,
         concept: trimConcept(concept),
+        ...(queryKind === 'character' ? {} : { partyLevel }),
       });
       setSubmitting(false);
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
@@ -479,6 +487,18 @@ export function GenerateScreen() {
             >
               {generationCopy('generation.resumeNotice', copyKind)}
             </Notice>
+          )}
+          {queryKind === 'character' ? null : (
+            <div className="lg-generate__field">
+              <Select
+                label={message('generate.partyLevelLabel')}
+                id="generate-party-level"
+                value={String(partyLevel)}
+                options={PARTY_LEVELS}
+                hint={message('generate.partyLevelHint')}
+                onChange={(next) => setPartyLevel(Number(next))}
+              />
+            </div>
           )}
           <div className="lg-generate__field">
             <Field

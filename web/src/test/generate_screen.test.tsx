@@ -430,6 +430,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
       template_id: TEMPLATE_ID,
       kind: 'npc',
       concept: VALID_CONCEPT,
+      partyLevel: 1,
     });
     expect(await screen.findByRole('heading', { name: 'Review your NPC' })).toBeInTheDocument();
   });
@@ -455,8 +456,55 @@ describe('generate per Sheet kind (LGN-187)', () => {
       template_id: TEMPLATE_ID,
       kind: 'enemy',
       concept: VALID_CONCEPT,
+      partyLevel: 1,
     });
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
+  });
+
+  it('Happy path: the NPC party level starts at 1 and sends the chosen level', async () => {
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const level = await screen.findByLabelText('Party level');
+    expect(level).toHaveValue('1');
+    expect(screen.getByText(/A CR or a level written in the concept wins/)).toBeInTheDocument();
+
+    await user.selectOptions(level, '7');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toEqual({
+      template_id: TEMPLATE_ID,
+      kind: 'npc',
+      concept: VALID_CONCEPT,
+      partyLevel: 7,
+    });
+  });
+
+  it('Edge: a character generation draws no party level field and sends none', async () => {
+    const fake = renderGenerate({
+      'POST /generations': ok({ id: GENERATION_ID }, 202),
+      [`GET /generations/${GENERATION_ID}`]: succeededKind('character'),
+    });
+    const user = userEvent.setup();
+
+    expect(await screen.findByLabelText('Describe your character')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Party level')).toBeNull();
+
+    fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).not.toHaveProperty('partyLevel');
   });
 
   it('Edge: a resume shows the kind the generation returns, not the query parameter', async () => {
