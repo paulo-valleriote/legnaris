@@ -497,6 +497,15 @@ ledger/report patch, so a supplied worktree is not modified.
 - Current baseline from the C7 round c7-20261211T122253Z is in `/data/OpenBot/Shared/legnaris/lgn595/etapa1-medicao/SUMMARY.md`. Control traces do not record prompt tokens (zero), so the token comparison is candidate-only.
 - Helper: `generation.MeasurePromptLayers` (`prompt_layers.go`) returns the layers that `SystemPrompt` joins; it does not change the prompt.
 
+### Provider call budget and recovery (LGN-621)
+
+- One generation makes at most `MaxProviderCalls` (3) provider calls. The budget counts the transport retry too: a transient failure followed by a rejected output leaves one call for the schema retry. When the budget runs out, the job ends with the code of its last outcome: `invalid_output` after a rejected output, `provider_failed` after a transport failure.
+- A character build with mechanical violations is delivered with the corrected choices on the same call; there is no repair call for violations. Build parse errors and build errors still retry inside the budget.
+- The job lease is `LeaseDurationFor`: 3 × LLM timeout, 2 backoffs, the settle time and the margin. At the default LLM timeout (120 s) the lease is 391 s (was 751.5 s with six calls).
+- Each claimed generation records its prompt version on the running document before the first provider call (`JobStore.RecordPrompt`). A failed record is logged and the job continues; completion and failure still write the version.
+- A failure write with empty metadata (the lease reaper, `FailExpired`) no longer clears the prompt version, catalog version or model already on the document.
+- Tests: `worker_budget_test.go`, `store_fail_fields_test.go`; the character tests `CorrectsIncompleteBuildWithoutRetry`, `DeliversCorrectedBuildOnFirstCall` and `DeliversCorrectedBuildWithoutAskingAgain` replace the repair-call expectations.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block

@@ -156,10 +156,12 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
 	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
+	w.recordPrompt(ctx, doc, meta.PromptVersion)
 
+	budget := newCallBudget()
 	temperature := Temperature
 	var problems []string
-	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
+	for attempt := 0; attempt <= MaxSchemaRetries && !budget.exhausted(); attempt++ {
 		req := llm.Request{
 			System:      system,
 			Prompt:      UserPromptWithSelection(kind, doc.Concept, problems, selection),
@@ -167,7 +169,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,
 		}
-		resp, code := w.call(ctx, req, meta.PromptVersion)
+		resp, code := w.call(ctx, req, meta.PromptVersion, budget)
 		if code != "" {
 			return nil, code, meta
 		}
@@ -215,10 +217,12 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 	}
 	system := CharacterBuildPrompt(selection)
 	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
+	w.recordPrompt(ctx, doc, meta.PromptVersion)
+	budget := newCallBudget()
 	temperature := Temperature
 	var problems []string
 	var fallbackOrder *CharacterOrder
-	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
+	for attempt := 0; attempt <= MaxSchemaRetries && !budget.exhausted(); attempt++ {
 		req := llm.Request{
 			System:      system,
 			Prompt:      UserPromptWithSelection(plan.KindCharacter, doc.Concept, problems, selection),
@@ -226,7 +230,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,
 		}
-		resp, code := w.call(ctx, req, meta.PromptVersion)
+		resp, code := w.call(ctx, req, meta.PromptVersion, budget)
 		if code != "" {
 			return nil, code, meta
 		}
@@ -254,7 +258,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 						logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
 					return nil, ErrorCodeTemplateUnavailable, meta
 				}
-				orderErr = &OutputError{Problems: []string{fmt.Sprintf("build has %d mechanical violations; choose only legal options", violations)}}
+				break
 			} else {
 				orderErr = &OutputError{Problems: []string{buildErr.Error()}}
 			}
@@ -309,12 +313,13 @@ func (w *Worker) resolve(templateID string) (*template.Template, *template.DAG, 
 	return tmpl, dag, ""
 }
 
-func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string) (llm.Response, string) {
+func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string, budget *callBudget) (llm.Response, string) {
 	probe, admitted := w.admit()
 	if !admitted {
 		return llm.Response{}, ErrorCodeProviderUnavailable
 	}
 	for transport := 0; ; transport++ {
+		budget.spend()
 		started := time.Now()
 		resp, err := w.client.Generate(ctx, req)
 		duration := time.Since(started)
@@ -334,7 +339,7 @@ func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string
 		switch {
 		case errors.Is(err, llm.ErrProviderUnavailable):
 			return llm.Response{}, ErrorCodeProviderUnavailable
-		case errors.Is(err, llm.ErrTransient) && transport < TransportRetries:
+		case errors.Is(err, llm.ErrTransient) && transport < TransportRetries && !budget.exhausted():
 			if !pause(ctx, w.backoff) {
 				return llm.Response{}, ErrorCodeProviderFailed
 			}
@@ -460,6 +465,30 @@ func pause(ctx context.Context, d time.Duration) bool {
 		return false
 	case <-timer.C:
 		return true
+	}
+}
+
+type callBudget struct {
+	left int
+}
+
+func newCallBudget() *callBudget {
+	return &callBudget{left: MaxProviderCalls}
+}
+
+func (b *callBudget) exhausted() bool {
+	return b.left <= 0
+}
+
+func (b *callBudget) spend() {
+	b.left--
+}
+
+func (w *Worker) recordPrompt(ctx context.Context, doc Document, promptVersion string) {
+	if err := w.jobs.RecordPrompt(ctx, doc.ID, promptVersion); err != nil {
+		w.logger.Warn(ctx, "generation prompt version not recorded",
+			logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+			logger.Attribute{Key: attrError, Value: logger.Truncate(err.Error(), maxProblemsBytes)})
 	}
 }
 

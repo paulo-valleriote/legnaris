@@ -276,6 +276,54 @@ func (_c *MockJobStore_ListBySheet_Call) RunAndReturn(run func(context.Context, 
 	return _c
 }
 
+// RecordPrompt provides a mock function with given fields: ctx, id, promptVersion
+func (_m *MockJobStore) RecordPrompt(ctx context.Context, id string, promptVersion string) error {
+	ret := _m.Called(ctx, id, promptVersion)
+
+	if len(ret) == 0 {
+		panic("no return value specified for RecordPrompt")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = rf(ctx, id, promptVersion)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockJobStore_RecordPrompt_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'RecordPrompt'
+type MockJobStore_RecordPrompt_Call struct {
+	*mock.Call
+}
+
+// RecordPrompt is a helper method to define mock.On call
+//   - ctx context.Context
+//   - id string
+//   - promptVersion string
+func (_e *MockJobStore_Expecter) RecordPrompt(ctx interface{}, id interface{}, promptVersion interface{}) *MockJobStore_RecordPrompt_Call {
+	return &MockJobStore_RecordPrompt_Call{Call: _e.mock.On("RecordPrompt", ctx, id, promptVersion)}
+}
+
+func (_c *MockJobStore_RecordPrompt_Call) Run(run func(ctx context.Context, id string, promptVersion string)) *MockJobStore_RecordPrompt_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockJobStore_RecordPrompt_Call) Return(_a0 error) *MockJobStore_RecordPrompt_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockJobStore_RecordPrompt_Call) RunAndReturn(run func(context.Context, string, string) error) *MockJobStore_RecordPrompt_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // NewMockJobStore creates a new instance of MockJobStore. It also registers a testing interface on the mock and a cleanup function to assert the mocks expectations.
 // The first argument is typically a *testing.T value.
 func NewMockJobStore(t interface {

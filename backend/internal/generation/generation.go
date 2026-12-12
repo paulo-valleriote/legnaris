@@ -36,6 +36,7 @@ const (
 
 const (
 	MaxSchemaRetries = 2
+	MaxProviderCalls = 1 + MaxSchemaRetries
 	TransportRetries = 1
 	TransportBackoff = 500 * time.Millisecond
 	MaxOutputTokens  = 8000
@@ -50,9 +51,8 @@ func LeaseDurationFor(llmTimeout time.Duration) time.Duration {
 }
 
 func jobBudgetFor(llmTimeout time.Duration) time.Duration {
-	attempts := time.Duration(1+MaxSchemaRetries) * time.Duration(1+TransportRetries)
-	backoffs := time.Duration(1+MaxSchemaRetries) * TransportBackoff
-	return attempts*llmTimeout + backoffs
+	backoffs := time.Duration(MaxProviderCalls-1) * TransportBackoff
+	return time.Duration(MaxProviderCalls)*llmTimeout + backoffs
 }
 
 type Reservation struct {
