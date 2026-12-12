@@ -45,6 +45,7 @@ describe('ESLint storage seam (LGN-290)', () => {
       'src/theme/use_theme.ts',
       'src/sheet/view_store.ts',
       'src/chat/chat_read_store.ts',
+      'src/generate/party_level_store.ts',
     ]) {
       expect(restricted(await messagesAt(file, code))).toEqual([]);
     }

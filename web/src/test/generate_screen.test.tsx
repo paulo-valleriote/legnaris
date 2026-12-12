@@ -1,5 +1,5 @@
 import { apiPath } from './fake_transport';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/react-query';
@@ -8,8 +8,13 @@ import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { parseMarkdown } from '../legal/privacy_markdown';
 import { policyMarkdown } from '../legal/privacy_policy';
 import { message } from '../l10n/strings';
+import { PARTY_LEVEL_STORAGE_KEY } from '../generate/party_level_store';
 import { renderApp } from './render';
 import { TEMPLATE_ID, templateDetailPayload } from './sheet_fixtures';
+
+afterEach(() => {
+  window.localStorage.removeItem(PARTY_LEVEL_STORAGE_KEY);
+});
 
 const BASE_URL = 'http://api.test';
 const GENERATION_ID = 'gen-1';
@@ -488,6 +493,44 @@ describe('generate per Sheet kind (LGN-187)', () => {
       concept: VALID_CONCEPT,
       partyLevel: 7,
     });
+  });
+
+  it('Happy path: the NPC form starts at the remembered level and stores a new choice', async () => {
+    window.localStorage.setItem(PARTY_LEVEL_STORAGE_KEY, '7');
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const level = await screen.findByLabelText('Party level');
+    expect(level).toHaveValue('7');
+
+    await user.selectOptions(level, '11');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toMatchObject({ kind: 'npc', partyLevel: 11 });
+    expect(window.localStorage.getItem(PARTY_LEVEL_STORAGE_KEY)).toBe('11');
+  });
+
+  it('Edge: an invalid remembered level falls back to 1 without failing', async () => {
+    window.localStorage.setItem(PARTY_LEVEL_STORAGE_KEY, '99');
+    renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+
+    expect(await screen.findByLabelText('Party level')).toHaveValue('1');
   });
 
   it('Edge: a character generation draws no party level field and sends none', async () => {

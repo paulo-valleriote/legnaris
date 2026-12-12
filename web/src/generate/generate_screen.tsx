@@ -35,6 +35,7 @@ import {
 } from './generation_flow';
 import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
 import type { ConsentDisclosure } from './llm_consent';
+import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './party_level_store';
 import { UpgradeDialog } from './upgrade_dialog';
 import './generate.css';
 
@@ -200,7 +201,8 @@ export function GenerateScreen() {
       : { kind: 'waiting', generationId: handedOver, startedAt: Date.now() };
   });
   const [concept, setConcept] = useState('');
-  const [partyLevel, setPartyLevel] = useState(1);
+  const [levelStorage] = useState(() => browserPartyLevelStorage());
+  const [partyLevel, setPartyLevel] = useState(() => readPartyLevel(levelStorage));
   const [knownKind, setKnownKind] = useState<SheetKind>(queryKind);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -496,7 +498,11 @@ export function GenerateScreen() {
                 value={String(partyLevel)}
                 options={PARTY_LEVELS}
                 hint={message('generate.partyLevelHint')}
-                onChange={(next) => setPartyLevel(Number(next))}
+                onChange={(next) => {
+                  const level = Number(next);
+                  setPartyLevel(level);
+                  writePartyLevel(levelStorage, level);
+                }}
               />
             </div>
           )}

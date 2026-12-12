@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Generation turns a short free-text concept into a draft of values for a Template using an external LLM. The player reviews and edits the draft; a Sheet exists only after an accept with a name. The area also owns consent, quotas, the global daily job cap and the kill switch. When the kind is an NPC or an enemy, the concept screen asks for the party level (1–20, default 1) and sends it as `partyLevel`; the server uses it to set the challenge rating, and a CR or a level written in the concept takes priority. A character generation carries no party level.
+Generation turns a short free-text concept into a draft of values for a Template using an external LLM. The player reviews and edits the draft; a Sheet exists only after an accept with a name. The area also owns consent, quotas, the global daily job cap and the kill switch. When the kind is an NPC or an enemy, the concept screen asks for the party level (1–20, default 1) and sends it as `partyLevel`; the server uses it to set the challenge rating, and a CR or a level written in the concept takes priority. The screen remembers the last chosen level in the browser, one value shared by NPC and enemy, and falls back to 1 when the stored value is missing, out of range or unreadable. A character generation carries no party level.
 
 ## Why
 
