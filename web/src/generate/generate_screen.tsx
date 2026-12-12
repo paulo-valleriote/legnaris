@@ -4,6 +4,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { failureCopy, generationErrorKind } from '../api/error_mapper';
 import { DomainFailure } from '../api/errors';
 import type { Generation } from '../api/models/generation';
+import type { GenerationThreat } from '../api/client';
 import type { SheetKind } from '../api/models/plan';
 import type { TemplateDetail } from '../api/models/template';
 import { valueAtPath } from '../api/models/sheet';
@@ -42,6 +43,13 @@ import './generate.css';
 const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
   value: String(index + 1),
   label: String(index + 1),
+}));
+
+const THREATS: readonly GenerationThreat[] = ['civilian', 'standard', 'strong', 'legendary'];
+
+const THREAT_OPTIONS = THREATS.map((threat) => ({
+  value: threat,
+  label: message(`generate.threat.${threat}` as const),
 }));
 
 interface PreviewState {
@@ -203,6 +211,7 @@ export function GenerateScreen() {
   const [concept, setConcept] = useState('');
   const [levelStorage] = useState(() => browserPartyLevelStorage());
   const [partyLevel, setPartyLevel] = useState(() => readPartyLevel(levelStorage));
+  const [threat, setThreat] = useState<GenerationThreat>('standard');
   const [knownKind, setKnownKind] = useState<SheetKind>(queryKind);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
   const [submitting, setSubmitting] = useState(false);
@@ -353,7 +362,7 @@ export function GenerateScreen() {
         templateId,
         kind: queryKind,
         concept: trimConcept(concept),
-        ...(queryKind === 'character' ? {} : { partyLevel }),
+        ...(queryKind === 'character' ? {} : { partyLevel, threat }),
       });
       setSubmitting(false);
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
@@ -491,19 +500,31 @@ export function GenerateScreen() {
             </Notice>
           )}
           {queryKind === 'character' ? null : (
-            <div className="lg-generate__field">
-              <Select
-                label={message('generate.partyLevelLabel')}
-                id="generate-party-level"
-                value={String(partyLevel)}
-                options={PARTY_LEVELS}
-                hint={message('generate.partyLevelHint')}
-                onChange={(next) => {
-                  const level = Number(next);
-                  setPartyLevel(level);
-                  writePartyLevel(levelStorage, level);
-                }}
-              />
+            <div className="lg-generate__pair">
+              <div className="lg-generate__field">
+                <Select
+                  label={message('generate.partyLevelLabel')}
+                  id="generate-party-level"
+                  value={String(partyLevel)}
+                  options={PARTY_LEVELS}
+                  hint={message('generate.partyLevelHint')}
+                  onChange={(next) => {
+                    const level = Number(next);
+                    setPartyLevel(level);
+                    writePartyLevel(levelStorage, level);
+                  }}
+                />
+              </div>
+              <div className="lg-generate__field">
+                <Select
+                  label={message('generate.threatLabel')}
+                  id="generate-threat"
+                  value={threat}
+                  options={THREAT_OPTIONS}
+                  hint={message('generate.threatHint')}
+                  onChange={(next) => setThreat(next as GenerationThreat)}
+                />
+              </div>
             </div>
           )}
           <div className="lg-generate__field">

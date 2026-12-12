@@ -28,6 +28,13 @@ export const generationMessages = {
     'For example: A bandit captain who holds the east road and answers to no lord.',
   'generate.languageNote': 'The generated text follows the language of your concept.',
   'generate.partyLevelLabel': 'Party level',
+  'generate.threatLabel': 'Threat',
+  'generate.threatHint':
+    'A CR or a threat word written in the concept wins. Civilian always makes a weak creature, whatever the party level.',
+  'generate.threat.civilian': 'Civilian',
+  'generate.threat.standard': 'Standard',
+  'generate.threat.strong': 'Strong',
+  'generate.threat.legendary': 'Legendary',
   'generate.partyLevelHint':
     'The challenge rating follows the level of the party. A CR or a level written in the concept wins.',
   'generate.counter': '{count} of 1000 characters (at least 10)',

@@ -441,6 +441,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
       kind: 'npc',
       concept: VALID_CONCEPT,
       partyLevel: 1,
+      threat: 'standard',
     });
     expect(await screen.findByRole('heading', { name: 'Review your NPC' })).toBeInTheDocument();
   });
@@ -456,6 +457,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { name: 'Generate an enemy' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Threat')).toHaveValue('standard');
     const field = await screen.findByLabelText('Describe your enemy');
     expect(screen.getByText(/A bandit captain/)).toBeInTheDocument();
     fireEvent.change(field, { target: { value: VALID_CONCEPT } });
@@ -467,6 +469,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
       kind: 'enemy',
       concept: VALID_CONCEPT,
       partyLevel: 1,
+      threat: 'standard',
     });
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
   });
@@ -497,7 +500,35 @@ describe('generate per Sheet kind (LGN-187)', () => {
       kind: 'npc',
       concept: VALID_CONCEPT,
       partyLevel: 7,
+      threat: 'standard',
     });
+  });
+
+  it('Happy path: the NPC threat starts at Standard and sends the chosen one', async () => {
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const threat = await screen.findByLabelText('Threat');
+    expect(threat).toHaveValue('standard');
+    expect(
+      screen.getByText(/A CR or a threat word written in the concept wins/),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Civilian always makes a weak creature/)).toBeInTheDocument();
+
+    await user.selectOptions(threat, 'legendary');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toMatchObject({ kind: 'npc', threat: 'legendary' });
   });
 
   it('Happy path: the NPC form starts at the remembered level and stores a new choice', async () => {
@@ -547,12 +578,14 @@ describe('generate per Sheet kind (LGN-187)', () => {
 
     expect(await screen.findByLabelText('Describe your character')).toBeInTheDocument();
     expect(screen.queryByLabelText('Party level')).toBeNull();
+    expect(screen.queryByLabelText('Threat')).toBeNull();
 
     fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
     await user.click(generateButton());
 
     await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
     expect(createdBody(fake)).not.toHaveProperty('partyLevel');
+    expect(createdBody(fake)).not.toHaveProperty('threat');
   });
 
   it('Edge: a resume shows the kind the generation returns, not the query parameter', async () => {
