@@ -33,28 +33,62 @@ var (
 	threatWeak      = regexp.MustCompile(`(?i)\b(?:weak|minor|feeble|harmless|frail|fraco|fraca|fracos|fracas|inofensiv[oa]s?)\b`)
 )
 
-func threatTierOf(concept string) catalog.ThreatTier {
-	switch {
-	case threatLegendary.MatchString(concept):
-		return catalog.ThreatLegendary
-	case threatStrong.MatchString(concept):
-		return catalog.ThreatStrong
-	case threatWeak.MatchString(concept):
-		return catalog.ThreatWeak
+const (
+	ThreatCivilian  = "civilian"
+	ThreatStandard  = "standard"
+	ThreatStrong    = "strong"
+	ThreatLegendary = "legendary"
+
+	civilianChallengeRating = "1/4"
+)
+
+func ValidStatBlockThreat(threat string) bool {
+	switch threat {
+	case ThreatCivilian, ThreatStandard, ThreatStrong, ThreatLegendary:
+		return true
 	default:
-		return catalog.ThreatFair
+		return false
 	}
 }
 
-func resolveChallenge(concept string, level int) (challengeChoice, error) {
+func threatOfConcept(concept string) string {
+	switch {
+	case threatLegendary.MatchString(concept):
+		return ThreatLegendary
+	case threatStrong.MatchString(concept):
+		return ThreatStrong
+	case threatWeak.MatchString(concept):
+		return ThreatCivilian
+	default:
+		return ""
+	}
+}
+
+func resolveThreat(concept, requested string) (string, error) {
+	if word := threatOfConcept(concept); word != "" {
+		return word, nil
+	}
+	if requested == "" {
+		return ThreatStandard, nil
+	}
+	if !ValidStatBlockThreat(requested) {
+		return "", fmt.Errorf("unknown threat %q", requested)
+	}
+	return requested, nil
+}
+
+func resolveChallenge(concept string, level int, requested string) (challengeChoice, error) {
 	data, err := challengeCatalog()
 	if err != nil {
 		return challengeChoice{}, fmt.Errorf("load challenge data: %w", err)
 	}
 	cr, explicit := catalog.ExplicitChallengeRating(concept)
 	if !explicit {
-		level = min(max(level, challengeLevelMin), challengeLevelMax)
-		cr, err = catalog.ChallengeRatingForParty(data, level, threatTierOf(concept))
+		threat, err := resolveThreat(concept, requested)
+		if err != nil {
+			return challengeChoice{}, err
+		}
+		cr, err = challengeRatingForThreat(data, threat, min(max(level, challengeLevelMin), challengeLevelMax))
 		if err != nil {
 			return challengeChoice{}, err
 		}
@@ -68,6 +102,21 @@ func resolveChallenge(concept string, level int) (challengeChoice, error) {
 		return challengeChoice{}, fmt.Errorf("no stat band for challenge rating %q", cr)
 	}
 	return challengeChoice{CR: cr, Value: value, Band: band, FloorOnly: floorOnly}, nil
+}
+
+func challengeRatingForThreat(data *catalog.ChallengeData, threat string, level int) (string, error) {
+	switch threat {
+	case ThreatCivilian:
+		return civilianChallengeRating, nil
+	case ThreatStandard:
+		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatFair)
+	case ThreatStrong:
+		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatStrong)
+	case ThreatLegendary:
+		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatLegendary)
+	default:
+		return "", fmt.Errorf("unknown threat %q", threat)
+	}
 }
 
 func resolvedChallengeValues(choice challengeChoice) map[string]any {
@@ -108,11 +157,11 @@ func challengeRangeText(value catalog.ChallengeRange, floorOnly bool, format str
 	return fmt.Sprintf(format, value.Lo) + " to " + fmt.Sprintf(format, value.Hi) + " (typical " + fmt.Sprintf(format, value.Mid) + ")"
 }
 
-func StatBlockSelection(tmpl *template.Template, concept string, seed int64, partyLevel *int) (Selection, error) {
+func StatBlockSelection(tmpl *template.Template, concept string, seed int64, partyLevel *int, threat string) (Selection, error) {
 	if !template.HasChallengeRating(tmpl) {
 		return Selection{}, nil
 	}
-	choice, err := resolveChallenge(concept, challengeLevel(concept, seed, partyLevel))
+	choice, err := resolveChallenge(concept, challengeLevel(concept, seed, partyLevel), threat)
 	if err != nil {
 		return Selection{}, err
 	}

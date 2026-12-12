@@ -5265,6 +5265,10 @@ components:
           minimum: 1
           maximum: 20
           description: Optional party level for npc and enemy stat blocks. A level in the concept wins; without either, the level is 1.
+        threat:
+          type: string
+          enum: [civilian, standard, strong, legendary]
+          description: Optional threat for npc and enemy stat blocks; any other value is INVALID_REQUEST. civilian is CR 1/4 and ignores the party level; standard is the common range for the party level; strong and legendary use the higher tiers. Threat words in the concept win over this field, and an explicit CR in the concept wins over both.
     GenerationAcceptRequest:
       type: object
       required: [sheet_name, values]

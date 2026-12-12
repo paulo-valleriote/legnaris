@@ -807,7 +807,7 @@ func TestBuildValuesMergesTheCodeChallengeRating(t *testing.T) {
 	raw, err := json.Marshal(object)
 	require.NoError(t, err)
 
-	selection, err := generation.StatBlockSelection(tmpl, "CR 5 orc chief", 0, nil)
+	selection, err := generation.StatBlockSelection(tmpl, "CR 5 orc chief", 0, nil, "")
 	require.NoError(t, err)
 	values, retry, err := buildValues(tmpl, dag, plan.KindNPC, "CR 5 orc chief", raw, selection)
 	require.NoError(t, err)
@@ -815,4 +815,15 @@ func TestBuildValuesMergesTheCodeChallengeRating(t *testing.T) {
 	identity := values["identity"].(map[string]any)
 	assert.InDelta(t, 5.0, identity["challengeRating"], 1e-9)
 	assert.InDelta(t, 3.0, identity["proficiencyBonus"], 1e-9)
+}
+
+func TestRunRefusesAnUnknownThreat(t *testing.T) {
+	t.Run("Error: an unknown -threat is refused before any provider call", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"--template", "fifth_stat_block_v1", "--threat", "boss", "--kind", "npc", "a village guard captain"}, getenv(map[string]string{}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+		require.Equal(t, 2, code)
+		assert.Contains(t, stderr.String(), "-threat must be civilian, standard, strong or legendary")
+	})
 }

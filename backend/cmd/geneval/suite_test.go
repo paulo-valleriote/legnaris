@@ -196,12 +196,17 @@ func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, datas
 
 		_, explicit := catalog.ExplicitChallengeRating(concept)
 		level, hasLevel := partyLevelOf(t, description, metadata)
-		if !explicit && !hasLevel {
-			t.Errorf("case %v needs a partyLevel or a CR in the concept", description)
+		threat, _ := metadata["threat"].(string)
+		if threat != "" && !generation.ValidStatBlockThreat(threat) {
+			t.Errorf("case %v has an unknown threat %q", description, threat)
+			continue
+		}
+		if !explicit && !hasLevel && threat == "" {
+			t.Errorf("case %v needs a partyLevel, a threat or a CR in the concept", description)
 			continue
 		}
 
-		value := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel))
+		value := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel), threat)
 		flagged, _ := metadata["crUnreachable"].(bool)
 		if !flagged {
 			assert.Truef(t, satisfiesChallengeExpectation(expected, value),
@@ -212,11 +217,10 @@ func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, datas
 		assert.NotEmptyf(t, reason, "case %v is flagged unreachable without a reason", description)
 		assert.Falsef(t, satisfiesChallengeExpectation(expected, value),
 			"case %v is flagged unreachable but the rule gives the expected CR at its party level", description)
-		for lvl := generation.MinPartyLevel; lvl <= generation.MaxPartyLevel; lvl++ {
-			level := lvl
-			reached := ruleChallengeValue(t, tmpl, concept, &level)
+		for _, candidate := range suiteThreats {
+			reached := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel), candidate)
 			assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
-				"case %v is flagged unreachable but party level %d gives CR %v", description, lvl, reached)
+				"case %v is flagged unreachable but threat %s at its party level gives CR %v", description, candidate, reached)
 		}
 	}
 }
@@ -243,9 +247,16 @@ func levelPointer(level int, set bool) *int {
 	return &level
 }
 
-func ruleChallengeValue(t *testing.T, tmpl *template.Template, concept string, partyLevel *int) float64 {
+var suiteThreats = []string{
+	generation.ThreatCivilian,
+	generation.ThreatStandard,
+	generation.ThreatStrong,
+	generation.ThreatLegendary,
+}
+
+func ruleChallengeValue(t *testing.T, tmpl *template.Template, concept string, partyLevel *int, threat string) float64 {
 	t.Helper()
-	selection, err := generation.StatBlockSelection(tmpl, concept, 0, partyLevel)
+	selection, err := generation.StatBlockSelection(tmpl, concept, 0, partyLevel, threat)
 	require.NoError(t, err)
 	value, ok := catalog.ChallengeRatingValue(selection.Challenge.CR)
 	require.True(t, ok, "the rule gave no challenge rating for %q", concept)

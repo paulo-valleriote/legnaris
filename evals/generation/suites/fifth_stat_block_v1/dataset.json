@@ -25,9 +25,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -43,7 +41,7 @@
       "language": "en",
       "partyLevel": 1,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0.5; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4, the other threats start at CR 1)"
     }
   },
   {
@@ -58,9 +56,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -75,9 +71,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -93,7 +87,7 @@
       "language": "en",
       "partyLevel": 1,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0.5; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4, the other threats start at CR 1)"
     }
   },
   {
@@ -108,9 +102,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -153,9 +145,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -184,9 +174,7 @@
         "challengeRatingMax": 0.25
       },
       "language": "en",
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -201,9 +189,7 @@
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
       },
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -232,9 +218,7 @@
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
       },
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -249,9 +233,7 @@
         "challengeRatingMin": 0,
         "challengeRatingMax": 0.25
       },
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0-0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   }
 ]

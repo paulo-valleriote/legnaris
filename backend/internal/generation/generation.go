@@ -83,6 +83,7 @@ type Document struct {
 	Model             string         `bson:"model,omitempty"`
 	SpellSeed         int64          `bson:"spell_seed,omitempty"`
 	PartyLevel        *int           `bson:"party_level,omitempty"`
+	Threat            string         `bson:"threat,omitempty"`
 	Quota             Reservation    `bson:"quota"`
 	CreatedAt         time.Time      `bson:"created_at"`
 	ExpiresAt         time.Time      `bson:"expires_at"`
@@ -118,6 +119,7 @@ const (
 	MsgKindInvalid         = "generation kind must be character, npc or enemy"
 	MsgConceptLength       = "concept must be between 10 and 1000 characters"
 	MsgPartyLevelRange     = "partyLevel must be between 1 and 20"
+	MsgThreatInvalid       = "threat must be civilian, standard, strong or legendary"
 	MsgTemplateKind        = "template does not accept this sheet kind"
 	MsgTemplateState       = "template is not available in this environment"
 	MsgTemplateRetired     = "template is retired and cannot start new generations"

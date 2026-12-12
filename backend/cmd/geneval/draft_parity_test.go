@@ -126,7 +126,7 @@ func TestDraftSheetSpendsTheSharedBudget(t *testing.T) {
 		for _, testCase := range cases {
 			t.Run(string(kind)+" "+testCase.name, func(t *testing.T) {
 				client := &fakeClient{results: testCase.results}
-				values, err := draft(context.Background(), client, tmpl, dag, kind, "a veteran with a longsword", 7, nil,
+				values, err := draft(context.Background(), client, tmpl, dag, kind, "a veteran with a longsword", 7, nil, "",
 					filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, filepath.Join(t.TempDir(), "trace.jsonl"), "abc123")
 				assert.Len(t, client.requests, testCase.wantCalls, "provider calls")
 				if testCase.wantErr {
