@@ -279,6 +279,8 @@ attribution link and no notice label; a Template without a Game system renders e
 
 ### Content catalog
 
+The Content catalog also holds `challenge.json` (LGN-640, part 1): the XP by challenge rating, the proficiency bonus ranges, the XP budget per character by level, and the per-CR stat bands from the 331 SRD 5.2.1 stat blocks. `LoadChallenge` validates it; `ChallengeRatingForParty` and `ExplicitChallengeRating` choose a CR in code. The rule, the data's source hash and the regeneration steps are in [generation](generation.md) under "SRD challenge rating data and rules (LGN-640)".
+
 The `fifth` Game system also has a versioned Content catalog, distinct from the Template catalog:
 the openly licensed names and mechanical data a Template may reference. It lives in
 `backend/internal/sheet/catalog`, embeds one JSON file per entity type under

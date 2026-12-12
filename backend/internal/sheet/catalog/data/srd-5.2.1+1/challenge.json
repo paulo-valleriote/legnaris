@@ -1,0 +1,1064 @@
+{
+  "version": "srd-5.2.1+1",
+  "source": "System Reference Document 5.2.1 by Wizards of the Coast LLC, CC-BY-4.0",
+  "license": "CC-BY-4.0",
+  "source_sha256": "8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87",
+  "source_pages": 364,
+  "xp_by_cr": [
+    {
+      "cr": "0",
+      "xp": 0
+    },
+    {
+      "cr": "1/8",
+      "xp": 25
+    },
+    {
+      "cr": "1/4",
+      "xp": 50
+    },
+    {
+      "cr": "1/2",
+      "xp": 100
+    },
+    {
+      "cr": "1",
+      "xp": 200
+    },
+    {
+      "cr": "2",
+      "xp": 450
+    },
+    {
+      "cr": "3",
+      "xp": 700
+    },
+    {
+      "cr": "4",
+      "xp": 1100
+    },
+    {
+      "cr": "5",
+      "xp": 1800
+    },
+    {
+      "cr": "6",
+      "xp": 2300
+    },
+    {
+      "cr": "7",
+      "xp": 2900
+    },
+    {
+      "cr": "8",
+      "xp": 3900
+    },
+    {
+      "cr": "9",
+      "xp": 5000
+    },
+    {
+      "cr": "10",
+      "xp": 5900
+    },
+    {
+      "cr": "11",
+      "xp": 7200
+    },
+    {
+      "cr": "12",
+      "xp": 8400
+    },
+    {
+      "cr": "13",
+      "xp": 10000
+    },
+    {
+      "cr": "14",
+      "xp": 11500
+    },
+    {
+      "cr": "15",
+      "xp": 13000
+    },
+    {
+      "cr": "16",
+      "xp": 15000
+    },
+    {
+      "cr": "17",
+      "xp": 18000
+    },
+    {
+      "cr": "18",
+      "xp": 20000
+    },
+    {
+      "cr": "19",
+      "xp": 22000
+    },
+    {
+      "cr": "20",
+      "xp": 25000
+    },
+    {
+      "cr": "21",
+      "xp": 33000
+    },
+    {
+      "cr": "22",
+      "xp": 41000
+    },
+    {
+      "cr": "23",
+      "xp": 50000
+    },
+    {
+      "cr": "24",
+      "xp": 62000
+    },
+    {
+      "cr": "25",
+      "xp": 75000
+    },
+    {
+      "cr": "26",
+      "xp": 90000
+    },
+    {
+      "cr": "27",
+      "xp": 105000
+    },
+    {
+      "cr": "28",
+      "xp": 120000
+    },
+    {
+      "cr": "29",
+      "xp": 135000
+    },
+    {
+      "cr": "30",
+      "xp": 155000
+    }
+  ],
+  "proficiency_bonus_by_cr": [
+    {
+      "from": 0,
+      "to": 4,
+      "pb": 2
+    },
+    {
+      "from": 17,
+      "to": 20,
+      "pb": 6
+    },
+    {
+      "from": 5,
+      "to": 8,
+      "pb": 3
+    },
+    {
+      "from": 21,
+      "to": 24,
+      "pb": 7
+    },
+    {
+      "from": 9,
+      "to": 12,
+      "pb": 4
+    },
+    {
+      "from": 25,
+      "to": 28,
+      "pb": 8
+    },
+    {
+      "from": 13,
+      "to": 16,
+      "pb": 5
+    },
+    {
+      "from": 29,
+      "to": 30,
+      "pb": 9
+    }
+  ],
+  "xp_budget_per_character": [
+    {
+      "level": 1,
+      "low": 50,
+      "moderate": 75,
+      "high": 100
+    },
+    {
+      "level": 2,
+      "low": 100,
+      "moderate": 150,
+      "high": 200
+    },
+    {
+      "level": 3,
+      "low": 150,
+      "moderate": 225,
+      "high": 400
+    },
+    {
+      "level": 4,
+      "low": 250,
+      "moderate": 375,
+      "high": 500
+    },
+    {
+      "level": 5,
+      "low": 500,
+      "moderate": 750,
+      "high": 1100
+    },
+    {
+      "level": 6,
+      "low": 600,
+      "moderate": 1000,
+      "high": 1400
+    },
+    {
+      "level": 7,
+      "low": 750,
+      "moderate": 1300,
+      "high": 1700
+    },
+    {
+      "level": 8,
+      "low": 1000,
+      "moderate": 1700,
+      "high": 2100
+    },
+    {
+      "level": 9,
+      "low": 1300,
+      "moderate": 2000,
+      "high": 2600
+    },
+    {
+      "level": 10,
+      "low": 1600,
+      "moderate": 2300,
+      "high": 3100
+    },
+    {
+      "level": 11,
+      "low": 1900,
+      "moderate": 2900,
+      "high": 4100
+    },
+    {
+      "level": 12,
+      "low": 2200,
+      "moderate": 3700,
+      "high": 4700
+    },
+    {
+      "level": 13,
+      "low": 2600,
+      "moderate": 4200,
+      "high": 5400
+    },
+    {
+      "level": 14,
+      "low": 2900,
+      "moderate": 4900,
+      "high": 6200
+    },
+    {
+      "level": 15,
+      "low": 3300,
+      "moderate": 5400,
+      "high": 7800
+    },
+    {
+      "level": 16,
+      "low": 3800,
+      "moderate": 6100,
+      "high": 9800
+    },
+    {
+      "level": 17,
+      "low": 4500,
+      "moderate": 7200,
+      "high": 11700
+    },
+    {
+      "level": 18,
+      "low": 5000,
+      "moderate": 8700,
+      "high": 14200
+    },
+    {
+      "level": 19,
+      "low": 5500,
+      "moderate": 10700,
+      "high": 17200
+    },
+    {
+      "level": 20,
+      "low": 6400,
+      "moderate": 13200,
+      "high": 22000
+    }
+  ],
+  "stat_bands": [
+    {
+      "cr": "0",
+      "samples": 30,
+      "own_samples": 30,
+      "method": "quartiles",
+      "ac": {
+        "lo": 10,
+        "mid": 12,
+        "hi": 12
+      },
+      "hp": {
+        "lo": 1,
+        "mid": 3,
+        "hi": 4
+      },
+      "attack_bonus": {
+        "lo": 2,
+        "mid": 2,
+        "hi": 4
+      },
+      "hit_damage": {
+        "lo": 1,
+        "mid": 1,
+        "hi": 1
+      }
+    },
+    {
+      "cr": "1/8",
+      "samples": 19,
+      "own_samples": 19,
+      "method": "quartiles",
+      "ac": {
+        "lo": 12,
+        "mid": 12,
+        "hi": 14
+      },
+      "hp": {
+        "lo": 7,
+        "mid": 9,
+        "hi": 11
+      },
+      "attack_bonus": {
+        "lo": 3,
+        "mid": 4,
+        "hi": 4
+      },
+      "hit_damage": {
+        "lo": 4,
+        "mid": 4,
+        "hi": 5
+      }
+    },
+    {
+      "cr": "1/4",
+      "samples": 32,
+      "own_samples": 32,
+      "method": "quartiles",
+      "ac": {
+        "lo": 11,
+        "mid": 12,
+        "hi": 13
+      },
+      "hp": {
+        "lo": 11,
+        "mid": 13,
+        "hi": 18
+      },
+      "attack_bonus": {
+        "lo": 3,
+        "mid": 4,
+        "hi": 5
+      },
+      "hit_damage": {
+        "lo": 5,
+        "mid": 6,
+        "hi": 6
+      }
+    },
+    {
+      "cr": "1/2",
+      "samples": 27,
+      "own_samples": 27,
+      "method": "quartiles",
+      "ac": {
+        "lo": 11,
+        "mid": 12,
+        "hi": 13
+      },
+      "hp": {
+        "lo": 17,
+        "mid": 21,
+        "hi": 22
+      },
+      "attack_bonus": {
+        "lo": 3,
+        "mid": 4,
+        "hi": 5
+      },
+      "hit_damage": {
+        "lo": 5,
+        "mid": 6,
+        "hi": 7
+      }
+    },
+    {
+      "cr": "1",
+      "samples": 27,
+      "own_samples": 27,
+      "method": "quartiles",
+      "ac": {
+        "lo": 12,
+        "mid": 13,
+        "hi": 14
+      },
+      "hp": {
+        "lo": 22,
+        "mid": 26,
+        "hi": 33
+      },
+      "attack_bonus": {
+        "lo": 4,
+        "mid": 5,
+        "hi": 5
+      },
+      "hit_damage": {
+        "lo": 5,
+        "mid": 7,
+        "hi": 8
+      }
+    },
+    {
+      "cr": "2",
+      "samples": 42,
+      "own_samples": 42,
+      "method": "quartiles",
+      "ac": {
+        "lo": 12,
+        "mid": 13,
+        "hi": 14
+      },
+      "hp": {
+        "lo": 42,
+        "mid": 45,
+        "hi": 59
+      },
+      "attack_bonus": {
+        "lo": 4,
+        "mid": 5,
+        "hi": 6
+      },
+      "hit_damage": {
+        "lo": 8,
+        "mid": 10,
+        "hi": 11
+      }
+    },
+    {
+      "cr": "3",
+      "samples": 25,
+      "own_samples": 25,
+      "method": "quartiles",
+      "ac": {
+        "lo": 13,
+        "mid": 15,
+        "hi": 15
+      },
+      "hp": {
+        "lo": 58,
+        "mid": 65,
+        "hi": 68
+      },
+      "attack_bonus": {
+        "lo": 5,
+        "mid": 5,
+        "hi": 6
+      },
+      "hit_damage": {
+        "lo": 8,
+        "mid": 9,
+        "hi": 12
+      }
+    },
+    {
+      "cr": "4",
+      "samples": 16,
+      "own_samples": 16,
+      "method": "quartiles",
+      "ac": {
+        "lo": 12,
+        "mid": 15,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 70,
+        "mid": 76,
+        "hi": 87
+      },
+      "attack_bonus": {
+        "lo": 5,
+        "mid": 6,
+        "hi": 7
+      },
+      "hit_damage": {
+        "lo": 11,
+        "mid": 14,
+        "hi": 16
+      }
+    },
+    {
+      "cr": "5",
+      "samples": 25,
+      "own_samples": 25,
+      "method": "quartiles",
+      "ac": {
+        "lo": 14,
+        "mid": 15,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 92,
+        "mid": 104,
+        "hi": 112
+      },
+      "attack_bonus": {
+        "lo": 7,
+        "mid": 7,
+        "hi": 8
+      },
+      "hit_damage": {
+        "lo": 11,
+        "mid": 14,
+        "hi": 17
+      }
+    },
+    {
+      "cr": "6",
+      "samples": 11,
+      "own_samples": 11,
+      "method": "quartiles",
+      "ac": {
+        "lo": 14,
+        "mid": 15,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 103,
+        "mid": 123,
+        "hi": 127
+      },
+      "attack_bonus": {
+        "lo": 6,
+        "mid": 7,
+        "hi": 7
+      },
+      "hit_damage": {
+        "lo": 11,
+        "mid": 13,
+        "hi": 15
+      }
+    },
+    {
+      "cr": "7",
+      "samples": 6,
+      "own_samples": 6,
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 120,
+        "mid": 127,
+        "hi": 139
+      },
+      "attack_bonus": {
+        "lo": 7,
+        "mid": 7,
+        "hi": 9
+      },
+      "hit_damage": {
+        "lo": 10,
+        "mid": 13,
+        "hi": 21
+      }
+    },
+    {
+      "cr": "8",
+      "samples": 10,
+      "own_samples": 10,
+      "method": "quartiles",
+      "ac": {
+        "lo": 15,
+        "mid": 16,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 106,
+        "mid": 136,
+        "hi": 148
+      },
+      "attack_bonus": {
+        "lo": 7,
+        "mid": 7,
+        "hi": 8
+      },
+      "hit_damage": {
+        "lo": 10,
+        "mid": 12,
+        "hi": 19
+      }
+    },
+    {
+      "cr": "9",
+      "samples": 8,
+      "own_samples": 8,
+      "method": "quartiles",
+      "ac": {
+        "lo": 15,
+        "mid": 17,
+        "hi": 18
+      },
+      "hp": {
+        "lo": 148,
+        "mid": 162,
+        "hi": 174
+      },
+      "attack_bonus": {
+        "lo": 9,
+        "mid": 10,
+        "hi": 11
+      },
+      "hit_damage": {
+        "lo": 14,
+        "mid": 16,
+        "hi": 22
+      }
+    },
+    {
+      "cr": "10",
+      "samples": 6,
+      "own_samples": 6,
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 18,
+        "hi": 18
+      },
+      "hp": {
+        "lo": 157,
+        "mid": 178,
+        "hi": 210
+      },
+      "attack_bonus": {
+        "lo": 8,
+        "mid": 10,
+        "hi": 10
+      },
+      "hit_damage": {
+        "lo": 12,
+        "mid": 15,
+        "hi": 17
+      }
+    },
+    {
+      "cr": "11",
+      "samples": 7,
+      "own_samples": 7,
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 182,
+        "mid": 199,
+        "hi": 215
+      },
+      "attack_bonus": {
+        "lo": 9,
+        "mid": 10,
+        "hi": 11
+      },
+      "hit_damage": {
+        "lo": 16,
+        "mid": 19,
+        "hi": 25
+      }
+    },
+    {
+      "cr": "12",
+      "samples": 9,
+      "own_samples": 2,
+      "pooled_from": [
+        "11"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
+      },
+      "hp": {
+        "lo": 170,
+        "mid": 195,
+        "hi": 212
+      },
+      "attack_bonus": {
+        "lo": 9,
+        "mid": 10,
+        "hi": 10
+      },
+      "hit_damage": {
+        "lo": 14,
+        "mid": 19,
+        "hi": 26
+      }
+    },
+    {
+      "cr": "13",
+      "samples": 6,
+      "own_samples": 6,
+      "method": "quartiles",
+      "ac": {
+        "lo": 16,
+        "mid": 18,
+        "hi": 18
+      },
+      "hp": {
+        "lo": 186,
+        "mid": 198,
+        "hi": 216
+      },
+      "attack_bonus": {
+        "lo": 10,
+        "mid": 11,
+        "hi": 11
+      },
+      "hit_damage": {
+        "lo": 12,
+        "mid": 15,
+        "hi": 17
+      }
+    },
+    {
+      "cr": "14",
+      "samples": 9,
+      "own_samples": 3,
+      "pooled_from": [
+        "13"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 18,
+        "hi": 18
+      },
+      "hp": {
+        "lo": 184,
+        "mid": 195,
+        "hi": 221
+      },
+      "attack_bonus": {
+        "lo": 10,
+        "mid": 11,
+        "hi": 11
+      },
+      "hit_damage": {
+        "lo": 13,
+        "mid": 15,
+        "hi": 17
+      }
+    },
+    {
+      "cr": "15",
+      "samples": 4,
+      "own_samples": 4,
+      "method": "quartiles",
+      "ac": {
+        "lo": 17,
+        "mid": 18,
+        "hi": 19
+      },
+      "hp": {
+        "lo": 202,
+        "mid": 210,
+        "hi": 221
+      },
+      "attack_bonus": {
+        "lo": 10,
+        "mid": 12,
+        "hi": 13
+      },
+      "hit_damage": {
+        "lo": 15,
+        "mid": 19,
+        "hi": 23
+      }
+    },
+    {
+      "cr": "16",
+      "samples": 5,
+      "own_samples": 5,
+      "method": "quartiles",
+      "ac": {
+        "lo": 19,
+        "mid": 19,
+        "hi": 19
+      },
+      "hp": {
+        "lo": 216,
+        "mid": 220,
+        "hi": 252
+      },
+      "attack_bonus": {
+        "lo": 12,
+        "mid": 12,
+        "hi": 12
+      },
+      "hit_damage": {
+        "lo": 14,
+        "mid": 16,
+        "hi": 17
+      }
+    },
+    {
+      "cr": "17",
+      "samples": 4,
+      "own_samples": 4,
+      "method": "quartiles",
+      "ac": {
+        "lo": 18,
+        "mid": 19,
+        "hi": 20
+      },
+      "hp": {
+        "lo": 232,
+        "mid": 250,
+        "hi": 281
+      },
+      "attack_bonus": {
+        "lo": 12,
+        "mid": 14,
+        "hi": 14
+      },
+      "hit_damage": {
+        "lo": 16,
+        "mid": 19,
+        "hi": 21
+      }
+    },
+    {
+      "cr": "19",
+      "samples": 5,
+      "own_samples": 1,
+      "pooled_from": [
+        "17"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 19,
+        "mid": 19,
+        "hi": 19
+      },
+      "hp": {
+        "lo": 243,
+        "mid": 256,
+        "hi": 287
+      },
+      "attack_bonus": {
+        "lo": 13,
+        "mid": 14,
+        "hi": 14
+      },
+      "hit_damage": {
+        "lo": 17,
+        "mid": 20,
+        "hi": 21
+      }
+    },
+    {
+      "cr": "20",
+      "samples": 4,
+      "own_samples": 3,
+      "pooled_from": [
+        "19"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 19,
+        "mid": 20,
+        "hi": 21
+      },
+      "hp": {
+        "lo": 320,
+        "mid": 333,
+        "hi": 334
+      },
+      "attack_bonus": {
+        "lo": 14,
+        "mid": 14,
+        "hi": 14
+      },
+      "hit_damage": {
+        "lo": 18,
+        "mid": 20,
+        "hi": 23
+      }
+    },
+    {
+      "cr": "21",
+      "samples": 4,
+      "own_samples": 4,
+      "method": "quartiles",
+      "ac": {
+        "lo": 20,
+        "mid": 21,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 310,
+        "mid": 341,
+        "hi": 367
+      },
+      "attack_bonus": {
+        "lo": 14,
+        "mid": 15,
+        "hi": 15
+      },
+      "hit_damage": {
+        "lo": 18,
+        "mid": 21,
+        "hi": 25
+      }
+    },
+    {
+      "cr": "22",
+      "samples": 6,
+      "own_samples": 2,
+      "pooled_from": [
+        "21"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 21,
+        "mid": 21,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 328,
+        "mid": 367,
+        "hi": 394
+      },
+      "attack_bonus": {
+        "lo": 15,
+        "mid": 15,
+        "hi": 15
+      },
+      "hit_damage": {
+        "lo": 17,
+        "mid": 19,
+        "hi": 22
+      }
+    },
+    {
+      "cr": "23",
+      "samples": 5,
+      "own_samples": 3,
+      "pooled_from": [
+        "22"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 21,
+        "mid": 22,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 444,
+        "mid": 468,
+        "hi": 481
+      },
+      "attack_bonus": {
+        "lo": 16,
+        "mid": 16,
+        "hi": 17
+      },
+      "hit_damage": {
+        "lo": 18,
+        "mid": 18,
+        "hi": 19
+      }
+    },
+    {
+      "cr": "24",
+      "samples": 5,
+      "own_samples": 2,
+      "pooled_from": [
+        "23"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 22,
+        "mid": 22,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 481,
+        "mid": 481,
+        "hi": 507
+      },
+      "attack_bonus": {
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
+      },
+      "hit_damage": {
+        "lo": 19,
+        "mid": 19,
+        "hi": 19
+      }
+    },
+    {
+      "cr": "30",
+      "samples": 6,
+      "own_samples": 1,
+      "pooled_from": [
+        "24",
+        "23"
+      ],
+      "method": "quartiles",
+      "ac": {
+        "lo": 22,
+        "mid": 22,
+        "hi": 22
+      },
+      "hp": {
+        "lo": 481,
+        "mid": 494,
+        "hi": 537
+      },
+      "attack_bonus": {
+        "lo": 17,
+        "mid": 17,
+        "hi": 17
+      },
+      "hit_damage": {
+        "lo": 19,
+        "mid": 19,
+        "hi": 23
+      }
+    }
+  ]
+}
