@@ -185,6 +185,11 @@ func UserPromptWithSelection(kind plan.SheetKind, concept string, problems []str
 		b.WriteString("\n")
 		b.WriteString(resolved)
 	}
+	if challenge := challengePrompt(selection.Challenge); challenge != "" {
+		b.WriteString("\n")
+		b.WriteString(challenge)
+		b.WriteString("\n")
+	}
 	if len(problems) > 0 {
 		b.WriteString("\nYour previous answer was rejected. Correct these problems and reply again:\n")
 		for _, problem := range problems {
