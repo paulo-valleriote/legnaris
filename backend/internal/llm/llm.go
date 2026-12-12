@@ -13,6 +13,8 @@ var ErrPermanent = errors.New("llm permanent failure")
 
 var ErrProviderUnavailable = fmt.Errorf("%w: no eligible provider", ErrTransient)
 
+var ErrInvalidOutput = fmt.Errorf("%w: invalid output", ErrPermanent)
+
 type Request struct {
 	System      string
 	Prompt      string
@@ -41,6 +43,7 @@ type Response struct {
 	Usage        Usage
 	FinishReason string
 	Model        string
+	Provider     string
 }
 
 type generationIDKey struct{}

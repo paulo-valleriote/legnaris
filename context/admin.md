@@ -221,4 +221,5 @@ backend statements, excluding generated `mocks/` packages and `billingtest/` hel
 (60.6% counting generated mocks naively in either tree); `make coverage` reproduces it with `DATABASE_URI`.
 Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().isWritablePrimary`; the
 race job raises the ping, server-selection and connect timeouts, so a transient election or a loaded
-runner fails explicitly instead of a flaky package.
+runner fails explicitly instead of a flaky package. It and the no-service job pass `-timeout 20m` to `go test`
+because the generation suites can exceed the ten-minute package default on a loaded runner.

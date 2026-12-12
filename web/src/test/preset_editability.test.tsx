@@ -114,7 +114,9 @@ function pathsHiddenUntilAChoiceIsOn(config: PresetConfig): Set<string> {
 }
 
 function enabled(element: Element | null): boolean {
-  return element instanceof HTMLInputElement || element instanceof HTMLSelectElement
+  return element instanceof HTMLInputElement ||
+    element instanceof HTMLSelectElement ||
+    element instanceof HTMLTextAreaElement
     ? !element.disabled
     : element !== null;
 }
@@ -126,7 +128,9 @@ function fieldRow(path: string): Element | null {
 function staticControl(path: string): Element | null {
   const row = fieldRow(path);
   if (row !== null) {
-    return row.querySelector('input:not([disabled]), select:not([disabled])');
+    return row.querySelector(
+      'input:not([disabled]), select:not([disabled]), textarea:not([disabled])',
+    );
   }
   const inline = document.querySelector(`[data-edit-path="${path}"]`);
   if (inline !== null) {

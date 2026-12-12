@@ -23,6 +23,7 @@ trap cleanup EXIT
 go build -trimpath -o "$work/geneval" ./backend/cmd/geneval
 
 export GENEVAL_BIN="$work/geneval"
+export EVAL_CHARACTER_BUILD="${EVAL_CHARACTER_BUILD:-1}"
 export EVAL_MAX_COST_USD="${EVAL_MAX_COST_USD:-1.00}"
 export EVAL_COMMIT="${EVAL_COMMIT:-$(git rev-parse HEAD)}"
 artifact_dir="${EVAL_ARTIFACT_DIR:-$root/evals/generation/.artifacts}"
@@ -97,12 +98,14 @@ YAML
   printf '\n### Eval suite: %s (%s, %s)\n' "$suite" "$template_id" "$kind"
   report_path="$artifact_dir/report-$suite.md"
   set +e
-  node evals/generation/report.mjs "$work/results-$suite.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD" "$EVAL_TRACE_PATH" >"$report_path"
+  node evals/generation/report.mjs "$work/results-$suite.json" "$EVAL_COST_LEDGER" "$info" "$EVAL_MAX_COST_USD" "$EVAL_TRACE_PATH" "$artifact_dir/report-$suite.json" >"$report_path"
   report_status=$?
   set -e
   cat "$report_path"
   cp "$work/results-$suite.json" "$artifact_dir/results-$suite.json" 2>/dev/null || true
   cp "$EVAL_TRACE_PATH" "$artifact_dir/trace-$suite.jsonl" 2>/dev/null || true
+  cp "$EVAL_COST_LEDGER" "$artifact_dir/cost-$suite.jsonl" 2>/dev/null || true
+  cp "$EVAL_COST_LEDGER.blocked" "$artifact_dir/cost-$suite.jsonl.blocked" 2>/dev/null || true
 
   if [[ "$eval_status" -ne 0 || "$report_status" -ne 0 ]]; then
     status=1

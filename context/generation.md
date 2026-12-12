@@ -179,7 +179,112 @@ fifth-edition denylist as a case-insensitive, whole-word match, so a term like "
 "official" is an output problem unless it is part of a longer word; substrings ("beholders",
 "unofficial") pass. The same check covers Record text. The user message wraps the sanitized
 concept in `<concept>` tags (angle brackets replaced) and labels
-it with the kind; retries append validation problems. The schema is nested like the Template, covers only leaves
+it with the kind; before the call, `ReadSelection` resolves the concept in pt-BR or English:
+class, species, background and level, ignoring negated mentions, using indirect hints only when
+there is no explicit class, defaulting the level to 1 and clamping it to 1-20, and deriving the
+class's subclass from level 3. An explicit class locks the branch. Two or more class mentions, or
+one class mention with a transition phrase, leave `Selection.Class` empty and put the legal
+suggestions in `Selection.Classes`; a vague concept lists every class. The model picks one class
+from that list, and the sheet still has one class at a time (multiclass is out of scope). Species
+and background stay as before; a missing background is drawn from the catalog with a seeded RNG.
+The `conceptNotes` free text preserves the concept's role, history and items that do not fit the
+fixed equipment package; it complements class, subclass, species and background and never changes
+the package. The same lexicon
+reads specific theme tags for C6; `common` is never a concept theme. Accent-sensitive aliases match
+only the accented form (for example "sábia" but not the verb "sabia", and "anã" but not the name
+"Ana"); common words and one-word subclass names are deliberately left out or require their full
+phrase. The resolved values are added to
+the user message as values to use exactly and override the parsed identity before `Expand`; the
+selection is per concept, so it is not part of the system-prompt version. The review sample is
+`review/lexicon.txt`. The dedicated build schema for an open class has one `anyOf` branch per
+suggested class, and every branch accepts `build.conceptNotes` (600 runes); the builder writes it
+to `identity.conceptNotes`, which is stored and round-trips through export/import. The build
+prompt revision 4 asks the model to use that field for the role, history and cited items outside
+the package. For the fifth-edition Character, the worker uses a dedicated small schema:
+name, class/species (only when the concept leaves them open) and the six-ability order. The code
+applies the standard array, the background increase and the Ability Score Improvements, then fills
+saves, proficiency bonus, HP/Hit Die, spellcasting ability, slots/pact, prepared limit, features by
+level with source, always-prepared spells, starting equipment, attacks and resources from the
+catalog; the model does not fill those fields. The code applies the numeric species and class
+effects it can derive: Dwarven Toughness (+1 HP per level), Draconic Resilience (HP and 10 + DEX +
+CHA AC), Unarmored Defense (Barbarian and Monk), Fast Movement and Unarmored Movement (speed),
+Martial Arts (DEX and the martial die on Monk weapons), Alert initiative proficiency (Criminal), Stonecunning, Breath Weapon, Giant Ancestry,
+Adrenaline Rush, Relentless Endurance, Draconic Flight, Large Form, Divine Intervention, Arcane Recovery, Magical Cunning, Stroke of Luck and Uncanny Metabolism, plus the Monk Unarmed Strike attack; Relentless Rage (Barbarian 11) stays a feature with its rising DC, not a limited-use resource. It
+creates one attack for every weapon in the starting package, with range and properties. Fighting
+Style, Expertise, Weapon Mastery, Metamagic, invocations, lineage/ancestry/legacy, terrain,
+prepared spells, cantrips, spellbook contents, languages, size, class skills, tool choices and the
+Magic Initiate and Human Versatile Magic Initiate spells/ability are left to player choices. Each assembled sheet carries identity
+details (`size`, `creatureType`, `languages`, `tools`, `training`) and a `pendingChoices` text with
+the per-feature choices, so the sheet document keeps the choices and the details. The text
+is user-facing: `TestCharacterGeneratedTextIsUserFacing` rejects internal markers such as C5/C6,
+Pending, catalog only, not enabled and first legal. The model cannot fill these fields because the
+character path uses `CharacterOrderSchema` (name, class/species and ability order only), and the
+builder overwrites the identity map; `TestCharacterOrderSchemaExcludesSheetDetails` guards it. The
+generation-to-accept path and old sheets without the fields are covered by `CreateWithValues` and
+`PartialUpdate` tests. Every generation draws a random seed when it starts, records it as
+`spell_seed` on the generation document and as `seed` in the eval trace, and uses it only for the
+class spell crop; the seed is not written to the sheet and is not exported or imported. Old
+documents without `spell_seed` keep the previous behavior, with no migration or backfill. The
+repetition runner passes a fresh per-sample seed and writes it beside the sample, so the same seed
+plus the same concept reproduces the crop. The fixed equipment package and the deterministic
+features are unaffected by the seed. C5 adds the legal build schema: no top-level class, `species` at the top,
+and `build` as an `anyOf` branch for the resolved class. Each branch uses exact arrays and enums
+from the catalog for skills, cantrips, prepared spells, Weapon Mastery, Expertise, Metamagic,
+Eldritch Invocations, ASI/feat, class and background equipment, species choices, Divine Order,
+Primal Order, Circle terrain, languages, tools and Magic Initiate. Invocation prerequisites are
+validated against the selected build, including spell attack-roll and range metadata; repeatable
+invocations are out of scope. Scholar and Deft Explorer use the class/background
+proficient skill pool. Skilled is out of scope. Human Versatile Magic Initiate has its own list,
+cantrip, spell and ability fields, required once that feat is chosen. Prepared and cantrip enums
+exclude spells already granted as always prepared by the species, subclass or background feat;
+the builder also rejects and replenishes duplicates across class, Magic Initiate, lineage, terrain
+and invocations, and counts duplicate skills, languages, tools and feats; a Druid also gets
+Druidic in the identity languages. An invariant test walks
+all classes, subclasses and representative levels to check no spell is duplicated and the spell
+total matches the expected grants plus choices. A matrix test exercises every build choice field
+across all classes and species at levels 1, 5 and 20 in missing, invalid, duplicate and
+out-of-scope cases, through both the counting and the filling paths. The prompt lists the same options as the schema. `BuildCharacterWithChoices` applies valid choices, corrects illegal or
+missing ones, clears choices that belong to another class, species or level, and returns the
+violation count before/while correcting. The worker retries while
+violations remain; on the last attempt it fills any missing choices and assembles the corrected
+sheet with the violation count in metadata and the log, or reuses the last corrected build if the
+final output is unusable. It fails only when no sheet can be assembled.
+Choices that the request does not constrain (size, Skillful, Origin feat, ancestry or lineage,
+Magic Initiate, Deft Explorer skill) are filled before validation from the same recorded seed used
+for the spell crop, so the same seed repeats the fill and a different seed varies it; they do not
+count as model error and do not trigger a retry. The retry path stays for choices that change the
+meaning of the sheet (class, species, background, concept gear or role, spells and text). The
+build prompt tells the model it may omit those choices, and the schema marks them optional so an
+omission stays valid; `CharacterBuildPromptRevision` is 3 for this change. `character_build_test.go` covers valid, invalid and exact-count cases.
+`review/character_build_coverage.txt` maps every C4
+`Choices to make` entry to resolved or explicitly out of scope; `review/character_build_sheets.txt`
+has five legal build samples with their choices and resulting sheet values, including the attack
+bonus needed to check Archery (spellbook contents and Evocation Savant are out of scope; C5
+prepares spells without the full spellbook). The eval is not run with
+paid OpenRouter in this task. C6 reads the specific theme tags selected by C3 (never `common`)
+and builds the class cantrip and prepared-spell crop from the class/level list, after removing
+only the fixed always-prepared spells (species and subclass). Optional Magic Initiate, lineage,
+terrain and Human Versatile choices do not block the class pool; duplicates are resolved after
+the choices, adjusting the optional side. Every theme match is kept; the rest is filled round-robin across the
+catalog function tags until `max(8, 3 x required)` or the whole list. Without a theme it uses only
+the balanced draw. The crop comes from the same options for schema and prompt, and the builder
+corrects choices inside that crop; the same seed gives the same crop. The seed is stored on the
+generation document as `spell_seed` and shown in `review/spell_choice_samples.txt`, which also
+records the crop by spell level, counts and schema/prompt bytes before and after the filter, with
+theme-picked spells marked. A matrix test
+checks every class and level with and without themes after always-prepared spells are removed.
+Weapon Mastery notes say whether a weapon's property requires the Weapon Mastery feature, the
+class's chosen weapon types, or is unavailable for the class (for example, Barbarian Weapon
+Mastery requires melee weapons); the feature text gives the class/level limit. Non-casters export
+`Spellcasting: none` instead of the placeholder ability modifier, attack and save DC; Kai's Magic
+Initiate spellcasting ability is a choice. Features and spells respect the 50/100 capacity and
+only always-prepared spells are listed. The review sample is `review/character_sheets.txt`, with
+PB, Initiative, save and skill totals, size/creature type, languages, training, passive Perception
+and per-sheet choices;
+`review/character_coverage.txt` classifies every class feature, subclass feature, species/lineage
+trait and feat, and `character_coverage_test.go` fails when one is unclassified or when a choice
+has no choice text. Retries
+append validation problems. The schema is nested like the Template, covers only leaves
 generatable for the kind, requires every property, forbids additional properties and represents
 exclusive groups as enums.
 
@@ -262,8 +367,22 @@ enemy CR expectations. The runner prints a summary per suite with the suite labe
 kind), prompt version, model, counts, pass rate and cost, a per-language table with cases, passed,
 failed, errors and pass rate, and lists each failed case with its assertion reason. It also writes
 one JSONL trace entry per attempt with the commit, prompt version, catalog version, model, raw
-output, assembled sheet, latency and cost, and the report adds cost per sheet, latency p50/p95,
-repair rate, final failure rate and structural legality (the `is-json` assertion); those metrics are reported only.
+output, assembled sheet, latency, cost, finish reason, provider, prompt/completion/reasoning
+tokens and, for the C7 character path, the corrected-choice count
+as `mechanical_violations` plus the independent delivered-sheet violations as
+`delivered_violations`; the report adds cost per sheet, latency p50/p95, repair rate, final
+failure rate, structural legality (the `is-json` assertion) and delivered legality, with the
+model error rate (corrected sheets and extra attempts) shown as information. A transient provider
+error such as an empty completion is retried once; the failed attempt is a `retry` trace entry with
+its finish reason, provider, tokens and cost, and the ledger/cap apply to both attempts. The delivered check
+inspects the character against the catalog (identity, saves, skills and expertise, spells,
+features, size, languages and tools) and the stat block against its derived math; any nonzero
+count fails the gate. A corrected sheet that is legal passes but stays in the model error rate. C7 runs the new path with
+`EVAL_CHARACTER_BUILD=1`; `run.sh` sets it by default. The
+character build prompt varies by selection, so its ledger entries carry one stable suite version
+(`CharacterBuildPromptVersion`, template ID plus `CharacterBuildPromptRevision`) while the trace
+keeps the per-selection prompt hash; the single-version gate still applies. Bump
+`CharacterBuildPromptRevision` when the build prompt or schema changes.
 `evals/generation/baselines/` holds the committed synthetic baseline; other runs are uploaded as
 the `generation-eval-<run_id>` CI artifact from `evals/generation/.artifacts/`. The workflow pins
 `LLM_REASONING_EFFORT=none`: without it the default reasoning consumed the 8000-token completion
@@ -282,7 +401,11 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character
 concepts (half vague, half specific) at 10 samples each, 5 NPC concepts and 5 Enemy concepts,
-each tagged with its language. `./evals/generation/repetition.sh` builds `geneval`, keeps one cost
+each tagged with its language. `./evals/generation/repetition.sh` sets
+`EVAL_CHARACTER_BUILD=1` by default, so its character block runs on the build path; the committed
+baseline is legacy, so C7 compares the candidate against the legacy baseline. Set
+`EVAL_CHARACTER_BUILD=0` to reproduce the legacy path, and a new two-round paid baseline is only
+needed to measure round-to-round noise on the build path. It builds `geneval`, keeps one cost
 ledger and the US$ 1.00 cap per block, writes every sample under
 `evals/generation/.artifacts/repetition-<timestamp>/samples/`, and runs `repetition.mjs`.
 `REPETITION_BLOCKS` selects `all`, `character`, `npc` or `enemy` and
@@ -290,16 +413,98 @@ ledger and the US$ 1.00 cap per block, writes every sample under
 and only fills the missing ones; `REPETITION_BASELINE_RESUME_DIR` points the baseline runner at
 an existing two-round artifact directory for that retry. The report computes pairwise Jaccard
 over the free choices per category (Character: spells, skills, features and equipment; stat
-block: skills, features/traits, actions and resources), excludes names fixed by the concept or
-declared in the dataset's `fixed` lists, and reports the repeated-name rate by suite and language. It has no
-quality gate: a nonzero exit means a sample failed to generate, not that a metric crossed a
-threshold. `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
+block: skills, features/traits, actions and resources). Jaccard is informative in all blocks (user decision of 11/12): the model stays free and the
+optimal-choice floor is accepted, so it does not decide the C7 verdict. The report shows the values,
+the `n` of each category, the matched same-day control, the noise and a line recording the decision.
+A category with no free choices on either side is `info` with that reason; a category empty on only
+one side, a missing control or an unmatched control is also `info` with an explicit detail. Nothing
+in Jaccard is a pass or a fail. The control repetition pass runs the
+branch `repetition.sh`/`repetition.mjs` and the branch `cases.json` in the `origin/main` worktree, so
+the metric and the sample count are the same as the candidate. It sets `REPETITION_NO_SEED=1`
+because the `origin/main` `geneval` predates the `--seed` flag; the control still generates with the
+main code, only the eval script and manifest come from the branch. A control report is used only after a
+successful recalculation with a matching sample count; a stale report, a missing sample or a count
+mismatch makes the row `not measured` with an explicit `reference_source` instead of silently
+reusing the old report. For the character it also excludes the
+fixed parts derived from the catalog for that sheet's class, subclass, species, background and
+level: the feature entries the builder adds, every item of both class and background equipment
+package options (A and B, not only the chosen one), the tool aliases and the always-prepared
+spells granted by the subclass, species or lineage; the same rule applies to the candidate, the
+control and any baseline rerun. The full metric without
+that catalog exclusion stays in the JSON as `full_mean_jaccard` and in a separate informative
+table. Names fixed by the concept or declared in the dataset's `fixed` lists are excluded in both
+views. The report also shows the repeated-name rate by suite and language. It has no quality gate:
+a nonzero exit means a sample failed to generate, not that a metric crossed a threshold. The
+committed baseline predates the catalog exclusion, so it stays informative and the NPC/enemy gate
+requires a same-day control; the fixed-floor evidence is the A08 sample (12 of its 14 feature names and 9 of
+its 12 equipment names are catalog/package entries and leave the gated metric). `./evals/generation/repetition-baseline.sh` runs the block twice (400 generations)
 after `REPETITION_BASELINE_CONFIRM=1`, and writes `evals/generation/baselines/repetition/` with
 the Jaccard averages and round-to-round noise by suite and language, commit, prompt versions,
 model, cost and the -20% target. The committed baseline data lives under
 `evals/generation/baselines/`: `standard/baseline.json` and `repetition/baseline.json` hold the
 two rounds, gate results and noise, and `spend.json` records the task spend. The `Repetition evals` workflow is `workflow_dispatch` only and
 is never scheduled or triggered by a pull request.
+
+`./evals/generation/c7.sh` runs the paid C7 round: the three standard suites and the
+repetition blocks on the build path for the candidate, the same suites from a fetched
+`origin/main` for the same-day control (the control commit is recorded), and the v4 judge on the
+candidate sheets for each suite and split, under one `C7_MAX_COST_USD` cap (US$ 0.60 by
+default). `C7_CONFIRM=1` is required before spending; `c7.sh` exports
+`LLM_REASONING_EFFORT=none` unless set, because the provider default reasoning consumes the
+completion budget. It
+stops when the summed ledgers reach the cap and writes `c7-spend.json`; `spend.mjs` totals the
+ledgers without treating an unknown cost as zero. `C7_CONTROL_ROOT` points at an existing main
+worktree, and `C7_SUITES`, `C7_BLOCKS`, `C7_CONTROL`, `C7_SKIP_JUDGE`, `C7_SKIP_REPETITION` and
+`C7_COST_SCOPE` narrow a no-cost smoke run. `C7_COST_SCOPE=standard` measures cost and the verdict
+over the standard candidate and control runs only; it is the supported way to skip repetition
+without leaving cost `not measured`. The default `total` still sums standard plus repetition. `judge/candidate-cases.mjs` replaces the committed judge sheets with
+the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
+`c7-report.md` and `c7-summary.json` with delivered legality across the character, stat block
+and enemy suites, Jaccard information for every block (not a gate), F/C/L judge agreement, cost
+(standard plus repetition by default, or standard only), p50/p95 and final failure
+rate. The standard pass rate (90% target)
+is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
+ledger/report patch, so a supplied worktree is not modified.
+
+### Keen Senses choice (LGN-616)
+
+- An Elf's Keen Senses picks one of Insight, Perception or Survival. When the class and background picks already use all three, the fallback frees one class pick from that set (chosen by seed), gives the class slot the first legal unused skill outside the set, and gives Keen Senses the freed skill. The sheet's Keen Senses feature text then reads `Chosen: <skill>`. The regression fixture is `testdata/fallback_legality/nomad_level1_elf.json`.
+
+### Stat block checker regression (LGN-617)
+
+- The R05 sheet fixture (`testdata/stat_block_checker/`) pins that the stat block checker reads Nature with Intelligence (SRD 5.2.1): a judge that reads it with Wisdom is wrong, not the sheet.
+### Character fallback legality (LGN-615)
+
+- The deterministic fallback fill never offers a feat the character already has through the class: when the class grants a Fighting Style, every Fighting Style feat is removed from the origin and ASI feat options and counted as used, so a sheet cannot hold two styles. The regression fixture is `backend/internal/generation/testdata/fallback_legality/ranger_level15_human.json`.
+- Decided by the user: the worker does not re-validate the fallback sheet (LGN-615 part b is not built). The fallback still delivers the sheet even when the sheet checker finds a violation, with no re-validation, refund or interface warning; the checker runs only in geneval.
+
+### Oath of Devotion Spells text (LGN-618)
+
+- The sheet's `Oath of Devotion Spells` feature carries the always-prepared text approved by QA (235 characters; the feature text field is limited to 300). It is set in `characterRecordOathOfDevotionSpells`, which runs on the base feature list, so both the fill path and the build path record it. The text names the spells for levels 3, 5, 9, 13 and 17, as in `subclasses.json`. Regression test: `character_oath_test.go`.
+
+### Stage 0 prompt and output fixes (LGN-619)
+
+- Output that is not JSON after a `stop` finish is `llm.ErrInvalidOutput` (wraps `llm.ErrPermanent`). The OpenRouter client returns the response with the error, the worker and geneval hand its output to the normal parse, and the output is a schema problem: it spends one of the schema retries and ends as `invalid_output` when they run out, not `provider_failed`. Truncated JSON (`length`) is still transient.
+- A character name needs at least two letters or digits (`characterNameValid`). A name such as `,` passes the non-empty check but fails the sheet checker (`name is empty`), so `ParseCharacterOrder` now rejects it as a schema problem.
+- The stat block prompt (NPC and enemy) states a challenge rating scale by party level, with the weak fractions only for weak creatures. The scale is written for this prompt, not taken from the evaluation cases. Changing the guidance changes the prompt version hash; the version number stays.
+- The judge default output limit is 16000 tokens (`JUDGE_MAX_TOKENS`, was 8000), so a long rationale is not cut off. The criteria are unchanged.
+- Tests: `worker_invalid_output_test.go`, `character_name_test.go`, `TestGenerateNonJSONContentIsInvalidOutput` (openrouter), `prompt_guidance_test.go`, `evals/generation/judge_test.go`.
+
+### Prompt token and call measurement (LGN-620)
+
+- `geneval -layers` prints the estimated tokens (characters / 4, rounded up; the repo has no tokenizer, so this is an estimate) of each prompt layer for the character, NPC and enemy kinds: preamble, brief, guidance, fields and the output schema, which is sent on every call. `TestMeasureLayersWithinSnapshot` fixes the current totals as limits (character 5349, NPC 3941, enemy 3931). The NPC and enemy limits rose from 3860 and 3850 when the LGN-619 CR scale guidance (about 80 characters) was added; the character limit is unchanged. Raising a limit needs a reason in the PR.
+- `geneval -trace-summary <trace.jsonl>...` counts provider calls per generation from C7 trace files: one trace line per call; a generation starts at the line with `attempt == 1`; the rejected-output summary line is not a call. It prints cases, calls, the calls histogram and the real prompt and completion tokens per kind.
+- Current baseline from the C7 round c7-20261211T122253Z is in `/data/OpenBot/Shared/legnaris/lgn595/etapa1-medicao/SUMMARY.md`. Control traces do not record prompt tokens (zero), so the token comparison is candidate-only.
+- Helper: `generation.MeasurePromptLayers` (`prompt_layers.go`) returns the layers that `SystemPrompt` joins; it does not change the prompt.
+
+### Provider call budget and recovery (LGN-621)
+
+- One generation makes at most `MaxProviderCalls` (3) provider calls. The budget counts the transport retry too: a transient failure followed by a rejected output leaves one call for the schema retry. When the budget runs out, the job ends with the code of its last outcome: `invalid_output` after a rejected output, `provider_failed` after a transport failure.
+- A character build with mechanical violations is delivered with the corrected choices on the same call; there is no repair call for violations. Build parse errors and build errors still retry inside the budget.
+- The job lease is `LeaseDurationFor`: 3 × LLM timeout, 2 backoffs, the settle time and the margin. At the default LLM timeout (120 s) the lease is 391 s (was 751.5 s with six calls).
+- Each claimed generation records its prompt version on the running document before the first provider call (`JobStore.RecordPrompt`). A failed record is logged and the job continues; completion and failure still write the version.
+- A failure write with empty metadata (the lease reaper, `FailExpired`) no longer clears the prompt version, catalog version or model already on the document.
+- Tests: `worker_budget_test.go`, `store_fail_fields_test.go`; the character tests `CorrectsIncompleteBuildWithoutRetry`, `DeliversCorrectedBuildOnFirstCall` and `DeliversCorrectedBuildWithoutAskingAgain` replace the repair-call expectations.
 
 ### Armor generation normalization
 
@@ -312,14 +517,42 @@ counts with a wearing phrase, so mending or keeping armor does not select it. Th
 now allows 0. This change is after the `618c2b41` baseline; it changes the fifth-character
 `prompt_version` from `v1+f92f5dcfb46b` to `v1+4c11154da704` because the output schema changed.
 
+The same post-assembly normalization repairs stat block values without another model call: a
+zero `hitPoints.current` becomes `hitPoints.maximum`, a named weapon action takes the catalog die
+(the versatile die when the notes use it) and the selected ability modifier, and a custom action
+without an ability selection keeps its text. Character builds choose a spellcasting ability for
+spells granted by a species lineage or Magic Initiate when the class has none.
+`CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
+checks for the character and stat block/enemy paths; `geneval` records the result as
+`delivered_violations` and the standard report gates on it. The character check recalculates
+abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
+current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
+DC. The stat block check recalculates CR proficiency, saves, skills, HP maximum and current, AC,
+initiative, action to-hit, catalog weapon damage and damage bonus. The stat block initiative
+modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, unless a
+record mentions an Initiative bonus. Empty feature text is exposed by
+`CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
+catalog stores no feature prose.
+
+### C7 harness comparison (LGN-618)
+
+- The C7 control is judged with the same rubric (v4) on the same datasets and assertions as the candidate; the baseline is the same-day control. Without a same-day control judged with v4, the judge gate is not measured; the committed v3 calibration is not used.
+- `extra_attempts` counts model calls per case minus one (not per trace record). The judge row records `finish_reason`.
+- Still open: the rotulagem labels for A05/A11/R06 and the Oath of Devotion spell text need a QA/PO decision.
+
 ### Judge calibration
 
 `evals/generation/judge` prepares the four-criterion LLM judge without running it in CI:
 fidelity, internal coherence, specificity and language, each 1–3 with English anchors and a
 justification before the score. The judge gets only the concept and the assembled sheet; it never
 gets the category, prompt version, human labels or result. It uses the same
-`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` and temperature `0`, two retries
-for an invalid response and then `not_judged`, its own ledger and a US$ 1.00 cap per suite.
+`deepseek/deepseek-v4.1-flash-1017` model with reasoning `medium` (override
+`JUDGE_REASONING_EFFORT`) and temperature `0`, a `JUDGE_MAX_TOKENS` budget (default 8000, which
+fixes the earlier 4000-token length stop), two retries for an invalid response and then
+`not_judged`, its own ledger and a US$ 1.00 cap per suite. Rubric v4 records the 2026-12-09 user
+decision: English catalog names are acceptable in a pt-BR request and concept items outside the
+fixed package may live in `identity.conceptNotes`; a baseline re-evaluation under v4 is a paid
+judge run planned separately.
 `evals/generation/baselines/judge/` holds Paulo's 20 tuning labels and 10 reserved labels; only
 the tuning labels may change the rubric or prompt, and the reserved ones are validation only.
 `run.mjs` records the model, rubric, prompt, iteration, scores and cost; `report.mjs` reports

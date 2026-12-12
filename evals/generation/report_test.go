@@ -10,6 +10,13 @@ import (
 	"testing"
 )
 
+func requireNoError(t *testing.T, err error) {
+	t.Helper()
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
 func TestReportFailureReason(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -245,11 +252,22 @@ func TestReportMetrics(t *testing.T) {
 		t.Fatalf("write trace: %v", err)
 	}
 
+	metricsPath := filepath.Join(dir, "metrics.json")
 	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
-		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath, metricsPath)
 	out, err := cmd.CombinedOutput()
 	if err != nil {
 		t.Fatalf("run report: %v\n%s", err, out)
+	}
+	metricsRaw, err := os.ReadFile(metricsPath)
+	requireNoError(t, err)
+	var metrics map[string]any
+	requireNoError(t, json.Unmarshal(metricsRaw, &metrics))
+	if metrics["cost_usd"] != 0.02 {
+		t.Fatalf("metrics cost = %v, want 0.02", metrics["cost_usd"])
+	}
+	if metrics["latency_p50_ms"] != float64(100) {
+		t.Fatalf("metrics p50 = %v, want 100", metrics["latency_p50_ms"])
 	}
 
 	report := string(out)
@@ -260,6 +278,166 @@ func TestReportMetrics(t *testing.T) {
 		`| Repair rate | 50.0% |`,
 		`| Final failure rate | 0.0% |`,
 		`| Structural legality | 100.0% |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
+func TestReportParametrizedPromptVersions(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 2, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "fighter", "metadata": map[string]any{"language": "en"}}},
+				map[string]any{"success": true, "testCase": map[string]any{"description": "wizard", "metadata": map[string]any{"language": "en"}}},
+			},
+		},
+	})
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	requireNoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1+stable","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := strings.Join([]string{
+		`{"commit":"abc123","prompt_version":"v1+selection-fighter","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"fighter","attempt":1,"status":"success","mechanical_violations":0,"delivered_violations":0,"latency_ms":100}`,
+		`{"commit":"abc123","prompt_version":"v1+selection-wizard","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"wizard","attempt":1,"status":"success","mechanical_violations":0,"delivered_violations":0,"latency_ms":100}`,
+	}, "\n") + "\n"
+	requireNoError(t, os.WriteFile(tracePath, []byte(trace), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1+stable"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("report should pass with one ledger version and parametrized traces: %v\n%s", err, out)
+	}
+	report := string(out)
+	for _, want := range []string{
+		`| v1+stable |`,
+		`| Delivered legality | 100.0% |`,
+		`| PASS |`,
+	} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
+func TestReportRejectsMixedLedgerPromptVersions(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 2, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "one", "metadata": map[string]any{"language": "en"}}},
+				map[string]any{"success": true, "testCase": map[string]any{"description": "two", "metadata": map[string]any{"language": "en"}}},
+			},
+		},
+	})
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	ledger := strings.Join([]string{
+		`{"model":"deepseek-v4.1-flash","prompt_version":"v1+first","known":true,"cost_usd":0.01}`,
+		`{"model":"deepseek-v4.1-flash","prompt_version":"v1+second","known":true,"cost_usd":0.01}`,
+	}, "\n") + "\n"
+	requireNoError(t, os.WriteFile(ledgerPath, []byte(ledger), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1+first"}`, "1.00")
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("report should reject mixed ledger versions: %v\n%s", err, out)
+	}
+	if !strings.Contains(string(out), "more than one prompt version was recorded") {
+		t.Fatalf("report does not explain the mixed versions:\n%s", out)
+	}
+}
+
+func TestReportMechanicalLegality(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 1, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "classic/01", "metadata": map[string]any{"language": "en"}}},
+			},
+		},
+	})
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	requireNoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := `{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":1,"status":"success","mechanical_violations":1,"delivered_violations":1,"cost_usd":0.01,"latency_ms":1}` + "\n"
+	requireNoError(t, os.WriteFile(tracePath, []byte(trace), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	var exitErr *exec.ExitError
+	if !errors.As(err, &exitErr) {
+		t.Fatalf("report should fail: %v\n%s", err, out)
+	}
+	report := string(out)
+	for _, want := range []string{"| Delivered legality | 0.0% |", "| Model error rate | 100.0% (1/1 sheets, 0 extra attempts) |", "delivered sheet(s) are illegal"} {
+		if !strings.Contains(report, want) {
+			t.Fatalf("report does not contain %q:\n%s", want, report)
+		}
+	}
+}
+
+func TestReportDeliveredLegalWithModelErrors(t *testing.T) {
+	node, err := exec.LookPath("node")
+	if err != nil {
+		t.Skip("node is not installed")
+	}
+
+	dir := t.TempDir()
+	resultsPath := filepath.Join(dir, "results.json")
+	writeJSON(t, resultsPath, map[string]any{
+		"results": map[string]any{
+			"stats": map[string]any{"successes": 1, "failures": 0, "errors": 0},
+			"results": []any{
+				map[string]any{"success": true, "testCase": map[string]any{"description": "classic/01", "metadata": map[string]any{"language": "en"}}},
+			},
+		},
+	})
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	requireNoError(t, os.WriteFile(ledgerPath, []byte(`{"model":"deepseek-v4.1-flash","prompt_version":"v1","known":true,"cost_usd":0.01}`+"\n"), 0o600))
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	trace := strings.Join([]string{
+		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":1,"status":"repair","raw_output":"{}","mechanical_violations":3,"latency_ms":100}`,
+		`{"commit":"abc","prompt_version":"v1","model":"deepseek-v4.1-flash","template_id":"fifth_character_v1","kind":"character","concept":"classic/01","attempt":2,"status":"success","raw_output":"{}","mechanical_violations":3,"delivered_violations":0,"latency_ms":100}`,
+	}, "\n") + "\n"
+	requireNoError(t, os.WriteFile(tracePath, []byte(trace), 0o600))
+
+	cmd := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath,
+		`{"template_id":"fifth_character_v1","kind":"character","model":"deepseek-v4.1-flash","prompt_version":"v1"}`, "1.00", tracePath)
+	out, err := cmd.CombinedOutput()
+	if err != nil {
+		t.Fatalf("report should pass when the delivered sheet is legal: %v\n%s", err, out)
+	}
+	report := string(out)
+	for _, want := range []string{
+		"| Delivered legality | 100.0% |",
+		"| Model error rate | 100.0% (1/1 sheets, 1 extra attempt) |",
+		"| PASS |",
 	} {
 		if !strings.Contains(report, want) {
 			t.Fatalf("report does not contain %q:\n%s", want, report)

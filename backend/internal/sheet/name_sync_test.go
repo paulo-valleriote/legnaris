@@ -303,3 +303,35 @@ func TestService_PartialUpdate_DiceOnlyKeepsSheetName(t *testing.T) {
 	})
 	require.NoError(t, err)
 }
+
+func TestService_PartialUpdate_KeepsOldFifthSheetWithoutDetails(t *testing.T) {
+	tmpl, dags := fifthNameSyncDeps(t)
+	templates := templatemocks.NewMockService(t)
+	templates.EXPECT().FetchTemplate(mock.Anything, &template.FetchTemplateByIDCommand{ID: fifthNameSyncTemplateID}).Return(tmpl, nil).Maybe()
+
+	repo := mocks.NewMockRepository(t)
+	repo.EXPECT().ReserveSlot(mock.Anything, ownerUserID, plan.KindCharacter, 1).Return(nil).Once()
+	repo.EXPECT().Create(mock.Anything, mock.Anything).Return(nil).Once()
+	svc := newFifthNameSyncService(t, repo, templates, dags)
+	seeded, err := svc.Create(context.Background(), sheet.CreateSheetCommand{
+		TemplateID: fifthNameSyncTemplateID,
+		Kind:       string(plan.KindCharacter),
+		SheetName:  "Aria",
+		OwnerID:    ownerUserID,
+	})
+	require.NoError(t, err)
+
+	identity := seeded.Data["identity"].(map[string]any)
+	for _, key := range []string{"size", "creatureType", "languages", "tools", "training", "pendingChoices"} {
+		delete(identity, key)
+	}
+	repo.EXPECT().FetchByID(mock.Anything, seeded.ID).Return(seeded, nil).Once()
+	repo.EXPECT().PartialUpdate(mock.Anything, seeded.ID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+
+	_, err = svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+		SheetID: seeded.ID,
+		OwnerID: ownerUserID,
+		Data:    map[string]any{"identity": map[string]any{"name": "Legacy"}},
+	})
+	require.NoError(t, err)
+}

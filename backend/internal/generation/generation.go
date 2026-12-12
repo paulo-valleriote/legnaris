@@ -36,6 +36,7 @@ const (
 
 const (
 	MaxSchemaRetries = 2
+	MaxProviderCalls = 1 + MaxSchemaRetries
 	TransportRetries = 1
 	TransportBackoff = 500 * time.Millisecond
 	MaxOutputTokens  = 8000
@@ -50,9 +51,8 @@ func LeaseDurationFor(llmTimeout time.Duration) time.Duration {
 }
 
 func jobBudgetFor(llmTimeout time.Duration) time.Duration {
-	attempts := time.Duration(1+MaxSchemaRetries) * time.Duration(1+TransportRetries)
-	backoffs := time.Duration(1+MaxSchemaRetries) * TransportBackoff
-	return attempts*llmTimeout + backoffs
+	backoffs := time.Duration(MaxProviderCalls-1) * TransportBackoff
+	return time.Duration(MaxProviderCalls)*llmTimeout + backoffs
 }
 
 type Reservation struct {
@@ -79,6 +79,7 @@ type Document struct {
 	PromptVersion     string         `bson:"prompt_version,omitempty"`
 	CatalogVersion    string         `bson:"catalog_version,omitempty"`
 	Model             string         `bson:"model,omitempty"`
+	SpellSeed         int64          `bson:"spell_seed,omitempty"`
 	Quota             Reservation    `bson:"quota"`
 	CreatedAt         time.Time      `bson:"created_at"`
 	ExpiresAt         time.Time      `bson:"expires_at"`
@@ -101,9 +102,11 @@ type Message struct {
 }
 
 type Metadata struct {
-	PromptVersion  string
-	CatalogVersion string
-	Model          string
+	PromptVersion        string
+	CatalogVersion       string
+	Model                string
+	MechanicalViolations int
+	Seed                 int64
 }
 
 const (

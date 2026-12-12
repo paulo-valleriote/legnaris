@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -203,6 +204,17 @@ func TestRunInfo(t *testing.T) {
 		assert.True(t, strings.HasPrefix(info.PromptVersion, "v1+"))
 		assert.Len(t, info.PromptVersion, len("v1+")+12)
 		assert.Equal(t, catalog.Version, info.CatalogVersion)
+	})
+	t.Run("Happy path: the character build path reports its stable suite version", func(t *testing.T) {
+		var stdout, stderr bytes.Buffer
+		code := run([]string{"-info"}, getenv(map[string]string{"EVAL_CHARACTER_BUILD": "1"}), &stdout, &stderr, func(openrouter.Config) (llm.Client, error) {
+			return nil, errors.New("should not be called")
+		})
+
+		require.Zero(t, code, stderr.String())
+		var info evalInfo
+		require.NoError(t, json.Unmarshal(stdout.Bytes(), &info))
+		assert.Equal(t, generation.CharacterBuildPromptVersion("fifth_character_v1"), info.PromptVersion)
 	})
 }
 
@@ -500,6 +512,24 @@ func TestRunTrace(t *testing.T) {
 		assert.NotNil(t, entry.AssembledSheet)
 		assert.NotNil(t, entry.CostUSD)
 		assert.GreaterOrEqual(t, entry.LatencyMS, int64(0))
+		assert.Positive(t, entry.Seed)
+	})
+
+	t.Run("Happy path: an explicit seed is recorded in the trace", func(t *testing.T) {
+		env := baseEnv(t)
+		tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+		env["EVAL_TRACE_PATH"] = tracePath
+		env["EVAL_COMMIT"] = "abc123"
+		client := &fakeClient{results: []fakeResult{{resp: draftResponse(t, ptrFloat(0.001))}}}
+
+		code, _, stderr := runWithClient(t, env, client, "--seed", "123456", "a veteran city guard")
+		require.Zero(t, code, stderr)
+
+		data, err := os.ReadFile(tracePath)
+		require.NoError(t, err)
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &entry))
+		assert.Equal(t, int64(123456), entry.Seed)
 	})
 }
 
@@ -535,4 +565,237 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	assert.InDelta(t, 16.0, armor["base"], 0)
 	assert.InDelta(t, 1.0, armor["choiceHeavy"], 0)
 	assert.InDelta(t, 16.0, armor["armorClass"], 0)
+}
+
+func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	order := `{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`
+	results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+		results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+	}
+	client := &fakeClient{results: results}
+
+	code, stdout, stderr := runWithClient(t, env, client, "a veteran city guard")
+	require.Zero(t, code, stderr)
+	require.NotEmpty(t, stdout)
+	var values map[string]any
+	require.NoError(t, json.Unmarshal([]byte(stdout), &values))
+	assert.Equal(t, "Fighter", values["identity"].(map[string]any)["class"])
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var entry traceEntry
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var candidate traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &candidate))
+		if candidate.Status == traceStatusSuccess {
+			entry = candidate
+		}
+	}
+	require.NotNil(t, entry.MechanicalViolations)
+	assert.Positive(t, *entry.MechanicalViolations)
+	require.NotNil(t, entry.DeliveredViolations)
+	assert.Zero(t, *entry.DeliveredViolations, entry.DeliveredProblems)
+	assert.NotNil(t, entry.AssembledSheet)
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, generation.MaxSchemaRetries+1)
+	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
+	for _, ledgerEntry := range entries {
+		assert.Equal(t, stable, ledgerEntry.PromptVersion)
+	}
+	selection := generation.ReadSelection("a veteran city guard", 0)
+	assert.Equal(t, generation.PromptVersion(generation.CharacterBuildPrompt(selection)), entry.PromptVersion)
+	assert.NotEqual(t, stable, entry.PromptVersion)
+}
+
+func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
+	env := baseEnv(t)
+	env["EVAL_CHARACTER_BUILD"] = "1"
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	cases := []struct {
+		concept string
+		class   string
+	}{
+		{concept: "a fighter who hates fire", class: "Fighter"},
+		{concept: "a level 3 dwarf wizard", class: "Wizard"},
+	}
+	for _, testCase := range cases {
+		order := fmt.Sprintf(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":%q}}`, testCase.class)
+		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+		}
+		client := &fakeClient{results: results}
+		code, _, stderr := runWithClient(t, env, client, testCase.concept)
+		require.Zero(t, code, stderr)
+	}
+
+	entries := readLedger(t, env["EVAL_COST_LEDGER"])
+	require.Len(t, entries, len(cases)*(generation.MaxSchemaRetries+1))
+	stable := generation.CharacterBuildPromptVersion("fifth_character_v1")
+	for _, entry := range entries {
+		assert.Equal(t, stable, entry.PromptVersion)
+	}
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	versions := make(map[string]struct{})
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var entry traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &entry))
+		versions[entry.PromptVersion] = struct{}{}
+		assert.NotEqual(t, stable, entry.PromptVersion)
+	}
+	assert.Len(t, versions, len(cases))
+}
+
+func TestRunCharacterBuildSeedChangesSpellCrop(t *testing.T) {
+	concept := "An elven wizard of level 10 who studies in a tower."
+	order := `{"name":"Probe","species":"Elf","order":["intelligence","dexterity","constitution","wisdom","charisma","strength"],"build":{"class":"Wizard"}}`
+	runSeed := func(t *testing.T, seed string) llm.Request {
+		t.Helper()
+		env := baseEnv(t)
+		env["EVAL_CHARACTER_BUILD"] = "1"
+		results := make([]fakeResult, 0, generation.MaxSchemaRetries+1)
+		for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
+			results = append(results, fakeResult{resp: llm.Response{Output: []byte(order), Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}})
+		}
+		client := &fakeClient{results: results}
+		code, _, stderr := runWithClient(t, env, client, "--seed", seed, concept)
+		require.Zero(t, code, stderr)
+		require.NotEmpty(t, client.requests)
+		return client.requests[0]
+	}
+	first := runSeed(t, "11")
+	second := runSeed(t, "12")
+	again := runSeed(t, "11")
+	assert.NotEqual(t, first.System, second.System)
+	assert.NotEqual(t, string(first.Schema), string(second.Schema))
+	assert.Equal(t, first.System, again.System)
+	assert.Equal(t, string(first.Schema), string(again.Schema))
+}
+
+func TestRunTraceRecordsResponseMetadataOnError(t *testing.T) {
+	env := baseEnv(t)
+	tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+	env["EVAL_TRACE_PATH"] = tracePath
+	env["EVAL_COMMIT"] = "abc123"
+	empty := fakeResult{
+		resp: llm.Response{
+			Model:        "probe/model",
+			Provider:     "together",
+			FinishReason: "length",
+			Usage:        llm.Usage{PromptTokens: 900, CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.0015)},
+		},
+		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}
+	client := &fakeClient{results: []fakeResult{empty, empty}}
+	code, _, _ := runWithClient(t, env, client, "a veteran city guard")
+	require.NotZero(t, code)
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var entry traceEntry
+	for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+		var candidate traceEntry
+		require.NoError(t, json.Unmarshal([]byte(line), &candidate))
+		if candidate.Status == traceStatusError {
+			entry = candidate
+		}
+	}
+	assert.Equal(t, traceStatusError, entry.Status)
+	assert.Equal(t, "length", entry.FinishReason)
+	assert.Equal(t, "together", entry.Provider)
+	assert.Equal(t, 900, entry.PromptTokens)
+	assert.Equal(t, 6000, entry.CompletionTokens)
+	assert.Equal(t, 6000, entry.ReasoningTokens)
+	assert.Contains(t, entry.Error, "completion content is empty")
+}
+
+func TestGenerateWithRetryRecordsTransientAndCost(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	tracePath := filepath.Join(dir, "trace.jsonl")
+	client := &fakeClient{results: []fakeResult{
+		{
+			resp: llm.Response{Model: "probe/model", Provider: "together", FinishReason: "length",
+				Usage: llm.Usage{PromptTokens: 900, CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.01)}},
+			err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+		},
+		{resp: llm.Response{Output: []byte("{}"), Model: "probe/model", Provider: "together",
+			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 50, CostUSD: ptrFloat(0.001)}}},
+	}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, 0, &entry)
+	require.NoError(t, err)
+	require.Len(t, client.requests, 2)
+
+	data, err := os.ReadFile(tracePath)
+	require.NoError(t, err)
+	var retry traceEntry
+	require.NoError(t, json.Unmarshal([]byte(strings.TrimSpace(string(data))), &retry))
+	assert.Equal(t, traceStatusRetry, retry.Status)
+	assert.Equal(t, "length", retry.FinishReason)
+	assert.Equal(t, "together", retry.Provider)
+	assert.Equal(t, 6000, retry.ReasoningTokens)
+	assert.Contains(t, retry.Error, "completion content is empty")
+	assert.Len(t, readLedger(t, ledgerPath), 2)
+}
+
+func TestGenerateWithRetryReturnsNonJSONOutputForRepair(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Output: []byte("hello"), Model: "probe/model", FinishReason: "stop",
+			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 5, CostUSD: ptrFloat(0.001)}},
+		err: fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	require.NoError(t, err)
+	assert.Equal(t, "hello", string(resp.Output))
+	require.Len(t, client.requests, 1)
+	assert.Len(t, readLedger(t, ledgerPath), 1)
+}
+
+func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Model: "probe/model", Provider: "together", FinishReason: "length",
+			Usage: llm.Usage{CompletionTokens: 6000, ReasoningTokens: 6000, CostUSD: ptrFloat(0.60)}},
+		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "completion content is empty")
+	assert.Contains(t, err.Error(), "cost cap")
+	require.Len(t, client.requests, 1)
+	_, statErr := os.Stat(ledgerPath + ".blocked")
+	require.NoError(t, statErr)
+}
+
+func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
+	dir := t.TempDir()
+	ledgerPath := filepath.Join(dir, "cost.jsonl")
+	client := &fakeClient{results: []fakeResult{{
+		resp: llm.Response{Model: "probe/model", FinishReason: "stop"},
+		err:  fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
+	}}}
+	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry)
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), "completion content is empty")
+	assert.Contains(t, err.Error(), "cost is unknown")
+	require.Len(t, client.requests, 1)
+	_, statErr := os.Stat(ledgerPath + ".blocked")
+	require.NoError(t, statErr)
 }

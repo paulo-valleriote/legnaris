@@ -30,6 +30,7 @@ const (
 	fieldPromptVersion  = "prompt_version"
 	fieldCatalogVersion = "catalog_version"
 	fieldModel          = "model"
+	fieldSpellSeed      = "spell_seed"
 	operatorSet         = "$set"
 	operatorUnset       = "$unset"
 	operatorInc         = "$inc"

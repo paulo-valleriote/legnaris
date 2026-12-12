@@ -309,7 +309,9 @@ material name, cost in copper pieces and whether it is a minimum, per-item cost,
 and consumption; multi-component materials carry their own component list with quantity and
 per-component consumption), duration with an up-to flag, concentration and ritual. The `classes`
 field keeps the per-spell header; where the printed class lists disagree (Phantasmal Force),
-`class_list_conflict` records the header and class-list sides.
+`class_list_conflict` records the header and class-list sides. `attack_roll` is present and true
+only for the nine damage cantrips that use an attack roll; its absence means false, so invocation
+prerequisites can distinguish attacks from saves.
 Damage, save, area and scaling are not stored. Every spell, equipment item and feat carries tags
 from a closed vocabulary of 22 tags in two axes (10 function and 12 theme), loaded and validated at
 boot; each entity has 1-3 function tags and 1-2 theme tags, with no free text and no tag that only
@@ -444,7 +446,17 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `identity.challengeRating` (0–30, fractional CRs entered as `0.125`, `0.25`, `0.5`) and the
   derived `identity.proficiencyBonus`. The character bonus is `2 + floor((level - 1) / 4)`; the
   stat block bonus is `2 + floor((max(CR, 1) - 1) / 4)`, so CR 0 and every fractional CR give +2.
+  `identity.conceptNotes` (text, editable, 600 runes, character only) keeps the concept's role,
+  history and cited items outside the fixed equipment package; it complements class, subclass,
+  species and background, is written by the builder from `build.conceptNotes` and survives
+  export/import with the rest of the data map.
   `identity.jackOfAllTrades` is a numeric 0/1 flag on the character only.
+  `identity.size`, `identity.creatureType`, `identity.languages`, `identity.tools`,
+  `identity.training` and `identity.pendingChoices` are editable text fields on the character;
+  the builder fills them and the accept path keeps them because they are declared in the Template.
+  The public landing demo uses `fifthDemoCharacterConfig`, the shared preset without the
+  `identity.pendingChoices` field, so the demo stays a finished character while the real sheet
+  keeps the choices.
 - **Abilities** — `abilities.<ability>.score` is entered (default 10) and
   `abilities.<ability>.mod` is `floor((score - 10) / 2)`.
 - **Saves** — `saves.<ability>.prof` (numeric 0/1 flag), `.misc` (entered) and `.total`
@@ -546,7 +558,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   title or flavor never raises the level, that the subclass stays empty below level 3, that
   exactly two save proficiencies are set from the class's two saving throws (listed per class),
   that the proficiency bonus follows the level, and that the sheet stays compact; the stat block
-  asks for an SRD or original creature and takes the challenge rating from the concept. The
+  asks for an SRD or original creature and takes the challenge rating from the concept against a CR scale by party level (LGN-619). The
   `fifth` Game system supplies the brief, the allowed class, subclass, species, background and
   condition names, the two saving throws for each class, and a denylist of product and setting
   terms (including `race`); boot rejects an unknown or unaccepted guidance kind and empty text.
@@ -616,10 +628,14 @@ and asserts `configPathErrors` is empty.
   sent. Import keeps the current value. The
   `hitPoints.maximum` Row rolls
   `{hitPoints.count}d{hitPoints.size} + hitPoints.conBonus` and is marked a non-d20 test, so the
-  Roll offers no mode even for d20 dice.
+  Roll offers no mode even for d20 dice. The generation accept path sets
+  `hitPoints.current` to `hitPoints.maximum` when the model leaves it at zero and keeps an
+  entered positive current.
 - **Initiative and speed (stat block)** — `initiative.modifier` is entered and the derived
   `initiative.score` = 10 + modifier is never imported; its Roll is
-  `1d20 + initiative.modifier + exhaustion.penalty`. `speed.walk|fly|swim|climb|burrow` are
+  `1d20 + initiative.modifier + exhaustion.penalty`. The delivered check also requires the
+  modifier to equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, allowing a
+  special modifier when a record mentions an Initiative bonus. `speed.walk|fly|swim|climb|burrow` are
   entered as printed (walk defaults to 30) and each derived `<speed>Total` is
   `entered > 0 ? entered − 5 × exhaustion.level : 0`, so a printed speed has no floor while an
   unprinted 0 stays 0; the Strength-requirement penalty is character only.
@@ -627,7 +643,10 @@ and asserts `configPathErrors` is empty.
   name-and-text Record lists. `actions` holds a name, an `actionAbility` exclusive group of
   numeric choices (one per ability), the `proficient` flag, `misc`, a derived
   `toHit` = ability modifier + PB if proficient + misc, damage and notes; its Records roll
-  `1d20 + @.toHit + exhaustion.penalty` as a d20 test. `resources` holds a name, `max`, `used`,
+  `1d20 + @.toHit + exhaustion.penalty` as a d20 test. The generation accept path rewrites a
+  named weapon action's damage to the catalog die (the versatile die when the notes use it) and
+  the selected ability modifier; a custom action without an ability selection keeps its text.
+  `resources` holds a name, `max`, `used`,
   the derived `remaining` = max − used and a recharge text, so Legendary Resistance, X/Day and
   Recharge 5-6 are entered as printed. `details.resistances|immunities|senses|languages` are
   text. Every Record list holds at most 50 Records.
@@ -733,6 +752,10 @@ are in [dice](dice.md).
 
 The response is only the changed derived leaves, nested. A PATCH whose values do not change
 returns `{}` and recomputes nothing. Sheets nest at most five levels; deeper input is 400.
+
+### Stat block unarmed strike (LGN-617)
+
+- The stat block normalizer fixes an Unarmed Strike to 1d4 (the checker's rule) and keeps the damage type the model wrote. Other actions keep the catalog-or-ability rule. The Nature total follows SRD 5.2.1 (Intelligence); the judge's Wisdom reading of R05 was a judge error, pinned by `stat_block_checker_test.go`.
 
 ### Record lists
 
@@ -1027,7 +1050,8 @@ per-Template code. The fourteen kinds are:
   other piece draws (identity, armor, movement, hit-point and spellcasting setup, misc bonuses,
   passive choice, coins). An entry may carry `showWhen`, a list of choice flags: the row is drawn
   only while one of them is on, and it subscribes to those paths so a choice change redraws it at
-  once.
+  once. An entry marked `multiline` leaves the grid for a full-width band under it: a textarea
+  that grows with its lines while editing, and read-only text that keeps its line breaks in play.
 - `diceFormulas` — a closed disclosure that, once open, draws the generic form with no value
   control, only the Row and Section dice actions, so a formula is edited or rolled without a mode.
 - `textFields` — bound text leaves with their original label, an inline text edit that commits

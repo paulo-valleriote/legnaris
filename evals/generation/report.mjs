@@ -1,6 +1,6 @@
-import { appendFileSync, existsSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 
-const [resultsPath, ledgerPath, infoJSON, capRaw, tracePath] = process.argv.slice(2);
+const [resultsPath, ledgerPath, infoJSON, capRaw, tracePath, metricsPath] = process.argv.slice(2);
 const info = JSON.parse(infoJSON);
 const cap = Number(capRaw);
 const problems = [];
@@ -96,6 +96,30 @@ function structurallyValid(row) {
 const structuralCases = evalResults.length;
 const structuralPassed = evalResults.filter(structurallyValid).length;
 const structuralRate = structuralCases > 0 ? (structuralPassed * 100) / structuralCases : null;
+const deliveredEntries = traceEntries.filter((entry) => entry.status === 'success' && typeof entry.delivered_violations === 'number');
+const deliveredCases = deliveredEntries.length;
+const deliveredPassed = deliveredEntries.filter((entry) => Number(entry.delivered_violations) === 0).length;
+const deliveredRate = deliveredCases > 0 ? (deliveredPassed * 100) / deliveredCases : null;
+const deliveredIllegal = deliveredEntries.filter((entry) => Number(entry.delivered_violations) > 0);
+const mechanicalEntries = traceEntries.filter((entry) => entry.status === 'success' && typeof entry.mechanical_violations === 'number');
+const mechanicalCases = mechanicalEntries.length;
+const mechanicalPassed = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) === 0).length;
+const mechanicalRate = mechanicalCases > 0 ? (mechanicalPassed * 100) / mechanicalCases : null;
+const mechanicalIllegal = mechanicalEntries.filter((entry) => Number(entry.mechanical_violations) > 0);
+const modelErrorRate = mechanicalCases > 0 ? (mechanicalIllegal.length * 100) / mechanicalCases : null;
+// A trace has one record per model call and per repair, so count model calls per case and subtract one per case.
+const callsPerConcept = new Map();
+for (const entry of traceEntries) {
+  if (typeof entry.raw_output !== 'string' || entry.raw_output === '') continue;
+  callsPerConcept.set(entry.concept, (callsPerConcept.get(entry.concept) ?? 0) + 1);
+}
+const extraAttempts = [...callsPerConcept.values()].reduce((sum, calls) => sum + Math.max(0, calls - 1), 0);
+const extraAttemptLabel = extraAttempts === 1 ? 'attempt' : 'attempts';
+if (deliveredIllegal.length > 0) {
+  problems.push(`${deliveredIllegal.length} delivered sheet(s) are illegal`);
+} else if (deliveredCases === 0 && mechanicalIllegal.length > 0) {
+  problems.push(`${mechanicalIllegal.length} mechanical-legality case(s) have corrected choices`);
+}
 const languageStats = new Map();
 let missingLanguages = 0;
 for (const row of evalResults) {
@@ -222,6 +246,8 @@ lines.push(
   `| Repair rate | ${repairRate === null ? 'n/a' : repairRate.toFixed(1) + '%'} |`,
   `| Final failure rate | ${failureRate === null ? 'n/a' : failureRate.toFixed(1) + '%'} |`,
   `| Structural legality | ${structuralRate === null ? 'n/a' : structuralRate.toFixed(1) + '%'} |`,
+  `| Delivered legality | ${deliveredRate === null ? 'n/a' : deliveredRate.toFixed(1) + '%'} |`,
+  `| Model error rate | ${modelErrorRate === null ? 'n/a' : `${modelErrorRate.toFixed(1)}% (${mechanicalIllegal.length}/${mechanicalCases} sheets, ${extraAttempts} extra ${extraAttemptLabel})`} |`,
 );
 
 const languageRows = [...languageStats.entries()].sort(([left], [right]) => left.localeCompare(right));
@@ -247,6 +273,38 @@ if (problems.length > 0) {
   lines.push('', `Gate failures: ${problems.join('; ')}.`);
 }
 const report = `${lines.join('\n')}\n`;
+
+if (metricsPath) {
+  const metrics = {
+    suite: info.template_id,
+    kind: info.kind,
+    prompt_version: versionLabel,
+    model: modelLabel,
+    cases,
+    passed: Number(stats.successes ?? 0),
+    failed: Number(stats.failures ?? 0),
+    errors: Number(stats.errors ?? 0),
+    pass_rate: rate,
+    cost_usd: cost,
+    cost_cap_usd: cap,
+    cost_per_sheet: costPerSheet,
+    latency_p50_ms: latencyP50,
+    latency_p95_ms: latencyP95,
+    repair_rate: repairRate,
+    final_failure_rate: failureRate,
+    structural_legality: structuralRate,
+    delivered_legality: deliveredRate,
+    delivered_cases: deliveredCases,
+    delivered_illegal: deliveredIllegal.length,
+    model_error_rate: modelErrorRate,
+    corrected_sheets: mechanicalIllegal.length,
+    model_sheets: mechanicalCases,
+    extra_attempts: extraAttempts,
+    gate,
+    problems,
+  };
+  writeFileSync(metricsPath, `${JSON.stringify(metrics, null, 2)}\n`);
+}
 
 process.stdout.write(report);
 if (process.env.GITHUB_STEP_SUMMARY) {

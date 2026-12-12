@@ -54,8 +54,8 @@ func TestLeaseOutlastsTimeoutWithSettleMargin(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			lease := LeaseDurationFor(tc.timeout)
 			budget := jobBudgetFor(tc.timeout)
-			calls := time.Duration(1+MaxSchemaRetries) * time.Duration(1+TransportRetries) * tc.timeout
-			backoffs := time.Duration(1+MaxSchemaRetries) * TransportBackoff
+			calls := time.Duration(MaxProviderCalls) * tc.timeout
+			backoffs := time.Duration(MaxProviderCalls-1) * TransportBackoff
 
 			assert.GreaterOrEqual(t, budget, calls+backoffs,
 				"the job context must cover every schema retry and transport retry at the LLM timeout")

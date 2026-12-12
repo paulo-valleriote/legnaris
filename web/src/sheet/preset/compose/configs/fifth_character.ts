@@ -287,15 +287,26 @@ const pieces: readonly PresetPiece[] = [
     kind: 'fields',
     key: 'identity',
     title: 'preset.fields.character',
-    fields: paths(
-      'identity.subclass',
-      'identity.species',
-      'identity.background',
-      'identity.level',
-      'identity.jackOfAllTrades',
-      'status.xp',
-      'status.heroicInspiration',
-    ),
+    fields: [
+      ...paths(
+        'identity.subclass',
+        'identity.species',
+        'identity.background',
+        'identity.size',
+        'identity.creatureType',
+        'identity.languages',
+        'identity.tools',
+      ),
+      { path: 'identity.training', multiline: true },
+      { path: 'identity.pendingChoices', multiline: true },
+      { path: 'identity.conceptNotes', multiline: true },
+      ...paths(
+        'identity.level',
+        'identity.jackOfAllTrades',
+        'status.xp',
+        'status.heroicInspiration',
+      ),
+    ],
   },
   {
     kind: 'statPills',
@@ -460,4 +471,15 @@ export const fifthCharacterConfig: PresetConfig = {
       ],
     },
   ],
+};
+export const fifthDemoCharacterConfig: PresetConfig = {
+  ...fifthCharacterConfig,
+  pieces: fifthCharacterConfig.pieces.map((piece) =>
+    piece.kind === 'fields' && piece.key === 'identity'
+      ? {
+          ...piece,
+          fields: piece.fields.filter((field) => field.path !== 'identity.pendingChoices'),
+        }
+      : piece,
+  ),
 };

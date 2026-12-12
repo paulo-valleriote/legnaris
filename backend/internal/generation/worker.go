@@ -29,6 +29,7 @@ const (
 	attrFinishReason = "finish_reason"
 	attrOutputBytes  = "output_bytes"
 	attrError        = "error"
+	attrViolations   = "mechanical_violations"
 )
 
 const maxProblemsBytes = 500
@@ -129,11 +130,23 @@ func (w *Worker) Process(ctx context.Context, id string) error {
 
 func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, string, Metadata) {
 	ctx = llm.WithGenerationID(ctx, doc.ID)
+	seed := doc.SpellSeed
+	if seed == 0 {
+		seed = RandomSeed()
+	}
 	tmpl, dag, code := w.resolve(doc.TemplateID)
 	if code != "" {
 		return nil, code, Metadata{}
 	}
 	kind := plan.SheetKind(documentKind(doc.Kind))
+	if kind == plan.KindCharacter && tmpl.ID == "fifth_character_v1" {
+		return w.generateCharacter(ctx, doc, tmpl, dag, seed)
+	}
+	var selection Selection
+	if kind == plan.KindCharacter {
+		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+		selection.Seed = seed
+	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
@@ -142,26 +155,28 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version}
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
+	w.recordPrompt(ctx, doc, meta.PromptVersion)
 
+	budget := newCallBudget()
 	temperature := Temperature
 	var problems []string
-	for attempt := 0; attempt <= MaxSchemaRetries; attempt++ {
+	for attempt := 0; attempt <= MaxSchemaRetries && !budget.exhausted(); attempt++ {
 		req := llm.Request{
 			System:      system,
-			Prompt:      UserPrompt(kind, doc.Concept, problems),
+			Prompt:      UserPromptWithSelection(kind, doc.Concept, problems, selection),
 			Schema:      schema,
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,
 		}
-		resp, code := w.call(ctx, req, meta.PromptVersion)
+		resp, code := w.call(ctx, req, meta.PromptVersion, budget)
 		if code != "" {
 			return nil, code, meta
 		}
 		if resp.Model != "" {
 			meta.Model = resp.Model
 		}
-		values, err := parseAndAssemble(tmpl, dag, kind, doc.Concept, resp.Output)
+		values, err := parseAndAssemble(tmpl, dag, kind, doc.Concept, resp.Output, selection)
 		if err == nil {
 			return values, "", meta
 		}
@@ -192,6 +207,100 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	return nil, ErrorCodeInvalidOutput, meta
 }
 
+func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *template.Template, dag *template.DAG, seed int64) (map[string]any, string, Metadata) {
+	ctx = llm.WithGenerationID(ctx, doc.ID)
+	selection := ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
+	selection.Seed = seed
+	schema, err := CharacterBuildSchema(selection)
+	if err != nil {
+		return nil, ErrorCodeTemplateUnavailable, Metadata{}
+	}
+	system := CharacterBuildPrompt(selection)
+	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
+	w.recordPrompt(ctx, doc, meta.PromptVersion)
+	budget := newCallBudget()
+	temperature := Temperature
+	var problems []string
+	var fallbackOrder *CharacterOrder
+	for attempt := 0; attempt <= MaxSchemaRetries && !budget.exhausted(); attempt++ {
+		req := llm.Request{
+			System:      system,
+			Prompt:      UserPromptWithSelection(plan.KindCharacter, doc.Concept, problems, selection),
+			Schema:      schema,
+			MaxTokens:   MaxOutputTokens,
+			Temperature: &temperature,
+		}
+		resp, code := w.call(ctx, req, meta.PromptVersion, budget)
+		if code != "" {
+			return nil, code, meta
+		}
+		if resp.Model != "" {
+			meta.Model = resp.Model
+		}
+		order, orderErr := ParseCharacterBuild(resp.Output)
+		if orderErr == nil {
+			values, violations, buildErr := BuildCharacterWithChoices(selection, order)
+			if buildErr == nil {
+				fallback := order
+				fallbackOrder = &fallback
+				meta.MechanicalViolations = violations
+				if violations == 0 {
+					assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+					if assembleErr == nil {
+						w.logger.Info(ctx, "character build assembled",
+							logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+							logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
+						return assembled, "", meta
+					}
+					w.logger.Error(ctx, "character assembly failed",
+						logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+						logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
+						logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
+					return nil, ErrorCodeTemplateUnavailable, meta
+				}
+				break
+			} else {
+				orderErr = &OutputError{Problems: []string{buildErr.Error()}}
+			}
+		}
+		var outputErr *OutputError
+		if !errors.As(orderErr, &outputErr) {
+			return nil, ErrorCodeTemplateUnavailable, meta
+		}
+		problems = problemsOf(orderErr)
+		w.observer.GenerationInvalidOutput(resp.Model, meta.PromptVersion)
+		if attempt < MaxSchemaRetries {
+			w.observer.GenerationSchemaRetry(resp.Model, meta.PromptVersion)
+		}
+		w.logger.Info(ctx, "generation output rejected",
+			logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+			logger.Attribute{Key: attrAttempts, Value: strconv.Itoa(attempt + 1)},
+			logger.Attribute{Key: attrProblems, Value: logger.Truncate(strings.Join(problems, "; "), maxProblemsBytes)},
+			logger.Attribute{Key: attrFinishReason, Value: resp.FinishReason},
+			logger.Attribute{Key: attrOutputBytes, Value: strconv.Itoa(len(resp.Output))},
+			logger.Attribute{Key: attrErrorCode, Value: ErrorCodeInvalidOutput})
+	}
+	if fallbackOrder != nil {
+		values, violations, buildErr := buildCharacterWithChoices(selection, *fallbackOrder, true)
+		if buildErr == nil {
+			meta.MechanicalViolations = violations
+			assembled, assembleErr := AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
+			if assembleErr == nil {
+				w.logger.Info(ctx, "character build assembled with corrected choices",
+					logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+					logger.Attribute{Key: attrViolations, Value: strconv.Itoa(violations)})
+				return assembled, "", meta
+			}
+			w.logger.Error(ctx, "character assembly failed",
+				logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+				logger.Attribute{Key: attrError, Value: logger.Truncate(assembleErr.Error(), maxProblemsBytes)},
+				logger.Attribute{Key: attrErrorCode, Value: ErrorCodeTemplateUnavailable})
+			return nil, ErrorCodeTemplateUnavailable, meta
+		}
+	}
+	return nil, ErrorCodeInvalidOutput, meta
+}
+
 func (w *Worker) resolve(templateID string) (*template.Template, *template.DAG, string) {
 	tmpl, ok := w.catalog.FetchByID(templateID)
 	if !ok {
@@ -204,16 +313,22 @@ func (w *Worker) resolve(templateID string) (*template.Template, *template.DAG, 
 	return tmpl, dag, ""
 }
 
-func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string) (llm.Response, string) {
+func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string, budget *callBudget) (llm.Response, string) {
 	probe, admitted := w.admit()
 	if !admitted {
 		return llm.Response{}, ErrorCodeProviderUnavailable
 	}
 	for transport := 0; ; transport++ {
+		budget.spend()
 		started := time.Now()
 		resp, err := w.client.Generate(ctx, req)
 		duration := time.Since(started)
 		if err == nil {
+			w.observer.GenerationAttempt(resp.Model, promptVersion, duration, resp.Usage, AttemptResultSuccess)
+			w.report(ctx, probe, breaker.OutcomeSuccess)
+			return resp, ""
+		}
+		if errors.Is(err, llm.ErrInvalidOutput) {
 			w.observer.GenerationAttempt(resp.Model, promptVersion, duration, resp.Usage, AttemptResultSuccess)
 			w.report(ctx, probe, breaker.OutcomeSuccess)
 			return resp, ""
@@ -224,7 +339,7 @@ func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string
 		switch {
 		case errors.Is(err, llm.ErrProviderUnavailable):
 			return llm.Response{}, ErrorCodeProviderUnavailable
-		case errors.Is(err, llm.ErrTransient) && transport < TransportRetries:
+		case errors.Is(err, llm.ErrTransient) && transport < TransportRetries && !budget.exhausted():
 			if !pause(ctx, w.backoff) {
 				return llm.Response{}, ErrorCodeProviderFailed
 			}
@@ -262,11 +377,12 @@ func classifyLLM(err error) breaker.Outcome {
 	return breaker.OutcomeNeutral
 }
 
-func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, raw []byte) (map[string]any, error) {
+func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, raw []byte, selection Selection) (map[string]any, error) {
 	object, err := ParseOutput(raw)
 	if err != nil {
 		return nil, err
 	}
+	applySelection(object, selection)
 	expanded, err := Expand(tmpl, kind, object)
 	if err != nil {
 		return nil, err
@@ -349,6 +465,30 @@ func pause(ctx context.Context, d time.Duration) bool {
 		return false
 	case <-timer.C:
 		return true
+	}
+}
+
+type callBudget struct {
+	left int
+}
+
+func newCallBudget() *callBudget {
+	return &callBudget{left: MaxProviderCalls}
+}
+
+func (b *callBudget) exhausted() bool {
+	return b.left <= 0
+}
+
+func (b *callBudget) spend() {
+	b.left--
+}
+
+func (w *Worker) recordPrompt(ctx context.Context, doc Document, promptVersion string) {
+	if err := w.jobs.RecordPrompt(ctx, doc.ID, promptVersion); err != nil {
+		w.logger.Warn(ctx, "generation prompt version not recorded",
+			logger.Attribute{Key: attrGenerationID, Value: doc.ID},
+			logger.Attribute{Key: attrError, Value: logger.Truncate(err.Error(), maxProblemsBytes)})
 	}
 }
 
