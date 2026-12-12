@@ -6,7 +6,9 @@ import (
 	"path/filepath"
 	"testing"
 
+	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/sheet/catalog"
 	"legnaris/backend/internal/sheet/template"
 
 	"github.com/stretchr/testify/assert"
@@ -80,6 +82,10 @@ func TestEvalSuites(t *testing.T) {
 	enemy := datasetByName(t, suitesDir, "fifth_enemy_v1")
 	assert.Len(t, enemy, 12)
 	assertChallengeRatingExpectations(t, enemy)
+	statBlockTemplate, _, err := loadTemplate("fifth_stat_block_v1")
+	require.NoError(t, err)
+	assertChallengeRatingCoherence(t, statBlockTemplate, statBlock)
+	assertChallengeRatingCoherence(t, statBlockTemplate, enemy)
 	categories := map[string]int{}
 	for _, testCase := range enemy {
 		metadata, ok := testCase["metadata"].(map[string]any)
@@ -173,4 +179,85 @@ func groupHasGeneratableFields(group template.FieldGroup, kind plan.SheetKind) b
 		}
 	}
 	return false
+}
+
+func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, dataset []map[string]any) {
+	t.Helper()
+	for _, testCase := range dataset {
+		description := testCase["description"]
+		vars, ok := testCase["vars"].(map[string]any)
+		require.True(t, ok, "case %v has no vars", description)
+		concept, ok := vars["concept"].(string)
+		require.True(t, ok, "case %v has no concept", description)
+		metadata, ok := testCase["metadata"].(map[string]any)
+		require.True(t, ok, "case %v has no metadata", description)
+		expected, ok := metadata["expected"].(map[string]any)
+		require.True(t, ok, "case %v has no expected value", description)
+
+		_, explicit := catalog.ExplicitChallengeRating(concept)
+		level, hasLevel := partyLevelOf(t, description, metadata)
+		if !explicit && !hasLevel {
+			t.Errorf("case %v needs a partyLevel or a CR in the concept", description)
+			continue
+		}
+
+		value := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel))
+		flagged, _ := metadata["crUnreachable"].(bool)
+		if !flagged {
+			assert.Truef(t, satisfiesChallengeExpectation(expected, value),
+				"case %v: the rule gives CR %v, the expectation is %v", description, value, expected)
+			continue
+		}
+		reason, _ := metadata["crUnreachableReason"].(string)
+		assert.NotEmptyf(t, reason, "case %v is flagged unreachable without a reason", description)
+		assert.Falsef(t, satisfiesChallengeExpectation(expected, value),
+			"case %v is flagged unreachable but the rule gives the expected CR at its party level", description)
+		for lvl := generation.MinPartyLevel; lvl <= generation.MaxPartyLevel; lvl++ {
+			level := lvl
+			reached := ruleChallengeValue(t, tmpl, concept, &level)
+			assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
+				"case %v is flagged unreachable but party level %d gives CR %v", description, lvl, reached)
+		}
+	}
+}
+
+func partyLevelOf(t *testing.T, description any, metadata map[string]any) (int, bool) {
+	t.Helper()
+	raw, ok := metadata["partyLevel"]
+	if !ok {
+		return 0, false
+	}
+	number, ok := raw.(float64)
+	require.True(t, ok, "case %v partyLevel is not a number", description)
+	level := int(number)
+	assert.InDeltaf(t, number, float64(level), 1e-9, "case %v partyLevel is not an integer", description)
+	assert.GreaterOrEqualf(t, level, generation.MinPartyLevel, "case %v partyLevel is below 1", description)
+	assert.LessOrEqualf(t, level, generation.MaxPartyLevel, "case %v partyLevel is above 20", description)
+	return level, true
+}
+
+func levelPointer(level int, set bool) *int {
+	if !set {
+		return nil
+	}
+	return &level
+}
+
+func ruleChallengeValue(t *testing.T, tmpl *template.Template, concept string, partyLevel *int) float64 {
+	t.Helper()
+	selection, err := generation.StatBlockSelection(tmpl, concept, 0, partyLevel)
+	require.NoError(t, err)
+	value, ok := catalog.ChallengeRatingValue(selection.Challenge.CR)
+	require.True(t, ok, "the rule gave no challenge rating for %q", concept)
+	return value
+}
+
+func satisfiesChallengeExpectation(expected map[string]any, value float64) bool {
+	const tolerance = 1e-9
+	if exact, ok := expected["challengeRating"].(float64); ok {
+		return value > exact-tolerance && value < exact+tolerance
+	}
+	low, lowOK := expected["challengeRatingMin"].(float64)
+	high, highOK := expected["challengeRatingMax"].(float64)
+	return lowOK && highOK && value >= low-tolerance && value <= high+tolerance
 }

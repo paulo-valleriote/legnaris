@@ -108,6 +108,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	templateID := flags.String("template", "", "template id; empty uses the default template")
 	kindFlag := flags.String("kind", string(defaultEvalKind), "sheet kind")
 	seedFlag := flags.Int64("seed", 0, "spell crop seed; 0 picks a random generation seed")
+	partyLevelFlag := flags.Int("party-level", 0, "party level 1 to 20 for an npc or enemy stat block; 0 leaves it unset")
 	layersFlag := flags.Bool("layers", false, "print the estimated prompt tokens per layer for each sheet kind, without calling the provider")
 	traceSummaryFlag := flags.Bool("trace-summary", false, "summarize provider calls per generation from the trace files given as arguments")
 	if err := flags.Parse(args); err != nil {
@@ -163,6 +164,15 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		_, _ = fmt.Fprintln(stderr, "geneval: a concept is required")
 		return 2
 	}
+	var partyLevel *int
+	if *partyLevelFlag != 0 {
+		if *partyLevelFlag < generation.MinPartyLevel || *partyLevelFlag > generation.MaxPartyLevel {
+			_, _ = fmt.Fprintf(stderr, "geneval: -party-level must be between %d and %d\n", generation.MinPartyLevel, generation.MaxPartyLevel)
+			return 2
+		}
+		level := *partyLevelFlag
+		partyLevel = &level
+	}
 	seed := *seedFlag
 	if seed == 0 {
 		seed = generation.RandomSeed()
@@ -197,7 +207,7 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	if characterBuild {
 		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
 	} else {
-		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
+		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, partyLevel, ledgerPath, version, model, maxCost, tracePath, commit)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
@@ -299,7 +309,7 @@ const (
 	traceStatusError   = "error"
 )
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, partyLevel *int, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
@@ -312,7 +322,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
 	})
-	selection, err := generation.StatBlockSelection(tmpl, concept, seed, nil)
+	selection, err := generation.StatBlockSelection(tmpl, concept, seed, partyLevel)
 	if err != nil {
 		return nil, err
 	}
