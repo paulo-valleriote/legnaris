@@ -6,7 +6,9 @@ import (
 	"strings"
 	"sync"
 
+	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet/catalog"
+	"legnaris/backend/internal/sheet/template"
 )
 
 const (
@@ -26,9 +28,9 @@ type challengeChoice struct {
 var (
 	challengeCatalog = sync.OnceValues(catalog.LoadChallenge)
 
-	threatLegendary = regexp.MustCompile(`(?i)\b(?:legendary|legend|mythic|ancient|ancestral|lend\x{e1}ri[oa]|m\x{ed}ti(?:co|ca))\b`)
-	threatStrong    = regexp.MustCompile(`(?i)\b(?:strong|powerful|elite|boss|deadly|dangerous|forte|poderos[oa]|perigos[oa]|mortal|chefe)\b`)
-	threatWeak      = regexp.MustCompile(`(?i)\b(?:weak|minor|feeble|harmless|frail|fraco|fraca|inofensiv[oa])\b`)
+	threatLegendary = regexp.MustCompile(`(?i)\b(?:legendary|legend|mythic|ancient|ancestral|lend\x{e1}ri[oa]s?|m\x{ed}ti(?:co|ca)s?)\b`)
+	threatStrong    = regexp.MustCompile(`(?i)\b(?:strong|powerful|elite|boss|deadly|dangerous|forte|fortes|poderos[oa]s?|perigos[oa]s?|chefes?)\b`)
+	threatWeak      = regexp.MustCompile(`(?i)\b(?:weak|minor|feeble|harmless|frail|fraco|fraca|fracos|fracas|inofensiv[oa]s?)\b`)
 )
 
 func threatTierOf(concept string) catalog.ThreatTier {
@@ -104,4 +106,19 @@ func challengeRangeText(value catalog.ChallengeRange, floorOnly bool, format str
 		return "at least " + fmt.Sprintf(format, value.Lo)
 	}
 	return fmt.Sprintf(format, value.Lo) + " to " + fmt.Sprintf(format, value.Hi) + " (typical " + fmt.Sprintf(format, value.Mid) + ")"
+}
+
+func StatBlockSelection(tmpl *template.Template, concept string, seed int64) (Selection, error) {
+	if !template.HasChallengeRating(tmpl) {
+		return Selection{}, nil
+	}
+	choice, err := resolveChallenge(concept, ReadSelection(concept, seed).Level)
+	if err != nil {
+		return Selection{}, err
+	}
+	return Selection{Challenge: choice}, nil
+}
+
+func AssembleSelected(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, values map[string]any, selection Selection) (map[string]any, error) {
+	return AssembleResolved(tmpl, dag, kind, values, resolvedChallengeValues(selection.Challenge))
 }

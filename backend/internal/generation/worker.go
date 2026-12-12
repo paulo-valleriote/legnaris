@@ -146,12 +146,12 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 	if kind == plan.KindCharacter {
 		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
 		selection.Seed = seed
-	} else if template.HasChallengeRating(tmpl) {
-		choice, err := resolveChallenge(doc.Concept, ReadSelection(doc.Concept, seed).Level)
+	} else {
+		statBlock, err := StatBlockSelection(tmpl, doc.Concept, seed)
 		if err != nil {
 			return nil, ErrorCodeTemplateUnavailable, Metadata{}
 		}
-		selection.Challenge = choice
+		selection = statBlock
 	}
 	schema, err := OutputSchema(tmpl, kind)
 	if err != nil {
