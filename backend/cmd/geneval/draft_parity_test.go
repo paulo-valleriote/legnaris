@@ -60,7 +60,7 @@ func TestDraftCharacterMatchesWorkerLoop(t *testing.T) {
 			if testCase.wantErr {
 				require.Error(t, evalErr)
 				require.Error(t, workerErr)
-				assert.ErrorIs(t, workerErr, generation.ErrInvalidOutput)
+				require.ErrorIs(t, workerErr, generation.ErrInvalidOutput)
 				return
 			}
 			require.NoError(t, evalErr)

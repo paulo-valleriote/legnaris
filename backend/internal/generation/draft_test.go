@@ -46,9 +46,9 @@ func TestDraftCharacterRejectsInvalidOutputWithinTheBudget(t *testing.T) {
 			})
 			assert.Equal(t, testCase.wantCalls, calls)
 			require.Error(t, err)
-			assert.ErrorIs(t, err, ErrInvalidOutput)
+			require.ErrorIs(t, err, ErrInvalidOutput)
 			var rejected *OutputRejectedError
-			require.True(t, errors.As(err, &rejected))
+			require.ErrorAs(t, err, &rejected)
 			require.Len(t, attempts, testCase.wantCalls)
 			assert.Equal(t, AttemptRepair, attempts[0].Outcome)
 			assert.Equal(t, AttemptRejected, attempts[len(attempts)-1].Outcome)
@@ -86,7 +86,7 @@ func TestDraftSheetSpendsOneBudgetAcrossAttempts(t *testing.T) {
 			assert.Equal(t, testCase.wantCalls, calls)
 			if testCase.wantErr {
 				require.Error(t, err)
-				assert.ErrorIs(t, err, ErrInvalidOutput)
+				require.ErrorIs(t, err, ErrInvalidOutput)
 				return
 			}
 			require.NoError(t, err)
