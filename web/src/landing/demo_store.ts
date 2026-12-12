@@ -3,6 +3,7 @@ import { valueAtPath } from '../api/models/sheet';
 import type { TemplateDetail } from '../api/models/template';
 import { isPlainObject } from '../api/parse';
 import { setPathValue, seedFromSheet, mergeCascade } from '../engine/sheet_defaults';
+import { isRecordPositionPath, parseRecordRowKey, recordFieldSchema } from '../engine/row_identity';
 import type { DiceTarget, SheetEditState, SheetEditStore } from '../sheet/sheet_edit';
 import {
   canPreview,
@@ -59,6 +60,11 @@ export function createDemoEditStore(
   derive: DemoDerivation,
 ): SheetEditStore {
   const editable = editableLeafPaths(template.fields);
+  const isWritablePath = (path: string): boolean =>
+    editable.has(path) ||
+    recordFieldSchema(template.fields, path)?.isEditable === true ||
+    parseRecordRowKey(template.fields, path) !== undefined ||
+    isRecordPositionPath(template.fields, path);
   const seeded = withDerived(seedFromSheet(template.fields, sheet.data), derive);
   const seededDice = sheet.dice ?? EMPTY_DICE;
   const saveWindow = createRollingWindow(() => Date.now(), Number.POSITIVE_INFINITY);
@@ -109,7 +115,7 @@ export function createDemoEditStore(
   const applyWrites = (writes: ReadonlyMap<string, unknown>): void => {
     const effective = new Map<string, unknown>();
     for (const [path, value] of writes) {
-      if (!editable.has(path) || Object.is(readPath(state.data, path), value)) {
+      if (!isWritablePath(path) || Object.is(readPath(state.data, path), value)) {
         continue;
       }
       effective.set(path, value);
@@ -143,7 +149,7 @@ export function createDemoEditStore(
     const delta: Record<string, unknown> = {};
     for (const path of current.editedPaths) {
       if (
-        editable.has(path) &&
+        isWritablePath(path) &&
         !Object.is(readPath(current.data, path), readPath(current.defaults, path))
       ) {
         setPathValue(delta, path, readPath(current.data, path));

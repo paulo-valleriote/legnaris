@@ -374,11 +374,17 @@ interface RecordDerivation {
   readonly fields: readonly DerivedLeaf[];
 }
 
+interface AggregateLeaf {
+  readonly path: string;
+  readonly schema: FieldSchema;
+}
+
 interface TemplateIndex {
   readonly leaves: ReadonlyMap<string, FieldSchema>;
   readonly derivedByPath: ReadonlyMap<string, DerivedLeaf>;
   readonly derived: readonly DerivedLeaf[];
   readonly recordDerived: ReadonlyMap<string, RecordDerivation>;
+  readonly aggregates: readonly AggregateLeaf[];
 }
 
 function indexTemplate(template: TemplateDetail): TemplateIndex {
@@ -386,12 +392,17 @@ function indexTemplate(template: TemplateDetail): TemplateIndex {
   const derivedByPath = new Map<string, DerivedLeaf>();
   const derived: DerivedLeaf[] = [];
   const recordDerived = new Map<string, RecordDerivation>();
+  const aggregates: AggregateLeaf[] = [];
 
   const walk = (nodes: Readonly<Record<string, FieldNode>>, prefix: string): void => {
     for (const [key, node] of Object.entries(nodes)) {
       const path = prefix === '' ? key : `${prefix}.${key}`;
       if (node.kind === 'leaf') {
         leaves.set(path, node.schema);
+        if (node.schema.aggregate !== undefined) {
+          aggregates.push({ path, schema: node.schema });
+          continue;
+        }
         if (
           !node.schema.isEditable &&
           node.schema.formula !== undefined &&
@@ -426,7 +437,7 @@ function indexTemplate(template: TemplateDetail): TemplateIndex {
   };
 
   walk(template.fields, '');
-  return { leaves, derivedByPath, derived, recordDerived };
+  return { leaves, derivedByPath, derived, recordDerived, aggregates };
 }
 
 function readNumber(data: Record<string, unknown>, path: string, fallback: number): number {
@@ -569,6 +580,35 @@ function derivationFor(index: TemplateIndex): DemoDerivation {
           }
         }
       }
+    }
+
+    for (const aggregate of index.aggregates) {
+      const rule = aggregate.schema.aggregate;
+      if (rule === undefined) {
+        continue;
+      }
+      let raw: unknown;
+      try {
+        raw = valueAtPath(data, rule.list);
+      } catch {
+        raw = null;
+      }
+      let total = 0;
+      if (isPlainObject(raw)) {
+        for (const [recordId, record] of Object.entries(raw)) {
+          if (!isPlainObject(record)) {
+            continue;
+          }
+          const derived = values.get(`${rule.list}.${recordId}.${rule.field}`);
+          const candidate = derived ?? record[rule.field];
+          const value = typeof candidate === 'number' && Number.isFinite(candidate) ? candidate : 0;
+          if (value === 0) {
+            continue;
+          }
+          total += rule.op === 'count' ? 1 : value;
+        }
+      }
+      values.set(aggregate.path, total);
     }
 
     return values;
