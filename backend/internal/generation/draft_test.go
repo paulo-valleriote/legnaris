@@ -69,7 +69,7 @@ func TestDraftSheetSpendsOneBudgetAcrossAttempts(t *testing.T) {
 		wantCalls int
 		wantErr   bool
 	}{
-		{name: "Happy: a valid sheet on the first call", outputs: []string{"valid"}, wantCalls: 1},
+		{name: "Happy path: a valid sheet on the first call", outputs: []string{"valid"}, wantCalls: 1},
 		{name: "Edge: a rejected reply is repaired on the second call", outputs: []string{"bad", "valid"}, wantCalls: 2},
 		{name: "Error: three rejected replies stop at three calls", outputs: []string{"bad", "bad", "bad", "valid"}, wantCalls: 3, wantErr: true},
 	}
