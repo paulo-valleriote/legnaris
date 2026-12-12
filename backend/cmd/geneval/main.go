@@ -308,85 +308,41 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	if err != nil {
 		return nil, err
 	}
-	temperature := generation.Temperature
-	problems := []string(nil)
-	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
-		if err := spendAllowed(ledgerPath, maxCost); err != nil {
-			return nil, err
-		}
-		entry := traceEntry{
-			Commit:         commit,
-			Seed:           seed,
-			PromptVersion:  promptVersion,
-			CatalogVersion: catalog.Version,
-			Model:          model,
-			TemplateID:     tmpl.ID,
-			Kind:           string(kind),
-			Concept:        concept,
-			Attempt:        attempt + 1,
-			At:             time.Now().UTC().Format(time.RFC3339),
-		}
-		resp, err := generateWithRetry(ctx, client, llm.Request{
-			System:      system,
-			Prompt:      generation.UserPrompt(kind, concept, problems),
-			Schema:      schema,
-			MaxTokens:   generation.MaxOutputTokens,
-			Temperature: &temperature,
-		}, ledgerPath, promptVersion, model, maxCost, tracePath, attempt, &entry)
-		if err != nil {
-			return nil, err
-		}
-		values, retry, err := buildValues(tmpl, dag, kind, concept, resp.Output)
-		if err != nil {
-			if retry {
-				entry.Status = traceStatusRepair
-				entry.Error = err.Error()
-				if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-					return nil, traceErr
+	evalDraft := newEvalDraft(client, ledgerPath, promptVersion, model, maxCost, tracePath, traceEntry{
+		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
+		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
+	})
+	result, err := generation.DraftSheet(ctx, generation.SheetInput{
+		Kind:    kind,
+		Concept: concept,
+		System:  system,
+		Schema:  schema,
+		Parse: func(output []byte) (map[string]any, error) {
+			values, retry, err := buildValues(tmpl, dag, kind, concept, output)
+			if err != nil && retry {
+				var outputErr *generation.OutputError
+				if !errors.As(err, &outputErr) {
+					return nil, &generation.OutputError{Problems: []string{err.Error()}}
 				}
-				problems = outputProblems(err)
-				continue
 			}
-			entry.Status = traceStatusFailed
-			entry.Error = err.Error()
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			return nil, err
-		}
-		entry.Status = traceStatusSuccess
-		entry.AssembledSheet = values
-		recordDeliveredProblems(&entry, kind, values)
-		if err := recordTrace(tracePath, entry); err != nil {
-			return nil, err
-		}
-		return values, nil
-	}
-	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
-	if err := recordTrace(tracePath, traceEntry{
-		Commit:         commit,
-		Seed:           seed,
-		PromptVersion:  promptVersion,
-		CatalogVersion: catalog.Version,
-		Model:          model,
-		TemplateID:     tmpl.ID,
-		Kind:           string(kind),
-		Concept:        concept,
-		Attempt:        generation.MaxSchemaRetries + 1,
-		Status:         traceStatusFailed,
-		Error:          finalError,
-		At:             time.Now().UTC().Format(time.RFC3339),
-	}); err != nil {
+			return values, err
+		},
+		Call:   evalDraft.call,
+		Budget: generation.NewCallBudget(),
+		Report: evalDraft.record,
+	})
+	if err := evalDraft.check(err); err != nil {
 		return nil, err
 	}
-	return nil, fmt.Errorf("%s", finalError)
+	return result.Values, nil
 }
 
-func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, attempt int, entry *traceEntry) (llm.Response, error) {
+func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, attempt int, entry *traceEntry, budget *generation.CallBudget) (llm.Response, error) {
 	for transient := 0; ; transient++ {
 		if err := spendAllowed(ledgerPath, maxCost); err != nil {
 			return llm.Response{}, traceError(tracePath, *entry, err)
 		}
+		budget.Spend()
 		entry.CostUSD = nil
 		entry.RawOutput = ""
 		entry.Error = ""
@@ -411,7 +367,7 @@ func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, 
 			entry.Error = ""
 			return resp, nil
 		}
-		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries {
+		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries && !budget.Exhausted() {
 			entry.Status = traceStatusRetry
 			entry.Error = err.Error()
 			if traceErr := recordTrace(tracePath, *entry); traceErr != nil {
@@ -475,110 +431,108 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		return nil, err
 	}
 	version := generation.PromptVersion(system)
-	temperature := generation.Temperature
-	problems := []string(nil)
-	var fallbackOrder *generation.CharacterOrder
-	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
-		if err := spendAllowed(ledgerPath, maxCost); err != nil {
-			return nil, err
-		}
-		entry := traceEntry{
-			Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
-			Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
-			Attempt: attempt + 1, At: time.Now().UTC().Format(time.RFC3339),
-		}
-		resp, err := generateWithRetry(ctx, client, llm.Request{
-			System:      system,
-			Prompt:      generation.UserPromptWithSelection(plan.KindCharacter, concept, problems, selection),
-			Schema:      schema,
-			MaxTokens:   generation.MaxOutputTokens,
-			Temperature: &temperature,
-		}, ledgerPath, ledgerVersion, model, maxCost, tracePath, attempt, &entry)
-		if err != nil {
-			return nil, err
-		}
-		order, orderErr := generation.ParseCharacterBuild(resp.Output)
-		if orderErr != nil {
-			entry.Status = traceStatusRepair
-			entry.Error = orderErr.Error()
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			problems = outputProblems(orderErr)
-			continue
-		}
-		fallback := order
-		fallbackOrder = &fallback
-		values, violations, buildErr := generation.BuildCharacterWithChoices(selection, order)
-		if buildErr != nil {
-			entry.Status = traceStatusRepair
-			entry.Error = buildErr.Error()
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			problems = outputProblems(buildErr)
-			continue
-		}
-		if violations > 0 {
-			entry.Status = traceStatusRepair
-			entry.Error = fmt.Sprintf("build has %d mechanical violations; choose only legal options", violations)
-			violationsCopy := violations
-			entry.MechanicalViolations = &violationsCopy
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			problems = []string{entry.Error}
-			continue
-		}
-		assembled, assembleErr := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
-		if assembleErr != nil {
-			entry.Status = traceStatusFailed
-			entry.Error = assembleErr.Error()
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			return nil, assembleErr
-		}
-		entry.Status = traceStatusSuccess
-		violationsCopy := violations
-		entry.MechanicalViolations = &violationsCopy
-		entry.AssembledSheet = assembled
-		recordDeliveredProblems(&entry, plan.KindCharacter, assembled)
-		if err := recordTrace(tracePath, entry); err != nil {
-			return nil, err
-		}
-		return assembled, nil
-	}
-	if fallbackOrder != nil {
-		values, violations, buildErr := generation.BuildCharacterWithChoicesFill(selection, *fallbackOrder)
-		if buildErr == nil {
-			assembled, assembleErr := generation.AssembleCharacter(tmpl, dag, plan.KindCharacter, values)
-			if assembleErr == nil {
-				entry := traceEntry{
-					Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
-					Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
-					Attempt: generation.MaxSchemaRetries + 1, Status: traceStatusSuccess,
-					At: time.Now().UTC().Format(time.RFC3339),
-				}
-				violationsCopy := violations
-				entry.MechanicalViolations = &violationsCopy
-				entry.AssembledSheet = assembled
-				recordDeliveredProblems(&entry, plan.KindCharacter, assembled)
-				if err := recordTrace(tracePath, entry); err != nil {
-					return nil, err
-				}
-				return assembled, nil
-			}
-		}
-	}
-	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
-	_ = recordTrace(tracePath, traceEntry{
-		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version, Model: model,
-		TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
-		Attempt: generation.MaxSchemaRetries + 1, Status: traceStatusFailed, Error: finalError,
-		At: time.Now().UTC().Format(time.RFC3339),
+	evalDraft := newEvalDraft(client, ledgerPath, ledgerVersion, model, maxCost, tracePath, traceEntry{
+		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
+		Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 	})
-	return nil, fmt.Errorf("%s", finalError)
+	result, err := generation.DraftCharacter(ctx, generation.CharacterInput{
+		Concept:   concept,
+		Selection: selection,
+		System:    system,
+		Schema:    schema,
+		Template:  tmpl,
+		DAG:       dag,
+		Call:      evalDraft.call,
+		Budget:    generation.NewCallBudget(),
+		Report:    evalDraft.record,
+	})
+	if err := evalDraft.check(err); err != nil {
+		return nil, err
+	}
+	return result.Values, nil
+}
+
+type evalDraft struct {
+	client        llm.Client
+	ledgerPath    string
+	promptVersion string
+	model         string
+	maxCost       float64
+	tracePath     string
+	base          traceEntry
+	current       traceEntry
+	err           error
+}
+
+func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, base traceEntry) *evalDraft {
+	base.At = time.Now().UTC().Format(time.RFC3339)
+	return &evalDraft{
+		client:        client,
+		ledgerPath:    ledgerPath,
+		promptVersion: promptVersion,
+		model:         model,
+		maxCost:       maxCost,
+		tracePath:     tracePath,
+		base:          base,
+	}
+}
+
+func (d *evalDraft) call(ctx context.Context, attempt int, req llm.Request, budget *generation.CallBudget) (llm.Response, error) {
+	if err := spendAllowed(d.ledgerPath, d.maxCost); err != nil {
+		return llm.Response{}, err
+	}
+	d.current = d.base
+	d.current.Attempt = attempt + 1
+	return generateWithRetry(ctx, d.client, req, d.ledgerPath, d.promptVersion, d.model, d.maxCost, d.tracePath, attempt, &d.current, budget)
+}
+
+func (d *evalDraft) record(attempt generation.Attempt) {
+	if d.err != nil {
+		return
+	}
+	entry := d.current
+	entry.At = time.Now().UTC().Format(time.RFC3339)
+	switch attempt.Outcome {
+	case generation.AttemptAccepted, generation.AttemptCorrected:
+		entry.Status = traceStatusSuccess
+		entry.Error = ""
+		violations := attempt.Violations
+		if attempt.Kind == plan.KindCharacter {
+			entry.MechanicalViolations = &violations
+		}
+		entry.AssembledSheet = attempt.Values
+		recordDeliveredProblems(&entry, attempt.Kind, attempt.Values)
+	case generation.AttemptRepair:
+		entry.Status = traceStatusRepair
+		entry.Error = attempt.Err.Error()
+	case generation.AttemptFailed:
+		entry.Status = traceStatusFailed
+		entry.Error = attempt.Err.Error()
+	case generation.AttemptRejected:
+		return
+	}
+	d.err = recordTrace(d.tracePath, entry)
+}
+
+func (d *evalDraft) check(loopErr error) error {
+	if d.err != nil {
+		return d.err
+	}
+	if loopErr == nil {
+		return nil
+	}
+	var rejected *generation.OutputRejectedError
+	if errors.As(loopErr, &rejected) {
+		entry := d.base
+		entry.Attempt = generation.MaxSchemaRetries + 1
+		entry.Status = traceStatusFailed
+		entry.Error = loopErr.Error()
+		entry.At = time.Now().UTC().Format(time.RFC3339)
+		if err := recordTrace(d.tracePath, entry); err != nil {
+			return err
+		}
+	}
+	return loopErr
 }
 
 func recordDeliveredProblems(entry *traceEntry, kind plan.SheetKind, assembled map[string]any) {
@@ -625,14 +579,6 @@ func costPointer(cost float64, known bool) *float64 {
 		return nil
 	}
 	return &cost
-}
-
-func outputProblems(err error) []string {
-	var outputErr *generation.OutputError
-	if errors.As(err, &outputErr) && len(outputErr.Problems) > 0 {
-		return outputErr.Problems
-	}
-	return []string{err.Error()}
 }
 
 func spendAllowed(ledgerPath string, maxCost float64) error {
