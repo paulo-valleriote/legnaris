@@ -520,9 +520,11 @@ ledger/report patch, so a supplied worktree is not modified.
 - `ReadSelection` reads the weapons and armor, shields included, that the concept names as whole words (a plural `s` is allowed) and stores them in `Selection.Gear`, in concept order.
 - Only gear the class can use counts: a weapon needs its category in the class weapon training and no weapon restriction for that category; armor needs its category in the class armor training, with shields matched as `shields`. Other gear is ignored by the build.
 - When a usable item is in one of the class starting-equipment options, the build uses the option that holds the most cited items. The model's `classEquipment` label is then ignored, with no violation.
-- When no option holds them, the build uses the class gold option and buys the cited items in concept order while their price fits the gold. Items the gold cannot cover are left out of the inventory and stay in `conceptNotes`. Silver change is dropped because the sheet stores whole GP.
+- When no option holds them, the build uses the class gold option and buys the cited items in concept order while their price fits the gold. The build does not add a cited item it cannot pay for; the item stays only where the model wrote it in `conceptNotes`. Silver change is dropped because the sheet stores whole GP.
+- Armor rule: a sheet never ends without armor when armor is affordable. On a gold option, when no armor is bought, the build buys the best armor the class can wear (armor training, Strength minimum met by the build's Strength, price within the remaining gold; higher AC first, then lower price). This applies to a gold option the model picks without concept gear too.
+- Limit: a breastplate (400 GP) cannot be bought from a 150 GP option; the build keeps the armor it can afford and does not sell or skip the cited items to fit another rule.
 - Attacks and armor class come from the inventory, so they follow the items that were bought.
-- Examples: a fighter who favors a longsword and shield gets Longsword (15 GP) and Shield (10 GP) from option C; a paladin with a greatsword and a breastplate buys the greatsword (50 GP) and leaves the breastplate (400 GP) out of the 150 GP option B.
+- Examples: a fighter who favors a longsword and shield gets Longsword (15 GP), Shield (10 GP) and Chain Mail (75 GP) from option C; a paladin with a greatsword and a breastplate buys the greatsword (50 GP) and Chain Mail (75 GP) from the 150 GP option B, and the breastplate stays out.
 - The prompt and the schema are unchanged; the model still writes `classEquipment`, and the build overrides it only when cited gear is usable.
 - Tests: `character_concept_gear_test.go`.
 

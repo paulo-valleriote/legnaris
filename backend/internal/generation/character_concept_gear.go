@@ -33,6 +33,8 @@ func conceptGearCatalog() []conceptGear {
 	return conceptGearItems
 }
 
+var conceptGearVerbs = map[string]bool{"club": true, "maul": true, "sling": true, "whip": true}
+
 func pickConceptGear(plain string) []string {
 	type mention struct {
 		at   int
@@ -40,6 +42,9 @@ func pickConceptGear(plain string) []string {
 	}
 	var mentions []mention
 	for _, item := range conceptGearCatalog() {
+		if conceptGearVerbs[strings.ToLower(item.name)] {
+			continue
+		}
 		if at := conceptGearWordAt(plain, strings.ToLower(item.name)); at >= 0 {
 			mentions = append(mentions, mention{at: at, name: item.name})
 		}
@@ -78,11 +83,13 @@ func conceptGearLetter(text string, index int) bool {
 
 func characterConceptGearLegal(class catalog.Class, gear []string) []conceptGear {
 	var legal []conceptGear
+	seen := map[string]bool{}
 	for _, name := range gear {
 		item, ok := conceptGearByName(name)
-		if !ok || !conceptGearTrained(class, item) {
+		if !ok || seen[item.name] || !conceptGearTrained(class, item) {
 			continue
 		}
+		seen[item.name] = true
 		legal = append(legal, item)
 	}
 	return legal
@@ -104,7 +111,7 @@ func conceptGearTrained(class catalog.Class, item conceptGear) bool {
 		}
 		return conceptGearHas(class.WeaponTraining, item.category)
 	}
-	if item.category == "shield" {
+	if item.category == characterKeyShield {
 		return conceptGearHas(class.ArmorTraining, "shields")
 	}
 	return conceptGearHas(class.ArmorTraining, item.category)
@@ -119,19 +126,8 @@ func conceptGearHas(values []string, want string) bool {
 	return false
 }
 
-func characterConceptInventory(class catalog.Class, background catalog.Background, backgroundIndex int, legal []conceptGear) ([]any, int, bool) {
-	if len(legal) == 0 {
-		return nil, 0, false
-	}
-	if index := characterConceptOptionIndex(class, legal); index >= 0 {
-		inventory, gold := characterInventoryAt(class, background, index, backgroundIndex)
-		return inventory, gold, true
-	}
-	index := characterConceptGoldIndex(class)
-	if index < 0 {
-		return nil, 0, false
-	}
-	inventory, gold := characterInventoryAt(class, background, index, backgroundIndex)
+func characterGoldInventory(class catalog.Class, background catalog.Background, goldIndex, backgroundIndex int, legal []conceptGear, strength int) ([]any, int) {
+	inventory, gold := characterInventoryAt(class, background, goldIndex, backgroundIndex)
 	remaining := gold * 100
 	for _, gear := range legal {
 		if gear.costCP > remaining {
@@ -140,7 +136,37 @@ func characterConceptInventory(class catalog.Class, background catalog.Backgroun
 		remaining -= gear.costCP
 		inventory = conceptGearAdd(inventory, gear.name)
 	}
-	return inventory, remaining / 100, true
+	if !conceptGearHasArmor(inventory) {
+		if armor, ok := characterAffordableArmor(class, strength, remaining); ok {
+			remaining -= armor.CostCP
+			inventory = conceptGearAdd(inventory, armor.Name)
+		}
+	}
+	return inventory, remaining / 100
+}
+
+func characterAffordableArmor(class catalog.Class, strength, remainingCP int) (catalog.Armor, bool) {
+	var best catalog.Armor
+	found := false
+	for _, armor := range catalog.MustLoadEquipment().Armors {
+		if armor.Category == characterKeyShield || !armorAllowed(class, armor.Category) || armor.StrengthMin > strength || armor.CostCP > remainingCP {
+			continue
+		}
+		if !found || armor.ACBase > best.ACBase || (armor.ACBase == best.ACBase && armor.CostCP < best.CostCP) {
+			best, found = armor, true
+		}
+	}
+	return best, found
+}
+
+func conceptGearHasArmor(inventory []any) bool {
+	for _, raw := range inventory {
+		gear, ok := conceptGearByName(conceptGearSortKey(raw))
+		if ok && !gear.weapon && gear.category != characterKeyShield {
+			return true
+		}
+	}
+	return false
 }
 
 func characterConceptOptionIndex(class catalog.Class, legal []conceptGear) int {

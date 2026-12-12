@@ -75,7 +75,7 @@ func buildCharacterWithChoices(selection Selection, order CharacterOrder, fillDe
 	characterBuildScores(scores, class, level, build, background, &violations)
 	values["abilities"] = characterAbilityValues(scores)
 	values["skills"] = characterBuildSkills(class, species, background, build, scores, level, &violations)
-	inventory, gold := characterBuildInventory(effectiveClass, background, build, selection.Gear, &violations)
+	inventory, gold := characterBuildInventory(effectiveClass, background, build, selection.Gear, scores[characterAbilityStrength], &violations)
 	values["inventory"] = map[string]any{schemaItems: inventory}
 	values["coins"] = map[string]any{"gp": gold}
 	effect := characterBuildEffect(background, build, &violations)
@@ -1260,16 +1260,33 @@ func characterCanonicalOption(value string, options []string) (string, bool) {
 	return "", false
 }
 
-func characterBuildInventory(class catalog.Class, background catalog.Background, build *CharacterBuild, gear []string, violations *int) ([]any, int) {
+func characterBuildInventory(class catalog.Class, background catalog.Background, build *CharacterBuild, gear []string, strength int, violations *int) ([]any, int) {
+	backgroundIndex := characterBuildBackgroundIndex(background, build, violations)
+	legal := characterConceptGearLegal(class, gear)
+	if index := characterConceptOptionIndex(class, legal); index >= 0 {
+		return characterInventoryAt(class, background, index, backgroundIndex)
+	}
+	goldIndex := characterConceptGoldIndex(class)
+	if len(legal) > 0 && goldIndex >= 0 {
+		return characterGoldInventory(class, background, goldIndex, backgroundIndex, legal, strength)
+	}
+	classIndex := characterBuildClassIndex(class, build, violations)
+	if goldIndex >= 0 && classIndex == goldIndex {
+		return characterGoldInventory(class, background, goldIndex, backgroundIndex, nil, strength)
+	}
+	return characterInventoryAt(class, background, classIndex, backgroundIndex)
+}
+
+func characterBuildBackgroundIndex(background catalog.Background, build *CharacterBuild, violations *int) int {
 	if len(background.Equipment) > 1 && build.BackgroundEquipment == "" {
 		(*violations)++
 	}
-	backgroundIndex := 0
+	index := 0
 	if build.BackgroundEquipment != "" {
 		found := false
-		for index, equipment := range background.Equipment {
+		for candidate, equipment := range background.Equipment {
 			if strings.EqualFold(equipment.Label, build.BackgroundEquipment) {
-				backgroundIndex = index
+				index = candidate
 				found = true
 			}
 		}
@@ -1277,18 +1294,19 @@ func characterBuildInventory(class catalog.Class, background catalog.Background,
 			*violations++
 		}
 	}
-	if inventory, gold, ok := characterConceptInventory(class, background, backgroundIndex, characterConceptGearLegal(class, gear)); ok {
-		return inventory, gold
-	}
+	return index
+}
+
+func characterBuildClassIndex(class catalog.Class, build *CharacterBuild, violations *int) int {
 	if len(class.StartingEquipment) > 1 && build.ClassEquipment == "" {
 		(*violations)++
 	}
-	classIndex := 0
+	index := 0
 	if build.ClassEquipment != "" {
 		found := false
-		for index, equipment := range class.StartingEquipment {
+		for candidate, equipment := range class.StartingEquipment {
 			if strings.EqualFold(equipment.Label, build.ClassEquipment) {
-				classIndex = index
+				index = candidate
 				found = true
 			}
 		}
@@ -1296,7 +1314,7 @@ func characterBuildInventory(class catalog.Class, background catalog.Background,
 			*violations++
 		}
 	}
-	return characterInventoryAt(class, background, classIndex, backgroundIndex)
+	return index
 }
 
 func characterBuildEffect(background catalog.Background, build *CharacterBuild, violations *int) characterFeatEffect {

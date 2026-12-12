@@ -1041,7 +1041,7 @@ func characterBestArmor(class catalog.Class, inventory []any) (catalog.Armor, bo
 			if !strings.EqualFold(armor.Name, name) {
 				continue
 			}
-			if armor.Category == "shield" {
+			if armor.Category == characterKeyShield {
 				shield = true
 				continue
 			}
