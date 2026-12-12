@@ -154,10 +154,11 @@ func TestFifthTemplates_ContentMetadata(t *testing.T) {
 		assert.InDelta(t, 0.0, xp.Default, 1e-9)
 	})
 
-	t.Run("Happy path: the challenge rating comes from the concept with no preferred default", func(t *testing.T) {
+	t.Run("Happy path: the challenge rating is set by the code, not generated", func(t *testing.T) {
 		cr := generatedLeafAt(statBlock.Fields, []string{fifthIdentitySection, fifthChallengeRatingKey})
 		require.NotNil(t, cr)
-		assert.True(t, cr.Generatable)
+		assert.False(t, cr.Generatable)
+		assert.True(t, cr.NotGeneratable)
 		assert.False(t, cr.PreferDefault)
 	})
 

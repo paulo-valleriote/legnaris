@@ -82,14 +82,15 @@ type CharacterInput struct {
 }
 
 type SheetInput struct {
-	Kind    plan.SheetKind
-	Concept string
-	System  string
-	Schema  json.RawMessage
-	Parse   func(output []byte) (map[string]any, error)
-	Call    ProviderCall
-	Budget  *CallBudget
-	Report  func(Attempt)
+	Kind      plan.SheetKind
+	Concept   string
+	Selection Selection
+	System    string
+	Schema    json.RawMessage
+	Parse     func(output []byte) (map[string]any, error)
+	Call      ProviderCall
+	Budget    *CallBudget
+	Report    func(Attempt)
 }
 
 func DraftCharacter(ctx context.Context, in CharacterInput) (Draft, error) {
@@ -181,7 +182,7 @@ func DraftSheet(ctx context.Context, in SheetInput) (Draft, error) {
 	for attempt := 0; attempt <= MaxSchemaRetries && !in.Budget.Exhausted(); attempt++ {
 		req := llm.Request{
 			System:      in.System,
-			Prompt:      UserPrompt(in.Kind, in.Concept, problems),
+			Prompt:      UserPromptWithSelection(in.Kind, in.Concept, problems, in.Selection),
 			Schema:      in.Schema,
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,

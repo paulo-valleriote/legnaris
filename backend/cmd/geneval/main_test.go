@@ -541,7 +541,6 @@ func TestBuildValuesNormalizesArmorBase(t *testing.T) {
 	var schema map[string]any
 	require.NoError(t, json.Unmarshal(rawSchema, &schema))
 	object := sampleObject(t, schema)
-	object["identity"].(map[string]any)["challengeRating"] = float64(1)
 	armor := object["armor"].(map[string]any)
 	armor["base"] = float64(17)
 	armor["misc"] = float64(0)
