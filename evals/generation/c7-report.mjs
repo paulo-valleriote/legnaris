@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultScoreTolerance, judgeCriteria, judgeOverallStatus, pairedCriterionRow, readExpectedCases, readJudgedSide } from './judge/paired.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const repo = resolve(here, '../..');
@@ -14,11 +15,8 @@ const arg = (name, fallback = '') => {
 const work = arg('--work');
 const cap = Number(arg('--cap', '0.60'));
 const repetitionBaselinePath = arg('--repetition-baseline', join(here, 'baselines/repetition/baseline.json'));
-const judgeLabelsTuning = arg('--judge-labels-tuning', join(here, 'baselines/judge/rotulagem-ajuste.csv'));
-const judgeLabelsReserved = arg('--judge-labels-reserved', join(here, 'baselines/judge/rotulagem-reservadas.csv'));
-const judgeBaselineTuning = arg('--judge-baseline-tuning', join(here, 'baselines/judge/calibration/iteration-3/tuning-v3.jsonl'));
-const judgeBaselineReserved = arg('--judge-baseline-reserved', join(here, 'baselines/judge/calibration/iteration-3/reserved-v3.jsonl'));
-const judgeTolerance = Number(arg('--judge-tolerance', '5'));
+const judgeCasesPath = arg('--judge-cases', join(here, 'judge/cases.jsonl'));
+const judgeScoreTolerance = Number(arg('--judge-score-tolerance', String(defaultScoreTolerance)));
 const jaccardDecision = 'Jaccard is informative in all blocks (user decision 11/12): the model stays free, the optimal-choice floor is accepted, and the C7 verdict does not use it.';
 const repetitionCasesPath = arg('--repetition-cases', join(here, 'repetition/cases.json'));
 const controlCommit = arg('--control-commit', 'unknown');
@@ -74,40 +72,6 @@ function ensureControlMetrics(suite) {
   } catch {
     if (!existsSync(metrics)) return;
   }
-}
-
-function judgePath(split) {
-  const labels = split === 'tuning' ? judgeLabelsTuning : judgeLabelsReserved;
-  const dir = join(work, 'candidate', 'judge');
-  const paths = existsSync(dir)
-    ? readdirSync(dir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(dir, name)).sort()
-    : [];
-  const controlDir = join(work, 'control', 'judge');
-  const controlPaths = existsSync(controlDir)
-    ? readdirSync(controlDir).filter((name) => name.endsWith(`-${split}.jsonl`) && !name.startsWith('cost-')).map((name) => join(controlDir, name)).sort()
-    : [];
-  if (controlPaths.length === 0) {
-    return { measured: false, reason: 'no same-day control judged with rubric v4', baselineSource: 'not measured' };
-  }
-  const baselineSource = 'same-day control (rubric-v4)';
-  const baselineJudgePath = controlPaths.join(',');
-  const candidateJson = join(work, 'candidate', 'judge', `report-${split}.json`);
-  const baselineJson = join(work, 'candidate', 'judge', `baseline-${split}.json`);
-  if (paths.length > 0) {
-    try {
-      execFileSync('node', [join(here, 'judge/report.mjs'), '--labels', labels, '--split', split, '--judges', paths.join(','), '--json', candidateJson], { cwd: repo, stdio: 'ignore' });
-    } catch {
-      if (!existsSync(candidateJson)) return { measured: false, reason: 'judge report failed' };
-    }
-  }
-  try {
-    execFileSync('node', [join(here, 'judge/report.mjs'), '--labels', labels, '--split', split, '--judges', baselineJudgePath, '--json', baselineJson], { cwd: repo, stdio: 'ignore' });
-  } catch {
-    if (!existsSync(baselineJson)) return { measured: false, reason: 'baseline judge report failed' };
-  }
-  const candidate = existsSync(candidateJson) ? readJSON(candidateJson) : null;
-  const baselineReport = existsSync(baselineJson) ? readJSON(baselineJson) : null;
-  return { measured: Boolean(candidate && baselineReport), candidate, baseline: baselineReport, baselineSource };
 }
 
 function countSampleFiles(root) {
@@ -249,38 +213,20 @@ function jaccardRows() {
 }
 
 function judgeRows() {
+  const expected = readExpectedCases(judgeCasesPath);
   const rows = [];
   for (const split of ['tuning', 'reserved']) {
-    const result = judgePath(split);
-    if (!result.measured) {
-      for (const key of ['fidelity', 'coherence', 'specificity', 'language']) {
-        rows.push({ split, criterion: key, candidate: null, baseline: null, tolerance: judgeTolerance, status: 'not measured', detail: result.reason ?? '' });
+    const cases = expected.filter((item) => item.split === split);
+    const candidate = readJudgedSide(join(work, 'candidate', 'judge'), split);
+    const control = readJudgedSide(join(work, 'control', 'judge'), split);
+    for (const criterion of judgeCriteria) {
+      const row = pairedCriterionRow({ split, criterion, expected: cases, candidate: candidate.rows, control: control.rows, tolerance: judgeScoreTolerance });
+      if (!candidate.measured || !control.measured) {
+        const side = !candidate.measured ? 'candidate' : 'control';
+        row.detail = `${side} has no judge output for this split; ${row.detail}`.replace(/; $/, '');
+        if (!row.informative) row.status = 'not measured';
       }
-      continue;
-    }
-    const candidateByKey = new Map((result.candidate.overall ?? []).map((item) => [item.key, item]));
-    const baselineByKey = new Map((result.baseline.overall ?? []).map((item) => [item.key, item]));
-    for (const key of ['fidelity', 'coherence', 'specificity', 'language']) {
-      const candidate = candidateByKey.get(key);
-      const baseline = baselineByKey.get(key);
-      const informative = key === 'specificity';
-      if (!candidate || !baseline || candidate.judged === 0) {
-        rows.push({ split, criterion: key, candidate: null, baseline: baseline?.exactRate ?? null, tolerance: judgeTolerance, status: 'not measured', detail: 'missing judged cases' });
-        continue;
-      }
-      const status = informative ? 'info' : (candidate.judged < baseline.judged ? 'not measured' : (candidate.exactRate >= baseline.exactRate - judgeTolerance ? 'pass' : 'fail'));
-      rows.push({
-        split,
-        criterion: key,
-        candidate: candidate.exactRate,
-        baseline: baseline.exactRate,
-        candidateJudged: candidate.judged,
-        baselineSource: result.baselineSource,
-        baselineJudged: baseline.judged,
-        tolerance: judgeTolerance,
-        status,
-        detail: informative ? 'informative' : '',
-      });
+      rows.push(row);
     }
   }
   return rows;
@@ -368,9 +314,7 @@ const latencyStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((ro
 const failureStatus = !latencyMeasured ? 'not measured' : (latencyRows.every((row) => row.failure.pass) ? 'pass' : 'fail');
 
 const jaccardStatus = 'info';
-const judgeStatus = judge.some((row) => row.status === 'not measured')
-  ? 'not measured'
-  : (judge.filter((row) => row.status !== 'info').every((row) => row.status === 'pass') ? 'pass' : 'fail');
+const judgeStatus = judgeOverallStatus(judge);
 const statuses = [deliveredStatus, judgeStatus, costStatus, latencyStatus, failureStatus];
 const overall = statuses.every((status) => status === 'pass') ? 'pass' : (statuses.some((status) => status === 'not measured') ? 'not measured' : 'fail');
 
@@ -385,7 +329,7 @@ const lines = [
   '| --- | --- | --- | --- |',
   `| Delivered legality | ${deliveredDetail} | 100% | ${deliveredStatus.toUpperCase()} |`,
   `| Jaccard | informative in all blocks; values, n, matched control and decision below | user decision 11/12 | INFO |`,
-  `| Judge F/C/L | ${judgeStatus === 'pass' ? 'within tolerance' : judgeStatus} | baseline - ${judgeTolerance} pp | ${judgeStatus.toUpperCase()} |`,
+  `| Judge F/C/L | ${judgeStatus === 'pass' ? 'within tolerance' : judgeStatus} | paired mean >= control - ${judgeScoreTolerance.toFixed(2)} (fidelity, coherence, language) | ${judgeStatus.toUpperCase()} |`,
   `| Cost (${costScope}) | US$ ${money(candidateCost)} (standard ${money(candidateStandardCost)}, repetition ${money(candidateRepetitionCost.total)}) | US$ ${money(costLimited)} (+30% vs US$ ${money(controlCost)}) | ${costStatus.toUpperCase()} |`,
   `| p50/p95 | ${latencyStatus} | +20% per suite | ${latencyStatus.toUpperCase()} |`,
   `| Final failure rate | ${failureStatus} | not above control | ${failureStatus.toUpperCase()} |`,
@@ -403,10 +347,11 @@ for (const row of jaccard) {
   lines.push(`| ${row.block} | ${row.category} | ${num(row.candidate)} | ${row.n ?? 'n/a'} | ${num(row.baseline)} (${row.reference_source ?? 'baseline'}) | ${row.control_n ?? 'n/a'} | ${num(row.target)} | ${num(row.noise)} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
 lines.push('', jaccardDecision);
-const judgeBaselineSources = [...new Set(judge.map((row) => row.baselineSource).filter(Boolean))];
-lines.push('', '## Judge F/C/L', '', `Baseline: ${judgeBaselineSources.join('; ') || 'not measured'}`, '', '| Split | Criterion | Candidate exact | Baseline exact | Judged | Status |', '| --- | --- | --- | --- | --- | --- |');
+lines.push('', '## Judge F/C/L (paired by case: candidate vs control, same run)', '', `Rule: mean(candidate) >= mean(control) - ${judgeScoreTolerance.toFixed(2)} on each gating criterion; only cases judged on both sides count; a missing pair is not measured. Specificity is informative. Scores are 1 to 3.`, '', '| Split | Criterion | Pairs / expected | Candidate mean | Control mean | Delta | Better / worse / equal | Status |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const row of judge) {
-  lines.push(`| ${row.split} | ${row.criterion} | ${pct(row.candidate)}% | ${pct(row.baseline)}% | ${row.candidateJudged ?? 0}/${row.baselineJudged ?? 0} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
+  const mean = (value) => (typeof value === 'number' ? value.toFixed(2) : 'n/a');
+  const delta = typeof row.delta === 'number' ? (row.delta >= 0 ? `+${row.delta.toFixed(2)}` : row.delta.toFixed(2)) : 'n/a';
+  lines.push(`| ${row.split} | ${row.criterion} | ${row.pairs} / ${row.expected} | ${mean(row.candidateMean)} | ${mean(row.controlMean)} | ${delta} | ${row.better} / ${row.worse} / ${row.equal} | ${row.status}${row.detail ? ` (${row.detail})` : ''} |`);
 }
 lines.push('', '## Standard suites', '', '| Suite | Candidate cost | Control cost | Candidate p50/p95 | Control p50/p95 | Candidate failure | Control failure | Candidate pass rate |', '| --- | --- | --- | --- | --- | --- | --- | --- |');
 for (const row of standard) {
@@ -428,7 +373,7 @@ const summary = {
   overall,
   delivered: { status: deliveredStatus, detail: deliveredDetail },
   jaccard: { status: jaccardStatus, decision: jaccardDecision, rows: jaccard },
-  judge: { status: judgeStatus, tolerance: judgeTolerance, rows: judge },
+  judge: { status: judgeStatus, rule: 'paired mean >= control - tolerance', tolerance: judgeScoreTolerance, rows: judge },
   cost: { status: costStatus, scope: costScope, candidate_usd: candidateCost, control_usd: controlCost, candidate_standard_usd: candidateStandardCost, control_standard_usd: controlStandardCost, candidate_repetition_usd: candidateRepetitionCost.total, control_repetition_usd: controlRepetitionCost.total, limit_usd: costLimited },
   latency: { status: latencyStatus, rows: latencyRows },
   final_failure: { status: failureStatus },
