@@ -460,7 +460,7 @@ over the standard candidate and control runs only; it is the supported way to sk
 without leaving cost `not measured`. The default `total` still sums standard plus repetition. `judge/candidate-cases.mjs` replaces the committed judge sheets with
 the candidate's assembled sheets for the same concepts. `c7-report.mjs` writes
 `c7-report.md` and `c7-summary.json` with delivered legality across the character, stat block
-and enemy suites, Jaccard information for every block (not a gate), F/C/L judge agreement, cost
+and enemy suites, Jaccard information for every block (not a gate), the F/C/L paired judge gate (LGN-644, below), cost
 (standard plus repetition by default, or standard only), p50/p95 and final failure
 rate. The standard pass rate (90% target)
 is shown as information, not a gate; an unmeasured official criterion is never a pass. The control `run.sh` is copied before the cost
@@ -591,6 +591,7 @@ catalog stores no feature prose.
 ### C7 harness comparison (LGN-618)
 
 - The C7 control is judged with the same rubric (v4) on the same datasets and assertions as the candidate; the baseline is the same-day control. Without a same-day control judged with v4, the judge gate is not measured; the committed v3 calibration is not used.
+- The judge gate is paired (LGN-644), not agreement with human labels. For each split (tuning, reserved) and each of fidelity, coherence and language, the candidate mean must be at least the control mean minus 0.10 over the cases judged on both sides of the same round (`judge/paired.mjs`, `c7-report.mjs`). Specificity is informative only. Only cases with a score on both sides count; a missing pair against an expected case is `not measured`, never a pass. Human-label agreement (`judge/report.mjs`) stays only as calibration of the judge on the original labeled sheets and is not part of the C7 verdict.
 - `extra_attempts` counts model calls per case minus one (not per trace record). The judge row records `finish_reason`.
 - Still open: the rotulagem labels for A05/A11/R06 and the Oath of Devotion spell text need a QA/PO decision.
 

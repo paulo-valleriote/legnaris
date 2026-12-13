@@ -8,6 +8,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -271,44 +272,286 @@ func writeJudgeFixture(t *testing.T, path string, labelsPath, split string, fail
 	writeJSONLines(t, path, entries...)
 }
 
-func TestC7JudgeThreshold(t *testing.T) {
+type judgeCaseRow struct {
+	ID    string `json:"id"`
+	Suite string `json:"suite"`
+	Split string `json:"split"`
+}
+
+type judgeGateRow struct {
+	Split         string   `json:"split"`
+	Criterion     string   `json:"criterion"`
+	Status        string   `json:"status"`
+	Detail        string   `json:"detail"`
+	Pairs         int      `json:"pairs"`
+	Expected      int      `json:"expected"`
+	CandidateMean *float64 `json:"candidateMean"`
+	ControlMean   *float64 `json:"controlMean"`
+	Delta         *float64 `json:"delta"`
+	Informative   bool     `json:"informative"`
+}
+
+type judgeAdjust func(id, criterion string, score int) (int, bool)
+
+func judgeCaseRows(t *testing.T) []judgeCaseRow {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join("judge", "cases.jsonl"))
+	require.NoError(t, err)
+	var rows []judgeCaseRow
+	for _, line := range strings.Split(string(raw), "\n") {
+		if strings.TrimSpace(line) == "" {
+			continue
+		}
+		var row judgeCaseRow
+		require.NoError(t, json.Unmarshal([]byte(line), &row))
+		rows = append(rows, row)
+	}
+	return rows
+}
+
+func judgeIDsOfSplit(t *testing.T, split string) map[string]bool {
+	t.Helper()
+	ids := map[string]bool{}
+	for _, row := range judgeCaseRows(t) {
+		if row.Split == split {
+			ids[row.ID] = true
+		}
+	}
+	return ids
+}
+
+func judgeLabelScores(t *testing.T) map[string]map[string]int {
+	t.Helper()
+	columns := map[string]string{
+		"fidelity": "fidelidade_1_3", "coherence": "coerencia_1_3",
+		"specificity": "especificidade_1_3", "language": "idioma_1_3",
+	}
+	scores := map[string]map[string]int{}
+	for _, path := range []string{
+		filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"),
+		filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"),
+	} {
+		raw, err := os.ReadFile(path)
+		require.NoError(t, err)
+		reader := csv.NewReader(bytes.NewReader(bytes.TrimPrefix(raw, []byte{0xEF, 0xBB, 0xBF})))
+		reader.Comma = ';'
+		rows, err := reader.ReadAll()
+		require.NoError(t, err)
+		index := map[string]int{}
+		for idx, name := range rows[0] {
+			index[name] = idx
+		}
+		for _, row := range rows[1:] {
+			entry := map[string]int{}
+			for criterion, column := range columns {
+				var value int
+				_, scanErr := fmt.Sscan(row[index[column]], &value)
+				require.NoError(t, scanErr)
+				entry[criterion] = value
+			}
+			scores[row[0]] = entry
+		}
+	}
+	return scores
+}
+
+func writeJudgeSide(t *testing.T, dir, side string, adjust judgeAdjust) {
+	t.Helper()
+	labels := judgeLabelScores(t)
+	files := map[string][]any{}
+	for _, item := range judgeCaseRows(t) {
+		scores := map[string]any{}
+		judged := true
+		for _, criterion := range []string{"fidelity", "coherence", "specificity", "language"} {
+			score, ok := adjust(item.ID, criterion, labels[item.ID][criterion])
+			if !ok {
+				judged = false
+				break
+			}
+			scores[criterion] = map[string]any{"justification": "fixture", "score": score}
+		}
+		entry := map[string]any{
+			"id": item.ID, "suite": item.Suite, "split": item.Split, "status": "judged",
+			"iteration": 1, "model": "test/model", "rubric_version": "rubric-v4+test",
+			"prompt_version": "prompt-v4+test", "cost_usd": 0.001,
+		}
+		if !judged {
+			entry["status"] = "not_judged"
+		} else {
+			entry["scores"] = scores
+		}
+		path := filepath.Join(dir, side, "judge", item.Suite+"-"+item.Split+".jsonl")
+		files[path] = append(files[path], entry)
+	}
+	for path, entries := range files {
+		require.NoError(t, os.MkdirAll(filepath.Dir(path), 0o700))
+		writeJSONLines(t, path, entries...)
+	}
+}
+
+func runJudgeGate(t *testing.T, dir string) (string, []judgeGateRow) {
+	t.Helper()
 	node, err := exec.LookPath("node")
 	if err != nil {
 		t.Skip("node is not installed")
 	}
-	tests := []struct {
-		name         string
-		failFidelity bool
-		want         string
-	}{
-		{name: "Happy path: candidate matches the labels", failFidelity: false, want: "pass"},
-		{name: "Error: candidate loses fidelity", failFidelity: true, want: "fail"},
+	outJSON := filepath.Join(dir, "summary.json")
+	cmd := exec.CommandContext(t.Context(), node, "c7-report.mjs",
+		"--work", dir, "--cap", "10.00", "--out-md", filepath.Join(dir, "report.md"), "--out-json", outJSON)
+	_, _ = cmd.CombinedOutput()
+	raw, err := os.ReadFile(outJSON)
+	require.NoError(t, err)
+	var summary struct {
+		Judge struct {
+			Status string         `json:"status"`
+			Rows   []judgeGateRow `json:"rows"`
+		} `json:"judge"`
 	}
-	for _, testCase := range tests {
-		t.Run(testCase.name, func(t *testing.T) {
-			dir := t.TempDir()
-			judgeDir := filepath.Join(dir, "candidate", "judge")
-			require.NoError(t, os.MkdirAll(judgeDir, 0o700))
-			writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-tuning.jsonl"),
-				filepath.Join("baselines", "judge", "rotulagem-ajuste.csv"), "tuning", testCase.failFidelity)
-			writeJudgeFixture(t, filepath.Join(judgeDir, "fifth_character_v1-reserved.jsonl"),
-				filepath.Join("baselines", "judge", "rotulagem-reservadas.csv"), "reserved", testCase.failFidelity)
-			writeSameDayControlJudge(t, dir)
-			outJSON := filepath.Join(dir, "summary.json")
-			cmd := exec.CommandContext(t.Context(), node, "c7-report.mjs",
-				"--work", dir, "--cap", "10.00", "--out-md", filepath.Join(dir, "report.md"), "--out-json", outJSON)
-			_, _ = cmd.CombinedOutput()
-			raw, err := os.ReadFile(outJSON)
-			require.NoError(t, err)
-			var summary struct {
-				Judge struct {
-					Status string `json:"status"`
-				} `json:"judge"`
+	require.NoError(t, json.Unmarshal(raw, &summary))
+	return summary.Judge.Status, summary.Judge.Rows
+}
+
+func judgeRowFor(t *testing.T, rows []judgeGateRow, split, criterion string) judgeGateRow {
+	t.Helper()
+	for _, row := range rows {
+		if row.Split == split && row.Criterion == criterion {
+			return row
+		}
+	}
+	require.FailNow(t, "no judge row", "%s %s", split, criterion)
+	return judgeGateRow{}
+}
+
+func identityJudge(_ string, _ string, score int) (int, bool) {
+	return score, true
+}
+
+func lowerTuningFidelity(t *testing.T, drops int) judgeAdjust {
+	tuning := judgeIDsOfSplit(t, "tuning")
+	left := drops
+	return func(id, criterion string, score int) (int, bool) {
+		if criterion == "fidelity" && tuning[id] && score == 3 && left > 0 {
+			left--
+			return 2, true
+		}
+		return score, true
+	}
+}
+
+func TestC7PairedJudgeGate(t *testing.T) {
+	t.Run("Happy path: a candidate equal to the control passes the judge gate", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", identityJudge)
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "pass", status)
+		assert.Len(t, rows, 8)
+		row := judgeRowFor(t, rows, "tuning", "fidelity")
+		assert.Equal(t, 20, row.Pairs)
+		assert.Equal(t, 20, row.Expected)
+		require.NotNil(t, row.Delta)
+		assert.InDelta(t, 0.0, *row.Delta, 1e-9)
+	})
+
+	t.Run("Happy path: a candidate exactly 0.10 below the control mean still passes", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", lowerTuningFidelity(t, 2))
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "pass", status)
+		row := judgeRowFor(t, rows, "tuning", "fidelity")
+		assert.Equal(t, "pass", row.Status)
+		require.NotNil(t, row.Delta)
+		assert.InDelta(t, -0.10, *row.Delta, 1e-9)
+	})
+
+	t.Run("Error: a candidate 0.20 below the control mean fails the judge gate", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", lowerTuningFidelity(t, 4))
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "fail", status)
+		assert.Equal(t, "fail", judgeRowFor(t, rows, "tuning", "fidelity").Status)
+	})
+
+	t.Run("Error: a candidate case without a judged pair is not measured, never a pass", func(t *testing.T) {
+		dir := t.TempDir()
+		tuning := judgeIDsOfSplit(t, "tuning")
+		var missing string
+		for id := range tuning {
+			if id < "A99" && (missing == "" || id < missing) {
+				missing = id
 			}
-			require.NoError(t, json.Unmarshal(raw, &summary))
-			assert.Equal(t, testCase.want, summary.Judge.Status)
+		}
+		writeJudgeSide(t, dir, "candidate", func(id, _ string, score int) (int, bool) {
+			return score, id != missing
 		})
-	}
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.NotEqual(t, "pass", status)
+		assert.Equal(t, "not measured", status)
+		row := judgeRowFor(t, rows, "tuning", "fidelity")
+		assert.Equal(t, "not measured", row.Status)
+		assert.Equal(t, 19, row.Pairs)
+		assert.Contains(t, row.Detail, missing)
+	})
+
+	t.Run("Error: a control case without a judged pair is not measured, never a pass", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", identityJudge)
+		writeJudgeSide(t, dir, "control", func(id, _ string, score int) (int, bool) {
+			return score, id != "R01"
+		})
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "not measured", status)
+		row := judgeRowFor(t, rows, "reserved", "coherence")
+		assert.Equal(t, "not measured", row.Status)
+		assert.Equal(t, 9, row.Pairs)
+		assert.Equal(t, 10, row.Expected)
+	})
+
+	t.Run("Error: a missing control side is not measured, never a pass", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", identityJudge)
+		status, _ := runJudgeGate(t, dir)
+		assert.Equal(t, "not measured", status)
+	})
+
+	t.Run("Edge: a specificity drop is informative and does not fail the gate", func(t *testing.T) {
+		dir := t.TempDir()
+		writeJudgeSide(t, dir, "candidate", func(_ string, criterion string, score int) (int, bool) {
+			if criterion == "specificity" {
+				return 1, true
+			}
+			return score, true
+		})
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "pass", status)
+		row := judgeRowFor(t, rows, "tuning", "specificity")
+		assert.True(t, row.Informative)
+		assert.Equal(t, "info", row.Status)
+	})
+
+	t.Run("Error: a reserved fidelity drop of 0.30 fails the gate, as in the round c7-20261213T142234Z", func(t *testing.T) {
+		dir := t.TempDir()
+		reserved := judgeIDsOfSplit(t, "reserved")
+		drops := 3
+		writeJudgeSide(t, dir, "candidate", func(id, criterion string, score int) (int, bool) {
+			if criterion == "fidelity" && reserved[id] && score == 3 && drops > 0 {
+				drops--
+				return 2, true
+			}
+			return score, true
+		})
+		writeJudgeSide(t, dir, "control", identityJudge)
+		status, rows := runJudgeGate(t, dir)
+		assert.Equal(t, "fail", status)
+		row := judgeRowFor(t, rows, "reserved", "fidelity")
+		assert.Equal(t, "fail", row.Status)
+		require.NotNil(t, row.Delta)
+		assert.InDelta(t, -0.30, *row.Delta, 1e-9)
+	})
 }
 
 func writeC7RepetitionFull(t *testing.T, work, pass, block string, cost, jaccard float64) {
