@@ -185,13 +185,15 @@ there is no explicit class, defaulting the level to 1 and clamping it to 1-20, a
 class's subclass from level 3. An explicit class locks the branch. Two or more class mentions, or
 one class mention with a transition phrase, leave `Selection.Class` empty and put the legal
 suggestions in `Selection.Classes`; a vague concept lists every class. A transition is a current
-marker (`now`, `hoje`, `agora`, `became`, `virou`, `depois`, `tornou`, ...) and an origin marker
-(`started as`, `comecou`, `formerly`, `used to`, `antiga`, `ex`) in the same concept. When exactly
-one class is read as current (its nearest preceding marker in the same clause is a current one),
-no other class is current, and at least one class has an origin marker, the current class locks
-(`ClassSource` `transition`, a `class transition: current` doubt); otherwise the class stays open
-as before. Clause punctuation (`.,;!?:`) ends the marker's reach, so `now a wizard, formerly a
-fighter` and `antiga guerreira, hoje maga` both lock the later class. The geneval trace records
+marker (`now`, `hoje`, `agora`, `became`, `se tornou`, `virou`, `depois`, `tornou`, ...) in the
+concept. When exactly one class mention follows a current marker in the same clause (clause
+punctuation `.,;!?:` ends its reach) and no other class follows one, the later class locks
+(`ClassSource` `transition`, a `class transition: current` doubt): `que virou mago`, `who became a
+wizard`, `is now a wizard`, `now a wizard, formerly a fighter` and `antiga guerreira, hoje maga`
+all lock the later class, with no origin phrase needed. Negated mentions are ignored, so `never
+became a wizard` does not lock Wizard. Two current classes (`became a wizard or a rogue`) or none
+keep the class open as before. A class that follows a marker but is not the intended current one
+(for example `now teaches wizards`) is a known limit of the rule. geneval trace records
 `class` and `class_source` for character drafts. The model picks one class
 from that list, and the sheet still has one class at a time (multiclass is out of scope). Species
 and background stay as before; a missing background is drawn from the catalog with a seeded RNG.

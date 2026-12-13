@@ -53,9 +53,34 @@ func TestReadSelectionOpenClass(t *testing.T) {
 			class:   "Wizard", classes: []string{"Wizard"},
 		},
 		{
-			name:    "Edge: a present marker without an earlier class keeps both classes open",
+			name:    "Happy path: a present marker locks the later class without an origin phrase",
 			concept: "A fighter who is now a wizard, wearing light armor and protection spells.",
-			classes: []string{"Fighter", "Wizard"},
+			class:   "Wizard", classes: []string{"Wizard"},
+		},
+		{
+			name:    "Happy path: a fighter who became a wizard locks the later class",
+			concept: "A fighter who became a wizard.",
+			class:   "Wizard", classes: []string{"Wizard"},
+		},
+		{
+			name:    "Happy path: a Portuguese guerreiro who virou mago locks the later class",
+			concept: "Um guerreiro que virou mago.",
+			class:   "Wizard", classes: []string{"Wizard"},
+		},
+		{
+			name:    "Happy path: a Portuguese ladina who virou patrulheira locks the later class",
+			concept: "Uma ladina que virou patrulheira.",
+			class:   "Ranger", classes: []string{"Ranger"},
+		},
+		{
+			name:    "Happy path: a Portuguese guerreiro who se tornou mago locks the later class",
+			concept: "Um guerreiro que se tornou mago.",
+			class:   "Wizard", classes: []string{"Wizard"},
+		},
+		{
+			name:    "Edge: a negated transition does not lock the negated class",
+			concept: "A fighter who never became a wizard.",
+			class:   "Fighter", classes: []string{"Fighter"},
 		},
 		{
 			name:    "Edge: an ambiguous transition keeps every mentioned class open",
