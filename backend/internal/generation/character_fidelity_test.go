@@ -78,6 +78,51 @@ func TestReadSelectionOpenClass(t *testing.T) {
 			class:   "Wizard", classes: []string{"Wizard"},
 		},
 		{
+			name:    "Happy path: a Portuguese hoje e uma phrase locks the current class",
+			concept: "Uma humana que antes era guerreira e hoje e uma maga.",
+			class:   "Wizard", classes: []string{"Wizard"},
+		},
+		{
+			name:    "Edge: a present verb between the marker and the class keeps the class open",
+			concept: "A fighter who now teaches wizards.",
+			classes: []string{"Fighter", "Wizard"},
+		},
+		{
+			name:    "Edge: a Portuguese depois with a verb before the class keeps the class open",
+			concept: "Um guerreiro que depois lutou contra um mago.",
+			classes: []string{"Fighter", "Wizard"},
+		},
+		{
+			name:    "Edge: a Portuguese agora with a verb before the class keeps the class open",
+			concept: "Uma ladina que agora caca com um patrulheiro.",
+			classes: []string{"Rogue", "Ranger"},
+		},
+		{
+			name:    "Edge: a verb between the marker and an object class keeps the class open",
+			concept: "A wizard who now serves a fighter.",
+			classes: []string{"Wizard", "Fighter"},
+		},
+		{
+			name:    "Edge: a has phrase between the marker and an object class keeps the class open",
+			concept: "A wizard who now has a fighter as a bodyguard.",
+			classes: []string{"Wizard", "Fighter"},
+		},
+		{
+			name:    "Edge: a follows verb between the marker and an object class keeps the class open",
+			concept: "A rogue who now follows a paladin.",
+			classes: []string{"Rogue", "Paladin"},
+		},
+		{
+			name:    "Edge: a Portuguese serve a phrase between the marker and an object class keeps the class open",
+			concept: "Um mago que agora serve a um guerreiro.",
+			classes: []string{"Wizard", "Fighter"},
+		},
+		{
+			name:    "Edge: a Portuguese viaja com phrase between the marker and an object class keeps the class open",
+			concept: "Um mago que agora viaja com um ladino.",
+			classes: []string{"Wizard", "Rogue"},
+		},
+		{
 			name:    "Edge: a negated transition does not lock the negated class",
 			concept: "A fighter who never became a wizard.",
 			class:   "Fighter", classes: []string{"Fighter"},
