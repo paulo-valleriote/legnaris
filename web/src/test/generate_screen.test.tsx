@@ -517,9 +517,8 @@ describe('generate per Sheet kind (LGN-187)', () => {
     const threat = await screen.findByLabelText('Threat');
     expect(threat).toHaveValue('standard');
     expect(
-      screen.getByText(/A CR or a threat word written in the concept wins/),
+      screen.getByText('What you write in the concept can override this.'),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Civilian always makes a weak creature/)).toBeInTheDocument();
 
     await user.selectOptions(threat, 'legendary');
     fireEvent.change(await screen.findByLabelText('Describe your NPC'), {

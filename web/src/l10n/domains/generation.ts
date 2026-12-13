@@ -29,8 +29,7 @@ export const generationMessages = {
   'generate.languageNote': 'The generated text follows the language of your concept.',
   'generate.partyLevelLabel': 'Party level',
   'generate.threatLabel': 'Threat',
-  'generate.threatHint':
-    'A CR or a threat word written in the concept wins. Civilian always makes a weak creature, whatever the party level.',
+  'generate.threatHint': 'What you write in the concept can override this.',
   'generate.threat.civilian': 'Civilian',
   'generate.threat.standard': 'Standard',
   'generate.threat.strong': 'Strong',
