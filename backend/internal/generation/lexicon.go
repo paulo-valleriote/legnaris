@@ -89,7 +89,17 @@ const (
 	selectionSourceClamped    = "clamped"
 	selectionSourceDerived    = "derived"
 	selectionSourceBelowLevel = "level < 3"
+	selectionSourceTransition = "transition"
 )
+
+const (
+	transitionKindCurrent = "current"
+	transitionKindOrigin  = "origin"
+)
+
+var transitionCurrentWords = []string{"now", "hoje", "agora", "atualmente", "currently", "today", "became", "turned into", "virou", "depois", "tornou", "transformou"}
+
+var transitionOriginWords = []string{"started as", "comecou", "formerly", "former", "used to", "antiga", "antigo", "ex"}
 
 var selectionAccentSensitive = map[string]bool{}
 
@@ -120,6 +130,13 @@ func ReadSelection(concept string, seed int64) Selection {
 	classes, strong := selectionClassMentions(lexicon.classes, text)
 	switch {
 	case selectionHasTransition(text) && len(classes) >= 2:
+		if class, ok := resolveClassTransition(lexicon.classes, text); ok {
+			selection.Class = class
+			selection.Classes = []string{class}
+			selection.ClassSource = selectionSourceTransition
+			selection.Doubts = append(selection.Doubts, "class transition: current "+class)
+			break
+		}
 		selection.Classes = classes
 		selection.ClassSource = fieldModel
 		selection.Doubts = append(selection.Doubts, "class open: "+strings.Join(classes, ", "))
@@ -332,7 +349,81 @@ func selectionHasTransition(text selectionText) bool {
 			return true
 		}
 	}
-	return false
+	kinds := map[string]bool{}
+	for _, marker := range transitionMarkers(text.plain) {
+		kinds[marker.kind] = true
+	}
+	return kinds[transitionKindCurrent] && kinds[transitionKindOrigin]
+}
+
+func resolveClassTransition(aliases []selectionAlias, text selectionText) (string, bool) {
+	plain := transitionMarkers(text.plain)
+	accented := transitionMarkers(text.accented)
+	current := map[string]bool{}
+	origin := map[string]bool{}
+	for _, alias := range aliases {
+		value, markers := text.plain, plain
+		if alias.AccentSensitive {
+			value, markers = text.accented, accented
+		}
+		for _, at := range findSelectionWord(value, alias.Word) {
+			if selectionNegated(value, at) {
+				continue
+			}
+			switch transitionKindBefore(value, markers, at) {
+			case transitionKindCurrent:
+				current[alias.Name] = true
+			case transitionKindOrigin:
+				origin[alias.Name] = true
+			}
+		}
+	}
+	if len(current) != 1 || len(origin) == 0 {
+		return "", false
+	}
+	for name := range current {
+		return name, true
+	}
+	return "", false
+}
+
+type transitionMarker struct {
+	end  int
+	kind string
+}
+
+func transitionMarkers(value string) []transitionMarker {
+	var markers []transitionMarker
+	for _, group := range []struct {
+		words []string
+		kind  string
+	}{
+		{words: transitionCurrentWords, kind: transitionKindCurrent},
+		{words: transitionOriginWords, kind: transitionKindOrigin},
+	} {
+		for _, word := range group.words {
+			for _, at := range findSelectionWord(value, word) {
+				markers = append(markers, transitionMarker{end: at + len(word), kind: group.kind})
+			}
+		}
+	}
+	return markers
+}
+
+func transitionKindBefore(value string, markers []transitionMarker, at int) string {
+	nearest := -1
+	for index, marker := range markers {
+		if marker.end > at || strings.ContainsAny(value[marker.end:at], ".,;!?:") {
+			continue
+		}
+		if nearest < 0 || marker.end > markers[nearest].end {
+			nearest = index
+		}
+	}
+	if nearest < 0 {
+		return ""
+	}
+	return markers[nearest].kind
 }
 
 func selectionClassNameList(aliases []selectionAlias) []string {

@@ -610,6 +610,35 @@ func TestRunCharacterBuildPathCountsMechanicalViolations(t *testing.T) {
 	assert.NotEqual(t, stable, entry.PromptVersion)
 }
 
+func TestRunCharacterBuildTraceRecordsTheClassTransition(t *testing.T) {
+	t.Run("Happy path: the trace records the transition class and its source", func(t *testing.T) {
+		env := baseEnv(t)
+		env["EVAL_CHARACTER_BUILD"] = "1"
+		tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
+		env["EVAL_TRACE_PATH"] = tracePath
+		env["EVAL_COMMIT"] = "abc123"
+		order := `{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Wizard"}}`
+		client := &fakeClient{results: []fakeResult{{resp: llm.Response{Output: []byte(order), Model: "probe/model", Usage: llm.Usage{CostUSD: ptrFloat(0.001)}}}}}
+
+		concept := "Um humano que comecou como guerreiro e depois virou mago, usando armadura leve e magias de protecao."
+		code, _, stderr := runWithClient(t, env, client, concept)
+		require.Zero(t, code, stderr)
+
+		data, err := os.ReadFile(tracePath)
+		require.NoError(t, err)
+		var entry traceEntry
+		for _, line := range strings.Split(strings.TrimSpace(string(data)), "\n") {
+			var candidate traceEntry
+			require.NoError(t, json.Unmarshal([]byte(line), &candidate))
+			if candidate.Status == traceStatusSuccess {
+				entry = candidate
+			}
+		}
+		assert.Equal(t, "Wizard", entry.Class)
+		assert.Equal(t, "transition", entry.ClassSource)
+	})
+}
+
 func TestRunCharacterBuildPathKeepsOneLedgerVersion(t *testing.T) {
 	env := baseEnv(t)
 	env["EVAL_CHARACTER_BUILD"] = "1"
