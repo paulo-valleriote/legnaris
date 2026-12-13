@@ -89,7 +89,10 @@ const (
 	selectionSourceClamped    = "clamped"
 	selectionSourceDerived    = "derived"
 	selectionSourceBelowLevel = "level < 3"
+	selectionSourceTransition = "transition"
 )
+
+var transitionCurrentWords = []string{"now", "hoje", "agora", "atualmente", "currently", "today", "became", "turned into", "virou", "depois", "tornou", "transformou"}
 
 var selectionAccentSensitive = map[string]bool{}
 
@@ -120,6 +123,13 @@ func ReadSelection(concept string, seed int64) Selection {
 	classes, strong := selectionClassMentions(lexicon.classes, text)
 	switch {
 	case selectionHasTransition(text) && len(classes) >= 2:
+		if class, ok := resolveClassTransition(lexicon.classes, text); ok {
+			selection.Class = class
+			selection.Classes = []string{class}
+			selection.ClassSource = selectionSourceTransition
+			selection.Doubts = append(selection.Doubts, "class transition: current "+class)
+			break
+		}
 		selection.Classes = classes
 		selection.ClassSource = fieldModel
 		selection.Doubts = append(selection.Doubts, "class open: "+strings.Join(classes, ", "))
@@ -332,7 +342,107 @@ func selectionHasTransition(text selectionText) bool {
 			return true
 		}
 	}
+	return len(transitionMarkers(text.plain)) > 0
+}
+
+type transitionMention struct {
+	name string
+	at   int
+	end  int
+}
+
+func resolveClassTransition(aliases []selectionAlias, text selectionText) (string, bool) {
+	value := text.plain
+	markers := transitionMarkers(value)
+	var mentions []transitionMention
+	for _, alias := range aliases {
+		for _, at := range findSelectionWord(value, alias.Word) {
+			if selectionNegated(value, at) {
+				continue
+			}
+			mentions = append(mentions, transitionMention{name: alias.Name, at: at, end: at + len(alias.Word)})
+		}
+	}
+	sort.SliceStable(mentions, func(i, j int) bool { return mentions[i].at < mentions[j].at })
+	current := map[string]bool{}
+	last := -1
+	for index, mention := range mentions {
+		chained := last >= 0 && mentions[last].end <= mention.at && transitionChainAllowed(value[mentions[last].end:mention.at])
+		if chained || transitionMarkedBefore(value, markers, mention.at) {
+			current[mention.name] = true
+			last = index
+		}
+	}
+	if len(current) != 1 {
+		return "", false
+	}
+	for name := range current {
+		return name, true
+	}
+	return "", false
+}
+
+func transitionChainAllowed(gap string) bool {
+	if strings.ContainsAny(gap, ".;!?:") {
+		return false
+	}
+	for _, token := range strings.FieldsFunc(gap, func(char rune) bool { return !unicode.IsLetter(char) }) {
+		if !transitionArticles[token] && !transitionConjunctions[token] {
+			return false
+		}
+	}
+	return true
+}
+
+var transitionConjunctions = map[string]bool{"or": true, "ou": true, "and": true, "e": true}
+
+type transitionMarker struct {
+	end  int
+	word string
+}
+
+var transitionArticles = map[string]bool{
+	"a": true, "an": true, "the": true, "um": true, "uma": true, "uns": true, "umas": true,
+	"o": true, "os": true, "as": true,
+}
+
+func transitionMarkers(value string) []transitionMarker {
+	var markers []transitionMarker
+	for _, word := range transitionCurrentWords {
+		for _, at := range findSelectionWord(value, word) {
+			markers = append(markers, transitionMarker{end: at + len(word), word: word})
+		}
+	}
+	return markers
+}
+
+func transitionMarkedBefore(value string, markers []transitionMarker, at int) bool {
+	for _, marker := range markers {
+		if marker.end > at {
+			continue
+		}
+		gap := value[marker.end:at]
+		if strings.ContainsAny(gap, ".,;!?:") {
+			continue
+		}
+		if transitionGapAllowed(marker.word, gap) {
+			return true
+		}
+	}
 	return false
+}
+
+func transitionGapAllowed(word, gap string) bool {
+	for _, token := range strings.FieldsFunc(gap, func(char rune) bool { return !unicode.IsLetter(char) }) {
+		if transitionArticles[token] {
+			continue
+		}
+		if token == "e" && (word == "hoje" || word == "agora") {
+			continue
+		}
+		return false
+	}
+	return true
 }
 
 func selectionClassNameList(aliases []selectionAlias) []string {

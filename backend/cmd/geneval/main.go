@@ -61,6 +61,8 @@ type traceEntry struct {
 	Kind                 string         `json:"kind"`
 	Concept              string         `json:"concept"`
 	Attempt              int            `json:"attempt"`
+	Class                string         `json:"class,omitempty"`
+	ClassSource          string         `json:"class_source,omitempty"`
 	Status               string         `json:"status"`
 	MechanicalViolations *int           `json:"mechanical_violations,omitempty"`
 	DeliveredViolations  *int           `json:"delivered_violations,omitempty"`
@@ -455,6 +457,7 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 	evalDraft := newEvalDraft(client, ledgerPath, ledgerVersion, model, maxCost, tracePath, traceEntry{
 		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
+		Class: selection.Class, ClassSource: selection.ClassSource,
 	})
 	result, err := generation.DraftCharacter(ctx, generation.CharacterInput{
 		Concept:   concept,

@@ -25,16 +25,14 @@ func TestCharacterBuildWritesConceptNotes(t *testing.T) {
 		assertLegalConceptNotesSheet(t, values)
 	})
 
-	t.Run("Happy path: a transition can choose the later class and keep the history", func(t *testing.T) {
+	t.Run("Happy path: a transition locks the later class and keeps the history", func(t *testing.T) {
 		concept := "A human who started as a fighter and later became a wizard, wearing light armor and protection spells."
-		open := generation.ReadSelection(concept, 7)
-		require.Empty(t, open.Class)
-		require.Equal(t, []string{"Fighter", "Wizard"}, open.Classes)
-		wizard := open
-		wizard.Class = "Wizard"
+		wizard := generation.ReadSelection(concept, 7)
+		require.Equal(t, "Wizard", wizard.Class)
+		require.Equal(t, []string{"Wizard"}, wizard.Classes)
 		build := characterBuildFromSchema(t, wizard)
 		build.ConceptNotes = "Started as a fighter and now a wizard; wears light armor and protection spells."
-		values, violations, err := generation.BuildCharacterWithChoices(open, characterOrderFor(open, build))
+		values, violations, err := generation.BuildCharacterWithChoices(wizard, characterOrderFor(wizard, build))
 		require.NoError(t, err)
 		assert.Zero(t, violations)
 		assert.Equal(t, "Wizard", values["identity"].(map[string]any)["class"])
