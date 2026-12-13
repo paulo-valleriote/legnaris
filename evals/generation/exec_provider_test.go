@@ -39,8 +39,15 @@ func TestExecProviderPassesThePartyLevelOfTheDatasetCase(t *testing.T) {
 		assert.Contains(t, got, "--party-level 6")
 	})
 
+	t.Run("Happy path: a civilian case reaches geneval as --threat without a party level", func(t *testing.T) {
+		got := run(t, "A single goblin scout with a crude bow and a jagged blade that ambushes travelers on a forest road.")
+		assert.Contains(t, got, "--threat civilian")
+		assert.NotContains(t, got, "--party-level")
+	})
+
 	t.Run("Edge: a concept that is not in the dataset reaches geneval without a party level", func(t *testing.T) {
 		got := run(t, "A concept that no dataset case has at all.")
 		assert.NotContains(t, got, "--party-level")
+		assert.NotContains(t, got, "--threat")
 	})
 }

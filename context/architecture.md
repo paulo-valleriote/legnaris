@@ -175,6 +175,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   creates the sheet, `200` when that generation was already accepted.
   The generation request takes an optional `partyLevel` (integer 1 to 20, used
   for NPC and enemy stat blocks only); outside that range it is `INVALID_REQUEST`.
+  The optional `threat` (`civilian`, `standard`, `strong` or `legendary`) is the
+  same for NPC and enemy; any other value is `INVALID_REQUEST`.
   `GET /me/plan` is the single account projection (plan, quota, sheet and
   campaign usage, consent and billing), and `GET /licenses` is public. Admin
   reads and writes return the same account views and result statuses as the

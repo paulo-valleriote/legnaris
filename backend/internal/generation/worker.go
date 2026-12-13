@@ -147,7 +147,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		selection = ReadSelection(doc.Concept, selectionHash(doc.ID+"\x00"+doc.Concept))
 		selection.Seed = seed
 	} else {
-		statBlock, err := StatBlockSelection(tmpl, doc.Concept, seed, doc.PartyLevel)
+		statBlock, err := StatBlockSelection(tmpl, doc.Concept, seed, doc.PartyLevel, doc.Threat)
 		if err != nil {
 			return nil, ErrorCodeTemplateUnavailable, Metadata{}
 		}

@@ -10,9 +10,7 @@
       "expected": {
         "challengeRating": 0.25
       },
-      "partyLevel": 1,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0.25; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "civilian"
     }
   },
   {
@@ -41,8 +39,7 @@
         "challengeRating": 5
       },
       "partyLevel": 4,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 5; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "strong"
     }
   },
   {
@@ -58,7 +55,8 @@
       },
       "partyLevel": 10,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 13; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "crUnreachableReason": "intended CR 13 at party level 10; no threat gives CR 13 at level 10 (standard 12, strong 14, legendary 16, weak 10). CR 13 appears at other levels (strong at level 9, weak at level 13), so this flag is for party level 10 only",
+      "crUnreachableScope": "party-level"
     }
   },
   {
@@ -87,8 +85,7 @@
         "challengeRating": 5
       },
       "partyLevel": 4,
-      "crUnreachable": true,
-      "crUnreachableReason": "intended CR 5; for a fair fight the rule (no threat words, party level 1-20) gives only CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16, 17; no party level gives the intended CR"
+      "threat": "strong"
     }
   },
   {

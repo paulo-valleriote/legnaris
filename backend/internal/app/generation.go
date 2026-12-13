@@ -40,6 +40,7 @@ type createGenerationRequest struct {
 	Kind       string `json:"kind"`
 	Concept    string `json:"concept"`
 	PartyLevel *int   `json:"partyLevel,omitempty"`
+	Threat     string `json:"threat,omitempty"`
 }
 
 type createGenerationResponse struct {
@@ -62,6 +63,7 @@ func (gc *GenerationController) Create(c *echo.Context) error {
 		Kind:       body.Kind,
 		Concept:    body.Concept,
 		PartyLevel: body.PartyLevel,
+		Threat:     body.Threat,
 	})
 	if err != nil {
 		return err

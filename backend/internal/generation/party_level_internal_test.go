@@ -39,7 +39,7 @@ func TestStatBlockSelectionPicksTheLevelByPrecedence(t *testing.T) {
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			selection, err := StatBlockSelection(tmpl, testCase.concept, 0, testCase.partyLevel)
+			selection, err := StatBlockSelection(tmpl, testCase.concept, 0, testCase.partyLevel, "")
 			require.NoError(t, err)
 			assert.Equal(t, testCase.want, selection.Challenge.CR)
 		})
@@ -55,7 +55,7 @@ func TestStatBlockSelectionIsEmptyForTemplatesWithoutAChallengeRating(t *testing
 		}
 	}
 	require.NotNil(t, plain)
-	selection, err := StatBlockSelection(plain, "a village cat", 0, partyLevelPtr(20))
+	selection, err := StatBlockSelection(plain, "a village cat", 0, partyLevelPtr(20), "")
 	require.NoError(t, err)
 	assert.Empty(t, selection.Challenge.CR)
 }

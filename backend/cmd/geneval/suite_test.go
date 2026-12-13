@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"legnaris/backend/internal/generation"
@@ -196,12 +197,17 @@ func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, datas
 
 		_, explicit := catalog.ExplicitChallengeRating(concept)
 		level, hasLevel := partyLevelOf(t, description, metadata)
-		if !explicit && !hasLevel {
-			t.Errorf("case %v needs a partyLevel or a CR in the concept", description)
+		threat, _ := metadata["threat"].(string)
+		if threat != "" && !generation.ValidStatBlockThreat(threat) {
+			t.Errorf("case %v has an unknown threat %q", description, threat)
+			continue
+		}
+		if !explicit && !hasLevel && threat == "" {
+			t.Errorf("case %v needs a partyLevel, a threat or a CR in the concept", description)
 			continue
 		}
 
-		value := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel))
+		value := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel), threat)
 		flagged, _ := metadata["crUnreachable"].(bool)
 		if !flagged {
 			assert.Truef(t, satisfiesChallengeExpectation(expected, value),
@@ -212,13 +218,44 @@ func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, datas
 		assert.NotEmptyf(t, reason, "case %v is flagged unreachable without a reason", description)
 		assert.Falsef(t, satisfiesChallengeExpectation(expected, value),
 			"case %v is flagged unreachable but the rule gives the expected CR at its party level", description)
-		for lvl := generation.MinPartyLevel; lvl <= generation.MaxPartyLevel; lvl++ {
-			level := lvl
-			reached := ruleChallengeValue(t, tmpl, concept, &level)
-			assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
-				"case %v is flagged unreachable but party level %d gives CR %v", description, lvl, reached)
+		scope, _ := metadata["crUnreachableScope"].(string)
+		probeLevels := unreachableProbeLevels(t, description, scope, level, hasLevel)
+		for _, probe := range []string{concept, concept + " weak"} {
+			for _, candidate := range suiteThreats {
+				for _, probeLevel := range probeLevels {
+					reached := ruleChallengeValue(t, tmpl, probe, probeLevel, candidate)
+					assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
+						"case %v is flagged unreachable (scope %s) but threat %s with %q gives CR %v at party level %v",
+						description, scope, candidate, probe, reached, levelLabel(probeLevel))
+				}
+			}
 		}
 	}
+}
+
+func unreachableProbeLevels(t *testing.T, description any, scope string, level int, hasLevel bool) []*int {
+	t.Helper()
+	switch scope {
+	case "", "all-levels":
+		probes := make([]*int, 0, generation.MaxPartyLevel)
+		for lvl := generation.MinPartyLevel; lvl <= generation.MaxPartyLevel; lvl++ {
+			probes = append(probes, levelPointer(lvl, true))
+		}
+		return probes
+	case "party-level":
+		require.Truef(t, hasLevel, "case %v is flagged party-level without a partyLevel", description)
+		return []*int{levelPointer(level, true)}
+	default:
+		t.Errorf("case %v has an unknown crUnreachableScope %q", description, scope)
+		return nil
+	}
+}
+
+func levelLabel(level *int) string {
+	if level == nil {
+		return "none"
+	}
+	return strconv.Itoa(*level)
 }
 
 func partyLevelOf(t *testing.T, description any, metadata map[string]any) (int, bool) {
@@ -243,9 +280,16 @@ func levelPointer(level int, set bool) *int {
 	return &level
 }
 
-func ruleChallengeValue(t *testing.T, tmpl *template.Template, concept string, partyLevel *int) float64 {
+var suiteThreats = []string{
+	generation.ThreatCivilian,
+	generation.ThreatStandard,
+	generation.ThreatStrong,
+	generation.ThreatLegendary,
+}
+
+func ruleChallengeValue(t *testing.T, tmpl *template.Template, concept string, partyLevel *int, threat string) float64 {
 	t.Helper()
-	selection, err := generation.StatBlockSelection(tmpl, concept, 0, partyLevel)
+	selection, err := generation.StatBlockSelection(tmpl, concept, 0, partyLevel, threat)
 	require.NoError(t, err)
 	value, ok := catalog.ChallengeRatingValue(selection.Challenge.CR)
 	require.True(t, ok, "the rule gave no challenge rating for %q", concept)
