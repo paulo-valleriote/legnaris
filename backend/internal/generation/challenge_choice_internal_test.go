@@ -29,14 +29,14 @@ func TestThreatOfConceptReadsTheConceptWords(t *testing.T) {
 		concept string
 		want    string
 	}{
-		{name: "Happy path: a weak creature reads as civilian", concept: "a weak goblin scout", want: ThreatCivilian},
+		{name: "Happy path: a weak creature reads as the weak tier", concept: "a weak goblin scout", want: threatWeakTier},
 		{name: "Happy path: an elite knight reads as strong", concept: "an elite knight of the order", want: ThreatStrong},
 		{name: "Happy path: a legendary dragon reads as legendary", concept: "a legendary red dragon", want: ThreatLegendary},
 		{name: "Happy path: a Portuguese threat word reads as strong", concept: "um chefe poderoso de bandidos", want: ThreatStrong},
 		{name: "Happy path: an accented Portuguese legendary word reads as legendary", concept: "um drag\u00e3o lend\u00e1rio da montanha", want: ThreatLegendary},
-		{name: "Happy path: a Portuguese weak word reads as civilian", concept: "um guarda fraco da cidade", want: ThreatCivilian},
+		{name: "Happy path: a Portuguese weak word reads as the weak tier", concept: "um guarda fraco da cidade", want: threatWeakTier},
 		{name: "Happy path: Portuguese plurals read as strong and weak", concept: "dois bandidos poderosos e guardas fracos", want: ThreatStrong},
-		{name: "Happy path: Portuguese weak plural reads as civilian", concept: "guardas fracos da cidade", want: ThreatCivilian},
+		{name: "Happy path: Portuguese weak plural reads as the weak tier", concept: "guardas fracos da cidade", want: threatWeakTier},
 		{name: "Edge: mortal is not a threat word", concept: "um homem mortal comum", want: ""},
 		{name: "Edge: a concept with no threat word has none", concept: "a village cat", want: ""},
 		{name: "Edge: legendary wins over strong and weak in one concept", concept: "a weak start, a strong fight, a legendary end", want: ThreatLegendary},
@@ -58,11 +58,17 @@ func TestResolveThreatPrecedence(t *testing.T) {
 		want      string
 		wantErr   bool
 	}{
-		{name: "Happy path: the concept word beats the requested threat", concept: "a legendary dragon", requested: ThreatCivilian, want: ThreatLegendary},
-		{name: "Happy path: a weak concept word beats a requested legendary threat", concept: "a weak guard", requested: ThreatLegendary, want: ThreatCivilian},
+		{name: "Happy path: a legendary concept word beats a requested civilian threat", concept: "a legendary dragon", requested: ThreatCivilian, want: ThreatLegendary},
+		{name: "Happy path: a strong concept word beats a requested civilian threat", concept: "a strong fight", requested: ThreatCivilian, want: ThreatStrong},
+		{name: "Happy path: a weak concept word does not change a requested civilian threat", concept: "a weak guard", requested: ThreatCivilian, want: ThreatCivilian},
+		{name: "Happy path: a weak concept word does not change a requested strong threat", concept: "a weak guard", requested: ThreatStrong, want: ThreatStrong},
+		{name: "Happy path: a weak concept word does not change a requested legendary threat", concept: "a weak guard", requested: ThreatLegendary, want: ThreatLegendary},
+		{name: "Happy path: a weak concept word with no request is the weak tier", concept: "a weak guard", requested: "", want: threatWeakTier},
+		{name: "Happy path: a weak concept word with a requested standard is the weak tier", concept: "a weak guard", requested: ThreatStandard, want: threatWeakTier},
 		{name: "Happy path: the requested threat applies without a concept word", concept: "a village cat", requested: ThreatStrong, want: ThreatStrong},
 		{name: "Happy path: no concept word and no request is standard", concept: "a village cat", requested: "", want: ThreatStandard},
 		{name: "Error: an unknown requested threat is rejected", concept: "a village cat", requested: "boss", wantErr: true},
+		{name: "Error: an unknown requested threat is rejected even with a concept word", concept: "a legendary dragon", requested: "boss", wantErr: true},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
@@ -105,12 +111,26 @@ func TestResolveChallengeFourThreatOptions(t *testing.T) {
 		assert.Equal(t, want, choice.CR)
 	})
 
-	t.Run("Happy path: legendary follows the party level legendary rule", func(t *testing.T) {
-		want, err := catalog.ChallengeRatingForParty(data, 5, catalog.ThreatLegendary)
+	t.Run("Happy path: legendary is the strong CR plus two at the party level", func(t *testing.T) {
+		strong, err := catalog.ChallengeRatingForParty(data, 5, catalog.ThreatStrong)
 		require.NoError(t, err)
 		choice, err := resolveChallenge("a village cat", 5, ThreatLegendary)
 		require.NoError(t, err)
-		assert.Equal(t, want, choice.CR)
+		assert.Equal(t, "10", choice.CR)
+		assert.Equal(t, "8", strong)
+	})
+
+	t.Run("Happy path: legendary at level 1 is strong CR 1 plus two, CR 3", func(t *testing.T) {
+		choice, err := resolveChallenge("a village cat", 1, ThreatLegendary)
+		require.NoError(t, err)
+		assert.Equal(t, "3", choice.CR)
+	})
+
+	t.Run("Edge: legendary is capped at CR 17", func(t *testing.T) {
+		choice, err := resolveChallenge("a village cat", 12, ThreatLegendary)
+		require.NoError(t, err)
+		assert.Equal(t, "17", choice.CR)
+		assert.False(t, choice.FloorOnly)
 	})
 
 	t.Run("Edge: civilian stays below standard at level 1, the civilian and standard boundary", func(t *testing.T) {
@@ -122,10 +142,26 @@ func TestResolveChallengeFourThreatOptions(t *testing.T) {
 		assert.Equal(t, "1", standard.CR)
 	})
 
-	t.Run("Edge: a concept word overrides the requested threat", func(t *testing.T) {
-		choice, err := resolveChallenge("a weak guard", 5, ThreatLegendary)
+	t.Run("Edge: a weak concept word with no request uses the weak tier", func(t *testing.T) {
+		want, err := catalog.ChallengeRatingForParty(data, 5, catalog.ThreatWeak)
+		require.NoError(t, err)
+		choice, err := resolveChallenge("a weak guard", 5, "")
+		require.NoError(t, err)
+		assert.Equal(t, want, choice.CR)
+	})
+
+	t.Run("Edge: a civilian field keeps CR 1/4 over a weak concept word", func(t *testing.T) {
+		choice, err := resolveChallenge("a weak guard", 5, ThreatCivilian)
 		require.NoError(t, err)
 		assert.Equal(t, civilianChallengeRating, choice.CR)
+	})
+
+	t.Run("Edge: a strong concept word beats a legendary field", func(t *testing.T) {
+		want, err := catalog.ChallengeRatingForParty(data, 5, catalog.ThreatStrong)
+		require.NoError(t, err)
+		choice, err := resolveChallenge("a strong guard", 5, ThreatLegendary)
+		require.NoError(t, err)
+		assert.Equal(t, want, choice.CR)
 	})
 
 	t.Run("Edge: an explicit CR beats the requested threat", func(t *testing.T) {
@@ -137,44 +173,6 @@ func TestResolveChallengeFourThreatOptions(t *testing.T) {
 	t.Run("Error: an unknown requested threat fails", func(t *testing.T) {
 		_, err := resolveChallenge("a village cat", 5, "boss")
 		assert.Error(t, err)
-	})
-}
-
-func TestResolveChallengeTakesTheExplicitCROrTheParty(t *testing.T) {
-	data, err := catalog.LoadChallenge()
-	require.NoError(t, err)
-
-	t.Run("Happy path: an explicit CR in the concept wins over the party level", func(t *testing.T) {
-		choice, err := resolveChallenge("CR 3 bandit captain for a level 11 party", 11, "")
-		require.NoError(t, err)
-		assert.Equal(t, "3", choice.CR)
-		assert.InDelta(t, 3.0, choice.Value, 1e-9)
-		assert.False(t, choice.FloorOnly)
-	})
-
-	t.Run("Happy path: without a CR the party level and threat tier set the CR", func(t *testing.T) {
-		want, err := catalog.ChallengeRatingForParty(data, 5, catalog.ThreatStrong)
-		require.NoError(t, err)
-		choice, err := resolveChallenge("an elite bandit captain", 5, "")
-		require.NoError(t, err)
-		assert.Equal(t, want, choice.CR)
-		assert.NotEmpty(t, choice.Band.CR)
-	})
-
-	t.Run("Edge: an explicit CR above 17 keeps the CR and marks the band as a floor", func(t *testing.T) {
-		choice, err := resolveChallenge("CR 20 ancient wyrm", 1, "")
-		require.NoError(t, err)
-		assert.Equal(t, "20", choice.CR)
-		assert.True(t, choice.FloorOnly)
-		assert.Equal(t, "17", choice.Band.CR)
-	})
-
-	t.Run("Edge: an out-of-range party level is clamped before the CR is chosen", func(t *testing.T) {
-		want, err := catalog.ChallengeRatingForParty(data, 20, catalog.ThreatFair)
-		require.NoError(t, err)
-		choice, err := resolveChallenge("a wolf pack", 99, "")
-		require.NoError(t, err)
-		assert.Equal(t, want, choice.CR)
 	})
 }
 

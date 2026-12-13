@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 
 	"legnaris/backend/internal/generation"
@@ -217,12 +218,44 @@ func assertChallengeRatingCoherence(t *testing.T, tmpl *template.Template, datas
 		assert.NotEmptyf(t, reason, "case %v is flagged unreachable without a reason", description)
 		assert.Falsef(t, satisfiesChallengeExpectation(expected, value),
 			"case %v is flagged unreachable but the rule gives the expected CR at its party level", description)
-		for _, candidate := range suiteThreats {
-			reached := ruleChallengeValue(t, tmpl, concept, levelPointer(level, hasLevel), candidate)
-			assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
-				"case %v is flagged unreachable but threat %s at its party level gives CR %v", description, candidate, reached)
+		scope, _ := metadata["crUnreachableScope"].(string)
+		probeLevels := unreachableProbeLevels(t, description, scope, level, hasLevel)
+		for _, probe := range []string{concept, concept + " weak"} {
+			for _, candidate := range suiteThreats {
+				for _, probeLevel := range probeLevels {
+					reached := ruleChallengeValue(t, tmpl, probe, probeLevel, candidate)
+					assert.Falsef(t, satisfiesChallengeExpectation(expected, reached),
+						"case %v is flagged unreachable (scope %s) but threat %s with %q gives CR %v at party level %v",
+						description, scope, candidate, probe, reached, levelLabel(probeLevel))
+				}
+			}
 		}
 	}
+}
+
+func unreachableProbeLevels(t *testing.T, description any, scope string, level int, hasLevel bool) []*int {
+	t.Helper()
+	switch scope {
+	case "", "all-levels":
+		probes := make([]*int, 0, generation.MaxPartyLevel)
+		for lvl := generation.MinPartyLevel; lvl <= generation.MaxPartyLevel; lvl++ {
+			probes = append(probes, levelPointer(lvl, true))
+		}
+		return probes
+	case "party-level":
+		require.Truef(t, hasLevel, "case %v is flagged party-level without a partyLevel", description)
+		return []*int{levelPointer(level, true)}
+	default:
+		t.Errorf("case %v has an unknown crUnreachableScope %q", description, scope)
+		return nil
+	}
+}
+
+func levelLabel(level *int) string {
+	if level == nil {
+		return "none"
+	}
+	return strconv.Itoa(*level)
 }
 
 func partyLevelOf(t *testing.T, description any, metadata map[string]any) (int, bool) {

@@ -3,6 +3,7 @@ package generation
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -39,7 +40,10 @@ const (
 	ThreatStrong    = "strong"
 	ThreatLegendary = "legendary"
 
+	threatWeakTier = "weak"
+
 	civilianChallengeRating = "1/4"
+	legendaryCRBonus        = 2
 )
 
 func ValidStatBlockThreat(threat string) bool {
@@ -58,23 +62,27 @@ func threatOfConcept(concept string) string {
 	case threatStrong.MatchString(concept):
 		return ThreatStrong
 	case threatWeak.MatchString(concept):
-		return ThreatCivilian
+		return threatWeakTier
 	default:
 		return ""
 	}
 }
 
 func resolveThreat(concept, requested string) (string, error) {
-	if word := threatOfConcept(concept); word != "" {
-		return word, nil
-	}
-	if requested == "" {
-		return ThreatStandard, nil
-	}
-	if !ValidStatBlockThreat(requested) {
+	if requested != "" && !ValidStatBlockThreat(requested) {
 		return "", fmt.Errorf("unknown threat %q", requested)
 	}
-	return requested, nil
+	word := threatOfConcept(concept)
+	if word == ThreatLegendary || word == ThreatStrong {
+		return word, nil
+	}
+	if requested != "" && requested != ThreatStandard {
+		return requested, nil
+	}
+	if word == threatWeakTier {
+		return threatWeakTier, nil
+	}
+	return ThreatStandard, nil
 }
 
 func resolveChallenge(concept string, level int, requested string) (challengeChoice, error) {
@@ -110,13 +118,28 @@ func challengeRatingForThreat(data *catalog.ChallengeData, threat string, level 
 		return civilianChallengeRating, nil
 	case ThreatStandard:
 		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatFair)
+	case threatWeakTier:
+		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatWeak)
 	case ThreatStrong:
 		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatStrong)
 	case ThreatLegendary:
-		return catalog.ChallengeRatingForParty(data, level, catalog.ThreatLegendary)
+		strong, err := catalog.ChallengeRatingForParty(data, level, catalog.ThreatStrong)
+		if err != nil {
+			return "", err
+		}
+		return legendaryChallengeRating(strong)
 	default:
 		return "", fmt.Errorf("unknown threat %q", threat)
 	}
+}
+
+func legendaryChallengeRating(strong string) (string, error) {
+	value, ok := catalog.ChallengeRatingValue(strong)
+	if !ok || value != float64(int(value)) {
+		return "", fmt.Errorf("strong challenge rating %q has no whole value for legendary", strong)
+	}
+	target := min(int(value)+legendaryCRBonus, catalog.ChallengeBudgetCap)
+	return strconv.Itoa(target), nil
 }
 
 func resolvedChallengeValues(choice challengeChoice) map[string]any {

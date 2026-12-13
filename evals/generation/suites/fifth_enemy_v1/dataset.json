@@ -55,7 +55,8 @@
       },
       "partyLevel": 10,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 13 at party level 10; standard has no CR 13, and strong or legendary give CR 14 at level 10 (CR 13 only at level 9)"
+      "crUnreachableReason": "intended CR 13 at party level 10; no threat gives CR 13 at level 10 (standard 12, strong 14, legendary 16, weak 10). CR 13 appears at other levels (strong at level 9, weak at level 13), so this flag is for party level 10 only",
+      "crUnreachableScope": "party-level"
     }
   },
   {

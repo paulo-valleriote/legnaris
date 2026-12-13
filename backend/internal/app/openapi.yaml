@@ -5268,7 +5268,7 @@ components:
         threat:
           type: string
           enum: [civilian, standard, strong, legendary]
-          description: Optional threat for npc and enemy stat blocks; any other value is INVALID_REQUEST. civilian is CR 1/4 and ignores the party level; standard is the common range for the party level; strong and legendary use the higher tiers. Threat words in the concept win over this field, and an explicit CR in the concept wins over both.
+          description: Optional threat for npc and enemy stat blocks; any other value is INVALID_REQUEST. civilian is CR 1/4 and ignores the party level; standard is the common range for the party level; strong is the strong tier; legendary is the strong CR plus 2, capped at 17. Strong and legendary words in the concept win over this field; a weak word in the concept does not override civilian, strong or legendary. An explicit CR in the concept wins over all of them.
     GenerationAcceptRequest:
       type: object
       required: [sheet_name, values]

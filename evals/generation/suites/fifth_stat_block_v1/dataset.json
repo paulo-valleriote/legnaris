@@ -41,7 +41,8 @@
       "language": "en",
       "partyLevel": 1,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4, the other threats start at CR 1)"
+      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4; standard, strong, legendary and weak start at CR 1)",
+      "crUnreachableScope": "all-levels"
     }
   },
   {
@@ -87,7 +88,8 @@
       "language": "en",
       "partyLevel": 1,
       "crUnreachable": true,
-      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4, the other threats start at CR 1)"
+      "crUnreachableReason": "intended CR 0.5; no threat and no party level gives CR 1/2 (civilian gives CR 1/4; standard, strong, legendary and weak start at CR 1)",
+      "crUnreachableScope": "all-levels"
     }
   },
   {
