@@ -62,6 +62,7 @@ type traceEntry struct {
 	Concept              string         `json:"concept"`
 	Attempt              int            `json:"attempt"`
 	Class                string         `json:"class,omitempty"`
+	InitiativeSource     string         `json:"initiative_source,omitempty"`
 	ClassSource          string         `json:"class_source,omitempty"`
 	Status               string         `json:"status"`
 	MechanicalViolations *int           `json:"mechanical_violations,omitempty"`
@@ -563,6 +564,9 @@ func (d *evalDraft) check(loopErr error) error {
 }
 
 func recordDeliveredProblems(entry *traceEntry, kind plan.SheetKind, assembled map[string]any) {
+	if kind == plan.KindNPC || kind == plan.KindEnemy {
+		entry.InitiativeSource = generation.StatBlockInitiativeSource(assembled)
+	}
 	issues := generation.DeliveredSheetViolations(kind, assembled)
 	count := len(issues)
 	entry.DeliveredViolations = &count

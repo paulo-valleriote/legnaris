@@ -635,11 +635,12 @@ and asserts `configPathErrors` is empty.
   Roll offers no mode even for d20 dice. The generation accept path sets
   `hitPoints.current` to `hitPoints.maximum` when the model leaves it at zero and keeps an
   entered positive current.
-- **Initiative and speed (stat block)** — `initiative.modifier` is entered and the derived
-  `initiative.score` = 10 + modifier is never imported; its Roll is
-  `1d20 + initiative.modifier + exhaustion.penalty`. The delivered check also requires the
-  modifier to equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, allowing a
-  special modifier when a record mentions an Initiative bonus. `speed.walk|fly|swim|climb|burrow` are
+- **Initiative and speed (stat block)** — `initiative.modifier` is a state field the code sets from
+  Dexterity (LGN-646): the Dexterity modifier, plus the CR proficiency bonus when a record mentions
+  an Initiative bonus. The model does not write it. The derived `initiative.score` = 10 + modifier
+  is never imported; its Roll is `1d20 + initiative.modifier + exhaustion.penalty`. The delivered
+  check still requires the modifier to equal the Dexterity modifier or Dexterity plus the CR
+  proficiency bonus, allowing a special modifier when a record mentions an Initiative bonus. `speed.walk|fly|swim|climb|burrow` are
   entered as printed (walk defaults to 30) and each derived `<speed>Total` is
   `entered > 0 ? entered − 5 × exhaustion.level : 0`, so a printed speed has no floor while an
   unprinted 0 stays 0; the Strength-requirement penalty is character only.

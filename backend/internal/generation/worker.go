@@ -367,7 +367,7 @@ func parseAndAssemble(tmpl *template.Template, dag *template.DAG, kind plan.Shee
 	if err != nil {
 		return nil, err
 	}
-	values, err := AssembleResolved(tmpl, dag, kind, expanded, resolvedChallengeValues(selection.Challenge))
+	values, err := AssembleSelected(tmpl, dag, kind, expanded, selection)
 	if err != nil {
 		return nil, err
 	}
