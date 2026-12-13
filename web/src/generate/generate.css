@@ -22,6 +22,12 @@
   gap: var(--lg-space-8);
 }
 
+.lg-generate__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  gap: var(--lg-space-16);
+}
+
 .lg-generate__meta {
   display: flex;
   flex-wrap: wrap;

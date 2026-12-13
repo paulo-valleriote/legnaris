@@ -158,11 +158,14 @@ export type CreateCampaignInput =
 
 export type MemberAction = 'promote' | 'demote';
 
+export type GenerationThreat = 'civilian' | 'standard' | 'strong' | 'legendary';
+
 export interface CreateGenerationInput {
   readonly templateId: string;
   readonly kind: SheetKind;
   readonly concept: string;
   readonly partyLevel?: number;
+  readonly threat?: GenerationThreat;
 }
 
 export interface AcceptGenerationInput {
@@ -315,6 +318,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
           kind: input.kind,
           concept: input.concept,
           ...(input.partyLevel === undefined ? {} : { partyLevel: input.partyLevel }),
+          ...(input.threat === undefined ? {} : { threat: input.threat }),
         }),
         parseCreatedGenerationId,
       ),
