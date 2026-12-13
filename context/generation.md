@@ -570,6 +570,16 @@ Part 1 of LGN-640: the data and the rules that choose a challenge rating in code
 - Reachable CRs across party levels 1 to 20: `standard` gives CR 1, 2, 3, 4, 7, 8, 9, 10, 11, 12, 14, 15, 16 and 17; the weak tier gives 1, 2, 3 and 5 to 17; `strong` gives 1, 3, 4, 5, 8, 9, 10, 12, 13, 14, 16 and 17; `legendary` gives 3, 5, 6, 7, 10, 11, 12, 14, 15, 16 and 17; `civilian` gives only CR 1/4. No tier gives CR 0, 1/8 or 1/2.
 - Baselines under `evals/generation` still record CR from earlier model output and are not re-run; no paid run was made.
 
+### Initiative derived by the code (LGN-646)
+
+- The stat block (NPC and enemy) no longer asks the model for `initiative.modifier`. It is a state field (not generatable), so it is not in the output schema. A model output that still writes it is an unknown key: `Expand` refuses it and the call retries as a schema error.
+- `statBlockInitiativeModifier` (`backend/internal/generation/stat_block_initiative.go`) sets it from the Dexterity score: the Dexterity modifier, plus the proficiency bonus only when the sheet cites initiative in a trait, bonus action, reaction, legendary action or resource row (`statBlockMentionsInitiative`, the same rule the delivery check uses). The proficiency comes from the challenge rating (`statBlockProficiency`: 2 at CR 0 to 4, rising by one every four CRs). The initiative score stays 10 plus the modifier.
+- `resolvedSelectionValues` merges the code's modifier with the code's CR, and `AssembleSelected` applies it on both paths: the worker's `parseAndAssemble` and the eval harness. The delivery check (`statBlockInitiativeIssues`, `StatBlockSheetViolations`) is unchanged and stays as a safety net.
+- The geneval trace records the rule that set the modifier in `initiative_source`: `dexterity`, or `dexterity+proficiency` when the sheet cites initiative.
+- Prompt version hashes change because the schema changes: the NPC prompt moves from `v1+faf5a910e7a4` to `v1+718abe8352a6`, and the enemy prompt from `v1+e00a8bc84f89` to `v1+fd037766dde5`.
+- Tests: `stat_block_initiative_internal_test.go` (Dexterity positive, zero and negative; the proficiency case; the source label; and the enemy/11 reproduction from `testdata/stat_block_checker/enemy11_clockwork_sentry_raw.json`, where the model's `initiative.modifier` 2 is rejected at parse and the code's modifier with Dexterity 12 is 1, score 11).
+- Known limit, unchanged: the production stat block path (`parseAndAssemble`) does not run the delivery check, so an illegal value that a model still delivers is not retried there. With the field out of the schema, the model cannot write the initiative at all.
+
 ### Armor generation normalization
 
 After the model output is assembled, the fifth-character and stat-block

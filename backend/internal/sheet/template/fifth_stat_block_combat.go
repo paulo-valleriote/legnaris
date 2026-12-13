@@ -184,7 +184,7 @@ func fifthStatBlockHitPointsGroup() FieldGroup {
 func fifthStatBlockInitiativeGroup() FieldGroup {
 	modifierKey := Path{fifthStatBlockInitiativeSection, fifthStatBlockInitiativeModifierKey}.EngineKey()
 
-	modifier := generatableNumber(numField("Initiative modifier", 0), -30, 30)
+	modifier := stateField(numField("Initiative modifier", 0))
 	modifier.Schema.ColumnLabel = "Modifier"
 
 	score := calcField(

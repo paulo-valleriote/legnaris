@@ -192,7 +192,7 @@ func StatBlockSelection(tmpl *template.Template, concept string, seed int64, par
 }
 
 func AssembleSelected(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, values map[string]any, selection Selection) (map[string]any, error) {
-	return AssembleResolved(tmpl, dag, kind, values, resolvedChallengeValues(selection.Challenge))
+	return AssembleResolved(tmpl, dag, kind, values, resolvedSelectionValues(tmpl, kind, values, selection))
 }
 
 func challengeLevel(concept string, seed int64, partyLevel *int) int {

@@ -2235,10 +2235,7 @@
               "label": "Initiative modifier",
               "is_editable": true,
               "default": 0,
-              "column_label": "Modifier",
-              "generatable": true,
-              "min": -30,
-              "max": 30
+              "column_label": "Modifier"
             }
           },
           "score": {
