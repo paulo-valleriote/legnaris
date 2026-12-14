@@ -146,14 +146,14 @@ func requireNotAllowed(t *testing.T, err error, key string) {
 	var notAllowed *ValueNotAllowedError
 	require.ErrorAs(t, err, &notAllowed)
 	assert.Equal(t, key, notAllowed.Key)
-	assert.Equal(t, []float64{4, 6, 8, 10, 12}, notAllowed.Allowed)
+	assert.Equal(t, []float64{6, 8, 10, 12}, notAllowed.Allowed)
 }
 
 func TestFifthCharacterWholeAndAllowedLimits(t *testing.T) {
 	_, dag := fifthLimitsDAG(t, fifthCharacterID)
 
 	t.Run("Happy path: the five hit die sizes 4, 6, 8, 10 and 12 are accepted", func(t *testing.T) {
-		for _, size := range []float64{4, 6, 8, 10, 12} {
+		for _, size := range []float64{6, 8, 10, 12} {
 			require.NoError(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": size}))
 		}
 	})
@@ -161,6 +161,7 @@ func TestFifthCharacterWholeAndAllowedLimits(t *testing.T) {
 	t.Run("Error: a hit die size of 7 is refused, 13 is outside the bounds", func(t *testing.T) {
 		requireNotAllowed(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 7.0}), "hitDice.primary.size")
 		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 13.0}), "hitDice.primary.size")
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 4.0}), "hitDice.primary.size")
 	})
 
 	t.Run("Error: a fractional level is refused, a whole level is accepted", func(t *testing.T) {

@@ -109,7 +109,7 @@ func TestSystemPrompt_ContentChecks(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("Happy path: the hit die lists its four allowed values", func(t *testing.T) {
-		assert.Contains(t, character, "hitDice.primary.size (Hit Die size, number) [min 4, max 12, one of: 6, 8, 10, 12]")
+		assert.Contains(t, character, "hitDice.primary.size (Hit Die size, number) [min 6, max 12, one of: 6, 8, 10, 12]")
 	})
 
 	t.Run("Happy path: the challenge rating is not a field the model fills in", func(t *testing.T) {

@@ -154,7 +154,7 @@ func TestFifthCharacterLimitsRefuseWholeAndAllowedValues(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
 		assert.Equal(t, "hitDice.primary.size", appErr.Details["field"])
-		assert.Equal(t, []float64{4, 6, 8, 10, 12}, appErr.Details["allowed"])
+		assert.Equal(t, []float64{6, 8, 10, 12}, appErr.Details["allowed"])
 	})
 
 	t.Run("Error: a PATCH with level 1.5 is refused with the field and no range details", func(t *testing.T) {

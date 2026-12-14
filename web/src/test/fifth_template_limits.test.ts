@@ -19,11 +19,11 @@ function schemaAt(...path: string[]): Schema {
 }
 
 describe('5E character declared limits in the vendored copy', () => {
-  it('Happy path: the primary Hit Die size declares 4, 6, 8, 10 and 12 as the allowed sizes', () => {
+  it('Happy path: the primary Hit Die size declares 6, 8, 10 and 12 as the allowed sizes', () => {
     const size = schemaAt('hitDice', 'primary', 'size');
     expect(size.integer).toBe(true);
-    expect(size.allowed).toEqual([4, 6, 8, 10, 12]);
-    expect(size.min).toBe(4);
+    expect(size.allowed).toEqual([6, 8, 10, 12]);
+    expect(size.min).toBe(6);
     expect(size.max).toBe(12);
   });
 
