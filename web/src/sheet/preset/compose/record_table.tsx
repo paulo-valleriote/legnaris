@@ -135,6 +135,7 @@ function FieldCell({
       path={path}
       schema={schema}
       value={value}
+      multiline={schema.type === 'text' || schema.type === 'string'}
       onChanged={live ? (next) => store.setPath(path, next) : undefined}
     />
   );

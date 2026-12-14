@@ -429,6 +429,27 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
     }, SAVED_CONFIRMATION_MS);
   };
 
+  // A blank new row's formula fields that come to 0 (for example line weight: quantity
+  // 1 × weight 0) show 0 at once. Only the new row is touched and nothing is marked edited,
+  // so no other derived value recalculates and nothing is sent on save (LGN-634).
+  const seedBlankDerivedRecord = (
+    listPath: string,
+    recordID: string,
+    shape: Readonly<Record<string, FieldSchema>>,
+  ): void => {
+    const data = cloneTree(state.data) as Record<string, unknown>;
+    let changed = false;
+    for (const [name, schema] of Object.entries(shape)) {
+      if (!schema.isEditable && schema.formula !== undefined && schema.defaultValue === 0) {
+        setPathValue(data, `${listPath}.${recordID}.${name}`, 0);
+        changed = true;
+      }
+    }
+    if (changed) {
+      commit({ ...state, data, revision: state.revision + 1 });
+    }
+  };
+
   const applyWrites = (writes: ReadonlyMap<string, unknown>): void => {
     const effective = new Map<string, unknown>();
     for (const [path, value] of writes) {
@@ -601,6 +622,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         }
       }
       applyWrites(writes);
+      seedBlankDerivedRecord(listPath, recordID, list.shape);
       return recordID;
     },
 

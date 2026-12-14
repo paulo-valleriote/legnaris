@@ -62,3 +62,19 @@ test('at 320 px long text fields in the demo lists take the full row width (LGN-
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('at 320 px a long note in a demo list wraps inside a textarea (LGN-634)', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/demo');
+  await page.locator('#sheet-edit-toggle').click();
+  const notes = page.locator('.lg-compose-record textarea.lg-field:visible').first();
+  await expect(notes).toBeVisible();
+  const long =
+    'Ends one disconnected effect at the start of the turn, then lasts until the next long rest.';
+  await notes.fill(long);
+  const wraps = await notes.evaluate((node) => {
+    const el = node as HTMLTextAreaElement;
+    return el.scrollHeight > el.clientHeight || el.clientHeight > 40;
+  });
+  expect(wraps).toBe(true);
+});
