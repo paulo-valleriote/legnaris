@@ -122,6 +122,24 @@ func (e *FlagValueError) Error() string {
 	return fmt.Sprintf("field '%s' must be 0 or 1", e.Key)
 }
 
+type ValueOutOfRangeError struct {
+	Key   string
+	Value float64
+	Min   *float64
+	Max   *float64
+}
+
+func (e *ValueOutOfRangeError) Error() string {
+	switch {
+	case e.Min != nil && e.Max != nil:
+		return fmt.Sprintf("field '%s' must be between %g and %g", e.Key, *e.Min, *e.Max)
+	case e.Min != nil:
+		return fmt.Sprintf("field '%s' must be at least %g", e.Key, *e.Min)
+	default:
+		return fmt.Sprintf("field '%s' must be at most %g", e.Key, *e.Max)
+	}
+}
+
 type TextTooLongError struct {
 	Key    string
 	Length int
@@ -305,6 +323,10 @@ func ErrInvalidFieldName(field string, reason string) error {
 
 func ErrUnknownField(key string) error {
 	return &UnknownFieldError{Key: key}
+}
+
+func ErrValueOutOfRange(key string, value float64, minimum, maximum *float64) error {
+	return &ValueOutOfRangeError{Key: key, Value: value, Min: minimum, Max: maximum}
 }
 
 func ErrTextTooLong(key string, length, maxLength int) error {

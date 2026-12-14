@@ -168,7 +168,7 @@ func fifthInventoryGroup() FieldGroup {
 func fifthInventoryShape() FieldGroup {
 	return FieldGroup{
 		fieldNameName:             textField("Name"),
-		fifthInventoryQuantityKey: numField("Quantity", 1),
+		fifthInventoryQuantityKey: nonNegativeField(numField("Quantity", 1)),
 		fifthInventoryWeightKey:   numField("Weight", 0),
 		fifthInventoryAttunedKey:  fifthRecordFlag("Attuned"),
 		fifthInventoryNotesKey:    textField("Notes"),
@@ -232,8 +232,8 @@ func fifthResourcesGroup() FieldGroup {
 			MaxRecords: fifthResourcesMaxRecords,
 			Shape: FieldGroup{
 				fieldNameName:                 textField("Name"),
-				fifthResourceMaxKey:           numField("Max", 0),
-				fifthResourceUsedKey:          stateField(numField("Used", 0)),
+				fifthResourceMaxKey:           nonNegativeField(numField("Max", 0)),
+				fifthResourceUsedKey:          stateField(nonNegativeField(numField("Used", 0))),
 				fifthResourceRechargeShortKey: fifthChoice("Recharge", "Short rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeLongKey:  fifthChoice("Recharge", "Long rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeNoneKey:  fifthChoice("Recharge", "None", 1, fifthResourceRechargeGroup),

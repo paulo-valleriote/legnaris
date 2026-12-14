@@ -69,6 +69,24 @@ func fifthSheet(t *testing.T, tmpl Template, flatUpdates map[string]any) map[str
 	return calc.Merged
 }
 
+func fifthStoredSheet(t *testing.T, tmpl Template, flatValues map[string]any) map[string]any {
+	t.Helper()
+	dag := fifthDAG(t, tmpl)
+	seeded := fifthSeedFields(tmpl.Fields, true)
+	flat, err := maputils.FlattenPathKeys(fifthSeedFields(tmpl.Fields, false))
+	require.NoError(t, err)
+	for key, value := range flatValues {
+		flat[key] = value
+	}
+
+	dag.mu.RLock()
+	derived, err := dag.recalculateFromLocked(map[string]any{}, map[string]any{}, flat, nil)
+	dag.mu.RUnlock()
+	require.NoError(t, err)
+	require.NoError(t, maputils.ApplyUpdates(seeded, derived))
+	return seeded
+}
+
 func fifthValue(t *testing.T, data map[string]any, key string) float64 {
 	t.Helper()
 	value, ok := maputils.Get(data, strings.Split(key, "."))

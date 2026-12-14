@@ -2327,7 +2327,8 @@
                   "label": "Primary Hit Dice spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2378,7 +2379,8 @@
                   "label": "d6 Hit Dice spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2428,7 +2430,8 @@
                   "label": "d8 Hit Dice spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2478,7 +2481,8 @@
                   "label": "d10 Hit Dice spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2528,7 +2532,8 @@
                   "label": "d12 Hit Dice spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2755,7 +2760,8 @@
                   "label": "Level 1 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2807,7 +2813,8 @@
                   "label": "Level 2 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2859,7 +2866,8 @@
                   "label": "Level 3 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2911,7 +2919,8 @@
                   "label": "Level 4 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -2963,7 +2972,8 @@
                   "label": "Level 5 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3015,7 +3025,8 @@
                   "label": "Level 6 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3067,7 +3078,8 @@
                   "label": "Level 7 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3119,7 +3131,8 @@
                   "label": "Level 8 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3171,7 +3184,8 @@
                   "label": "Level 9 spell slots spent",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Spent"
+                  "column_label": "Spent",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3232,7 +3246,8 @@
                   "label": "Pact Magic slots used",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Used"
+                  "column_label": "Used",
+                  "min": 0
                 }
               },
               "remaining": {
@@ -3706,7 +3721,8 @@
               "type": "number",
               "label": "Copper pieces",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0
             }
           },
           "sp": {
@@ -3714,7 +3730,8 @@
               "type": "number",
               "label": "Silver pieces",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0
             }
           },
           "ep": {
@@ -3722,7 +3739,8 @@
               "type": "number",
               "label": "Electrum pieces",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0
             }
           },
           "gp": {
@@ -3730,7 +3748,8 @@
               "type": "number",
               "label": "Gold pieces",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0
             }
           },
           "pp": {
@@ -3738,7 +3757,8 @@
               "type": "number",
               "label": "Platinum pieces",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0
             }
           }
         }
@@ -4054,7 +4074,8 @@
                     "type": "number",
                     "label": "Quantity",
                     "is_editable": true,
-                    "default": 1
+                    "default": 1,
+                    "min": 0
                   }
                 },
                 "weight": {
@@ -4229,7 +4250,8 @@
                     "type": "number",
                     "label": "Max",
                     "is_editable": true,
-                    "default": 0
+                    "default": 0,
+                    "min": 0
                   }
                 },
                 "name": {
@@ -4275,7 +4297,8 @@
                     "type": "number",
                     "label": "Used",
                     "is_editable": true,
-                    "default": 0
+                    "default": 0,
+                    "min": 0
                   }
                 }
               }

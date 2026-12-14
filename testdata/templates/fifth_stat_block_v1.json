@@ -2799,7 +2799,8 @@
                 "label": "Maximum uses",
                 "is_editable": true,
                 "default": 0,
-                "column_label": "Max"
+                "column_label": "Max",
+                "min": 0
               }
             },
             "name": {
@@ -2846,7 +2847,8 @@
                 "label": "Used uses",
                 "is_editable": true,
                 "default": 0,
-                "column_label": "Used"
+                "column_label": "Used",
+                "min": 0
               }
             }
           }
