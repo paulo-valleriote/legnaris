@@ -143,6 +143,8 @@ type FieldSchemaDTO struct {
 	Flag             bool             `json:"flag,omitempty"`
 	Min              *float64         `json:"min,omitempty"`
 	Max              *float64         `json:"max,omitempty"`
+	Integer          bool             `json:"integer,omitempty"`
+	Allowed          []float64        `json:"allowed,omitempty"`
 	MaxLength        *int             `json:"max_length,omitempty"`
 	Aggregate        *AggregateSchema `json:"aggregate,omitempty"`
 }
@@ -326,6 +328,8 @@ func (s *FieldSchema) toDTO() *FieldSchemaDTO {
 		Flag:             s.Flag,
 		Min:              clonePtr(s.Min),
 		Max:              clonePtr(s.Max),
+		Integer:          s.Integer,
+		Allowed:          slices.Clone(s.Allowed),
 		MaxLength:        clonePtr(s.MaxLength),
 		Aggregate:        s.Aggregate.Clone(),
 	}

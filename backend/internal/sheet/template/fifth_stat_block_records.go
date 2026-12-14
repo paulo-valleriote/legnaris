@@ -118,7 +118,7 @@ func fifthStatBlockActionsShape() FieldGroup {
 	notes := fifthStatBlockText("Notes", 120)
 	notes.Schema.ColumnLabel = "Notes"
 
-	misc := numField("To hit misc", 0)
+	misc := wholeRange(numField("To hit misc", 0), -20, 20)
 	misc.Schema.ColumnLabel = fifthStatBlockColumnMisc
 
 	formula, dependsOn := fifthStatBlockActionToHitFormula()
@@ -182,10 +182,10 @@ func fifthStatBlockResourcesList() *ListSchema {
 	name := fifthStatBlockText("Resource name", 60)
 	name.Schema.ColumnLabel = fifthStatBlockColumnName
 
-	maximum := nonNegativeField(numField("Maximum uses", 0))
+	maximum := wholeRange(numField("Maximum uses", 0), 0, 50)
 	maximum.Schema.ColumnLabel = "Max"
 
-	used := stateField(nonNegativeField(numField("Used uses", 0)))
+	used := stateField(wholeRange(numField("Used uses", 0), 0, 50))
 	used.Schema.ColumnLabel = "Used"
 
 	remaining := calcField(

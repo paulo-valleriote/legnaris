@@ -33,7 +33,7 @@ func fifthPrimaryHitDiePool() FieldNode {
 	countPath := []string{fifthHitDiceSection, fifthHitDiePrimaryKey, fifthHitDieCountKey}
 	spentPath := []string{fifthHitDiceSection, fifthHitDiePrimaryKey, fifthHitDieSpentKey}
 
-	size := generatableNumber(numField("Hit Die size", 8), 6, 12)
+	size := allowedNumbers(wholeNumber(generatableNumber(numField("Hit Die size", 8), 4, 12)), 4, 6, 8, 10, 12)
 	size.Schema.GenerationValues = []float64{6, 8, 10, 12}
 	size.Schema.ColumnLabel = "Size"
 	count := calcField(
@@ -42,7 +42,7 @@ func fifthPrimaryHitDiePool() FieldNode {
 		fifthPrimaryHitDieDependencies()...,
 	)
 	count.Schema.ColumnLabel = fifthCountColumnLabel
-	spent := nonNegativeField(numField("Primary Hit Dice spent", 0))
+	spent := wholeRange(numField("Primary Hit Dice spent", 0), 0, 20)
 	spent.Schema.ColumnLabel = fifthSpentColumnLabel
 	remaining := calcField(
 		"Primary Hit Dice remaining",
@@ -69,9 +69,9 @@ func fifthExtraHitDiePool(size string) FieldNode {
 	extraPath := []string{fifthHitDiceSection, size, fifthHitDieExtraKey}
 	spentPath := []string{fifthHitDiceSection, size, fifthHitDieSpentKey}
 
-	extra := numField(size+" Hit Dice extra", 0)
+	extra := wholeRange(numField(size+" Hit Dice extra", 0), 0, 20)
 	extra.Schema.ColumnLabel = "Extra"
-	spent := nonNegativeField(numField(size+" Hit Dice spent", 0))
+	spent := wholeRange(numField(size+" Hit Dice spent", 0), 0, 20)
 	spent.Schema.ColumnLabel = fifthSpentColumnLabel
 	remaining := calcField(
 		size+" Hit Dice remaining",

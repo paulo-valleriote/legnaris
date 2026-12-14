@@ -335,7 +335,7 @@ func fifthArmorGroup(includeNatural bool) FieldGroup {
 }
 
 func fifthChoice(label, option string, def float64, group string) FieldNode {
-	node := numField(label, def)
+	node := wholeRange(numField(label, def), 0, 1)
 	node.Schema.ExclusiveGroup = group
 	node.Schema.OptionLabel = option
 	return node

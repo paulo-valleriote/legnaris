@@ -60,10 +60,10 @@ func TestOutputSchema_ContentChecks(t *testing.T) {
 		assert.Equal(t, []any{6.0, 8.0, 10.0, 12.0}, size["enum"])
 	})
 
-	t.Run("Happy path: spell slots carry a non-negative minimum", func(t *testing.T) {
+	t.Run("Happy path: spell slots carry a minimum of 0 and a maximum of 4", func(t *testing.T) {
 		total := schemaNode(t, character, "spellcasting", "slot1", "total")
 		assert.InDelta(t, 0.0, total["minimum"], 1e-9)
-		assert.NotContains(t, total, "maximum")
+		assert.InDelta(t, 4.0, total["maximum"], 1e-9)
 	})
 
 	t.Run("Happy path: save proficiencies are generatable flags", func(t *testing.T) {
@@ -109,7 +109,7 @@ func TestSystemPrompt_ContentChecks(t *testing.T) {
 	require.NoError(t, err)
 
 	t.Run("Happy path: the hit die lists its four allowed values", func(t *testing.T) {
-		assert.Contains(t, character, "hitDice.primary.size (Hit Die size, number) [min 6, max 12, one of: 6, 8, 10, 12]")
+		assert.Contains(t, character, "hitDice.primary.size (Hit Die size, number) [min 4, max 12, one of: 6, 8, 10, 12]")
 	})
 
 	t.Run("Happy path: the challenge rating is not a field the model fills in", func(t *testing.T) {

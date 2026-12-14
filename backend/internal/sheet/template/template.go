@@ -87,6 +87,8 @@ type FieldSchema struct {
 	Flag             bool             `bson:"flag,omitempty"`
 	Min              *float64         `bson:"min,omitempty"`
 	Max              *float64         `bson:"max,omitempty"`
+	Integer          bool             `bson:"integer,omitempty"`
+	Allowed          []float64        `bson:"allowed,omitempty"`
 	MaxLength        *int             `bson:"max_length,omitempty"`
 	Aggregate        *AggregateSchema `bson:"aggregate,omitempty"`
 }

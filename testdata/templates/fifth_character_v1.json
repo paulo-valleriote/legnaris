@@ -97,7 +97,8 @@
               "generatable": true,
               "prefer_default": true,
               "min": 1,
-              "max": 20
+              "max": 20,
+              "integer": true
             }
           },
           "languages": {
@@ -2063,7 +2064,10 @@
               "is_editable": true,
               "default": 1,
               "exclusive_group": "perceptionChoice",
-              "option_label": "None"
+              "option_label": "None",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceAdvantage": {
@@ -2073,7 +2077,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "perceptionChoice",
-              "option_label": "+5 (Advantage)"
+              "option_label": "+5 (Advantage)",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceDisadvantage": {
@@ -2083,7 +2090,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "perceptionChoice",
-              "option_label": "-5 (Disadvantage)"
+              "option_label": "-5 (Disadvantage)",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "perception": {
@@ -2121,7 +2131,10 @@
               "is_editable": true,
               "default": 1,
               "exclusive_group": "armorChoice",
-              "option_label": "None"
+              "option_label": "None",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceLight": {
@@ -2131,7 +2144,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Light armor"
+              "option_label": "Light armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceMedium": {
@@ -2141,7 +2157,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Medium armor"
+              "option_label": "Medium armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceHeavy": {
@@ -2151,7 +2170,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Heavy armor"
+              "option_label": "Heavy armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceBarbarian": {
@@ -2161,7 +2183,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Barbarian"
+              "option_label": "Barbarian",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceMonk": {
@@ -2171,7 +2196,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Monk"
+              "option_label": "Monk",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "base": {
@@ -2281,8 +2309,16 @@
                   "default": 8,
                   "column_label": "Size",
                   "generatable": true,
-                  "min": 6,
-                  "max": 12
+                  "min": 4,
+                  "max": 12,
+                  "integer": true,
+                  "allowed": [
+                    4,
+                    6,
+                    8,
+                    10,
+                    12
+                  ]
                 }
               },
               "count": {
@@ -2328,7 +2364,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2370,7 +2408,10 @@
                   "label": "d6 Hit Dice extra",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Extra"
+                  "column_label": "Extra",
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2380,7 +2421,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2421,7 +2464,10 @@
                   "label": "d8 Hit Dice extra",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Extra"
+                  "column_label": "Extra",
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2431,7 +2477,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2472,7 +2520,10 @@
                   "label": "d10 Hit Dice extra",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Extra"
+                  "column_label": "Extra",
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2482,7 +2533,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2523,7 +2576,10 @@
                   "label": "d12 Hit Dice extra",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Extra"
+                  "column_label": "Extra",
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2533,7 +2589,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 20,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2577,7 +2635,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Strength"
+              "option_label": "Strength",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityDexterity": {
@@ -2587,7 +2648,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Dexterity"
+              "option_label": "Dexterity",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityConstitution": {
@@ -2597,7 +2661,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Constitution"
+              "option_label": "Constitution",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityIntelligence": {
@@ -2607,7 +2674,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Intelligence"
+              "option_label": "Intelligence",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityWisdom": {
@@ -2617,7 +2687,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Wisdom"
+              "option_label": "Wisdom",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityCharisma": {
@@ -2627,7 +2700,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "spellcastingAbility",
-              "option_label": "Charisma"
+              "option_label": "Charisma",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "abilityMod": {
@@ -2738,7 +2814,10 @@
               "type": "number",
               "label": "Prepared spell limit",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0,
+              "max": 30,
+              "integer": true
             }
           },
           "slot1": {
@@ -2751,7 +2830,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2761,7 +2842,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2804,7 +2887,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2814,7 +2899,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2857,7 +2944,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2867,7 +2956,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2910,7 +3001,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2920,7 +3013,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -2963,7 +3058,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -2973,7 +3070,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3016,7 +3115,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -3026,7 +3127,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3069,7 +3172,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -3079,7 +3184,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3122,7 +3229,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -3132,7 +3241,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3175,7 +3286,9 @@
                   "default": 0,
                   "column_label": "Total",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "spent": {
@@ -3185,7 +3298,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Spent",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3228,7 +3343,9 @@
                   "default": 0,
                   "column_label": "Count",
                   "generatable": true,
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "level": {
@@ -3237,7 +3354,10 @@
                   "label": "Pact Magic slot level",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Level"
+                  "column_label": "Level",
+                  "min": 0,
+                  "max": 5,
+                  "integer": true
                 }
               },
               "used": {
@@ -3247,7 +3367,9 @@
                   "is_editable": true,
                   "default": 0,
                   "column_label": "Used",
-                  "min": 0
+                  "min": 0,
+                  "max": 4,
+                  "integer": true
                 }
               },
               "remaining": {
@@ -3406,7 +3528,10 @@
               "type": "number",
               "label": "Heavy armor Strength requirement",
               "is_editable": true,
-              "default": 0
+              "default": 0,
+              "min": 0,
+              "max": 30,
+              "integer": true
             }
           },
           "hp": {
@@ -3441,7 +3566,10 @@
                   "label": "Hit point misc",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Misc"
+                  "column_label": "Misc",
+                  "min": -100,
+                  "max": 500,
+                  "integer": true
                 }
               },
               "max": {
@@ -3486,7 +3614,10 @@
                   "label": "Current hit points",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Current"
+                  "column_label": "Current",
+                  "min": 0,
+                  "max": 1000,
+                  "integer": true
                 }
               },
               "temp": {
@@ -3495,7 +3626,10 @@
                   "label": "Temporary hit points",
                   "is_editable": true,
                   "default": 0,
-                  "column_label": "Temporary"
+                  "column_label": "Temporary",
+                  "min": 0,
+                  "max": 1000,
+                  "integer": true
                 }
               }
             },
@@ -3722,7 +3856,9 @@
               "label": "Copper pieces",
               "is_editable": true,
               "default": 0,
-              "min": 0
+              "min": 0,
+              "max": 1000000,
+              "integer": true
             }
           },
           "sp": {
@@ -3731,7 +3867,9 @@
               "label": "Silver pieces",
               "is_editable": true,
               "default": 0,
-              "min": 0
+              "min": 0,
+              "max": 1000000,
+              "integer": true
             }
           },
           "ep": {
@@ -3740,7 +3878,9 @@
               "label": "Electrum pieces",
               "is_editable": true,
               "default": 0,
-              "min": 0
+              "min": 0,
+              "max": 1000000,
+              "integer": true
             }
           },
           "gp": {
@@ -3749,7 +3889,9 @@
               "label": "Gold pieces",
               "is_editable": true,
               "default": 0,
-              "min": 0
+              "min": 0,
+              "max": 1000000,
+              "integer": true
             }
           },
           "pp": {
@@ -3758,7 +3900,9 @@
               "label": "Platinum pieces",
               "is_editable": true,
               "default": 0,
-              "min": 0
+              "min": 0,
+              "max": 1000000,
+              "integer": true
             }
           }
         }
@@ -3784,7 +3928,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Charisma"
+                    "option_label": "Charisma",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "abilityConstitution": {
@@ -3794,7 +3941,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Constitution"
+                    "option_label": "Constitution",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "abilityDexterity": {
@@ -3804,7 +3954,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Dexterity"
+                    "option_label": "Dexterity",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "abilityIntelligence": {
@@ -3814,7 +3967,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Intelligence"
+                    "option_label": "Intelligence",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "abilityStrength": {
@@ -3824,7 +3980,10 @@
                     "is_editable": true,
                     "default": 1,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Strength"
+                    "option_label": "Strength",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "abilityWisdom": {
@@ -3834,7 +3993,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "attackAbility",
-                    "option_label": "Wisdom"
+                    "option_label": "Wisdom",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "damage": {
@@ -3909,7 +4071,10 @@
                     "type": "number",
                     "label": "Misc",
                     "is_editable": true,
-                    "default": 0
+                    "default": 0,
+                    "min": -20,
+                    "max": 20,
+                    "integer": true
                   }
                 },
                 "name": {
@@ -4075,7 +4240,9 @@
                     "label": "Quantity",
                     "is_editable": true,
                     "default": 1,
-                    "min": 0
+                    "min": 0,
+                    "max": 10000,
+                    "integer": true
                   }
                 },
                 "weight": {
@@ -4083,7 +4250,9 @@
                     "type": "number",
                     "label": "Weight",
                     "is_editable": true,
-                    "default": 0
+                    "default": 0,
+                    "min": 0,
+                    "max": 1000
                   }
                 }
               }
@@ -4188,7 +4357,10 @@
                     "type": "number",
                     "label": "Level",
                     "is_editable": true,
-                    "default": 0
+                    "default": 0,
+                    "min": 0,
+                    "max": 9,
+                    "integer": true
                   }
                 },
                 "name": {
@@ -4251,7 +4423,9 @@
                     "label": "Max",
                     "is_editable": true,
                     "default": 0,
-                    "min": 0
+                    "min": 0,
+                    "max": 50,
+                    "integer": true
                   }
                 },
                 "name": {
@@ -4269,7 +4443,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "resourceRecharge",
-                    "option_label": "Long rest"
+                    "option_label": "Long rest",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "rechargeNone": {
@@ -4279,7 +4456,10 @@
                     "is_editable": true,
                     "default": 1,
                     "exclusive_group": "resourceRecharge",
-                    "option_label": "None"
+                    "option_label": "None",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "rechargeShort": {
@@ -4289,7 +4469,10 @@
                     "is_editable": true,
                     "default": 0,
                     "exclusive_group": "resourceRecharge",
-                    "option_label": "Short rest"
+                    "option_label": "Short rest",
+                    "min": 0,
+                    "max": 1,
+                    "integer": true
                   }
                 },
                 "used": {
@@ -4298,7 +4481,9 @@
                     "label": "Used",
                     "is_editable": true,
                     "default": 0,
-                    "min": 0
+                    "min": 0,
+                    "max": 50,
+                    "integer": true
                   }
                 }
               }

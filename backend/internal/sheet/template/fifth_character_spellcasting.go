@@ -66,7 +66,7 @@ func fifthSpellcastingGroup() FieldGroup {
 	group[fifthSpellAbilityModKey] = abilityMod
 	group[fifthSpellAttackKey] = attack
 	group[fifthSpellSaveDCKey] = saveDC
-	group[fifthPreparedLimitKey] = numField("Prepared spell limit", 0)
+	group[fifthPreparedLimitKey] = wholeRange(numField("Prepared spell limit", 0), 0, 30)
 
 	for level := 1; level <= 9; level++ {
 		key := fifthSpellSlotKey(level)
@@ -100,9 +100,9 @@ func fifthSpellSlotGroup(level int, key string) FieldNode {
 	totalPath := []string{fifthSpellcastingSection, key, fieldNameTotal}
 	spentPath := []string{fifthSpellcastingSection, key, fifthSpellSlotSpentKey}
 
-	total := generatableNumberMin(numField(fmt.Sprintf("Level %d spell slots", level), 0), 0)
+	total := wholeNumber(generatableNumber(numField(fmt.Sprintf("Level %d spell slots", level), 0), 0, 4))
 	total.Schema.ColumnLabel = fifthTotalColumnLabel
-	spent := nonNegativeField(numField(fmt.Sprintf("Level %d spell slots spent", level), 0))
+	spent := wholeRange(numField(fmt.Sprintf("Level %d spell slots spent", level), 0), 0, 4)
 	spent.Schema.ColumnLabel = fifthSpentColumnLabel
 	remaining := calcField(
 		fmt.Sprintf("Level %d spell slots remaining", level),
@@ -128,11 +128,11 @@ func fifthPactMagicGroup() FieldNode {
 	countPath := []string{fifthSpellcastingSection, fifthPactKey, fifthPactCountKey}
 	usedPath := []string{fifthSpellcastingSection, fifthPactKey, fifthPactUsedKey}
 
-	count := generatableNumberMin(numField("Pact Magic slots", 0), 0)
+	count := wholeNumber(generatableNumber(numField("Pact Magic slots", 0), 0, 4))
 	count.Schema.ColumnLabel = fifthCountColumnLabel
-	level := numField("Pact Magic slot level", 0)
+	level := wholeRange(numField("Pact Magic slot level", 0), 0, 5)
 	level.Schema.ColumnLabel = "Level"
-	used := nonNegativeField(numField("Pact Magic slots used", 0))
+	used := wholeRange(numField("Pact Magic slots used", 0), 0, 4)
 	used.Schema.ColumnLabel = "Used"
 	remaining := calcField(
 		"Pact Magic slots remaining",

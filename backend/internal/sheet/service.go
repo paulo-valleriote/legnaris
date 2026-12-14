@@ -839,12 +839,14 @@ func translateRepoErr(op string, err error) error {
 	return apperr.NewError(apperr.CodeInternal, "failed to "+op+" sheet", err)
 }
 
+const errorDetailField = "field"
+
 func translateOutOfRangeErr(err error) error {
 	var outOfRange *template.ValueOutOfRangeError
 	if !errors.As(err, &outOfRange) {
 		return nil
 	}
-	details := map[string]any{"field": outOfRange.Key}
+	details := map[string]any{errorDetailField: outOfRange.Key}
 	if outOfRange.Min != nil {
 		details["min"] = *outOfRange.Min
 	}
@@ -852,6 +854,20 @@ func translateOutOfRangeErr(err error) error {
 		details["max"] = *outOfRange.Max
 	}
 	return apperr.NewError(apperr.CodeInvalidRequest, outOfRange.Error(), err).WithDetails(details)
+}
+
+func translateValueTypeErr(err error) error {
+	var notWhole *template.ValueNotWholeError
+	if errors.As(err, &notWhole) {
+		return apperr.NewError(apperr.CodeInvalidRequest, notWhole.Error(), err).
+			WithDetails(map[string]any{errorDetailField: notWhole.Key})
+	}
+	var notAllowed *template.ValueNotAllowedError
+	if errors.As(err, &notAllowed) {
+		return apperr.NewError(apperr.CodeInvalidRequest, notAllowed.Error(), err).
+			WithDetails(map[string]any{errorDetailField: notAllowed.Key, "allowed": notAllowed.Allowed})
+	}
+	return nil
 }
 
 func translateTemplateTypedErr(err error) error {
@@ -865,6 +881,9 @@ func translateTemplateTypedErr(err error) error {
 	}
 	if rangeErr := translateOutOfRangeErr(err); rangeErr != nil {
 		return rangeErr
+	}
+	if valueErr := translateValueTypeErr(err); valueErr != nil {
+		return valueErr
 	}
 	if nestedErr := translateNestedErr(err); nestedErr != nil {
 		return nestedErr

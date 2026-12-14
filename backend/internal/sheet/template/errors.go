@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 )
 
 type InvalidTemplateStateError struct {
@@ -138,6 +139,27 @@ func (e *ValueOutOfRangeError) Error() string {
 	default:
 		return fmt.Sprintf("field '%s' must be at most %g", e.Key, *e.Max)
 	}
+}
+
+type ValueNotWholeError struct {
+	Key string
+}
+
+func (e *ValueNotWholeError) Error() string {
+	return fmt.Sprintf("field '%s' must be a whole number", e.Key)
+}
+
+type ValueNotAllowedError struct {
+	Key     string
+	Allowed []float64
+}
+
+func (e *ValueNotAllowedError) Error() string {
+	options := make([]string, len(e.Allowed))
+	for i, value := range e.Allowed {
+		options[i] = fmt.Sprintf("%g", value)
+	}
+	return fmt.Sprintf("field '%s' must be one of %s", e.Key, strings.Join(options, ", "))
 }
 
 type TextTooLongError struct {
@@ -327,6 +349,14 @@ func ErrUnknownField(key string) error {
 
 func ErrValueOutOfRange(key string, value float64, minimum, maximum *float64) error {
 	return &ValueOutOfRangeError{Key: key, Value: value, Min: minimum, Max: maximum}
+}
+
+func ErrValueNotWhole(key string) error {
+	return &ValueNotWholeError{Key: key}
+}
+
+func ErrValueNotAllowed(key string, allowed []float64) error {
+	return &ValueNotAllowedError{Key: key, Allowed: allowed}
 }
 
 func ErrTextTooLong(key string, length, maxLength int) error {

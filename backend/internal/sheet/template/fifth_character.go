@@ -117,7 +117,7 @@ var fifthPassiveOrder = []string{
 }
 
 func fifthCharacterIdentityGroup() FieldGroup {
-	level := preferDefault(generatableNumber(numField("Level", 1), 1, 20))
+	level := wholeNumber(preferDefault(generatableNumber(numField("Level", 1), 1, 20)))
 	jack := numField("Jack of All Trades", 0)
 	jack.Schema.Flag = true
 	proficiency := calcField(
