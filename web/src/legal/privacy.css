@@ -19,6 +19,7 @@
   max-width: var(--lg-size-narrow-max);
   font-size: var(--lg-type-16);
   line-height: var(--lg-line-normal);
+  overflow-wrap: anywhere;
 }
 
 .lg-privacy__body h1 {
