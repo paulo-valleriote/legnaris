@@ -139,7 +139,6 @@ export function createDemoEditStore(
         editedPaths.add(path);
       }
     }
-    applyDerived(data, derive);
 
     const invalidPaths = new Map(state.invalidPaths);
     for (const path of effective.keys()) {
@@ -283,9 +282,12 @@ export function createDemoEditStore(
         return;
       }
       saveWindow.record();
+      const saved = cloneTree(state.data) as Record<string, unknown>;
+      applyDerived(saved, derive);
       commit({
         ...state,
-        defaults: cloneTree(state.data) as Record<string, unknown>,
+        data: saved,
+        defaults: cloneTree(saved) as Record<string, unknown>,
         editedPaths: new Set<string>(),
         invalidPaths: new Map<string, string>(),
         savedDice: state.dice,
@@ -301,10 +303,20 @@ export function createDemoEditStore(
         return;
       }
       previewWindow.record();
+      const next = cloneTree(state.data) as Record<string, unknown>;
+      applyDerived(next, derive);
+      const recalculated = new Set<string>();
+      for (const path of derive(state.data).keys()) {
+        if (!Object.is(readPath(state.data, path), readPath(next, path))) {
+          recalculated.add(path);
+        }
+      }
       commit({
         ...state,
+        data: next,
         isPreviewing: false,
         previewedRevision: state.revision,
+        previewMarks: { modified: new Set(state.editedPaths), recalculated },
         previewError: undefined,
         previewErrorKind: undefined,
       });

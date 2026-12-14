@@ -1172,8 +1172,8 @@ invented level 3 Cleric in `fifth_demo_character.ts` decoded from the `fifth_cha
 so the sample derives the same values the server Template does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
 API or auth call and resets on every mount; it supplies no reset binding, so no Reset bar is drawn.
 Given a `pendingAction`, it wraps the sheet in `PendingCardOverrideProvider`
-(`pending_card.tsx`): the pending card keeps Discard but replaces Preview and Save with that action
-and `not saved yet` with the override note, so the demo never offers a save it cannot keep.
+(`pending_card.tsx`): the pending card keeps Discard and Preview and replaces Save with that action
+and `not saved yet` with the override note, so the demo never offers a save it cannot keep (LGN-636).
 
 Any unsaved value or Dice edit on a preset floats the pending-changes bar (`pending_card.tsx`, fed by the pure
 `pending_changes.ts`): the only save surface of a preset sheet, which draws no footer.
