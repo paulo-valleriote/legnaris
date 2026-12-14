@@ -196,6 +196,12 @@ func textField(label string) FieldNode {
 	}}
 }
 
+func nonNegativeField(node FieldNode) FieldNode {
+	zero := 0.0
+	node.Schema.Min = &zero
+	return node
+}
+
 func generatableNumber(node FieldNode, lo, hi float64) FieldNode {
 	node.Schema.Generatable = true
 	node.Schema.Min = &lo

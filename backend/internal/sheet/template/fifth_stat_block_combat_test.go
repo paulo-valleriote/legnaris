@@ -58,12 +58,12 @@ func TestFifthStatBlock_XP(t *testing.T) {
 	}
 
 	t.Run("Edge: a CR above 30 keeps the CR-30 value through the lookup clamp", func(t *testing.T) {
-		data := fifthSheet(t, statBlock, map[string]any{"identity.challengeRating": float64(31)})
+		data := fifthStoredSheet(t, statBlock, map[string]any{"identity.challengeRating": float64(31)})
 		assert.InDelta(t, 155000, fifthValue(t, data, "experience.xp"), 1e-9)
 	})
 
 	t.Run("Edge: a negative CR keeps the CR-0 value through the lookup clamp", func(t *testing.T) {
-		data := fifthSheet(t, statBlock, map[string]any{"identity.challengeRating": float64(-1)})
+		data := fifthStoredSheet(t, statBlock, map[string]any{"identity.challengeRating": float64(-1)})
 		assert.InDelta(t, 10, fifthValue(t, data, "experience.xp"), 1e-9)
 	})
 }

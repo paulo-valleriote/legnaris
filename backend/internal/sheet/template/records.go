@@ -151,10 +151,16 @@ func validateRecordField(listPath string, list ListSchema, recordID, field strin
 
 	validationNode := Node{Path: Path(strings.Split(fullPath, "."))}
 	validationNode.isFlag = schema.Flag
+	validationNode.isNumber = schema.Type == fieldTypeNumber
+	validationNode.min = schema.Min
+	validationNode.max = schema.Max
 	if schema.MaxLength != nil {
 		validationNode.maxLength = *schema.MaxLength
 	}
 	if err := validationNode.checkFlagValue(value); err != nil {
+		return err
+	}
+	if err := validationNode.checkNumberRange(value); err != nil {
 		return err
 	}
 	return validationNode.checkTextLength(value)
