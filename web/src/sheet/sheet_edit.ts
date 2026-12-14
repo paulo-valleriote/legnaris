@@ -429,6 +429,24 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
     }, SAVED_CONFIRMATION_MS);
   };
 
+  const seedBlankDerivedRecord = (
+    listPath: string,
+    recordID: string,
+    shape: Readonly<Record<string, FieldSchema>>,
+  ): void => {
+    const data = cloneTree(state.data) as Record<string, unknown>;
+    let changed = false;
+    for (const [name, schema] of Object.entries(shape)) {
+      if (!schema.isEditable && schema.formula !== undefined && schema.defaultValue === 0) {
+        setPathValue(data, `${listPath}.${recordID}.${name}`, 0);
+        changed = true;
+      }
+    }
+    if (changed) {
+      commit({ ...state, data, revision: state.revision + 1 });
+    }
+  };
+
   const applyWrites = (writes: ReadonlyMap<string, unknown>): void => {
     const effective = new Map<string, unknown>();
     for (const [path, value] of writes) {
@@ -601,6 +619,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         }
       }
       applyWrites(writes);
+      seedBlankDerivedRecord(listPath, recordID, list.shape);
       return recordID;
     },
 

@@ -543,6 +543,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `inventory.attuned` counts the non-zero `attuned` flags; an empty list gives 0, a quantity of 0
   adds nothing, and attunement is shown, never blocked. Coins stay static leaves outside the list,
   so they never enter the total.
+  A new row's formula fields that come to 0 (`lineWeight`) show 0 at once on the real sheet and the demo, without recalculating anything else and without being sent on save (LGN-634). In record lists only `notes` and `text` columns are multi-line textareas that start one line tall and grow with their content; other text columns stay single-line inputs. Below 40rem the text columns take the full row width so long names and notes stay readable at 320 px.
 - **Features and feats (character Records)** — `features.list` (capacity 50) with `name`, `source`
   and `text`, all text.
 - **Spells (character Records)** — `spells.list` (capacity 100) with `name`, `level` (0 for a

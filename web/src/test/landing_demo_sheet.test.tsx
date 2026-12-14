@@ -199,6 +199,19 @@ describe('the landing 5E demo sheet', () => {
     }
   });
 
+  it('Happy path: the demo lists offer add, move and remove controls in edit mode (LGN-634)', async () => {
+    const user = userEvent.setup();
+    render(<FifthDemoSheet />);
+    await openEditMode(user);
+
+    const attacks = screen.getAllByTestId('compose-record-table')[0] as HTMLElement;
+    expect(within(attacks).getByRole('button', { name: /^Add to / })).toBeEnabled();
+    const remove = within(attacks).getAllByRole('button', { name: /^Remove / })[0];
+    await user.click(remove);
+    expect(within(attacks).queryAllByTestId('compose-record-row').length).toBeGreaterThan(0);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('Happy path: an edit and a roll each report the first demo interaction', async () => {
     const onInteract = vi.fn();
     const user = userEvent.setup();

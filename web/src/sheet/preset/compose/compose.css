@@ -854,7 +854,7 @@
   .lg-compose-record__header,
   .lg-compose-record__row {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
     align-items: center;
   }
 
@@ -895,6 +895,10 @@
   .lg-compose-record__label {
     display: block;
   }
+
+  .lg-compose-record__cell--text {
+    flex: 1 1 100%;
+  }
 }
 
 .lg-compose-record__empty {
@@ -905,6 +909,12 @@
 
 .lg-compose-record__add {
   display: flex;
+}
+
+.lg-compose-record textarea.lg-field {
+  min-block-size: var(--lg-size-control);
+  max-block-size: none;
+  padding-block: var(--lg-space-8);
 }
 
 @media (min-width: 40.0625rem) {
@@ -1144,6 +1154,25 @@
 }
 
 .lg-compose-record__move {
+  min-inline-size: var(--lg-size-control);
+  min-block-size: var(--lg-size-control);
+}
+
+.lg-compose-record__name {
+  flex: 1 1 0;
+  min-inline-size: 6rem;
+  overflow-wrap: anywhere;
+}
+
+.lg-compose-record__actions {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.lg-compose-record__actions > .lg-button {
+  flex: none;
   min-inline-size: var(--lg-size-control);
   min-block-size: var(--lg-size-control);
 }

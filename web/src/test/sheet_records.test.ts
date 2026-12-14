@@ -81,7 +81,7 @@ describe('record lists in the edit store', () => {
       optionB: 0,
       position: 2,
     });
-    expect(record(store, id ?? '')).not.toHaveProperty('derivedTotal');
+    expect(record(store, id ?? '')).toMatchObject({ derivedTotal: 0 });
     expect(store.getPendingDelta()).toMatchObject({
       inventory: { items: { [id ?? '']: { name: '', quantity: 1, position: 2 } } },
     });

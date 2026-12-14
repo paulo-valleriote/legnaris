@@ -4,6 +4,7 @@ import { FIFTH_DEMO_SHEET, FIFTH_DEMO_TEMPLATE } from '../landing/fifth_demo_cha
 import { createDemoEditStore } from '../landing/demo_store';
 import { templateDerivation } from '../landing/template_derivation';
 import { pendingCount } from '../sheet/sheet_edit';
+import { orderedRecords } from '../engine/row_identity';
 
 function openDemo() {
   return createDemoEditStore(
@@ -313,6 +314,45 @@ describe('the demo edit store', () => {
 
     expect(read(second, 'abilities.wisdom.score')).toBe(16);
     expect(read(second, 'abilities.wisdom.mod')).toBe(3);
+  });
+});
+
+describe('the demo record lists (LGN-634)', () => {
+  const ATTACKS = 'attacks.list';
+
+  function records(store: ReturnType<typeof openDemo>): string[] {
+    return orderedRecords(ATTACKS, store.getState().data).map((entry) => entry.id);
+  }
+
+  it('Happy path: add, move and remove rows in the attacks list', () => {
+    const store = openDemo();
+    const countBefore = records(store).length;
+
+    const added = store.addRecord?.(ATTACKS);
+    expect(added).toBeDefined();
+    expect(records(store)).toHaveLength(countBefore + 1);
+
+    expect(store.moveRecord?.(ATTACKS, added as string, -1)).toBeDefined();
+    expect(records(store).at(-2)).toBe(added);
+
+    store.removeRecord?.(ATTACKS, added as string);
+    expect(records(store)).toHaveLength(countBefore);
+  });
+
+  it('Happy path: a new inventory row shows a line weight of 0 and leaves the total alone (LGN-634 P3)', () => {
+    const store = openDemo();
+    const totalBefore = valueAtPath(store.getState().data, 'inventory.totalWeight');
+
+    const added = store.addRecord?.('inventory.items') as string;
+
+    expect(valueAtPath(store.getState().data, `inventory.items.${added}.lineWeight`)).toBe(0);
+    expect(valueAtPath(store.getState().data, 'inventory.totalWeight')).toBe(totalBefore);
+  });
+
+  it('Edge: moving the first row up does nothing', () => {
+    const store = openDemo();
+    const first = records(store)[0];
+    expect(store.moveRecord?.(ATTACKS, first, -1)).toBeUndefined();
   });
 });
 
