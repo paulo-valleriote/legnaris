@@ -333,7 +333,7 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 	}
 	preservedCurrent, preserved := preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged, updates)
 	var hitPointCurrent *float64
-	if preserved {
+	if storedCurrent, _, ok := fifthHitPointValues(storedSheet.TemplateID, storedSheet.Data); preserved && (!ok || storedCurrent != preservedCurrent) {
 		hitPointCurrent = &preservedCurrent
 	}
 

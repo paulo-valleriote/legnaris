@@ -50,7 +50,7 @@ func maximumKey(path []string) string {
 	return "max"
 }
 
-func previewAndSavedHitPoints(t *testing.T, templateID string, dags sheettest.DAGMap, stored *sheet.Sheet, path []string, patch map[string]any) (previewCurrent, savedCurrent, savedMaximum float64) {
+func previewAndSavedHitPoints(t *testing.T, templateID string, dags sheettest.DAGMap, stored *sheet.Sheet, path []string, patch map[string]any) (previewCurrent float64, previewHas bool, savedCurrent, savedMaximum float64) {
 	t.Helper()
 	repo := mocks.NewMockRepository(t)
 	repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Twice()
@@ -70,17 +70,17 @@ func previewAndSavedHitPoints(t *testing.T, templateID string, dags sheettest.DA
 	require.NoError(t, err)
 	require.NotNil(t, saved)
 
-	previewValue, ok := maputils.Get(preview, path)
-	require.True(t, ok, "preview must carry the hit point current")
-	previewCurrent, ok = maputils.ToFloat64(previewValue)
-	require.True(t, ok)
+	previewValue, previewHas := maputils.Get(preview, path)
+	if previewHas {
+		previewCurrent, _ = maputils.ToFloat64(previewValue)
+	}
 
 	savedCurrentValue, _ := maputils.Get(saved, path)
 	savedCurrent, _ = maputils.ToFloat64(savedCurrentValue)
 	maximumPath := append(append([]string{}, path[:len(path)-1]...), maximumKey(path))
 	savedMaximumValue, _ := maputils.Get(saved, maximumPath)
 	savedMaximum, _ = maputils.ToFloat64(savedMaximumValue)
-	return previewCurrent, savedCurrent, savedMaximum
+	return previewCurrent, previewHas, savedCurrent, savedMaximum
 }
 
 func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
@@ -100,9 +100,10 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		setHitPoints(t, data, []string{"combat", "hp"}, maxNumber, maxNumber)
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b1", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
 
-		previewCurrent, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
+		previewCurrent, previewHas, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
 			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 30.0}}})
 		assert.InDelta(t, savedMaximum, savedCurrent, 0)
+		assert.True(t, previewHas, "a changed current is part of the preview")
 		assert.InDelta(t, savedCurrent, previewCurrent, 0)
 	})
 
@@ -117,9 +118,10 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		setHitPoints(t, data, []string{"combat", "hp"}, 1, 1)
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b2", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
 
-		previewCurrent, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
+		previewCurrent, previewHas, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
 			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 20.0}}})
 		assert.InDelta(t, savedMaximum, savedCurrent, 0)
+		assert.True(t, previewHas, "a changed current is part of the preview")
 		assert.InDelta(t, savedCurrent, previewCurrent, 0)
 	})
 
@@ -134,10 +136,10 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		setHitPoints(t, data, []string{"combat", "hp"}, 4, 40)
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b3", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
 
-		previewCurrent, savedCurrent, _ := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
+		_, previewHas, savedCurrent, _ := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
 			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 30.0}}})
 		assert.InDelta(t, 4.0, savedCurrent, 0)
-		assert.InDelta(t, savedCurrent, previewCurrent, 0)
+		assert.False(t, previewHas, "an unchanged current is not part of the preview")
 	})
 
 	t.Run("Happy path: a full NPC stat block stays full when its hit points rise", func(t *testing.T) {
@@ -151,9 +153,10 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		setHitPoints(t, data, []string{"hitPoints"}, maxNumber, maxNumber)
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b4", OwnerID: ownerUserID, TemplateID: "fifth_stat_block_v1", Kind: plan.KindNPC, Version: 1, Data: data}
 
-		previewCurrent, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_stat_block_v1", dags, stored, statBlockPath,
+		previewCurrent, previewHas, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_stat_block_v1", dags, stored, statBlockPath,
 			map[string]any{"hitPoints": map[string]any{"count": 10.0}})
 		assert.InDelta(t, savedMaximum, savedCurrent, 0)
+		assert.True(t, previewHas, "a changed current is part of the preview")
 		assert.InDelta(t, savedCurrent, previewCurrent, 0)
 	})
 }
