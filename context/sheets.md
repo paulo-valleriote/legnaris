@@ -1202,7 +1202,7 @@ button, so the card can disappear without dropping focus to the page body, while
 the caret in the field. The status clears after two seconds or on the next edit. The generic footer
 reads the same signal for its `Saved` label and announces it in its own polite live region, cleared
 with the label; the card and the footer never mount together, so one save produces one announcement. The bar is also the roll result's floor: the result panel sits fully above it and moves
-with it. Dice changes are summarised as one `Dice formulas changed` line. A field reverted to its old
+with it; on a tall bar on a phone (320–412 px) its top is clamped to a 16 px edge and it scrolls inside itself (LGN-638, `e2e/dice_panel_mobile.spec.ts`). Dice changes are summarised as one `Dice formulas changed` line. A field reverted to its old
 value while a save is in flight stays pending after that save resolves.
 
 ### Web local records
