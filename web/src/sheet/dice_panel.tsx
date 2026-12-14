@@ -143,6 +143,30 @@ export function floorOffset(viewportHeight: number, floorTop: number | undefined
   return Math.max(0, Math.min(viewportHeight, viewportHeight - floorTop));
 }
 
+const PANEL_EDGE = 16;
+
+export function fitFloorOffset(
+  offset: number,
+  viewportHeight: number,
+  panelHeight: number,
+): number {
+  const room = viewportHeight - panelHeight - 2 * PANEL_EDGE;
+  return Math.max(0, Math.min(offset, room));
+}
+
+function placePanel(element: HTMLElement | null): void {
+  if (element === null) return;
+  const floor = document.querySelector<HTMLElement>(FLOOR_SELECTOR);
+  const offset = fitFloorOffset(
+    floorOffset(window.innerHeight, floor?.getBoundingClientRect().top),
+    window.innerHeight,
+    element.offsetHeight,
+  );
+  if (element.style.getPropertyValue('--dice-floor') !== `${offset}px`) {
+    element.style.setProperty('--dice-floor', `${offset}px`);
+  }
+}
+
 function isFloorNode(node: Node): boolean {
   if (node.nodeType !== Node.ELEMENT_NODE) {
     return false;
@@ -161,14 +185,7 @@ function touchesFloor(records: readonly MutationRecord[]): boolean {
 
 function useFloatAboveFloor(panel: React.RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
-    const place = () => {
-      const floor = document.querySelector<HTMLElement>(FLOOR_SELECTOR);
-      const offset = floorOffset(window.innerHeight, floor?.getBoundingClientRect().top);
-      const element = panel.current;
-      if (element !== null && element.style.getPropertyValue('--dice-floor') !== `${offset}px`) {
-        element.style.setProperty('--dice-floor', `${offset}px`);
-      }
-    };
+    const place = () => placePanel(panel.current);
     const resizer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place);
     let observed: HTMLElement | null = null;
     const track = () => {
@@ -215,6 +232,9 @@ function useFloatAboveFloor(panel: React.RefObject<HTMLDivElement | null>) {
 export function DicePanel({ results, onDismiss, labelForPath }: DicePanelProps) {
   const panel = useRef<HTMLDivElement>(null);
   useFloatAboveFloor(panel);
+  useLayoutEffect(() => {
+    placePanel(panel.current);
+  });
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
