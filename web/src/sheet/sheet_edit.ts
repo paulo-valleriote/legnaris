@@ -429,9 +429,6 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
     }, SAVED_CONFIRMATION_MS);
   };
 
-  // A blank new row's formula fields that come to 0 (for example line weight: quantity
-  // 1 × weight 0) show 0 at once. Only the new row is touched and nothing is marked edited,
-  // so no other derived value recalculates and nothing is sent on save (LGN-634).
   const seedBlankDerivedRecord = (
     listPath: string,
     recordID: string,
