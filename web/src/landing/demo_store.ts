@@ -1,9 +1,11 @@
 import type { Sheet } from '../api/models/sheet';
 import { valueAtPath } from '../api/models/sheet';
-import type { TemplateDetail } from '../api/models/template';
+import type { FieldSchema, TemplateDetail } from '../api/models/template';
 import { isPlainObject } from '../api/parse';
 import { setPathValue, seedFromSheet, mergeCascade } from '../engine/sheet_defaults';
 import { isRecordPositionPath, parseRecordRowKey, recordFieldSchema } from '../engine/row_identity';
+import { fieldDisplayName, lastSegment } from '../engine/field_grouping';
+import { boundsCopy, boundsViolation, fieldBounds } from '../sheet/field_bounds';
 import type { DiceTarget, SheetEditState, SheetEditStore } from '../sheet/sheet_edit';
 import {
   canPreview,
@@ -60,6 +62,8 @@ export function createDemoEditStore(
   derive: DemoDerivation,
 ): SheetEditStore {
   const editable = editableLeafPaths(template.fields);
+  const schemaForPath = (path: string): FieldSchema | undefined =>
+    editable.get(path) ?? recordFieldSchema(template.fields, path);
   const isWritablePath = (path: string): boolean =>
     editable.has(path) ||
     recordFieldSchema(template.fields, path)?.isEditable === true ||
@@ -74,6 +78,7 @@ export function createDemoEditStore(
     defaults: seeded,
     data: cloneTree(seeded) as Record<string, unknown>,
     editedPaths: new Set<string>(),
+    invalidPaths: new Map<string, string>(),
     savedDice: seededDice,
     dice: seededDice,
     isSaving: false,
@@ -136,10 +141,26 @@ export function createDemoEditStore(
     }
     applyDerived(data, derive);
 
+    const invalidPaths = new Map(state.invalidPaths);
+    for (const path of effective.keys()) {
+      const schema = schemaForPath(path);
+      const bounds = fieldBounds(schema);
+      const violation = boundsViolation(readPath(data, path), bounds);
+      if (schema === undefined || bounds === undefined || violation === undefined) {
+        invalidPaths.delete(path);
+      } else {
+        invalidPaths.set(
+          path,
+          boundsCopy(fieldDisplayName(lastSegment(path), schema), bounds, violation),
+        );
+      }
+    }
+
     commit({
       ...state,
       data,
       editedPaths,
+      invalidPaths,
       revision: state.revision + 1,
       previewMarks: undefined,
     });
@@ -266,6 +287,7 @@ export function createDemoEditStore(
         ...state,
         defaults: cloneTree(state.data) as Record<string, unknown>,
         editedPaths: new Set<string>(),
+        invalidPaths: new Map<string, string>(),
         savedDice: state.dice,
         isSaving: false,
         saveError: undefined,
@@ -295,6 +317,7 @@ export function createDemoEditStore(
         ...state,
         data: cloneTree(state.defaults) as Record<string, unknown>,
         editedPaths: new Set<string>(),
+        invalidPaths: new Map<string, string>(),
         dice: state.savedDice,
         revision: state.revision + 1,
         previewedRevision: undefined,

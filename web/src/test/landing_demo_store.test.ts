@@ -54,6 +54,17 @@ describe('the demo edit store', () => {
     expect(store.getState().editedPaths.has('combat.initiative.total')).toBe(false);
   });
 
+  it('Edge: an out-of-range attribute stays visible but is flagged', () => {
+    const store = openDemo();
+
+    store.setPath('abilities.strength.score', 999);
+
+    expect(read(store, 'abilities.strength.score')).toBe(999);
+    expect(store.getState().invalidPaths.get('abilities.strength.score')).toBe(
+      'Strength must be between 1 and 30.',
+    );
+  });
+
   it('Edge: a non-editable path is refused', () => {
     const store = openDemo();
 

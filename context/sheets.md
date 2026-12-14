@@ -9,6 +9,15 @@ document, while the web client renders any template from its schema, edits only 
 delta and keeps drafts locally. This file covers the template catalog, sheet
 create/read/update/preview, layout and Arrange mode, and the web rendering and edit cycle.
 
+The web edit store checks every number a person writes against the Template's declared `min`/`max`
+(attributes 1–30, level 1–20, XP 0–355000, coins and quantities at least 0, and the rest the
+Template declares). An out-of-range value stays visible instead of reverting, the field shows
+`<label> must be between <min> and <max>` (or the one-sided minimum/maximum copy), the pending card
+repeats the first error and Preview and Save stay disabled until it is fixed. Only paths that were
+written are validated, so a Sheet that arrived out of range stays editable and savable until that
+field changes. The demo edit store flags the same values, and the server repeats the check on
+PATCH, preview and create.
+
 ## Why
 
 - **Class-agnostic fifth-edition Templates (LGN-382), shipped complete, with a

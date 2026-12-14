@@ -31,6 +31,8 @@ export interface FieldSchema {
   readonly columnLabel?: string;
   readonly flag?: boolean;
   readonly maxLength?: number;
+  readonly min?: number;
+  readonly max?: number;
   readonly aggregate?: AggregateSchema;
 }
 
@@ -125,6 +127,17 @@ function parseDependsOn(value: unknown): readonly (readonly string[])[] | undefi
   });
 }
 
+function optionalNumber(source: Record<string, unknown>, key: string): number | undefined {
+  const raw = source[key];
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (typeof raw !== 'number' || !Number.isFinite(raw)) {
+    throw drift(`template field "${key}" is not a number`);
+  }
+  return raw;
+}
+
 function parseAggregate(value: unknown): AggregateSchema | undefined {
   if (value === undefined || value === null) {
     return undefined;
@@ -155,6 +168,8 @@ function parseFieldSchema(value: unknown): FieldSchema {
     optionLabel: optionalString(value, 'option_label'),
     columnLabel: optionalString(value, 'column_label'),
     flag: optionalBoolean(value, 'flag'),
+    min: optionalNumber(value, 'min'),
+    max: optionalNumber(value, 'max'),
     aggregate: parseAggregate(value['aggregate']),
     ...(value['max_length'] === undefined || value['max_length'] === null
       ? {}

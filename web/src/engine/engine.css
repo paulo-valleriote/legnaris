@@ -737,6 +737,12 @@ input.lg-field--numeric {
   font-size: var(--lg-type-20);
 }
 
+.lg-field__error {
+  margin-block-start: var(--lg-space-4);
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-danger);
+}
+
 .lg-field__value--empty {
   color: var(--lg-color-text-muted);
 }

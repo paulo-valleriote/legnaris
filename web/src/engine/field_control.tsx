@@ -1,6 +1,7 @@
 import { useEffect, useId, useReducer, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent } from 'react';
 import type { FieldSchema } from '../api/models/template';
+import { boundsCopy, boundsViolation, fieldBounds } from '../sheet/field_bounds';
 import { message, messageWith } from '../l10n/strings';
 import { MinusIcon, PlusIcon } from '../ui/icons';
 import { fieldDisplayName, lastSegment } from './field_grouping';
@@ -87,6 +88,7 @@ export function SheetFieldControl({
     return (
       <NumericControl
         value={value}
+        schema={schema}
         label={label}
         readOnly={!interactive}
         marked={marked}
@@ -246,6 +248,7 @@ function ToggleControl({ schema, value, label, disabled, marked, onToggle }: Tog
 
 interface NumericControlProps {
   readonly value: unknown;
+  readonly schema: FieldSchema;
   readonly label: string;
   readonly readOnly: boolean;
   readonly marked: boolean;
@@ -322,6 +325,7 @@ function stepNumericText(text: string, direction: StepDirection): number | null 
 
 function NumericControl({
   value,
+  schema,
   label,
   readOnly,
   marked,
@@ -330,6 +334,7 @@ function NumericControl({
   onChanged,
 }: NumericControlProps) {
   const inputId = useId();
+  const errorId = useId();
   const [text, setText] = useState(() => formatFieldValue(value));
   const lastEmitted = useRef<unknown>(value);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -405,6 +410,15 @@ function NumericControl({
 
   const keepFocus = (event: MouseEvent<HTMLButtonElement>) => event.preventDefault();
 
+  const bounds = fieldBounds(schema);
+  const resolved = resolveNumericText(text);
+  const violation =
+    readOnly || resolved.kind !== 'number' ? undefined : boundsViolation(resolved.value, bounds);
+  const errorCopy =
+    violation === undefined || bounds === undefined
+      ? undefined
+      : boundsCopy(label, bounds, violation);
+
   return (
     <div className="lg-field__slot">
       <div
@@ -431,7 +445,12 @@ function NumericControl({
           inputMode="decimal"
           className={`lg-field lg-field--numeric${marked ? ` ${FIELD_MARKED_CLASS}` : ''}`}
           aria-label={label}
-          aria-describedby={describedBy}
+          aria-describedby={
+            [describedBy, errorCopy === undefined ? undefined : errorId]
+              .filter((entry): entry is string => entry !== undefined)
+              .join(' ') || undefined
+          }
+          aria-invalid={errorCopy === undefined ? undefined : true}
           aria-readonly={readOnly ? true : undefined}
           value={text}
           readOnly={readOnly}
@@ -465,6 +484,11 @@ function NumericControl({
           </>
         )}
       </div>
+      {errorCopy === undefined ? null : (
+        <span className="lg-field__error" id={errorId} role="alert">
+          {errorCopy}
+        </span>
+      )}
     </div>
   );
 }

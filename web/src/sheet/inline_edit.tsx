@@ -36,6 +36,8 @@ export interface InlineEditProps {
   readonly display?: ReactNode;
   readonly editLabel?: string;
   readonly locked?: boolean;
+  readonly invalid?: boolean;
+  readonly describedBy?: string;
 }
 
 export function nameWithVisibleText(name: string, visible: string): string {
@@ -66,6 +68,8 @@ export function InlineEdit({
   display,
   editLabel,
   locked = false,
+  invalid = false,
+  describedBy,
 }: InlineEditProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
@@ -120,6 +124,7 @@ export function InlineEdit({
           type="button"
           className={classes}
           aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
+          aria-describedby={describedBy}
           data-edit-path={path}
           data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
           onClick={begin}
@@ -154,6 +159,8 @@ export function InlineEdit({
               ref={inputRef}
               className={`${classes} lg-inline-edit--sheet-input`}
               aria-label={label}
+              aria-invalid={invalid ? true : undefined}
+              aria-describedby={describedBy}
               data-edit-path={path}
               type={numeric ? 'number' : 'text'}
               inputMode={numeric ? 'numeric' : 'text'}
@@ -183,6 +190,8 @@ export function InlineEdit({
         ref={inputRef}
         className={`${classes} lg-inline-edit--input`}
         aria-label={label}
+        aria-invalid={invalid ? true : undefined}
+        aria-describedby={describedBy}
         data-edit-path={path}
         inputMode={inputMode}
         maxLength={numeric ? undefined : schema?.maxLength}
@@ -207,6 +216,7 @@ export function InlineEdit({
       type="button"
       className={classes}
       aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
+      aria-describedby={describedBy}
       data-edit-path={path}
       data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
       onClick={begin}
