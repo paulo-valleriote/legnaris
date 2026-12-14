@@ -96,3 +96,21 @@ test('at 1280 px a short note keeps its row to one line tall (LGN-634)', async (
   if (box === null) return;
   expect(box.height).toBeLessThan(80);
 });
+
+for (const width of [320, 390, 1280]) {
+  test(`at ${width} px an empty note starts one control tall (LGN-634)`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/demo');
+    await page.locator('#sheet-edit-toggle').click();
+    const empty = page
+      .locator('.lg-compose-record textarea.lg-field:visible')
+      .filter({ hasText: '' })
+      .first();
+    await expect(empty).toBeVisible();
+    await empty.fill('');
+    const box = await empty.boundingBox();
+    expect(box).not.toBeNull();
+    if (box === null) return;
+    expect(box.height).toBeLessThanOrEqual(56);
+  });
+}

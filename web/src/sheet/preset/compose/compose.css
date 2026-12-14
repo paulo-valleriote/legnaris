@@ -913,6 +913,8 @@
 
 .lg-compose-record textarea.lg-field {
   min-block-size: var(--lg-size-control);
+  max-block-size: none;
+  padding-block: var(--lg-space-8);
 }
 
 @media (min-width: 40.0625rem) {
