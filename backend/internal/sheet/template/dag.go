@@ -572,9 +572,6 @@ func checkNodeValue(node *Node, value any) error {
 	if err := node.checkFlagValue(value); err != nil {
 		return err
 	}
-	if err := node.checkNumberRange(value); err != nil {
-		return err
-	}
 	return node.checkTextLength(value)
 }
 
@@ -586,6 +583,26 @@ func (d *DAG) hasNodePrefix(key string) bool {
 		}
 	}
 	return false
+}
+
+func (d *DAG) ValidateNumberRanges(updates map[string]any) error {
+	if d == nil {
+		return ErrNilDAG
+	}
+
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+
+	for _, key := range slices.Sorted(maps.Keys(updates)) {
+		node, ok := d.nodes[key]
+		if !ok {
+			continue
+		}
+		if err := node.checkNumberRange(updates[key]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (d *DAG) ValidateUpdateKeys(updates map[string]any) error {

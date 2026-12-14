@@ -211,6 +211,9 @@ func (s *ServiceImpl) applyValues(dag *template.DAG, seed map[string]any, values
 		return nil, translateDAGErr(err)
 	}
 	updates := dropDerived(dag, staticUpdates)
+	if err := checkSubmittedRanges(dag, updates, recordUpdates); err != nil {
+		return nil, err
+	}
 	calculation, err := dag.NormalizeAndRecalculateWithRecords(seed, updates, recordUpdates)
 	if err != nil {
 		return nil, translateDAGErr(err)

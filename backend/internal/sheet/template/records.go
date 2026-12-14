@@ -151,19 +151,51 @@ func validateRecordField(listPath string, list ListSchema, recordID, field strin
 
 	validationNode := Node{Path: Path(strings.Split(fullPath, "."))}
 	validationNode.isFlag = schema.Flag
-	validationNode.isNumber = schema.Type == fieldTypeNumber
-	validationNode.min = schema.Min
-	validationNode.max = schema.Max
 	if schema.MaxLength != nil {
 		validationNode.maxLength = *schema.MaxLength
 	}
 	if err := validationNode.checkFlagValue(value); err != nil {
 		return err
 	}
-	if err := validationNode.checkNumberRange(value); err != nil {
-		return err
-	}
 	return validationNode.checkTextLength(value)
+}
+
+func (d *DAG) ValidateRecordNumberRanges(records []RecordUpdate) error {
+	if d == nil {
+		return ErrNilDAG
+	}
+
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+
+	for _, record := range records {
+		list, ok := d.lists[record.ListPath]
+		if !ok {
+			continue
+		}
+		for _, field := range slices.Sorted(maps.Keys(record.Fields)) {
+			if err := checkRecordFieldRange(record.ListPath, list, record.RecordID, field, record.Fields[field]); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
+func checkRecordFieldRange(listPath string, list ListSchema, recordID, field string, value any) error {
+	if field == ListPositionField {
+		return nil
+	}
+	node, ok := list.Shape[field]
+	if !ok || !node.IsLeaf() || node.Schema == nil {
+		return nil
+	}
+	fullPath := listPath + "." + recordID + "." + field
+	validationNode := Node{Path: Path(strings.Split(fullPath, "."))}
+	validationNode.isNumber = node.Schema.Type == fieldTypeNumber
+	validationNode.min = node.Schema.Min
+	validationNode.max = node.Schema.Max
+	return validationNode.checkNumberRange(value)
 }
 
 func (d *DAG) DropDerivedRecordValues(flat map[string]any) map[string]any {

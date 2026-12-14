@@ -327,6 +327,9 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 		return nil, translateMapErr("update", err)
 	}
 
+	if err := validateSubmittedRanges(dag, updates); err != nil {
+		return nil, err
+	}
 	calculation, err := dag.CalculateSave(storedSheet.Data, updates)
 	if err != nil {
 		return nil, translateDAGErr(err)
@@ -660,6 +663,9 @@ func (s *ServiceImpl) PreviewTemplate(ctx context.Context, cmd PreviewTemplateCo
 		return nil, translateMapErr("update", err)
 	}
 
+	if err := validateSubmittedRanges(dag, updates); err != nil {
+		return nil, err
+	}
 	calculation, err := dag.CalculateSave(seeded, updates)
 	if err != nil {
 		return nil, translateDAGErr(err)
