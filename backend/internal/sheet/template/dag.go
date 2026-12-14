@@ -3,6 +3,7 @@ package template
 import (
 	"fmt"
 	"maps"
+	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -40,6 +41,8 @@ type Node struct {
 	IsEditable      bool
 	isFlag          bool
 	isNumber        bool
+	integer         bool
+	allowed         []float64
 	maxLength       int
 	min             *float64
 	max             *float64
@@ -65,7 +68,7 @@ func (n Node) checkFlagValue(value any) error {
 }
 
 func (n Node) checkNumberRange(value any) error {
-	if !n.isNumber || (n.min == nil && n.max == nil) {
+	if !n.isNumber {
 		return nil
 	}
 	number, ok := maputils.ToFloat64(value)
@@ -74,6 +77,12 @@ func (n Node) checkNumberRange(value any) error {
 	}
 	if (n.min != nil && number < *n.min) || (n.max != nil && number > *n.max) {
 		return ErrValueOutOfRange(n.MapKey(), number, n.min, n.max)
+	}
+	if n.integer && number != math.Trunc(number) {
+		return ErrValueNotWhole(n.MapKey())
+	}
+	if len(n.allowed) > 0 && !slices.Contains(n.allowed, number) {
+		return ErrValueNotAllowed(n.MapKey(), n.allowed)
 	}
 	return nil
 }
@@ -321,6 +330,8 @@ func (d *DAG) compileNodeFormulas(schemas []*FieldSchema, paths []Path, compilat
 		}
 		node.min = schema.Min
 		node.max = schema.Max
+		node.integer = schema.Integer
+		node.allowed = schema.Allowed
 
 		if schema.Formula != "" {
 			program, err := d.formulaEngine.Compile(schema.Formula, compilationEnv)

@@ -71,7 +71,7 @@ func TestFifthCharacterLimitsRefusePatchAndPreview(t *testing.T) {
 		requireFieldRange(t, err, "identity.level", 1, 20)
 	})
 
-	t.Run("Error: a PATCH with gold -10 is refused with only a minimum", func(t *testing.T) {
+	t.Run("Error: a PATCH with gold -10 is refused with the declared bounds", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 		svc := limitsSheetService(t, repo, dags)
@@ -84,7 +84,7 @@ func TestFifthCharacterLimitsRefusePatchAndPreview(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, "coins.gp", appErr.Details["field"])
 		assert.InDelta(t, 0.0, appErr.Details["min"], 0)
-		assert.NotContains(t, appErr.Details, "max")
+		assert.InDelta(t, 1000000.0, appErr.Details["max"], 0)
 	})
 }
 
@@ -128,5 +128,49 @@ func TestFifthCharacterLimitsRefuseCreateWithValues(t *testing.T) {
 			Values: map[string]any{"abilities": map[string]any{"strength": map[string]any{"score": 999.0}}},
 		}, nil)
 		requireFieldRange(t, err, "abilities.strength.score", 1, 30)
+	})
+}
+
+func TestFifthCharacterLimitsRefuseWholeAndAllowedValues(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	data := hitPointsSheetData(t, tmpl, dags["fifth_character_v1"], map[string]any{
+		"identity.level":               float64(5),
+		"abilities.constitution.score": float64(14),
+		"combat.hp.base":               float64(10),
+		"combat.hp.perLevel":           float64(6),
+	})
+	stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000c3", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+
+	t.Run("Error: a PATCH with hit die size 7 is refused with the allowed sizes", func(t *testing.T) {
+		repo := mocks.NewMockRepository(t)
+		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+		svc := limitsSheetService(t, repo, dags)
+		_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+			SheetID: stored.ID, OwnerID: ownerUserID,
+			Data: map[string]any{"hitDice": map[string]any{"primary": map[string]any{"size": 7.0}}},
+		})
+		require.Error(t, err)
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+		assert.Equal(t, "hitDice.primary.size", appErr.Details["field"])
+		assert.Equal(t, []float64{6, 8, 10, 12}, appErr.Details["allowed"])
+	})
+
+	t.Run("Error: a PATCH with level 1.5 is refused with the field and no range details", func(t *testing.T) {
+		repo := mocks.NewMockRepository(t)
+		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+		svc := limitsSheetService(t, repo, dags)
+		_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+			SheetID: stored.ID, OwnerID: ownerUserID,
+			Data: map[string]any{"identity": map[string]any{"level": 1.5}},
+		})
+		require.Error(t, err)
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+		assert.Equal(t, "identity.level", appErr.Details["field"])
+		assert.NotContains(t, appErr.Details, "min")
+		assert.NotContains(t, appErr.Details, "max")
 	})
 }

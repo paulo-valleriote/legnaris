@@ -165,10 +165,10 @@ func fifthStatBlockHitPointsGroup() FieldGroup {
 	)
 	maximum.Schema.ColumnLabel = "Maximum"
 
-	current := numField("Current hit points", 0)
+	current := wholeRange(numField("Current hit points", 0), 0, 1000)
 	current.Schema.ColumnLabel = "Current"
 
-	temp := numField("Temporary hit points", 0)
+	temp := wholeRange(numField("Temporary hit points", 0), 0, 1000)
 	temp.Schema.ColumnLabel = "Temporary"
 
 	return FieldGroup{
@@ -184,7 +184,7 @@ func fifthStatBlockHitPointsGroup() FieldGroup {
 func fifthStatBlockInitiativeGroup() FieldGroup {
 	modifierKey := Path{fifthStatBlockInitiativeSection, fifthStatBlockInitiativeModifierKey}.EngineKey()
 
-	modifier := stateField(numField("Initiative modifier", 0))
+	modifier := stateField(wholeRange(numField("Initiative modifier", 0), -20, 20))
 	modifier.Schema.ColumnLabel = "Modifier"
 
 	score := calcField(

@@ -1871,7 +1871,10 @@
               "is_editable": true,
               "default": 1,
               "exclusive_group": "perceptionChoice",
-              "option_label": "None"
+              "option_label": "None",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceAdvantage": {
@@ -1881,7 +1884,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "perceptionChoice",
-              "option_label": "+5 (Advantage)"
+              "option_label": "+5 (Advantage)",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceDisadvantage": {
@@ -1891,7 +1897,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "perceptionChoice",
-              "option_label": "-5 (Disadvantage)"
+              "option_label": "-5 (Disadvantage)",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "perception": {
@@ -1929,7 +1938,10 @@
               "is_editable": true,
               "default": 1,
               "exclusive_group": "armorChoice",
-              "option_label": "None"
+              "option_label": "None",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceLight": {
@@ -1939,7 +1951,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Light armor"
+              "option_label": "Light armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceMedium": {
@@ -1949,7 +1964,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Medium armor"
+              "option_label": "Medium armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceHeavy": {
@@ -1959,7 +1977,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Heavy armor"
+              "option_label": "Heavy armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceBarbarian": {
@@ -1969,7 +1990,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Barbarian"
+              "option_label": "Barbarian",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceMonk": {
@@ -1979,7 +2003,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Monk"
+              "option_label": "Monk",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "choiceNatural": {
@@ -1989,7 +2016,10 @@
               "is_editable": true,
               "default": 0,
               "exclusive_group": "armorChoice",
-              "option_label": "Natural armor"
+              "option_label": "Natural armor",
+              "min": 0,
+              "max": 1,
+              "integer": true
             }
           },
           "base": {
@@ -2213,7 +2243,10 @@
               "label": "Current hit points",
               "is_editable": true,
               "default": 0,
-              "column_label": "Current"
+              "column_label": "Current",
+              "min": 0,
+              "max": 1000,
+              "integer": true
             }
           },
           "temp": {
@@ -2222,7 +2255,10 @@
               "label": "Temporary hit points",
               "is_editable": true,
               "default": 0,
-              "column_label": "Temporary"
+              "column_label": "Temporary",
+              "min": 0,
+              "max": 1000,
+              "integer": true
             }
           }
         }
@@ -2235,7 +2271,10 @@
               "label": "Initiative modifier",
               "is_editable": true,
               "default": 0,
-              "column_label": "Modifier"
+              "column_label": "Modifier",
+              "min": -20,
+              "max": 20,
+              "integer": true
             }
           },
           "score": {
@@ -2510,7 +2549,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Charisma"
+                "option_label": "Charisma",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "abilityConstitution": {
@@ -2520,7 +2562,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Constitution"
+                "option_label": "Constitution",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "abilityDexterity": {
@@ -2530,7 +2575,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Dexterity"
+                "option_label": "Dexterity",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "abilityIntelligence": {
@@ -2540,7 +2588,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Intelligence"
+                "option_label": "Intelligence",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "abilityStrength": {
@@ -2550,7 +2601,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Strength"
+                "option_label": "Strength",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "abilityWisdom": {
@@ -2560,7 +2614,10 @@
                 "is_editable": true,
                 "default": 0,
                 "exclusive_group": "actionAbility",
-                "option_label": "Wisdom"
+                "option_label": "Wisdom",
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "damage": {
@@ -2579,7 +2636,10 @@
                 "label": "To hit misc",
                 "is_editable": true,
                 "default": 0,
-                "column_label": "Misc"
+                "column_label": "Misc",
+                "min": -20,
+                "max": 20,
+                "integer": true
               }
             },
             "name": {
@@ -2800,7 +2860,9 @@
                 "is_editable": true,
                 "default": 0,
                 "column_label": "Max",
-                "min": 0
+                "min": 0,
+                "max": 50,
+                "integer": true
               }
             },
             "name": {
@@ -2848,7 +2910,9 @@
                 "is_editable": true,
                 "default": 0,
                 "column_label": "Used",
-                "min": 0
+                "min": 0,
+                "max": 50,
+                "integer": true
               }
             }
           }

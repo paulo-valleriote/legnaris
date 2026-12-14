@@ -69,7 +69,8 @@ func TestFifthCharacterNumericLimits(t *testing.T) {
 		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"coins.gp": 0.0}))
 		rangeErr := asOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"coins.gp": -10.0}))
 		assert.Equal(t, "coins.gp", rangeErr.Key)
-		assert.Nil(t, rangeErr.Max)
+		require.NotNil(t, rangeErr.Max)
+		assert.InDelta(t, 1000000.0, *rangeErr.Max, 0)
 	})
 
 	t.Run("Error: hit dice spent below zero is refused", func(t *testing.T) {
@@ -101,8 +102,16 @@ func TestFifthCharacterRecordLimits(t *testing.T) {
 		requireOutOfRange(t, err, "inventory.items.r00000000000000000000000000000001.quantity")
 	})
 
-	t.Run("Edge: an inventory weight below zero is still accepted", func(t *testing.T) {
-		require.NoError(t, recordRangeErr(dag, "inventory.items", "r00000000000000000000000000000001", "weight", -2.0))
+	t.Run("Edge: an inventory weight of 0 and a fractional weight are accepted", func(t *testing.T) {
+		require.NoError(t, recordRangeErr(dag, "inventory.items", "r00000000000000000000000000000001", "weight", 0.0))
+		require.NoError(t, recordRangeErr(dag, "inventory.items", "r00000000000000000000000000000001", "weight", 0.5))
+	})
+
+	t.Run("Error: an inventory weight below zero or above 1000 is refused", func(t *testing.T) {
+		const recordID = "r00000000000000000000000000000001"
+		for _, value := range []float64{-1, 1001} {
+			requireOutOfRange(t, recordRangeErr(dag, "inventory.items", recordID, "weight", value), "inventory.items."+recordID+".weight")
+		}
 	})
 }
 
@@ -120,5 +129,115 @@ func TestFifthStatBlockNumericLimits(t *testing.T) {
 		require.NoError(t, recordRangeErr(dag, "resources", "r00000000000000000000000000000002", "max", 0.0))
 		err := recordRangeErr(dag, "resources", "r00000000000000000000000000000002", "max", -1.0)
 		requireOutOfRange(t, err, "resources.r00000000000000000000000000000002.max")
+	})
+}
+
+func requireNotWhole(t *testing.T, err error, key string) {
+	t.Helper()
+	require.Error(t, err)
+	var notWhole *ValueNotWholeError
+	require.ErrorAs(t, err, &notWhole)
+	assert.Equal(t, key, notWhole.Key)
+}
+
+func requireNotAllowed(t *testing.T, err error, key string) {
+	t.Helper()
+	require.Error(t, err)
+	var notAllowed *ValueNotAllowedError
+	require.ErrorAs(t, err, &notAllowed)
+	assert.Equal(t, key, notAllowed.Key)
+	assert.Equal(t, []float64{6, 8, 10, 12}, notAllowed.Allowed)
+}
+
+func TestFifthCharacterWholeAndAllowedLimits(t *testing.T) {
+	_, dag := fifthLimitsDAG(t, fifthCharacterID)
+
+	t.Run("Happy path: the five hit die sizes 4, 6, 8, 10 and 12 are accepted", func(t *testing.T) {
+		for _, size := range []float64{6, 8, 10, 12} {
+			require.NoError(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": size}))
+		}
+	})
+
+	t.Run("Error: a hit die size of 7 is refused, 13 is outside the bounds", func(t *testing.T) {
+		requireNotAllowed(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 7.0}), "hitDice.primary.size")
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 13.0}), "hitDice.primary.size")
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitDice.primary.size": 4.0}), "hitDice.primary.size")
+	})
+
+	t.Run("Error: a fractional level is refused, a whole level is accepted", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"identity.level": 1.5}), "identity.level")
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"identity.level": 5.0}))
+	})
+
+	t.Run("Edge: current and temporary hit points at 0 and 1000 are accepted", func(t *testing.T) {
+		for _, key := range []string{"combat.hp.current", "combat.hp.temp"} {
+			require.NoError(t, dag.ValidateNumberRanges(map[string]any{key: 0.0}))
+			require.NoError(t, dag.ValidateNumberRanges(map[string]any{key: 1000.0}))
+		}
+	})
+
+	t.Run("Error: current and temporary hit points above 1000 are refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"combat.hp.current": 999999999999.0}), "combat.hp.current")
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"combat.hp.temp": 1001.0}), "combat.hp.temp")
+	})
+
+	t.Run("Error: a fractional amount of temporary hit points is refused", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"combat.hp.temp": 2.5}), "combat.hp.temp")
+	})
+
+	t.Run("Error: hit point misc outside -100 to 500 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"combat.hp.misc": 501.0}), "combat.hp.misc")
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"combat.hp.misc": -100.0}))
+	})
+
+	t.Run("Error: a spell slot total above 4 is refused, 4 is accepted", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"spellcasting.slot1.total": 5.0}), "spellcasting.slot1.total")
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"spellcasting.slot1.total": 4.0}))
+	})
+
+	t.Run("Error: a pact magic slot level above 5 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"spellcasting.pact.level": 6.0}), "spellcasting.pact.level")
+	})
+
+	t.Run("Error: a choice other than 0 or 1 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"passive.choiceNone": 2.0}), "passive.choiceNone")
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"passive.choiceNone": 1.0}))
+	})
+
+	t.Run("Error: a hit dice extra count above 20 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitDice.d8.extra": 21.0}), "hitDice.d8.extra")
+	})
+
+	t.Run("Error: a spell level above 9 and an attack misc above 20 are refused", func(t *testing.T) {
+		const recordID = "r00000000000000000000000000000001"
+		requireOutOfRange(t, recordRangeErr(dag, "spells.list", recordID, "level", 10.0), "spells.list."+recordID+".level")
+		requireOutOfRange(t, recordRangeErr(dag, "attacks.list", recordID, "misc", 21.0), "attacks.list."+recordID+".misc")
+	})
+
+	t.Run("Error: a resource maximum above 50 is refused", func(t *testing.T) {
+		const recordID = "r00000000000000000000000000000001"
+		requireOutOfRange(t, recordRangeErr(dag, "resources.list", recordID, "max", 51.0), "resources.list."+recordID+".max")
+	})
+}
+
+func TestFifthStatBlockWholeAndBoundLimits(t *testing.T) {
+	_, dag := fifthLimitsDAG(t, fifthStatBlockID)
+
+	t.Run("Edge: stat block hit points at 0 and 1000 are accepted", func(t *testing.T) {
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"hitPoints.current": 0.0}))
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"hitPoints.temp": 1000.0}))
+	})
+
+	t.Run("Error: stat block hit points above 1000 are refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"hitPoints.current": 1001.0}), "hitPoints.current")
+	})
+
+	t.Run("Error: an initiative modifier outside -20 to 20 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"initiative.modifier": 21.0}), "initiative.modifier")
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"initiative.modifier": -21.0}), "initiative.modifier")
+	})
+
+	t.Run("Error: a choice other than 0 or 1 is refused", func(t *testing.T) {
+		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"armor.choiceLight": 2.0}), "armor.choiceLight")
 	})
 }

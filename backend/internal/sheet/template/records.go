@@ -195,6 +195,8 @@ func checkRecordFieldRange(listPath string, list ListSchema, recordID, field str
 	validationNode.isNumber = node.Schema.Type == fieldTypeNumber
 	validationNode.min = node.Schema.Min
 	validationNode.max = node.Schema.Max
+	validationNode.integer = node.Schema.Integer
+	validationNode.allowed = node.Schema.Allowed
 	return validationNode.checkNumberRange(value)
 }
 

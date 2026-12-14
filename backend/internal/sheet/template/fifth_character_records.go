@@ -94,7 +94,7 @@ func fifthAttackShape() FieldGroup {
 	shape := FieldGroup{
 		fieldNameName:            textField("Name"),
 		fifthAttackProficientKey: fifthRecordFlag("Proficient"),
-		fifthAttackMiscKey:       numField("Misc", 0),
+		fifthAttackMiscKey:       wholeRange(numField("Misc", 0), -20, 20),
 		fifthAttackDamageKey:     textField("Damage"),
 		fifthAttackNotesKey:      textField("Notes"),
 	}
@@ -168,8 +168,8 @@ func fifthInventoryGroup() FieldGroup {
 func fifthInventoryShape() FieldGroup {
 	return FieldGroup{
 		fieldNameName:             textField("Name"),
-		fifthInventoryQuantityKey: nonNegativeField(numField("Quantity", 1)),
-		fifthInventoryWeightKey:   numField("Weight", 0),
+		fifthInventoryQuantityKey: wholeRange(numField("Quantity", 1), 0, 10000),
+		fifthInventoryWeightKey:   rangeNumber(numField("Weight", 0), 0, 1000),
 		fifthInventoryAttunedKey:  fifthRecordFlag("Attuned"),
 		fifthInventoryNotesKey:    textField("Notes"),
 		fifthInventoryLineWeightKey: calcField(
@@ -209,7 +209,7 @@ func fifthSpellsGroup() FieldGroup {
 			MaxRecords: fifthSpellsMaxRecords,
 			Shape: FieldGroup{
 				fieldNameName:              textField("Name"),
-				fifthSpellLevelKey:         numField("Level", 0),
+				fifthSpellLevelKey:         wholeRange(numField("Level", 0), 0, 9),
 				fifthSpellPreparedKey:      fifthRecordFlag("Prepared"),
 				fifthSpellConcentrationKey: fifthRecordFlag("Concentration"),
 				fifthSpellRitualKey:        fifthRecordFlag("Ritual"),
@@ -232,8 +232,8 @@ func fifthResourcesGroup() FieldGroup {
 			MaxRecords: fifthResourcesMaxRecords,
 			Shape: FieldGroup{
 				fieldNameName:                 textField("Name"),
-				fifthResourceMaxKey:           nonNegativeField(numField("Max", 0)),
-				fifthResourceUsedKey:          stateField(nonNegativeField(numField("Used", 0))),
+				fifthResourceMaxKey:           wholeRange(numField("Max", 0), 0, 50),
+				fifthResourceUsedKey:          stateField(wholeRange(numField("Used", 0), 0, 50)),
 				fifthResourceRechargeShortKey: fifthChoice("Recharge", "Short rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeLongKey:  fifthChoice("Recharge", "Long rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeNoneKey:  fifthChoice("Recharge", "None", 1, fifthResourceRechargeGroup),

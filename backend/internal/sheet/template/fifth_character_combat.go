@@ -119,13 +119,13 @@ func fifthCharacterCombatGroup() FieldGroup {
 	)
 	speed.Schema.ColumnLabel = "Speed"
 
-	requirement := numField("Heavy armor Strength requirement", 0)
+	requirement := wholeRange(numField("Heavy armor Strength requirement", 0), 0, 30)
 
 	hpBase := generatableNumber(numField("Hit point base", 1), 1, 20)
 	hpBase.Schema.ColumnLabel = "Base"
 	hpPerLevel := generatableNumber(numField("Hit points per level", 0), 0, 20)
 	hpPerLevel.Schema.ColumnLabel = "Per level"
-	hpMisc := numField("Hit point misc", 0)
+	hpMisc := wholeRange(numField("Hit point misc", 0), -100, 500)
 	hpMisc.Schema.ColumnLabel = upperFirst(fifthMiscKey)
 
 	hpMax := calcField(
@@ -142,9 +142,9 @@ func fifthCharacterCombatGroup() FieldGroup {
 	)
 	hpMax.Schema.ColumnLabel = "Maximum"
 
-	hpCurrent := numField("Current hit points", 0)
+	hpCurrent := wholeRange(numField("Current hit points", 0), 0, 1000)
 	hpCurrent.Schema.ColumnLabel = "Current"
-	hpTemp := numField("Temporary hit points", 0)
+	hpTemp := wholeRange(numField("Temporary hit points", 0), 0, 1000)
 	hpTemp.Schema.ColumnLabel = "Temporary"
 
 	carrying := calcField(
@@ -237,7 +237,7 @@ func fifthCharacterCoinsGroup() FieldGroup {
 	}
 	group := make(FieldGroup, len(coins))
 	for _, coin := range coins {
-		group[coin.key] = nonNegativeField(numField(coin.label, 0))
+		group[coin.key] = wholeRange(numField(coin.label, 0), 0, 1000000)
 	}
 	return group
 }
