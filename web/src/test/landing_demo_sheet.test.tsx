@@ -48,7 +48,7 @@ describe('the landing 5E demo sheet', () => {
     fetchSpy.mockClear();
   });
 
-  it('Happy path: editing Wisdom recalculates the modifier in place', async () => {
+  it('Happy path: editing Wisdom keeps the modifier until Preview (LGN-636)', async () => {
     const user = userEvent.setup();
     render(<FifthDemoSheet />);
 
@@ -60,8 +60,18 @@ describe('the landing 5E demo sheet', () => {
 
     expect(
       within(wisdomCell()).getByRole('button', { name: rollName('Wisdom modifier') }),
+    ).toHaveTextContent('+3');
+    expect(screen.getByTestId('sheet-pending-card')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Preview changes' }));
+
+    expect(
+      within(wisdomCell()).getByRole('button', { name: rollName('Wisdom modifier') }),
     ).toHaveTextContent('+4');
     expect(screen.getByTestId('sheet-pending-card')).toBeInTheDocument();
+    expect(screen.getByTestId('sheet-pending-previewed')).toHaveTextContent(
+      message('sheet.pending.previewed'),
+    );
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

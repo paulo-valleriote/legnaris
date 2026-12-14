@@ -188,6 +188,7 @@ export const sheetsMessages = {
   'sheet.pending.announce': 'Unsaved changes: {summary}',
   'sheet.pending.discard': 'Discard changes',
   'sheet.pending.preview': 'Preview changes',
+  'sheet.pending.previewed': 'Changes are calculated. Edit a value to preview again.',
   'sheet.pending.save': 'Save changes',
   'sheet.pending.emptyValue': 'empty',
   'sheet.openLoading': 'Loading sheet',

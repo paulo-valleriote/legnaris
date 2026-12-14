@@ -30,10 +30,11 @@ describe('the demo edit store', () => {
     expect(store.getState().defaults).not.toBe(store.getState().data);
   });
 
-  it('Happy path: editing an ability score recomputes every derived value locally', () => {
+  it('Happy path: editing an ability score recomputes every derived value locally', async () => {
     const store = openDemo();
 
     store.setPath('abilities.wisdom.score', 18);
+    await store.preview();
 
     expect(read(store, 'abilities.wisdom.score')).toBe(18);
     expect(read(store, 'abilities.wisdom.mod')).toBe(4);
@@ -43,10 +44,11 @@ describe('the demo edit store', () => {
     expect(store.getState().editedPaths).toEqual(new Set(['abilities.wisdom.score']));
   });
 
-  it('Edge: the derived writes never join the edited paths', () => {
+  it('Edge: the derived writes never join the edited paths', async () => {
     const store = openDemo();
 
     store.setPath('abilities.dexterity.score', 18);
+    await store.preview();
 
     expect(read(store, 'abilities.dexterity.mod')).toBe(4);
     expect(read(store, 'combat.initiative.total')).toBe(4);
@@ -74,10 +76,11 @@ describe('the demo edit store', () => {
     expect(store.getState().editedPaths.size).toBe(0);
   });
 
-  it('Happy path: a level change feeds the proficiency bonus and its dependents', () => {
+  it('Happy path: a level change feeds the proficiency bonus and its dependents', async () => {
     const store = openDemo();
 
     store.setPath('identity.level', 5);
+    await store.preview();
 
     expect(read(store, 'identity.proficiencyBonus')).toBe(3);
     expect(read(store, 'saves.wisdom.total')).toBe(6);
@@ -144,17 +147,73 @@ describe('the demo edit store', () => {
     expect(pendingCount(store.getState())).toBe(0);
   });
 
-  it('Happy path: preview settles locally without saving or touching the values', async () => {
+  it('Happy path: preview settles locally, applies the derived values and keeps the edit pending', async () => {
     const store = openDemo();
     store.setPath('abilities.wisdom.score', 18);
     const before = store.getState().data;
 
     await store.preview();
 
-    expect(store.getState().data).toBe(before);
+    expect(store.getState().data).not.toBe(before);
+    expect(read(store, 'abilities.wisdom.mod')).toBe(4);
     expect(store.getState().previewedRevision).toBe(store.getState().revision);
     expect(store.getState().previewError).toBeUndefined();
+    expect(store.getState().previewMarks?.recalculated.has('abilities.wisdom.mod')).toBe(true);
+    expect(store.getState().previewMarks?.modified.has('abilities.wisdom.score')).toBe(true);
     expect(pendingCount(store.getState())).toBe(1);
+  });
+
+  it('Happy path: a derived value waits for Preview after a level edit (LGN-636)', async () => {
+    const store = openDemo();
+
+    store.setPath('abilities.wisdom.score', 18);
+
+    expect(read(store, 'abilities.wisdom.mod')).toBe(3);
+    expect(read(store, 'saves.wisdom.total')).toBe(5);
+    expect(store.getState().previewMarks).toBeUndefined();
+
+    await store.preview();
+
+    expect(read(store, 'abilities.wisdom.mod')).toBe(4);
+    expect(read(store, 'saves.wisdom.total')).toBe(6);
+  });
+
+  it('Happy path: exhaustion 2 lowers the speed only on Preview, as the real sheet does (LGN-636)', async () => {
+    const store = openDemo();
+    const before = read(store, 'combat.speed.total');
+
+    store.setPath('exhaustion.level', 2);
+
+    expect(read(store, 'combat.speed.total')).toBe(before);
+    expect(store.getState().previewMarks).toBeUndefined();
+
+    await store.preview();
+
+    expect(read(store, 'combat.speed.total')).not.toBe(before);
+    expect(store.getState().previewMarks?.recalculated.has('combat.speed.total')).toBe(true);
+  });
+
+  it('Happy path: save applies the derived values and clears the pending work (LGN-636)', async () => {
+    const store = openDemo();
+    store.setPath('abilities.wisdom.score', 18);
+
+    await store.save();
+
+    expect(read(store, 'abilities.wisdom.mod')).toBe(4);
+    expect(store.getState().defaults).toEqual(store.getState().data);
+    expect(pendingCount(store.getState())).toBe(0);
+  });
+
+  it('Edge: discard after Preview returns the derived values to the saved baseline (LGN-636)', async () => {
+    const store = openDemo();
+    store.setPath('abilities.wisdom.score', 18);
+    await store.preview();
+
+    store.discard();
+
+    expect(read(store, 'abilities.wisdom.score')).toBe(16);
+    expect(read(store, 'abilities.wisdom.mod')).toBe(3);
+    expect(pendingCount(store.getState())).toBe(0);
   });
 
   it('Happy path: discard returns to the seed and clears the pending work', () => {
@@ -184,30 +243,32 @@ describe('the demo edit store', () => {
     );
   });
 
-  it('Happy path: a row quantity recomputes the line weight and the total weight', () => {
+  it('Happy path: a row quantity recomputes the line weight and the total weight', async () => {
     const store = openDemo();
 
     expect(read(store, 'inventory.totalWeight')).toBe(57);
 
     store.setPath('inventory.items.r00000000000000000000000000000006.quantity', 100);
+    await store.preview();
 
     expect(read(store, 'inventory.items.r00000000000000000000000000000006.lineWeight')).toBe(5);
     expect(read(store, 'inventory.totalWeight')).toBe(61);
     expect(store.getState().editedPaths.has('inventory.totalWeight')).toBe(false);
   });
 
-  it('Happy path: an attack Misc recomputes its to-hit', () => {
+  it('Happy path: an attack Misc recomputes its to-hit', async () => {
     const store = openDemo();
     const path = 'attacks.list.r00000000000000000000000000000001';
     const before = read(store, `${path}.toHit`);
 
     store.setPath(`${path}.misc`, 5);
+    await store.preview();
 
     expect(read(store, `${path}.misc`)).toBe(5);
     expect(read(store, `${path}.toHit`)).toBe(Number(before) + 5);
   });
 
-  it('Happy path: an attack ability select writes every sibling and the to-hit follows', () => {
+  it('Happy path: an attack ability select writes every sibling and the to-hit follows', async () => {
     const store = openDemo();
     const path = 'attacks.list.r00000000000000000000000000000001';
     const before = Number(read(store, `${path}.toHit`));
@@ -216,17 +277,20 @@ describe('the demo edit store', () => {
       `${path}.abilityStrength`,
       `${path}.abilityDexterity`,
     ]);
+    await store.preview();
 
     expect(read(store, `${path}.abilityStrength`)).toBe(0);
     expect(read(store, `${path}.abilityDexterity`)).toBe(1);
     expect(read(store, `${path}.toHit`)).not.toBe(before);
   });
 
-  it('Happy path: the attuned count follows the rows', () => {
+  it('Happy path: the attuned count follows the rows', async () => {
     const store = openDemo();
 
     store.setPath('inventory.items.r00000000000000000000000000000002.attuned', 1);
+    await store.preview();
     store.setPath('inventory.items.r00000000000000000000000000000003.attuned', 1);
+    await store.preview();
 
     expect(read(store, 'inventory.attuned')).toBe(2);
   });
@@ -276,10 +340,11 @@ describe('the demo derive seam', () => {
     expect(store.getState().editedPaths).toEqual(new Set(['abilities.wisdom.score']));
   });
 
-  it('Happy path: the template derivation recomputes the 5E modifiers and their dependents', () => {
+  it('Happy path: the template derivation recomputes the 5E modifiers and their dependents', async () => {
     const store = openDemo();
 
     store.setPath('abilities.wisdom.score', 18);
+    await store.preview();
 
     expect(valueAtPath(store.getState().data, 'abilities.wisdom.mod')).toBe(4);
     expect(valueAtPath(store.getState().data, 'saves.wisdom.total')).toBe(6);

@@ -264,37 +264,33 @@ export function PendingChangesCard() {
           >
             {message('sheet.pending.discardShort')}
           </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={!canPreview(state)}
+            loading={state.isPreviewing}
+            name={
+              state.isPreviewing ? message('sheet.previewing') : message('sheet.pending.preview')
+            }
+            onClick={() => {
+              void store.preview();
+            }}
+          >
+            {message('sheet.preview')}
+          </Button>
           {override === undefined ? (
-            <>
-              <Button
-                variant="ghost"
-                size="sm"
-                disabled={!canPreview(state)}
-                loading={state.isPreviewing}
-                name={
-                  state.isPreviewing
-                    ? message('sheet.previewing')
-                    : message('sheet.pending.preview')
-                }
-                onClick={() => {
-                  void store.preview();
-                }}
-              >
-                {message('sheet.preview')}
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                disabled={!canSave(state)}
-                loading={state.isSaving}
-                name={state.isSaving ? message('sheet.saving') : message('sheet.pending.save')}
-                onClick={() => {
-                  void runSave();
-                }}
-              >
-                {message('sheet.save')}
-              </Button>
-            </>
+            <Button
+              variant="primary"
+              size="sm"
+              disabled={!canSave(state)}
+              loading={state.isSaving}
+              name={state.isSaving ? message('sheet.saving') : message('sheet.pending.save')}
+              onClick={() => {
+                void runSave();
+              }}
+            >
+              {message('sheet.save')}
+            </Button>
           ) : (
             override.action
           )}
@@ -317,6 +313,11 @@ export function PendingChangesCard() {
       {state.previewError !== undefined && (
         <p className="lg-pending-card__error" data-testid="sheet-pending-preview-error">
           {state.previewError}
+        </p>
+      )}
+      {state.previewError === undefined && state.previewedRevision === state.revision && (
+        <p className="lg-pending-card__hint" data-testid="sheet-pending-previewed">
+          {message('sheet.pending.previewed')}
         </p>
       )}
     </section>

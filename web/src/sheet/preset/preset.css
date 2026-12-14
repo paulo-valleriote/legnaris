@@ -296,6 +296,14 @@
   margin-inline-start: auto;
 }
 
+.lg-pending-card__hint {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--lg-type-12);
+  line-height: var(--lg-line-normal);
+  color: var(--lg-color-text-muted);
+}
+
 .lg-pending-card__error {
   flex-basis: 100%;
   margin: 0;

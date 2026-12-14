@@ -142,7 +142,7 @@ describe('the prepared 5E Character demo', () => {
     expect(templateSurface(FIFTH_DEMO_TEMPLATE)).toEqual(templateSurface(golden));
   });
 
-  it('Happy path: the template formulas recompute the score, its modifier and every dependent value', () => {
+  it('Happy path: the template formulas recompute the score, its modifier and every dependent value', async () => {
     const store = createDemoEditStore(
       FIFTH_DEMO_TEMPLATE,
       FIFTH_DEMO_SHEET,
@@ -151,6 +151,7 @@ describe('the prepared 5E Character demo', () => {
     const read = (path: string) => valueAtPath(store.getState().data, path);
 
     store.setPath('abilities.wisdom.score', 18);
+    await store.preview();
 
     expect(read('abilities.wisdom.score')).toBe(18);
     expect(read('abilities.wisdom.mod')).toBe(4);

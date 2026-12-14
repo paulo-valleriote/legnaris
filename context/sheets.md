@@ -1174,8 +1174,8 @@ invented level 3 Cleric in `fifth_demo_character.ts` decoded from the `fifth_cha
 so the sample derives the same values the server Template does. `fifth_demo_sheet.tsx` is a separate lazy module and `/demo` is its only route. It makes no
 API or auth call and resets on every mount; it supplies no reset binding, so no Reset bar is drawn.
 Given a `pendingAction`, it wraps the sheet in `PendingCardOverrideProvider`
-(`pending_card.tsx`): the pending card keeps Discard but replaces Preview and Save with that action
-and `not saved yet` with the override note, so the demo never offers a save it cannot keep.
+(`pending_card.tsx`): the pending card keeps Discard and Preview and replaces Save with that action
+and `not saved yet` with the override note, so the demo never offers a save it cannot keep (LGN-636).
 
 Any unsaved value or Dice edit on a preset floats the pending-changes bar (`pending_card.tsx`, fed by the pure
 `pending_changes.ts`): the only save surface of a preset sheet, which draws no footer.
@@ -1359,6 +1359,8 @@ Web:
   open.
 - No live sync between tabs or devices. `version` is internal and the owner sheet endpoints send no
   ETag, so a stale tab discovers a conflict only when it saves.
+- After a Preview the pending bar keeps Preview disabled and shows a short line, `sheet.pending.previewed`
+  (`data-testid="sheet-pending-previewed"`), saying the changes are calculated; a new edit re-enables Preview and hides the line, on the real sheet and the demo alike (LGN-636 follow-up).
 - Preview marks are ephemeral: a new edit, a save or a discard clears them, and a dice-only change
   cannot be previewed. Preview and save are each limited to three requests per rolling minute on
   the client.

@@ -390,6 +390,9 @@ describe('the pending changes card', () => {
     expect(screen.getByTestId('sheet-pending-card')).toHaveTextContent(
       message('sheet.pending.notSavedYet'),
     );
+    expect(screen.getByTestId('sheet-pending-previewed')).toHaveTextContent(
+      message('sheet.pending.previewed'),
+    );
     expect(savedData(fake)).toBeUndefined();
   });
 });
