@@ -102,7 +102,8 @@ describe('record reordering in the preset table', () => {
     const template = fifthCharacterTemplate();
     const sheet = fifthCharacterSheet();
     const runtime = createPresetRuntime(template, sheet);
-    const store = createDemoEditStore(template, sheet, () => new Map());
+    const demo = createDemoEditStore(template, sheet, () => new Map());
+    const store = { ...demo, moveRecord: undefined };
 
     render(
       <PresetProvider
