@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { message } from '../l10n/strings';
 import { PendingCardOverrideProvider } from '../sheet/preset/pending_card';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
@@ -19,15 +19,26 @@ interface FifthDemoSheetProps {
 }
 
 export default function FifthDemoSheet({ onInteract, pendingAction }: FifthDemoSheetProps) {
+  const [editing, setEditing] = useState(false);
   const sheet = (
     <DemoProvider
       template={FIFTH_DEMO_TEMPLATE}
       sheet={FIFTH_DEMO_SHEET}
       derive={fifthCharacterDerivation}
       onInteract={onInteract}
+      editing={editing}
     >
       <div className="lg-demo-sheet" data-testid="landing-fifth-demo-sheet">
         <fifthCharacterPreset.Header level={2} />
+        <button
+          id="sheet-edit-toggle"
+          type="button"
+          className="lg-button lg-button--ghost lg-button--sm"
+          aria-pressed={editing}
+          onClick={() => setEditing((current) => !current)}
+        >
+          {message(editing ? 'sheet.editDone' : 'sheet.edit')}
+        </button>
         <PresetPlayView preset={fifthCharacterPreset} />
         <p className="lg-demo__lead" data-testid="landing-fifth-demo-note">
           {message('landing.fifthDemoNote')}

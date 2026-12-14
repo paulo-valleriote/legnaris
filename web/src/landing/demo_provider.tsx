@@ -66,12 +66,14 @@ export function DemoProvider({
   template,
   sheet,
   derive,
+  editing = true,
 }: {
   readonly children: ReactNode;
   readonly onInteract?: () => void;
   readonly template: TemplateDetail;
   readonly sheet: Sheet;
   readonly derive: DemoDerivation;
+  readonly editing?: boolean;
 }) {
   const [runtime] = useState(() => createDemoRuntime(template, sheet, derive));
   const onInteractRef = useRef(onInteract);
@@ -93,7 +95,7 @@ export function DemoProvider({
   }, [runtime]);
 
   return (
-    <PresetProvider {...runtime.preset} groupHeadingLevel={3}>
+    <PresetProvider {...runtime.preset} groupHeadingLevel={3} editing={editing}>
       <DiceProvider value={runtime.dice} onRoll={onInteract}>
         {children}
       </DiceProvider>

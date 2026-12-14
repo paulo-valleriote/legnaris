@@ -108,10 +108,12 @@ describe('the prepared 5E Character demo', () => {
     fetchSpy.mockClear();
   });
 
-  it('Happy path: it draws the 5E Character preset over the invented sample character', () => {
+  it('Happy path: it draws the 5E Character preset over the invented sample character', async () => {
+    const user = userEvent.setup();
     render(<FifthDemoSheet />);
+    await user.click(document.getElementById('sheet-edit-toggle') as HTMLElement);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Ysolde Ashgrave' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Ysolde Ashgrave/ })).toBeInTheDocument();
     expect(screen.getByTestId('landing-fifth-demo-sheet')).toBeInTheDocument();
     expect(screen.getByTestId('sheet-play')).toBeInTheDocument();
     expect(screen.getByTestId('compose-ability-grid')).toBeInTheDocument();

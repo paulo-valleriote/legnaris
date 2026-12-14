@@ -55,7 +55,7 @@ describe('demo page', () => {
 
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(
-      await screen.findByRole('heading', { level: 2, name: 'Ysolde Ashgrave' }),
+      await screen.findByRole('heading', { level: 2, name: /Ysolde Ashgrave/ }),
     ).toBeInTheDocument();
   });
 

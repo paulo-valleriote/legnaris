@@ -11,7 +11,18 @@ function wisdomCell() {
   return screen.getByTestId(`compose-ability-${WISDOM_SCORE}`);
 }
 
+async function openEditMode(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = document.getElementById('sheet-edit-toggle');
+  if (toggle === null) {
+    throw new Error('the demo sheet has no edit toggle');
+  }
+  if (toggle.getAttribute('aria-pressed') !== 'true') {
+    await user.click(toggle);
+  }
+}
+
 async function editWisdom(user: ReturnType<typeof userEvent.setup>, text: string) {
+  await openEditMode(user);
   const cell = wisdomCell();
   await user.click(within(cell).getByRole('button', { name: editName('Wisdom') }));
   const input = within(cell).getByRole('textbox', { name: 'Wisdom' });
@@ -146,6 +157,22 @@ describe('the landing 5E demo sheet', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('Happy path: a damage roll in the demo opens the dice panel with its total (LGN-632)', async () => {
+    const user = userEvent.setup();
+    render(<FifthDemoSheet />);
+
+    const damage = screen.getAllByRole('button', { name: /^Damage roll, / })[0];
+    expect(damage).toBeDefined();
+    expect(damage).toHaveTextContent(/^1d(6 \+ 1|8)$/);
+
+    await user.click(damage as HTMLElement);
+
+    const panel = document.querySelector<HTMLElement>('.lg-dice-panel');
+    expect(panel).not.toBeNull();
+    expect(panel?.querySelector('.lg-dice-panel__total-value')?.textContent).toMatch(/^\d+$/);
+    expect(fetchSpy).not.toHaveBeenCalled();
+  });
+
   it('Happy path: an edit and a roll each report the first demo interaction', async () => {
     const onInteract = vi.fn();
     const user = userEvent.setup();
@@ -230,8 +257,10 @@ describe('the landing 5E demo sheet', () => {
     expect(screen.queryByTestId('sheet-pending-card')).toBeNull();
   });
 
-  it('Happy path: an ability score draws a bordered edit control beside its rollable modifier', () => {
+  it('Happy path: an ability score draws a bordered edit control beside its rollable modifier', async () => {
+    const user = userEvent.setup();
     render(<FifthDemoSheet />);
+    await openEditMode(user);
 
     const score = within(wisdomCell()).getByRole('button', { name: editName('Wisdom') });
     expect(score).toHaveClass('lg-inline-edit');
@@ -261,7 +290,7 @@ describe('the landing 5E demo sheet', () => {
   it('Happy path: demo group titles sit one level below the character heading', () => {
     render(<FifthDemoSheet />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Ysolde Ashgrave' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Ysolde Ashgrave/ })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 3, name: message('sheet.play.skills') }),
     ).toBeInTheDocument();
