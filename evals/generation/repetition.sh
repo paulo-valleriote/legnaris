@@ -14,7 +14,7 @@ if [[ -z "${LLM_API_KEY:-}" ]]; then
   exit 1
 fi
 
-manifest="$root/evals/generation/repetition/cases.json"
+manifest="${REPETITION_MANIFEST:-$root/evals/generation/repetition/cases.json}"
 if [[ ! -f "$manifest" ]]; then
   printf 'repetition manifest is missing: %s\n' "$manifest" >&2
   exit 1
@@ -24,6 +24,8 @@ work="${REPETITION_ARTIFACT_DIR:-$root/evals/generation/.artifacts/repetition-$(
 mkdir -p "$work/samples"
 cap="${REPETITION_MAX_COST_USD:-1.00}"
 blocks="${REPETITION_BLOCKS:-all}"
+export EVAL_CHARACTER_BUILD="${EVAL_CHARACTER_BUILD:-1}"
+no_seed="${REPETITION_NO_SEED:-0}"
 
 bin="$work/geneval"
 go build -trimpath -o "$bin" ./backend/cmd/geneval
@@ -63,11 +65,18 @@ while IFS=$'\t' read -r block template kind id concept samples; do
   fi
   for ((sample = 1; sample <= samples; sample++)); do
     output="$(printf '%s/sample-%02d.json' "$sample_dir" "$sample")"
+    seed_file="$(printf '%s/sample-%02d.seed' "$sample_dir" "$sample")"
     if [[ "${REPETITION_RESUME:-0}" == "1" && -s "$output" ]]; then
       rm -f "$output.error"
       continue
     fi
-    if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" "$concept" >"$output" 2>"$output.error"; then
+    seed_args=()
+    if [[ "$no_seed" != "1" ]]; then
+      seed="$(od -An -N4 -tu4 /dev/urandom | tr -d ' \n')"
+      printf '%s\n' "$seed" >"$seed_file"
+      seed_args=(--seed "$seed")
+    fi
+    if EVAL_COST_LEDGER="$ledger" EVAL_MAX_COST_USD="$cap" "$bin" --template "$template" --kind "$kind" "${seed_args[@]}" "$concept" >"$output" 2>"$output.error"; then
       rm -f "$output.error"
     else
       rm -f "$output"

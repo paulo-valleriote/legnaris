@@ -1536,6 +1536,7 @@
       ],
       "level": 0,
       "school": "necromancy",
+      "attack_roll": true,
       "classes": [
         {
           "id": "sorcerer",
@@ -3794,6 +3795,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "warlock",
@@ -4564,6 +4566,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "sorcerer",
@@ -9180,6 +9183,7 @@
       ],
       "level": 0,
       "school": "conjuration",
+      "attack_roll": true,
       "classes": [
         {
           "id": "druid",
@@ -9530,6 +9534,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "sorcerer",
@@ -10510,6 +10515,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "sorcerer",
@@ -10774,6 +10780,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "sorcerer",
@@ -11087,6 +11094,7 @@
       ],
       "level": 0,
       "school": "evocation",
+      "attack_roll": true,
       "classes": [
         {
           "id": "bard",
@@ -12027,6 +12035,7 @@
       ],
       "level": 0,
       "school": "divination",
+      "attack_roll": true,
       "classes": [
         {
           "id": "bard",

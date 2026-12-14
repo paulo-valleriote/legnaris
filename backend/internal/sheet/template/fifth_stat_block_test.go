@@ -94,3 +94,15 @@ func TestFifthStatBlock_Kinds(t *testing.T) {
 	assert.True(t, tmpl.AcceptsKind(plan.KindNPC))
 	assert.True(t, tmpl.AcceptsKind(plan.KindEnemy))
 }
+
+func TestFifthStatBlock_InitiativeModifierIsCodeSet(t *testing.T) {
+	tmpl := fifthTemplateByID(t, fifthStatBlockID)
+
+	t.Run("Happy path: the initiative modifier is a state field the code sets, not a generated one", func(t *testing.T) {
+		modifier := tmpl.Fields[fifthStatBlockInitiativeSection].Children[fifthStatBlockInitiativeModifierKey].Schema
+		require.NotNil(t, modifier)
+		assert.Equal(t, fieldTypeNumber, modifier.Type)
+		assert.True(t, modifier.NotGeneratable)
+		assert.False(t, modifier.Generatable)
+	})
+}

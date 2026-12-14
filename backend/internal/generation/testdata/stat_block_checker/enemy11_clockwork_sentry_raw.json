@@ -1,0 +1,174 @@
+{
+  "abilities": {
+    "charisma": {
+      "score": 6
+    },
+    "constitution": {
+      "score": 16
+    },
+    "dexterity": {
+      "score": 12
+    },
+    "intelligence": {
+      "score": 10
+    },
+    "strength": {
+      "score": 18
+    },
+    "wisdom": {
+      "score": 13
+    }
+  },
+  "actions": [
+    {
+      "actionAbility": "abilityStrength",
+      "damage": "1d8 + 4",
+      "misc": 0,
+      "name": "Spinning Blade",
+      "notes": "Melee Attack Roll: +6, reach 5 ft., one target. Hit: 1d8 + 4 slashing damage. The sentry can make a second attack with a",
+      "proficient": 1
+    }
+  ],
+  "armor": {
+    "base": 13,
+    "misc": 2
+  },
+  "bonusActions": [],
+  "exhaustion": {
+    "level": 0
+  },
+  "hitPoints": {
+    "count": 10,
+    "size": 8
+  },
+  "identity": {
+    "name": "Clockwork Sentry"
+  },
+  "initiative": {
+    "modifier": 2
+  },
+  "legendaryActions": [],
+  "reactions": [],
+  "resources": [],
+  "saves": {
+    "charisma": {
+      "misc": 0,
+      "prof": 0
+    },
+    "constitution": {
+      "misc": 0,
+      "prof": 1
+    },
+    "dexterity": {
+      "misc": 0,
+      "prof": 0
+    },
+    "intelligence": {
+      "misc": 0,
+      "prof": 0
+    },
+    "strength": {
+      "misc": 0,
+      "prof": 1
+    },
+    "wisdom": {
+      "misc": 0,
+      "prof": 0
+    }
+  },
+  "skills": {
+    "acrobatics": {
+      "misc": 0,
+      "rank": 0
+    },
+    "animalHandling": {
+      "misc": 0,
+      "rank": 0
+    },
+    "arcana": {
+      "misc": 0,
+      "rank": 0
+    },
+    "athletics": {
+      "misc": 0,
+      "rank": 0
+    },
+    "deception": {
+      "misc": 0,
+      "rank": 0
+    },
+    "history": {
+      "misc": 0,
+      "rank": 0
+    },
+    "insight": {
+      "misc": 0,
+      "rank": 0
+    },
+    "intimidation": {
+      "misc": 0,
+      "rank": 0
+    },
+    "investigation": {
+      "misc": 0,
+      "rank": 0
+    },
+    "medicine": {
+      "misc": 0,
+      "rank": 0
+    },
+    "nature": {
+      "misc": 0,
+      "rank": 0
+    },
+    "perception": {
+      "misc": 0,
+      "rank": 1
+    },
+    "performance": {
+      "misc": 0,
+      "rank": 0
+    },
+    "persuasion": {
+      "misc": 0,
+      "rank": 0
+    },
+    "religion": {
+      "misc": 0,
+      "rank": 0
+    },
+    "sleightOfHand": {
+      "misc": 0,
+      "rank": 0
+    },
+    "stealth": {
+      "misc": 0,
+      "rank": 0
+    },
+    "survival": {
+      "misc": 0,
+      "rank": 0
+    }
+  },
+  "speed": {
+    "burrow": 0,
+    "climb": 0,
+    "fly": 0,
+    "swim": 0,
+    "walk": 30
+  },
+  "traits": [
+    {
+      "name": "Immutable Form",
+      "text": "The sentry is immune to any spell or effect that would alter its form."
+    },
+    {
+      "name": "Magic Resistance",
+      "text": "The sentry has advantage on saving throws against spells and other magical effects."
+    },
+    {
+      "name": "Crystal Core",
+      "text": "When the sentry drops to 0 hit points, its crystal core shatters in a burst of energy. Each creature within 10 feet must make a DC 13 Dexterity saving throw, taking 2d6 force damage on a failed save, or half as much on a successful one."
+    }
+  ]
+}

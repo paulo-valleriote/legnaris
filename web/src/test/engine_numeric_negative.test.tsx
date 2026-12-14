@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FieldSchema } from '../api/models/template';
 import { messageWith } from '../l10n/strings';
@@ -81,7 +81,12 @@ describe('numeric input: negative and in-progress text', () => {
 
   it('Edge: typing "-" at the front of a stored 3 emits -3', async () => {
     const { onEmit, input } = setup(3);
-    await userEvent.type(input, '-', { initialSelectionStart: 0, initialSelectionEnd: 0 });
+    await userEvent.click(input);
+    await act(async () => {
+      await new Promise((resolve) => requestAnimationFrame(() => resolve(undefined)));
+    });
+    input.setSelectionRange(0, 0);
+    await userEvent.keyboard('-');
 
     expect(input).toHaveValue('-3');
     expect(onEmit).toHaveBeenLastCalledWith(-3);

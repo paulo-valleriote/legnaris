@@ -1,0 +1,35 @@
+LGN-594 (C6) — Spell crop review
+Seed 7 in every case; no paid OpenRouter execution.
+Options are class cantrips and prepared spells after fixed always-prepared spells are removed.
+A * marks an option included by its theme; counts are legal -> offered.
+
+=== Wizard Human Sage 5, no theme ===
+Seed: 7 | Themes: 
+Cantrips level 0 (15 -> 12): Acid Splash, Chill Touch, Elementalism, Fire Bolt, Light, Mage Hand, Message, Minor Illusion, Prestidigitation, Ray of Frost, Shocking Grasp, True Strike
+Prepared level 1 (30 -> 7): Alarm, Detect Magic, Disguise Self, Ice Knife, Illusory Script, Magic Missile, Protection from Evil and Good
+Prepared level 2 (36 -> 10): Arcane Lock, Arcanist's Magic Aura, Darkness, Detect Thoughts, Dragon's Breath, Hold Person, Levitate, Locate Object, Mind Spike, Suggestion
+Prepared level 3 (29 -> 10): Bestow Curse, Blink, Clairvoyance, Dispel Magic, Haste, Phantom Steed, Remove Curse, Sending, Tongues, Vampiric Touch
+Total options: 110 -> 39
+Schema bytes: 5825 -> 4796
+Prompt bytes: 4082 -> 3124
+
+=== Cleric Dwarf Acolyte 5, theme holy ===
+Seed: 7 | Themes: holy
+Cantrips level 0 (7 -> 7): Guidance, Light, Mending, Resistance, Sacred Flame*, Spare the Dying, Thaumaturgy
+Prepared level 1 (13 -> 10): Bane, Command, Detect Evil and Good*, Detect Poison and Disease, Guiding Bolt*, Healing Word, Inflict Wounds, Protection from Evil and Good*, Sanctuary*, Shield of Faith*
+Prepared level 2 (15 -> 7): Calm Emotions, Enhance Ability, Locate Object, Prayer of Healing, Silence, Spiritual Weapon*, Zone of Truth
+Prepared level 3 (17 -> 10): Beacon of Hope*, Daylight*, Dispel Magic, Glyph of Warding, Meld into Stone, Protection from Energy, Remove Curse, Speak with Dead, Spirit Guardians*, Water Walk
+Total options: 52 -> 34
+Schema bytes: 3304 -> 3004
+Prompt bytes: 1982 -> 1700
+
+=== Sorcerer Human Sage 5, themes fire+lightning ===
+Seed: 7 | Themes: fire, lightning
+Cantrips level 0 (16 -> 15): Acid Splash, Chill Touch, Dancing Lights, Fire Bolt*, Light, Mage Hand, Mending, Message, Minor Illusion, Poison Spray, Prestidigitation, Ray of Frost, Shocking Grasp*, Sorcerous Burst, True Strike
+Prepared level 1 (20 -> 7): Burning Hands*, Comprehend Languages, Disguise Self, Ice Knife, Ray of Sickness, Silent Image, Thunderwave*
+Prepared level 2 (24 -> 11): Darkness, Darkvision, Enhance Ability, Flame Blade*, Flaming Sphere*, Magic Weapon, Mirror Image, Scorching Ray*, See Invisibility, Shatter*, Spider Climb
+Prepared level 3 (19 -> 9): Clairvoyance, Counterspell, Dispel Magic, Fireball*, Lightning Bolt*, Protection from Energy, Slow, Vampiric Touch, Water Walk
+Total options: 79 -> 42
+Schema bytes: 5507 -> 5013
+Prompt bytes: 3715 -> 3258
+

@@ -354,6 +354,33 @@ func TestGenerateMalformedResponseIsPermanent(t *testing.T) {
 	}
 }
 
+func TestGenerateNonJSONContentIsInvalidOutput(t *testing.T) {
+	tests := []struct {
+		name    string
+		content string
+	}{
+		{name: "Happy path: content that is not JSON keeps the output for the caller", content: `hello`},
+		{name: "Edge: truncated-looking JSON with a stop reason keeps the output", content: `{"name":`},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := chatCompletionBody(t, tc.content, "stop", 0)
+			client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {
+				_, _ = io.WriteString(w, body)
+			})
+
+			resp, err := client.Generate(context.Background(), testRequest())
+
+			require.ErrorIs(t, err, llm.ErrInvalidOutput)
+			require.ErrorIs(t, err, llm.ErrPermanent)
+			require.NotErrorIs(t, err, llm.ErrTransient)
+			assert.Equal(t, tc.content, string(resp.Output))
+			assert.Equal(t, "stop", resp.FinishReason)
+		})
+	}
+}
+
 func TestGenerateOversizedResponseIsPermanent(t *testing.T) {
 	padding := strings.Repeat(" ", 1<<20)
 	client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {
@@ -971,4 +998,22 @@ func TestDefaultModelMatchesEnv(t *testing.T) {
 
 	variables := env.NewEnv(logger.NewLogger(slog.LevelError)).Variables
 	assert.Equal(t, openrouter.DefaultModel, variables.LLMModel)
+}
+
+func TestGenerateEmptyContentReturnsMetadata(t *testing.T) {
+	client := newLoggingClient(t, slog.LevelInfo, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"model":"probe/model","provider":"together",`+
+			`"choices":[{"message":{"content":null},"finish_reason":"length"}],`+
+			`"usage":{"prompt_tokens":900,"completion_tokens":6000,"total_tokens":6900,"cost":0.0015,`+
+			`"completion_tokens_details":{"reasoning_tokens":6000}}}`)
+	})
+	resp, err := client.Generate(context.Background(), testRequest())
+	require.ErrorIs(t, err, llm.ErrTransient)
+	assert.Equal(t, "length", resp.FinishReason)
+	assert.Equal(t, "together", resp.Provider)
+	assert.Equal(t, 900, resp.Usage.PromptTokens)
+	assert.Equal(t, 6000, resp.Usage.CompletionTokens)
+	assert.Equal(t, 6000, resp.Usage.ReasoningTokens)
+	require.NotNil(t, resp.Usage.CostUSD)
+	assert.InDelta(t, 0.0015, *resp.Usage.CostUSD, 1e-9)
 }

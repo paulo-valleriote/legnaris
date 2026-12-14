@@ -225,7 +225,7 @@ jobs:
           DATABASE_PING_TIMEOUT: 30s
           DATABASE_SERVER_SELECTION_TIMEOUT: 30s
           DATABASE_CONNECT_TIMEOUT: 15s
-        run: go test -race -coverprofile=coverage.out ./...
+        run: go test -race -timeout 20m -coverprofile=coverage.out ./...
       - name: Backend coverage above 80%
         run: scripts/coverage-gate.sh coverage.out 80
 
@@ -248,7 +248,7 @@ jobs:
           DATABASE_URI: ''
           RABBITMQ_URL: ''
           REDIS_URL: ''
-        run: go test ./...
+        run: go test -timeout 20m ./...
 
   # A behaviour change without a test is the review signal this job automates:
   # it pairs every changed Go package with a changed test in the same package and

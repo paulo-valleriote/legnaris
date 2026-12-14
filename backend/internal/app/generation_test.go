@@ -164,6 +164,71 @@ func TestGenerationController_Create(t *testing.T) {
 			wantCode:   string(apperr.CodeInvalidJSON),
 		},
 		{
+			name:   "Happy path: a partyLevel in the NPC request reaches the service",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"npc","concept":"A grizzled dwarf smith","partyLevel":7}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				require.NotNil(t, cmd.PartyLevel)
+				assert.Equal(t, 7, *cmd.PartyLevel)
+				return "0196e4f2-0000-7000-8000-0000000000aa", nil
+			}},
+			wantStatus: http.StatusAccepted,
+			wantID:     "0196e4f2-0000-7000-8000-0000000000aa",
+		},
+		{
+			name:   "Edge: a request without partyLevel reaches the service with none",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"enemy","concept":"A grizzled dwarf smith"}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				assert.Nil(t, cmd.PartyLevel)
+				return "0196e4f2-0000-7000-8000-0000000000aa", nil
+			}},
+			wantStatus: http.StatusAccepted,
+			wantID:     "0196e4f2-0000-7000-8000-0000000000aa",
+		},
+		{
+			name:   "Happy path: a threat in the NPC request reaches the service",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"npc","concept":"A grizzled dwarf smith","threat":"civilian"}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				assert.Equal(t, generation.ThreatCivilian, cmd.Threat)
+				return "0196e4f2-0000-7000-8000-0000000000aa", nil
+			}},
+			wantStatus: http.StatusAccepted,
+			wantID:     "0196e4f2-0000-7000-8000-0000000000aa",
+		},
+		{
+			name:   "Edge: a request without threat reaches the service with none",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"enemy","concept":"A grizzled dwarf smith"}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				assert.Empty(t, cmd.Threat)
+				return "0196e4f2-0000-7000-8000-0000000000aa", nil
+			}},
+			wantStatus: http.StatusAccepted,
+			wantID:     "0196e4f2-0000-7000-8000-0000000000aa",
+		},
+		{
+			name:   "Error: an unknown threat is answered 400",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"npc","concept":"A grizzled dwarf smith","threat":"boss"}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				return "", apperr.NewError(apperr.CodeInvalidRequest, generation.MsgThreatInvalid, nil)
+			}},
+			wantStatus: http.StatusBadRequest,
+			wantCode:   string(apperr.CodeInvalidRequest),
+		},
+		{
+			name:   "Error: an out-of-range partyLevel is answered 400",
+			userID: genUserID,
+			body:   `{"template_id":"fantasy_v1","kind":"npc","concept":"A grizzled dwarf smith","partyLevel":21}`,
+			service: fakeGenerationService{create: func(cmd generation.CreateCommand) (string, error) {
+				return "", apperr.NewError(apperr.CodeInvalidRequest, generation.MsgPartyLevelRange, nil)
+			}},
+			wantStatus: http.StatusBadRequest,
+			wantCode:   string(apperr.CodeInvalidRequest),
+		},
+		{
 			name:   "Error: the kill-switch answers 503 PROVIDER_UNAVAILABLE",
 			userID: genUserID,
 			body:   validCreateBody,

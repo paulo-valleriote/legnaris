@@ -7,8 +7,8 @@ not sent. The 20 **tuning** sheets are the only ones used to adjust the rubric a
 
 ## Files
 
-- `rubric-v1.md`, `rubric-v2.md` and `rubric-v3.md` — the four criteria and the 1–3 anchors, in English.
-- `prompt-v1.md`, `prompt-v2.md` and `prompt-v3.md` — the evaluator instructions.
+- `rubric-v1.md` through `rubric-v4.md` — the four criteria and the 1–3 anchors, in English. Version 4 records the 2026-12-09 user decision: English catalog names are acceptable in a pt-BR request and concept items outside the fixed package may live in `identity.conceptNotes`.
+- `prompt-v1.md` through `prompt-v4.md` — the evaluator instructions.
 - `schema.json` — the strict JSON object: `fidelity`, `coherence`, `specificity` and `language`,
   each with `justification` then `score`.
 - `cases.jsonl` — 30 blind cases with `id`, `suite`, `split`, `concept` and `sheet`. The runner
@@ -63,7 +63,7 @@ node evals/generation/judge/report.mjs \
 
 The reserved enemy files are intentionally absent: `R01` was `not_judged` and the enemy suite was
 not started, so the partial reserved report uses the two files that exist. For v3, run the tuning
-split first and then the reserved split with `--rubric ./rubric-v3.md --prompt ./prompt-v3.md`;
+split first and then the reserved split with `--rubric ./rubric-v4.md --prompt ./prompt-v4.md`;
 `plan-v3.md` has the exact caps and stop conditions.
 
 The model is `deepseek/deepseek-v4.1-flash-1017`, reasoning `medium`, temperature `0`. Each note

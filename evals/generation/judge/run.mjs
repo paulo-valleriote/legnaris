@@ -21,6 +21,8 @@ const rubricPath = new URL(getArg('--rubric', './rubric-v1.md'), import.meta.url
 const promptPath = new URL(getArg('--prompt', './prompt-v1.md'), import.meta.url);
 const schemaPath = new URL('./schema.json', import.meta.url);
 const baseURL = (process.env.LLM_BASE_URL || 'https://openrouter.ai/api/v1').replace(/\/$/, '');
+const maxTokens = Number(process.env.JUDGE_MAX_TOKENS || '16000');
+const reasoningEffort = process.env.JUDGE_REASONING_EFFORT || 'medium';
 
 const rubric = readFileSync(rubricPath, 'utf8');
 const prompt = readFileSync(promptPath, 'utf8');
@@ -41,7 +43,7 @@ const cases = readFileSync(casesPath, 'utf8')
 if (flag('--info')) {
   const counts = {};
   for (const item of cases) counts[item.suite] = (counts[item.suite] || 0) + 1;
-  process.stdout.write(`${JSON.stringify({ cases: cases.length, counts, split, suite: suite || 'all', model, rubric_version: rubricVersion, prompt_version: promptVersion, reasoning_effort: 'medium', temperature: 0, cap }, null, 2)}\n`);
+  process.stdout.write(`${JSON.stringify({ cases: cases.length, counts, split, suite: suite || 'all', model, rubric_version: rubricVersion, prompt_version: promptVersion, reasoning_effort: reasoningEffort, max_tokens: maxTokens, temperature: 0, cap }, null, 2)}\n`);
   process.exit(0);
 }
 if (!outputPath || !ledgerPath) {
@@ -115,8 +117,8 @@ async function callModel(item) {
       model,
       provider: { require_parameters: true, allow_fallbacks: true },
       temperature: 0,
-      max_tokens: 4000,
-      reasoning: { effort: 'medium' },
+      max_tokens: maxTokens,
+      reasoning: { effort: reasoningEffort },
       response_format: { type: 'json_schema', json_schema: { name: 'judge', strict: true, schema } },
       messages: [
         { role: 'system', content: system },
@@ -139,21 +141,25 @@ function extract(response) {
     const reasoning = response?.usage?.completion_tokens_details?.reasoning_tokens ?? 'unknown';
     const error = new Error(`judge response has no content (finish_reason=${finish}, completion_tokens=${completion}, reasoning_tokens=${reasoning})`);
     error.cost = cost;
+    error.finishReason = choice?.finish_reason ?? null;
     throw error;
   }
   let parsed;
+  const finishReason = choice?.finish_reason ?? null;
   try {
     parsed = JSON.parse(content);
   } catch (error) {
     error.cost = cost;
+    error.finishReason = finishReason;
     throw error;
   }
   if (!validJudge(parsed)) {
     const error = new Error('judge response does not match the rubric schema');
     error.cost = cost;
+    error.finishReason = finishReason;
     throw error;
   }
-  return { parsed, cost, model: response.model || model };
+  return { parsed, cost, model: response.model || model, finishReason };
 }
 
 let failed = false;
@@ -162,6 +168,7 @@ for (const item of cases) {
   let result = null;
   let totalCost = 0;
   let attempts = 0;
+  let lastFinish = null;
   for (let attempt = 0; attempt <= 2; attempt++) {
     attempts = attempt + 1;
     if (ledgerHasUnknown()) {
@@ -192,6 +199,7 @@ for (const item of cases) {
         recordCost(0, false);
       }
       lastError = error instanceof Error ? error.message : String(error);
+      lastFinish = error?.finishReason ?? null;
     }
   }
   const entry = {
@@ -204,9 +212,10 @@ for (const item of cases) {
     model: result ? result.model : model,
     rubric_version: rubricVersion,
     prompt_version: promptVersion,
-    reasoning_effort: 'medium',
+    reasoning_effort: reasoningEffort,
     temperature: 0,
     attempts,
+    finish_reason: result ? result.finishReason : lastFinish,
     cost_usd: totalCost,
     latency_ms: result ? result.latency : 0,
     at: new Date().toISOString(),

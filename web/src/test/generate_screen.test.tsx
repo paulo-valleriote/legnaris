@@ -1,5 +1,5 @@
 import { apiPath } from './fake_transport';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient } from '@tanstack/react-query';
@@ -8,8 +8,18 @@ import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { parseMarkdown } from '../legal/privacy_markdown';
 import { policyMarkdown } from '../legal/privacy_policy';
 import { message } from '../l10n/strings';
+import {
+  browserPartyLevelStorage,
+  clearPartyLevel,
+  readPartyLevel,
+  writePartyLevel,
+} from '../generate/party_level_store';
 import { renderApp } from './render';
 import { TEMPLATE_ID, templateDetailPayload } from './sheet_fixtures';
+
+afterEach(() => {
+  clearPartyLevel(browserPartyLevelStorage());
+});
 
 const BASE_URL = 'http://api.test';
 const GENERATION_ID = 'gen-1';
@@ -430,6 +440,8 @@ describe('generate per Sheet kind (LGN-187)', () => {
       template_id: TEMPLATE_ID,
       kind: 'npc',
       concept: VALID_CONCEPT,
+      partyLevel: 1,
+      threat: 'standard',
     });
     expect(await screen.findByRole('heading', { name: 'Review your NPC' })).toBeInTheDocument();
   });
@@ -445,6 +457,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
     const user = userEvent.setup();
 
     expect(await screen.findByRole('heading', { name: 'Generate an enemy' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Threat')).toHaveValue('standard');
     const field = await screen.findByLabelText('Describe your enemy');
     expect(screen.getByText(/A bandit captain/)).toBeInTheDocument();
     fireEvent.change(field, { target: { value: VALID_CONCEPT } });
@@ -455,8 +468,123 @@ describe('generate per Sheet kind (LGN-187)', () => {
       template_id: TEMPLATE_ID,
       kind: 'enemy',
       concept: VALID_CONCEPT,
+      partyLevel: 1,
+      threat: 'standard',
     });
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
+  });
+
+  it('Happy path: the NPC party level starts at 1 and sends the chosen level', async () => {
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const level = await screen.findByLabelText('Party level');
+    expect(level).toHaveValue('1');
+    expect(screen.getByText(/A CR or a level written in the concept wins/)).toBeInTheDocument();
+
+    await user.selectOptions(level, '7');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toEqual({
+      template_id: TEMPLATE_ID,
+      kind: 'npc',
+      concept: VALID_CONCEPT,
+      partyLevel: 7,
+      threat: 'standard',
+    });
+  });
+
+  it('Happy path: the NPC threat starts at Standard and sends the chosen one', async () => {
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const threat = await screen.findByLabelText('Threat');
+    expect(threat).toHaveValue('standard');
+    expect(
+      screen.getByText('What you write in the concept can override this.'),
+    ).toBeInTheDocument();
+
+    await user.selectOptions(threat, 'legendary');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toMatchObject({ kind: 'npc', threat: 'legendary' });
+  });
+
+  it('Happy path: the NPC form starts at the remembered level and stores a new choice', async () => {
+    writePartyLevel(browserPartyLevelStorage(), 7);
+    const fake = renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+    const user = userEvent.setup();
+
+    const level = await screen.findByLabelText('Party level');
+    expect(level).toHaveValue('7');
+
+    await user.selectOptions(level, '11');
+    fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
+      target: { value: VALID_CONCEPT },
+    });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).toMatchObject({ kind: 'npc', partyLevel: 11 });
+    expect(readPartyLevel(browserPartyLevelStorage())).toBe(11);
+  });
+
+  it('Edge: an invalid remembered level falls back to 1 without failing', async () => {
+    writePartyLevel(browserPartyLevelStorage(), 99);
+    renderGenerate(
+      {
+        'POST /generations': ok({ id: GENERATION_ID }, 202),
+        [`GET /generations/${GENERATION_ID}`]: succeededKind('npc'),
+      },
+      `${ROUTE}?kind=npc`,
+    );
+
+    expect(await screen.findByLabelText('Party level')).toHaveValue('1');
+  });
+
+  it('Edge: a character generation draws no party level field and sends none', async () => {
+    const fake = renderGenerate({
+      'POST /generations': ok({ id: GENERATION_ID }, 202),
+      [`GET /generations/${GENERATION_ID}`]: succeededKind('character'),
+    });
+    const user = userEvent.setup();
+
+    expect(await screen.findByLabelText('Describe your character')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Party level')).toBeNull();
+    expect(screen.queryByLabelText('Threat')).toBeNull();
+
+    fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
+    await user.click(generateButton());
+
+    await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
+    expect(createdBody(fake)).not.toHaveProperty('partyLevel');
+    expect(createdBody(fake)).not.toHaveProperty('threat');
   });
 
   it('Edge: a resume shows the kind the generation returns, not the query parameter', async () => {

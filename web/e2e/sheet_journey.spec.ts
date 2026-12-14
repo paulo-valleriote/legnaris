@@ -98,6 +98,24 @@ test.describe('the sheet journey', () => {
     await expect(base).toHaveCount(0);
   });
 
+  test('a person writes several pending choices in one box', async ({ page }) => {
+    const recorded = await openSheet(page);
+    await page.getByRole('button', { name: 'Edit sheet' }).click();
+
+    const identity = page.getByTestId('compose-fields-identity');
+    await identity.locator('summary').click();
+
+    const choices = identity.getByRole('textbox', { name: 'Choices to make' });
+    await expect(choices).toHaveJSProperty('tagName', 'TEXTAREA');
+    await choices.fill('Expertise: choose two skills.\nWeapon Mastery: choose two weapons.');
+
+    await page.getByRole('button', { name: 'Preview changes' }).click();
+    await expect.poll(() => recorded.preview.length).toBe(1);
+    expect(JSON.parse(recorded.preview[0]).data.identity.pendingChoices).toBe(
+      'Expertise: choose two skills.\nWeapon Mastery: choose two weapons.',
+    );
+  });
+
   test('a person rolls a skill from the play surface and reads the result', async ({ page }) => {
     await openSheet(page);
 

@@ -16,6 +16,7 @@ export interface SheetFieldControlProps {
   readonly onChanged?: (value: unknown) => void;
   readonly labelId?: string;
   readonly describedBy?: string;
+  readonly multiline?: boolean;
 }
 
 function isConfigProxy(path: string): boolean {
@@ -48,6 +49,7 @@ export function SheetFieldControl({
   onChanged,
   labelId,
   describedBy,
+  multiline = false,
 }: SheetFieldControlProps) {
   const label = fieldDisplayName(lastSegment(path), schema);
   const marked = mark !== undefined;
@@ -93,6 +95,34 @@ export function SheetFieldControl({
     );
   }
 
+  if ((schema.type === 'text' || schema.type === 'string') && multiline && !interactive) {
+    return (
+      <ReadOnlyValue
+        label={label}
+        labelId={labelId}
+        schema={schema}
+        value={value}
+        calculated={false}
+        marked={marked}
+        multiline
+      />
+    );
+  }
+
+  if ((schema.type === 'text' || schema.type === 'string') && multiline) {
+    return (
+      <textarea
+        className={`lg-field lg-field--multiline${marked ? ` ${FIELD_MARKED_CLASS}` : ''}`}
+        aria-label={label}
+        placeholder={message('engine.notSet')}
+        maxLength={schema.maxLength}
+        rows={Math.min(10, Math.max(4, formatFieldValue(value).split('\n').length))}
+        value={formatFieldValue(value)}
+        onChange={(event) => onChanged?.(event.target.value)}
+      />
+    );
+  }
+
   if (schema.type === 'text' || schema.type === 'string') {
     return (
       <input
@@ -128,9 +158,18 @@ interface ReadOnlyValueProps {
   readonly value: unknown;
   readonly calculated: boolean;
   readonly marked: boolean;
+  readonly multiline?: boolean;
 }
 
-function ReadOnlyValue({ label, labelId, schema, value, calculated, marked }: ReadOnlyValueProps) {
+function ReadOnlyValue({
+  label,
+  labelId,
+  schema,
+  value,
+  calculated,
+  marked,
+  multiline = false,
+}: ReadOnlyValueProps) {
   const numeric = schema.type === 'number';
   const derived = !schema.isEditable;
   const descriptionId = useId();
@@ -142,7 +181,9 @@ function ReadOnlyValue({ label, labelId, schema, value, calculated, marked }: Re
     <span
       className={`lg-field__readonly${derived ? ' lg-field__readonly--derived' : ''}${
         numeric ? ' lg-field__readonly--numeric' : ''
-      }${marked ? ` ${FIELD_MARKED_CLASS}` : ''}`}
+      }${multiline ? ' lg-field__readonly--multiline' : ''}${
+        marked ? ` ${FIELD_MARKED_CLASS}` : ''
+      }`}
       role="group"
       aria-label={labelId === undefined ? (shown === '' ? label : `${label}: ${shown}`) : undefined}
       aria-labelledby={labelId === undefined ? undefined : `${labelId} ${valueId}`}

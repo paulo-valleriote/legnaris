@@ -178,7 +178,7 @@
       "id": "npc",
       "template_id": "fifth_stat_block_v1",
       "kind": "npc",
-      "samples": 10,
+      "samples": 20,
       "concepts": [
         {
           "id": "npc-vague-01",
@@ -255,7 +255,7 @@
       "id": "enemy",
       "template_id": "fifth_stat_block_v1",
       "kind": "enemy",
-      "samples": 10,
+      "samples": 20,
       "concepts": [
         {
           "id": "enemy-vague-01",

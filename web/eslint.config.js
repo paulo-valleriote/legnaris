@@ -123,6 +123,7 @@ export default tseslint.config(
       'src/theme/use_theme.ts',
       'src/sheet/view_store.ts',
       'src/chat/chat_read_store.ts',
+      'src/generate/party_level_store.ts',
       'public/theme-init.js',
     ],
     rules: {

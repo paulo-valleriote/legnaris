@@ -1,0 +1,88 @@
+=====SOURCE sha256 8974902d109d6e63672d7c490bde9ccf052410503d9cfa768237154fbc5e3d87 pages 364=====
+Experience Points by Challenge Rating
+CR XP CR XP
+0 0 or 10 14 11,500
+1/8 25 15 13,000
+1/4 50 16 15,000
+1/2 100 17 18,000
+1 200 18 20,000
+2 450 19 22,000
+3 700 20 25,000
+4 1,100 21 33,000
+5 1,800 22 41,000
+6 2,300 23 50,000
+7 2,900 24 62,000
+8 3,900 25 75,000
+9 5,000 26 90,000
+10 5,900 27 105,000
+CR XP CR XP
+11 7,200 28 120,000
+12 8,400 29 135,000
+13 10,000 30 155,000
+Proficiency Bonus
+A monster’s Proficiency Bonus (PB) is determined
+by its CR, as shown in the Proficiency Bonus by
+Challenge Rating table, and is reflected in saving
+throws, skills, and other statistics where the mon-
+ster’s exceptional aptitude is a factor.
+Proficiency Bonus by Challenge Rating
+CR PB CR PB
+0–4 +2 17–20 +6
+5–8 +3 21–24 +7
+9–12 +4 25–28 +8
+13–16 +5 29–30 +9
+XP Budget per Character
+Party’s
+Level
+——— Encounter Difficulty ———
+Low Moderate High
+1 50 75 100
+2 100 150 200
+3 150 225 400
+4 250 375 500
+5 500 750 1,100
+6 600 1,000 1,400
+7 750 1,300 1,700
+8 1,000 1,700 2,100
+9 1,300 2,000 2,600
+10 1,600 2,300 3,100
+11 1,900 2,900 4,100
+12 2,200 3,700 4,700
+13 2,600 4,200 5,400
+14 2,900 4,900 6,200
+15 3,300 5,400 7,800
+16 3,800 6,100 9,800
+17 4,500 7,200 11,700
+18 5,000 8,700 14,200
+19 5,500 10,700 17,200
+20 6,400 13,200 22,000
+Bearded Devil
+Bearded Devil
+Medium Fiend (Devil), Lawful Evil
+AC 13 Initiative +2 (12)
+HP 58 (9d8 + 18)
+Speed 30 ft.
+MOD SAVE MOD SAVE MOD SAVE
+Str 16 +3 +5 D ex 15 +2 +2 Con 15 +2 +4
+I nt 9 −1 −1 WIS 11 +0 +0 C ha 14 +2 +4
+Resistances Cold
+Immunities Fire, Poison; Frightened, Poisoned
+Senses Darkvision 120 ft. (unimpeded by magical
+Darkness); Passive Perception 10
+Languages Infernal; telepathy 120 ft.
+CR 3 (XP 700; PB +2)
+=====PAGE 262=====
+263System Reference Document 5.2.1
+Traits
+Magic Resistance. The devil has Advantage on saving
+throws against spells and other magical effects.
+Actions
+Multiattack. The devil makes one Beard attack and one
+Infernal Glaive attack.
+Beard. Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8
++ 3) Piercing damage, and the target has the Poisoned
+condition until the start of the devil’s next turn. Until
+this poison ends, the target can’t regain Hit Points.
+Infernal Glaive. Melee Attack Roll: +5, reach 10 ft. Hit:
+8 (1d10 + 3) Slashing damage. If the target is a crea-
+ture and doesn’t already have an infernal wound, it is

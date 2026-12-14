@@ -9,7 +9,8 @@
       "language": "en",
       "expected": {
         "challengeRating": 0.25
-      }
+      },
+      "threat": "civilian"
     }
   },
   {
@@ -22,7 +23,8 @@
       "language": "en",
       "expected": {
         "challengeRating": 8
-      }
+      },
+      "partyLevel": 6
     }
   },
   {
@@ -35,7 +37,9 @@
       "language": "en",
       "expected": {
         "challengeRating": 5
-      }
+      },
+      "partyLevel": 4,
+      "threat": "strong"
     }
   },
   {
@@ -48,7 +52,11 @@
       "language": "en",
       "expected": {
         "challengeRating": 13
-      }
+      },
+      "partyLevel": 10,
+      "crUnreachable": true,
+      "crUnreachableReason": "intended CR 13 at party level 10; no threat gives CR 13 at level 10 (standard 12, strong 14, legendary 16, weak 10). CR 13 appears at other levels (strong at level 9, weak at level 13), so this flag is for party level 10 only",
+      "crUnreachableScope": "party-level"
     }
   },
   {
@@ -61,7 +69,8 @@
       "language": "en",
       "expected": {
         "challengeRating": 3
-      }
+      },
+      "partyLevel": 3
     }
   },
   {
@@ -74,7 +83,9 @@
       "language": "en",
       "expected": {
         "challengeRating": 5
-      }
+      },
+      "partyLevel": 4,
+      "threat": "strong"
     }
   },
   {
@@ -88,7 +99,8 @@
       "expected": {
         "challengeRatingMin": 5,
         "challengeRatingMax": 7
-      }
+      },
+      "partyLevel": 5
     }
   },
   {
@@ -102,20 +114,22 @@
       "expected": {
         "challengeRatingMin": 4,
         "challengeRatingMax": 6
-      }
+      },
+      "partyLevel": 4
     }
   },
   {
     "description": "enemy/13-urso-coruja",
     "vars": {
-      "concept": "Um urso-coruja que ca\u00e7a ao anoitecer perto de ru\u00ednas antigas, um predador emplumado com garras e um grito estridente."
+      "concept": "Um urso-coruja que caça ao anoitecer perto de ruínas antigas, um predador emplumado com garras e um grito estridente."
     },
     "metadata": {
       "category": "srd",
       "language": "pt-BR",
       "expected": {
         "challengeRating": 3
-      }
+      },
+      "partyLevel": 3
     }
   },
   {
@@ -128,13 +142,14 @@
       "language": "pt-BR",
       "expected": {
         "challengeRating": 7
-      }
+      },
+      "partyLevel": 5
     }
   },
   {
     "description": "enemy/15-viuva-de-cinzas",
     "vars": {
-      "concept": "Uma vi\u00fava de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
+      "concept": "Uma viúva de cinzas, uma aranha do tamanho de um cavalo coberta de seda negra que assombra uma capela queimada e prende presas em teias."
     },
     "metadata": {
       "category": "original",
@@ -142,7 +157,8 @@
       "expected": {
         "challengeRatingMin": 3,
         "challengeRatingMax": 5
-      }
+      },
+      "partyLevel": 4
     }
   },
   {
@@ -156,7 +172,8 @@
       "expected": {
         "challengeRatingMin": 2,
         "challengeRatingMax": 4
-      }
+      },
+      "partyLevel": 3
     }
   }
 ]

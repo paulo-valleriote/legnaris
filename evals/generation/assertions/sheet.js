@@ -66,13 +66,29 @@ module.exports = (output, context) => {
 
   const expected = context && context.test && isObject(context.test.metadata) ? context.test.metadata.expected : undefined;
   if (isObject(expected)) {
-    for (const field of ['class', 'species', 'background']) {
+    const expectedClasses = Array.isArray(expected.classes) ? expected.classes : null;
+    if (expectedClasses && expectedClasses.length > 0) {
+      if (!expectedClasses.includes(identity.class)) {
+        problems.push(`class ${JSON.stringify(identity.class)} should be one of ${JSON.stringify(expectedClasses)}`);
+      }
+    } else if (expected.class && identity.class !== expected.class) {
+      problems.push(`class ${JSON.stringify(identity.class)} should follow the concept as ${JSON.stringify(expected.class)}`);
+    }
+    for (const field of ['species', 'background']) {
       if (expected[field] && identity[field] !== expected[field]) {
         problems.push(`${field} ${JSON.stringify(identity[field])} should follow the concept as ${JSON.stringify(expected[field])}`);
       }
     }
     if (Number.isInteger(expected.level) && identity.level !== expected.level) {
       problems.push(`level ${identity.level} should follow the concept as ${expected.level}`);
+    }
+    if (Array.isArray(expected.notes) && expected.notes.length > 0) {
+      const notes = typeof identity.conceptNotes === 'string' ? identity.conceptNotes.toLowerCase() : '';
+      for (const term of expected.notes) {
+        if (typeof term === 'string' && term !== '' && !notes.includes(term.toLowerCase())) {
+          problems.push(`conceptNotes does not mention ${JSON.stringify(term)}`);
+        }
+      }
     }
   }
 

@@ -52,21 +52,33 @@ type costEntry struct {
 }
 
 type traceEntry struct {
-	Commit         string         `json:"commit"`
-	PromptVersion  string         `json:"prompt_version"`
-	CatalogVersion string         `json:"catalog_version"`
-	Model          string         `json:"model"`
-	TemplateID     string         `json:"template_id"`
-	Kind           string         `json:"kind"`
-	Concept        string         `json:"concept"`
-	Attempt        int            `json:"attempt"`
-	Status         string         `json:"status"`
-	RawOutput      string         `json:"raw_output,omitempty"`
-	AssembledSheet map[string]any `json:"assembled_sheet,omitempty"`
-	Error          string         `json:"error,omitempty"`
-	CostUSD        *float64       `json:"cost_usd,omitempty"`
-	LatencyMS      int64          `json:"latency_ms"`
-	At             string         `json:"at"`
+	Commit               string         `json:"commit"`
+	Seed                 int64          `json:"seed,omitempty"`
+	PromptVersion        string         `json:"prompt_version"`
+	CatalogVersion       string         `json:"catalog_version"`
+	Model                string         `json:"model"`
+	TemplateID           string         `json:"template_id"`
+	Kind                 string         `json:"kind"`
+	Concept              string         `json:"concept"`
+	Attempt              int            `json:"attempt"`
+	Class                string         `json:"class,omitempty"`
+	InitiativeSource     string         `json:"initiative_source,omitempty"`
+	ClassSource          string         `json:"class_source,omitempty"`
+	Status               string         `json:"status"`
+	MechanicalViolations *int           `json:"mechanical_violations,omitempty"`
+	DeliveredViolations  *int           `json:"delivered_violations,omitempty"`
+	DeliveredProblems    []string       `json:"delivered_problems,omitempty"`
+	RawOutput            string         `json:"raw_output,omitempty"`
+	AssembledSheet       map[string]any `json:"assembled_sheet,omitempty"`
+	Error                string         `json:"error,omitempty"`
+	FinishReason         string         `json:"finish_reason,omitempty"`
+	Provider             string         `json:"provider,omitempty"`
+	PromptTokens         int            `json:"prompt_tokens,omitempty"`
+	CompletionTokens     int            `json:"completion_tokens,omitempty"`
+	ReasoningTokens      int            `json:"reasoning_tokens,omitempty"`
+	CostUSD              *float64       `json:"cost_usd,omitempty"`
+	LatencyMS            int64          `json:"latency_ms"`
+	At                   string         `json:"at"`
 }
 
 type discardLogger struct{}
@@ -91,14 +103,26 @@ func main() {
 	}))
 }
 
+//nolint:gocyclo
 func run(args []string, getenv func(string) string, stdout, stderr io.Writer, newClient clientFactory) int {
 	flags := flag.NewFlagSet("geneval", flag.ContinueOnError)
 	flags.SetOutput(stderr)
 	infoOnly := flags.Bool("info", false, "print the prompt version, model and template without calling the provider")
 	templateID := flags.String("template", "", "template id; empty uses the default template")
 	kindFlag := flags.String("kind", string(defaultEvalKind), "sheet kind")
+	seedFlag := flags.Int64("seed", 0, "spell crop seed; 0 picks a random generation seed")
+	partyLevelFlag := flags.Int("party-level", 0, "party level 1 to 20 for an npc or enemy stat block; 0 leaves it unset")
+	threatFlag := flags.String("threat", "", "threat civilian, standard, strong or legendary for an npc or enemy stat block; empty leaves it unset")
+	layersFlag := flags.Bool("layers", false, "print the estimated prompt tokens per layer for each sheet kind, without calling the provider")
+	traceSummaryFlag := flags.Bool("trace-summary", false, "summarize provider calls per generation from the trace files given as arguments")
 	if err := flags.Parse(args); err != nil {
 		return 2
+	}
+	if *layersFlag {
+		return printLayers(stdout, stderr)
+	}
+	if *traceSummaryFlag {
+		return printTraceSummary(flags.Args(), stdout, stderr)
 	}
 
 	kind := plan.SheetKind(strings.TrimSpace(*kindFlag))
@@ -117,6 +141,10 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		return 1
 	}
 	version := generation.PromptVersion(system)
+	characterBuild := kind == plan.KindCharacter && strings.TrimSpace(getenv("EVAL_CHARACTER_BUILD")) == "1"
+	if characterBuild {
+		version = generation.CharacterBuildPromptVersion(tmpl.ID)
+	}
 	model := modelFromEnvironment(getenv)
 
 	if *infoOnly {
@@ -139,6 +167,24 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	if concept == "" {
 		_, _ = fmt.Fprintln(stderr, "geneval: a concept is required")
 		return 2
+	}
+	var partyLevel *int
+	if *partyLevelFlag != 0 {
+		if *partyLevelFlag < generation.MinPartyLevel || *partyLevelFlag > generation.MaxPartyLevel {
+			_, _ = fmt.Fprintf(stderr, "geneval: -party-level must be between %d and %d\n", generation.MinPartyLevel, generation.MaxPartyLevel)
+			return 2
+		}
+		level := *partyLevelFlag
+		partyLevel = &level
+	}
+	threat := strings.TrimSpace(*threatFlag)
+	if threat != "" && !generation.ValidStatBlockThreat(threat) {
+		_, _ = fmt.Fprintln(stderr, "geneval: -threat must be civilian, standard, strong or legendary")
+		return 2
+	}
+	seed := *seedFlag
+	if seed == 0 {
+		seed = generation.RandomSeed()
 	}
 
 	ledgerPath := strings.TrimSpace(getenv("EVAL_COST_LEDGER"))
@@ -166,7 +212,12 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	if commit == "" {
 		commit = "unknown"
 	}
-	values, err := draft(context.Background(), client, tmpl, dag, kind, concept, ledgerPath, version, model, maxCost, tracePath, commit)
+	var values map[string]any
+	if characterBuild {
+		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
+	} else {
+		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, partyLevel, threat, ledgerPath, version, model, maxCost, tracePath, commit)
+	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
 		return 1
@@ -258,13 +309,16 @@ func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 }
 
 const (
+	MaxTransientRetries = 1
+
 	traceStatusSuccess = "success"
 	traceStatusRepair  = "repair"
+	traceStatusRetry   = "retry"
 	traceStatusFailed  = "failed"
 	traceStatusError   = "error"
 )
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, partyLevel *int, threat string, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
 	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
@@ -273,81 +327,91 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	if err != nil {
 		return nil, err
 	}
-	temperature := generation.Temperature
-	problems := []string(nil)
-	for attempt := 0; attempt <= generation.MaxSchemaRetries; attempt++ {
-		if err := spendAllowed(ledgerPath, maxCost); err != nil {
-			return nil, err
-		}
-		startedAt := time.Now()
-		resp, err := client.Generate(ctx, llm.Request{
-			System:      system,
-			Prompt:      generation.UserPrompt(kind, concept, problems),
-			Schema:      schema,
-			MaxTokens:   generation.MaxOutputTokens,
-			Temperature: &temperature,
-		})
-		latencyMS := time.Since(startedAt).Milliseconds()
-		entry := traceEntry{
-			Commit:         commit,
-			PromptVersion:  promptVersion,
-			CatalogVersion: catalog.Version,
-			Model:          model,
-			TemplateID:     tmpl.ID,
-			Kind:           string(kind),
-			Concept:        concept,
-			Attempt:        attempt + 1,
-			LatencyMS:      latencyMS,
-			At:             time.Now().UTC().Format(time.RFC3339),
-		}
-		if err != nil {
-			return nil, traceError(tracePath, entry, err)
-		}
-		if err := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, &entry); err != nil {
-			return nil, traceError(tracePath, entry, err)
-		}
-		values, retry, err := buildValues(tmpl, dag, kind, concept, resp.Output)
-		if err != nil {
-			if retry {
-				entry.Status = traceStatusRepair
-				entry.Error = err.Error()
-				if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-					return nil, traceErr
-				}
-				problems = outputProblems(err)
-				continue
-			}
-			entry.Status = traceStatusFailed
-			entry.Error = err.Error()
-			if traceErr := recordTrace(tracePath, entry); traceErr != nil {
-				return nil, traceErr
-			}
-			return nil, err
-		}
-		entry.Status = traceStatusSuccess
-		entry.AssembledSheet = values
-		if err := recordTrace(tracePath, entry); err != nil {
-			return nil, err
-		}
-		return values, nil
-	}
-	finalError := fmt.Sprintf("output rejected after %d attempts: %s", generation.MaxSchemaRetries+1, strings.Join(problems, "; "))
-	if err := recordTrace(tracePath, traceEntry{
-		Commit:         commit,
-		PromptVersion:  promptVersion,
-		CatalogVersion: catalog.Version,
-		Model:          model,
-		TemplateID:     tmpl.ID,
-		Kind:           string(kind),
-		Concept:        concept,
-		Attempt:        generation.MaxSchemaRetries + 1,
-		Status:         traceStatusFailed,
-		Error:          finalError,
-		At:             time.Now().UTC().Format(time.RFC3339),
-	}); err != nil {
+	evalDraft := newEvalDraft(client, ledgerPath, promptVersion, model, maxCost, tracePath, traceEntry{
+		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
+		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
+	})
+	selection, err := generation.StatBlockSelection(tmpl, concept, seed, partyLevel, threat)
+	if err != nil {
 		return nil, err
 	}
-	return nil, fmt.Errorf("%s", finalError)
+	result, err := generation.DraftSheet(ctx, generation.SheetInput{
+		Kind:      kind,
+		Concept:   concept,
+		Selection: selection,
+		System:    system,
+		Schema:    schema,
+		Parse: func(output []byte) (map[string]any, error) {
+			values, retry, err := buildValues(tmpl, dag, kind, concept, output, selection)
+			if err != nil && retry {
+				var outputErr *generation.OutputError
+				if !errors.As(err, &outputErr) {
+					return nil, &generation.OutputError{Problems: []string{err.Error()}}
+				}
+			}
+			return values, err
+		},
+		Call:   evalDraft.call,
+		Budget: generation.NewCallBudget(),
+		Report: evalDraft.record,
+	})
+	if err := evalDraft.check(err); err != nil {
+		return nil, err
+	}
+	return result.Values, nil
+}
+
+func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, attempt int, entry *traceEntry, budget *generation.CallBudget) (llm.Response, error) {
+	for transient := 0; ; transient++ {
+		if err := spendAllowed(ledgerPath, maxCost); err != nil {
+			return llm.Response{}, traceError(tracePath, *entry, err)
+		}
+		budget.Spend()
+		entry.CostUSD = nil
+		entry.RawOutput = ""
+		entry.Error = ""
+		startedAt := time.Now()
+		resp, err := client.Generate(ctx, req)
+		entry.Attempt = attempt*(MaxTransientRetries+1) + transient + 1
+		entry.LatencyMS = time.Since(startedAt).Milliseconds()
+		entry.At = time.Now().UTC().Format(time.RFC3339)
+		recordResponseMeta(entry, resp)
+		if err == nil {
+			if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+				return resp, traceError(tracePath, *entry, costErr)
+			}
+			entry.Error = ""
+			return resp, nil
+		}
+		_, known := resp.Usage.Cost()
+		if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+			return resp, traceError(tracePath, *entry, fmt.Errorf("%w; %w", err, costErr))
+		}
+		if errors.Is(err, llm.ErrInvalidOutput) {
+			entry.Error = ""
+			return resp, nil
+		}
+		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries && !budget.Exhausted() {
+			entry.Status = traceStatusRetry
+			entry.Error = err.Error()
+			if traceErr := recordTrace(tracePath, *entry); traceErr != nil {
+				return resp, traceErr
+			}
+			continue
+		}
+		return resp, traceError(tracePath, *entry, err)
+	}
+}
+
+func recordResponseMeta(entry *traceEntry, resp llm.Response) {
+	if resp.Model != "" {
+		entry.Model = resp.Model
+	}
+	entry.FinishReason = resp.FinishReason
+	entry.Provider = resp.Provider
+	entry.PromptTokens = resp.Usage.PromptTokens
+	entry.CompletionTokens = resp.Usage.CompletionTokens
+	entry.ReasoningTokens = resp.Usage.ReasoningTokens
 }
 
 func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, resp llm.Response, entry *traceEntry) error {
@@ -381,7 +445,138 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 	return nil
 }
 
-func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte) (map[string]any, bool, error) {
+//nolint:gocyclo
+func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept string, seed int64, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+	selection := generation.ReadSelection(concept, 0)
+	selection.Seed = seed
+	system := generation.CharacterBuildPrompt(selection)
+	schema, err := generation.CharacterBuildSchema(selection)
+	if err != nil {
+		return nil, err
+	}
+	version := generation.PromptVersion(system)
+	evalDraft := newEvalDraft(client, ledgerPath, ledgerVersion, model, maxCost, tracePath, traceEntry{
+		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
+		Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
+		Class: selection.Class, ClassSource: selection.ClassSource,
+	})
+	result, err := generation.DraftCharacter(ctx, generation.CharacterInput{
+		Concept:   concept,
+		Selection: selection,
+		System:    system,
+		Schema:    schema,
+		Template:  tmpl,
+		DAG:       dag,
+		Call:      evalDraft.call,
+		Budget:    generation.NewCallBudget(),
+		Report:    evalDraft.record,
+	})
+	if err := evalDraft.check(err); err != nil {
+		return nil, err
+	}
+	return result.Values, nil
+}
+
+type evalDraft struct {
+	client        llm.Client
+	ledgerPath    string
+	promptVersion string
+	model         string
+	maxCost       float64
+	tracePath     string
+	base          traceEntry
+	current       traceEntry
+	err           error
+}
+
+func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, base traceEntry) *evalDraft {
+	base.At = time.Now().UTC().Format(time.RFC3339)
+	return &evalDraft{
+		client:        client,
+		ledgerPath:    ledgerPath,
+		promptVersion: promptVersion,
+		model:         model,
+		maxCost:       maxCost,
+		tracePath:     tracePath,
+		base:          base,
+	}
+}
+
+func (d *evalDraft) call(ctx context.Context, attempt int, req llm.Request, budget *generation.CallBudget) (llm.Response, error) {
+	if d.err != nil {
+		return llm.Response{}, d.err
+	}
+	if err := spendAllowed(d.ledgerPath, d.maxCost); err != nil {
+		return llm.Response{}, err
+	}
+	d.current = d.base
+	d.current.Attempt = attempt + 1
+	return generateWithRetry(ctx, d.client, req, d.ledgerPath, d.promptVersion, d.model, d.maxCost, d.tracePath, attempt, &d.current, budget)
+}
+
+func (d *evalDraft) record(attempt generation.Attempt) {
+	if d.err != nil {
+		return
+	}
+	entry := d.current
+	entry.At = time.Now().UTC().Format(time.RFC3339)
+	switch attempt.Outcome {
+	case generation.AttemptAccepted, generation.AttemptCorrected:
+		entry.Status = traceStatusSuccess
+		entry.Error = ""
+		violations := attempt.Violations
+		if attempt.Kind == plan.KindCharacter {
+			entry.MechanicalViolations = &violations
+		}
+		entry.AssembledSheet = attempt.Values
+		recordDeliveredProblems(&entry, attempt.Kind, attempt.Values)
+	case generation.AttemptRepair:
+		entry.Status = traceStatusRepair
+		entry.Error = attempt.Err.Error()
+	case generation.AttemptFailed:
+		entry.Status = traceStatusFailed
+		entry.Error = attempt.Err.Error()
+	case generation.AttemptRejected:
+		return
+	}
+	d.err = recordTrace(d.tracePath, entry)
+}
+
+func (d *evalDraft) check(loopErr error) error {
+	if d.err != nil {
+		return d.err
+	}
+	if loopErr == nil {
+		return nil
+	}
+	var rejected *generation.OutputRejectedError
+	if errors.As(loopErr, &rejected) {
+		entry := d.base
+		entry.Attempt = generation.MaxSchemaRetries + 1
+		entry.Status = traceStatusFailed
+		entry.Error = loopErr.Error()
+		entry.At = time.Now().UTC().Format(time.RFC3339)
+		if err := recordTrace(d.tracePath, entry); err != nil {
+			return err
+		}
+	}
+	return loopErr
+}
+
+func recordDeliveredProblems(entry *traceEntry, kind plan.SheetKind, assembled map[string]any) {
+	if kind == plan.KindNPC || kind == plan.KindEnemy {
+		entry.InitiativeSource = generation.StatBlockInitiativeSource(assembled)
+	}
+	issues := generation.DeliveredSheetViolations(kind, assembled)
+	count := len(issues)
+	entry.DeliveredViolations = &count
+	if len(issues) > 5 {
+		issues = issues[:5]
+	}
+	entry.DeliveredProblems = issues
+}
+
+func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, output []byte, selection generation.Selection) (map[string]any, bool, error) {
 	object, err := generation.ParseOutput(output)
 	if err != nil {
 		return nil, true, err
@@ -390,7 +585,7 @@ func buildValues(tmpl *template.Template, dag *template.DAG, kind plan.SheetKind
 	if err != nil {
 		return nil, true, err
 	}
-	values, err := generation.Assemble(tmpl, dag, kind, expanded)
+	values, err := generation.AssembleSelected(tmpl, dag, kind, expanded, selection)
 	if err != nil {
 		return nil, false, err
 	}
@@ -415,14 +610,6 @@ func costPointer(cost float64, known bool) *float64 {
 		return nil
 	}
 	return &cost
-}
-
-func outputProblems(err error) []string {
-	var outputErr *generation.OutputError
-	if errors.As(err, &outputErr) && len(outputErr.Problems) > 0 {
-		return outputErr.Problems
-	}
-	return []string{err.Error()}
 }
 
 func spendAllowed(ledgerPath string, maxCost float64) error {

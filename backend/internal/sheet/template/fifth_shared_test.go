@@ -112,7 +112,8 @@ func TestFifthTemplates_Registered(t *testing.T) {
 			kinds:     []plan.SheetKind{plan.KindCharacter},
 			identity: []string{
 				"name", fifthClassKey, fifthSubclassKey, fifthSpeciesKey, fifthBackgroundKey,
-				"level", fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
+				fifthSizeKey, fifthCreatureTypeKey, "level", fifthLanguagesKey, fifthToolsKey,
+				fifthTrainingKey, fifthPendingChoicesKey, fifthConceptNotesKey, fifthJackOfAllTradesKey, fieldNameProficiencyBonus,
 			},
 		},
 		{

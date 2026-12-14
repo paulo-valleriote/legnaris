@@ -7,6 +7,7 @@ import (
 
 	"legnaris/backend/internal/engine"
 	"legnaris/backend/internal/events"
+	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/mocks"
@@ -135,4 +136,51 @@ func TestService_CreateWithValuesFifthEditionTemplateLifecycle(t *testing.T) {
 			repo.AssertNotCalled(t, "Create")
 		})
 	}
+}
+
+func TestService_CreateWithValuesAcceptsAssembledFifthCharacter(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	templates := templatemocks.NewMockService(t)
+	templates.EXPECT().
+		FetchTemplate(mock.Anything, &template.FetchTemplateByIDCommand{ID: "fifth_character_v1"}).
+		Return(&tmpl, nil).
+		Once()
+
+	repo := mocks.NewMockRepository(t)
+	repo.EXPECT().ReserveSlot(mock.Anything, ownerUserID, plan.KindCharacter, mock.Anything).Return(nil).Once()
+	repo.EXPECT().Create(mock.Anything, mock.MatchedBy(func(created *sheet.Sheet) bool {
+		return created.TemplateID == "fifth_character_v1"
+	})).Return(nil).Once()
+
+	svc := sheet.NewService(repo, templates, dags, logger.NewLogger(slog.LevelError), events.NoOp{},
+		sheet.WithPlanLimits(planFor(t, ownerUserID, plan.Free), runInline(t)),
+	)
+	values, err := generation.BuildCharacter(
+		generation.Selection{Class: "Fighter", Species: "Human", Background: "Soldier", Level: 5, Subclass: "Champion"},
+		generation.CharacterOrder{
+			Name: "Bran", Class: "Fighter", Species: "Human",
+			Order: []string{"strength", "constitution", "dexterity", "wisdom", "charisma", "intelligence"},
+		},
+	)
+	require.NoError(t, err)
+	dag, ok := dags["fifth_character_v1"]
+	require.True(t, ok)
+	assembled, err := generation.AssembleCharacter(&tmpl, dag, plan.KindCharacter, values)
+	require.NoError(t, err)
+
+	created, err := svc.CreateWithValues(context.Background(), sheet.CreateWithValuesCommand{
+		TemplateID: "fifth_character_v1",
+		Kind:       "character",
+		SheetName:  "Bran",
+		OwnerID:    ownerUserID,
+		Values:     assembled,
+	}, nil)
+	require.NoError(t, err)
+	require.NotNil(t, created)
+	identity, ok := created.Data["identity"].(map[string]any)
+	require.True(t, ok)
+	assert.Equal(t, "Medium or Small", identity["size"])
+	assert.Equal(t, "Humanoid", identity["creatureType"])
+	assert.Contains(t, identity["pendingChoices"], "Skillful")
+	assert.Contains(t, identity["pendingChoices"], "Weapon Mastery")
 }

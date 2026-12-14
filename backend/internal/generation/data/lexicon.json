@@ -1,0 +1,589 @@
+{
+  "classes": {
+    "Barbarian": [
+      "barbarian",
+      "barbaro",
+      "barbara",
+      "barbare",
+      "berserker",
+      "viking",
+      "raider"
+    ],
+    "Bard": [
+      "bard",
+      "bardo",
+      "barda",
+      "barde",
+      "menestrel",
+      "trovador",
+      "trovadora"
+    ],
+    "Cleric": [
+      "cleric",
+      "clerigo",
+      "cleriga",
+      "priest",
+      "priestess",
+      "sacerdote",
+      "sacerdotisa"
+    ],
+    "Druid": [
+      "druid",
+      "druida",
+      "druide",
+      "guardiao da natureza",
+      "guardia da natureza"
+    ],
+    "Fighter": [
+      "fighter",
+      "guerreiro",
+      "guerreira",
+      "combatente",
+      "mercenario",
+      "mercenaria",
+      "gladiador",
+      "gladiadora",
+      "samurai",
+      "duelista"
+    ],
+    "Monk": [
+      "monk",
+      "monge",
+      "monja",
+      "artista marcial",
+      "lutador desarmado",
+      "lutadora desarmada"
+    ],
+    "Paladin": [
+      "paladin",
+      "paladino",
+      "paladina",
+      "cruzado",
+      "cruzada"
+    ],
+    "Ranger": [
+      "ranger",
+      "patrulheiro",
+      "patrulheira",
+      "guardiao",
+      "guardia",
+      "explorador",
+      "exploradora",
+      "cacador",
+      "cacadora",
+      "arqueiro",
+      "arqueira",
+      "batedor",
+      "batedora"
+    ],
+    "Rogue": [
+      "rogue",
+      "ladino",
+      "ladina",
+      "ladrao",
+      "ladra",
+      "assassino",
+      "assassina",
+      "pirata",
+      "capanga"
+    ],
+    "Sorcerer": [
+      "sorcerer",
+      "sorceress",
+      "feiticeiro",
+      "feiticeira",
+      "hechicero",
+      "hechicera",
+      "linhagem draconica"
+    ],
+    "Warlock": [
+      "warlock",
+      "bruxo",
+      "bruxa",
+      "brujo",
+      "bruja",
+      "cultista",
+      "pactuario",
+      "pactuaria"
+    ],
+    "Wizard": [
+      "wizard",
+      "mago",
+      "maga",
+      "arcanista",
+      "evocador",
+      "evocadora",
+      "conjurador",
+      "conjuradora"
+    ]
+  },
+  "species": {
+    "Dragonborn": [
+      "dragonborn",
+      "draconato",
+      "draconata",
+      "dragoniano",
+      "dragoniana"
+    ],
+    "Dwarf": [
+      "dwarf",
+      "dwarven",
+      "anao",
+      "anão",
+      "anã",
+      "enano",
+      "enana",
+      "nain"
+    ],
+    "Elf": [
+      "elf",
+      "elven",
+      "elfo",
+      "elfa",
+      "elfico",
+      "elfica",
+      "meio-elfo",
+      "meio elfo",
+      "half-elf",
+      "half elf"
+    ],
+    "Gnome": [
+      "gnome",
+      "gnomo",
+      "gnoma"
+    ],
+    "Goliath": [
+      "goliath",
+      "golias",
+      "golias"
+    ],
+    "Halfling": [
+      "halfling",
+      "pequenino",
+      "pequenina"
+    ],
+    "Human": [
+      "human",
+      "humano",
+      "humana",
+      "humane"
+    ],
+    "Orc": [
+      "orc",
+      "orco",
+      "meio-orc",
+      "meio orc",
+      "half-orc",
+      "half orc"
+    ],
+    "Tiefling": [
+      "tiefling",
+      "tiferino",
+      "tiferina",
+      "tiefling"
+    ]
+  },
+  "backgrounds": {
+    "Acolyte": [
+      "acolyte",
+      "acolito",
+      "acolita"
+    ],
+    "Criminal": [
+      "criminal",
+      "criminoso",
+      "criminosa",
+      "contrabandista",
+      "smuggler",
+      "foragido",
+      "foragida"
+    ],
+    "Sage": [
+      "sage",
+      "scholar",
+      "sábio",
+      "sábia"
+    ],
+    "Soldier": [
+      "soldier",
+      "soldado",
+      "soldada",
+      "veterano",
+      "veterana",
+      "militar"
+    ]
+  },
+  "subclasses": {
+    "Path of the Berserker": [
+      "path of the berserker",
+      "berserker",
+      "caminho do berserker",
+      "caminho da fúria"
+    ],
+    "College of Lore": [
+      "college of lore",
+      "colegio do conhecimento",
+      "colégio do conhecimento"
+    ],
+    "Life Domain": [
+      "life domain",
+      "dominio da vida",
+      "domínio da vida"
+    ],
+    "Circle of the Land": [
+      "circle of the land",
+      "circulo da terra",
+      "círculo da terra"
+    ],
+    "Champion": [
+      "champion",
+      "campeao",
+      "campeã"
+    ],
+    "Warrior of the Open Hand": [
+      "warrior of the open hand",
+      "open hand",
+      "mao aberta",
+      "mão aberta"
+    ],
+    "Oath of Devotion": [
+      "oath of devotion",
+      "devotion",
+      "juramento de devocao",
+      "juramento de devoção"
+    ],
+    "Hunter": [
+      "hunter",
+      "cacador",
+      "caçador"
+    ],
+    "Thief": [
+      "thief",
+      "ladrao",
+      "ladrão"
+    ],
+    "Draconic Sorcery": [
+      "draconic sorcery",
+      "draconic",
+      "draconica",
+      "dracônica"
+    ],
+    "Fiend Patron": [
+      "fiend patron",
+      "fiend",
+      "pacto do demonio",
+      "pacto do demônio"
+    ],
+    "Evoker": [
+      "evoker",
+      "evocador",
+      "evocadora"
+    ]
+  },
+  "hints": {
+    "Barbarian": [
+      "viking",
+      "berserker",
+      "raider",
+      "selvagem",
+      "barbaro das estepes"
+    ],
+    "Bard": [
+      "menestrel",
+      "trovador",
+      "trovadora",
+      "artista itinerante"
+    ],
+    "Cleric": [
+      "sacerdote",
+      "sacerdotisa",
+      "templo",
+      "oraculo",
+      "oráculo"
+    ],
+    "Druid": [
+      "bosque sagrado",
+      "eremita",
+      "guardiao do bosque",
+      "guardia do bosque"
+    ],
+    "Fighter": [
+      "mercenario",
+      "mercenaria",
+      "gladiador",
+      "gladiadora",
+      "samurai",
+      "cavaleiro",
+      "cavaleira",
+      "duelista"
+    ],
+    "Monk": [
+      "dojo",
+      "mosteiro",
+      "desarmado",
+      "desarmada",
+      "artista marcial"
+    ],
+    "Paladin": [
+      "juramento",
+      "cruzado",
+      "cruzada",
+      "sagrado guerreiro"
+    ],
+    "Ranger": [
+      "rastreador",
+      "rastreadora",
+      "cacador",
+      "cacadora",
+      "nomade",
+      "nômade",
+      "arqueiro",
+      "arqueira",
+      "batedor",
+      "batedora"
+    ],
+    "Rogue": [
+      "ladrao",
+      "ladra",
+      "assassino",
+      "assassina",
+      "pirata",
+      "capanga",
+      "contrabandista"
+    ],
+    "Sorcerer": [
+      "linhagem draconica",
+      "dracônico",
+      "draconico",
+      "feiticeiro nato"
+    ],
+    "Warlock": [
+      "pacto",
+      "demonio",
+      "demônio",
+      "cultista",
+      "feiticeiro do pacto"
+    ],
+    "Wizard": [
+      "arcanista",
+      "grimorio",
+      "grimório",
+      "livro de magias",
+      "estudioso das arcano"
+    ]
+  },
+  "themes": {
+    "fire": [
+      "fire",
+      "flame",
+      "flames",
+      "burning",
+      "burn",
+      "heat",
+      "lava",
+      "inferno",
+      "fogo",
+      "chama",
+      "chamas",
+      "flamejante",
+      "brasa",
+      "brasas",
+      "calor",
+      "lava",
+      "incendio",
+      "incêndio",
+      "fogueira",
+      "dragao de fogo",
+      "dragão de fogo"
+    ],
+    "cold": [
+      "cold",
+      "ice",
+      "frost",
+      "snow",
+      "winter",
+      "freezing",
+      "gelo",
+      "frio",
+      "neve",
+      "inverno",
+      "congelante",
+      "glacial",
+      "geada"
+    ],
+    "lightning": [
+      "lightning",
+      "thunder",
+      "storm",
+      "electric",
+      "electricity",
+      "raio",
+      "relampago",
+      "relâmpago",
+      "trovao",
+      "trovão",
+      "tempestade",
+      "eletrico",
+      "elétrico",
+      "electrico",
+      "eléctrico"
+    ],
+    "poison": [
+      "poison",
+      "venom",
+      "toxic",
+      "poisoned",
+      "veneno",
+      "toxico",
+      "tóxico",
+      "peconha",
+      "peçonha",
+      "envenenado",
+      "envenenada"
+    ],
+    "acid": [
+      "acid",
+      "acidic",
+      "corrosion",
+      "corrosive",
+      "acido",
+      "ácido",
+      "acida",
+      "ácida",
+      "corrosao",
+      "corrosão",
+      "corrosivo",
+      "corrosiva"
+    ],
+    "nature": [
+      "forest",
+      "wood",
+      "woods",
+      "plant",
+      "plants",
+      "animal",
+      "animals",
+      "beast",
+      "natureza",
+      "floresta",
+      "bosque",
+      "planta",
+      "plantas",
+      "animal",
+      "animais",
+      "fera",
+      "urso",
+      "ursos",
+      "lobo",
+      "lobos",
+      "cervo",
+      "corvo",
+      "serpente",
+      "tempestade",
+      "clima"
+    ],
+    "holy": [
+      "holy",
+      "sacred",
+      "divine",
+      "radiant",
+      "celestial",
+      "angel",
+      "sagrado",
+      "sagrada",
+      "divino",
+      "divina",
+      "radiante",
+      "celestial",
+      "anjo"
+    ],
+    "shadow": [
+      "shadow",
+      "shadows",
+      "shadowy",
+      "dark",
+      "darkness",
+      "undead",
+      "curse",
+      "necrotic",
+      "necromancy",
+      "sombra",
+      "sombras",
+      "sombrio",
+      "sombria",
+      "obscuro",
+      "obscura",
+      "trevas",
+      "escuridao",
+      "escuridão",
+      "morto-vivo",
+      "morto vivo",
+      "maldicao",
+      "maldição",
+      "necromancia",
+      "necrotico",
+      "necrótico"
+    ],
+    "mind": [
+      "psychic",
+      "illusion",
+      "dream",
+      "charm",
+      "sleep",
+      "telepathy",
+      "psiquico",
+      "psíquico",
+      "ilusao",
+      "ilusão",
+      "sonho",
+      "encantamento",
+      "sono",
+      "telepatia"
+    ],
+    "arcane": [
+      "arcane",
+      "magic",
+      "magical",
+      "wizardry",
+      "sorcery",
+      "spell",
+      "spells",
+      "arcano",
+      "magia",
+      "magica",
+      "mágica",
+      "magico",
+      "mágico",
+      "feitico",
+      "feitiço",
+      "feiticeiro",
+      "feiticeira",
+      "conjuracao",
+      "conjuração"
+    ],
+    "martial": [
+      "martial",
+      "weapon",
+      "weapons",
+      "sword",
+      "axe",
+      "bow",
+      "combat",
+      "warrior",
+      "marcial",
+      "arma",
+      "armas",
+      "espada",
+      "machado",
+      "arco",
+      "combate",
+      "guerreiro",
+      "guerreira"
+    ]
+  },
+  "accent_sensitive": [
+    "sábio",
+    "sábia",
+    "anã"
+  ]
+}

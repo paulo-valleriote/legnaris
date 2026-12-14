@@ -13,14 +13,14 @@ Take the stat block from an SRD non-player character when the concept fits one.
 An out-of-SRD concept uses the closest SRD option instead.
 A monster outside the SRD becomes an original creature.
 Name a creature with an SRD name or an original name.
-Set the challenge rating from the concept.
+The code sets the challenge rating and the proficiency bonus; the resolved values state the challenge rating and the ranges to fit.
 Write trait and action text as a short paraphrase of at most about 300 runes.`,
 	plan.KindEnemy: `The subject is an enemy that the game master controls.
 Take the stat block from an SRD monster when the concept fits one.
 An out-of-SRD concept uses the closest SRD option instead.
 A monster outside the SRD becomes an original creature.
 Name a creature with an SRD name or an original name.
-Set the challenge rating from the concept.
+The code sets the challenge rating and the proficiency bonus; the resolved values state the challenge rating and the ranges to fit.
 Write trait and action text as a short paraphrase of at most about 300 runes.`,
 }
 
@@ -69,8 +69,20 @@ var fifthStatBlockIdentityOrder = []string{
 	fieldNameName, fifthChallengeRatingKey, fieldNameProficiencyBonus,
 }
 
+func HasChallengeRating(tmpl *Template) bool {
+	if tmpl == nil {
+		return false
+	}
+	identity, ok := tmpl.Fields[fifthIdentitySection]
+	if !ok {
+		return false
+	}
+	_, ok = identity.Children[fifthChallengeRatingKey]
+	return ok
+}
+
 func fifthStatBlockIdentityGroup() FieldGroup {
-	challengeRating := generatableNumber(numField("Challenge rating", 0), 0, 30)
+	challengeRating := stateField(boundedNumber("Challenge rating", 0, 0, 30))
 	proficiency := calcField(
 		"Proficiency bonus",
 		fmt.Sprintf("2 + floor((max(%s, 1) - 1) / 4)", Path{fifthIdentitySection, fifthChallengeRatingKey}.EngineKey()),

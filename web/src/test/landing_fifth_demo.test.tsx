@@ -10,7 +10,10 @@ import type { FieldNode, TemplateDetail } from '../api/models/template';
 import { parseTemplateDetail } from '../api/models/template';
 import { message } from '../l10n/strings';
 import { configPathErrors } from '../sheet/preset/compose/config_paths';
-import { fifthCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
+import {
+  fifthCharacterConfig,
+  fifthDemoCharacterConfig,
+} from '../sheet/preset/compose/configs/fifth_character';
 import { createDemoEditStore } from '../landing/demo_store';
 import {
   FIFTH_DEMO_SHEET,
@@ -163,6 +166,16 @@ describe('the prepared 5E Character demo', () => {
     expect(FIFTH_DEMO_SHEET.name).toBe('Ysolde Ashgrave');
     expect(fifthCharacterConfig.templateId).toBe(FIFTH_DEMO_TEMPLATE_ID);
     expect(configPathErrors(fifthCharacterConfig, FIFTH_DEMO_TEMPLATE)).toEqual([]);
+  });
+
+  it('Happy path: the public demo hides the pending choices field', () => {
+    const pathList = (config: typeof fifthCharacterConfig): string[] =>
+      config.pieces.flatMap((piece) =>
+        piece.kind === 'fields' ? piece.fields.map((field) => field.path) : [],
+      );
+    expect(pathList(fifthCharacterConfig)).toContain('identity.pendingChoices');
+    expect(pathList(fifthDemoCharacterConfig)).not.toContain('identity.pendingChoices');
+    expect(configPathErrors(fifthDemoCharacterConfig, FIFTH_DEMO_TEMPLATE)).toEqual([]);
   });
 
   it('Happy path: a keyboard visitor reaches a roll and returns it to the page', async () => {

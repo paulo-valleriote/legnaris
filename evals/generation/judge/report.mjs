@@ -10,6 +10,7 @@ const split = getArg('--split', 'tuning');
 const iteration = getArg('--iteration', '');
 const judgePaths = getArg('--judges').split(',').map((value) => value.trim()).filter(Boolean);
 const outputPath = getArg('--output');
+const jsonPath = getArg('--json');
 if (!labelsPath || judgePaths.length === 0) {
   process.stderr.write('report.mjs needs --labels <csv> --split <tuning|reserved> --judges <a.jsonl,b.jsonl>\n');
   process.exit(2);
@@ -145,5 +146,20 @@ for (const result of overall) {
   lines.push(`- ${result.label}: ${passed ? 'PASS' : 'FAIL'} (${result.exactRate.toFixed(1)}% exact, ${result.divergenceRate.toFixed(1)}% 2-point, n=${result.judged})`);
 }
 const report = `${lines.join('\n')}\n`;
+const summary = {
+  split,
+  labels: labels.size,
+  entries: entries.length,
+  not_judged: notJudged,
+  missing,
+  models,
+  rubrics,
+  prompts,
+  cost_usd: cost,
+  overall,
+  suites: suiteTables,
+  thresholds: { exact_rate: 70, divergence_rate: 5 },
+};
 process.stdout.write(report);
 if (outputPath) writeFileSync(outputPath, report);
+if (jsonPath) writeFileSync(jsonPath, `${JSON.stringify(summary, null, 2)}\n`);
