@@ -1357,6 +1357,8 @@ Web:
   open.
 - No live sync between tabs or devices. `version` is internal and the owner sheet endpoints send no
   ETag, so a stale tab discovers a conflict only when it saves.
+- After a Preview the pending bar keeps Preview disabled and shows a short line, `sheet.pending.previewed`
+  (`data-testid="sheet-pending-previewed"`), saying the changes are calculated; a new edit re-enables Preview and hides the line, on the real sheet and the demo alike (LGN-636 follow-up).
 - Preview marks are ephemeral: a new edit, a save or a discard clears them, and a dice-only change
   cannot be previewed. Preview and save are each limited to three requests per rolling minute on
   the client.

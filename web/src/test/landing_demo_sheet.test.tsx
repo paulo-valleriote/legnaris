@@ -69,6 +69,9 @@ describe('the landing 5E demo sheet', () => {
       within(wisdomCell()).getByRole('button', { name: rollName('Wisdom modifier') }),
     ).toHaveTextContent('+4');
     expect(screen.getByTestId('sheet-pending-card')).toBeInTheDocument();
+    expect(screen.getByTestId('sheet-pending-previewed')).toHaveTextContent(
+      message('sheet.pending.previewed'),
+    );
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 

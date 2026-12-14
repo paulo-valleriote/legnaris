@@ -315,6 +315,11 @@ export function PendingChangesCard() {
           {state.previewError}
         </p>
       )}
+      {state.previewError === undefined && state.previewedRevision === state.revision && (
+        <p className="lg-pending-card__hint" data-testid="sheet-pending-previewed">
+          {message('sheet.pending.previewed')}
+        </p>
+      )}
     </section>
   );
 }
