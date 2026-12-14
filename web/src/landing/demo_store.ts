@@ -2,8 +2,16 @@ import type { Sheet } from '../api/models/sheet';
 import { valueAtPath } from '../api/models/sheet';
 import type { FieldSchema, TemplateDetail } from '../api/models/template';
 import { isPlainObject } from '../api/parse';
-import { setPathValue, seedFromSheet, mergeCascade } from '../engine/sheet_defaults';
-import { isRecordPositionPath, parseRecordRowKey, recordFieldSchema } from '../engine/row_identity';
+import { setPathValue, seedFromSheet, mergeCascade, seedValue } from '../engine/sheet_defaults';
+import {
+  isRecordPositionPath,
+  listInfoAtPath,
+  newRecordID,
+  orderedRecords,
+  parseRecordRowKey,
+  recordFieldSchema,
+  recordRowKey,
+} from '../engine/row_identity';
 import { fieldDisplayName, lastSegment } from '../engine/field_grouping';
 import { boundsCopy, boundsViolation, fieldBounds } from '../sheet/field_bounds';
 import type { DiceTarget, SheetEditState, SheetEditStore } from '../sheet/sheet_edit';
@@ -240,6 +248,59 @@ export function createDemoEditStore(
 
     setPath: (path, value) => {
       applyWrites(new Map([[path, value]]));
+    },
+
+    addRecord: (listPath) => {
+      const list = listInfoAtPath(template.fields, listPath);
+      if (list === undefined) {
+        return undefined;
+      }
+      const existing = orderedRecords(listPath, state.data);
+      if (existing.length >= list.capacity) {
+        return undefined;
+      }
+      const recordID = newRecordID();
+      const nextPosition =
+        existing.reduce(
+          (highest, entry) =>
+            Number.isFinite(entry.position) ? Math.max(highest, entry.position) : highest,
+          0,
+        ) + 1;
+      const writes = new Map<string, unknown>();
+      writes.set(`${listPath}.${recordID}.position`, nextPosition);
+      for (const [name, schema] of Object.entries(list.shape)) {
+        if (schema.isEditable) {
+          writes.set(`${listPath}.${recordID}.${name}`, seedValue(schema));
+        }
+      }
+      applyWrites(writes);
+      return recordID;
+    },
+
+    removeRecord: (listPath, recordID) => {
+      const exists = orderedRecords(listPath, state.data).some((entry) => entry.id === recordID);
+      if (!exists) {
+        return;
+      }
+      applyWrites(new Map([[recordRowKey(listPath, recordID), null]]));
+    },
+
+    moveRecord: (listPath, recordID, direction) => {
+      const order = orderedRecords(listPath, state.data).map((entry) => entry.id);
+      const from = order.indexOf(recordID);
+      const to = from + direction;
+      if (from < 0 || to < 0 || to >= order.length) {
+        return undefined;
+      }
+      const next = [...order];
+      next[from] = order[to];
+      next[to] = order[from];
+      const writes = new Map<string, unknown>();
+      next.forEach((id, index) => {
+        writes.set(`${listPath}.${id}.position`, index + 1);
+      });
+      applyWrites(writes);
+      return to + 1;
     },
 
     setExclusive: (selected, siblings) => {
