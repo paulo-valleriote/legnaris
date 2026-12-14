@@ -6,6 +6,7 @@ import { message } from '../l10n/strings';
 import { rollName, editName } from './dice_names';
 import { rollExpression } from '../dice/roll';
 import { parseDamageExpression } from '../sheet/preset/compose/record_rolls';
+import { dieShapeFor } from '../sheet/die_icon';
 import type { Expression } from '../dice/parse';
 
 const WISDOM_SCORE = 'abilities.wisdom.score';
@@ -188,6 +189,9 @@ describe('the landing 5E demo sheet', () => {
       expect(panel).not.toBeNull();
       expect(panel?.querySelector('.lg-dice-panel__total-value')?.textContent).toBe(
         String(expected.ok ? expected.value.total : Number.NaN),
+      );
+      expect(damage.querySelector('[data-die-shape]')?.getAttribute('data-die-shape')).toBe(
+        dieShapeFor(expr as Expression),
       );
       expect(fetchSpy).not.toHaveBeenCalled();
     } finally {

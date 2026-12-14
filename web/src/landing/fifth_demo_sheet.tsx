@@ -33,7 +33,7 @@ export default function FifthDemoSheet({ onInteract, pendingAction }: FifthDemoS
         <button
           id="sheet-edit-toggle"
           type="button"
-          className="lg-button lg-button--ghost lg-button--sm"
+          className="lg-button lg-button--outline lg-button--sm"
           aria-pressed={editing}
           onClick={() => setEditing((current) => !current)}
         >

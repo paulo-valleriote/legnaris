@@ -23,7 +23,7 @@ import { listInfos, orderedRecords, recordRowKey } from '../../../engine/row_ide
 import { message, messageWith } from '../../../l10n/strings';
 import { Button } from '../../../ui/button';
 import { ChevronDownIcon, CloseIcon, PlusIcon } from '../../../ui/icons';
-import { DieIcon } from '../../die_icon';
+import { DieIcon, dieShapeFor } from '../../die_icon';
 import { useExpressionRoll } from '../../dice_row';
 import { usePresetContext, usePresetValue } from '../preset_context';
 import { numberValue, textValue } from '../values';
@@ -251,6 +251,7 @@ function DamageValue({
       title={damageRollName}
       onClick={() => roll(expression)}
     >
+      <DieIcon shape={dieShapeFor(expression)} />
       {text}
     </button>
   );
