@@ -73,6 +73,7 @@ export function InlineEdit({
 }: InlineEditProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [rejected, setRejected] = useState(false);
   const finished = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrowViewport();
@@ -86,6 +87,7 @@ export function InlineEdit({
 
   const begin = () => {
     finished.current = false;
+    setRejected(false);
     setDraft(value);
     setEditing(true);
   };
@@ -95,8 +97,11 @@ export function InlineEdit({
       return;
     }
     finished.current = true;
-    if (commit) {
-      onCommit(draft.trim());
+    const text = draft.trim();
+    if (commit && numeric && text !== '' && !Number.isFinite(Number(text))) {
+      setRejected(true);
+    } else if (commit && !(numeric && text === '')) {
+      onCommit(text);
     }
     setEditing(false);
   };
@@ -212,16 +217,23 @@ export function InlineEdit({
   }
 
   return (
-    <button
-      type="button"
-      className={classes}
-      aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
-      aria-describedby={describedBy}
-      data-edit-path={path}
-      data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
-      onClick={begin}
-    >
-      {display ?? shown}
-    </button>
+    <>
+      <button
+        type="button"
+        className={classes}
+        aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
+        aria-describedby={describedBy}
+        data-edit-path={path}
+        data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
+        onClick={begin}
+      >
+        {display ?? shown}
+      </button>
+      {rejected ? (
+        <span className="lg-inline-edit__notice" role="alert">
+          {messageWith('sheet.number.notNumber', { label })}
+        </span>
+      ) : null}
+    </>
   );
 }

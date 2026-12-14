@@ -18,6 +18,8 @@ written are validated, so a Sheet that arrived out of range stays editable and s
 field changes. The demo edit store flags the same values, and the server repeats the check on
 PATCH, preview and create.
 
+A number field that is not a number (letters) shows `<label> must be a number. The last value was kept.` and goes back to the last value, and an empty field is kept only while it has focus; on leaving it returns to the last value. An empty value never becomes 0 (LGN-627). The rule sits in the numeric control and in the inline numeric edit, so the demo and the real sheet share it.
+
 ## Why
 
 - **Class-agnostic fifth-edition Templates (LGN-382), shipped complete, with a
