@@ -142,6 +142,12 @@ for (const width of [320, 390, 1280]) {
       }
       const tops = boxes.map((box) => Math.round(box.y));
       expect(new Set(tops).size).toBe(1);
+      const name = await row.locator('.lg-compose-record__name').boundingBox();
+      const group = await actions.boundingBox();
+      expect(name).not.toBeNull();
+      expect(group).not.toBeNull();
+      if (name === null || group === null) return;
+      expect(group.y).toBeLessThan(name.y + name.height);
     }
   });
 }

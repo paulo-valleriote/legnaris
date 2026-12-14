@@ -854,7 +854,7 @@
   .lg-compose-record__header,
   .lg-compose-record__row {
     display: grid;
-    grid-template-columns: 7rem minmax(0, 1fr);
+    grid-template-columns: 16rem minmax(0, 1fr);
     align-items: center;
   }
 
@@ -1159,7 +1159,8 @@
 }
 
 .lg-compose-record__name {
-  min-inline-size: 0;
+  flex: 1 1 0;
+  min-inline-size: 6rem;
   overflow-wrap: anywhere;
 }
 
