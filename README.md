@@ -33,7 +33,7 @@ Players at the table should not do arithmetic: change one value and the rest of 
 
 ## Getting started
 
-You need Docker (for MongoDB and RabbitMQ), Go 1.26.10, Node.js 24 and `make`. Running it locally is free and needs no `.env`.
+You need Docker (for MongoDB and RabbitMQ), Go 1.26.12, Node.js 24 and `make`. Running it locally is free and needs no `.env`.
 
 ```bash
 git clone https://github.com/paulo-valleriote/legnaris.git
