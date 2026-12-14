@@ -145,25 +145,58 @@ export function floorOffset(viewportHeight: number, floorTop: number | undefined
 
 const PANEL_EDGE = 16;
 
-export function fitFloorOffset(
-  offset: number,
+export interface PanelPlacement {
+  readonly side: 'above' | 'below';
+  readonly room: number;
+  readonly offset: number;
+  readonly top: number;
+}
+
+export function placePanelBeside(
   viewportHeight: number,
-  panelHeight: number,
-): number {
-  const room = viewportHeight - panelHeight - 2 * PANEL_EDGE;
-  return Math.max(0, Math.min(offset, room));
+  floor: { readonly top: number; readonly bottom: number } | undefined,
+): PanelPlacement {
+  if (floor === undefined || !Number.isFinite(floor.top) || !Number.isFinite(floor.bottom)) {
+    return {
+      side: 'above',
+      room: Math.max(0, viewportHeight - 2 * PANEL_EDGE),
+      offset: 0,
+      top: PANEL_EDGE,
+    };
+  }
+  const above = Math.max(0, floor.top - 2 * PANEL_EDGE);
+  const below = Math.max(0, viewportHeight - floor.bottom - 2 * PANEL_EDGE);
+  if (above >= below) {
+    return {
+      side: 'above',
+      room: above,
+      offset: floorOffset(viewportHeight, floor.top),
+      top: PANEL_EDGE,
+    };
+  }
+  return { side: 'below', room: below, offset: 0, top: floor.bottom + PANEL_EDGE };
 }
 
 function placePanel(element: HTMLElement | null): void {
   if (element === null) return;
   const floor = document.querySelector<HTMLElement>(FLOOR_SELECTOR);
-  const offset = fitFloorOffset(
-    floorOffset(window.innerHeight, floor?.getBoundingClientRect().top),
+  const rect = floor?.getBoundingClientRect();
+  const placement = placePanelBeside(
     window.innerHeight,
-    element.offsetHeight,
+    rect === undefined
+      ? undefined
+      : { top: rect.top, bottom: Number.isFinite(rect.bottom) ? rect.bottom : rect.top },
   );
-  if (element.style.getPropertyValue('--dice-floor') !== `${offset}px`) {
-    element.style.setProperty('--dice-floor', `${offset}px`);
+  element.dataset.placement = placement.side;
+  const values: Array<[string, string]> = [
+    ['--dice-floor', `${placement.offset}px`],
+    ['--dice-top', `${placement.top}px`],
+    ['--dice-room', `${placement.room}px`],
+  ];
+  for (const [name, value] of values) {
+    if (element.style.getPropertyValue(name) !== value) {
+      element.style.setProperty(name, value);
+    }
   }
 }
 

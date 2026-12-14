@@ -46,8 +46,33 @@ test.describe('the dice result on a narrow phone', () => {
         expect(box).not.toBeNull();
         expect(box!.top).toBeGreaterThanOrEqual(0);
         expect(box!.bottom).toBeLessThanOrEqual(839);
+        if (pending) {
+          const bar = await page.getByTestId('sheet-pending-card').boundingBox();
+          expect(box!.bottom <= bar!.y || box!.top >= bar!.y + bar!.height).toBe(true);
+        }
       });
     }
+  }
+
+  for (const width of [320, 390, 412]) {
+    test(`at ${width} px with the changes list open the panel stays above the bar`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 839 });
+      await openSheet(page);
+      await page.getByRole('button', { name: 'Edit sheet' }).click();
+      await page.getByRole('button', { name: 'Damage 1' }).click();
+      const card = page.getByTestId('sheet-pending-card');
+      await expect(card).toBeVisible();
+      await card.locator('.lg-pending-card__toggle').click();
+      await page.locator('.lg-sheet [data-rollable="true"]').first().click();
+      await expect(page.locator('.lg-dice-panel')).toBeVisible();
+      const box = await panelBox(page);
+      const bar = await card.boundingBox();
+      expect(box!.top).toBeGreaterThanOrEqual(0);
+      expect(box!.bottom <= bar!.y || box!.top >= bar!.y + bar!.height).toBe(true);
+      await expect(card.getByRole('button', { name: 'Save changes' })).toBeVisible();
+    });
   }
 
   test('on desktop the panel keeps its place above a pending card', async ({ page }) => {
