@@ -122,7 +122,7 @@ export function SheetFieldControl({
         aria-readonly={interactive ? undefined : true}
         placeholder={message('engine.notSet')}
         maxLength={schema.maxLength}
-        rows={Math.min(10, Math.max(4, formatFieldValue(value).split('\n').length))}
+        rows={Math.min(10, Math.max(1, formatFieldValue(value).split('\n').length))}
         value={formatFieldValue(value)}
         readOnly={!interactive}
         onChange={(event) => onChanged?.(event.target.value)}

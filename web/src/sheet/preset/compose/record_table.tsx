@@ -118,6 +118,13 @@ function recordTemplate(columns: readonly ListColumn[]): CSSProperties {
   return { '--lg-record-template': columns.map(columnTrack).join(' ') } as CSSProperties;
 }
 
+const LONG_TEXT_KEYS = new Set(['notes', 'text']);
+
+function isLongTextColumn(path: string): boolean {
+  const key = path.slice(path.lastIndexOf('.') + 1);
+  return LONG_TEXT_KEYS.has(key);
+}
+
 function FieldCell({
   path,
   schema,
@@ -135,7 +142,7 @@ function FieldCell({
       path={path}
       schema={schema}
       value={value}
-      multiline={schema.type === 'text' || schema.type === 'string'}
+      multiline={isLongTextColumn(path)}
       onChanged={live ? (next) => store.setPath(path, next) : undefined}
     />
   );

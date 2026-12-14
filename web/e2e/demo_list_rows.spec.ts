@@ -63,7 +63,9 @@ test('at 320 px long text fields in the demo lists take the full row width (LGN-
   expect(overflow).toBeLessThanOrEqual(0);
 });
 
-test('at 320 px a long note in a demo list wraps inside a textarea (LGN-634)', async ({ page }) => {
+test('at 320 px notes are a textarea and names stay single-line inputs (LGN-634)', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
@@ -72,9 +74,25 @@ test('at 320 px a long note in a demo list wraps inside a textarea (LGN-634)', a
   const long =
     'Ends one disconnected effect at the start of the turn, then lasts until the next long rest.';
   await notes.fill(long);
-  const wraps = await notes.evaluate((node) => {
+  const grows = await notes.evaluate((node) => {
     const el = node as HTMLTextAreaElement;
-    return el.scrollHeight > el.clientHeight || el.clientHeight > 40;
+    return el.scrollHeight <= el.clientHeight + 1 && el.clientHeight > 20;
   });
-  expect(wraps).toBe(true);
+  expect(grows).toBe(true);
+  const name = page.locator('.lg-compose-record input.lg-field:visible').first();
+  await expect(name).toBeVisible();
+  const tag = await name.evaluate((node) => node.tagName);
+  expect(tag).toBe('INPUT');
+});
+
+test('at 1280 px a short note keeps its row to one line tall (LGN-634)', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/demo');
+  await page.locator('#sheet-edit-toggle').click();
+  const notes = page.locator('.lg-compose-record textarea.lg-field:visible').first();
+  await expect(notes).toBeVisible();
+  const box = await notes.boundingBox();
+  expect(box).not.toBeNull();
+  if (box === null) return;
+  expect(box.height).toBeLessThan(80);
 });

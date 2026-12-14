@@ -911,6 +911,10 @@
   display: flex;
 }
 
+.lg-compose-record textarea.lg-field {
+  min-block-size: var(--lg-size-control);
+}
+
 @media (min-width: 40.0625rem) {
   .lg-preset__section > .lg-compose-roll-mode {
     width: 100%;
