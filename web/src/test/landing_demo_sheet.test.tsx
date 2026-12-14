@@ -4,6 +4,10 @@ import userEvent from '@testing-library/user-event';
 import FifthDemoSheet from '../landing/fifth_demo_sheet';
 import { message } from '../l10n/strings';
 import { rollName, editName } from './dice_names';
+import { rollExpression } from '../dice/roll';
+import { parseDamageExpression } from '../sheet/preset/compose/record_rolls';
+import { dieShapeFor } from '../sheet/die_icon';
+import type { Expression } from '../dice/parse';
 
 const WISDOM_SCORE = 'abilities.wisdom.score';
 
@@ -11,7 +15,18 @@ function wisdomCell() {
   return screen.getByTestId(`compose-ability-${WISDOM_SCORE}`);
 }
 
+async function openEditMode(user: ReturnType<typeof userEvent.setup>) {
+  const toggle = document.getElementById('sheet-edit-toggle');
+  if (toggle === null) {
+    throw new Error('the demo sheet has no edit toggle');
+  }
+  if (toggle.getAttribute('aria-pressed') !== 'true') {
+    await user.click(toggle);
+  }
+}
+
 async function editWisdom(user: ReturnType<typeof userEvent.setup>, text: string) {
+  await openEditMode(user);
   const cell = wisdomCell();
   await user.click(within(cell).getByRole('button', { name: editName('Wisdom') }));
   const input = within(cell).getByRole('textbox', { name: 'Wisdom' });
@@ -146,6 +161,44 @@ describe('the landing 5E demo sheet', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
+  it('Happy path: a damage roll in the demo shows the dice engine total for the same formula (LGN-632)', async () => {
+    const user = userEvent.setup();
+    const fixedWord = 4;
+    const spy = vi
+      .spyOn(globalThis.crypto, 'getRandomValues')
+      .mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+        (array as unknown as Uint32Array)[0] = fixedWord;
+        return array;
+      });
+    try {
+      render(<FifthDemoSheet />);
+
+      const damage = screen.getAllByRole('button', { name: /^Damage roll, / })[0] as HTMLElement;
+      const expr = parseDamageExpression(damage.textContent ?? '');
+      expect(expr).toBeDefined();
+      const expected = rollExpression(expr as Expression, {
+        rowKey: 'expected',
+        values: {},
+        words: () => fixedWord,
+      });
+      expect(expected.ok).toBe(true);
+
+      await user.click(damage);
+
+      const panel = document.querySelector<HTMLElement>('.lg-dice-panel');
+      expect(panel).not.toBeNull();
+      expect(panel?.querySelector('.lg-dice-panel__total-value')?.textContent).toBe(
+        String(expected.ok ? expected.value.total : Number.NaN),
+      );
+      expect(damage.querySelector('[data-die-shape]')?.getAttribute('data-die-shape')).toBe(
+        dieShapeFor(expr as Expression),
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('Happy path: an edit and a roll each report the first demo interaction', async () => {
     const onInteract = vi.fn();
     const user = userEvent.setup();
@@ -230,8 +283,10 @@ describe('the landing 5E demo sheet', () => {
     expect(screen.queryByTestId('sheet-pending-card')).toBeNull();
   });
 
-  it('Happy path: an ability score draws a bordered edit control beside its rollable modifier', () => {
+  it('Happy path: an ability score draws a bordered edit control beside its rollable modifier', async () => {
+    const user = userEvent.setup();
     render(<FifthDemoSheet />);
+    await openEditMode(user);
 
     const score = within(wisdomCell()).getByRole('button', { name: editName('Wisdom') });
     expect(score).toHaveClass('lg-inline-edit');
@@ -261,7 +316,7 @@ describe('the landing 5E demo sheet', () => {
   it('Happy path: demo group titles sit one level below the character heading', () => {
     render(<FifthDemoSheet />);
 
-    expect(screen.getByRole('heading', { level: 2, name: 'Ysolde Ashgrave' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 2, name: /Ysolde Ashgrave/ })).toBeInTheDocument();
     expect(
       screen.getByRole('heading', { level: 3, name: message('sheet.play.skills') }),
     ).toBeInTheDocument();

@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useApiBaseUrl } from '../app/providers';
 import { LANDING_PATH, LEGAL_PATH, SRD_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
+import { FLOATING_FLOOR_ATTRIBUTE } from '../sheet/dice_panel';
 import { BrandMark } from '../shell/brand_mark';
 import { reportCtaClick } from './funnel_beacon';
 import { signUpCtaPath } from './start_intent';
@@ -99,6 +100,7 @@ export default function DemoScreen() {
         className={`lg-landing__sticky${interacted ? ' lg-landing__sticky--shown' : ''}`}
         inert={!interacted}
         data-testid="landing-sticky-cta"
+        {...(interacted ? { [FLOATING_FLOOR_ATTRIBUTE]: '' } : {})}
       >
         <Link
           className="lg-landing__cta lg-landing__cta--primary"

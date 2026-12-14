@@ -177,16 +177,22 @@ export function placePanelBeside(
   return { side: 'below', room: below, offset: 0, top: floor.bottom + PANEL_EDGE };
 }
 
+function floorExtent(): { readonly top: number; readonly bottom: number } | undefined {
+  let extent: { top: number; bottom: number } | undefined;
+  for (const floor of document.querySelectorAll<HTMLElement>(FLOOR_SELECTOR)) {
+    const rect = floor.getBoundingClientRect();
+    const bottom = Number.isFinite(rect.bottom) ? rect.bottom : rect.top;
+    extent =
+      extent === undefined
+        ? { top: rect.top, bottom }
+        : { top: Math.min(extent.top, rect.top), bottom: Math.max(extent.bottom, bottom) };
+  }
+  return extent;
+}
+
 function placePanel(element: HTMLElement | null): void {
   if (element === null) return;
-  const floor = document.querySelector<HTMLElement>(FLOOR_SELECTOR);
-  const rect = floor?.getBoundingClientRect();
-  const placement = placePanelBeside(
-    window.innerHeight,
-    rect === undefined
-      ? undefined
-      : { top: rect.top, bottom: Number.isFinite(rect.bottom) ? rect.bottom : rect.top },
-  );
+  const placement = placePanelBeside(window.innerHeight, floorExtent());
   element.dataset.placement = placement.side;
   const values: Array<[string, string]> = [
     ['--dice-floor', `${placement.offset}px`],
@@ -220,15 +226,18 @@ function useFloatAboveFloor(panel: React.RefObject<HTMLDivElement | null>) {
   useLayoutEffect(() => {
     const place = () => placePanel(panel.current);
     const resizer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(place);
-    let observed: HTMLElement | null = null;
+    let observed: readonly HTMLElement[] = [];
     const track = () => {
-      const floor = document.querySelector<HTMLElement>(FLOOR_SELECTOR);
-      if (floor === observed) {
+      const floors = [...document.querySelectorAll<HTMLElement>(FLOOR_SELECTOR)];
+      if (
+        floors.length === observed.length &&
+        floors.every((floor, index) => floor === observed[index])
+      ) {
         return;
       }
       resizer?.disconnect();
-      observed = floor;
-      if (floor !== null) {
+      observed = floors;
+      for (const floor of floors) {
         resizer?.observe(floor);
       }
     };
@@ -239,6 +248,7 @@ function useFloatAboveFloor(panel: React.RefObject<HTMLDivElement | null>) {
     refresh();
     window.addEventListener('scroll', place, { passive: true });
     window.addEventListener('resize', refresh);
+    document.addEventListener('transitionend', place);
     const mutations =
       typeof MutationObserver === 'undefined'
         ? undefined
@@ -256,6 +266,7 @@ function useFloatAboveFloor(panel: React.RefObject<HTMLDivElement | null>) {
     return () => {
       window.removeEventListener('scroll', place);
       window.removeEventListener('resize', refresh);
+      document.removeEventListener('transitionend', place);
       mutations?.disconnect();
       resizer?.disconnect();
     };
