@@ -234,7 +234,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 
 ## Tools & dependencies
 
-- **Go 1.26.10** (`go.mod`, also the image builder) and **Node 24**
+- **Go 1.26.12** (`go.mod`, also the image builder) and **Node 24**
   (`web/.nvmrc`). Both are pinned so a local run and CI compile the same code.
 - **github.com/coder/websocket v1.8.15** for the API-side WebSocket upgrade and
   control frames; the only runtime dependency added for the Campaign chat.
