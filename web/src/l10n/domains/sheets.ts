@@ -94,6 +94,8 @@ export const sheetsMessages = {
   'sheet.bounds.between': '{label} must be between {min} and {max}.',
   'sheet.bounds.min': '{label} must be at least {min}.',
   'sheet.bounds.max': '{label} must be at most {max}.',
+  'sheet.bounds.integer': '{label} must be a whole number.',
+  'sheet.bounds.allowed': '{label} must be one of {allowed}.',
   'sheet.error.saveOffline': 'Offline. Changes are kept on this device. Save again later.',
   'sheet.error.saveOfflineUnkept':
     "Offline, and these changes could not be kept on this device. Keep this page open and save again when you're back.",
