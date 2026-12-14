@@ -114,3 +114,34 @@ for (const width of [320, 390, 1280]) {
     expect(box.height).toBeLessThanOrEqual(56);
   });
 }
+
+for (const width of [320, 390, 1280]) {
+  test(`at ${width} px row actions stay beside the label in every demo list (LGN-634)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto('/demo');
+    await page.locator('#sheet-edit-toggle').click();
+    const rows = page.locator('.lg-compose-record [data-testid="compose-record-row"]:visible');
+    const count = await rows.count();
+    expect(count).toBeGreaterThan(0);
+    for (let index = 0; index < count; index += 1) {
+      const row = rows.nth(index);
+      const actions = row.locator('.lg-compose-record__actions');
+      const buttons = actions.locator('button');
+      const n = await buttons.count();
+      if (n === 0) continue;
+      const boxes = [];
+      for (let b = 0; b < n; b += 1) {
+        const box = await buttons.nth(b).boundingBox();
+        expect(box).not.toBeNull();
+        if (box === null) return;
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        boxes.push(box);
+      }
+      const tops = boxes.map((box) => Math.round(box.y));
+      expect(new Set(tops).size).toBe(1);
+    }
+  });
+}

@@ -361,50 +361,54 @@ function RecordRowView({
   return (
     <div className="lg-compose-record__row" data-testid="compose-record-row" data-record-key={key}>
       <span className="lg-compose-record__lead">
-        {rowDefault && attackColumns === undefined ? (
-          <RollableValue rowKey={key} sectionKey={sectionKey} label={label} text={label} />
-        ) : (
-          label
-        )}
-        {onMove === undefined || count < 2 ? null : (
-          <>
+        <span className="lg-compose-record__name">
+          {rowDefault && attackColumns === undefined ? (
+            <RollableValue rowKey={key} sectionKey={sectionKey} label={label} text={label} />
+          ) : (
+            label
+          )}
+        </span>
+        <span className="lg-compose-record__actions">
+          {onMove === undefined || count < 2 ? null : (
+            <>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="lg-compose-record__move lg-compose-record__move--up"
+                icon={<ChevronDownIcon />}
+                disabled={!editing || position === 1}
+                name={messageWith('record.moveUp', { label })}
+                onClick={() => onMove(recordID, -1)}
+              >
+                <span aria-hidden="true" />
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="lg-compose-record__move lg-compose-record__move--down"
+                icon={<ChevronDownIcon />}
+                disabled={!editing || position === count}
+                name={messageWith('record.moveDown', { label })}
+                onClick={() => onMove(recordID, 1)}
+              >
+                <span aria-hidden="true" />
+              </Button>
+            </>
+          )}
+          {readOnly || store.removeRecord === undefined ? null : (
             <Button
               variant="ghost"
               size="sm"
-              className="lg-compose-record__move lg-compose-record__move--up"
-              icon={<ChevronDownIcon />}
-              disabled={!editing || position === 1}
-              name={messageWith('record.moveUp', { label })}
-              onClick={() => onMove(recordID, -1)}
+              className="lg-compose-record__remove"
+              disabled={!editing}
+              icon={<CloseIcon />}
+              name={messageWith('record.remove', { label })}
+              onClick={() => store.removeRecord?.(list.path, recordID)}
             >
               <span aria-hidden="true" />
             </Button>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="lg-compose-record__move lg-compose-record__move--down"
-              icon={<ChevronDownIcon />}
-              disabled={!editing || position === count}
-              name={messageWith('record.moveDown', { label })}
-              onClick={() => onMove(recordID, 1)}
-            >
-              <span aria-hidden="true" />
-            </Button>
-          </>
-        )}
-        {readOnly || store.removeRecord === undefined ? null : (
-          <Button
-            variant="ghost"
-            size="sm"
-            className="lg-compose-record__remove"
-            disabled={!editing}
-            icon={<CloseIcon />}
-            name={messageWith('record.remove', { label })}
-            onClick={() => store.removeRecord?.(list.path, recordID)}
-          >
-            <span aria-hidden="true" />
-          </Button>
-        )}
+          )}
+        </span>
       </span>
       <span className="lg-compose-record__cells">
         {columns.map((column, index) => (

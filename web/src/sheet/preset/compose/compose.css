@@ -1158,6 +1158,24 @@
   min-block-size: var(--lg-size-control);
 }
 
+.lg-compose-record__name {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.lg-compose-record__actions {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+}
+
+.lg-compose-record__actions > .lg-button {
+  flex: none;
+  min-inline-size: var(--lg-size-control);
+  min-block-size: var(--lg-size-control);
+}
+
 .lg-compose-record__move--up svg {
   transform: rotate(180deg);
 }
