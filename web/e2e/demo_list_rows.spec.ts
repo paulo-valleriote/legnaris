@@ -42,3 +42,23 @@ for (const { width, height } of widths) {
     expect(overflow).toBeLessThanOrEqual(0);
   });
 }
+
+test('at 320 px long text fields in the demo lists take the full row width (LGN-634 P3)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('/demo');
+  await page.locator('#sheet-edit-toggle').click();
+  const textCells = page.locator('.lg-compose-record__cell--text:visible');
+  await expect(textCells.first()).toBeVisible();
+  const cell = await textCells.first().boundingBox();
+  const row = await page.getByTestId('compose-record-row').first().boundingBox();
+  expect(cell).not.toBeNull();
+  expect(row).not.toBeNull();
+  if (cell === null || row === null) return;
+  expect(cell.width).toBeGreaterThan(row.width * 0.6);
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

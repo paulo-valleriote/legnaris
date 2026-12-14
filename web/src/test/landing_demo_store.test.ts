@@ -339,6 +339,16 @@ describe('the demo record lists (LGN-634)', () => {
     expect(records(store)).toHaveLength(countBefore);
   });
 
+  it('Happy path: a new inventory row shows a line weight of 0 and leaves the total alone (LGN-634 P3)', () => {
+    const store = openDemo();
+    const totalBefore = valueAtPath(store.getState().data, 'inventory.totalWeight');
+
+    const added = store.addRecord?.('inventory.items') as string;
+
+    expect(valueAtPath(store.getState().data, `inventory.items.${added}.lineWeight`)).toBe(0);
+    expect(valueAtPath(store.getState().data, 'inventory.totalWeight')).toBe(totalBefore);
+  });
+
   it('Edge: moving the first row up does nothing', () => {
     const store = openDemo();
     const first = records(store)[0];

@@ -543,6 +543,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `inventory.attuned` counts the non-zero `attuned` flags; an empty list gives 0, a quantity of 0
   adds nothing, and attunement is shown, never blocked. Coins stay static leaves outside the list,
   so they never enter the total.
+  A new row's `lineWeight` is written as 0 in the demo (LGN-634), and below 40rem a text column takes the full row width so long names stay readable.
 - **Features and feats (character Records)** — `features.list` (capacity 50) with `name`, `source`
   and `text`, all text.
 - **Spells (character Records)** — `spells.list` (capacity 100) with `name`, `level` (0 for a

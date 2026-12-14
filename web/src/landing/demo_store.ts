@@ -274,6 +274,20 @@ export function createDemoEditStore(
         }
       }
       applyWrites(writes);
+      const prefix = `${listPath}.${recordID}.`;
+      const derived = new Map<string, unknown>();
+      for (const [path, value] of derive(state.data)) {
+        if (path.startsWith(prefix)) {
+          derived.set(path, value);
+        }
+      }
+      if (derived.size > 0) {
+        const data = cloneTree(state.data) as Record<string, unknown>;
+        for (const [path, value] of derived) {
+          setPathValue(data, path, value);
+        }
+        commit({ ...state, data, revision: state.revision + 1, previewMarks: undefined });
+      }
       return recordID;
     },
 

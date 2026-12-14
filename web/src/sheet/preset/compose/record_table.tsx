@@ -100,10 +100,10 @@ function usePresetValues(paths: readonly string[]): readonly unknown[] {
 }
 
 function cellClass(column: ListColumn): string {
-  return `lg-compose-record__cell${
-    column.kind === 'field' && fieldColumnAlign(column.schema) === 'right'
-      ? ' lg-compose-record__cell--number'
-      : ''
+  const numeric = column.kind === 'field' && fieldColumnAlign(column.schema) === 'right';
+  const text = column.kind === 'field' && column.schema.type !== 'number' && !numeric;
+  return `lg-compose-record__cell${numeric ? ' lg-compose-record__cell--number' : ''}${
+    text ? ' lg-compose-record__cell--text' : ''
   }`;
 }
 
