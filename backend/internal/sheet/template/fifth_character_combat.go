@@ -237,7 +237,7 @@ func fifthCharacterCoinsGroup() FieldGroup {
 	}
 	group := make(FieldGroup, len(coins))
 	for _, coin := range coins {
-		group[coin.key] = numField(coin.label, 0)
+		group[coin.key] = nonNegativeField(numField(coin.label, 0))
 	}
 	return group
 }

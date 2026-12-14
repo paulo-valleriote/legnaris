@@ -102,7 +102,7 @@ func fifthSpellSlotGroup(level int, key string) FieldNode {
 
 	total := generatableNumberMin(numField(fmt.Sprintf("Level %d spell slots", level), 0), 0)
 	total.Schema.ColumnLabel = fifthTotalColumnLabel
-	spent := numField(fmt.Sprintf("Level %d spell slots spent", level), 0)
+	spent := nonNegativeField(numField(fmt.Sprintf("Level %d spell slots spent", level), 0))
 	spent.Schema.ColumnLabel = fifthSpentColumnLabel
 	remaining := calcField(
 		fmt.Sprintf("Level %d spell slots remaining", level),
@@ -132,7 +132,7 @@ func fifthPactMagicGroup() FieldNode {
 	count.Schema.ColumnLabel = fifthCountColumnLabel
 	level := numField("Pact Magic slot level", 0)
 	level.Schema.ColumnLabel = "Level"
-	used := numField("Pact Magic slots used", 0)
+	used := nonNegativeField(numField("Pact Magic slots used", 0))
 	used.Schema.ColumnLabel = "Used"
 	remaining := calcField(
 		"Pact Magic slots remaining",

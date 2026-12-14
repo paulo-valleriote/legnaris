@@ -48,6 +48,15 @@ describe('web image build sources', () => {
     expect(base.max).toBe(30);
   });
 
+  it('Edge: the vendored template declares the attribute and level limits of LGN-639', () => {
+    const fields = vendoredTemplate.data.fields;
+    expect(fields.abilities.children.strength.children.score.schema).toMatchObject({
+      min: 1,
+      max: 30,
+    });
+    expect(fields.identity.children.level.schema).toMatchObject({ min: 1, max: 20 });
+  });
+
   it('Edge: the vendored template carries the license the catalog reads', () => {
     expect((vendoredTemplate as { data?: { license?: string } }).data?.license).toBe('cc-by-4.0');
   });

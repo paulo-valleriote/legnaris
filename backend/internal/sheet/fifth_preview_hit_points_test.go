@@ -101,7 +101,7 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b1", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
 
 		previewCurrent, previewHas, savedCurrent, savedMaximum := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
-			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 30.0}}})
+			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 20.0}}})
 		assert.InDelta(t, savedMaximum, savedCurrent, 0)
 		assert.True(t, previewHas, "a changed current is part of the preview")
 		assert.InDelta(t, savedCurrent, previewCurrent, 0)
@@ -137,7 +137,7 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b3", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
 
 		_, previewHas, savedCurrent, _ := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, characterPath,
-			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 30.0}}})
+			map[string]any{"combat": map[string]any{"hp": map[string]any{"base": 20.0}}})
 		assert.InDelta(t, 4.0, savedCurrent, 0)
 		assert.False(t, previewHas, "an unchanged current is not part of the preview")
 	})

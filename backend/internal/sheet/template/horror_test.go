@@ -75,7 +75,6 @@ func TestHorrorDerivedValues(t *testing.T) {
 		{name: "Edge: the minimum 3 gives HP 3, PP 3 and SAN 15", con: 3, siz: 3, pow: 3, wantHP: 3, wantPP: 3, wantSAN: 15},
 		{name: "Edge: an odd CON+SIZ rounds HP up", con: 3, siz: 4, pow: 5, wantHP: 4, wantPP: 5, wantSAN: 25},
 		{name: "Edge: the maximum 18 gives HP 18, PP 18 and SAN 90", con: 18, siz: 18, pow: 18, wantHP: 18, wantPP: 18, wantSAN: 90},
-		{name: "Edge: SAN is capped at 99", con: 10, siz: 10, pow: 20, wantHP: 10, wantPP: 20, wantSAN: 99},
 	}
 
 	for _, tc := range tests {
@@ -92,6 +91,19 @@ func TestHorrorDerivedValues(t *testing.T) {
 			assert.InDelta(t, tc.wantSAN, derived["sanity"], 1e-9)
 		})
 	}
+
+	t.Run("Edge: SAN is capped at 99 for stored values above the declared POW limit", func(t *testing.T) {
+		sheet := fifthStoredSheet(t, horrorTemplate, map[string]any{
+			"attributes.con": float64(10),
+			"attributes.siz": float64(10),
+			"attributes.pow": float64(20),
+		})
+
+		derived := sheet["derived"].(map[string]any)
+		assert.InDelta(t, 10.0, derived["hitPoints"], 1e-9)
+		assert.InDelta(t, 20.0, derived["magicPoints"], 1e-9)
+		assert.InDelta(t, 99.0, derived["sanity"], 1e-9)
+	})
 
 	t.Run("Happy path: the DAG exposes the derived formulas", func(t *testing.T) {
 		for _, key := range []string{"derived.hitPoints", "derived.magicPoints", "derived.sanity"} {

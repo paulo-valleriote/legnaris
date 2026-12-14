@@ -182,10 +182,10 @@ func fifthStatBlockResourcesList() *ListSchema {
 	name := fifthStatBlockText("Resource name", 60)
 	name.Schema.ColumnLabel = fifthStatBlockColumnName
 
-	maximum := numField("Maximum uses", 0)
+	maximum := nonNegativeField(numField("Maximum uses", 0))
 	maximum.Schema.ColumnLabel = "Max"
 
-	used := stateField(numField("Used uses", 0))
+	used := stateField(nonNegativeField(numField("Used uses", 0)))
 	used.Schema.ColumnLabel = "Used"
 
 	remaining := calcField(

@@ -327,6 +327,9 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 		return nil, translateMapErr("update", err)
 	}
 
+	if err := validateSubmittedRanges(dag, updates); err != nil {
+		return nil, err
+	}
 	calculation, err := dag.CalculateSave(storedSheet.Data, updates)
 	if err != nil {
 		return nil, translateDAGErr(err)
@@ -660,6 +663,9 @@ func (s *ServiceImpl) PreviewTemplate(ctx context.Context, cmd PreviewTemplateCo
 		return nil, translateMapErr("update", err)
 	}
 
+	if err := validateSubmittedRanges(dag, updates); err != nil {
+		return nil, err
+	}
 	calculation, err := dag.CalculateSave(seeded, updates)
 	if err != nil {
 		return nil, translateDAGErr(err)
@@ -833,14 +839,22 @@ func translateRepoErr(op string, err error) error {
 	return apperr.NewError(apperr.CodeInternal, "failed to "+op+" sheet", err)
 }
 
-func translateDAGErr(err error) error {
-	if err == nil {
+func translateOutOfRangeErr(err error) error {
+	var outOfRange *template.ValueOutOfRangeError
+	if !errors.As(err, &outOfRange) {
 		return nil
 	}
-	var appErr *apperr.Error
-	if errors.As(err, &appErr) {
-		return err
+	details := map[string]any{"field": outOfRange.Key}
+	if outOfRange.Min != nil {
+		details["min"] = *outOfRange.Min
 	}
+	if outOfRange.Max != nil {
+		details["max"] = *outOfRange.Max
+	}
+	return apperr.NewError(apperr.CodeInvalidRequest, outOfRange.Error(), err).WithDetails(details)
+}
+
+func translateTemplateTypedErr(err error) error {
 	var unknownField *template.UnknownFieldError
 	if errors.As(err, &unknownField) {
 		return apperr.NewError(apperr.CodeUnknownField, MsgFieldDoesNotExist+unknownField.Key, nil)
@@ -848,6 +862,9 @@ func translateDAGErr(err error) error {
 	var notEditable *template.NotEditableError
 	if errors.As(err, &notEditable) {
 		return apperr.NewError(apperr.CodeInvalidRequest, notEditable.Error(), nil)
+	}
+	if rangeErr := translateOutOfRangeErr(err); rangeErr != nil {
+		return rangeErr
 	}
 	if nestedErr := translateNestedErr(err); nestedErr != nil {
 		return nestedErr
@@ -875,6 +892,20 @@ func translateDAGErr(err error) error {
 			"exclusive option must be numeric: "+invalidExclusive.Key,
 			err,
 		)
+	}
+	return nil
+}
+
+func translateDAGErr(err error) error {
+	if err == nil {
+		return nil
+	}
+	var appErr *apperr.Error
+	if errors.As(err, &appErr) {
+		return err
+	}
+	if typed := translateTemplateTypedErr(err); typed != nil {
+		return typed
 	}
 	if errors.Is(err, maputils.ErrMaxDepthExceeded) {
 		return apperr.NewError(apperr.CodeInvalidRequest, MsgNestedTooDeep, err)

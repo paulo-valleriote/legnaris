@@ -41,6 +41,8 @@ type Node struct {
 	isFlag          bool
 	isNumber        bool
 	maxLength       int
+	min             *float64
+	max             *float64
 }
 
 func (n Node) IsDerived() bool {
@@ -58,6 +60,20 @@ func (n Node) checkFlagValue(value any) error {
 	number, ok := maputils.ToFloat64(value)
 	if !ok || (number != 0 && number != 1) {
 		return ErrFlagValue(n.MapKey())
+	}
+	return nil
+}
+
+func (n Node) checkNumberRange(value any) error {
+	if !n.isNumber || (n.min == nil && n.max == nil) {
+		return nil
+	}
+	number, ok := maputils.ToFloat64(value)
+	if !ok {
+		return nil
+	}
+	if (n.min != nil && number < *n.min) || (n.max != nil && number > *n.max) {
+		return ErrValueOutOfRange(n.MapKey(), number, n.min, n.max)
 	}
 	return nil
 }
@@ -303,6 +319,8 @@ func (d *DAG) compileNodeFormulas(schemas []*FieldSchema, paths []Path, compilat
 		if schema.MaxLength != nil {
 			node.maxLength = *schema.MaxLength
 		}
+		node.min = schema.Min
+		node.max = schema.Max
 
 		if schema.Formula != "" {
 			program, err := d.formulaEngine.Compile(schema.Formula, compilationEnv)
@@ -565,6 +583,26 @@ func (d *DAG) hasNodePrefix(key string) bool {
 		}
 	}
 	return false
+}
+
+func (d *DAG) ValidateNumberRanges(updates map[string]any) error {
+	if d == nil {
+		return ErrNilDAG
+	}
+
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+
+	for _, key := range slices.Sorted(maps.Keys(updates)) {
+		node, ok := d.nodes[key]
+		if !ok {
+			continue
+		}
+		if err := node.checkNumberRange(updates[key]); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (d *DAG) ValidateUpdateKeys(updates map[string]any) error {

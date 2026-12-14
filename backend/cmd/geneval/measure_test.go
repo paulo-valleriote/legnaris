@@ -13,7 +13,7 @@ import (
 
 func TestMeasureLayersWithinSnapshot(t *testing.T) {
 	snapshot := map[string]int{
-		"character": 5349,
+		"character": 5355,
 		"npc":       3941,
 		"enemy":     3931,
 	}
