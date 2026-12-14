@@ -302,12 +302,13 @@ func (s *ServiceImpl) FetchByID(ctx context.Context, id string, ownerID string) 
 }
 
 type preparedSave struct {
-	templateID string
-	version    int64
-	delta      map[string]any
-	merged     map[string]any
-	cascade    map[string]any
-	name       string
+	templateID      string
+	version         int64
+	delta           map[string]any
+	merged          map[string]any
+	cascade         map[string]any
+	name            string
+	hitPointCurrent *float64
 }
 
 func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[string]any) (*preparedSave, error) {
@@ -330,15 +331,20 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 	if err != nil {
 		return nil, translateDAGErr(err)
 	}
-	preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged, updates)
+	preservedCurrent, preserved := preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged, updates)
+	var hitPointCurrent *float64
+	if storedCurrent, _, ok := fifthHitPointValues(storedSheet.TemplateID, storedSheet.Data); preserved && (!ok || storedCurrent != preservedCurrent) {
+		hitPointCurrent = &preservedCurrent
+	}
 
 	return &preparedSave{
-		templateID: storedSheet.TemplateID,
-		version:    storedSheet.Version,
-		delta:      recordAwareDelta(calculation.Normalized, calculation.RecordUpdates),
-		merged:     calculation.Merged,
-		cascade:    calculation.Cascade,
-		name:       sheetNameFromData(dag, calculation.Merged, storedSheet.Name),
+		templateID:      storedSheet.TemplateID,
+		version:         storedSheet.Version,
+		delta:           recordAwareDelta(calculation.Normalized, calculation.RecordUpdates),
+		merged:          calculation.Merged,
+		cascade:         calculation.Cascade,
+		name:            sheetNameFromData(dag, calculation.Merged, storedSheet.Name),
+		hitPointCurrent: hitPointCurrent,
 	}, nil
 }
 
@@ -609,7 +615,18 @@ func (s *ServiceImpl) Preview(ctx context.Context, cmd PartialUpdateSheetCommand
 	if err != nil {
 		return nil, err
 	}
-	return nestedCascadingEffects(result.cascade)
+	effects, err := nestedCascadingEffects(result.cascade)
+	if err != nil {
+		return nil, err
+	}
+	if result.hitPointCurrent != nil {
+		if path := fifthHitPointCurrentPath(result.templateID); path != nil {
+			if err := maputils.Set(effects, path, *result.hitPointCurrent); err != nil {
+				return nil, translateMapErr("update", err)
+			}
+		}
+	}
+	return effects, nil
 }
 
 func (s *ServiceImpl) PreviewTemplate(ctx context.Context, cmd PreviewTemplateCommand) (map[string]any, error) {

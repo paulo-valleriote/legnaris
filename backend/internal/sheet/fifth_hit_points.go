@@ -70,17 +70,28 @@ func fullHitPointsForNewSheet(templateID string, data map[string]any) {
 	}
 }
 
-func preserveFifthHitPoints(templateID string, before, after, updates map[string]any) {
+func fifthHitPointCurrentPath(templateID string) []string {
+	switch templateID {
+	case fifthCharacterTemplateID:
+		return []string{"combat", "hp", "current"}
+	case fifthStatBlockTemplateID:
+		return []string{"hitPoints", "current"}
+	default:
+		return nil
+	}
+}
+
+func preserveFifthHitPoints(templateID string, before, after, updates map[string]any) (float64, bool) {
 	if fifthHitPointCurrentEdited(templateID, updates) {
-		return
+		return 0, false
 	}
 	oldCurrent, oldMaximum, ok := fifthHitPointValues(templateID, before)
 	if !ok {
-		return
+		return 0, false
 	}
 	newCurrent, newMaximum, ok := fifthHitPointValues(templateID, after)
 	if !ok || newMaximum <= 0 {
-		return
+		return 0, false
 	}
 	switch {
 	case oldMaximum > 0 && oldCurrent == oldMaximum:
@@ -89,4 +100,5 @@ func preserveFifthHitPoints(templateID string, before, after, updates map[string
 		newCurrent = newMaximum
 	}
 	setFifthHitPointCurrent(templateID, after, newCurrent)
+	return newCurrent, true
 }

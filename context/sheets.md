@@ -744,6 +744,8 @@ values; anything else is 400 `INVALID_REQUEST`. Each touched exclusive group may
 non-zero member in the payload: two is 400,
 a non-numeric member is 400, and a member set to zero leaves siblings unchanged.
 
+Hit points follow the same rule in preview and save (LGN-648). For the 5E Character (`combat.hp.current`) and the 5E Stat Block (`hitPoints.current`), a save that does not edit the current value keeps it at the maximum when the sheet was full, lets it fall to a lower maximum, and otherwise keeps it. Save persists that value in the merged sheet; preview returns that current only when the save changes it, so the preview and the PATCH agree on the hit points. The cascade alone does not carry it, which is why preview sets it explicitly. An explicit current in the payload is not adjusted, and preview does not return it: that is unchanged behavior and a known gap, not covered by this rule.
+
 `dice` is `{"section": {sectionKey: expr | null}, "row": {rowKey: expr | null}}`. A present block
 replaces the whole block (an empty block clears it); an absent or `null` block leaves it
 untouched. `null` means "no dice", an absent key means "use the template default". The block is
