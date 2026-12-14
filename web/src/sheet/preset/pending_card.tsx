@@ -304,7 +304,7 @@ export function PendingChangesCard() {
         <p className="lg-pending-card__error" data-testid="sheet-pending-bounds-error">
           {
             [...state.invalidPaths.entries()].sort(([left], [right]) =>
-              left.localeCompare(right),
+              left < right ? -1 : left > right ? 1 : 0,
             )[0]?.[1]
           }
         </p>
