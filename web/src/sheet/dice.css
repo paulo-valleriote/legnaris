@@ -5,6 +5,8 @@
   z-index: 20;
   display: grid;
   gap: var(--lg-space-8);
+  max-block-size: max(0, var(--dice-room, calc(100vh - 2 * var(--lg-space-16))));
+  overflow-y: auto;
   inline-size: auto;
   max-inline-size: var(--lg-size-dialog-max);
   margin-inline: auto;
@@ -17,6 +19,11 @@
   color: var(--lg-color-text);
   font-size: var(--lg-type-15);
   animation: lg-dice-panel-in var(--lg-motion-180) var(--lg-ease-out);
+}
+
+.lg-dice-panel[data-placement='below'] {
+  inset-block-start: var(--dice-top, var(--lg-space-16));
+  inset-block-end: auto;
 }
 
 @keyframes lg-dice-panel-in {
