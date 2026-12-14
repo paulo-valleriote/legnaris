@@ -102,6 +102,7 @@ function FieldRow({
           value={value}
           labelId={labelId}
           multiline={multiline}
+          readsAsText={!editing}
           onChanged={editing ? (next) => store.setPath(field.path, next) : undefined}
         />
       </span>
