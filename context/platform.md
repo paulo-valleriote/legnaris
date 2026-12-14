@@ -257,6 +257,13 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   tooling pins live in `web/package.json` and `web/dependency-allowlist.json`:
   Prettier 3.10.2, typescript-eslint 8.74.0, eslint-config-prettier 10.1.9,
   `@testing-library/user-event` 14.6.13 and `@types/react` 19.3.3 (LGN-567).
+  `react-router-dom` is pinned at 7.18.7 (LGN-651, GHSA fixes in 7.18.5–7.18.7).
+  `web/package.json` also has an `overrides` entry pinning the transitive `glob` to
+  14.0.9 for the PWA build chain (`workbox-build`, dev-only, not in the browser bundle):
+  it clears the `glob` and `minimatch` advisories that the parent ranges could not
+  reach. `minimatch` is not overridden globally because `eslint-plugin-jsx-a11y` needs
+  minimatch 3.x as a function. `cross-spawn` and `terser` moved to their patched
+  non-major versions through the lockfile.
 - **Vitest 5** with jsdom 31, Testing Library and `@vitest/coverage-v8`; coverage
   thresholds (about 90% of lines and statements) fail on a regression. jsdom 31
   applies the stylesheets to its accessibility computation, so a unit test that
