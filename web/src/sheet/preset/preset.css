@@ -301,7 +301,7 @@
   margin: 0;
   font-size: var(--lg-type-13);
   line-height: var(--lg-line-normal);
-  color: var(--lg-color-danger-text);
+  color: var(--lg-color-danger);
 }
 
 @keyframes lg-pending-card-in {

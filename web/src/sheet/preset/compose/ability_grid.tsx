@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { message } from '../../../l10n/strings';
 import { InlineEdit } from '../../inline_edit';
 import {
@@ -28,6 +29,7 @@ function AbilityCell({
   const scoreSchema = usePresetSchema(ability.score);
   const bounds = fieldBounds(scoreSchema);
   const violation = score === undefined ? undefined : boundsViolation(score, bounds);
+  const scoreErrorId = useId();
   const scoreError =
     violation === undefined || bounds === undefined
       ? undefined
@@ -54,6 +56,8 @@ function AbilityCell({
         value={score === undefined ? '' : String(score)}
         inputMode="numeric"
         locked={!editing}
+        invalid={scoreError !== undefined}
+        describedBy={scoreError === undefined ? undefined : scoreErrorId}
         onCommit={(text) => {
           const next = parseScore(text);
           if (next !== undefined) {
@@ -62,7 +66,7 @@ function AbilityCell({
         }}
       />
       {scoreError === undefined ? null : (
-        <span className="lg-field__error" role="alert">
+        <span className="lg-field__error" id={scoreErrorId} role="alert">
           {scoreError}
         </span>
       )}
