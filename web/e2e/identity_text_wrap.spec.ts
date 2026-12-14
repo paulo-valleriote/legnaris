@@ -6,7 +6,7 @@ import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
 test.use({ serviceWorkers: 'block' });
 
 const LONG_TEXT =
-  'Guardiã das estradas do leste, herdeira de uma ordem esquecida. Supercalifragilisticexpialidocious sem espaços e com acentuação, até duzentos caracteres.';
+  'Warden of the eastern roads, heir to a forgotten order. Supercalifragilisticexpialidocious without spaces, plus punctuation, up to two hundred characters.';
 
 const SHEET = {
   ...FIFTH_SHEET,
