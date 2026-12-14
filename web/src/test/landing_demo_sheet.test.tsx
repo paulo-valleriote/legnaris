@@ -4,6 +4,9 @@ import userEvent from '@testing-library/user-event';
 import FifthDemoSheet from '../landing/fifth_demo_sheet';
 import { message } from '../l10n/strings';
 import { rollName, editName } from './dice_names';
+import { rollExpression } from '../dice/roll';
+import { parseDamageExpression } from '../sheet/preset/compose/record_rolls';
+import type { Expression } from '../dice/parse';
 
 const WISDOM_SCORE = 'abilities.wisdom.score';
 
@@ -157,20 +160,39 @@ describe('the landing 5E demo sheet', () => {
     expect(fetchSpy).not.toHaveBeenCalled();
   });
 
-  it('Happy path: a damage roll in the demo opens the dice panel with its total (LGN-632)', async () => {
+  it('Happy path: a damage roll in the demo shows the dice engine total for the same formula (LGN-632)', async () => {
     const user = userEvent.setup();
-    render(<FifthDemoSheet />);
+    const fixedWord = 4;
+    const spy = vi
+      .spyOn(globalThis.crypto, 'getRandomValues')
+      .mockImplementation(<T extends ArrayBufferView | null>(array: T): T => {
+        (array as unknown as Uint32Array)[0] = fixedWord;
+        return array;
+      });
+    try {
+      render(<FifthDemoSheet />);
 
-    const damage = screen.getAllByRole('button', { name: /^Damage roll, / })[0];
-    expect(damage).toBeDefined();
-    expect(damage).toHaveTextContent(/^1d(6 \+ 1|8)$/);
+      const damage = screen.getAllByRole('button', { name: /^Damage roll, / })[0] as HTMLElement;
+      const expr = parseDamageExpression(damage.textContent ?? '');
+      expect(expr).toBeDefined();
+      const expected = rollExpression(expr as Expression, {
+        rowKey: 'expected',
+        values: {},
+        words: () => fixedWord,
+      });
+      expect(expected.ok).toBe(true);
 
-    await user.click(damage as HTMLElement);
+      await user.click(damage);
 
-    const panel = document.querySelector<HTMLElement>('.lg-dice-panel');
-    expect(panel).not.toBeNull();
-    expect(panel?.querySelector('.lg-dice-panel__total-value')?.textContent).toMatch(/^\d+$/);
-    expect(fetchSpy).not.toHaveBeenCalled();
+      const panel = document.querySelector<HTMLElement>('.lg-dice-panel');
+      expect(panel).not.toBeNull();
+      expect(panel?.querySelector('.lg-dice-panel__total-value')?.textContent).toBe(
+        String(expected.ok ? expected.value.total : Number.NaN),
+      );
+      expect(fetchSpy).not.toHaveBeenCalled();
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('Happy path: an edit and a roll each report the first demo interaction', async () => {
