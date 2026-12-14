@@ -76,7 +76,5 @@ for (const width of [1280, 390]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
       width,
     );
-
-    await page.screenshot({ path: `/tmp/opencode/lgn650-${width}.png`, fullPage: false });
   });
 }
