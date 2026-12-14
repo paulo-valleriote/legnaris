@@ -231,6 +231,7 @@ describe('the parameterized copy resolution', () => {
           rolls: '11',
           kept: '17',
           minimum: 10,
+          min: 1,
           max: 6,
           name: 'Aragorn',
           campaign: 'The Sunken Keep',

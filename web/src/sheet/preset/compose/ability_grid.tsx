@@ -10,6 +10,7 @@ import {
 import { RollableValue } from '../rollable_value';
 import { numberValue } from '../values';
 import { formatSigned, parseScore } from './scores_data';
+import { boundsCopy, boundsViolation, fieldBounds } from '../../../sheet/field_bounds';
 import type { PresetAbility, PresetAbilityGridPiece } from './types';
 import './compose.css';
 
@@ -25,6 +26,12 @@ function AbilityCell({
   const scoreLabel = usePresetLabel(ability.score);
   const modifierLabel = usePresetLabel(ability.modifier);
   const scoreSchema = usePresetSchema(ability.score);
+  const bounds = fieldBounds(scoreSchema);
+  const violation = score === undefined ? undefined : boundsViolation(score, bounds);
+  const scoreError =
+    violation === undefined || bounds === undefined
+      ? undefined
+      : boundsCopy(scoreLabel, bounds, violation);
   const commitScore = usePresetCommit(ability.score);
   const { editing } = usePresetContext();
 
@@ -54,6 +61,11 @@ function AbilityCell({
           }
         }}
       />
+      {scoreError === undefined ? null : (
+        <span className="lg-field__error" role="alert">
+          {scoreError}
+        </span>
+      )}
     </li>
   );
 }

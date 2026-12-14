@@ -300,6 +300,11 @@ export function PendingChangesCard() {
           )}
         </div>
       </div>
+      {state.invalidPaths.size > 0 && (
+        <p className="lg-pending-card__error" data-testid="sheet-pending-bounds-error">
+          {[...state.invalidPaths.values()][0]}
+        </p>
+      )}
       {state.saveError !== undefined && (
         <p className="lg-pending-card__error" data-testid="sheet-pending-error">
           {state.saveError}

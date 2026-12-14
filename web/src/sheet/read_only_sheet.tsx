@@ -28,6 +28,7 @@ function readOnlyStore(template: TemplateDetail, sheet: Sheet): SheetEditStore {
     defaults: data,
     data,
     editedPaths: new Set<string>(),
+    invalidPaths: new Map<string, string>(),
     isSaving: false,
     justSaved: false,
     saveError: undefined,

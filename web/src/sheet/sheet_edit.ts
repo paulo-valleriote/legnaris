@@ -9,7 +9,7 @@ import type { Sheet } from '../api/models/sheet';
 import { valueAtPath } from '../api/models/sheet';
 import type { FieldNode, FieldSchema, TemplateDetail } from '../api/models/template';
 import { hasEntries, isPlainObject } from '../api/parse';
-import { buildSections } from '../engine/field_grouping';
+import { buildSections, fieldDisplayName, lastSegment } from '../engine/field_grouping';
 import {
   isRecordPositionPath,
   isRowKey as isTemplateRowKey,
@@ -27,6 +27,7 @@ import {
   type PruneContext,
 } from './dice_view';
 import { mergeCascade, seedFromSheet, seedValue, setPathValue } from '../engine/sheet_defaults';
+import { boundsCopy, boundsViolation, fieldBounds } from './field_bounds';
 import type { SheetMark } from '../engine/sheet_mark';
 import type { SheetDraft, SheetStore } from '../library/sheet_store';
 import { bestEffort, hasPendingWork } from '../library/sheet_store';
@@ -82,6 +83,7 @@ export interface SheetEditState {
   readonly defaults: Record<string, unknown>;
   readonly data: Record<string, unknown>;
   readonly editedPaths: ReadonlySet<string>;
+  readonly invalidPaths: ReadonlyMap<string, string>;
   readonly isSaving: boolean;
   readonly justSaved: boolean;
   readonly saveError: string | undefined;
@@ -200,12 +202,18 @@ export function isBusy(state: SheetEditState): boolean {
 }
 
 export function canSave(state: SheetEditState): boolean {
-  return isPending(state) && !isBusy(state) && !state.saveWindow.isBlocked();
+  return (
+    isPending(state) &&
+    state.invalidPaths.size === 0 &&
+    !isBusy(state) &&
+    !state.saveWindow.isBlocked()
+  );
 }
 
 export function canPreview(state: SheetEditState): boolean {
   return (
     areValuesPending(state) &&
+    state.invalidPaths.size === 0 &&
     state.previewedRevision !== state.revision &&
     !isBusy(state) &&
     !state.previewWindow.isBlocked()
@@ -311,6 +319,8 @@ function defaultSchedule(callback: () => void, delayMs: number): () => void {
 
 export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): RecordEditStore {
   const editable = editableLeafPaths(seed.template.fields);
+  const schemaForPath = (path: string): FieldSchema | undefined =>
+    editable.get(path) ?? recordFieldSchema(seed.template.fields, path);
   const isWritablePath = (path: string): boolean => {
     if (editable.has(path)) {
       return true;
@@ -341,6 +351,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
     defaults: seeded,
     data: seeded,
     editedPaths: new Set<string>(),
+    invalidPaths: new Map<string, string>(),
     savedDice: seededDice,
     dice: seededDice,
     isSaving: false,
@@ -442,10 +453,26 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
       }
     }
 
+    const invalidPaths = new Map(state.invalidPaths);
+    for (const path of effective.keys()) {
+      const schema = schemaForPath(path);
+      const bounds = fieldBounds(schema);
+      const violation = boundsViolation(readPath(data, path), bounds);
+      if (schema === undefined || bounds === undefined || violation === undefined) {
+        invalidPaths.delete(path);
+      } else {
+        invalidPaths.set(
+          path,
+          boundsCopy(fieldDisplayName(lastSegment(path), schema), bounds, violation),
+        );
+      }
+    }
+
     commit({
       ...state,
       data,
       editedPaths,
+      invalidPaths,
       justSaved: false,
       revision: state.revision + 1,
       previewMarks: undefined,
@@ -636,6 +663,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         data: seeded,
         justSaved: false,
         editedPaths: new Set<string>(),
+        invalidPaths: new Map<string, string>(),
         savedDice: dice,
         dice,
         revision: state.revision + 1,
@@ -690,6 +718,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
           data,
           defaults,
           editedPaths,
+          invalidPaths: new Map<string, string>(),
           savedDice,
           isSaving: false,
           justSaved: true,
@@ -767,6 +796,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         data: cloneTree(state.defaults) as Record<string, unknown>,
         justSaved: false,
         editedPaths: new Set<string>(),
+        invalidPaths: new Map<string, string>(),
         dice: state.savedDice,
         revision: state.revision + 1,
         previewedRevision: undefined,
