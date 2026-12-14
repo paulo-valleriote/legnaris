@@ -737,6 +737,10 @@ input.lg-field--numeric {
   font-size: var(--lg-type-20);
 }
 
+.lg-field__value--empty {
+  color: var(--lg-color-text-muted);
+}
+
 .lg-field__readonly--multiline {
   display: block;
   width: 100%;

@@ -17,6 +17,7 @@ export interface SheetFieldControlProps {
   readonly labelId?: string;
   readonly describedBy?: string;
   readonly multiline?: boolean;
+  readonly readsAsText?: boolean;
 }
 
 function isConfigProxy(path: string): boolean {
@@ -50,6 +51,7 @@ export function SheetFieldControl({
   labelId,
   describedBy,
   multiline = false,
+  readsAsText = false,
 }: SheetFieldControlProps) {
   const label = fieldDisplayName(lastSegment(path), schema);
   const marked = mark !== undefined;
@@ -95,7 +97,7 @@ export function SheetFieldControl({
     );
   }
 
-  if ((schema.type === 'text' || schema.type === 'string') && multiline && !interactive) {
+  if ((schema.type === 'text' || schema.type === 'string') && readsAsText && !interactive) {
     return (
       <ReadOnlyValue
         label={label}
@@ -104,7 +106,8 @@ export function SheetFieldControl({
         value={value}
         calculated={false}
         marked={marked}
-        multiline
+        multiline={multiline}
+        placeholder={message('engine.notSet')}
       />
     );
   }
@@ -159,6 +162,7 @@ interface ReadOnlyValueProps {
   readonly calculated: boolean;
   readonly marked: boolean;
   readonly multiline?: boolean;
+  readonly placeholder?: string;
 }
 
 function ReadOnlyValue({
@@ -169,12 +173,15 @@ function ReadOnlyValue({
   calculated,
   marked,
   multiline = false,
+  placeholder,
 }: ReadOnlyValueProps) {
   const numeric = schema.type === 'number';
   const derived = !schema.isEditable;
   const descriptionId = useId();
   const valueId = useId();
   const shown = formatFieldValue(value);
+  const empty = shown === '';
+  const display = empty && placeholder !== undefined ? placeholder : shown;
   const formula =
     derived && schema.formula !== undefined && schema.formula !== '' ? schema.formula : undefined;
   return (
@@ -195,8 +202,11 @@ function ReadOnlyValue({
           {message('engine.derivedMark')}
         </span>
       )}
-      <span className="lg-field__value" id={valueId}>
-        {shown}
+      <span
+        className={`lg-field__value${empty && placeholder !== undefined ? ' lg-field__value--empty' : ''}`}
+        id={valueId}
+      >
+        {display}
       </span>
       {calculated && (
         <span className="lg-field__calculated" id={descriptionId}>

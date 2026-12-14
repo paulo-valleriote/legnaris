@@ -1057,6 +1057,9 @@ per-Template code. The fourteen kinds are:
   only while one of them is on, and it subscribes to those paths so a choice change redraws it at
   once. An entry marked `multiline` leaves the grid for a full-width band under it: a textarea
   that grows with its lines while editing, and read-only text that keeps its line breaks in play.
+  On a locked sheet every text leaf of this piece is drawn as wrapping read-only text (with the
+  shared `Not set` copy when empty) instead of a one-line input, so a long value stays readable
+  instead of being clipped.
 - `diceFormulas` — a closed disclosure that, once open, draws the generic form with no value
   control, only the Row and Section dice actions, so a formula is edited or rolled without a mode.
 - `textFields` — bound text leaves with their original label, an inline text edit that commits
