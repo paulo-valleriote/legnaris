@@ -535,7 +535,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   `abilityIntelligence`, `abilityWisdom` and `abilityCharisma`, the numeric 0/1 `proficient` flag,
   `misc`, `damage` (text) and `notes`. The derived `toHit` is the chosen ability modifier +
   `proficient` × PB + `misc`, and `damageBonus` is the chosen ability modifier, so damage adds it
-  while its dice stay text. The list Row default is `1d20 + @.toHit + exhaustion.penalty`, and the
+  while its dice stay text; a damage roll button shows the die its formula rolls (`dieShapeFor`, LGN-632). The list Row default is `1d20 + @.toHit + exhaustion.penalty`, and the
   Exhaustion penalty never enters the displayed `toHit`.
 - **Inventory (character Records)** — `inventory.items` (capacity 100) with `name`, `quantity`
   (default 1), `weight`, the numeric 0/1 `attuned` flag and `notes`, plus the derived Record
@@ -977,7 +977,7 @@ A failure shows the mapped copy (muted for offline) and one retry control.
 ### Sheet presentation
 
 A sheet has one layout: every editable value is edited where it is drawn and every derived value is
-read-only. A preset sheet opens locked; the header `Edit sheet` / `Done editing` button unlocks the
+read-only. A preset sheet opens locked; the header `Edit sheet` / `Done editing` button (an outline button, LGN-632) unlocks the
 build values in place, without moving anything. A campaign read-only view uses the same preset with
 the provider's `readOnly` flag and a no-op edit store: pip, condition and hit point controls render
 as static values, the XP panel, reset and roll mode bars are absent, every roll target is a plain
