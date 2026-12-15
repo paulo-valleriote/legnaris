@@ -198,3 +198,21 @@ func TestPatchReturnsAndStoresClampedHitPointCurrent(t *testing.T) {
 		assert.InDelta(t, maximum, storedHP["current"], 0)
 	})
 }
+
+func TestService_PreviewClampsTypedHitPointCurrentLikePatch(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	data := hitPointsSheetData(t, tmpl, dags["fifth_character_v1"], map[string]any{
+		"identity.level":               float64(5),
+		"abilities.constitution.score": float64(14),
+		"combat.hp.base":               float64(10),
+		"combat.hp.perLevel":           float64(6),
+	})
+	maximum := hitPointsMaximum(data)
+	stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b5", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+
+	previewCurrent, previewHas, savedCurrent, _ := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, []string{"combat", "hp", "current"},
+		map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 999.0}}})
+	assert.True(t, previewHas, "a typed current above the maximum is returned by the preview")
+	assert.InDelta(t, maximum, previewCurrent, 0)
+	assert.InDelta(t, maximum, savedCurrent, 0)
+}
