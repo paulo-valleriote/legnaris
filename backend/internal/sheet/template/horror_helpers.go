@@ -1,10 +1,7 @@
 package template
 
 func boundedNumber(label string, def, lo, hi float64) FieldNode {
-	node := numField(label, def)
-	node.Schema.Min = &lo
-	node.Schema.Max = &hi
-	return node
+	return wholeRange(numField(label, def), lo, hi)
 }
 
 func cappedCalcField(label, formula string, lo, hi float64, deps ...[]string) FieldNode {

@@ -97,7 +97,7 @@ func fifthCheckDice() map[string]string {
 
 func fifthAbilityGroup(ability string) FieldGroup {
 	scoreKey := Path{fifthAbilitiesSection, ability, fifthScoreKey}.EngineKey()
-	score := generatableNumber(numField(upperFirst(ability), 10), 1, 30)
+	score := wholeGenerable(numField(upperFirst(ability), 10), 1, 30)
 	score.Schema.ColumnLabel = "Score"
 
 	mod := calcField(
@@ -131,11 +131,11 @@ func fifthSaveGroup(ability string) FieldGroup {
 	miscKey := Path{fifthSavesSection, ability, fifthMiscKey}.EngineKey()
 	proficiencyKey := Path{fifthIdentitySection, fieldNameProficiencyBonus}.EngineKey()
 
-	prof := generatableNumber(numField(upperFirst(ability)+" save proficiency", 0), 0, 1)
+	prof := wholeGenerable(numField(upperFirst(ability)+" save proficiency", 0), 0, 1)
 	prof.Schema.Flag = true
 	prof.Schema.ColumnLabel = "Proficient"
 
-	misc := generatableNumber(numField(upperFirst(ability)+" save misc", 0), -20, 20)
+	misc := wholeGenerable(numField(upperFirst(ability)+" save misc", 0), -20, 20)
 	misc.Schema.ColumnLabel = "Misc"
 
 	total := calcField(
@@ -174,10 +174,10 @@ func fifthSkillGroup(skill, ability string, withJackOfAllTrades bool) FieldGroup
 	miscKey := Path{fifthSkillsSection, skill, fifthMiscKey}.EngineKey()
 	proficiencyKey := Path{fifthIdentitySection, fieldNameProficiencyBonus}.EngineKey()
 
-	rank := generatableNumber(numField(label+" rank", 0), 0, 2)
+	rank := wholeGenerable(numField(label+" rank", 0), 0, 2)
 	rank.Schema.ColumnLabel = "Rank"
 
-	misc := generatableNumber(numField(label+" misc", 0), -20, 20)
+	misc := wholeGenerable(numField(label+" misc", 0), -20, 20)
 	misc.Schema.ColumnLabel = "Misc"
 
 	formula := fmt.Sprintf("%s + %s * %s + %s", modKey, rankKey, proficiencyKey, miscKey)
@@ -228,7 +228,7 @@ func fifthSkillLabel(key string) string {
 func fifthExhaustionGroup() FieldGroup {
 	levelKey := Path{fifthExhaustionSection, fifthExhaustionLevelKey}.EngineKey()
 
-	level := generatableNumber(numField("Exhaustion level", 0), 0, 6)
+	level := wholeGenerable(numField("Exhaustion level", 0), 0, 6)
 	penalty := calcField(
 		"Exhaustion penalty",
 		fmt.Sprintf("-2 * %s", levelKey),
@@ -311,10 +311,10 @@ func fifthArmorGroup(includeNatural bool) FieldGroup {
 
 	armorClass := calcField("Armor class", formula, dependsOn...)
 
-	base := generatableNumber(numField("Armor class base", 10), 0, 30)
+	base := wholeGenerable(numField("Armor class base", 10), 0, 30)
 	shield := numField("Shield", 0)
 	shield.Schema.Flag = true
-	misc := generatableNumber(numField("Armor class misc", 0), -10, 10)
+	misc := wholeGenerable(numField("Armor class misc", 0), -10, 10)
 
 	group := FieldGroup{
 		fifthArmorChoiceNoneKey:      fifthChoice("Armor", "None", 1, fifthArmorChoiceGroup),

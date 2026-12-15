@@ -203,6 +203,10 @@ func generatableNumber(node FieldNode, lo, hi float64) FieldNode {
 	return node
 }
 
+func wholeGenerable(node FieldNode, lo, hi float64) FieldNode {
+	return wholeNumber(generatableNumber(node, lo, hi))
+}
+
 func wholeNumber(node FieldNode) FieldNode {
 	node.Schema.Integer = true
 	return node
