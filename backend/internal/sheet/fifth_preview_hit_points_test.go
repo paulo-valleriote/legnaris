@@ -160,3 +160,59 @@ func TestService_PreviewHitPointsMatchPatch(t *testing.T) {
 		assert.InDelta(t, savedCurrent, previewCurrent, 0)
 	})
 }
+
+func hitPointsMaximum(data map[string]any) float64 {
+	return data["combat"].(map[string]any)["hp"].(map[string]any)["max"].(float64)
+}
+
+func TestPatchReturnsAndStoresClampedHitPointCurrent(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	data := hitPointsSheetData(t, tmpl, dags["fifth_character_v1"], map[string]any{
+		"identity.level":               float64(5),
+		"abilities.constitution.score": float64(14),
+		"combat.hp.base":               float64(10),
+		"combat.hp.perLevel":           float64(6),
+	})
+	maximum := hitPointsMaximum(data)
+	require.Positive(t, maximum)
+	stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000c5", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+
+	t.Run("Edge: a PATCH with current 999 saves and returns the maximum", func(t *testing.T) {
+		repo := mocks.NewMockRepository(t)
+		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+		var saved map[string]any
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(1), mock.Anything).RunAndReturn(
+			func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+				saved = updates
+				return 2, nil
+			}).Once()
+		svc := limitsSheetService(t, repo, dags)
+		effects, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+			SheetID: stored.ID, OwnerID: ownerUserID,
+			Data: map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 999.0}}},
+		})
+		require.NoError(t, err)
+		hp := effects["combat"].(map[string]any)["hp"].(map[string]any)
+		assert.InDelta(t, maximum, hp["current"], 0)
+		storedHP := saved["data"].(map[string]any)["combat"].(map[string]any)["hp"].(map[string]any)
+		assert.InDelta(t, maximum, storedHP["current"], 0)
+	})
+}
+
+func TestService_PreviewClampsTypedHitPointCurrentLikePatch(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	data := hitPointsSheetData(t, tmpl, dags["fifth_character_v1"], map[string]any{
+		"identity.level":               float64(5),
+		"abilities.constitution.score": float64(14),
+		"combat.hp.base":               float64(10),
+		"combat.hp.perLevel":           float64(6),
+	})
+	maximum := hitPointsMaximum(data)
+	stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000b5", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+
+	previewCurrent, previewHas, savedCurrent, _ := previewAndSavedHitPoints(t, "fifth_character_v1", dags, stored, []string{"combat", "hp", "current"},
+		map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 999.0}}})
+	assert.True(t, previewHas, "a typed current above the maximum is returned by the preview")
+	assert.InDelta(t, maximum, previewCurrent, 0)
+	assert.InDelta(t, maximum, savedCurrent, 0)
+}
