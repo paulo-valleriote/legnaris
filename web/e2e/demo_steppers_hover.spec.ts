@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.use({ hasTouch: true });
+test.use({ hasTouch: true, serviceWorkers: 'block' });
 
 for (const width of [390, 1280]) {
   test(`at ${width} px the numeric steppers show on hover and on tap (LGN-628)`, async ({
@@ -9,24 +9,15 @@ for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/demo');
     await page.locator('#sheet-edit-toggle').click();
-    const found = await page.evaluate(() => {
-      const inputs = Array.from(
-        document.querySelectorAll<HTMLInputElement>(
-          '.lg-field--numeric-wrapper:has(.lg-field__step) input.lg-field--numeric',
-        ),
-      );
-      const usable = inputs.find((input) => {
-        input.scrollIntoView({ block: 'center' });
-        const r = input.getBoundingClientRect();
-        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
-        return top !== null && (input === top || input.contains(top));
-      });
-      if (usable === undefined) return false;
-      usable.setAttribute('data-stepper-probe', 'yes');
-      return true;
+    const field = page.locator('input[aria-label="Level"]').first();
+    await field.evaluate((el) => {
+      let details = el.closest('details');
+      while (details) {
+        details.open = true;
+        details = details.parentElement?.closest('details') ?? null;
+      }
+      el.scrollIntoView({ block: 'center' });
     });
-    expect(found).toBe(true);
-    const field = page.locator('input[data-stepper-probe="yes"]');
     const wrapper = field.locator('xpath=..');
     const increase = wrapper.getByRole('button', { name: /^Increase/ });
     await expect(increase).toBeHidden();
