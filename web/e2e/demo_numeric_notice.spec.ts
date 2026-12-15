@@ -65,3 +65,43 @@ test('at 390 px a lettered current hit point shows the notice and keeps the last
     page.locator('button.lg-inline-edit[data-edit-path="combat.hp.current"]').first(),
   ).toHaveText(/24/);
 });
+
+for (const width of [320, 390, 1280]) {
+  test(`at ${width} px the current hit points notice sits on its own line and overlaps no control (LGN-627)`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/demo');
+    await page.locator('#sheet-edit-toggle').click();
+    const block = page.locator('.lg-compose-hp').first();
+    await block.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+    const current = page
+      .locator('button.lg-inline-edit[data-edit-path="combat.hp.current"]')
+      .first();
+    await current.click();
+    const input = page
+      .locator(
+        '[role="dialog"] input.lg-inline-edit, input.lg-inline-edit--sheet-input, input.lg-inline-edit',
+      )
+      .first();
+    await input.fill('abc');
+    await input.press('Enter');
+
+    const notice = page
+      .getByRole('alert')
+      .filter({ hasText: 'Current hit points must be a number. The last value was kept.' });
+    await expect(notice).toBeVisible();
+    const noticeBox = await notice.boundingBox();
+    const amountBox = await block.locator('.lg-compose-hp__amount').boundingBox();
+    const quickBox = await block.locator('.lg-compose-hp__quick').boundingBox();
+    const numbersBox = await block.locator('.lg-compose-hp__numbers').boundingBox();
+    if (noticeBox === null || amountBox === null || quickBox === null || numbersBox === null) {
+      throw new Error('a box is missing');
+    }
+    const overlaps = (a: typeof noticeBox, b: typeof noticeBox) =>
+      a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    expect(overlaps(noticeBox, amountBox)).toBe(false);
+    expect(overlaps(noticeBox, quickBox)).toBe(false);
+    expect(noticeBox.y).toBeGreaterThanOrEqual(numbersBox.y + numbersBox.height - 1);
+  });
+}

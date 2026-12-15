@@ -38,6 +38,7 @@ export interface InlineEditProps {
   readonly locked?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
+  readonly onRejectedChange?: (rejected: boolean) => void;
 }
 
 export function nameWithVisibleText(name: string, visible: string): string {
@@ -70,10 +71,11 @@ export function InlineEdit({
   locked = false,
   invalid = false,
   describedBy,
+  onRejectedChange,
 }: InlineEditProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
-  const [rejected, setRejected] = useState(false);
+  const [rejected, setRejectedState] = useState(false);
   const finished = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrowViewport();
@@ -84,6 +86,11 @@ export function InlineEdit({
       inputRef.current?.focus();
     }
   }, [editing]);
+
+  const setRejected = (next: boolean) => {
+    setRejectedState(next);
+    onRejectedChange?.(next);
+  };
 
   const begin = () => {
     finished.current = false;
@@ -229,7 +236,7 @@ export function InlineEdit({
       >
         {display ?? shown}
       </button>
-      {rejected ? (
+      {rejected && onRejectedChange === undefined ? (
         <span className="lg-inline-edit__notice" role="alert">
           {messageWith('sheet.number.notNumber', { label })}
         </span>

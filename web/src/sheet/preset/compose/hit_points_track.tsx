@@ -65,6 +65,7 @@ function HitPointsTrackBody({
   const commitTemp = usePresetCommit(piece.temp ?? piece.current);
   const temp = piece.temp === undefined ? 0 : hitPointValue(tempValue);
   const [amountText, setAmountText] = useState('');
+  const [currentRejected, setCurrentRejected] = useState(false);
   const [undo, setUndo] = useState<HitPointsUndo>();
   const amountReady = parseHitPointsAmount(amountText) !== undefined;
   const percent = hitPointsPercent(current, max);
@@ -153,6 +154,7 @@ function HitPointsTrackBody({
                 value={String(current)}
                 inputMode="numeric"
                 onCommit={commitParsed(commitCurrent)}
+                onRejectedChange={setCurrentRejected}
               />
               <span className="lg-compose-hp__slash" aria-hidden="true">
                 {' / '}
@@ -224,6 +226,11 @@ function HitPointsTrackBody({
           </div>
         )}
       </div>
+      {currentRejected ? (
+        <p className="lg-field__error lg-compose-hp__notice" role="alert">
+          {messageWith('sheet.number.notNumber', { label: currentLabel })}
+        </p>
+      ) : null}
       {readOnly ? null : (
         <div
           className="lg-compose-hp__quick"
