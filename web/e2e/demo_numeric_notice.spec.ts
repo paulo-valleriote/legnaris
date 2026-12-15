@@ -149,3 +149,19 @@ test('at 390 px a lettered hit point shows the notice once when a click outside 
   await page.mouse.click(4, 4);
   await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
 });
+
+for (const width of [320, 390]) {
+  test(`at ${width} px Tab from a lettered hit point shows the notice once inside the dialog (LGN-627)`, async ({
+    page,
+  }) => {
+    const input = await openCurrentHitPoints(page, width);
+    await input.fill('abc');
+    await input.press('Tab');
+    const dialog = page.locator('[role="dialog"]');
+    await expect(dialog.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+    await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+    await page.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+    await expect(page.locator('[role="dialog"]')).toHaveCount(0);
+  });
+}

@@ -41,6 +41,11 @@ export interface InlineEditProps {
   readonly onRejectedChange?: (rejected: boolean) => void;
 }
 
+export function isUnreadable(raw: string): boolean {
+  const text = raw.trim();
+  return text !== '' && !Number.isFinite(Number(text));
+}
+
 export function nameWithVisibleText(name: string, visible: string): string {
   const text = visible.trim();
   if (text === '') {
@@ -76,6 +81,7 @@ export function InlineEdit({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
   const [rejected, setRejectedState] = useState(false);
+  const [dialogNotice, setDialogNotice] = useState(false);
   const finished = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrowViewport();
@@ -94,6 +100,7 @@ export function InlineEdit({
 
   const begin = () => {
     finished.current = false;
+    setDialogNotice(false);
     setRejected(false);
     setDraft(value);
     setEditing(true);
@@ -105,7 +112,7 @@ export function InlineEdit({
     }
     finished.current = true;
     const text = draft.trim();
-    if (numeric && text !== '' && !Number.isFinite(Number(text))) {
+    if (numeric && isUnreadable(draft)) {
       setRejected(true);
     } else if (commit && !(numeric && text === '')) {
       onCommit(text);
@@ -179,6 +186,11 @@ export function InlineEdit({
               maxLength={numeric ? undefined : schema?.maxLength}
               value={sheetDraft}
               onChange={(event) => setDraft(event.target.value)}
+              onBlur={() => {
+                if (numeric && isUnreadable(draft)) {
+                  setDialogNotice(true);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -189,6 +201,11 @@ export function InlineEdit({
                 }
               }}
             />
+            {dialogNotice ? (
+              <span className="lg-field__error" role="alert">
+                {messageWith('sheet.number.notNumber', { label })}
+              </span>
+            ) : null}
           </Dialog>,
           document.body,
         )}
