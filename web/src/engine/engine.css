@@ -538,6 +538,13 @@ input.lg-field--numeric {
   display: inline-flex;
 }
 
+@media (hover: hover) {
+  .lg-field--numeric-wrapper:hover .lg-field__sign,
+  .lg-field--numeric-wrapper:hover .lg-field__step {
+    display: inline-flex;
+  }
+}
+
 .lg-field__sign:hover,
 .lg-field__step:hover {
   color: var(--lg-color-text);
@@ -561,35 +568,27 @@ input.lg-field--numeric {
   stroke-width: var(--lg-space-2);
 }
 
-.lg-field__slot:focus-within .lg-field--steppable {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  z-index: 1;
+.lg-field--steppable {
   align-items: stretch;
   box-sizing: border-box;
-  width: max(100%, calc(3 * var(--lg-size-control) + 7ch));
   border: var(--lg-size-hairline) solid var(--lg-color-border-strong);
   border-radius: var(--lg-radius-md);
   background-color: var(--lg-color-raised);
-  box-shadow: var(--lg-shadow-2);
-  font-size: var(--lg-type-20);
-  font-weight: var(--lg-font-weight-semibold);
 }
 
-.lg-field__slot:focus-within .lg-field--steppable.lg-field--marked {
+.lg-field--steppable.lg-field--marked {
   border-color: var(--lg-color-accent);
   background-color: var(--lg-color-raised);
 }
 
-.lg-field__slot:focus-within .lg-field--steppable .lg-field--numeric {
+.lg-field--steppable .lg-field--numeric {
   flex: 1 1 0;
   min-width: 0;
   border-color: transparent;
   background-color: transparent;
 }
 
-.lg-field__slot:focus-within .lg-field--steppable .lg-field--numeric:focus-visible {
+.lg-field--steppable .lg-field--numeric:focus-visible {
   outline-offset: calc(-1 * var(--lg-focus-width));
 }
 
