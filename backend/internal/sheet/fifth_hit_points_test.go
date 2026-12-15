@@ -57,3 +57,44 @@ func TestPreserveFifthHitPoints(t *testing.T) {
 		assert.InDelta(t, 6.0, after["combat"].(map[string]any)["hp"].(map[string]any)["current"], 0)
 	})
 }
+
+func TestPreserveFifthHitPointsClampsTypedCurrent(t *testing.T) {
+	t.Run("Edge: a typed current of 999 with maximum 24 is saved as 24", func(t *testing.T) {
+		before := map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 10.0, "max": 24.0}}}
+		after := map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 999.0, "max": 24.0}}}
+		value, changed := preserveFifthHitPoints(fifthCharacterTemplateID, before, after, map[string]any{"combat.hp.current": 999.0})
+		assert.True(t, changed)
+		assert.InDelta(t, 24.0, value, 0)
+		assert.InDelta(t, 24.0, after["combat"].(map[string]any)["hp"].(map[string]any)["current"], 0)
+	})
+
+	t.Run("Edge: a typed current above a lower maximum is clamped to the new maximum", func(t *testing.T) {
+		before := map[string]any{"hitPoints": map[string]any{"current": 10.0, "maximum": 20.0}}
+		after := map[string]any{"hitPoints": map[string]any{"current": 20.0, "maximum": 14.0}}
+		value, changed := preserveFifthHitPoints(fifthStatBlockTemplateID, before, after, map[string]any{"hitPoints.current": 20.0})
+		assert.True(t, changed)
+		assert.InDelta(t, 14.0, value, 0)
+		assert.InDelta(t, 14.0, after["hitPoints"].(map[string]any)["current"], 0)
+	})
+
+	t.Run("Happy path: a typed current within the maximum is kept", func(t *testing.T) {
+		before := map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 10.0, "max": 24.0}}}
+		after := map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 12.0, "max": 24.0}}}
+		_, changed := preserveFifthHitPoints(fifthCharacterTemplateID, before, after, map[string]any{"combat.hp.current": 12.0})
+		assert.False(t, changed)
+		assert.InDelta(t, 12.0, after["combat"].(map[string]any)["hp"].(map[string]any)["current"], 0)
+	})
+}
+
+func TestCapFifthHitPointCurrent(t *testing.T) {
+	t.Run("Edge: an imported current above the maximum is capped", func(t *testing.T) {
+		data := map[string]any{"combat": map[string]any{"hp": map[string]any{"current": 999999999999.0, "max": 24.0}}}
+		capFifthHitPointCurrent(fifthCharacterTemplateID, data)
+		assert.InDelta(t, 24.0, data["combat"].(map[string]any)["hp"].(map[string]any)["current"], 0)
+	})
+	t.Run("Happy path: an imported current within the maximum is untouched", func(t *testing.T) {
+		data := map[string]any{"hitPoints": map[string]any{"current": 3.0, "maximum": 24.0}}
+		capFifthHitPointCurrent(fifthStatBlockTemplateID, data)
+		assert.InDelta(t, 3.0, data["hitPoints"].(map[string]any)["current"], 0)
+	})
+}
