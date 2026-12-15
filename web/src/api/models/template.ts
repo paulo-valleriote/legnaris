@@ -33,6 +33,8 @@ export interface FieldSchema {
   readonly maxLength?: number;
   readonly min?: number;
   readonly max?: number;
+  readonly integer?: boolean;
+  readonly allowed?: readonly number[];
   readonly aggregate?: AggregateSchema;
 }
 
@@ -127,6 +129,23 @@ function parseDependsOn(value: unknown): readonly (readonly string[])[] | undefi
   });
 }
 
+function optionalNumberList(
+  source: Record<string, unknown>,
+  key: string,
+): readonly number[] | undefined {
+  const raw = source[key];
+  if (raw === undefined || raw === null) {
+    return undefined;
+  }
+  if (
+    !Array.isArray(raw) ||
+    raw.some((entry) => typeof entry !== 'number' || !Number.isFinite(entry))
+  ) {
+    throw drift(`template field "${key}" is not a list of numbers`);
+  }
+  return raw as number[];
+}
+
 function optionalNumber(source: Record<string, unknown>, key: string): number | undefined {
   const raw = source[key];
   if (raw === undefined || raw === null) {
@@ -170,6 +189,8 @@ function parseFieldSchema(value: unknown): FieldSchema {
     flag: optionalBoolean(value, 'flag'),
     min: optionalNumber(value, 'min'),
     max: optionalNumber(value, 'max'),
+    integer: optionalBoolean(value, 'integer'),
+    allowed: optionalNumberList(value, 'allowed'),
     aggregate: parseAggregate(value['aggregate']),
     ...(value['max_length'] === undefined || value['max_length'] === null
       ? {}

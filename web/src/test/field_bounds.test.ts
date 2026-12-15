@@ -39,4 +39,25 @@ describe('the field bounds', () => {
       'Level must be at most 20.',
     );
   });
+
+  it('Edge: a non-integer is a violation when the field is a whole number', () => {
+    const whole = { integer: true, min: 1, max: 20 };
+    expect(boundsViolation(1.5, whole)).toEqual({ kind: 'integer' });
+    expect(boundsViolation(20, whole)).toBeUndefined();
+    expect(boundsCopy('Level', whole, { kind: 'integer' })).toBe('Level must be a whole number.');
+  });
+
+  it('Edge: a value outside the allowed list is a violation, and the copy lists the sizes', () => {
+    const size = { integer: true, allowed: [6, 8, 10, 12], min: 6, max: 12 };
+    expect(boundsViolation(7, size)).toEqual({ kind: 'allowed', allowed: [6, 8, 10, 12] });
+    expect(boundsViolation(10, size)).toBeUndefined();
+    expect(boundsCopy('Hit Die size', size, { kind: 'allowed', allowed: [6, 8, 10, 12] })).toBe(
+      'Hit Die size must be one of 6, 8, 10 or 12.',
+    );
+  });
+
+  it('Edge: an empty allowed list and a bare schema declare no bounds', () => {
+    expect(fieldBounds(schema({ allowed: [] }))).toBeUndefined();
+    expect(fieldBounds(schema({ integer: false }))).toBeUndefined();
+  });
 });
