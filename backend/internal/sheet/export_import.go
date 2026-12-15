@@ -163,6 +163,7 @@ func (s *ServiceImpl) prepareImport(tmpl *template.Template, dag *template.DAG, 
 	if err != nil {
 		return "", nil, nil, nil, err
 	}
+	capFifthHitPointCurrent(tmpl.ID, data)
 	if tmpl.NameLeaf != "" {
 		if err := setSheetNameLeaf(tmpl, data, name); err != nil {
 			return "", nil, nil, nil, err

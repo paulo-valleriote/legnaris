@@ -142,10 +142,10 @@ func fifthStatBlockHitPointsGroup() FieldGroup {
 	conBonusKey := Path{fifthStatBlockHitPointsSection, fifthStatBlockHitPointsConBonusKey}.EngineKey()
 	constitutionKey := Path{fifthAbilitiesSection, abilityConstitution, fifthModKey}.EngineKey()
 
-	count := generatableNumber(numField("Hit point dice count", 1), 1, 20)
+	count := wholeGenerable(numField("Hit point dice count", 1), 1, 20)
 	count.Schema.ColumnLabel = fifthCountColumnLabel
 
-	size := generatableNumber(numField("Hit point die size", 8), 4, 20)
+	size := wholeGenerable(numField("Hit point die size", 8), 4, 20)
 	size.Schema.ColumnLabel = "Die"
 
 	conBonus := calcField(
@@ -211,7 +211,7 @@ func fifthStatBlockSpeedGroup() FieldGroup {
 			base = 30
 		}
 
-		entered := generatableNumber(numField(label+" speed", base), 0, 1000)
+		entered := wholeGenerable(numField(label+" speed", base), 0, 1000)
 		entered.Schema.ColumnLabel = label
 
 		speedKey := Path{fifthStatBlockSpeedSection, name}.EngineKey()

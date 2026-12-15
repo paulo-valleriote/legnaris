@@ -89,7 +89,7 @@ func fifthCharacterCombatGroup() FieldGroup {
 	alert.Schema.Flag = true
 	alert.Schema.ColumnLabel = "Alert"
 
-	initiativeMisc := generatableNumber(numField("Initiative misc", 0), -20, 20)
+	initiativeMisc := wholeGenerable(numField("Initiative misc", 0), -20, 20)
 	initiativeMisc.Schema.ColumnLabel = upperFirst(fifthMiscKey)
 
 	initiative := calcField(
@@ -102,7 +102,7 @@ func fifthCharacterCombatGroup() FieldGroup {
 	)
 	initiative.Schema.ColumnLabel = fifthTotalColumnLabel
 
-	speedBase := generatableNumber(numField("Speed base", 30), 0, 120)
+	speedBase := wholeGenerable(numField("Speed base", 30), 0, 120)
 	speedBase.Schema.ColumnLabel = "Base"
 
 	speed := calcField(
@@ -121,9 +121,9 @@ func fifthCharacterCombatGroup() FieldGroup {
 
 	requirement := wholeRange(numField("Heavy armor Strength requirement", 0), 0, 30)
 
-	hpBase := generatableNumber(numField("Hit point base", 1), 1, 20)
+	hpBase := wholeGenerable(numField("Hit point base", 1), 1, 20)
 	hpBase.Schema.ColumnLabel = "Base"
-	hpPerLevel := generatableNumber(numField("Hit points per level", 0), 0, 20)
+	hpPerLevel := wholeGenerable(numField("Hit points per level", 0), 0, 20)
 	hpPerLevel.Schema.ColumnLabel = "Per level"
 	hpMisc := wholeRange(numField("Hit point misc", 0), -100, 500)
 	hpMisc.Schema.ColumnLabel = upperFirst(fifthMiscKey)
@@ -189,7 +189,7 @@ func fifthCharacterCombatGroup() FieldGroup {
 }
 
 func fifthCharacterStatusGroup() FieldGroup {
-	xp := preferDefault(generatableNumber(numField("Experience points", 0), 0, 355000))
+	xp := preferDefault(wholeGenerable(numField("Experience points", 0), 0, 355000))
 	xp.Schema.ColumnLabel = "XP"
 
 	inspiration := numField("Heroic Inspiration", 0)
@@ -243,10 +243,7 @@ func fifthCharacterCoinsGroup() FieldGroup {
 }
 
 func fifthBoundedNumber(label string, def, lo, hi float64) FieldNode {
-	node := numField(label, def)
-	node.Schema.Min = &lo
-	node.Schema.Max = &hi
-	return node
+	return wholeRange(numField(label, def), lo, hi)
 }
 
 func fifthConditionOrder() []string {

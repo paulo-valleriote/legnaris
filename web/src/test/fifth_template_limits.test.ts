@@ -27,6 +27,13 @@ describe('5E character declared limits in the vendored copy', () => {
     expect(size.max).toBe(12);
   });
 
+  it('Happy path: attribute scores are whole numbers between 1 and 30', () => {
+    const strength = schemaAt('abilities', 'strength', 'score');
+    expect(strength.integer).toBe(true);
+    expect(strength.min).toBe(1);
+    expect(strength.max).toBe(30);
+  });
+
   it('Edge: the level is a whole number between 1 and 20', () => {
     const level = schemaAt('identity', 'level');
     expect(level.integer).toBe(true);
