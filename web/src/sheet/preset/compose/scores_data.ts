@@ -27,7 +27,6 @@ export function parseScore(text: string): number | undefined {
     return undefined;
   }
   const value = Number(trimmed);
-  // A fraction is kept so the store can refuse it with the whole-number notice (LGN-654).
   return Number.isFinite(value) ? value : undefined;
 }
 
