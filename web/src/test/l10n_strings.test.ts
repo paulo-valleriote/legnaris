@@ -233,6 +233,7 @@ describe('the parameterized copy resolution', () => {
           minimum: 10,
           min: 1,
           max: 6,
+          allowed: '6, 8, 10 or 12',
           name: 'Aragorn',
           campaign: 'The Sunken Keep',
           size: '1.0 KiB',
