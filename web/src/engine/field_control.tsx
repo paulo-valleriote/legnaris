@@ -341,6 +341,7 @@ function NumericControl({
   const [text, setText] = useState(() => formatFieldValue(value));
   const lastEmitted = useRef<unknown>(value);
   const inputRef = useRef<HTMLInputElement>(null);
+  const [rejected, setRejected] = useState(false);
   const [, forceRender] = useReducer((tick: number) => tick + 1, 0);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const [overflow, setOverflow] = useState(false);
@@ -375,9 +376,11 @@ function NumericControl({
     const resolved = resolveNumericText(raw);
     if (resolved.kind === 'invalid') {
       forceRender();
+      setRejected(true);
       return;
     }
     setText(raw);
+    setRejected(false);
     if (resolved.kind === 'pending') {
       return;
     }
@@ -390,7 +393,8 @@ function NumericControl({
   };
 
   const handleBlur = () => {
-    if (resolveNumericText(text).kind === 'pending') {
+    const kind = resolveNumericText(text).kind;
+    if (kind === 'pending' || kind === 'invalid') {
       setText(formatFieldValue(lastEmitted.current));
     }
   };
@@ -438,8 +442,9 @@ function NumericControl({
   const resolved = resolveNumericText(text);
   const violation =
     readOnly || resolved.kind !== 'number' ? undefined : boundsViolation(resolved.value, bounds);
-  const errorCopy =
-    violation === undefined || bounds === undefined
+  const errorCopy = rejected
+    ? messageWith('sheet.number.notNumber', { label })
+    : violation === undefined || bounds === undefined
       ? undefined
       : boundsCopy(label, bounds, violation);
 
