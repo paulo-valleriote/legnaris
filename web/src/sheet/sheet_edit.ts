@@ -720,7 +720,8 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         saveErrorKind: undefined,
       });
 
-      const sentValue = (path: string): unknown => readPath(delta, path) ?? readPath(state.data, path);
+      const sentValue = (path: string): unknown =>
+        readPath(delta, path) ?? readPath(state.data, path);
       try {
         const cascade = await withConflictRetry(
           () => deps.client.patchSheet(seed.sheet.id, delta, dice),
@@ -791,7 +792,8 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         const cascade = await deps.client.previewSheet(seed.sheet.id, delta);
         const current = state;
         const previewed = mergeCascade(current.data, cascade);
-        const sentValue = (path: string): unknown => readPath(delta, path) ?? readPath(current.data, path);
+        const sentValue = (path: string): unknown =>
+          readPath(delta, path) ?? readPath(current.data, path);
         commit({
           ...current,
           data: previewed,
