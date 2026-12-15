@@ -49,6 +49,33 @@ for (const width of [320, 390, 1280]) {
   });
 }
 
+test('at 320 px a large experience value fits its field without clipping (LGN-628)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.goto('/demo');
+  await page.locator('#sheet-edit-toggle').click();
+  const xp = page.locator('input[aria-label="Experience points"]').first();
+  await xp.evaluate((el) => {
+    let details = el.closest('details');
+    while (details) {
+      details.open = true;
+      details = details.parentElement?.closest('details') ?? null;
+    }
+    el.scrollIntoView({ block: 'center' });
+  });
+  await xp.fill('355000');
+  await xp.press('Tab');
+  const fits = await xp.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+  expect(fits).toBe(true);
+  const box = await xp.boundingBox();
+  const wrapper = await xp.locator('xpath=..').boundingBox();
+  expect(box).not.toBeNull();
+  expect(wrapper).not.toBeNull();
+  if (box === null || wrapper === null) return;
+  expect(box.x + box.width).toBeLessThanOrEqual(wrapper.x + wrapper.width + 0.5);
+});
+
 test.describe('tap', () => {
   test.use({ hasTouch: true });
   for (const width of [320, 390]) {
