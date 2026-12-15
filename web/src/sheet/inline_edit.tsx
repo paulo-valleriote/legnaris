@@ -105,7 +105,7 @@ export function InlineEdit({
     }
     finished.current = true;
     const text = draft.trim();
-    if (commit && numeric && text !== '' && !Number.isFinite(Number(text))) {
+    if (numeric && text !== '' && !Number.isFinite(Number(text))) {
       setRejected(true);
     } else if (commit && !(numeric && text === '')) {
       onCommit(text);

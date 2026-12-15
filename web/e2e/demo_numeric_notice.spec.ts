@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -105,3 +105,47 @@ for (const width of [320, 390, 1280]) {
     expect(noticeBox.y).toBeGreaterThanOrEqual(numbersBox.y + numbersBox.height - 1);
   });
 }
+
+const HP_NOTICE = 'Current hit points must be a number. The last value was kept.';
+
+async function openCurrentHitPoints(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 900 });
+  await page.goto('/demo');
+  await page.locator('#sheet-edit-toggle').click();
+  const current = page.locator('button.lg-inline-edit[data-edit-path="combat.hp.current"]').first();
+  await current.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  await current.click();
+  return page
+    .locator(
+      '[role="dialog"] input.lg-inline-edit, input.lg-inline-edit--sheet-input, input.lg-inline-edit',
+    )
+    .first();
+}
+
+test('at 1280 px a lettered hit point shows the notice once when Tab leaves the field (LGN-627)', async ({
+  page,
+}) => {
+  const input = await openCurrentHitPoints(page, 1280);
+  await input.fill('abc');
+  await input.press('Tab');
+  await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+});
+
+test('at 390 px a lettered hit point shows the notice once when Cancel discards it (LGN-627)', async ({
+  page,
+}) => {
+  const input = await openCurrentHitPoints(page, 390);
+  await input.fill('abc');
+  await input.press('Tab');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+});
+
+test('at 390 px a lettered hit point shows the notice once when a click outside discards it (LGN-627)', async ({
+  page,
+}) => {
+  const input = await openCurrentHitPoints(page, 390);
+  await input.fill('abc');
+  await page.mouse.click(4, 4);
+  await expect(page.getByRole('alert').filter({ hasText: HP_NOTICE })).toHaveCount(1);
+});

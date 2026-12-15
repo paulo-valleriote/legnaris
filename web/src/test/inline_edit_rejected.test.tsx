@@ -49,4 +49,19 @@ describe('an inline numeric edit that cannot be read', () => {
 
     expect(onRejected).toHaveBeenLastCalledWith(false);
   });
+
+  it('Edge: discarding a lettered value with Escape also reports the rejection once', async () => {
+    const user = userEvent.setup();
+    const onRejected = vi.fn();
+    render(<Harness onRejected={onRejected} />);
+
+    await user.click(screen.getByRole('button', { name: /Current hit points/ }));
+    const input = screen.getByRole('textbox', { name: 'Current hit points' });
+    await user.clear(input);
+    await user.type(input, 'abc{Escape}');
+
+    expect(onRejected).toHaveBeenCalledWith(true);
+    expect(onRejected.mock.calls.filter(([value]) => value === true)).toHaveLength(1);
+    expect(screen.getByText('stored 24')).toBeInTheDocument();
+  });
 });
