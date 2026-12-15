@@ -1,4 +1,4 @@
-import { useEffect, useId, useReducer, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useReducer, useRef, useState } from 'react';
 import type { ChangeEvent, FocusEvent, KeyboardEvent, MouseEvent } from 'react';
 import type { FieldSchema } from '../api/models/template';
 import { boundsCopy, boundsViolation, fieldBounds } from '../sheet/field_bounds';
@@ -7,6 +7,7 @@ import { MinusIcon, PlusIcon } from '../ui/icons';
 import { fieldDisplayName, lastSegment } from './field_grouping';
 import type { SheetMark } from './sheet_mark';
 import { FIELD_MARKED_CLASS } from './sheet_mark';
+import { numericValueOverflows } from './numeric_fit';
 import './engine.css';
 
 export interface SheetFieldControlProps {
@@ -341,6 +342,27 @@ function NumericControl({
   const lastEmitted = useRef<unknown>(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const [, forceRender] = useReducer((tick: number) => tick + 1, 0);
+  const wrapperRef = useRef<HTMLDivElement>(null);
+  const [overflow, setOverflow] = useState(false);
+  const measuresFit = steppable && !readOnly;
+
+  useLayoutEffect(() => {
+    const wrapper = wrapperRef.current;
+    const input = inputRef.current;
+    if (!measuresFit || wrapper === null || input === null) {
+      setOverflow(false);
+      return;
+    }
+    const update = () => setOverflow(numericValueOverflows(wrapper, input, text));
+    update();
+    const row = wrapper.closest('.lg-compose-fields__row');
+    if (row === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(update);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, [measuresFit, text]);
 
   useEffect(() => {
     if (!Object.is(value, lastEmitted.current)) {
@@ -424,6 +446,8 @@ function NumericControl({
   return (
     <div className="lg-field__slot">
       <div
+        ref={wrapperRef}
+        data-overflow={overflow ? 'true' : undefined}
         className={`lg-field--numeric-wrapper${marked ? ` ${FIELD_MARKED_CLASS}` : ''}${
           !readOnly && steppable ? ' lg-field--steppable' : ''
         }`}
