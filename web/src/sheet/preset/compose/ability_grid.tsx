@@ -4,6 +4,7 @@ import { InlineEdit } from '../../inline_edit';
 import {
   usePresetContext,
   usePresetCommit,
+  usePresetInvalid,
   usePresetLabel,
   usePresetSchema,
   usePresetValue,
@@ -11,7 +12,6 @@ import {
 import { RollableValue } from '../rollable_value';
 import { numberValue } from '../values';
 import { formatSigned, parseScore } from './scores_data';
-import { boundsCopy, boundsViolation, fieldBounds } from '../../../sheet/field_bounds';
 import type { PresetAbility, PresetAbilityGridPiece } from './types';
 import './compose.css';
 
@@ -27,13 +27,8 @@ function AbilityCell({
   const scoreLabel = usePresetLabel(ability.score);
   const modifierLabel = usePresetLabel(ability.modifier);
   const scoreSchema = usePresetSchema(ability.score);
-  const bounds = fieldBounds(scoreSchema);
-  const violation = score === undefined ? undefined : boundsViolation(score, bounds);
   const scoreErrorId = useId();
-  const scoreError =
-    violation === undefined || bounds === undefined
-      ? undefined
-      : boundsCopy(scoreLabel, bounds, violation);
+  const scoreError = usePresetInvalid(ability.score);
   const commitScore = usePresetCommit(ability.score);
   const { editing } = usePresetContext();
 

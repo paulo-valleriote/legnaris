@@ -14,6 +14,13 @@ const SCHEMA: FieldSchema = {
   max: 30,
 };
 
+function StoredOutOfRange() {
+  const [value, setValue] = useState<unknown>(40);
+  return (
+    <SheetFieldControl path="stats.dexterity" schema={SCHEMA} value={value} onChanged={setValue} />
+  );
+}
+
 function Harness() {
   const [value, setValue] = useState<unknown>(10);
   return (
@@ -55,5 +62,19 @@ describe('a numeric field with template bounds', () => {
 
     expect(screen.queryByRole('alert')).toBeNull();
     expect(input).not.toHaveAttribute('aria-invalid');
+  });
+
+  it('Edge: a stored value already outside the new bounds shows no error until the user edits it', async () => {
+    const user = userEvent.setup();
+    render(<StoredOutOfRange />);
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Dexterity' })).toHaveValue('40');
+
+    const input = screen.getByRole('textbox', { name: 'Dexterity' });
+    await user.clear(input);
+    await user.type(input, '41');
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Dexterity must be between 1 and 30.');
   });
 });

@@ -341,6 +341,7 @@ function NumericControl({
   const lastEmitted = useRef<unknown>(value);
   const inputRef = useRef<HTMLInputElement>(null);
   const [, forceRender] = useReducer((tick: number) => tick + 1, 0);
+  const [edited, setEdited] = useState(false);
 
   useEffect(() => {
     if (!Object.is(value, lastEmitted.current)) {
@@ -359,6 +360,7 @@ function NumericControl({
     if (resolved.kind === 'pending') {
       return;
     }
+    setEdited(true);
     lastEmitted.current = resolved.value;
     onChanged?.(resolved.value);
   };
@@ -415,7 +417,9 @@ function NumericControl({
   const bounds = fieldBounds(schema);
   const resolved = resolveNumericText(text);
   const violation =
-    readOnly || resolved.kind !== 'number' ? undefined : boundsViolation(resolved.value, bounds);
+    readOnly || !edited || resolved.kind !== 'number'
+      ? undefined
+      : boundsViolation(resolved.value, bounds);
   const errorCopy =
     violation === undefined || bounds === undefined
       ? undefined

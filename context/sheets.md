@@ -15,7 +15,7 @@ Template declares). An out-of-range value stays visible instead of reverting, th
 `<label> must be between <min> and <max>` (or the one-sided minimum/maximum copy), the pending card
 repeats the first error and Preview and Save stay disabled until it is fixed. Only paths that were
 written are validated, so a Sheet that arrived out of range stays editable and savable until that
-field changes. The demo edit store flags the same values, and the server repeats the check on
+field changes; its inline error appears only after the person edits that field in this session (LGN-655), so an untouched stored value shows no error on open. The demo edit store flags the same values, and the server repeats the check on
 PATCH, preview and create.
 
 ## Why

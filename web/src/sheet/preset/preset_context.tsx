@@ -142,6 +142,12 @@ export function usePresetValue(path: string): unknown {
   return useSyncExternalStore(subscribe, () => valueAtPath(store.getState().data, path));
 }
 
+export function usePresetInvalid(path: string): string | undefined {
+  const { store } = usePresetContext();
+  const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
+  return useSyncExternalStore(subscribe, () => store.getState().invalidPaths.get(path));
+}
+
 export function usePresetCommit(path: string): (value: unknown) => void {
   const { store } = usePresetContext();
   return useCallback((value: unknown) => store.setPath(path, value), [store, path]);

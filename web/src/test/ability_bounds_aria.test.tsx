@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { PresetAbilityGridPiece } from '../sheet/preset/compose/types';
 import { AbilityGrid } from '../sheet/preset/compose/ability_grid';
 import { fifthCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
@@ -21,21 +22,43 @@ function abilityPiece(): PresetAbilityGridPiece {
   return piece;
 }
 
+function strengthOutOfRange() {
+  const data = fifthCharacterSheetData();
+  const abilities = data.abilities as Record<string, Record<string, number>>;
+  return fifthCharacterSheet({
+    data: {
+      ...data,
+      abilities: { ...abilities, strength: { ...abilities.strength, score: 999 } },
+    },
+  });
+}
+
 describe('an out-of-range ability score', () => {
-  it('Happy path: the error is announced and the score control points at it', () => {
-    const data = fifthCharacterSheetData();
-    const abilities = data.abilities as Record<string, Record<string, number>>;
+  it('Edge: a stored score that is already out of range shows no error until it is edited', () => {
     renderPreset(<AbilityGrid piece={abilityPiece()} />, {
       template: fifthCharacterTemplate(),
-      sheet: fifthCharacterSheet({
-        data: {
-          ...data,
-          abilities: { ...abilities, strength: { ...abilities.strength, score: 999 } },
-        },
-      }),
+      sheet: strengthOutOfRange(),
     });
 
-    const alert = screen.getByRole('alert');
+    expect(screen.queryByRole('alert')).toBeNull();
+    const control = screen.getByRole('button', { name: /^Strength, 999$/ });
+    expect(control).not.toHaveAttribute('aria-describedby');
+  });
+
+  it('Happy path: a user edit to an out-of-range score announces the error and points at it', async () => {
+    const user = userEvent.setup();
+    renderPreset(<AbilityGrid piece={abilityPiece()} />, {
+      template: fifthCharacterTemplate(),
+      sheet: fifthCharacterSheet(),
+      editing: true,
+    });
+
+    await user.click(screen.getByRole('button', { name: /^Strength, \d+$/ }));
+    const input = screen.getByRole('textbox', { name: 'Strength' });
+    await user.clear(input);
+    await user.type(input, '999{Enter}');
+
+    const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent('Strength must be between 1 and 30.');
     expect(alert.id).not.toBe('');
 
