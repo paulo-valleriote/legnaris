@@ -512,6 +512,7 @@ input.lg-field--numeric {
 .lg-field__slot {
   position: relative;
   display: flex;
+  flex-wrap: wrap;
   width: 100%;
   min-width: 0;
   min-height: var(--lg-size-control);
@@ -737,6 +738,7 @@ input.lg-field--numeric {
 }
 
 .lg-field__error {
+  flex-basis: 100%;
   margin-block-start: var(--lg-space-4);
   font-size: var(--lg-type-13);
   color: var(--lg-color-danger);
