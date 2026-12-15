@@ -167,7 +167,7 @@ export function InlineEdit({
               aria-invalid={invalid ? true : undefined}
               aria-describedby={describedBy}
               data-edit-path={path}
-              type={numeric ? 'number' : 'text'}
+              type="text"
               inputMode={numeric ? 'numeric' : 'text'}
               maxLength={numeric ? undefined : schema?.maxLength}
               value={sheetDraft}
