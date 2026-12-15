@@ -14,6 +14,7 @@ import {
 } from '../engine/row_identity';
 import { fieldDisplayName, lastSegment } from '../engine/field_grouping';
 import { boundsCopy, boundsViolation, fieldBounds } from '../sheet/field_bounds';
+import { capHitPoints } from '../sheet/hit_points_cap';
 import type { DiceTarget, SheetEditState, SheetEditStore } from '../sheet/sheet_edit';
 import {
   canPreview,
@@ -163,11 +164,16 @@ export function createDemoEditStore(
       }
     }
 
+    // The demo applies the server's hit point rule: a current value above the maximum becomes the maximum.
+    // The notice describes the latest write only.
+    const capped = capHitPoints(data);
+
     commit({
       ...state,
       data,
       editedPaths,
       invalidPaths,
+      capped,
       revision: state.revision + 1,
       previewMarks: undefined,
     });
@@ -359,9 +365,11 @@ export function createDemoEditStore(
       saveWindow.record();
       const saved = cloneTree(state.data) as Record<string, unknown>;
       applyDerived(saved, derive);
+      const capped = capHitPoints(saved);
       commit({
         ...state,
         data: saved,
+        capped,
         defaults: cloneTree(saved) as Record<string, unknown>,
         editedPaths: new Set<string>(),
         invalidPaths: new Map<string, string>(),
@@ -380,6 +388,8 @@ export function createDemoEditStore(
       previewWindow.record();
       const next = cloneTree(state.data) as Record<string, unknown>;
       applyDerived(next, derive);
+      // The derived maximum can fall on preview, so the ceiling runs after it, as the server does.
+      const capped = capHitPoints(next);
       const recalculated = new Set<string>();
       for (const path of derive(state.data).keys()) {
         if (!Object.is(readPath(state.data, path), readPath(next, path))) {
@@ -389,6 +399,7 @@ export function createDemoEditStore(
       commit({
         ...state,
         data: next,
+        capped,
         isPreviewing: false,
         previewedRevision: state.revision,
         previewMarks: { modified: new Set(state.editedPaths), recalculated },

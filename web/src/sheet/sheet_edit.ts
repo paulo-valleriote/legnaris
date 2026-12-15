@@ -28,6 +28,7 @@ import {
 } from './dice_view';
 import { mergeCascade, seedFromSheet, seedValue, setPathValue } from '../engine/sheet_defaults';
 import { boundsCopy, boundsViolation, fieldBounds } from './field_bounds';
+import { capsFromResult } from './hit_points_cap';
 import type { SheetMark } from '../engine/sheet_mark';
 import type { SheetDraft, SheetStore } from '../library/sheet_store';
 import { bestEffort, hasPendingWork } from '../library/sheet_store';
@@ -84,6 +85,8 @@ export interface SheetEditState {
   readonly data: Record<string, unknown>;
   readonly editedPaths: ReadonlySet<string>;
   readonly invalidPaths: ReadonlyMap<string, string>;
+  // Current hit points the server lowered to the maximum on the last save or preview, by path. Advisory: never blocks.
+  readonly capped?: ReadonlyMap<string, number>;
   readonly isSaving: boolean;
   readonly justSaved: boolean;
   readonly saveError: string | undefined;
@@ -486,11 +489,13 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
       }
     }
 
+    // A new write clears the cap notice from the last save or preview.
     commit({
       ...state,
       data,
       editedPaths,
       invalidPaths,
+      capped: new Map<string, number>(),
       justSaved: false,
       revision: state.revision + 1,
       previewMarks: undefined,
@@ -717,6 +722,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
         saveErrorKind: undefined,
       });
 
+      const sentValue = (path: string): unknown => readPath(delta, path) ?? readPath(state.data, path);
       try {
         const cascade = await withConflictRetry(
           () => deps.client.patchSheet(seed.sheet.id, delta, dice),
@@ -738,6 +744,7 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
           defaults,
           editedPaths,
           invalidPaths: new Map<string, string>(),
+          capped: capsFromResult(sentValue, data),
           savedDice,
           isSaving: false,
           justSaved: true,
@@ -785,9 +792,12 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
       try {
         const cascade = await deps.client.previewSheet(seed.sheet.id, delta);
         const current = state;
+        const previewed = mergeCascade(current.data, cascade);
+        const sentValue = (path: string): unknown => readPath(delta, path) ?? readPath(current.data, path);
         commit({
           ...current,
-          data: mergeCascade(current.data, cascade),
+          data: previewed,
+          capped: capsFromResult(sentValue, previewed),
           isPreviewing: false,
           previewError: undefined,
           previewErrorKind: undefined,
