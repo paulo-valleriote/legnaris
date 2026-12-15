@@ -27,7 +27,7 @@ export function parseScore(text: string): number | undefined {
     return undefined;
   }
   const value = Number(trimmed);
-  return Number.isFinite(value) && Number.isInteger(value) ? value : undefined;
+  return Number.isFinite(value) ? value : undefined;
 }
 
 export function isProficient(value: unknown): boolean {

@@ -1414,3 +1414,5 @@ the data through the same DAG as a create, and the optional layout and dice thro
 and `exported_at` are ignored; the external name wins over the name leaf inside `data`; derived values are
 recalculated; an unknown data path is 400 `UNKNOWN_FIELD`; the plan limit is 409 `SHEET_LIMIT_REACHED` with
 `{kind, limit}`. There is no idempotency or merge: every import creates a new sheet.
+
+A whole-number field refuses a fraction on the screen too (LGN-654): the ability score keeps the typed fraction so the store refuses it with `<label> must be a whole number.`, Preview and Save block, and the notice sits under the field. The vendored template copy now matches the server's whole-number declarations.

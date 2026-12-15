@@ -100,7 +100,7 @@ describe('the score helpers', () => {
     expect(parseScore(' -2 ')).toBe(-2);
     expect(parseScore('')).toBeUndefined();
     expect(parseScore('abc')).toBeUndefined();
-    expect(parseScore('12.5')).toBeUndefined();
+    expect(parseScore('12.5')).toBe(12.5);
     expect(parseScore('1e999')).toBeUndefined();
   });
 
