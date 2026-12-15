@@ -1410,15 +1410,12 @@
   color: var(--lg-color-text-subtle);
 }
 
-@media (max-width: 23rem) {
-  .lg-compose-fields__row:has(.lg-field--steppable) {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--lg-space-4);
-  }
+.lg-compose-fields__row:has(.lg-field--steppable[data-overflow]) {
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: var(--lg-space-4);
+}
 
-  .lg-compose-fields__row:has(.lg-field--steppable) .lg-compose-fields__control {
-    flex: none;
-    justify-content: stretch;
-  }
+.lg-compose-fields__row:has(.lg-field--steppable[data-overflow]) .lg-compose-fields__control {
+  justify-content: stretch;
 }

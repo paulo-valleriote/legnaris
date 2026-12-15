@@ -18,7 +18,7 @@ written are validated, so a Sheet that arrived out of range stays editable and s
 field changes. The demo edit store flags the same values, and the server repeats the check on
 PATCH, preview and create.
 
-A numeric field in a preset row shows sign, minus and plus (44 px each) inside its own box, on hover and on tap or focus, and never covers its label. Below 23rem (320 px) the row stacks so the value gets the full width; 390 and 1280 px keep the label beside the field (LGN-628).
+A numeric field in a preset row shows sign, minus and plus (44 px each) inside its own box, on hover and on tap or focus, and never covers its label. A steppable field stacks under its label (`data-overflow`, measured in `engine/numeric_fit.ts`) only when its value, with the three 44 px buttons and borders, does not fit the field's width in the row, so ordinary values stay beside the label; at 320 px the three buttons alone do not fit, so the field stacks (LGN-628).
 
 ## Why
 
