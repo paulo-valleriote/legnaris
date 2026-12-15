@@ -38,6 +38,12 @@ export interface InlineEditProps {
   readonly locked?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
+  readonly onRejectedChange?: (rejected: boolean) => void;
+}
+
+export function isUnreadable(raw: string): boolean {
+  const text = raw.trim();
+  return text !== '' && !Number.isFinite(Number(text));
 }
 
 export function nameWithVisibleText(name: string, visible: string): string {
@@ -70,9 +76,12 @@ export function InlineEdit({
   locked = false,
   invalid = false,
   describedBy,
+  onRejectedChange,
 }: InlineEditProps) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(value);
+  const [rejected, setRejectedState] = useState(false);
+  const [dialogNotice, setDialogNotice] = useState(false);
   const finished = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const narrow = useNarrowViewport();
@@ -84,8 +93,15 @@ export function InlineEdit({
     }
   }, [editing]);
 
+  const setRejected = (next: boolean) => {
+    setRejectedState(next);
+    onRejectedChange?.(next);
+  };
+
   const begin = () => {
     finished.current = false;
+    setDialogNotice(false);
+    setRejected(false);
     setDraft(value);
     setEditing(true);
   };
@@ -95,8 +111,11 @@ export function InlineEdit({
       return;
     }
     finished.current = true;
-    if (commit) {
-      onCommit(draft.trim());
+    const text = draft.trim();
+    if (numeric && isUnreadable(draft)) {
+      setRejected(true);
+    } else if (commit && !(numeric && text === '')) {
+      onCommit(text);
     }
     setEditing(false);
   };
@@ -162,11 +181,16 @@ export function InlineEdit({
               aria-invalid={invalid ? true : undefined}
               aria-describedby={describedBy}
               data-edit-path={path}
-              type={numeric ? 'number' : 'text'}
+              type="text"
               inputMode={numeric ? 'numeric' : 'text'}
               maxLength={numeric ? undefined : schema?.maxLength}
               value={sheetDraft}
               onChange={(event) => setDraft(event.target.value)}
+              onBlur={() => {
+                if (numeric && isUnreadable(draft)) {
+                  setDialogNotice(true);
+                }
+              }}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') {
                   event.preventDefault();
@@ -177,6 +201,11 @@ export function InlineEdit({
                 }
               }}
             />
+            {dialogNotice ? (
+              <span className="lg-field__error" role="alert">
+                {messageWith('sheet.number.notNumber', { label })}
+              </span>
+            ) : null}
           </Dialog>,
           document.body,
         )}
@@ -212,16 +241,23 @@ export function InlineEdit({
   }
 
   return (
-    <button
-      type="button"
-      className={classes}
-      aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
-      aria-describedby={describedBy}
-      data-edit-path={path}
-      data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
-      onClick={begin}
-    >
-      {display ?? shown}
-    </button>
+    <>
+      <button
+        type="button"
+        className={classes}
+        aria-label={nameWithVisibleText(editLabel ?? label, display === undefined ? shown : '')}
+        aria-describedby={describedBy}
+        data-edit-path={path}
+        data-empty={value.trim() === '' && fallback === undefined ? '' : undefined}
+        onClick={begin}
+      >
+        {display ?? shown}
+      </button>
+      {rejected && onRejectedChange === undefined ? (
+        <span className="lg-inline-edit__notice" role="alert">
+          {messageWith('sheet.number.notNumber', { label })}
+        </span>
+      ) : null}
+    </>
   );
 }

@@ -96,6 +96,7 @@ export const sheetsMessages = {
   'sheet.bounds.max': '{label} must be at most {max}.',
   'sheet.bounds.integer': '{label} must be a whole number.',
   'sheet.bounds.allowed': '{label} must be one of {allowed}.',
+  'sheet.number.notNumber': '{label} must be a number. The last value was kept.',
   'sheet.error.saveOffline': 'Offline. Changes are kept on this device. Save again later.',
   'sheet.error.saveOfflineUnkept':
     "Offline, and these changes could not be kept on this device. Keep this page open and save again when you're back.",
