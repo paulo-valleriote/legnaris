@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ serviceWorkers: 'block' });
+
 test('a lettered attribute shows the notice and returns to its value (LGN-627)', async ({
   page,
 }) => {
