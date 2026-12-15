@@ -1409,3 +1409,13 @@
   text-transform: uppercase;
   color: var(--lg-color-text-subtle);
 }
+
+.lg-compose-fields__row:has(.lg-field--steppable[data-overflow]) {
+  flex-direction: column;
+  align-items: stretch;
+  row-gap: var(--lg-space-4);
+}
+
+.lg-compose-fields__row:has(.lg-field--steppable[data-overflow]) .lg-compose-fields__control {
+  justify-content: stretch;
+}

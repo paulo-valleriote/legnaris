@@ -45,10 +45,11 @@ test('a locked build value reads without the edit-mode box', async ({ page }) =>
 test('the same value draws the edit box once editing starts', async ({ page }) => {
   await openCharacterDetails(page);
   const input = page.locator('[data-field-path="identity.level"] input');
-  const locked = await fieldStyle(input);
+  const box = input.locator('xpath=..');
+  const locked = await fieldStyle(box);
 
   await page.getByRole('button', { name: 'Edit sheet' }).click();
 
-  await expect.poll(async () => (await fieldStyle(input)).border).not.toBe(locked.border);
-  await expect.poll(async () => (await fieldStyle(input)).background).not.toBe(locked.background);
+  await expect.poll(async () => (await fieldStyle(box)).border).not.toBe(locked.border);
+  await expect.poll(async () => (await fieldStyle(box)).background).not.toBe(locked.background);
 });
