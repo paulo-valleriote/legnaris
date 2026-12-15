@@ -139,12 +139,12 @@ describe('the demo edit store', () => {
   it('Edge: the demo never throttles repeated saves', async () => {
     const store = openDemo();
 
-    for (let hitPoints = 20; hitPoints < 26; hitPoints += 1) {
+    for (let hitPoints = 20; hitPoints < 25; hitPoints += 1) {
       store.setPath('combat.hp.current', hitPoints);
       await store.save();
     }
 
-    expect(read(store, 'combat.hp.current')).toBe(25);
+    expect(read(store, 'combat.hp.current')).toBe(24);
     expect(pendingCount(store.getState())).toBe(0);
   });
 

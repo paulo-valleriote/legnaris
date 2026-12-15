@@ -493,6 +493,14 @@
   padding: var(--lg-space-12);
 }
 
+.lg-compose-hp__cap {
+  display: block;
+  width: 100%;
+  margin-block-start: var(--lg-space-4);
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-text-muted);
+}
+
 .lg-compose-hp__top {
   display: flex;
   flex-wrap: wrap;

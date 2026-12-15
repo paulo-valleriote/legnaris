@@ -5,6 +5,7 @@ import { Button } from '../../../ui/button';
 import { Field } from '../../../ui/field';
 import { InlineEdit } from '../../inline_edit';
 import {
+  usePresetCapped,
   usePresetContext,
   usePresetCommit,
   usePresetLabel,
@@ -59,6 +60,7 @@ function HitPointsTrackBody({
   const { editing, readOnly } = usePresetContext();
   const current = hitPointValue(usePresetValue(piece.current));
   const currentLabel = usePresetLabel(piece.current);
+  const capped = usePresetCapped(piece.current);
   const commitCurrent = usePresetCommit(piece.current);
   const tempLabel = usePresetLabel(piece.temp ?? piece.current);
   const tempValue = usePresetValue(piece.temp ?? piece.current);
@@ -229,6 +231,11 @@ function HitPointsTrackBody({
       {currentRejected ? (
         <p className="lg-field__error lg-compose-hp__notice" role="alert">
           {messageWith('sheet.number.notNumber', { label: currentLabel })}
+        </p>
+      ) : null}
+      {capped !== undefined ? (
+        <p className="lg-compose-hp__cap" role="status">
+          {messageWith('sheet.hitPoints.capped', { max: String(capped) })}
         </p>
       ) : null}
       {readOnly ? null : (

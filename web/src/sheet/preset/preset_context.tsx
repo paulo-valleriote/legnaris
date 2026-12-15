@@ -142,6 +142,11 @@ export function usePresetValue(path: string): unknown {
   return useSyncExternalStore(subscribe, () => valueAtPath(store.getState().data, path));
 }
 
+export function usePresetCapped(path: string): number | undefined {
+  const { store } = usePresetContext();
+  return useSyncExternalStore(store.subscribe, () => store.getState().capped?.get(path));
+}
+
 export function usePresetCommit(path: string): (value: unknown) => void {
   const { store } = usePresetContext();
   return useCallback((value: unknown) => store.setPath(path, value), [store, path]);
