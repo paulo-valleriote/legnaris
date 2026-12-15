@@ -18,6 +18,8 @@ written are validated, so a Sheet that arrived out of range stays editable and s
 field changes. The demo edit store flags the same values, and the server repeats the check on
 PATCH, preview and create.
 
+A numeric field in a preset row shows sign, minus and plus (44 px each) inside its own box, on hover and on tap or focus, and never covers its label. Below 23rem (320 px) the row stacks so the value gets the full width; 390 and 1280 px keep the label beside the field (LGN-628).
+
 ## Why
 
 - **Class-agnostic fifth-edition Templates (LGN-382), shipped complete, with a
