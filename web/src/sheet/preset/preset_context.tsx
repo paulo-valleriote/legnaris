@@ -142,7 +142,6 @@ export function usePresetValue(path: string): unknown {
   return useSyncExternalStore(subscribe, () => valueAtPath(store.getState().data, path));
 }
 
-// The maximum a server or the demo lowered this current hit point value to on the last save, preview or write.
 export function usePresetCapped(path: string): number | undefined {
   const { store } = usePresetContext();
   return useSyncExternalStore(

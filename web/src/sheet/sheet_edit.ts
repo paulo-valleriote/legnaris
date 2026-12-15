@@ -85,7 +85,6 @@ export interface SheetEditState {
   readonly data: Record<string, unknown>;
   readonly editedPaths: ReadonlySet<string>;
   readonly invalidPaths: ReadonlyMap<string, string>;
-  // Current hit points the server lowered to the maximum on the last save or preview, by path. Advisory: never blocks.
   readonly capped?: ReadonlyMap<string, number>;
   readonly isSaving: boolean;
   readonly justSaved: boolean;
@@ -489,7 +488,6 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
       }
     }
 
-    // A new write clears the cap notice from the last save or preview.
     commit({
       ...state,
       data,

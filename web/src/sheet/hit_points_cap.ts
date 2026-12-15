@@ -7,13 +7,11 @@ export interface HitPointsPair {
   readonly max: string;
 }
 
-// The two sheet shapes that carry current and maximum hit points (fifth character and stat block).
 export const HIT_POINTS_PAIRS: readonly HitPointsPair[] = [
   { current: 'combat.hp.current', max: 'combat.hp.max' },
   { current: 'hitPoints.current', max: 'hitPoints.maximum' },
 ];
 
-// The ceiling is the maximum when it is a positive whole number; a missing or zero maximum caps nothing.
 export function hitPointsCeiling(
   data: Record<string, unknown>,
   pair: HitPointsPair,
@@ -22,7 +20,6 @@ export function hitPointsCeiling(
   return max === undefined || max <= 0 ? undefined : Math.trunc(max);
 }
 
-// Lowers each current value above its maximum to that maximum, in place. Returns the caps it applied, by current path.
 export function capHitPoints(data: Record<string, unknown>): Map<string, number> {
   const capped = new Map<string, number>();
   for (const pair of HIT_POINTS_PAIRS) {
@@ -36,7 +33,6 @@ export function capHitPoints(data: Record<string, unknown>): Map<string, number>
   return capped;
 }
 
-// Reads the server's answer to a save or preview: a current value that was sent above the maximum and came back at it.
 export function capsFromResult(
   sent: (path: string) => unknown,
   saved: Record<string, unknown>,

@@ -12,7 +12,6 @@ const TEMPLATE = parseTemplateDetail({
   id: 'fifth_character',
 });
 
-// The server answers a save or preview with the saved tree; `serverCurrent` is what it kept for current hit points.
 function storeAnsweredWith(serverCurrent: number) {
   const sheet = parseSheet({
     id: '01a14236-21c9-7546-945e-40c46d1fcd71',

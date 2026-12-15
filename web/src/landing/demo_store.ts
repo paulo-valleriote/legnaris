@@ -164,8 +164,6 @@ export function createDemoEditStore(
       }
     }
 
-    // The demo applies the server's hit point rule: a current value above the maximum becomes the maximum.
-    // The notice describes the latest write only.
     const capped = capHitPoints(data);
 
     commit({
@@ -388,7 +386,6 @@ export function createDemoEditStore(
       previewWindow.record();
       const next = cloneTree(state.data) as Record<string, unknown>;
       applyDerived(next, derive);
-      // The derived maximum can fall on preview, so the ceiling runs after it, as the server does.
       const capped = capHitPoints(next);
       const recalculated = new Set<string>();
       for (const path of derive(state.data).keys()) {
