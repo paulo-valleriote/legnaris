@@ -241,3 +241,38 @@ func TestFifthStatBlockWholeAndBoundLimits(t *testing.T) {
 		requireOutOfRange(t, dag.ValidateNumberRanges(map[string]any{"armor.choiceLight": 2.0}), "armor.choiceLight")
 	})
 }
+
+func TestFifthCharacterIntegerFieldsRefuseFractions(t *testing.T) {
+	_, dag := fifthLimitsDAG(t, fifthCharacterID)
+
+	t.Run("Error: an attribute of 1.5 is refused as not a whole number", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"abilities.strength.score": 1.5}), "abilities.strength.score")
+	})
+
+	t.Run("Error: a level of 1.5 is refused as not a whole number", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"identity.level": 1.5}), "identity.level")
+	})
+
+	t.Run("Error: a fractional skill rank, save misc and speed are refused", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"skills.arcana.rank": 0.5}), "skills.arcana.rank")
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"saves.wisdom.misc": 2.5}), "saves.wisdom.misc")
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"combat.speed.base": 32.5}), "combat.speed.base")
+	})
+
+	t.Run("Edge: a whole attribute of 15 is accepted", func(t *testing.T) {
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"abilities.strength.score": 15.0}))
+	})
+}
+
+func TestFifthStatBlockChallengeRatingKeepsFractions(t *testing.T) {
+	_, dag := fifthLimitsDAG(t, fifthStatBlockID)
+
+	t.Run("Happy path: a fractional challenge rating of 1/2 (0.5) is accepted", func(t *testing.T) {
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"identity.challengeRating": 0.5}))
+		require.NoError(t, dag.ValidateNumberRanges(map[string]any{"identity.challengeRating": 0.125}))
+	})
+
+	t.Run("Error: a fractional attribute on the stat block is refused as not a whole number", func(t *testing.T) {
+		requireNotWhole(t, dag.ValidateNumberRanges(map[string]any{"abilities.dexterity.score": 1.5}), "abilities.dexterity.score")
+	})
+}

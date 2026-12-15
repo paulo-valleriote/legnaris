@@ -174,3 +174,39 @@ func TestFifthCharacterLimitsRefuseWholeAndAllowedValues(t *testing.T) {
 		assert.NotContains(t, appErr.Details, "max")
 	})
 }
+
+func TestFifthCharacterLimitsRefuseFractionalAttributeAndLevel(t *testing.T) {
+	tmpl, dags := fifthAcceptTemplate(t, "fifth_character_v1", template.StateActive)
+	data := hitPointsSheetData(t, tmpl, dags["fifth_character_v1"], map[string]any{
+		"identity.level":               float64(5),
+		"abilities.constitution.score": float64(14),
+		"combat.hp.base":               float64(10),
+		"combat.hp.perLevel":           float64(6),
+	})
+	stored := &sheet.Sheet{ID: "01900000-0000-7000-8000-0000000000c4", OwnerID: ownerUserID, TemplateID: "fifth_character_v1", Kind: plan.KindCharacter, Version: 1, Data: data}
+
+	for _, tc := range []struct {
+		name  string
+		data  map[string]any
+		field string
+	}{
+		{"Error: a PATCH with strength 1.5 is refused as not a whole number", map[string]any{"abilities": map[string]any{"strength": map[string]any{"score": 1.5}}}, "abilities.strength.score"},
+		{"Error: a PATCH with level 1.5 is refused as not a whole number", map[string]any{"identity": map[string]any{"level": 1.5}}, "identity.level"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := mocks.NewMockRepository(t)
+			repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+			svc := limitsSheetService(t, repo, dags)
+			_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+				SheetID: stored.ID, OwnerID: ownerUserID, Data: tc.data,
+			})
+			require.Error(t, err)
+			var appErr *apperr.Error
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+			assert.Equal(t, tc.field, appErr.Details["field"])
+			assert.NotContains(t, appErr.Details, "min")
+			assert.NotContains(t, appErr.Details, "max")
+		})
+	}
+}

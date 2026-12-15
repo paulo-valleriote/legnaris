@@ -82,7 +82,7 @@ func HasChallengeRating(tmpl *Template) bool {
 }
 
 func fifthStatBlockIdentityGroup() FieldGroup {
-	challengeRating := stateField(boundedNumber("Challenge rating", 0, 0, 30))
+	challengeRating := stateField(rangeNumber(numField("Challenge rating", 0), 0, 30))
 	proficiency := calcField(
 		"Proficiency bonus",
 		fmt.Sprintf("2 + floor((max(%s, 1) - 1) / 4)", Path{fifthIdentitySection, fifthChallengeRatingKey}.EngineKey()),

@@ -336,7 +336,7 @@ func (s *ServiceImpl) recalculate(ctx context.Context, ref sheetRef, data map[st
 	}
 	preservedCurrent, preserved := preserveFifthHitPoints(storedSheet.TemplateID, storedSheet.Data, calculation.Merged, updates)
 	var hitPointCurrent *float64
-	if storedCurrent, _, ok := fifthHitPointValues(storedSheet.TemplateID, storedSheet.Data); preserved && (!ok || storedCurrent != preservedCurrent) {
+	if storedCurrent, _, ok := fifthHitPointValues(storedSheet.TemplateID, storedSheet.Data); preserved && (!ok || storedCurrent != preservedCurrent || fifthHitPointTypedDiffers(storedSheet.TemplateID, updates, preservedCurrent)) {
 		hitPointCurrent = &preservedCurrent
 	}
 
@@ -453,7 +453,7 @@ func (s *ServiceImpl) PartialUpdate(ctx context.Context, cmd PartialUpdateSheetC
 			logger.Attribute{Key: "version_after", Value: strconv.FormatInt(newVersion, 10)},
 		)...)
 		s.publishSheetUpdated(cmd.OwnerID, cmd.SheetID, changedKeysOf(cmd), newVersion)
-		return nestedCascadingEffects(result.cascade)
+		return savedEffects(result)
 	}
 	if !errors.Is(err, sheeterr.ErrVersionConflict) {
 		return nil, translateRepoErr("update", err)
@@ -618,6 +618,10 @@ func (s *ServiceImpl) Preview(ctx context.Context, cmd PartialUpdateSheetCommand
 	if err != nil {
 		return nil, err
 	}
+	return savedEffects(result)
+}
+
+func savedEffects(result *preparedSave) (map[string]any, error) {
 	effects, err := nestedCascadingEffects(result.cascade)
 	if err != nil {
 		return nil, err

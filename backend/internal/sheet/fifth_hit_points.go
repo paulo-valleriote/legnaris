@@ -82,15 +82,19 @@ func fifthHitPointCurrentPath(templateID string) []string {
 }
 
 func preserveFifthHitPoints(templateID string, before, after, updates map[string]any) (float64, bool) {
-	if fifthHitPointCurrentEdited(templateID, updates) {
+	newCurrent, newMaximum, ok := fifthHitPointValues(templateID, after)
+	if !ok || newMaximum <= 0 {
 		return 0, false
+	}
+	if fifthHitPointCurrentEdited(templateID, updates) {
+		if newCurrent <= newMaximum {
+			return 0, false
+		}
+		setFifthHitPointCurrent(templateID, after, newMaximum)
+		return newMaximum, true
 	}
 	oldCurrent, oldMaximum, ok := fifthHitPointValues(templateID, before)
 	if !ok {
-		return 0, false
-	}
-	newCurrent, newMaximum, ok := fifthHitPointValues(templateID, after)
-	if !ok || newMaximum <= 0 {
 		return 0, false
 	}
 	switch {
@@ -101,4 +105,29 @@ func preserveFifthHitPoints(templateID string, before, after, updates map[string
 	}
 	setFifthHitPointCurrent(templateID, after, newCurrent)
 	return newCurrent, true
+}
+
+func capFifthHitPointCurrent(templateID string, data map[string]any) {
+	current, maximum, ok := fifthHitPointValues(templateID, data)
+	if ok && maximum > 0 && current > maximum {
+		setFifthHitPointCurrent(templateID, data, maximum)
+	}
+}
+
+func fifthHitPointTypedDiffers(templateID string, updates map[string]any, saved float64) bool {
+	var path string
+	switch templateID {
+	case fifthCharacterTemplateID:
+		path = "combat.hp.current"
+	case fifthStatBlockTemplateID:
+		path = "hitPoints.current"
+	default:
+		return false
+	}
+	raw, edited := updates[path]
+	if !edited {
+		return false
+	}
+	typed, ok := maputils.ToFloat64(raw)
+	return !ok || typed != saved
 }
