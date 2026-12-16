@@ -32,8 +32,8 @@ describe('parseCollapsedRecord', () => {
     { name: 'Edge: a JSON scalar falls back to defaults', raw: '7', expected: [] },
     { name: 'Edge: null JSON falls back to defaults', raw: 'null', expected: [] },
     {
-      name: 'Edge: a wrong version falls back to defaults',
-      raw: JSON.stringify({ v: 2, collapsed: ['identity'] }),
+      name: 'Edge: a version that is not 1 or 2 falls back to defaults',
+      raw: JSON.stringify({ v: 3, collapsed: ['identity'] }),
       expected: [],
     },
     {
@@ -119,6 +119,7 @@ describe('the pure view operations', () => {
       onlyPinned: false,
       explainerSeen: false,
       settingsOpen: false,
+      activeTab: null,
     });
   });
 
@@ -136,6 +137,7 @@ describe('the view store', () => {
       onlyPinned: false,
       explainerSeen: false,
       settingsOpen: false,
+      activeTab: null,
     });
   });
 
@@ -161,11 +163,12 @@ describe('the view store', () => {
     store.toggle('identity');
 
     expect(JSON.parse(storage.records.get(viewStorageKey(SHEET)) ?? 'null')).toEqual({
-      v: 1,
+      v: 2,
       collapsed: ['identity'],
       onlyPinned: false,
       explainerSeen: false,
       settingsOpen: false,
+      activeTab: null,
     });
     expect(storage.records.has(viewStorageKey('sheet-2'))).toBe(false);
   });
@@ -216,10 +219,11 @@ describe('the view store', () => {
     store.setOnlyPinned(true);
 
     expect(JSON.parse(storage.records.get(viewStorageKey(SHEET)) ?? 'null')).toEqual({
-      v: 1,
+      v: 2,
       collapsed: [],
       onlyPinned: true,
       explainerSeen: false,
+      activeTab: null,
       settingsOpen: false,
     });
     const reopened = createViewStore({ sheetId: SHEET, sectionKeys: KEYS, storage });
@@ -274,6 +278,7 @@ describe('the view store', () => {
       onlyPinned: false,
       explainerSeen: false,
       settingsOpen: false,
+      activeTab: null,
     });
   });
 
@@ -344,7 +349,7 @@ describe('parseViewRecord', () => {
     { name: 'Edge: a scalar is the default view', raw: '3', expected: DEFAULT_VIEW },
     {
       name: 'Edge: a wrong version drops the filter too',
-      raw: JSON.stringify({ v: 2, collapsed: ['identity'], onlyPinned: true }),
+      raw: JSON.stringify({ v: 3, collapsed: ['identity'], onlyPinned: true }),
       expected: DEFAULT_VIEW,
     },
     {
@@ -384,6 +389,7 @@ describe('parseViewRecord', () => {
         onlyPinned: true,
         explainerSeen: false,
         settingsOpen: false,
+        activeTab: null,
       }),
       expected: {
         collapsed: ['abilities'],
@@ -396,7 +402,10 @@ describe('parseViewRecord', () => {
 
   for (const tc of tests) {
     it(tc.name, () => {
-      expect(parseViewRecord(tc.raw, KNOWN)).toEqual(tc.expected);
+      expect(parseViewRecord(tc.raw, KNOWN)).toEqual({
+        ...(tc.expected as object),
+        activeTab: null,
+      });
     });
   }
 });
