@@ -44,6 +44,17 @@ describe('the demo long rest matches the sheet rules (LGN-633)', () => {
     expect(valueAtPath(cascade, `resources.list.${RESOURCE}.used`)).toBe(0);
   });
 
+  it('Edge: long rest clears death saves', () => {
+    const data = demoData();
+    const status = data.status as { deathSaves: { successes: number; failures: number } };
+    status.deathSaves.successes = 2;
+    status.deathSaves.failures = 1;
+    const cascade = templateResetCascade(FIFTH_DEMO_TEMPLATE, data, 'long_rest');
+
+    expect(valueAtPath(cascade, 'status.deathSaves.successes')).toBe(0);
+    expect(valueAtPath(cascade, 'status.deathSaves.failures')).toBe(0);
+  });
+
   it('Edge: short rest keeps hit points and spell slots, and only resets short-rest resources', () => {
     const data = demoData();
     const set = (path: string, value: unknown) => {
