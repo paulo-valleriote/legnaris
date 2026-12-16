@@ -37,7 +37,9 @@ for (const width of [320, 390, 1280]) {
     await expect(page.getByRole('button', { name: 'Discard' })).toHaveCount(0);
   });
 
-  test(`at ${width} px Short rest applies and keeps hit points (LGN-633)`, async ({ page }) => {
+  test(`at ${width} px Short rest applies on the demo at full hit points (LGN-633)`, async ({
+    page,
+  }) => {
     await openDemo(page, width);
     const bar = page.getByTestId('sheet-reset-actions');
     const current = page
