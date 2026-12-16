@@ -15,6 +15,10 @@
     padding-block-end: 0;
   }
 
+  html:has(.lg-sheet--editor) {
+    scroll-padding-top: calc(var(--lg-size-control) + 120px);
+  }
+
   .lg-sheet--editor .lg-tab-bar {
     position: sticky;
     inset-block-start: 0;

@@ -21,8 +21,8 @@ async function openPendingSheet(page: Page): Promise<void> {
   await expect(page.getByTestId('sheet-pending-card')).toBeVisible();
 }
 
-async function coveredActions(page: Page, { tabs }: { tabs: boolean }): Promise<unknown[]> {
-  return page.evaluate((includeTabs) => {
+async function coveredActions(page: Page): Promise<unknown[]> {
+  return page.evaluate(() => {
     const card = document.querySelector('[data-testid="sheet-pending-card"]');
     if (card === null) {
       return [];
@@ -32,7 +32,6 @@ async function coveredActions(page: Page, { tabs }: { tabs: boolean }): Promise<
       document.querySelectorAll<HTMLElement>('.lg-sheet--editor button, .lg-sheet--editor a'),
     )
       .filter((element) => !card.contains(element))
-      .filter((element) => includeTabs || element.closest('.lg-tab-bar') === null)
       .map((element) => ({ element, box: element.getBoundingClientRect() }))
       .filter(({ box }) => {
         const width = Math.min(cardRect.right, box.right) - Math.max(cardRect.left, box.left);
@@ -46,7 +45,7 @@ async function coveredActions(page: Page, { tabs }: { tabs: boolean }): Promise<
         width: box.width,
         height: box.height,
       }));
-  }, tabs);
+  });
 }
 
 async function expectCardActions(card: Locator): Promise<void> {
@@ -71,6 +70,34 @@ async function expectEveryTabClickable(page: Page): Promise<void> {
   }
 }
 
+const TAB_LABELS = ['Overview', 'Actions', 'Magic', 'Gear', 'Bio', 'Config'];
+
+async function expectNoNonTabCovered(page: Page): Promise<void> {
+  const covered = (await coveredActions(page)) as { label?: string }[];
+  expect(covered.filter((item) => !TAB_LABELS.includes(item.label ?? ''))).toEqual([]);
+}
+
+async function expectFocusClear(page: Page, name: RegExp): Promise<void> {
+  const target = page.getByRole('button', { name }).first();
+  await target.focus();
+  const overlap = await page.evaluate(() => {
+    const active = document.activeElement?.getBoundingClientRect();
+    const band = [
+      document.querySelector('[data-testid="sheet-pending-card"]'),
+      document.querySelector('.lg-tab-bar'),
+    ]
+      .filter((element): element is Element => element !== null)
+      .map((element) => element.getBoundingClientRect());
+    if (active === undefined) {
+      return ['no focus'];
+    }
+    return band
+      .filter((box) => active.bottom > box.top && active.top < box.bottom)
+      .map((box) => box.top);
+  });
+  expect(overlap).toEqual([]);
+}
+
 test.describe('the pending card on narrow phones', () => {
   for (const width of [320, 360, 390]) {
     test(`at ${width} px the card covers no sheet action other than the tab bar at the top of the page`, async ({
@@ -81,16 +108,19 @@ test.describe('the pending card on narrow phones', () => {
 
       const card = page.getByTestId('sheet-pending-card');
       await expectCardActions(card);
-      expect(await coveredActions(page, { tabs: false })).toEqual([]);
+      expect(await coveredActions(page)).toEqual([]);
 
       await card.locator('.lg-pending-card__toggle').click();
       await expect(card.locator('.lg-pending-card__changes')).toBeVisible();
       await expectCardActions(card);
-      expect(await coveredActions(page, { tabs: false })).toEqual([]);
+      await expectNoNonTabCovered(page);
 
       await page.evaluate(() => window.scrollTo(0, 0));
-      expect(await coveredActions(page, { tabs: true })).toEqual([]);
+      expect(await coveredActions(page)).toEqual([]);
       await expectEveryTabClickable(page);
+      await page.getByRole('tab', { name: /^Overview/ }).click();
+      await expectFocusClear(page, /^Roll Initiative/);
+      await expectFocusClear(page, /^Damage 1$/);
 
       await page.getByRole('tab', { name: /^Overview/ }).click();
       await page.evaluate(() => window.scrollTo(0, 800));
