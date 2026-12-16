@@ -188,7 +188,10 @@ Every user has exactly one Plan, Free by default.
 ## Code map
 
 - `web/src/landing/`, `web/src/legal/`, `web/src/catalog/` and `web/src/generate/` —
-  the home pitch, the public live-demo page and its sheet (its long and short rest
+  the home pitch, the public live-demo page and its sheet (its More actions menu has
+  Export JSON, same envelope and file name as the real export, `web/src/landing/demo_export.ts`;
+  its Help opens the same panel; the pending card's `Start my sheet` takes the place of Save and
+  there is no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest
   buttons run the template's `actions` locally in `template_derivation.ts`, with no save
   and no account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
   privacy policy, Template list,

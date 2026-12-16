@@ -5,6 +5,7 @@ import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { fifthDemoCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
 import { PresetPlayView } from '../sheet/preset/play_view';
 import { DemoProvider } from './demo_provider';
+import { DemoSheetTools } from './demo_sheet_tools';
 import { FIFTH_DEMO_SHEET, FIFTH_DEMO_TEMPLATE } from './fifth_demo_character';
 import { templateDerivation } from './template_derivation';
 import './demo_page.css';
@@ -30,15 +31,12 @@ export default function FifthDemoSheet({ onInteract, pendingAction }: FifthDemoS
     >
       <div className="lg-demo-sheet" data-testid="landing-fifth-demo-sheet">
         <fifthCharacterPreset.Header level={2} />
-        <button
-          id="sheet-edit-toggle"
-          type="button"
-          className="lg-button lg-button--outline lg-button--sm"
-          aria-pressed={editing}
-          onClick={() => setEditing((current) => !current)}
-        >
-          {message(editing ? 'sheet.editDone' : 'sheet.edit')}
-        </button>
+        <DemoSheetTools
+          sheet={FIFTH_DEMO_SHEET}
+          helpBoxed={fifthCharacterPreset.helpBoxed}
+          editing={editing}
+          onToggleEditing={() => setEditing((current) => !current)}
+        />
         <PresetPlayView preset={fifthCharacterPreset} />
         <p className="lg-demo__lead" data-testid="landing-fifth-demo-note">
           {message('landing.fifthDemoNote')}
