@@ -1,4 +1,4 @@
-import { Fragment, useState, type ComponentType } from 'react';
+import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
 import { message } from '../../l10n/strings';
 import { TabBar, TabPanel } from '../../ui/tab_bar';
 import { useNarrowViewport } from '../inline_edit';
@@ -103,7 +103,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab }: PresetPlayVie
 
   return (
     <div className={`lg-preset${editing ? '' : ' lg-preset--locked'}`} data-testid="sheet-play">
-      {readOnly ? null : <PendingChangesCard />}
+      {tabs === undefined && !readOnly ? <PendingChangesCard /> : null}
       {tabs !== undefined ? (
         <TabbedBody
           tabs={tabs}
@@ -113,6 +113,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab }: PresetPlayVie
           narrow={narrow}
           components={components}
           columnsClassName={preset.columnsClassName}
+          pendingCard={readOnly ? null : <PendingChangesCard />}
         />
       ) : layout === undefined ? (
         <SectionList keys={preset.sections.map(({ key }) => key)} components={components} />
@@ -140,6 +141,7 @@ function TabbedBody({
   narrow,
   components,
   columnsClassName,
+  pendingCard,
 }: {
   readonly tabs: readonly PresetTab[];
   readonly activeTab?: string;
@@ -148,7 +150,27 @@ function TabbedBody({
   readonly narrow: boolean;
   readonly components: ReadonlyMap<string, ComponentType>;
   readonly columnsClassName?: string;
+  readonly pendingCard: ReactNode;
 }) {
+  const bandRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const band = bandRef.current;
+    if (band === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const apply = () =>
+      document.documentElement.style.setProperty(
+        '--lg-preset-band-height',
+        `${band.getBoundingClientRect().height}px`,
+      );
+    apply();
+    const observer = new ResizeObserver(apply);
+    observer.observe(band);
+    return () => {
+      observer.disconnect();
+      document.documentElement.style.removeProperty('--lg-preset-band-height');
+    };
+  }, []);
   const current = resolveTab(tabs, activeTab, defaultTab);
   if (current === undefined) {
     return null;
@@ -157,13 +179,16 @@ function TabbedBody({
 
   return (
     <>
-      <TabBar
-        label={message('sheet.tabs.label')}
-        tabs={tabs.map((tab) => ({ id: tab.id, label: message(tab.label) }))}
-        activeId={current.id}
-        idPrefix={TAB_ID_PREFIX}
-        onSelect={(id) => onSelectTab?.(id)}
-      />
+      <div className="lg-preset__band" ref={bandRef}>
+        <TabBar
+          label={message('sheet.tabs.label')}
+          tabs={tabs.map((tab) => ({ id: tab.id, label: message(tab.label) }))}
+          activeId={current.id}
+          idPrefix={TAB_ID_PREFIX}
+          onSelect={(id) => onSelectTab?.(id)}
+        />
+        {pendingCard}
+      </div>
       {tabs.map((tab) => (
         <TabPanel
           key={tab.id}

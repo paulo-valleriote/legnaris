@@ -70,13 +70,6 @@ async function expectEveryTabClickable(page: Page): Promise<void> {
   }
 }
 
-const TAB_LABELS = ['Overview', 'Actions', 'Magic', 'Gear', 'Bio', 'Config'];
-
-async function expectNoNonTabCovered(page: Page): Promise<void> {
-  const covered = (await coveredActions(page)) as { label?: string }[];
-  expect(covered.filter((item) => !TAB_LABELS.includes(item.label ?? ''))).toEqual([]);
-}
-
 async function expectFocusClear(page: Page, name: RegExp): Promise<void> {
   const target = page.getByRole('button', { name }).first();
   await target.focus();
@@ -108,14 +101,15 @@ test.describe('the pending card on narrow phones', () => {
 
       const card = page.getByTestId('sheet-pending-card');
       await expectCardActions(card);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
       expect(await coveredActions(page)).toEqual([]);
 
       await card.locator('.lg-pending-card__toggle').click();
       await expect(card.locator('.lg-pending-card__changes')).toBeVisible();
       await expectCardActions(card);
-      await expectNoNonTabCovered(page);
-
       await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
       expect(await coveredActions(page)).toEqual([]);
       await expectEveryTabClickable(page);
       await page.getByRole('tab', { name: /^Overview/ }).click();

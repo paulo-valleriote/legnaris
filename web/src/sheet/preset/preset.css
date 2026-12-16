@@ -16,19 +16,20 @@
   }
 
   html:has(.lg-sheet--editor) {
-    scroll-padding-top: calc(var(--lg-size-control) + 120px);
+    scroll-padding-top: var(--lg-preset-band-height, 160px);
   }
 
-  .lg-sheet--editor .lg-tab-bar {
+  .lg-sheet--editor .lg-preset__band {
     position: sticky;
     inset-block-start: 0;
     z-index: 14;
+    display: flex;
+    flex-direction: column;
   }
 
-  .lg-sheet--editor .lg-pending-card:not(.lg-pending-card--saved) {
-    position: sticky;
+  .lg-sheet--editor .lg-preset__band .lg-pending-card:not(.lg-pending-card--saved) {
+    position: static;
     inset: auto;
-    inset-block-start: var(--lg-size-control);
     max-inline-size: none;
     margin-inline: 0;
   }
