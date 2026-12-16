@@ -21,8 +21,8 @@ async function openPendingSheet(page: Page): Promise<void> {
   await expect(page.getByTestId('sheet-pending-card')).toBeVisible();
 }
 
-async function coveredActions(page: Page): Promise<unknown[]> {
-  return page.evaluate(() => {
+async function coveredActions(page: Page, { tabs }: { tabs: boolean }): Promise<unknown[]> {
+  return page.evaluate((includeTabs) => {
     const card = document.querySelector('[data-testid="sheet-pending-card"]');
     if (card === null) {
       return [];
@@ -32,6 +32,7 @@ async function coveredActions(page: Page): Promise<unknown[]> {
       document.querySelectorAll<HTMLElement>('.lg-sheet--editor button, .lg-sheet--editor a'),
     )
       .filter((element) => !card.contains(element))
+      .filter((element) => includeTabs || element.closest('.lg-tab-bar') === null)
       .map((element) => ({ element, box: element.getBoundingClientRect() }))
       .filter(({ box }) => {
         const width = Math.min(cardRect.right, box.right) - Math.max(cardRect.left, box.left);
@@ -45,7 +46,7 @@ async function coveredActions(page: Page): Promise<unknown[]> {
         width: box.width,
         height: box.height,
       }));
-  });
+  }, tabs);
 }
 
 async function expectCardActions(card: Locator): Promise<void> {
@@ -60,9 +61,19 @@ async function expectCardActions(card: Locator): Promise<void> {
   }
 }
 
+async function expectEveryTabClickable(page: Page): Promise<void> {
+  const tabs = page.getByRole('tab');
+  const count = await tabs.count();
+  expect(count).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    await tabs.nth(index).click();
+    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true');
+  }
+}
+
 test.describe('the pending card on narrow phones', () => {
   for (const width of [320, 360, 390]) {
-    test(`at ${width} px the card covers no sheet action at the top of the page`, async ({
+    test(`at ${width} px the card covers no sheet action other than the tab bar at the top of the page`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -70,12 +81,16 @@ test.describe('the pending card on narrow phones', () => {
 
       const card = page.getByTestId('sheet-pending-card');
       await expectCardActions(card);
-      expect(await coveredActions(page)).toEqual([]);
+      expect(await coveredActions(page, { tabs: false })).toEqual([]);
 
       await card.locator('.lg-pending-card__toggle').click();
       await expect(card.locator('.lg-pending-card__changes')).toBeVisible();
       await expectCardActions(card);
-      expect(await coveredActions(page)).toEqual([]);
+      expect(await coveredActions(page, { tabs: false })).toEqual([]);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      expect(await coveredActions(page, { tabs: true })).toEqual([]);
+      await expectEveryTabClickable(page);
 
       await page.evaluate(() => window.scrollTo(0, 800));
       await page.waitForTimeout(250);
@@ -83,6 +98,10 @@ test.describe('the pending card on narrow phones', () => {
       const sticky = (await card.boundingBox())!;
       expect(sticky.y).toBeGreaterThanOrEqual(-0.5);
       expect(sticky.y).toBeLessThanOrEqual(0.5);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
+      await expectEveryTabClickable(page);
     });
   }
 });
