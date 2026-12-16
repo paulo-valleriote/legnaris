@@ -34,6 +34,7 @@ test.describe('the Roll mode on phones (LGN-667)', () => {
 
     await advantage.click();
     await expect(page.getByRole('menu')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'More' }).first()).toBeFocused();
     await page.getByRole('button', { name: 'More' }).first().click();
     await expect(
       page.getByRole('menuitemradio', { name: 'Advantage', exact: true }),

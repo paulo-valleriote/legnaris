@@ -58,6 +58,7 @@ describe('the Roll mode in the More menu on phones (LGN-667)', () => {
     await user.click(modeItem('advantage'));
 
     expect(screen.queryByRole('menu')).toBeNull();
+    expect(trigger()).toHaveFocus();
     await user.click(trigger());
     expect(modeItem('advantage')).toHaveAttribute('aria-checked', 'true');
     expect(modeItem('normal')).toHaveAttribute('aria-checked', 'false');
