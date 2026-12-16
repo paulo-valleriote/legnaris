@@ -475,6 +475,8 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   The public landing demo uses `fifthDemoCharacterConfig`, the shared preset without the
   `identity.pendingChoices` field, so the demo stays a finished character while the real sheet
   keeps the choices.
+  Known difference: the demo hides `identity.pendingChoices` because it is a finished character;
+  the real sheet fills that field only for AI drafts with unresolved choices.
 - **Abilities** — `abilities.<ability>.score` is entered (default 10) and
   `abilities.<ability>.mod` is `floor((score - 10) / 2)`.
 - **Saves** — `saves.<ability>.prof` (numeric 0/1 flag), `.misc` (entered) and `.total`
