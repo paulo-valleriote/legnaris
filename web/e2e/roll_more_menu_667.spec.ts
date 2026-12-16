@@ -1,0 +1,65 @@
+import { expect, test } from '@playwright/test';
+import type { Page } from '@playwright/test';
+import { seedSession } from './auth_seed';
+import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
+
+test.use({ serviceWorkers: 'block' });
+
+async function openRealSheet(page: Page, width: number) {
+  await page.setViewportSize({ width, height: 844 });
+  await seedSession(page);
+  await page.route('**/templates/*', (route) => route.fulfill({ json: { data: FIFTH_TEMPLATE } }));
+  await page.route('**/templates', (route) => route.fulfill({ json: { data: [FIFTH_TEMPLATE] } }));
+  await page.route('**/sheets/*', (route) =>
+    route.request().resourceType() === 'document'
+      ? route.fallback()
+      : route.fulfill({ json: { data: FIFTH_SHEET } }),
+  );
+  await page.goto(`/sheets/${FIFTH_SHEET_ID}`);
+  await expect(page.getByTestId('sheet-play')).toBeVisible();
+}
+
+test.describe('the Roll mode on phones (LGN-667)', () => {
+  test('at 390 px the header has no roll bar and the More menu lists the modes', async ({
+    page,
+  }) => {
+    await openRealSheet(page, 390);
+
+    await expect(page.getByTestId('compose-roll-mode')).toBeHidden();
+    await page.getByRole('button', { name: 'More' }).first().click();
+    const advantage = page.getByRole('menuitemradio', { name: 'Advantage', exact: true });
+    await expect(advantage).toBeVisible();
+    const box = await advantage.boundingBox();
+    expect(box!.height).toBeGreaterThanOrEqual(44);
+
+    await advantage.click();
+    await expect(page.getByRole('menu')).toHaveCount(0);
+    await page.getByRole('button', { name: 'More' }).first().click();
+    await expect(
+      page.getByRole('menuitemradio', { name: 'Advantage', exact: true }),
+    ).toHaveAttribute('aria-checked', 'true');
+  });
+
+  test('at 1280 px the header keeps the roll bar and the More menu has no modes', async ({
+    page,
+  }) => {
+    await openRealSheet(page, 1280);
+
+    await expect(page.getByTestId('compose-roll-mode')).toBeVisible();
+    await page.getByRole('button', { name: 'More' }).first().click();
+    await expect(page.getByRole('menuitem', { name: 'Export JSON' })).toBeVisible();
+    await expect(page.getByRole('menuitemradio')).toHaveCount(0);
+  });
+
+  test('at 390 px the demo More menu keeps Export JSON and adds the roll modes', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/demo');
+
+    await page.getByRole('button', { name: 'More' }).first().click();
+    await expect(page.getByRole('menuitem', { name: 'Export JSON' })).toBeVisible();
+    await expect(page.getByRole('menuitemradio', { name: 'Advantage', exact: true })).toBeVisible();
+    await expect(page.getByRole('menuitem', { name: 'Delete sheet' })).toHaveCount(0);
+  });
+});

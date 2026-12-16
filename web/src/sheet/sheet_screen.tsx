@@ -96,6 +96,7 @@ import { HelpPanel, HelpToggle } from './sheet_help';
 import { SheetCampaignButton } from './sheet_campaign_button';
 import { downloadJson, sheetExportName } from './export_file';
 import { SheetMoreMenu } from './sheet_more_menu';
+import { RollModeMenuItems } from './preset/roll_mode_menu';
 import type { SheetOpenResult } from './sheet_open';
 import { useSheetOpen } from './sheet_open';
 import { ResetActions, newResetRequestID } from './reset_actions';
@@ -982,6 +983,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
               )}
               <SheetMoreMenu
                 busy={exporting || duplicating}
+                extraItems={preset?.hasRollMode ? <RollModeMenuItems /> : undefined}
                 actions={[
                   {
                     id: 'export',

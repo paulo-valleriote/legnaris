@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { MoreIcon } from '../ui/icons';
@@ -15,9 +15,10 @@ export interface SheetMenuAction {
 export interface SheetMoreMenuProps {
   readonly actions: readonly SheetMenuAction[];
   readonly busy: boolean;
+  readonly extraItems?: ReactNode;
 }
 
-export function SheetMoreMenu({ actions, busy }: SheetMoreMenuProps) {
+export function SheetMoreMenu({ actions, busy, extraItems }: SheetMoreMenuProps) {
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -79,8 +80,10 @@ export function SheetMoreMenu({ actions, busy }: SheetMoreMenuProps) {
   }
 
   const navigate = (event: KeyboardEvent<HTMLDivElement>) => {
-    const items = itemRefs.current.filter(
-      (item): item is HTMLButtonElement => item !== null && !item.disabled,
+    const items = Array.from(
+      event.currentTarget.querySelectorAll<HTMLButtonElement>(
+        '[role="menuitem"]:not(:disabled), [role="menuitemradio"]:not(:disabled)',
+      ),
     );
     const current = items.indexOf(document.activeElement as HTMLButtonElement);
 
@@ -130,6 +133,11 @@ export function SheetMoreMenu({ actions, busy }: SheetMoreMenuProps) {
           aria-label={message('sheet.more')}
           tabIndex={-1}
           onKeyDown={navigate}
+          onClick={(event) => {
+            if (event.target instanceof Element && event.target.closest('[role="menuitemradio"]')) {
+              close(true);
+            }
+          }}
         >
           {actions.map((action, index) => (
             <button
@@ -149,6 +157,7 @@ export function SheetMoreMenu({ actions, busy }: SheetMoreMenuProps) {
               {action.label}
             </button>
           ))}
+          {extraItems}
         </div>
       ) : null}
     </div>

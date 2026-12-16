@@ -358,3 +358,13 @@
   background-color: transparent;
   cursor: default;
 }
+
+.lg-sheet__more-roll {
+  display: flex;
+  flex-direction: column;
+  border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-sheet__more-roll .lg-sheet__more-item[aria-checked='true'] {
+  font-weight: var(--lg-font-weight-semibold);
+}
