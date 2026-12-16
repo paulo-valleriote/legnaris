@@ -1,3 +1,4 @@
+import { fieldElement } from './preset_tabs';
 import { startEditing } from './start_editing';
 import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -54,9 +55,7 @@ async function openGeneric() {
 }
 
 function levelInput(): HTMLElement {
-  return within(
-    document.querySelector<HTMLElement>('[data-field-path="identity.level"]') as HTMLElement,
-  ).getByRole('textbox');
+  return within(fieldElement('identity.level')).getByRole('textbox');
 }
 
 describe('sheet screen without a mode toggle', () => {

@@ -633,12 +633,14 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     editStore.subscribeMarks,
     () => editStore.getState().previewMarks,
   );
+  const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id), [preset]);
   const view = useSheetView({
     sheetId,
     sections: mainSections,
     arrangement,
     arranging,
     marks,
+    tabIds,
   });
   const hasCalculated = useMemo(
     () => sections.some((section) => section.leaves.some((leaf) => !leaf.schema.isEditable)),
@@ -1088,7 +1090,11 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
         </div>
       ) : preset !== undefined ? (
         <DiceProvider value={diceValue}>
-          <PresetPlayView preset={preset} />
+          <PresetPlayView
+            preset={preset}
+            activeTab={view.state.activeTab ?? undefined}
+            onSelectTab={view.store.selectTab}
+          />
         </DiceProvider>
       ) : (
         <ArrangeProvider store={layoutStore}>

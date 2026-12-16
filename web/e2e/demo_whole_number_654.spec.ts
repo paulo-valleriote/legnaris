@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealInTabs } from './sheet_tabs';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -26,6 +27,7 @@ for (const width of [320, 390, 1280]) {
     }) => {
       await openDemo(page, width);
       const input = page.locator(`input[aria-label="${label}"]`).first();
+      await revealInTabs(page, input);
       await input.evaluate((el) => {
         let details = el.closest('details');
         while (details) {

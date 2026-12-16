@@ -60,9 +60,40 @@ async function expectCardActions(card: Locator): Promise<void> {
   }
 }
 
+async function expectEveryTabClickable(page: Page): Promise<void> {
+  const tabs = page.getByRole('tab');
+  const count = await tabs.count();
+  expect(count).toBeGreaterThan(0);
+  for (let index = 0; index < count; index += 1) {
+    await tabs.nth(index).click();
+    await expect(tabs.nth(index)).toHaveAttribute('aria-selected', 'true');
+  }
+}
+
+async function expectFocusClear(page: Page, name: RegExp): Promise<void> {
+  const target = page.getByRole('button', { name }).first();
+  await target.focus();
+  const overlap = await page.evaluate(() => {
+    const active = document.activeElement?.getBoundingClientRect();
+    const band = [
+      document.querySelector('[data-testid="sheet-pending-card"]'),
+      document.querySelector('.lg-tab-bar'),
+    ]
+      .filter((element): element is Element => element !== null)
+      .map((element) => element.getBoundingClientRect());
+    if (active === undefined) {
+      return ['no focus'];
+    }
+    return band
+      .filter((box) => active.bottom > box.top && active.top < box.bottom)
+      .map((box) => box.top);
+  });
+  expect(overlap).toEqual([]);
+}
+
 test.describe('the pending card on narrow phones', () => {
   for (const width of [320, 360, 390]) {
-    test(`at ${width} px the card covers no sheet action at the top of the page`, async ({
+    test(`at ${width} px the card covers no sheet action other than the tab bar at the top of the page`, async ({
       page,
     }) => {
       await page.setViewportSize({ width, height: 844 });
@@ -70,19 +101,35 @@ test.describe('the pending card on narrow phones', () => {
 
       const card = page.getByTestId('sheet-pending-card');
       await expectCardActions(card);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
       expect(await coveredActions(page)).toEqual([]);
 
       await card.locator('.lg-pending-card__toggle').click();
       await expect(card.locator('.lg-pending-card__changes')).toBeVisible();
       await expectCardActions(card);
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
       expect(await coveredActions(page)).toEqual([]);
+      await expectEveryTabClickable(page);
+      await page.getByRole('tab', { name: /^Overview/ }).click();
+      await expectFocusClear(page, /^Roll Initiative/);
+      await expectFocusClear(page, /^Damage 1$/);
 
+      await page.getByRole('tab', { name: /^Overview/ }).click();
       await page.evaluate(() => window.scrollTo(0, 800));
       await page.waitForTimeout(250);
 
       const sticky = (await card.boundingBox())!;
-      expect(sticky.y).toBeGreaterThanOrEqual(-0.5);
-      expect(sticky.y).toBeLessThanOrEqual(0.5);
+      const tabBar = (await page.locator('.lg-tab-bar').boundingBox())!;
+      expect(tabBar.y).toBeGreaterThanOrEqual(-0.5);
+      expect(tabBar.y).toBeLessThanOrEqual(0.5);
+      expect(sticky.y).toBeGreaterThanOrEqual(tabBar.y + tabBar.height - 0.5);
+      expect(sticky.y).toBeLessThanOrEqual(tabBar.y + tabBar.height + 0.5);
+
+      await page.evaluate(() => window.scrollTo(0, 0));
+      await page.waitForTimeout(250);
+      await expectEveryTabClickable(page);
     });
   }
 });

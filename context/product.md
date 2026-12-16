@@ -197,6 +197,7 @@ Every user has exactly one Plan, Free by default.
   privacy policy, Template list,
   creation dialog, the reusable sign-up CTA intent and its post-auth 5E Character sheet
   starter, and the AI draft.
+  The 5E sheet and its demo group the Play view into six tabs (Overview, Actions, Magic, Gear, Bio, Config); the demo opens on Overview in read mode and the rests, Export JSON, Help and Start my sheet work on any tab (LGN-659a).
 - `web/src/sheet/`, `web/src/library/` and `web/src/plans/` — play view, edit, preview,
   layout, dice, local drafts, Plan display, checkout, cancellation and refund.
 - `web/src/campaign/` and `web/src/join/` — Campaign management, invite and GM view.

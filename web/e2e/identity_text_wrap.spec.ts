@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { seedSession } from './auth_seed';
 import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
+import { openSheetTab } from './sheet_tabs';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -55,6 +56,7 @@ async function openSheet(page: Page): Promise<void> {
 
   await page.goto(`/sheets/${FIFTH_SHEET_ID}`);
   await expect(page.getByRole('heading', { name: 'Brenna' })).toBeVisible();
+  await openSheetTab(page, 'Bio');
   await page.getByTestId('compose-fields-identity').locator('summary').click();
 }
 

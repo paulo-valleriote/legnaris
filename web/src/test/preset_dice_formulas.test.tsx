@@ -18,6 +18,7 @@ import {
 import { createFakeTransport, successOutcome } from './fake_transport';
 import { renderPreset } from './preset_fixtures';
 import { renderApp } from './render';
+import { openTab } from './preset_tabs';
 
 vi.setConfig({ testTimeout: 15_000 });
 
@@ -25,10 +26,16 @@ const BASE_URL = 'http://api.test';
 
 afterEach(cleanup);
 
+function findDiceDetails(): HTMLDetailsElement | null {
+  return document.querySelector<HTMLDetailsElement>('[data-testid="compose-dice-formulas"]');
+}
+
 function diceDetails(): HTMLDetailsElement {
-  const details = document.querySelector<HTMLDetailsElement>(
-    '[data-testid="compose-dice-formulas"]',
-  );
+  let details = findDiceDetails();
+  if (details === null) {
+    openTab(message('sheet.tabs.config'));
+    details = findDiceDetails();
+  }
   if (details === null) {
     throw new Error('no dice formulas details');
   }

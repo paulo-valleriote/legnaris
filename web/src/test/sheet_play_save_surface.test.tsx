@@ -1,3 +1,4 @@
+import { openTabHolding } from './preset_tabs';
 import { startEditing } from './start_editing';
 import { editName } from './dice_names';
 import { readFileSync } from 'node:fs';
@@ -53,7 +54,12 @@ async function openFifth(options: OpenOptions = {}) {
 }
 
 function fieldRow(path: string): HTMLElement {
-  const row = document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  const find = () => document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  let row = find();
+  if (row === null) {
+    openTabHolding(path);
+    row = find();
+  }
   if (row === null) {
     throw new Error(`missing field row ${path}`);
   }
@@ -407,8 +413,9 @@ describe('the preset save surface', () => {
   });
 
   it('Edge: on a phone the pending card sits at the top without a bottom reserve', () => {
+    expect(presetCss).toMatch(/\.lg-preset__band\s*\{[^}]*position:\s*sticky/);
     expect(presetCss).toMatch(
-      /\.lg-sheet--editor \.lg-pending-card:not\(\.lg-pending-card--saved\)\s*\{[^}]*position:\s*sticky/,
+      /\.lg-sheet--editor \.lg-preset__band \.lg-pending-card:not\(\.lg-pending-card--saved\)\s*\{[^}]*position:\s*static/,
     );
     expect(presetCss).toMatch(
       /\.lg-preset--pending-card:not\(:has\(\.lg-pending-card--saved\)\)\s*\{\s*padding-block-end:\s*0;/,

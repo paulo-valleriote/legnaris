@@ -1,3 +1,4 @@
+import { openTabHolding } from './preset_tabs';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
@@ -335,6 +336,7 @@ describe.each(configs)(
 
     it('Happy path: the Record Add and Remove work with Enter and Space', async () => {
       const { container } = renderConfig(config, template(), sheet());
+      openTabHolding('inventory');
       const rows = () => container.querySelectorAll('[data-testid="compose-record-row"]').length;
       const before = rows();
 
@@ -374,6 +376,7 @@ describe.each(configs)(
         },
       );
 
+      openTabHolding('rests');
       const longRest = within(container).getByRole('button', { name: 'Long rest' });
       await press(longRest, 'Enter');
       expect(run).toHaveBeenCalledTimes(1);

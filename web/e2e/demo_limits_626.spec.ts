@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealInTabs } from './sheet_tabs';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -7,6 +8,7 @@ async function openField(page: Page, label: string) {
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
   const field = page.locator(`input[aria-label="${label}"]`).first();
+  await revealInTabs(page, field);
   await field.evaluate((el) => {
     let details = el.closest('details');
     while (details) {

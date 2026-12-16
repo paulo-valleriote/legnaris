@@ -1,3 +1,4 @@
+import { fieldElement } from './preset_tabs';
 import { startEditing } from './start_editing';
 import { describe, expect, it, vi } from 'vitest';
 import { cleanup, screen, within } from '@testing-library/react';
@@ -83,9 +84,7 @@ describe('the preset review surface', () => {
   it('Edge: a preset draws no footer, even with pending changes', async () => {
     const { user } = await openPreset();
 
-    const level = within(
-      document.querySelector<HTMLElement>('[data-field-path="identity.level"]') as HTMLElement,
-    ).getByRole('textbox');
+    const level = within(fieldElement('identity.level')).getByRole('textbox');
     await user.clear(level);
     await user.type(level, '6');
 

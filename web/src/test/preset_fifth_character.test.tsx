@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { ResetAction } from '../api/models/template';
 import { parseTemplateDetail } from '../api/models/template';
@@ -14,6 +14,7 @@ import { PRESET_CONFIGS } from '../sheet/preset/registry';
 import { numberValue } from '../sheet/preset/values';
 import { setViewportWidth } from './match_media';
 import { renderPreset } from './preset_fixtures';
+import { openTab } from './preset_tabs';
 import goldenCharacter from '../../../testdata/templates/fifth_character_v1.json';
 
 const TEMPLATE_ID = 'fifth_character_v1';
@@ -99,10 +100,21 @@ function fifthSheet(spellcasting?: Record<string, unknown>): Sheet {
 
 function renderSlots(spellcasting?: Record<string, unknown>) {
   const preset = presetFromConfig(fifthCharacterConfig);
-  return renderPreset(<PresetPlayView preset={preset} />, {
+  const rendered = renderPreset(<PresetPlayView preset={preset} />, {
     template: goldenTemplate(),
     sheet: fifthSheet(spellcasting),
   });
+  openTab(message('sheet.tabs.magic'));
+  return rendered;
+}
+
+function countAcrossTabs(selector: string): number {
+  let total = 0;
+  for (const tab of screen.getAllByRole('tab')) {
+    fireEvent.click(tab);
+    total += document.querySelectorAll(selector).length;
+  }
+  return total;
 }
 
 function resetBinding(
@@ -161,22 +173,22 @@ describe('the 5E Character preset config', () => {
         )
         .filter((slot) => limitOf(slot.max) > 0).length;
 
-    expect(document.querySelectorAll('.lg-compose-pips')).toHaveLength(pipsCount);
+    expect(countAcrossTabs('.lg-compose-pips')).toBe(pipsCount);
     expect(screen.queryByText('Level 9 spell slots spent')).not.toBeInTheDocument();
     expect(screen.queryByText(messageWith('sheet.play.level', { count: 9 }))).toBeNull();
-    expect(document.querySelectorAll('[data-testid="compose-record-table"]')).toHaveLength(
+    expect(countAcrossTabs('[data-testid="compose-record-table"]')).toBe(
       pieces.filter((piece) => piece.kind === 'recordTable').length,
     );
-    expect(document.querySelectorAll('[data-testid="compose-stat-pills"]')).toHaveLength(
+    expect(countAcrossTabs('[data-testid="compose-stat-pills"]')).toBe(
       pieces.filter((piece) => piece.kind === 'statPills').length,
     );
+    openTab(message('sheet.tabs.overview'));
     expect(screen.getByTestId('compose-hit-points')).toBeInTheDocument();
     expect(screen.getByTestId('compose-ability-grid')).toBeInTheDocument();
     expect(screen.getByTestId('compose-save-list')).toBeInTheDocument();
     expect(screen.getByTestId('compose-skill-list')).toBeInTheDocument();
     expect(screen.getByTestId('compose-conditions')).toBeInTheDocument();
     expect(screen.queryAllByTestId('compose-record-row')).toHaveLength(0);
-    expect(screen.getByRole('group', { name: message('sheet.reset.group') })).toBeInTheDocument();
     expect(screen.queryByTestId('compose-roll-mode')).toBeNull();
     expect(document.querySelector('.lg-preset__columns--compose')).not.toBeNull();
   });
@@ -206,20 +218,31 @@ describe('the 5E Character preset config', () => {
       blocks.flatMap((block) =>
         block.columns === undefined ? [...(block.sections ?? [])] : block.columns.flat(),
       );
+    const tabBlocks = (preset.tabs ?? []).flatMap((tab) => [...tab.blocks]);
 
-    expect(placed(preset.layout ?? []).sort()).toEqual([...sectionKeys].sort());
-    expect(placed(preset.narrowLayout ?? []).sort()).toEqual([...sectionKeys].sort());
+    expect(preset.tabs?.map((tab) => tab.id)).toEqual([
+      'overview',
+      'actions',
+      'magic',
+      'gear',
+      'bio',
+      'config',
+    ]);
+    expect(placed(tabBlocks).sort()).toEqual([...sectionKeys].sort());
   });
 
-  it('Happy path: the phone Play opens on hit points, then death saves and hit dice', () => {
+  it('Happy path: the phone Play opens on Overview, then Actions lists death saves and hit dice', () => {
     setViewportWidth(390);
     renderPlay();
 
-    const order = Array.from(document.querySelectorAll('[data-preset-section]'))
-      .map((section) => section.getAttribute('data-preset-section'))
-      .slice(0, 4);
-    expect(order).toEqual([
-      'hitPoints',
+    const sections = () =>
+      Array.from(document.querySelectorAll('[data-preset-section]')).map((section) =>
+        section.getAttribute('data-preset-section'),
+      );
+    expect(sections().slice(0, 2)).toEqual(['vitals', 'hitPoints']);
+
+    openTab(message('sheet.tabs.actions'));
+    expect(sections().slice(2, 5)).toEqual([
       'deathSavesSuccesses',
       'deathSavesFailures',
       'hitDicePrimary',
@@ -259,6 +282,8 @@ describe('the 5E Character preset config', () => {
     const user = userEvent.setup();
     const { run } = renderPlay();
 
+    openTab(message('sheet.tabs.actions'));
+    expect(screen.getByRole('group', { name: message('sheet.reset.group') })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Long rest' }));
 
     expect(run).toHaveBeenCalledTimes(1);

@@ -1,3 +1,5 @@
+import { message } from '../l10n/strings';
+import { openTab } from './preset_tabs';
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { CAMPAIGN_ID, baseRoutes, campaignView, clientFor, ok, scripted } from './campaign_helpers';
@@ -131,6 +133,7 @@ describe('read-only sheet layout for another user', () => {
     expect(await screen.findByTestId('sheet-play')).toBeInTheDocument();
     expect(document.querySelectorAll('.lg-compose-condition[data-on]')).toHaveLength(1);
     expect(document.querySelectorAll('.lg-compose-flag[data-on]').length).toBeGreaterThan(0);
+    openTab(message('sheet.tabs.actions'));
     expect(document.querySelectorAll('.lg-compose-pip[data-on]').length).toBeGreaterThanOrEqual(2);
     const labelled = Array.from(document.querySelectorAll('span[aria-label]'));
     const bare = labelled.find((span) => span.getAttribute('role') === null);

@@ -15,10 +15,21 @@
     padding-block-end: 0;
   }
 
-  .lg-sheet--editor .lg-pending-card:not(.lg-pending-card--saved) {
+  html:has(.lg-preset__band) {
+    scroll-padding-top: var(--lg-preset-band-height, 160px);
+  }
+
+  .lg-preset__band {
     position: sticky;
-    inset: auto;
     inset-block-start: 0;
+    z-index: 14;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .lg-sheet--editor .lg-preset__band .lg-pending-card:not(.lg-pending-card--saved) {
+    position: static;
+    inset: auto;
     max-inline-size: none;
     margin-inline: 0;
   }

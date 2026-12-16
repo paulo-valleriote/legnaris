@@ -121,7 +121,13 @@ describe('the prepared 5E Character demo', () => {
     expect(screen.getByTestId('compose-skill-list')).toBeInTheDocument();
     expect(screen.getByTestId('compose-conditions')).toBeInTheDocument();
     expect(screen.getByTestId('compose-hit-points')).toBeInTheDocument();
-    expect(screen.getAllByTestId('compose-record-table')).toHaveLength(5);
+    let recordTables = 0;
+    for (const tab of screen.getAllByRole('tab')) {
+      await user.click(tab);
+      recordTables += screen.queryAllByTestId('compose-record-table').length;
+    }
+    expect(recordTables).toBe(5);
+    await user.click(screen.getByRole('tab', { name: message('sheet.tabs.bio') }));
     expect(screen.getAllByText('Cleric').length).toBeGreaterThan(0);
     expect(
       within(
