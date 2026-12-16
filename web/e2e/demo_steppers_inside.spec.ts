@@ -1,10 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealInTabs } from './sheet_tabs';
 
 async function openLevel(page: Page, width: number) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
-  const field = page.locator('input[aria-label="Level"]').first();
+  const field = page
+    .locator('li[data-field-path="identity.level"] input[aria-label="Level"]')
+    .first();
+  await revealInTabs(page, field);
   await field.evaluate((el) => {
     let details = el.closest('details');
     while (details) {
@@ -57,6 +61,7 @@ for (const width of [320, 390, 1280]) {
     await page.goto('/demo');
     await page.locator('#sheet-edit-toggle').click();
     const xp = page.locator('input[aria-label="Experience points"]').first();
+    await revealInTabs(page, xp);
     await xp.evaluate((el) => {
       let details = el.closest('details');
       while (details) {

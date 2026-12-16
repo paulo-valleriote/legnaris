@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { seedSession } from './auth_seed';
+import { openSheetTab } from './sheet_tabs';
 import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
 
 test.use({ serviceWorkers: 'block' });
@@ -83,6 +84,7 @@ test.describe('the sheet journey', () => {
   test('a person sees the armor base only for an armor that uses it', async ({ page }) => {
     await openSheet(page);
     await page.getByRole('button', { name: 'Edit sheet' }).click();
+    await openSheetTab(page, 'Config');
 
     const armor = page.getByTestId('compose-fields-armorSetup');
     await armor.locator('summary').click();
@@ -101,6 +103,7 @@ test.describe('the sheet journey', () => {
   test('a person writes several pending choices in one box', async ({ page }) => {
     const recorded = await openSheet(page);
     await page.getByRole('button', { name: 'Edit sheet' }).click();
+    await openSheetTab(page, 'Bio');
 
     const identity = page.getByTestId('compose-fields-identity');
     await identity.locator('summary').click();

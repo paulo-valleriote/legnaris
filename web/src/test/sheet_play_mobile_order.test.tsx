@@ -4,7 +4,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import { createApiClient } from '../api/client';
+import { message } from '../l10n/strings';
 import { fifthCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
+import type { PresetLayoutBlock } from '../sheet/preset/types';
 import {
   FIFTH_CHARACTER_SHEET_ID,
   fifthCharacterSheetPayload,
@@ -13,13 +15,14 @@ import {
 import { createFakeTransport, successOutcome } from './fake_transport';
 import { setViewportWidth } from './match_media';
 import { renderApp } from './render';
+import { openTab } from './preset_tabs';
 
 const BASE_URL = 'http://api.test';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const presetCss = readFileSync(path.resolve(here, '../sheet/preset/preset.css'), 'utf8');
 
-function narrowSections(): string[] {
-  return (fifthCharacterConfig.narrowLayout ?? []).flatMap((block) =>
+function tabSections(blocks: readonly PresetLayoutBlock[]): string[] {
+  return blocks.flatMap((block) =>
     'columns' in block ? block.columns.flat() : [...block.sections],
   );
 }
@@ -45,10 +48,13 @@ function sectionOrder(): string[] {
 }
 
 describe('the mobile preset section order', () => {
-  it('Happy path: phone DOM order follows the narrow layout', async () => {
+  it('Happy path: phone DOM order follows each tab as one column', async () => {
     await openFifth(390);
 
-    expect(sectionOrder()).toEqual(narrowSections());
+    for (const tab of fifthCharacterConfig.tabs ?? []) {
+      openTab(message(tab.label));
+      expect(sectionOrder()).toEqual(tabSections(tab.blocks));
+    }
   });
 
   it('Happy path: keyboard tab order follows the mobile visual order', async () => {
@@ -63,7 +69,8 @@ describe('the mobile preset section order', () => {
       (element) =>
         !element.hasAttribute('disabled') &&
         element.getAttribute('tabindex') !== '-1' &&
-        element.closest('[hidden]') === null,
+        element.closest('[hidden]') === null &&
+        element.closest('[role="tablist"]') === null,
     );
 
     const reached = focusables.map((element) => {
@@ -77,19 +84,20 @@ describe('the mobile preset section order', () => {
     expect(focusables.some((element) => Number(element.getAttribute('tabindex')) > 0)).toBe(false);
   });
 
-  it('Edge: 1440 draws the combat columns above the ability and skill columns', async () => {
+  it('Edge: 1440 Overview draws the vitals column above the ability and skill columns', async () => {
     await openFifth(1440);
 
     expect(document.querySelectorAll('[data-preset-section]').length).toBeGreaterThan(0);
     const columns = [...document.querySelectorAll<HTMLElement>('.lg-preset__column')];
     expect(columns).toHaveLength(4);
-    expect(sectionOrder().slice(0, 4)).toEqual(['identity', 'xp', 'vitals', 'hitPoints']);
-    expect(sectionOrder().indexOf('hitPointsSetup')).toBeGreaterThan(
-      sectionOrder().indexOf('conditions'),
+    expect(sectionOrder().slice(0, 2)).toEqual(['vitals', 'hitPoints']);
+    expect(sectionOrder().indexOf('conditions')).toBeGreaterThan(
+      sectionOrder().indexOf('hitPoints'),
     );
-    expect(sectionOrder().indexOf('conditions')).toBeLessThan(sectionOrder().indexOf('armorSetup'));
     expect(document.querySelector('[data-preset-section="abilities"]')).not.toBeNull();
     expect(document.querySelector('[data-preset-section="skills"]')).not.toBeNull();
+
+    openTab(message('sheet.tabs.magic'));
     expect(document.querySelector('[data-preset-section="spells"]')).not.toBeNull();
   });
 

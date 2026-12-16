@@ -20,6 +20,7 @@ import { PresetPlayView } from './preset/play_view';
 import { PresetProvider } from './preset/preset_context';
 import { presetFor } from './preset/registry';
 import { createRollingWindow, type SheetEditState, type SheetEditStore } from './sheet_edit';
+import { usePresetTabs } from './sheet_view';
 
 function readOnlyStore(template: TemplateDetail, sheet: Sheet): SheetEditStore {
   const data = seedFromSheet(template.fields, sheet.data);
@@ -100,6 +101,8 @@ export function ReadOnlySheet({
   const preset = useMemo(() => presetFor(template), [template]);
   const store = useMemo(() => readOnlyStore(template, sheet), [template, sheet]);
   const dice = useMemo(() => diceValueFor(template, store), [template, store]);
+  const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id) ?? [], [preset]);
+  const tabs = usePresetTabs({ sheetId: sheet.id, tabIds, persist: true });
 
   if (preset === undefined) {
     return (
@@ -119,7 +122,7 @@ export function ReadOnlySheet({
       readOnly
     >
       <DiceProvider value={dice}>
-        <PresetPlayView preset={preset} />
+        <PresetPlayView preset={preset} activeTab={tabs.activeTab} onSelectTab={tabs.selectTab} />
       </DiceProvider>
     </PresetProvider>
   );

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { FieldNode, FieldSchema, TemplateDetail } from '../api/models/template';
 import { fieldDisplayName, lastSegment } from '../engine/field_grouping';
@@ -198,40 +198,64 @@ describe.each([
   const pips = pipPaths(config);
   const conditions = conditionPaths(config);
   const hiddenUntilAChoiceIsOn = pathsHiddenUntilAChoiceIsOn(config);
+  const forEachTab = (run: () => void) => {
+    const tabs = screen.queryAllByRole('tab');
+    if (tabs.length === 0) {
+      run();
+      return;
+    }
+    for (const tab of tabs) {
+      fireEvent.click(tab);
+      run();
+    }
+  };
 
   it('Happy path: every editable leaf of the template has an enabled editing control', () => {
     renderPresetSheet(config, template, sheet);
+    const covered = new Set<string>();
+    forEachTab(() => {
+      for (const leaf of staticLeaves) {
+        if (leaf.schema.isEditable && enabled(staticControl(leaf.path))) {
+          covered.add(leaf.path);
+        }
+      }
+      for (const leaf of records) {
+        const row = document.querySelector(`[data-record-key="${leaf.listPath}.${leaf.recordID}"]`);
+        if (!leaf.schema.isEditable || row === null) {
+          continue;
+        }
+        if (leaf.schema.exclusiveGroup !== undefined && leaf.schema.exclusiveGroup !== '') {
+          if (row.querySelector('select:not([disabled])') !== null) {
+            covered.add(leaf.path);
+          }
+          continue;
+        }
+        const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
+        if (
+          within(row as HTMLElement)
+            .queryAllByLabelText(label)
+            .some(enabled)
+        ) {
+          covered.add(leaf.path);
+        }
+      }
+    });
     const uncovered: string[] = [];
     for (const leaf of staticLeaves) {
-      if (!leaf.schema.isEditable) {
-        continue;
-      }
       if (
+        !leaf.schema.isEditable ||
         pips.has(leaf.path) ||
         conditions.has(leaf.path) ||
         hiddenUntilAChoiceIsOn.has(leaf.path)
       ) {
         continue;
       }
-      if (!enabled(staticControl(leaf.path))) {
+      if (!covered.has(leaf.path)) {
         uncovered.push(leaf.path);
       }
     }
     for (const leaf of records) {
-      if (!leaf.schema.isEditable) {
-        continue;
-      }
-      const row = document.querySelector(`[data-record-key="${leaf.listPath}.${leaf.recordID}"]`);
-      expect(row).not.toBeNull();
-      if (leaf.schema.exclusiveGroup !== undefined && leaf.schema.exclusiveGroup !== '') {
-        expect(row?.querySelector('select:not([disabled])')).not.toBeNull();
-        continue;
-      }
-      const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
-      const controls = within(row as HTMLElement)
-        .queryAllByLabelText(label)
-        .filter(enabled);
-      if (controls.length === 0) {
+      if (leaf.schema.isEditable && !covered.has(leaf.path)) {
         uncovered.push(leaf.path);
       }
     }
@@ -290,34 +314,44 @@ describe.each([
 
   it('Edge: no derived leaf exposes an enabled editing input', () => {
     renderPresetSheet(config, template, sheet);
-    for (const leaf of staticLeaves) {
-      if (leaf.schema.isEditable) {
-        continue;
+    forEachTab(() => {
+      for (const leaf of staticLeaves) {
+        if (leaf.schema.isEditable) {
+          continue;
+        }
+        expect(document.querySelector(`[data-edit-path="${leaf.path}"]`)).toBeNull();
+        const row = fieldRow(leaf.path);
+        if (row !== null) {
+          expect(row.querySelector('input, select')).toBeNull();
+        }
       }
-      expect(document.querySelector(`[data-edit-path="${leaf.path}"]`)).toBeNull();
-      const row = fieldRow(leaf.path);
-      if (row !== null) {
-        expect(row.querySelector('input, select')).toBeNull();
-      }
-    }
 
-    for (const leaf of records) {
-      if (leaf.schema.isEditable) {
-        continue;
+      for (const leaf of records) {
+        const row = document.querySelector(`[data-record-key="${leaf.listPath}.${leaf.recordID}"]`);
+        if (leaf.schema.isEditable || row === null) {
+          continue;
+        }
+        const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
+        const controls = within(row as HTMLElement)
+          .queryAllByLabelText(label)
+          .filter(enabled);
+        expect(controls).toHaveLength(0);
       }
-      const row = document.querySelector(`[data-record-key="${leaf.listPath}.${leaf.recordID}"]`);
-      const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
-      const controls = within(row as HTMLElement)
-        .queryAllByLabelText(label)
-        .filter(enabled);
-      expect(controls).toHaveLength(0);
-    }
+    });
   });
 
   it('Happy path: the preset draws one record per list', () => {
     renderPresetSheet(config, template, sheet);
+    const drawn = new Set<string>();
+    forEachTab(() => {
+      for (const list of listInfos(template.fields)) {
+        if (document.querySelector(`[data-record-key^="${list.path}."]`) !== null) {
+          drawn.add(list.path);
+        }
+      }
+    });
     for (const list of listInfos(template.fields)) {
-      expect(document.querySelector(`[data-record-key^="${list.path}."]`)).not.toBeNull();
+      expect(drawn.has(list.path)).toBe(true);
     }
     expect(screen.getByTestId('sheet-play')).toBeInTheDocument();
   });

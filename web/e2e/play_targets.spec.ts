@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { seedSession } from './auth_seed';
+import { revealInTabs } from './sheet_tabs';
 import { FIFTH_SHEET, FIFTH_SHEET_ID, FIFTH_TEMPLATE } from './fifth_play';
 
 test.use({ serviceWorkers: 'block' });
@@ -31,7 +32,6 @@ test.describe('preset tap targets on a phone', () => {
       page.locator('.lg-compose-flag').first(),
       page.locator('.lg-compose-rank').first(),
       page.locator('.lg-inline-edit').first(),
-      page.locator('.lg-compose-record__move').first(),
     ];
 
     for (const target of targets) {
@@ -41,6 +41,14 @@ test.describe('preset tap targets on a phone', () => {
       expect(box!.width).toBeGreaterThanOrEqual(TAP_TARGET);
       expect(box!.height).toBeGreaterThanOrEqual(TAP_TARGET);
     }
+
+    await revealInTabs(page, page.locator('.lg-compose-record__move'));
+    const move = page.locator('.lg-compose-record__move').first();
+    await expect(move).toBeVisible();
+    const moveBox = await move.boundingBox();
+    expect(moveBox).not.toBeNull();
+    expect(moveBox!.width).toBeGreaterThanOrEqual(TAP_TARGET);
+    expect(moveBox!.height).toBeGreaterThanOrEqual(TAP_TARGET);
   });
 
   test('measures a condition chip once the list is open', async ({ page }) => {

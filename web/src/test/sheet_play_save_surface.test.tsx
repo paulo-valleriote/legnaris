@@ -1,3 +1,4 @@
+import { openTabHolding } from './preset_tabs';
 import { startEditing } from './start_editing';
 import { editName } from './dice_names';
 import { readFileSync } from 'node:fs';
@@ -53,7 +54,12 @@ async function openFifth(options: OpenOptions = {}) {
 }
 
 function fieldRow(path: string): HTMLElement {
-  const row = document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  const find = () => document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  let row = find();
+  if (row === null) {
+    openTabHolding(path);
+    row = find();
+  }
   if (row === null) {
     throw new Error(`missing field row ${path}`);
   }

@@ -1,3 +1,4 @@
+import { openTabHolding } from './preset_tabs';
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -26,7 +27,15 @@ async function open() {
 }
 
 function element(selector: string): HTMLElement {
-  const found = document.querySelector<HTMLElement>(selector);
+  const find = () => document.querySelector<HTMLElement>(selector);
+  let found = find();
+  if (found === null) {
+    const path = /="([^"]+)"/.exec(selector)?.[1];
+    if (path !== undefined) {
+      openTabHolding(path);
+    }
+    found = find();
+  }
   if (found === null) {
     throw new Error(`missing ${selector}`);
   }

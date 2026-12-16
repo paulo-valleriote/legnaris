@@ -1,3 +1,4 @@
+import { fieldElement, openTab } from './preset_tabs';
 import { startEditing } from './start_editing';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -65,9 +66,7 @@ function card(): HTMLElement | null {
 }
 
 function levelInput(): HTMLElement {
-  return within(
-    document.querySelector<HTMLElement>('[data-field-path="identity.level"]') as HTMLElement,
-  ).getByRole('textbox');
+  return within(fieldElement('identity.level')).getByRole('textbox');
 }
 
 async function raiseLevel(user: ReturnType<typeof userEvent.setup>): Promise<void> {
@@ -77,6 +76,7 @@ async function raiseLevel(user: ReturnType<typeof userEvent.setup>): Promise<voi
 }
 
 async function roll(user: ReturnType<typeof userEvent.setup>): Promise<void> {
+  openTab(message('sheet.tabs.overview'));
   await user.click(screen.getByRole('button', { name: /^Roll Initiative/ }));
   await waitFor(() => expect(document.querySelector('.lg-dice-panel')).not.toBeNull());
 }

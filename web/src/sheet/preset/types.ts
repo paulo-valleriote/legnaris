@@ -16,6 +16,12 @@ export interface PresetColumnsBlock {
 
 export type PresetLayoutBlock = PresetSectionBlock | PresetColumnsBlock;
 
+export interface PresetTab {
+  readonly id: string;
+  readonly label: MessageKey;
+  readonly blocks: readonly PresetLayoutBlock[];
+}
+
 export interface PresetHeaderProps {
   readonly level?: 1 | 2;
 }
@@ -26,6 +32,8 @@ export interface SheetPreset {
   readonly sections: readonly PresetSection[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
+  readonly tabs?: readonly PresetTab[];
+  readonly defaultTab?: string;
   readonly columnsClassName?: string;
   readonly helpBoxed?: MessageKey;
 }

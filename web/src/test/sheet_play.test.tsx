@@ -1,4 +1,5 @@
 import { startEditing } from './start_editing';
+import { openTabHolding } from './preset_tabs';
 import { editName } from './dice_names';
 import { describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
@@ -73,7 +74,12 @@ async function save(user: ReturnType<typeof userEvent.setup>) {
 const pendingCard = () => screen.queryByTestId('sheet-pending-card');
 
 function fieldRow(path: string): HTMLElement {
-  const row = document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  const find = () => document.querySelector<HTMLElement>(`[data-field-path="${path}"]`);
+  let row = find();
+  if (row === null) {
+    openTabHolding(path);
+    row = find();
+  }
   if (row === null) {
     throw new Error(`missing field row ${path}`);
   }

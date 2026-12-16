@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { revealInTabs } from './sheet_tabs';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -6,7 +7,12 @@ async function openField(page: Page, width: number, label: string) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
-  const field = page.locator(`input[aria-label="${label}"]`).first();
+  const selector =
+    label === 'Level'
+      ? 'li[data-field-path="identity.level"] input[aria-label="Level"]'
+      : `input[aria-label="${label}"]`;
+  const field = page.locator(selector).first();
+  await revealInTabs(page, field);
   await field.evaluate((el) => {
     let details = el.closest('details');
     while (details) {

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { revealInTabs } from './sheet_tabs';
 
 test.use({ serviceWorkers: 'block' });
 
@@ -16,6 +17,7 @@ for (const { width, height } of widths) {
     await page.goto('/demo');
 
     await page.locator('#sheet-edit-toggle').click();
+    await revealInTabs(page, page.getByTestId('compose-record-table').first());
     const attacks = page.getByTestId('compose-record-table').first();
     await attacks.scrollIntoViewIfNeeded();
 
@@ -49,6 +51,7 @@ test('at 320 px long text fields in the demo lists take the full row width (LGN-
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
+  await revealInTabs(page, page.locator('.lg-compose-record textarea.lg-field'));
   const textCells = page.locator('.lg-compose-record__cell--text:visible');
   await expect(textCells.first()).toBeVisible();
   const cell = await textCells.first().boundingBox();
@@ -69,6 +72,7 @@ test('at 320 px notes are a textarea and names stay single-line inputs (LGN-634)
   await page.setViewportSize({ width: 320, height: 700 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
+  await revealInTabs(page, page.locator('.lg-compose-record textarea.lg-field'));
   const notes = page.locator('.lg-compose-record textarea.lg-field:visible').first();
   await expect(notes).toBeVisible();
   const long =
@@ -89,6 +93,7 @@ test('at 1280 px a short note keeps its row to one line tall (LGN-634)', async (
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
+  await revealInTabs(page, page.locator('.lg-compose-record textarea.lg-field'));
   const notes = page.locator('.lg-compose-record textarea.lg-field:visible').first();
   await expect(notes).toBeVisible();
   const box = await notes.boundingBox();
@@ -102,6 +107,7 @@ for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/demo');
     await page.locator('#sheet-edit-toggle').click();
+    await revealInTabs(page, page.locator('.lg-compose-record textarea.lg-field'));
     const empty = page
       .locator('.lg-compose-record textarea.lg-field:visible')
       .filter({ hasText: '' })
@@ -122,32 +128,41 @@ for (const width of [320, 390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto('/demo');
     await page.locator('#sheet-edit-toggle').click();
-    const rows = page.locator('.lg-compose-record [data-testid="compose-record-row"]:visible');
-    const count = await rows.count();
-    expect(count).toBeGreaterThan(0);
-    for (let index = 0; index < count; index += 1) {
-      const row = rows.nth(index);
-      const actions = row.locator('.lg-compose-record__actions');
-      const buttons = actions.locator('button');
-      const n = await buttons.count();
-      if (n === 0) continue;
-      const boxes = [];
-      for (let b = 0; b < n; b += 1) {
-        const box = await buttons.nth(b).boundingBox();
-        expect(box).not.toBeNull();
-        if (box === null) return;
-        expect(box.width).toBeGreaterThanOrEqual(44);
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        boxes.push(box);
+    const tabs = page.getByRole('tab');
+    const tabCount = Math.max(await tabs.count(), 1);
+    for (let tab = 0; tab < tabCount; tab += 1) {
+      if ((await page.getByRole('tab').count()) > 0) {
+        await page.getByRole('tab').nth(tab).click();
       }
-      const tops = boxes.map((box) => Math.round(box.y));
-      expect(new Set(tops).size).toBe(1);
-      const name = await row.locator('.lg-compose-record__name').boundingBox();
-      const group = await actions.boundingBox();
-      expect(name).not.toBeNull();
-      expect(group).not.toBeNull();
-      if (name === null || group === null) return;
-      expect(group.y).toBeLessThan(name.y + name.height);
+      const rows = page.locator('.lg-compose-record [data-testid="compose-record-row"]:visible');
+      const count = await rows.count();
+      if (count === 0) {
+        continue;
+      }
+      for (let index = 0; index < count; index += 1) {
+        const row = rows.nth(index);
+        const actions = row.locator('.lg-compose-record__actions');
+        const buttons = actions.locator('button');
+        const n = await buttons.count();
+        if (n === 0) continue;
+        const boxes = [];
+        for (let b = 0; b < n; b += 1) {
+          const box = await buttons.nth(b).boundingBox();
+          expect(box).not.toBeNull();
+          if (box === null) return;
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+          boxes.push(box);
+        }
+        const tops = boxes.map((box) => Math.round(box.y));
+        expect(new Set(tops).size).toBe(1);
+        const name = await row.locator('.lg-compose-record__name').boundingBox();
+        const group = await actions.boundingBox();
+        expect(name).not.toBeNull();
+        expect(group).not.toBeNull();
+        if (name === null || group === null) return;
+        expect(group.y).toBeLessThan(name.y + name.height);
+      }
     }
   });
 }

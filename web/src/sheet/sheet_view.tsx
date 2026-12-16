@@ -31,6 +31,36 @@ export interface SheetViewInputs {
   readonly arrangement: Arrangement;
   readonly arranging: boolean;
   readonly marks?: PreviewMarks;
+  readonly tabIds?: readonly string[];
+}
+
+export interface PresetTabView {
+  readonly activeTab: string | undefined;
+  readonly selectTab: (id: string) => void;
+}
+
+export function usePresetTabs({
+  sheetId,
+  tabIds,
+  persist,
+}: {
+  readonly sheetId: string;
+  readonly tabIds: readonly string[];
+  readonly persist: boolean;
+}): PresetTabView {
+  const storage = useViewStorage();
+  const store = useMemo(
+    () =>
+      createViewStore({
+        sheetId,
+        sectionKeys: [],
+        storage: persist ? storage : undefined,
+        tabIds,
+      }),
+    [sheetId, storage, persist, tabIds],
+  );
+  const state = useSyncExternalStore(store.subscribe, store.getState);
+  return { activeTab: state.activeTab ?? undefined, selectTab: store.selectTab };
 }
 
 export function useSheetView({
@@ -39,12 +69,18 @@ export function useSheetView({
   arrangement,
   arranging,
   marks,
+  tabIds,
 }: SheetViewInputs): SheetView {
   const storage = useViewStorage();
   const store = useMemo(
     () =>
-      createViewStore({ sheetId, sectionKeys: sections.map((section) => section.key), storage }),
-    [sheetId, sections, storage],
+      createViewStore({
+        sheetId,
+        sectionKeys: sections.map((section) => section.key),
+        storage,
+        tabIds,
+      }),
+    [sheetId, sections, storage, tabIds],
   );
   const state = useSyncExternalStore(store.subscribe, store.getState);
   const filterOn = state.onlyPinned && !arranging;

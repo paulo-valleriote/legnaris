@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import FifthDemoSheet from '../landing/fifth_demo_sheet';
 import { message } from '../l10n/strings';
 import { rollName, editName } from './dice_names';
+import { openTab } from './preset_tabs';
 import { rollExpression } from '../dice/roll';
 import { parseDamageExpression } from '../sheet/preset/compose/record_rolls';
 import { dieShapeFor } from '../sheet/die_icon';
@@ -172,6 +173,7 @@ describe('the landing 5E demo sheet', () => {
       });
     try {
       render(<FifthDemoSheet />);
+      openTab(message('sheet.tabs.actions'));
 
       const damage = screen.getAllByRole('button', { name: /^Damage roll, / })[0] as HTMLElement;
       const expr = parseDamageExpression(damage.textContent ?? '');
@@ -203,6 +205,7 @@ describe('the landing 5E demo sheet', () => {
     const user = userEvent.setup();
     render(<FifthDemoSheet />);
     await openEditMode(user);
+    openTab(message('sheet.tabs.actions'));
 
     const attacks = screen.getAllByTestId('compose-record-table')[0] as HTMLElement;
     expect(within(attacks).getByRole('button', { name: /^Add to / })).toBeEnabled();
