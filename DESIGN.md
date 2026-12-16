@@ -223,6 +223,19 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   `disabledReason`: the button stays focusable with `aria-disabled`, suppresses `onClick`, and a
   small muted line is linked through `aria-describedby` instead of hiding the reason in a `title`.
   A destructive button is never a one-click destroy and never a confirm-by-Enter default.
+- **Tab bar (`TabBar`, `TabPanel`, `web/src/ui/tab_bar.tsx`).** A row of tabs that shows one panel
+  at a time. `TabBar` takes `label` (the tablist's name), `tabs` (`id`, `label`, optional `count`
+  and `countLabel`), `activeId`, `idPrefix` and `onSelect`; each `TabPanel` takes the same
+  `idPrefix` and its `tabId`. The tablist is `role="tablist"`, each tab `role="tab"` with
+  `aria-selected` and `aria-controls`, each panel `role="tabpanel"` labelled by its tab through
+  `aria-labelledby`, and an inactive panel is `hidden`. Only the selected tab is in the tab order;
+  Left and Right move focus and selection, wrapping at the ends, Home and End jump to the first and
+  last tab, and other keys do nothing. Selection follows focus. A count above zero draws a small
+  accent point with the number, aria-hidden, and the `countLabel` phrase is read after the tab's
+  label (for example "Checks, 2 recalculated"); a zero count draws nothing. Each tab is at least
+  `--lg-size-control` high, and the row scrolls sideways rather than wrapping. Panels are not
+  focusable themselves, so their content is reached through the normal tab order. The bar has no
+  animation or transition, so reduced motion has nothing to stop. Only `--lg-*` tokens are used.
 - **Fields.** Input, select, textarea, checkbox, radio, switch. A permanent label (never a
   placeholder as label), an inline error, and the design-token border and radius. `Field` renders a
   `.lg-form-field` wrapper holding the `<label>` (its only accessible-name source), the control, the hint
