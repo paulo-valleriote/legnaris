@@ -92,12 +92,16 @@ test.describe('the pending card on narrow phones', () => {
       expect(await coveredActions(page, { tabs: true })).toEqual([]);
       await expectEveryTabClickable(page);
 
+      await page.getByRole('tab', { name: /^Overview/ }).click();
       await page.evaluate(() => window.scrollTo(0, 800));
       await page.waitForTimeout(250);
 
       const sticky = (await card.boundingBox())!;
-      expect(sticky.y).toBeGreaterThanOrEqual(-0.5);
-      expect(sticky.y).toBeLessThanOrEqual(0.5);
+      const tabBar = (await page.locator('.lg-tab-bar').boundingBox())!;
+      expect(tabBar.y).toBeGreaterThanOrEqual(-0.5);
+      expect(tabBar.y).toBeLessThanOrEqual(0.5);
+      expect(sticky.y).toBeGreaterThanOrEqual(tabBar.y + tabBar.height - 0.5);
+      expect(sticky.y).toBeLessThanOrEqual(tabBar.y + tabBar.height + 0.5);
 
       await page.evaluate(() => window.scrollTo(0, 0));
       await page.waitForTimeout(250);
