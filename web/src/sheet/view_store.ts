@@ -1,6 +1,8 @@
 export const VIEW_STORAGE_PREFIX = 'lg.sheet-view.';
 
-export const VIEW_RECORD_VERSION = 1;
+export const SCHEMA_VERSION = 2;
+
+const LEGACY_SCHEMA_VERSION = 1;
 
 export interface ViewStorage {
   getItem(key: string): string | null;
@@ -12,6 +14,7 @@ export interface ViewState {
   readonly onlyPinned: boolean;
   readonly explainerSeen: boolean;
   readonly settingsOpen: boolean;
+  readonly activeTab: string | null;
 }
 
 export function browserViewStorage(): ViewStorage | undefined {
@@ -27,6 +30,7 @@ export const DEFAULT_VIEW: ViewState = {
   onlyPinned: false,
   explainerSeen: false,
   settingsOpen: false,
+  activeTab: null,
 };
 
 export function viewStorageKey(sheetId: string): string {
@@ -45,7 +49,11 @@ function keepKnownUnique(keys: readonly unknown[], known: ReadonlySet<string>): 
   return kept;
 }
 
-export function parseViewRecord(raw: string | null, known: ReadonlySet<string>): ViewState {
+export function parseViewRecord(
+  raw: string | null,
+  known: ReadonlySet<string>,
+  tabs: ReadonlySet<string> = new Set(),
+): ViewState {
   if (raw === null) {
     return DEFAULT_VIEW;
   }
@@ -64,10 +72,17 @@ export function parseViewRecord(raw: string | null, known: ReadonlySet<string>):
     onlyPinned?: unknown;
     explainerSeen?: unknown;
     settingsOpen?: unknown;
+    activeTab?: unknown;
   };
-  if (record.v !== VIEW_RECORD_VERSION) {
+  if (record.v !== SCHEMA_VERSION && record.v !== LEGACY_SCHEMA_VERSION) {
     return DEFAULT_VIEW;
   }
+  const activeTab =
+    record.v === SCHEMA_VERSION &&
+    typeof record.activeTab === 'string' &&
+    tabs.has(record.activeTab)
+      ? record.activeTab
+      : null;
   return {
     collapsed: Array.isArray(record.collapsed)
       ? keepKnownUnique(record.collapsed as unknown[], known)
@@ -75,6 +90,7 @@ export function parseViewRecord(raw: string | null, known: ReadonlySet<string>):
     onlyPinned: record.onlyPinned === true,
     explainerSeen: record.explainerSeen === true,
     settingsOpen: record.settingsOpen === true,
+    activeTab,
   };
 }
 
@@ -84,11 +100,12 @@ export function parseCollapsedRecord(raw: string | null, known: ReadonlySet<stri
 
 export function serializeViewRecord(state: ViewState): string {
   return JSON.stringify({
-    v: VIEW_RECORD_VERSION,
+    v: SCHEMA_VERSION,
     collapsed: state.collapsed,
     onlyPinned: state.onlyPinned,
     explainerSeen: state.explainerSeen,
     settingsOpen: state.settingsOpen,
+    activeTab: state.activeTab,
   });
 }
 
@@ -136,6 +153,17 @@ export interface ViewStoreSeed {
   readonly sheetId: string;
   readonly sectionKeys: readonly string[];
   readonly storage: ViewStorage | undefined;
+  readonly tabIds?: readonly string[];
+}
+
+export function resolveActiveTab(
+  state: ViewState,
+  tabIds: readonly string[],
+  defaultTab: string,
+): string {
+  return state.activeTab !== null && tabIds.includes(state.activeTab)
+    ? state.activeTab
+    : defaultTab;
 }
 
 export interface ViewStore {
@@ -148,6 +176,7 @@ export interface ViewStore {
   markExplainerSeen(): void;
   toggleSettings(): void;
   reveal(key: string): void;
+  selectTab(id: string): void;
 }
 
 export const TEMPLATE_SETTINGS_KEYS: readonly string[] = ['rules', 'config'];
@@ -170,7 +199,9 @@ function readRemembered(seed: ViewStoreSeed): ViewState {
   }
   try {
     const raw = seed.storage.getItem(viewStorageKey(seed.sheetId));
-    return raw === null ? initialView() : parseViewRecord(raw, new Set(seed.sectionKeys));
+    return raw === null
+      ? initialView()
+      : parseViewRecord(raw, new Set(seed.sectionKeys), new Set(seed.tabIds ?? []));
   } catch {
     return initialView();
   }
@@ -179,6 +210,7 @@ function readRemembered(seed: ViewStoreSeed): ViewState {
 export function createViewStore(seed: ViewStoreSeed): ViewStore {
   const mainKeys = mainSectionKeys(seed.sectionKeys);
   const known = new Set(mainKeys);
+  const tabs = new Set(seed.tabIds ?? []);
   let state: ViewState = readRemembered({ ...seed, sectionKeys: mainKeys });
   const listeners = new Set<() => void>();
 
@@ -233,6 +265,11 @@ export function createViewStore(seed: ViewStoreSeed): ViewStore {
     },
     toggleSettings: () => {
       publish(toggleSettings(state));
+    },
+    selectTab: (id) => {
+      if (tabs.has(id) && state.activeTab !== id) {
+        publish({ ...state, activeTab: id });
+      }
     },
     reveal: (key) => {
       publish(

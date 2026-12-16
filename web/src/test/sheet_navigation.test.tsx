@@ -165,11 +165,12 @@ describe('collapsing Sections', () => {
     );
     expect(rowKeys()).toContain('alpha.one');
     expect(JSON.parse(storage.records.get(viewStorageKey(SHEET_ID)) ?? 'null')).toEqual({
-      v: 1,
+      v: 2,
       collapsed: ['alpha'],
       onlyPinned: false,
       explainerSeen: false,
       settingsOpen: false,
+      activeTab: null,
     });
     first.unmount();
 

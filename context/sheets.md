@@ -1221,8 +1221,10 @@ IndexedDB database `legnaris-sheets` (`SCHEMA_VERSION` 3) with stores `sheets`, 
 `layoutDrafts`. Every record is an envelope `{schemaVersion, id, ...}`; a different version or id
 reads as missing rather than being migrated. The draft holds only the pending editable delta plus
 the whole Dice block, never a credential. View state (collapsed Sections, pinned filter,
-explainer seen, settings open) lives in `localStorage` under `lg.sheet-view.<sheetId>`, record
-version 1, local to the viewer and never sent. Every local write and delete is best-effort.
+explainer seen, settings open, active tab) lives in `localStorage` under `lg.sheet-view.<sheetId>`,
+record version 2 (`SCHEMA_VERSION` in `web/src/sheet/view_store.ts`); a version 1 record migrates to
+the default tab with its other fields kept, and an unknown tab or a corrupt record reads as the
+default. Local to the viewer and never sent. Every local write and delete is best-effort.
 
 **Play feedback (roll labels and HP undo).** The Dice panel names a field term by its Template schema label (`web/src/sheet/dice_label.ts`: own label, then parent label plus leaf, then a humanized path; never a dotted path) and hides zero-valued field terms; the total is unchanged and nothing is system-specific. The compose hit-point track keeps the last Damage or Heal as an undo entry (`aria-live` line with an Undo button, cleared after 8 s, on use, or by the next apply) (the divider between Heal and Damage was later removed). An undo that returns a value to the saved baseline removes that path from the pending set (both edit stores drop any written path whose value matches the saved one), so the pending card clears unless an earlier unsaved value or another change is still pending. The 5E Character config places conditions under the ability grid.
 
