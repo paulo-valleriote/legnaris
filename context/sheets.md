@@ -1230,6 +1230,8 @@ default. Local to the viewer and never sent. Every local write and delete is bes
 
 **Preset tabs (LGN-659a).** The 5E Character preset groups its pieces into six tabs (`tabs` and `defaultTab` on the config: Overview, Actions, Magic, Gear, Bio, Config; the labels are `sheet.tabs.*` in the l10n sheets domain). Play renders only the active tab's Sections through the shared `TabBar` (`web/src/ui/tab_bar.tsx`); on a phone each tab is one column. The active tab id is kept in the view record through `usePresetTabs`, which the real sheet, the read-only GM view and the demo (not persisted) share. The Roll mode switch stays in the header until LGN-659b. On a phone the tab bar and the pending card form one sticky band (`.lg-preset__band`, tabs first, card below); `--lg-preset-band-height` is set from its height and `scroll-padding-top` uses it, so a focused control is not hidden under the band. Desktop keeps the card fixed.
 
+**Reveal across tabs (LGN-660).** `tabOfSections(preset.tabs)` (`web/src/sheet/reveal_row.ts`) maps each section key to its tab. `revealThroughTabs` (`web/src/sheet/sheet_view.tsx`) selects that tab, then reveals the section, in one `flushSync`. The real sheet passes the index to `useSheetView`; an unknown section keeps the current tab. Tab changes from reveal are view state only, not pending edits. The read-only GM view and the demo do not call reveal today.
+
 ### Export
 
 `GET /sheets/:id/export` returns the owner's self-contained document

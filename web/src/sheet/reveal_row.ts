@@ -1,8 +1,24 @@
 import { sectionKeyOfRow } from '../engine/field_grouping';
+import type { PresetTab } from './preset/types';
 
 export interface RevealView {
   reveal(sectionKey: string): void;
   showAll(): void;
+}
+
+export function tabOfSections(tabs: readonly PresetTab[]): ReadonlyMap<string, string> {
+  const index = new Map<string, string>();
+  for (const tab of tabs) {
+    for (const block of tab.blocks) {
+      const keys = 'sections' in block ? block.sections : block.columns.flat();
+      for (const key of keys) {
+        if (!index.has(key)) {
+          index.set(key, tab.id);
+        }
+      }
+    }
+  }
+  return index;
 }
 
 export const REVEALED_ATTRIBUTE = 'data-revealed';

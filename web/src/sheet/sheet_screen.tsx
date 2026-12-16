@@ -85,7 +85,7 @@ import type { LayoutState, LayoutStore } from './layout_store';
 import { createLayoutStore, drawnArrangement, isArranging, isLayoutPending } from './layout_store';
 import { footerStatus, recalculatedCount, recalculatedSummary } from './preview_summary';
 import type { RevealView } from './reveal_row';
-import { revealFirstRecalculated, revealSection, revealTop } from './reveal_row';
+import { revealFirstRecalculated, revealSection, revealTop, tabOfSections } from './reveal_row';
 import { SectionIndex } from './section_index';
 import { CollapseAllButton, PinnedEmpty, TemplateSettingsArea, useSheetView } from './sheet_view';
 import { isTemplateSettingsKey } from './view_store';
@@ -634,6 +634,10 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     () => editStore.getState().previewMarks,
   );
   const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id), [preset]);
+  const tabOfSection = useMemo(
+    () => (preset?.tabs === undefined ? undefined : tabOfSections(preset.tabs)),
+    [preset],
+  );
   const view = useSheetView({
     sheetId,
     sections: mainSections,
@@ -641,6 +645,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     arranging,
     marks,
     tabIds,
+    tabOfSection,
   });
   const hasCalculated = useMemo(
     () => sections.some((section) => section.leaves.some((leaf) => !leaf.schema.isEditable)),
