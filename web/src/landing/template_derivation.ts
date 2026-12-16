@@ -1,6 +1,7 @@
 import { valueAtPath } from '../api/models/sheet';
 import type { FieldNode, FieldSchema, TemplateDetail } from '../api/models/template';
 import { isPlainObject } from '../api/parse';
+import { seedFromSheet, setPathValue } from '../engine/sheet_defaults';
 import type { DemoDerivation } from './demo_store';
 
 type FormulaValue = number | boolean;
@@ -617,4 +618,72 @@ function derivationFor(index: TemplateIndex): DemoDerivation {
 
 export function templateDerivation(template: TemplateDetail): DemoDerivation {
   return derivationFor(indexTemplate(template));
+}
+
+function leafEnvironment(index: TemplateIndex, data: Record<string, unknown>): Map<string, number> {
+  const env = new Map<string, number>();
+  for (const [path, schema] of index.leaves) {
+    const fallback = typeof schema.defaultValue === 'number' ? schema.defaultValue : 0;
+    env.set(path.split('.').join('_'), readNumber(data, path, fallback));
+  }
+  return env;
+}
+
+function recordValue(record: Readonly<Record<string, unknown>>, field: string): number {
+  const raw = record[field];
+  return typeof raw === 'number' && Number.isFinite(raw) ? raw : 0;
+}
+
+export function templateResetCascade(
+  template: TemplateDetail,
+  input: Record<string, unknown>,
+  actionId: string,
+): Record<string, unknown> {
+  const action = template.actions?.find((entry) => entry.id === actionId);
+  if (action === undefined) {
+    throw new Error(`the template has no reset action ${actionId}`);
+  }
+  const index = indexTemplate(template);
+  const scope = seedFromSheet(template.fields, input);
+  const data = scope;
+  for (const [path, value] of derivationFor(index)(scope)) {
+    setPathValue(scope, path, value);
+  }
+  const env = leafEnvironment(index, data);
+  const cascade: Record<string, unknown> = {};
+  for (const assignment of action.assignments) {
+    if (assignment.filter !== undefined && assignment.filter !== '') {
+      throw new Error('the demo does not run reset filters');
+    }
+    const node = parseFormula(assignment.expression);
+    const segments = assignment.target.split('.');
+    const parentPath = segments.slice(0, -1).join('.');
+    const field = segments[segments.length - 1] as string;
+    const parent = parentPath === '' ? data : valueAtPath(data, parentPath);
+    const perRecord = assignment.expression.includes('record_');
+    if (perRecord) {
+      const records = isPlainObject(parent) ? parent : {};
+      for (const [recordID, raw] of Object.entries(records)) {
+        if (!isPlainObject(raw)) {
+          continue;
+        }
+        const scope = new Map(env);
+        for (const name of ['used', 'rechargeNone', 'rechargeShort']) {
+          scope.set(`record_${name}`, recordValue(raw, name));
+        }
+        const value = evaluate(node, Object.fromEntries(scope));
+        setPathValue(cascade, `${parentPath}.${recordID}.${field}`, toNumber(value));
+      }
+      continue;
+    }
+    setPathValue(cascade, assignment.target, toNumber(evaluate(node, Object.fromEntries(env))));
+  }
+  return cascade;
+}
+
+function toNumber(value: FormulaValue): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    throw new Error('a reset expression must produce a finite number');
+  }
+  return value;
 }

@@ -188,7 +188,10 @@ Every user has exactly one Plan, Free by default.
 ## Code map
 
 - `web/src/landing/`, `web/src/legal/`, `web/src/catalog/` and `web/src/generate/` —
-  the home pitch, the public live-demo page and its sheet, privacy policy, Template list,
+  the home pitch, the public live-demo page and its sheet (its long and short rest
+  buttons run the template's `actions` locally in `template_derivation.ts`, with no save
+  and no account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
+  privacy policy, Template list,
   creation dialog, the reusable sign-up CTA intent and its post-auth 5E Character sheet
   starter, and the AI draft.
 - `web/src/sheet/`, `web/src/library/` and `web/src/plans/` — play view, edit, preview,

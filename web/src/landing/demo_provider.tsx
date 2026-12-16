@@ -15,12 +15,13 @@ import {
   templateDiceDefaults,
   templateDiceMarking,
 } from '../sheet/dice_view';
-import type { PresetContextValue } from '../sheet/preset/preset_context';
+import type { PresetContextValue, PresetResetBinding } from '../sheet/preset/preset_context';
 import { PresetProvider } from '../sheet/preset/preset_context';
 import type { DemoDerivation } from './demo_store';
+import { templateResetCascade } from './template_derivation';
 import { createDemoEditStore } from './demo_store';
 
-type DemoPresetValue = Pick<PresetContextValue, 'store' | 'template' | 'sheet' | 'dice'>;
+type DemoPresetValue = Pick<PresetContextValue, 'store' | 'template' | 'sheet' | 'dice' | 'reset'>;
 
 interface DemoRuntime {
   readonly preset: DemoPresetValue;
@@ -33,6 +34,14 @@ export function createDemoRuntime(
   derive: DemoDerivation,
 ): DemoRuntime {
   const store = createDemoEditStore(template, sheet, derive);
+  const reset: PresetResetBinding = {
+    run: (action) =>
+      Promise.resolve(templateResetCascade(template, store.getState().data, action.id)),
+    onApplied: (_action, cascade) => {
+      store.applyReset(cascade);
+    },
+    refresh: () => Promise.resolve(),
+  };
   const sections = buildSections(template.fields);
   const schema = diceSchemaFromFields(template.fields);
   const sectionRows = diceSectionRows(template.fields);
@@ -55,7 +64,7 @@ export function createDemoRuntime(
   };
 
   return {
-    preset: { store, template, sheet, dice },
+    preset: { store, template, sheet, dice, reset },
     dice,
   };
 }
