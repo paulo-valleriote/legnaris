@@ -18,6 +18,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 async function openCharacterDetails(page: Page) {
+  await page.getByRole('tab', { name: /^Bio/ }).click();
   await page.locator('[data-preset-section="identity"] summary').click();
 }
 
