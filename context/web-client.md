@@ -194,6 +194,9 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 | `web/nginx.conf`, `web/docker-entrypoint.d/40-runtime-config.sh`, `web/Dockerfile` | Static hosting, cache rules, SPA fallback, runtime `/config.json` and `/ads.txt`, the static `/robots.txt` (`web/public/robots.txt`, allows every crawler), and the container image. |
 | `deploy/traefik/dynamic.yml` | The production web router and its security-header middleware. |
 
+- The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
+- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{count} recalculated"; the tab name is already its text, so the screen reader reads "Config 1 recalculated"), in `web/src/l10n/domains/sheets.ts`.
+
 ## Tools & dependencies
 
 - React 19 and React DOM, Vite 8, TypeScript 6 and React Router 7.

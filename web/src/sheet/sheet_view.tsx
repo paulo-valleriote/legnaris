@@ -32,6 +32,7 @@ export interface SheetViewInputs {
   readonly arranging: boolean;
   readonly marks?: PreviewMarks;
   readonly tabIds?: readonly string[];
+  readonly tabOfRow?: ReadonlyMap<string, string>;
 }
 
 export interface PresetTabView {
@@ -63,6 +64,21 @@ export function usePresetTabs({
   return { activeTab: state.activeTab ?? undefined, selectTab: store.selectTab };
 }
 
+export function revealThroughTabs(
+  store: Pick<ViewStore, 'selectTab' | 'reveal'>,
+  tabOfRow: ReadonlyMap<string, string> | undefined,
+  sectionKey: string,
+  rowKey?: string,
+): void {
+  const tab = rowKey === undefined ? undefined : tabOfRow?.get(rowKey);
+  flushSync(() => {
+    if (tab !== undefined) {
+      store.selectTab(tab);
+    }
+    store.reveal(sectionKey);
+  });
+}
+
 export function useSheetView({
   sheetId,
   sections,
@@ -70,6 +86,7 @@ export function useSheetView({
   arranging,
   marks,
   tabIds,
+  tabOfRow,
 }: SheetViewInputs): SheetView {
   const storage = useViewStorage();
   const store = useMemo(
@@ -100,14 +117,14 @@ export function useSheetView({
 
   const reveal = useMemo<RevealView>(
     () => ({
-      reveal: (sectionKey) => {
-        flushSync(() => store.reveal(sectionKey));
+      reveal: (sectionKey, rowKey) => {
+        revealThroughTabs(store, tabOfRow, sectionKey, rowKey);
       },
       showAll: () => {
         flushSync(() => store.setOnlyPinned(false));
       },
     }),
-    [store],
+    [store, tabOfRow],
   );
 
   return { store, state, filterOn, collapsible, links, reveal };

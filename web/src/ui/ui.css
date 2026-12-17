@@ -686,6 +686,22 @@
   text-align: center;
 }
 
+.lg-tab-bar::after {
+  content: '';
+  position: sticky;
+  inset-inline-end: 0;
+  flex: 0 0 var(--lg-space-24);
+  align-self: stretch;
+  margin-inline-start: calc(var(--lg-space-24) * -1);
+  background: linear-gradient(to right, transparent, var(--lg-color-surface));
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.lg-tab-bar[data-more='end']::after {
+  visibility: visible;
+}
+
 .lg-tab-bar__hidden {
   position: absolute;
   width: var(--lg-size-hairline);

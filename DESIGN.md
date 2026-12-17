@@ -233,7 +233,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   last tab, and other keys do nothing. Selection follows focus. A count above zero draws a small
   accent point with the number, aria-hidden, and the `countLabel` phrase is read after the tab's
   label (for example "Checks, 2 recalculated"); a zero count draws nothing. Each tab is at least
-  `--lg-size-control` high, and the row scrolls sideways rather than wrapping. Panels are not
+  `--lg-size-control` high, and the row scrolls sideways rather than wrapping. While tabs sit past the right edge the bar sets `data-more="end"` and a fade draws over that edge (`.lg-tab-bar::after`, sticky, `pointer-events: none`, no animation, so reduced motion has nothing to stop); the fade goes at the end of the row. The count point uses the dark text on the accent (`--lg-color-accent-text`), measured at 6.2:1 on the stage accent. Panels are not
   focusable themselves, so their content is reached through the normal tab order. The bar has no
   animation or transition, so reduced motion has nothing to stop. Only `--lg-*` tokens are used.
 - **Fields.** Input, select, textarea, checkbox, radio, switch. A permanent label (never a
