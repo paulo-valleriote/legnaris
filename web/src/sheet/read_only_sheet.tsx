@@ -1,4 +1,6 @@
 import { useMemo } from 'react';
+import { message } from '../l10n/strings';
+import { TabBar } from '../ui/tab_bar';
 import type { Sheet } from '../api/models/sheet';
 import type { TemplateDetail } from '../api/models/template';
 import { buildSections, rowKey } from '../engine/field_grouping';
@@ -21,6 +23,8 @@ import { PresetProvider } from './preset/preset_context';
 import { presetFor } from './preset/registry';
 import { createRollingWindow, type SheetEditState, type SheetEditStore } from './sheet_edit';
 import { usePresetTabs } from './sheet_view';
+import { SECTION_TAB_PREFIX, SectionPanels, type SectionLink } from './section_index';
+import './section_index.css';
 
 function readOnlyStore(template: TemplateDetail, sheet: Sheet): SheetEditStore {
   const data = seedFromSheet(template.fields, sheet.data);
@@ -101,13 +105,46 @@ export function ReadOnlySheet({
   const preset = useMemo(() => presetFor(template), [template]);
   const store = useMemo(() => readOnlyStore(template, sheet), [template, sheet]);
   const dice = useMemo(() => diceValueFor(template, store), [template, store]);
-  const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id) ?? [], [preset]);
+  const sections = useMemo(() => buildSections(template.fields), [template.fields]);
+  const tabIds = useMemo(
+    () =>
+      preset === undefined
+        ? sections.map((section) => section.key)
+        : (preset.tabs?.map((tab) => tab.id) ?? []),
+    [preset, sections],
+  );
   const tabs = usePresetTabs({ sheetId: sheet.id, tabIds, persist: true });
 
   if (preset === undefined) {
+    const links: SectionLink[] = sections.map((section) => ({
+      key: section.key,
+      label: section.label,
+    }));
+    const current = links.find((link) => link.key === tabs.activeTab)?.key ?? links[0]?.key;
     return (
       <div className="lg-sheet lg-sheet--readonly" data-testid="readonly-generic">
-        <SheetForm fields={template.fields} data={store.getState().data} />
+        {links.length > 1 && current !== undefined ? (
+          <div className="lg-sectionbar">
+            <div className="lg-sectionbar__inner">
+              <TabBar
+                label={message('sheet.sections')}
+                tabs={links.map((link) => ({ id: link.key, label: link.label, count: 0 }))}
+                activeId={current}
+                idPrefix={SECTION_TAB_PREFIX}
+                onSelect={tabs.selectTab}
+                className="lg-sectionbar__tabs"
+              />
+            </div>
+          </div>
+        ) : null}
+        <SectionPanels enabled links={links} activeKey={current}>
+          <SheetForm
+            fields={Object.fromEntries(
+              Object.entries(template.fields).filter(([key]) => key === current),
+            )}
+            data={store.getState().data}
+          />
+        </SectionPanels>
       </div>
     );
   }

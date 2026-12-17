@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { cleanup, fireEvent, render, screen, act } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
 import { parseSheet } from '../api/models/sheet';
@@ -11,9 +11,7 @@ import type { FieldSchema } from '../api/models/template';
 import { SheetFieldControl } from '../engine/field_control';
 import { createMemorySheetStore } from '../library/sheet_store';
 import { message } from '../l10n/strings';
-import { centerInline, hiddenEdges, SectionIndex } from '../sheet/section_index';
 import { createSheetEditStore, pendingCount } from '../sheet/sheet_edit';
-import { findScroller } from '../sheet/use_active_section';
 import { createFakeTransport, successOutcome } from './fake_transport';
 import { renderApp } from './render';
 import { SHEET_ID, sheetPayload, templateDetailPayload } from './sheet_fixtures';
@@ -142,161 +140,6 @@ describe('document scrolling', () => {
     expect(shell.match(/(?:^|\n)\.lg-shell\s*\{([^}]*)\}/)?.[1] ?? '').not.toMatch(
       /\bheight:\s*100%/,
     );
-  });
-
-  it('Edge: sections land clear of the sticky strip', () => {
-    expect(css('../theme/base.css')).toMatch(/scroll-padding-top/);
-  });
-
-  it('Edge: a content region that does not scroll is not the scroller (the viewport is)', () => {
-    const { container } = render(
-      <div className="lg-content">
-        <div id="strip" />
-      </div>,
-    );
-
-    expect(findScroller(container.querySelector('#strip') as Element)).toBeNull();
-  });
-
-  it('Happy path: a content region that scrolls is the scroller', () => {
-    const { container } = render(
-      <div className="lg-content" style={{ overflowY: 'auto' }}>
-        <div id="strip" />
-      </div>,
-    );
-
-    expect(findScroller(container.querySelector('#strip') as Element)).toBe(
-      container.querySelector('.lg-content'),
-    );
-  });
-
-  it('Edge: a strip outside any content region has no scroller', () => {
-    const { container } = render(<div id="strip" />);
-
-    expect(findScroller(container.querySelector('#strip') as Element)).toBeNull();
-  });
-});
-
-const LINKS = [
-  { key: 'identity', label: 'Identity' },
-  { key: 'stats', label: 'Stats' },
-  { key: 'skills', label: 'Skills' },
-];
-
-class StubObserver {
-  static last: StubObserver | undefined;
-  constructor(
-    readonly callback: IntersectionObserverCallback,
-    readonly options?: IntersectionObserverInit,
-  ) {
-    StubObserver.last = this;
-  }
-  observe() {}
-  disconnect() {}
-  unobserve() {}
-  takeRecords() {
-    return [];
-  }
-}
-
-describe('section strip with the document as the scroller', () => {
-  it('Happy path: the observer root is the viewport and the last Section wins at the page end', () => {
-    vi.stubGlobal('IntersectionObserver', StubObserver);
-    render(
-      <div className="lg-content">
-        <div className="lg-sheet">
-          <SectionIndex
-            sheetName="Aragorn"
-            onTop={() => undefined}
-            sections={LINKS}
-            onlyPinned={false}
-            filterDisabled={false}
-            pinnedCount={0}
-            onSetOnlyPinned={() => undefined}
-            onJump={() => undefined}
-            onEditPins={() => undefined}
-            epoch="play"
-          />
-          {LINKS.map((link) => (
-            <section key={link.key} data-section-key={link.key} />
-          ))}
-        </div>
-      </div>,
-    );
-    expect(StubObserver.last?.options?.root).toBeNull();
-
-    const root = document.documentElement;
-    Object.defineProperty(root, 'scrollHeight', { value: 2000, configurable: true });
-    Object.defineProperty(root, 'clientHeight', { value: 800, configurable: true });
-    Object.defineProperty(root, 'scrollTop', { value: 1200, configurable: true });
-    act(() => {
-      fireEvent.scroll(window);
-    });
-
-    expect(screen.getByRole('button', { name: /Skills/ })).toHaveAttribute(
-      'aria-current',
-      'location',
-    );
-    Reflect.deleteProperty(root, 'scrollHeight');
-    Reflect.deleteProperty(root, 'clientHeight');
-    Reflect.deleteProperty(root, 'scrollTop');
-  });
-});
-
-describe('section strip overflow affordance', () => {
-  it('Edge: a row that fits hides no edge', () => {
-    expect(hiddenEdges({ scrollLeft: 0, scrollWidth: 300, clientWidth: 300 })).toEqual({
-      start: false,
-      end: false,
-    });
-  });
-
-  it('Edge: at the start only the end is hidden; at the end only the start; between, both', () => {
-    expect(hiddenEdges({ scrollLeft: 0, scrollWidth: 900, clientWidth: 300 })).toEqual({
-      start: false,
-      end: true,
-    });
-    expect(hiddenEdges({ scrollLeft: 600, scrollWidth: 900, clientWidth: 300 })).toEqual({
-      start: true,
-      end: false,
-    });
-    expect(hiddenEdges({ scrollLeft: 200, scrollWidth: 900, clientWidth: 300 })).toEqual({
-      start: true,
-      end: true,
-    });
-  });
-
-  it('Edge: a one pixel overshoot still counts as the edge', () => {
-    expect(hiddenEdges({ scrollLeft: 599, scrollWidth: 900, clientWidth: 300 }).end).toBe(false);
-  });
-
-  it('Happy path: the active link is scrolled to the centre of the row', () => {
-    const nav = document.createElement('nav');
-    const chip = document.createElement('button');
-    nav.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
-    chip.getBoundingClientRect = () => ({ left: 400, width: 100 }) as DOMRect;
-
-    centerInline(nav, chip);
-
-    expect(nav.scrollLeft).toBe(300);
-  });
-
-  it('Edge: a link already centred moves nothing', () => {
-    const nav = document.createElement('nav');
-    const chip = document.createElement('button');
-    nav.getBoundingClientRect = () => ({ left: 0, width: 300 }) as DOMRect;
-    chip.getBoundingClientRect = () => ({ left: 100, width: 100 }) as DOMRect;
-
-    centerInline(nav, chip);
-
-    expect(nav.scrollLeft).toBe(0);
-  });
-
-  it('Edge: the strip fades only an edge that hides links', () => {
-    const strip = css('../sheet/section_index.css');
-
-    expect(strip).toContain('.lg-sectionbar__nav[data-edge-start]');
-    expect(strip).toContain('.lg-sectionbar__nav[data-edge-end]');
   });
 });
 

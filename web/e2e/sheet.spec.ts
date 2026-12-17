@@ -125,6 +125,7 @@ test.describe('sheet accessibility', () => {
     await expect(page.getByRole('heading', { name: 'Aragorn' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Level' })).toBeVisible();
+    await page.getByRole('tab', { name: /^Ability/ }).click();
     await expect(page.getByRole('combobox', { name: 'Ability' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Preview' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Save' })).toBeVisible();

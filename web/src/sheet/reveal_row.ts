@@ -138,38 +138,3 @@ export function revealRow(rowKey: string, root: ParentNode = document, view?: Re
   row.focus({ preventScroll: true });
   return true;
 }
-
-const SECTION_CONTROL_SELECTOR = '.lg-section__toggle, .lg-arrange-handle';
-
-export function revealSection(
-  sectionKey: string,
-  root: ParentNode = document,
-  view?: RevealView,
-): boolean {
-  view?.reveal(sectionKey);
-  const section = Array.from(root.querySelectorAll<HTMLElement>('[data-section-key]')).find(
-    (candidate) => candidate.dataset.sectionKey === sectionKey,
-  );
-  if (section === undefined) {
-    return false;
-  }
-  section.scrollIntoView({ block: 'start' });
-  section.querySelector<HTMLElement>(SECTION_CONTROL_SELECTOR)?.focus({ preventScroll: true });
-  return true;
-}
-
-const SCROLL_REGION_SELECTOR = '.lg-content';
-
-export function revealTop(root: ParentNode = document): void {
-  const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
-  const region = root.querySelector<HTMLElement>(SCROLL_REGION_SELECTOR);
-  const regionScrolls =
-    region !== null && /^(auto|scroll)$/.test(getComputedStyle(region).overflowY);
-  if (region !== null && regionScrolls && typeof region.scrollTo === 'function') {
-    region.scrollTo({ top: 0, behavior });
-    return;
-  }
-  if (typeof window.scrollTo === 'function') {
-    window.scrollTo({ top: 0, behavior });
-  }
-}

@@ -146,8 +146,9 @@ the F2 client and the F4 engine and owns no wire model.
   swallowed and a corrupt, wrong-version or stale record falls back to defaults. It never touches the
   network, never counts as unsaved work and never reaches the leave guard. `sheet_view.tsx` resolves
   it against the modes (the filter reads off while arranging or pinning and Sections draw open while
-  arranging, the state untouched); `section_index.tsx` / `use_active_section.ts` are the sticky strip (roving `nav`, not
-  tabs) and its scrollspy, which announces through the sheet's polite live region.
+  arranging, the state untouched); `section_index.tsx` is the sticky bar: the pinned filter, one tab per Section
+  (`TabBar`, the preset's control) and `SectionPanels`, which draws only the selected Section (Arrange draws none of it, and all Sections).
+  A Preview's Jump or an invalid field in another Section selects its tab through `reveal_row.ts`'s `revealRow`, announces `sheet.tabOpened`, and focuses the field.
 - `src/sheet/preset/` — the template-id preset registry and the data-only 5E configs. Working
   rules: there is no separate Play/Edit layout (a preset sheet is locked until `Edit sheet`, read
   through `usePresetContext().editing`; table-play controls ignore the lock); a preset is chosen by template id (no preset keeps the generic
@@ -238,21 +239,18 @@ no recalculation). Only the lists that deviate from the Template are sent.
   filtered-out Row turns the filter off and that is remembered too.
 - **Pinning lives in Arrange mode.** A Row is
   pinned by its star while arranging, staged with the Section order and saved by the one `PUT` on
-  Done. `Edit pins` (section strip, pinned-filter empty state) enters Arrange mode and focuses its
+  Done. `Edit pins` (filter bar, pinned-filter empty state) enters Arrange mode and focuses its
   hint. The live region announces `arrange.pinned` / `arrange.unpinned`. There is no cap on pins.
   Known limit: the layout store is seeded from the layout at open, so a Template refresh that
   rebuilds Sections within a session reseeds it from that first layout.
 - **Sheet header.** The sheet name is the heading, with the template name as a muted line under it
   (a kicker above a heading is banned). The actions are one hairline-divided group of ghost text
-  buttons (`Help`, `Arrange`); `Collapse all` lives in the section strip's `trailing`
-  slot. `src/sheet/sheet_help.tsx`: a `Help` disclosure in the
+  buttons (`Help`, `Arrange`); `Collapse all` sits in a row below the tabs (`SectionTools`). `src/sheet/sheet_help.tsx`: a `Help` disclosure in the
   header actions (`aria-expanded`, `aria-controls`) opens a quiet bordered note (not a modal, never
   moves focus; an icon close button named `Got it`) explaining the calculated readout and Preview versus Save; it opens by itself until
   dismissed once (`explainerSeen`, view store) and only when the Template has a calculated leaf.
-  The sticky section strip's leading slot is the filter star
-  (name "Pinned only" read always, drawn from `40rem`) plus a chip with the sheet name (scrolls to
-  top, `revealTop`), and a section link whose Section holds preview-marked Rows carries a count dot
-  (`markedRowCounts`).
+  The sticky bar's leading slot is the filter star (name "Pinned only" read always, drawn from `40rem`);
+  a tab whose Section holds preview-marked Rows names its count ("N recalculated", `markedRowCounts`).
 - **Two controls.** In Arrange mode a Section opens with a focusable drag handle (pointer, touch
   and keyboard: `Space` lifts, arrows move, `Space` drops, `Esc` cancels; a live region announces
   every drag) and a Row is its label plus a star toggle (`aria-pressed`, always named `Pin <label>`,

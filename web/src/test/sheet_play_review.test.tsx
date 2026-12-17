@@ -63,9 +63,14 @@ describe('the preset review surface', () => {
     expect(document.querySelectorAll('.lg-dice-button--roll')).toHaveLength(0);
 
     cleanup();
-    await openGeneric();
+    const { user } = await openGeneric();
 
-    expect(document.querySelectorAll('.lg-dice-actions').length).toBeGreaterThan(0);
+    let actions = 0;
+    for (const tab of screen.queryAllByRole('tab')) {
+      await user.click(tab);
+      actions += document.querySelectorAll('.lg-dice-actions').length;
+    }
+    expect(actions).toBeGreaterThan(0);
   });
 
   it('Edge: a preset renders no template settings, the generic form keeps them', async () => {

@@ -51,6 +51,8 @@ const live = () => screen.getByTestId('arrange-live');
 const star = (key: string) => within(row(key)).getByRole('button', { name: /^Pin (?!rows$)/ });
 const done = () => screen.getByRole('button', { name: message('arrange.done') });
 const startButton = () => screen.getByRole('button', { name: message('arrange.start') });
+const tab = (label: string) => screen.getByRole('tab', { name: new RegExp(`^${label}`) });
+const tabLabels = () => screen.getAllByRole('tab').map((element) => element.textContent);
 const sectionHandle = (label: string) =>
   screen.getByRole('button', { name: messageWith('arrange.handle', { label }) });
 
@@ -319,10 +321,11 @@ describe('committing', () => {
     expect(put.body).not.toContain('section_order');
     await waitFor(() => expect(startButton()).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /^Reorder /i })).not.toBeInTheDocument();
-    expect(rowKeys(section('gamma'))).toEqual(['gamma.solo']);
-    expect(sectionKeys()).toEqual(['alpha', 'beta', 'gamma']);
+    expect(tabLabels()).toEqual(['Alpha', 'Beta', 'Gamma']);
     expect(rowKeys(section('alpha'))).toEqual(['alpha.two', 'alpha.one', 'alpha.three']);
     expect(startButton()).toHaveFocus();
+    await user.click(tab('Gamma'));
+    expect(rowKeys(section('gamma'))).toEqual(['gamma.solo']);
     expect(stub.patches()).toHaveLength(0);
   });
 
@@ -498,18 +501,20 @@ describe('a layout is not a value', () => {
 
 describe('opening a sheet that has a layout', () => {
   it('Happy path: the stored layout is drawn in play mode: Section order and pins, with no Pinned zone', async () => {
-    await open({
+    const { user } = await open({
       layout: { section_order: ['gamma', 'alpha'], pinned: ['alpha.three', 'beta#pick'] },
     });
 
-    expect(sectionKeys()).toEqual(['gamma', 'alpha', 'beta']);
-    expect(rowKeys(section('alpha'))).toEqual(['alpha.three', 'alpha.one', 'alpha.two']);
-    expect(rowKeys(section('beta'))).toEqual(['beta#pick', 'beta.note', 'beta.stats']);
+    expect(tabLabels()).toEqual(['Gamma', 'Alpha', 'Beta']);
     expect(document.querySelector('[data-zone]')).toBeNull();
-    expect(screen.getAllByText(/^Pinned$/)).toHaveLength(2);
+    await user.click(tab('Alpha'));
+    expect(rowKeys(section('alpha'))).toEqual(['alpha.three', 'alpha.one', 'alpha.two']);
+    expect(screen.getAllByText(/^Pinned$/)).toHaveLength(1);
     expect(within(row('alpha.three')).getByText(/^Pinned$/)).toBeInTheDocument();
-    expect(within(row('beta#pick')).getByText(/^Pinned$/)).toBeInTheDocument();
     expect(within(row('alpha.one')).queryByText(/^Pinned$/)).not.toBeInTheDocument();
+    await user.click(tab('Beta'));
+    expect(rowKeys(section('beta'))).toEqual(['beta#pick', 'beta.note', 'beta.stats']);
+    expect(within(row('beta#pick')).getByText(/^Pinned$/)).toBeInTheDocument();
   });
 
   it('Edge: entering Arrange mode starts from the stored layout with the right stars on', async () => {
@@ -524,16 +529,19 @@ describe('opening a sheet that has a layout', () => {
   });
 
   it('Edge: stale, duplicate and foreign keys in the stored layout are ignored', async () => {
-    await open({
+    const { user } = await open({
       layout: {
         section_order: ['ghost', 'beta', 'beta'],
         pinned: ['nope', 'alpha.ghost', 'gamma.solo', 'gamma.solo', 'alpha.two'],
       },
     });
 
-    expect(sectionKeys()).toEqual(['beta', 'alpha', 'gamma']);
-    expect(rowKeys(section('gamma'))).toEqual(['gamma.solo']);
+    expect(tabLabels()).toEqual(['Beta', 'Alpha', 'Gamma']);
+    expect(sectionKeys()).toEqual(['beta']);
+    await user.click(tab('Alpha'));
     expect(rowKeys(section('alpha'))).toEqual(['alpha.two', 'alpha.one', 'alpha.three']);
+    await user.click(tab('Gamma'));
+    expect(rowKeys(section('gamma'))).toEqual(['gamma.solo']);
     expect(document.querySelectorAll('[data-row-key="gamma.solo"]')).toHaveLength(1);
   });
 
@@ -546,7 +554,8 @@ describe('opening a sheet that has a layout', () => {
   it('Edge: an empty stored layout is the Template order', async () => {
     await open({ layout: {} });
 
-    expect(sectionKeys()).toEqual(['alpha', 'beta', 'gamma']);
+    expect(tabLabels()).toEqual(['Alpha', 'Beta', 'Gamma']);
+    expect(sectionKeys()).toEqual(['alpha']);
     expect(rowKeys(section('alpha'))).toEqual(['alpha.one', 'alpha.two', 'alpha.three']);
   });
 

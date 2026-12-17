@@ -217,27 +217,28 @@ describe('full generic render', () => {
     expect(liveRegionsIn(container)).toHaveLength(0);
   });
 
-  it('Happy path: the mounted sheet page has only the footer summary and the pin announcer as live regions', async () => {
+  it('Happy path: the mounted sheet page has only the footer summary, the pin announcer and the tab notice as live regions', async () => {
     const sheet = capture('sheet_get');
     const fake = createFakeTransport(
       successOutcome(sheet),
       successOutcome(capture('template_detail')),
     );
-    const { container } = renderApp(`/sheets/${String(sheet['id'])}`, {
+    renderApp(`/sheets/${String(sheet['id'])}`, {
       client: createApiClient({ baseUrl: BASE_URL, transport: fake.transport }),
     });
 
-    await waitFor(() =>
-      expect(container.querySelectorAll('.lg-field__readonly--derived').length).toBeGreaterThan(10),
-    );
+    await screen.findByTestId('sheet-name');
+    await waitFor(() => expect(screen.getByRole('tablist')).toBeInTheDocument());
 
     const regions = liveRegionsIn(document.body);
     const footer = regions.filter((region) => region.closest('.lg-sheet__footer') !== null);
     const pinAnnouncer = screen.getByTestId('arrange-live');
-    expect(regions).toHaveLength(2);
+    const tabNotice = screen.getByTestId('tab-live');
+    expect(regions).toHaveLength(3);
     expect(footer).toHaveLength(1);
     expect(footer[0]).toHaveAttribute('aria-live', 'polite');
     expect(regions).toContain(pinAnnouncer);
+    expect(regions).toContain(tabNotice);
     for (const region of regions) {
       expect(region).toBeEmptyDOMElement();
       expect(region.closest('.lg-field-row, .lg-field-table__row')).toBeNull();

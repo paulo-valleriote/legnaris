@@ -643,46 +643,39 @@ Getting around a long sheet while playing (`src/sheet/section_index.*`, `src/she
   at the readable measure and the page gutters. The narrow top bar is a grid row above the content
   region, never over it, so the strip sticks to the region's own top edge (offset zero); the editor
   carries the region's top padding so nothing slides above it. It is drawn for one or more Sections,
-  not for none, and it stays during Arrange mode, following the staged order.
+  not for none. It is not drawn during Arrange mode, which shows every Section in the staged order.
 - **Pinned filter.** The leading control: a pinned-star glyph, a `aria-pressed` toggle on a
   `--lg-size-control` target, muted when off, on the raised layer with a filled accent star when on.
   Its name "Pinned only" is read at every width and drawn beside the star from `40rem`; below it the
-  star stands alone.
-- **Sheet name chip.** Right after the filter, the sheet's name in `--lg-type-13` semibold on
-  `--lg-color-text`, ellipsised at `--lg-space-96` (`--lg-space-128` from `40rem`), a hairline on its
-  trailing edge, named "<name>, back to top": a tap scrolls the content region to its start
-  (instant under reduced motion) and leaves focus where it is, so identity stays in view once the
-  heading has scrolled away. On, only the pinned Rows are drawn, in pin order, each Section that
-  has any as its normal card and the others omitted; the links then list only the Sections drawn. An
-  empty filter shows one line ("Nothing pinned yet. Pin the rows you check most and they will be
-  here.") and an outline `Edit pins` button; with pins, `Edit pins` sits at the strip's trailing
-  edge. Both enter Arrange mode. The filter is remembered per viewer and per sheet
-  (see "Memory"), is disabled and reads off while arranging (leaving the mode returns to
-  what the person left), and announces "Showing pinned rows, N" / "Showing all
-  sections" through the sheet's one polite live region.
-- **Section links.** After the chip, only with two or more Sections: text-only links in the
-  arranged order, no fill and no pill, `--lg-color-text-muted` by default, the current one in
-  `--lg-color-text` with a `--lg-space-2` accent underline and `aria-current="location"`. Labels
-  ellipsise at `--lg-space-96`; the full label stays the accessible name. The row scrolls
-  horizontally and keeps the current link in view. They are plain buttons in a `nav` named
-  "Sections", never tabs: one tab stop, Left / Right / Home / End move between them, Enter and Space
-  go. The current Section follows the scroll (an observer whose top margin is the strip's height; the
-  last Section wins at the scroll end; with no observer none is marked). A link whose Section holds
+  star stands alone. On, only the pinned Rows are drawn, in pin order, and the tabs list only the
+  Sections that have one. An empty filter shows one line ("Nothing pinned yet. Pin the rows you check
+  most and they will be here.") and an outline `Edit pins` button; with pins, `Edit pins` sits at the
+  strip's trailing edge. Both enter Arrange mode. The filter is remembered per viewer and per sheet
+  (see "Memory"), and announces "Showing pinned rows, N" / "Showing all sections" through the sheet's
+  one polite live region.
+- **Section tabs.** After the filter, only with two or more Sections: one tab per Section in the
+  arranged order, in a `tablist` named "Sections" (`TabBar`, the same control as the 5E preset's
+  tabs). The selected tab is `aria-selected` with the accent underline; the others are muted text.
+  One tab stop, Left / Right / Home / End move and select. Labels stay on one line and ellipsise at
+  `--lg-space-96`, the full label stays the accessible name. The row scrolls sideways when the tabs
+  do not fit, with the same `data-more="end"` fade cue as the preset tabs. A tab whose Section holds
   Rows marked by the last Preview carries a count dot: a `--lg-radius-pill` badge on
   `--lg-color-accent` with `--lg-color-accent-text` (the accent button's asserted pair),
-  `--lg-type-12` semibold, tabular, the number of marked Rows drawn in that Section; the link's accessible name carries
-  it ("Combat, 3 changed").
-- **Going to a Section.** The Section lands under the strip with `--lg-space-8` of air (a scroll
-  margin of the strip height plus that step), opens if it is collapsed or filtered out, and its title
-  control takes focus. The scroll is smooth through the stylesheet and instant under
-  `prefers-reduced-motion`.
+  `--lg-type-12` semibold, tabular, the number of marked Rows drawn in that Section; the tab's
+  accessible name carries it ("Combat, 3 recalculated"). Only the selected Section is in the page;
+  the others are not drawn. The selected tab is remembered per viewer and per sheet with the view
+  state, and falls back to the first Section when it is gone.
+- **Going to a Section.** A Preview's Jump, a reveal or a validation error in another Section selects
+  its tab first and announces "Opened <label>" through the sheet's polite live region, then opens
+  the Section if it is collapsed and focuses the row or title control. The scroll is smooth through
+  the stylesheet and instant under `prefers-reduced-motion`.
 - **Collapse.** In the play view the title row is `<h2><button aria-expanded aria-controls>` across
   the whole row at `--lg-size-control`: the label leading, a stroked chevron on `currentColor`
   trailing, turned with a `transform` over `--lg-motion-120` (no turn under reduced motion), with
   the shared focus ring and the `--lg-color-surface-hover` hover. A collapsed Section keeps its Rows
   mounted and hidden, so a typed value and every subscription survive. A collapsed Section holding
   preview marks shows an outlined "N changed" mark in its title row, the same mark as a Row's. One
-  text button, "Collapse all" / "Expand all", sits beside `Arrange`. Everything is expanded by
+  text button, "Collapse all" / "Expand all", sits in a row below the tabs. Everything is expanded by
   default. Collapse is unavailable while arranging and while the filter is on; its state is left
   untouched and comes back.
 - **Memory.** Which Sections are collapsed, and whether the pinned filter is on, are remembered per viewer and per sheet, in the browser

@@ -72,6 +72,7 @@ describe('reset actions on the generic form', () => {
       messageWith('sheet.reset.applied', { label: CAPABILITIES_ACTION_LABEL }),
     );
     expect(screen.queryByText(message('sheet.pendingEdits'))).toBeNull();
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
     expect(
       within(recordRows()[0] as HTMLElement).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('3');
@@ -251,6 +252,7 @@ describe('reset actions on the generic form', () => {
 
     await waitFor(() => expect(stub.resetRequests()).toHaveLength(2));
     expect(levelField()).toHaveValue('4');
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
     expect(
       within(recordRows()[0] as HTMLElement).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('4');
@@ -295,9 +297,11 @@ describe('reset actions on the generic form', () => {
     expect(retriedAt).toBeGreaterThan(refreshedAt);
     expect(stub.sheetFetches()).toBe(2);
     expect(requestIDs(stub.resetRequests())[1]).toBe(requestIDs(stub.resetRequests())[0]);
+    await user.click(screen.getByRole('tab', { name: /^Flags/ }));
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'Inspired' })).not.toBeChecked(),
     );
+    await user.click(screen.getByRole('tab', { name: /^Stats/ }));
     expect(levelField()).toHaveValue('2');
   });
 
@@ -308,6 +312,7 @@ describe('reset actions on the generic form', () => {
 
     await user.click(resetButton());
     await waitFor(() => expect(stub.resetRequests()).toHaveLength(1));
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
 
     expect(recordRows()[0]?.dataset.rowKey).toBe(
       `${CAPABILITIES_LIST_PATH}.${CAPABILITIES_RECORD_ACTIVE}`,

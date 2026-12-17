@@ -91,7 +91,7 @@ describe('sheet footer and Arrange hierarchy', () => {
     expect(arrange.closest('.lg-sheet__footer')).toBeNull();
   });
 
-  it('Happy path: the heading actions are one group: More, Help and Arrange, with Collapse all in the section strip', async () => {
+  it('Happy path: the heading actions are one group: More, Help and Arrange, with Collapse all below the tabs', async () => {
     await openSheet();
 
     const group = document.querySelector('.lg-sheet__header-actions') as HTMLElement;
@@ -100,10 +100,7 @@ describe('sheet footer and Arrange hierarchy', () => {
         .getAllByRole('button')
         .map((button) => button.getAttribute('aria-label') ?? button.textContent),
     ).toEqual([message('sheet.more'), message('sheet.help'), message('arrange.start')]);
-    const strip = screen.getByTestId('section-strip');
-    expect(
-      within(strip).getByRole('button', { name: message('sheet.collapseAll') }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: message('sheet.collapseAll') })).toBeInTheDocument();
     expect(group.closest('.lg-sheet__footer')).toBeNull();
   });
 

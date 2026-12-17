@@ -43,6 +43,11 @@ const toggle = (label: string | RegExp) => {
   }
   return found;
 };
+const tab = (label: string) => screen.getByRole('tab', { name: new RegExp(`^${label}`) });
+const tabLabels = () =>
+  within(screen.getByRole('tablist', { name: message('sheet.sections') }))
+    .getAllByRole('tab')
+    .map((element) => element.textContent);
 const filter = () => screen.getByRole('button', { name: message('sheet.pinnedOnly') });
 const sectionKeys = () =>
   Array.from(document.querySelectorAll<HTMLElement>('[data-section-key]')).map(
@@ -52,10 +57,6 @@ const rowKeys = (scope: ParentNode = document) =>
   Array.from(scope.querySelectorAll<HTMLElement>('[data-row-key]')).map(
     (element) => element.dataset.rowKey,
   );
-const chipLabels = () =>
-  within(screen.getByRole('navigation', { name: message('sheet.sections') }))
-    .getAllByRole('button')
-    .map((button) => button.textContent);
 
 let scrollIntoView: ReturnType<typeof vi.fn>;
 
@@ -69,8 +70,8 @@ afterEach(() => {
   Reflect.deleteProperty(Element.prototype, 'scrollIntoView');
 });
 
-describe('the strip is drawn only when it has something to say', () => {
-  it('Edge: a template with no Section draws no strip', async () => {
+describe('the tab bar is drawn only when it has something to say', () => {
+  it('Edge: a template with no Section draws no tab bar and no strip', async () => {
     await open({
       template: {
         id: 'plain_v1',
@@ -82,9 +83,10 @@ describe('the strip is drawn only when it has something to say', () => {
     });
 
     expect(screen.queryByTestId('section-strip')).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
   });
 
-  it('Edge: one Section draws the filter and no links', async () => {
+  it('Edge: one Section draws the filter and no tabs', async () => {
     await open({
       template: {
         id: 'plain_v1',
@@ -104,51 +106,72 @@ describe('the strip is drawn only when it has something to say', () => {
 
     expect(screen.getByTestId('section-strip')).toBeInTheDocument();
     expect(filter()).toBeInTheDocument();
-    expect(
-      screen.queryByRole('navigation', { name: message('sheet.sections') }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: message('sheet.collapseAll') }),
     ).not.toBeInTheDocument();
   });
 
-  it('Happy path: several Sections draw the filter and one link per Section in drawn order', async () => {
+  it('Happy path: one tab per Section, in the order drawn', async () => {
     await open({ layout: { section_order: ['gamma'], pinned: [] } });
 
-    expect(chipLabels()).toEqual(['Gamma', 'Alpha', 'Beta']);
+    expect(tabLabels()).toEqual(['Gamma', 'Alpha', 'Beta']);
     expect(filter()).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('Edge: the strip stays during Arrange mode and follows the staged order', async () => {
-    const { user } = await open();
+  it('Edge: only the active Section is in the DOM', async () => {
+    await open();
 
-    await user.click(screen.getByRole('button', { name: message('arrange.start') }));
-
-    expect(screen.getByTestId('section-strip')).toBeInTheDocument();
-    expect(chipLabels()).toEqual(['Alpha', 'Beta', 'Gamma']);
-    expect(filter()).toBeDisabled();
+    expect(sectionKeys()).toEqual(['alpha']);
+    expect(tab('Alpha')).toHaveAttribute('aria-selected', 'true');
+    expect(tab('Beta')).toHaveAttribute('aria-selected', 'false');
   });
 
-  it('Edge: a jump while arranging scrolls and focuses the handle and leaves the view state alone', async () => {
-    const { user, viewStorage } = await open();
-    await user.click(toggle('Beta'));
+  it('Happy path: a click on a tab shows only its Section', async () => {
+    const { user } = await open();
+
+    await user.click(tab('Beta'));
+
+    expect(sectionKeys()).toEqual(['beta']);
+    expect(tab('Beta')).toHaveAttribute('aria-selected', 'true');
+  });
+
+  it('Edge: arrow keys move to the next tab and select it', async () => {
+    const { user } = await open();
+    tab('Alpha').focus();
+
+    await user.keyboard('{ArrowRight}');
+
+    expect(tab('Beta')).toHaveAttribute('aria-selected', 'true');
+    expect(sectionKeys()).toEqual(['beta']);
+  });
+
+  it('Happy path: the selected tab survives a remount', async () => {
+    const storage = createMemoryViewStorage();
+    const first = await open({}, { viewStorage: storage });
+    await first.user.click(tab('Gamma'));
+    first.unmount();
+
+    await open({}, { viewStorage: storage });
+
+    expect(tab('Gamma')).toHaveAttribute('aria-selected', 'true');
+    expect(sectionKeys()).toEqual(['gamma']);
+  });
+
+  it('Edge: Arrange draws no tabs and no filter, then the same tab returns on cancel', async () => {
+    const { user } = await open();
+    await user.click(tab('Beta'));
+
     await user.click(screen.getByRole('button', { name: message('arrange.start') }));
-    const before = viewStorage.records.get(viewStorageKey(SHEET_ID));
 
-    await user.click(
-      within(screen.getByRole('navigation', { name: message('sheet.sections') })).getByRole(
-        'button',
-        {
-          name: messageWith('sheet.sectionLink', { label: 'Gamma' }),
-        },
-      ),
-    );
+    expect(screen.queryByRole('tablist')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: message('sheet.pinnedOnly') })).toBeNull();
+    expect(sectionKeys()).toEqual(['alpha', 'beta', 'gamma']);
 
-    expect(scrollIntoView).toHaveBeenCalled();
-    expect(
-      screen.getByRole('button', { name: messageWith('arrange.handle', { label: 'Gamma' }) }),
-    ).toHaveFocus();
-    expect(viewStorage.records.get(viewStorageKey(SHEET_ID))).toBe(before);
+    await user.click(screen.getByRole('button', { name: message('arrange.cancel') }));
+
+    expect(tab('Beta')).toHaveAttribute('aria-selected', 'true');
+    expect(sectionKeys()).toEqual(['beta']);
   });
 });
 
@@ -177,7 +200,6 @@ describe('collapsing Sections', () => {
     await open({}, { viewStorage: storage });
 
     expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
-    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('Edge: collapse and filter changes send no request, never count as unsaved work and never guard a leave', async () => {
@@ -201,30 +223,30 @@ describe('collapsing Sections', () => {
       [viewStorageKey(SHEET_ID)]: JSON.stringify({ v: 1, collapsed: ['ghost', 'beta', 'beta'] }),
     });
 
-    await open({}, { viewStorage: storage });
+    const { user } = await open({}, { viewStorage: storage });
 
-    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'false');
     expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('button', { expanded: false }).length).toBeGreaterThanOrEqual(1);
+    await user.click(tab('Beta'));
+    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('Edge: corrupt stored JSON falls back to everything expanded', async () => {
-    await open(
+    const { user } = await open(
       {},
       { viewStorage: createMemoryViewStorage({ [viewStorageKey(SHEET_ID)]: '{nope' }) },
     );
 
-    for (const label of ['Alpha', 'Beta', 'Gamma']) {
-      expect(toggle(label)).toHaveAttribute('aria-expanded', 'true');
-    }
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
+    await user.click(tab('Beta'));
+    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('Edge: a storage that always throws still lets the Sections collapse in memory', async () => {
     const { user } = await open({}, { viewStorage: createMemoryViewStorage({}, { throws: true }) });
 
-    await user.click(toggle('Gamma'));
+    await user.click(toggle('Alpha'));
 
-    expect(toggle('Gamma')).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('Edge: another sheet remembers its own collapsed Sections', async () => {
@@ -238,31 +260,30 @@ describe('collapsing Sections', () => {
   });
 
   it('Edge: Collapse all collapses every Section and the same button then reads Expand all', async () => {
-    const { user } = await open();
+    const storage = createMemoryViewStorage();
+    const { user } = await open({}, { viewStorage: storage });
 
     await user.click(button(message('sheet.collapseAll')));
 
-    for (const label of ['Alpha', 'Beta', 'Gamma']) {
-      expect(toggle(label)).toHaveAttribute('aria-expanded', 'false');
-    }
+    expect(JSON.parse(storage.records.get(viewStorageKey(SHEET_ID)) ?? 'null').collapsed).toEqual(
+      expect.arrayContaining(['alpha', 'beta', 'gamma']),
+    );
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
     expect(
       screen.queryByRole('button', { name: message('sheet.collapseAll') }),
     ).not.toBeInTheDocument();
 
     await user.click(button(message('sheet.expandAll')));
 
-    for (const label of ['Alpha', 'Beta', 'Gamma']) {
-      expect(toggle(label)).toHaveAttribute('aria-expanded', 'true');
-    }
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('Edge: collapse is unavailable while arranging and restored on leaving Arrange mode', async () => {
     const { user } = await open();
-    await user.click(toggle('Beta'));
+    await user.click(toggle('Alpha'));
 
     await user.click(screen.getByRole('button', { name: message('arrange.start') }));
 
-    expect(screen.queryByRole('button', { name: 'Beta', expanded: false })).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', { name: message('sheet.collapseAll') }),
     ).not.toBeInTheDocument();
@@ -270,7 +291,7 @@ describe('collapsing Sections', () => {
 
     await user.click(screen.getByRole('button', { name: message('arrange.cancel') }));
 
-    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('Edge: a typed value survives a collapse and an expand and still saves as one edit', async () => {
@@ -288,61 +309,12 @@ describe('collapsing Sections', () => {
   });
 });
 
-describe('jumping to a Section', () => {
-  it('Edge: a Section chip and its title toggle never share an accessible name', async () => {
-    await open();
-
-    const chipName = messageWith('sheet.sectionLink', { label: 'Gamma' });
-
-    expect(screen.getAllByRole('button', { name: chipName })).toHaveLength(1);
-    expect(screen.getAllByRole('button', { name: 'Gamma' })).toHaveLength(1);
-    expect(toggle('Gamma')).toHaveAttribute('aria-expanded');
-  });
-
-  it('Happy path: a link scrolls the Section and focuses its title control', async () => {
-    const { user } = await open();
-
-    await user.click(
-      within(screen.getByRole('navigation', { name: message('sheet.sections') })).getByRole(
-        'button',
-        {
-          name: messageWith('sheet.sectionLink', { label: 'Gamma' }),
-        },
-      ),
-    );
-
-    expect(scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
-    expect(scrollIntoView.mock.instances[0]).toBe(
-      document.querySelector('[data-section-key="gamma"]'),
-    );
-    expect(toggle('Gamma')).toHaveFocus();
-  });
-
-  it('Edge: jumping to a collapsed Section expands it first', async () => {
-    const { user } = await open();
-    await user.click(toggle('Gamma'));
-    expect(toggle('Gamma')).toHaveAttribute('aria-expanded', 'false');
-
-    await user.click(
-      within(screen.getByRole('navigation', { name: message('sheet.sections') })).getByRole(
-        'button',
-        {
-          name: messageWith('sheet.sectionLink', { label: 'Gamma' }),
-        },
-      ),
-    );
-
-    expect(toggle('Gamma')).toHaveAttribute('aria-expanded', 'true');
-    expect(toggle('Gamma')).toHaveFocus();
-  });
-});
-
 describe('the pinned filter', () => {
   it('Edge: it starts off when nothing is remembered for this sheet', async () => {
     await open({ layout: PINS });
 
     expect(filter()).toHaveAttribute('aria-pressed', 'false');
-    expect(sectionKeys()).toEqual(['alpha', 'beta', 'gamma']);
+    expect(sectionKeys()).toEqual(['alpha']);
   });
 
   it('Edge: with nothing pinned it explains itself and offers Edit pins', async () => {
@@ -362,8 +334,6 @@ describe('the pinned filter', () => {
     await user.click(screen.getByRole('button', { name: message('sheet.editPins') }));
 
     expect(screen.getByRole('button', { name: message('arrange.done') })).toBeInTheDocument();
-    expect(filter()).toBeDisabled();
-    expect(filter()).toHaveAttribute('aria-pressed', 'false');
     expect(sectionKeys()).toEqual(['alpha', 'beta', 'gamma']);
     expect(screen.getAllByRole('button', { name: /^Pin (?!rows$)/ })).toHaveLength(7);
 
@@ -374,18 +344,13 @@ describe('the pinned filter', () => {
     expect(stub.puts()).toHaveLength(0);
   });
 
-  it('Happy path: with pins it draws only pinned Rows, in pin order, in their own Sections', async () => {
+  it('Happy path: with pins it draws only the pinned Rows of the Sections that have any, as tabs', async () => {
     const { user } = await open({ layout: PINS });
 
     await user.click(filter());
 
-    expect(rowKeys()).toEqual(['alpha.two', 'alpha.one', 'beta.note']);
-    expect(sectionKeys()).toEqual(['alpha', 'beta']);
-    expect(
-      within(screen.getByRole('navigation', { name: message('sheet.sections') })).getAllByRole(
-        'button',
-      ),
-    ).toHaveLength(2);
+    expect(tabLabels()).toEqual(['Alpha', 'Beta']);
+    expect(rowKeys()).toEqual(['alpha.two', 'alpha.one']);
     expect(document.querySelector('.lg-section__toggle')).toBeNull();
     expect(
       screen.queryByRole('button', { name: message('sheet.collapseAll') }),
@@ -402,18 +367,16 @@ describe('the pinned filter', () => {
 
     await user.click(filter());
     expect(live).toHaveTextContent(message('sheet.pinnedShowingAll'));
-    expect(document.querySelectorAll('[aria-live]').length).toBeLessThanOrEqual(2);
   });
 
-  it('Edge: collapsed Sections are untouched while the filter is on and come back when it is off', async () => {
+  it('Edge: a collapsed Section stays collapsed through the filter', async () => {
     const { user } = await open({ layout: PINS });
-    await user.click(toggle('Beta'));
+    await user.click(toggle('Alpha'));
 
     await user.click(filter());
-    expect(rowKeys()).toContain('beta.note');
     await user.click(filter());
 
-    expect(toggle('Beta')).toHaveAttribute('aria-expanded', 'false');
+    expect(toggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
   });
 
   it('Happy path: Edit pins with pins enters pin mode and Done leaves it back on the filter', async () => {
@@ -426,7 +389,7 @@ describe('the pinned filter', () => {
 
     expect(filter()).toBeEnabled();
     expect(filter()).toHaveAttribute('aria-pressed', 'true');
-    expect(sectionKeys()).toEqual(['alpha', 'beta']);
+    expect(tabLabels()).toEqual(['Alpha', 'Beta']);
     expect(stub.puts()).toHaveLength(0);
   });
 
@@ -462,35 +425,23 @@ describe('the view and the value cycle stay apart', () => {
     return { user, fake };
   }
 
-  it('Happy path: a collapsed Section holding preview marks says how many Rows changed', async () => {
+  it('Happy path: a tab that holds preview marks says how many Rows changed', async () => {
     const { user } = await openWithPreview();
     await user.click(screen.getByRole('button', { name: message('sheet.preview') }));
     await screen.findByTestId('sheet-status');
 
-    await user.click(toggle(/^Derived/));
-    await user.click(toggle(/^Identity/));
-
-    const derived = toggle(/^Derived/);
-    expect(derived).toHaveTextContent(messageWith('engine.sectionChanged', { count: 1 }));
-    expect(toggle(/^Identity/)).toHaveTextContent(
-      messageWith('engine.sectionChanged', { count: 1 }),
-    );
-    expect(toggle(/^Ability/)).not.toHaveTextContent('changed');
-
-    await user.click(derived);
-    expect(toggle('Derived')).not.toHaveTextContent('changed');
+    expect(tab('Derived')).toHaveTextContent('1 recalculated');
+    expect(tab('Ability')).not.toHaveTextContent('recalculated');
   });
 
-  it('Edge: Jump to first expands the collapsed Section holding the first recalculated Row', async () => {
+  it('Edge: Jump to first opens the tab holding the first recalculated Row and focuses it', async () => {
     const { user } = await openWithPreview();
     await user.click(screen.getByRole('button', { name: message('sheet.preview') }));
     await screen.findByTestId('sheet-status');
-    await user.click(toggle(/^Derived/));
-    expect(toggle(/^Derived/)).toHaveAttribute('aria-expanded', 'false');
 
     await user.click(screen.getByRole('button', { name: message('sheet.jumpToFirstName') }));
 
-    expect(toggle(/^Derived/)).toHaveAttribute('aria-expanded', 'true');
+    expect(tab('Derived')).toHaveAttribute('aria-selected', 'true');
     expect(document.querySelector('[data-row-key="derived.total"]')).toHaveFocus();
   });
 
@@ -510,9 +461,8 @@ describe('the view and the value cycle stay apart', () => {
     expect(document.querySelector('[data-row-key="derived.total"]')).toHaveFocus();
   });
 
-  it('Edge: Ctrl+S still saves the values, with the filter on and Sections collapsed', async () => {
+  it('Edge: Ctrl+S still saves the values, with the filter on', async () => {
     const { user, fake } = await openWithPreview();
-    await user.click(toggle(/^Derived/));
     await user.click(filter());
 
     await act(async () => {

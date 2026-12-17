@@ -142,9 +142,9 @@ describe('the Template settings area', () => {
   it('Edge: the settings Sections are not tabs of the section strip', async () => {
     await open();
 
-    const nav = screen.getByRole('navigation', { name: message('sheet.sections') });
+    const nav = screen.getByRole('tablist', { name: message('sheet.sections') });
     const labels = within(nav)
-      .getAllByRole('button')
+      .getAllByRole('tab')
       .map((link) => link.textContent);
 
     expect(labels).toEqual(['Identity', 'Derived', 'Ability']);

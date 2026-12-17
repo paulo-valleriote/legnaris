@@ -55,13 +55,15 @@ describe('sheet open situations', () => {
     renderApp(SHEET_URL_SUFFIX, { client: clientWith(fake.transport) });
 
     expect(await screen.findByTestId('sheet-name')).toHaveTextContent('Aragorn');
-    await waitFor(() =>
-      expect(screen.getByRole('group', { name: /^Total(:| |$)/ })).toBeInTheDocument(),
-    );
 
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Aragorn');
     expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('3');
+    await userEvent.click(screen.getByRole('tab', { name: /^Ability/ }));
     expect(screen.getByRole('combobox', { name: 'Ability' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /^Derived/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('group', { name: /^Total(:| |$)/ })).toBeInTheDocument(),
+    );
     expect(countRequests(fake.requests, 'GET', SHEET_URL_SUFFIX)).toBe(1);
     expect(countRequests(fake.requests, 'GET', `/templates/${TEMPLATE_ID}`)).toBe(1);
   });

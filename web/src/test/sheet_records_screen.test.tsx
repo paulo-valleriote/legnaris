@@ -58,6 +58,10 @@ async function open(
     ...(options.sheetStore === undefined ? {} : { sheetStore: options.sheetStore }),
   });
   await screen.findByTestId('sheet-name');
+  const inventory = screen.queryByRole('tab', { name: /^Inventory/ });
+  if (inventory !== null) {
+    await user.click(inventory);
+  }
   return { stub, user, view };
 }
 
@@ -209,6 +213,7 @@ describe('record list on the mounted sheet', () => {
       client: createApiClient({ baseUrl: BASE_URL, transport: fake.transport }),
     });
     await screen.findByTestId('sheet-name');
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
 
     const quantity = within(recordRows()[0] as HTMLElement).getByRole('textbox', {
       name: 'Quantity',
@@ -371,6 +376,7 @@ describe('record list in the read-only campaign view', () => {
     expect(
       await screen.findByRole('heading', { name: 'Quartermaster', level: 1 }),
     ).toBeInTheDocument();
+    await userEvent.click(await screen.findByRole('tab', { name: /^Inventory/ }));
     await waitFor(() => expect(recordRows()).toHaveLength(2));
     expect(
       screen
@@ -407,6 +413,7 @@ describe('record list in the read-only campaign view', () => {
     renderApp(GM, { client: clientFor(script.transport) });
 
     await screen.findByRole('heading', { name: 'Quartermaster', level: 1 });
+    await userEvent.click(await screen.findByRole('tab', { name: /^Inventory/ }));
     await waitFor(() => expect(screen.getByText(message('record.empty'))).toBeInTheDocument());
     expect(screen.queryByRole('button', { name: /^Add / })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Remove / })).not.toBeInTheDocument();
