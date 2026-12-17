@@ -41,7 +41,7 @@ test('LGN-662 at 320 px the status board is one column, the fifth value spans th
   const readout = await page.locator('.lg-compose-hp__readout').boundingBox();
   const entry = await page.locator('.lg-compose-hp__entry').boundingBox();
   expect(title!.height).toBeLessThan(24);
-  expect(readout!.x + readout!.width).toBeLessThanOrEqual(entry!.x);
+  expect(entry!.y).toBeGreaterThanOrEqual(readout!.y + readout!.height - 1);
   expect(hit!.height).toBeLessThanOrEqual(320);
   expect(vitals!.height).toBeLessThanOrEqual(200);
   expect(board!.height).toBeLessThanOrEqual(hit!.height + vitals!.height + 40);
