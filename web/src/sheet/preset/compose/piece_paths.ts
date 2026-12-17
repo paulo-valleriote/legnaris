@@ -62,6 +62,8 @@ export function piecePaths(piece: PresetPiece): PieceCoverage {
         piece.exhaustion?.level,
         piece.exhaustion?.penalty,
       ]);
+    case 'conditionsSummary':
+      return cover(piece.conditions.map((condition) => condition.path));
     case 'recordTable':
       return cover([], [piece.list]);
     case 'xpBar':

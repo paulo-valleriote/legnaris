@@ -2,7 +2,7 @@ import { fieldTabDeclarations } from './piece_paths';
 import type { ComponentType } from 'react';
 import type { PresetHeaderProps, SheetPreset } from '../types';
 import { AbilityGrid } from './ability_grid';
-import { Conditions } from './conditions';
+import { Conditions, ConditionsSummary } from './conditions';
 import { DiceFormulas } from './dice_formulas';
 import { FieldsGroup } from './fields_group';
 import { HitPointsTrack } from './hit_points_track';
@@ -30,6 +30,7 @@ import type {
   PresetSaveListPiece,
   PresetSkillListPiece,
   PresetConditionsPiece,
+  PresetConditionsSummaryPiece,
   PresetHitPointsPiece,
   PresetRecordTablePiece,
   PresetResetBarPiece,
@@ -102,6 +103,12 @@ function conditionsComponent(piece: PresetConditionsPiece): ComponentType {
   };
 }
 
+function conditionsSummaryComponent(piece: PresetConditionsSummaryPiece): ComponentType {
+  return function ConditionsSummarySection() {
+    return <ConditionsSummary piece={piece} />;
+  };
+}
+
 function recordTableComponent(piece: PresetRecordTablePiece): ComponentType {
   return function RecordTableSection() {
     return <RecordTable piece={piece} />;
@@ -168,6 +175,8 @@ function pieceComponent(piece: PresetPiece): ComponentType {
       return hitPointsComponent(piece);
     case 'conditions':
       return conditionsComponent(piece);
+    case 'conditionsSummary':
+      return conditionsSummaryComponent(piece);
     case 'recordTable':
       return recordTableComponent(piece);
     case 'resetBar':

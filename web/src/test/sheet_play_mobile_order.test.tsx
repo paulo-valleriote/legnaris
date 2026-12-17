@@ -84,13 +84,13 @@ describe('the mobile preset section order', () => {
     expect(focusables.some((element) => Number(element.getAttribute('tabindex')) > 0)).toBe(false);
   });
 
-  it('Edge: 1440 Overview draws the vitals column above the ability and skill columns', async () => {
+  it('Edge: 1440 Overview draws the status board above the ability and skill columns', async () => {
     await openFifth(1440);
 
     expect(document.querySelectorAll('[data-preset-section]').length).toBeGreaterThan(0);
     const columns = [...document.querySelectorAll<HTMLElement>('.lg-preset__column')];
-    expect(columns).toHaveLength(4);
-    expect(sectionOrder().slice(0, 2)).toEqual(['vitals', 'hitPoints']);
+    expect(columns).toHaveLength(2);
+    expect(sectionOrder().slice(0, 3)).toEqual(['hitPoints', 'conditionsSummary', 'vitals']);
     expect(sectionOrder().indexOf('conditions')).toBeGreaterThan(
       sectionOrder().indexOf('hitPoints'),
     );
@@ -105,7 +105,7 @@ describe('the mobile preset section order', () => {
     await openFifth(1100);
 
     expect(document.querySelectorAll('[data-preset-section]').length).toBeGreaterThan(0);
-    expect(document.querySelectorAll('.lg-preset__column')).toHaveLength(4);
+    expect(document.querySelectorAll('.lg-preset__column')).toHaveLength(2);
     expect(presetCss.slice(presetCss.indexOf('@media (max-width: 68.75rem)'))).toMatch(
       /grid-template-columns:\s*180px minmax\(0, 1fr\)/,
     );

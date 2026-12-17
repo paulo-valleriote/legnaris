@@ -109,6 +109,12 @@ export interface PresetConditionsPiece {
   readonly exhaustion?: PresetExhaustionTrack;
 }
 
+export interface PresetConditionsSummaryPiece {
+  readonly kind: 'conditionsSummary';
+  readonly key: string;
+  readonly conditions: readonly PresetConditionFlag[];
+}
+
 export interface PresetRecordTablePiece {
   readonly kind: 'recordTable';
   readonly key: string;
@@ -195,6 +201,7 @@ export type PresetPiece =
   | PresetSkillListPiece
   | PresetHitPointsPiece
   | PresetConditionsPiece
+  | PresetConditionsSummaryPiece
   | PresetRecordTablePiece
   | PresetResetBarPiece
   | PresetRollModePiece

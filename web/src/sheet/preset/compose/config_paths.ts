@@ -90,6 +90,8 @@ function piecePaths(piece: PresetPiece): readonly string[] {
         ...(typeof piece.max === 'string' ? [piece.max] : []),
         ...(piece.temp === undefined ? [] : [piece.temp]),
       ];
+    case 'conditionsSummary':
+      return piece.conditions.map((flag) => flag.path);
     case 'conditions':
       return [
         ...piece.conditions.map((flag) => flag.path),
