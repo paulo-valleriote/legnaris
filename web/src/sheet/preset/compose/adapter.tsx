@@ -208,5 +208,6 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
     ...(config.defaultTab === undefined ? {} : { defaultTab: config.defaultTab }),
     columnsClassName: 'lg-preset__columns--compose',
     ...(config.helpBoxed === undefined ? {} : { helpBoxed: config.helpBoxed }),
+    hasRollMode: config.pieces.some((piece) => piece.kind === 'rollMode'),
   };
 }

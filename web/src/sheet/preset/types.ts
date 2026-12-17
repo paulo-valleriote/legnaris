@@ -39,4 +39,5 @@ export interface SheetPreset {
   readonly defaultTab?: string;
   readonly columnsClassName?: string;
   readonly helpBoxed?: MessageKey;
+  readonly hasRollMode?: boolean;
 }

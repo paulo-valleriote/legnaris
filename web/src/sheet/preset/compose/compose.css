@@ -1427,3 +1427,9 @@
 .lg-compose-fields__row:has(.lg-field--steppable[data-overflow]) .lg-compose-fields__control {
   justify-content: stretch;
 }
+
+@media (max-width: 39.99rem) {
+  .lg-compose-roll-mode {
+    display: none;
+  }
+}
