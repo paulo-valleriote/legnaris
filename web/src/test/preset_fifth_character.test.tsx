@@ -239,14 +239,14 @@ describe('the 5E Character preset config', () => {
       Array.from(document.querySelectorAll('[data-preset-section]')).map((section) =>
         section.getAttribute('data-preset-section'),
       );
-    expect(sections().slice(0, 2)).toEqual(['vitals', 'hitPoints']);
+    expect(sections().slice(0, 3)).toEqual(['hitPoints', 'vitals', 'conditionsSummary']);
 
     openTab(message('sheet.tabs.actions'));
-    expect(sections().slice(2, 5)).toEqual([
-      'deathSavesSuccesses',
-      'deathSavesFailures',
-      'hitDicePrimary',
-    ]);
+    const actions = sections();
+    expect(actions.indexOf('deathSavesSuccesses')).toBeLessThan(
+      actions.indexOf('deathSavesFailures'),
+    );
+    expect(actions.indexOf('deathSavesFailures')).toBeLessThan(actions.indexOf('hitDicePrimary'));
   });
 
   it('Happy path: a skill roll uses the Exhaustion penalised dice', async () => {

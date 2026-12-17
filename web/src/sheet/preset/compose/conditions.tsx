@@ -9,7 +9,11 @@ import {
 import { numberValue } from '../values';
 import { conditionIsOn, conditionLabelParts } from './condition_label';
 import { Pips } from './pips';
-import type { PresetConditionFlag, PresetConditionsPiece } from './types';
+import type {
+  PresetConditionFlag,
+  PresetConditionsPiece,
+  PresetConditionsSummaryPiece,
+} from './types';
 import { GroupTitle } from './group_title';
 import './compose.css';
 
@@ -129,5 +133,25 @@ export function Conditions({ piece }: { readonly piece: PresetConditionsPiece })
         </div>
       )}
     </div>
+  );
+}
+
+function SummaryItem({ flag }: { readonly flag: PresetConditionFlag }) {
+  const label = usePresetLabel(flag.path);
+  const value = usePresetValue(flag.path);
+
+  if (!conditionIsOn(value)) {
+    return null;
+  }
+  return <li className="lg-compose-conditions-summary__item">{conditionLabelParts(label).name}</li>;
+}
+
+export function ConditionsSummary({ piece }: { readonly piece: PresetConditionsSummaryPiece }) {
+  return (
+    <ul className="lg-compose-conditions-summary" aria-hidden="true">
+      {piece.conditions.map((flag) => (
+        <SummaryItem key={flag.path} flag={flag} />
+      ))}
+    </ul>
   );
 }

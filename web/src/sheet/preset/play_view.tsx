@@ -76,6 +76,14 @@ function LayoutBlock({
     );
   }
 
+  if (block.statusBoard === true) {
+    return (
+      <div className="lg-preset__status" data-testid="sheet-status-board">
+        <SectionList keys={block.sections} components={components} />
+      </div>
+    );
+  }
+
   return (
     <div className="lg-preset__block">
       <SectionList keys={block.sections} components={components} />

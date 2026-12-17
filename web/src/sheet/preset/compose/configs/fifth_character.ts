@@ -331,6 +331,11 @@ const pieces: readonly PresetPiece[] = [
   { kind: 'saveList', key: 'saves', section: 'saves', saves: savingThrows },
   { kind: 'skillList', key: 'skills', section: 'skills', max: 2, skills },
   {
+    kind: 'conditionsSummary',
+    key: 'conditionsSummary',
+    conditions: conditionPaths.map((path) => ({ path })),
+  },
+  {
     kind: 'conditions',
     key: 'conditions',
     conditions: conditionPaths.map((path) => ({ path })),
@@ -438,8 +443,13 @@ export const fifthCharacterConfig: PresetConfig = {
       id: 'overview',
       label: 'sheet.tabs.overview',
       blocks: [
-        { columns: [['vitals', 'hitPoints'], ['conditions']] },
-        { columns: [['abilities', 'saves'], ['skills']] },
+        { sections: ['hitPoints', 'vitals', 'conditionsSummary'], statusBoard: true },
+        {
+          columns: [
+            ['abilities', 'saves'],
+            ['skills', 'conditions'],
+          ],
+        },
       ],
     },
     {
