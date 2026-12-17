@@ -10,6 +10,7 @@ export interface PresetSection {
 export interface PresetSectionBlock {
   readonly sections: readonly string[];
   readonly statusBoard?: true;
+  readonly panel?: true;
 }
 
 export interface PresetColumnsBlock {

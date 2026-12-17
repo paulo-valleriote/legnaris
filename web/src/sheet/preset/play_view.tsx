@@ -85,7 +85,7 @@ function LayoutBlock({
   }
 
   return (
-    <div className="lg-preset__block">
+    <div className={block.panel === true ? 'lg-preset__panel' : 'lg-preset__block'}>
       <SectionList keys={block.sections} components={components} />
     </div>
   );

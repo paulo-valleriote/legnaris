@@ -156,6 +156,16 @@ export interface PresetTextFieldsPiece {
   readonly fields: readonly PresetTextField[];
 }
 
+export interface PresetReadoutItem {
+  readonly path: string;
+}
+
+export interface PresetReadoutPiece {
+  readonly kind: 'readout';
+  readonly key: string;
+  readonly items: readonly PresetReadoutItem[];
+}
+
 export interface PresetFieldsPiece {
   readonly kind: 'fields';
   readonly key: string;
@@ -210,7 +220,8 @@ export type PresetPiece =
   | PresetFieldsPiece
   | PresetDiceFormulasPiece
   | PresetPercentSkillsPiece
-  | PresetWeaponsPiece;
+  | PresetWeaponsPiece
+  | PresetReadoutPiece;
 
 export type PresetPieceKind = PresetPiece['kind'];
 

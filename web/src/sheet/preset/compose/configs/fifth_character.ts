@@ -268,6 +268,7 @@ const setupPieces: readonly PresetPiece[] = [
     kind: 'fields',
     key: 'coins',
     title: 'preset.fields.coins',
+    open: true,
     fields: paths(
       'coins.cp',
       'coins.sp',
@@ -385,6 +386,16 @@ const pieces: readonly PresetPiece[] = [
   },
   { kind: 'recordTable', key: 'inventory', list: 'inventory.items' },
   { kind: 'recordTable', key: 'features', list: 'features.list' },
+  {
+    kind: 'readout',
+    key: 'spellcastingReadout',
+    items: [
+      { path: 'spellcasting.saveDC' },
+      { path: 'spellcasting.attack' },
+      { path: 'spellcasting.abilityMod' },
+      { path: 'spellcasting.preparedLimit' },
+    ],
+  },
   { kind: 'recordTable', key: 'spells', list: 'spells.list' },
   {
     kind: 'recordTable',
@@ -456,7 +467,7 @@ export const fifthCharacterConfig: PresetConfig = {
       id: 'actions',
       label: 'sheet.tabs.actions',
       blocks: [
-        { sections: ['attacks', 'resources'] },
+        { columns: [['attacks'], ['resources']] },
         {
           columns: [
             ['deathSavesSuccesses', 'deathSavesFailures'],
@@ -469,12 +480,16 @@ export const fifthCharacterConfig: PresetConfig = {
     {
       id: 'magic',
       label: 'sheet.tabs.magic',
-      blocks: [{ sections: ['spellSlots', 'spells'] }],
+      blocks: [
+        { sections: ['spellcastingReadout'], panel: true },
+        { sections: ['spellSlots'] },
+        { sections: ['spells'] },
+      ],
     },
     {
       id: 'gear',
       label: 'sheet.tabs.gear',
-      blocks: [{ sections: ['coins', 'inventory'] }],
+      blocks: [{ sections: ['coins'], panel: true }, { sections: ['inventory'] }],
     },
     {
       id: 'bio',

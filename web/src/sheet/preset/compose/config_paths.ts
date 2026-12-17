@@ -92,6 +92,8 @@ function piecePaths(piece: PresetPiece): readonly string[] {
       ];
     case 'conditionsSummary':
       return piece.conditions.map((flag) => flag.path);
+    case 'readout':
+      return piece.items.map((item) => item.path);
     case 'conditions':
       return [
         ...piece.conditions.map((flag) => flag.path),
