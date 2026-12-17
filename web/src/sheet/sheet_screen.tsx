@@ -85,7 +85,15 @@ import type { LayoutState, LayoutStore } from './layout_store';
 import { createLayoutStore, drawnArrangement, isArranging, isLayoutPending } from './layout_store';
 import { footerStatus, recalculatedCount, recalculatedSummary } from './preview_summary';
 import type { RevealView } from './reveal_row';
-import { revealFirstRecalculated, revealSection, revealTop } from './reveal_row';
+import {
+  firstRecalculatedRowKeyByTab,
+  revealFirstRecalculated,
+  revealSection,
+  revealTop,
+  rowTabIndex,
+} from './reveal_row';
+import { recalculatedRowCountByTab } from './preview_summary';
+import { arrangementView } from '../engine/layout';
 import { SectionIndex } from './section_index';
 import { CollapseAllButton, PinnedEmpty, TemplateSettingsArea, useSheetView } from './sheet_view';
 import { isTemplateSettingsKey } from './view_store';
@@ -635,6 +643,33 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     () => editStore.getState().previewMarks,
   );
   const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id), [preset]);
+  const drawnView = useMemo(
+    () => arrangementView(mainSections, arrangement),
+    [mainSections, arrangement],
+  );
+  const tabOfRow = useMemo(
+    () =>
+      preset?.fieldTabs === undefined
+        ? undefined
+        : rowTabIndex(drawnView, preset.fieldTabs, preset.fieldTabPrimaries),
+    [drawnView, preset],
+  );
+  const tabCounts = useMemo(
+    () =>
+      tabOfRow === undefined ? undefined : recalculatedRowCountByTab(drawnView, marks, tabOfRow),
+    [drawnView, marks, tabOfRow],
+  );
+  const firstRecalculatedKey = useMemo(
+    () =>
+      tabOfRow === undefined
+        ? undefined
+        : firstRecalculatedRowKeyByTab(drawnView, marks, tabOfRow, tabIds ?? []),
+    [drawnView, marks, tabOfRow, tabIds],
+  );
+  const recalculatedTotal = useMemo(
+    () => [...(tabCounts?.values() ?? [])].reduce((sum, count) => sum + count, 0),
+    [tabCounts],
+  );
   const view = useSheetView({
     sheetId,
     sections: mainSections,
@@ -642,6 +677,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     arranging,
     marks,
     tabIds,
+    tabOfRow,
   });
   const hasCalculated = useMemo(
     () => sections.some((section) => section.leaves.some((leaf) => !leaf.schema.isEditable)),
@@ -765,6 +801,16 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   const scrollToTop = useCallback(() => {
     revealTop(document);
   }, []);
+
+  const jumpToRecalculated = useCallback(() => {
+    revealFirstRecalculated(document, view.reveal, () => firstRecalculatedKey);
+  }, [firstRecalculatedKey, view.reveal]);
+
+  const recalculated = useMemo(
+    () =>
+      recalculatedTotal > 0 ? { count: recalculatedTotal, jump: jumpToRecalculated } : undefined,
+    [recalculatedTotal, jumpToRecalculated],
+  );
 
   const jumpToSection = useCallback(
     (key: string) => {
@@ -953,7 +999,12 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   });
 
   return (
-    <PresetProvider {...presetValue} reset={presetReset} editing={editing}>
+    <PresetProvider
+      {...presetValue}
+      reset={presetReset}
+      editing={editing}
+      recalculated={recalculated}
+    >
       <header className="lg-sheet__header">
         <div className="lg-sheet__heading">
           <div className="lg-sheet__heading-text">
@@ -1096,6 +1147,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
             preset={preset}
             activeTab={view.state.activeTab ?? undefined}
             onSelectTab={view.store.selectTab}
+            tabCounts={tabCounts}
           />
         </DiceProvider>
       ) : (

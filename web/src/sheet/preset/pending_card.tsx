@@ -136,7 +136,7 @@ function changeLabel(
 }
 
 export function PendingChangesCard() {
-  const { store, fields, template } = usePresetContext();
+  const { store, fields, template, recalculated } = usePresetContext();
   const subscribe = useCallback((listener: () => void) => store.subscribe(listener), [store]);
   const state = useSyncExternalStore(subscribe, store.getState);
   const card = useRef<HTMLElement>(null);
@@ -255,6 +255,11 @@ export function PendingChangesCard() {
           </span>
         </button>
         <div className="lg-pending-card__actions">
+          {recalculated !== undefined && recalculated.count > 0 && (
+            <Button variant="ghost" size="sm" onClick={recalculated.jump}>
+              {message('sheet.pending.goToRecalculated')}
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="sm"

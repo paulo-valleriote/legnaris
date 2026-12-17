@@ -195,6 +195,8 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 | `deploy/traefik/dynamic.yml` | The production web router and its security-header middleware. |
 
 - On phones (below 640 px) the 5E More menu lists the three roll modes (`web/src/sheet/preset/roll_mode_menu.tsx`) under a visible "Roll mode" label (`preset.rollMode.label` in `web/src/l10n/domains/landing.ts`). The label is `aria-hidden` and names the group through `aria-labelledby`, so it is read once.
+- The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
+- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{count} recalculated"; the tab name is already its text, so the screen reader reads "Config 1 recalculated"), in `web/src/l10n/domains/sheets.ts`.
 
 ## Tools & dependencies
 

@@ -1,8 +1,36 @@
-import { sectionKeyOfRow } from '../engine/field_grouping';
+import { rowFieldPaths, rowKey, sectionKeyOfRow } from '../engine/field_grouping';
+import type { ArrangedSection } from '../engine/layout';
+import type { FieldTabDeclaration } from './preset/compose/piece_paths';
+import { primaryTabOf } from './preset/compose/piece_paths';
+import { markForPaths } from './sheet_edit';
+import type { PreviewMarks } from './sheet_edit';
 
 export interface RevealView {
-  reveal(sectionKey: string): void;
+  reveal(sectionKey: string, rowKey?: string): void;
   showAll(): void;
+}
+
+export function rowTabIndex(
+  view: readonly ArrangedSection[],
+  declarations: readonly FieldTabDeclaration[] | undefined,
+  primaries: Readonly<Record<string, string>> | undefined,
+): ReadonlyMap<string, string> {
+  const index = new Map<string, string>();
+  if (declarations === undefined) {
+    return index;
+  }
+  for (const entry of view) {
+    for (const { row } of entry.rows) {
+      for (const path of rowFieldPaths(row)) {
+        const tab = primaryTabOf(declarations, primaries, path);
+        if (tab !== undefined) {
+          index.set(rowKey(row), tab);
+          break;
+        }
+      }
+    }
+  }
+  return index;
 }
 
 export const REVEALED_ATTRIBUTE = 'data-revealed';
@@ -17,6 +45,24 @@ function prefersReducedMotion(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
+function openEnclosingDetails(element: HTMLElement): void {
+  for (let node = element.parentElement; node !== null; node = node.parentElement) {
+    if (node instanceof HTMLDetailsElement) {
+      node.open = true;
+    }
+  }
+}
+
+function findRowElement(root: ParentNode, key: string): HTMLElement | undefined {
+  const byKey = rowElements(root).find((candidate) => candidate.dataset.rowKey === key);
+  if (byKey !== undefined) {
+    return byKey;
+  }
+  return Array.from(root.querySelectorAll<HTMLElement>('[data-field-path]')).find((candidate) =>
+    (candidate.dataset.fieldPath ?? '').split(' ').includes(key),
+  );
+}
+
 export function firstRecalculatedRowKey(root: ParentNode = document): string | undefined {
   for (const row of rowElements(root)) {
     if (row.querySelector(`[${MARK_ATTRIBUTE}="recalculated"]`) !== null) {
@@ -26,18 +72,44 @@ export function firstRecalculatedRowKey(root: ParentNode = document): string | u
   return undefined;
 }
 
-export function revealFirstRecalculated(root: ParentNode = document, view?: RevealView): boolean {
+export function firstRecalculatedRowKeyByTab(
+  view: readonly ArrangedSection[],
+  marks: PreviewMarks | undefined,
+  tabOfRow: ReadonlyMap<string, string>,
+  tabIds: readonly string[],
+): string | undefined {
+  for (const tabId of tabIds) {
+    for (const entry of view) {
+      for (const { row } of entry.rows) {
+        if (
+          tabOfRow.get(rowKey(row)) === tabId &&
+          markForPaths(marks, rowFieldPaths(row)) === 'recalculated'
+        ) {
+          return rowKey(row);
+        }
+      }
+    }
+  }
+  return undefined;
+}
+
+export function revealFirstRecalculated(
+  root: ParentNode = document,
+  view?: RevealView,
+  keyOf: () => string | undefined = () => firstRecalculatedRowKey(root),
+): boolean {
   view?.showAll();
-  const key = firstRecalculatedRowKey(root);
+  const key = keyOf();
   return key !== undefined && revealRow(key, root, view);
 }
 
 export function revealRow(rowKey: string, root: ParentNode = document, view?: RevealView): boolean {
-  view?.reveal(sectionKeyOfRow(rowKey));
-  const row = rowElements(root).find((candidate) => candidate.dataset.rowKey === rowKey);
+  view?.reveal(sectionKeyOfRow(rowKey), rowKey);
+  const row = findRowElement(root, rowKey);
   if (row === undefined) {
     return false;
   }
+  openEnclosingDetails(row);
 
   for (const previous of root.querySelectorAll<HTMLElement>(`[${REVEALED_ATTRIBUTE}]`)) {
     previous.removeAttribute(REVEALED_ATTRIBUTE);

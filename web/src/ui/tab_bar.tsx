@@ -1,4 +1,6 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
+
+const MORE_END_TOLERANCE = 2;
 
 export interface TabBarTab {
   readonly id: string;
@@ -52,6 +54,42 @@ export function nextTabIndex(current: number, count: number, key: string): numbe
 
 export function TabBar({ label, tabs, activeId, idPrefix, onSelect, className }: TabBarProps) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = tabs.findIndex((tab) => tab.id === activeId);
+  const bar = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const element = bar.current;
+    if (element === null) {
+      return undefined;
+    }
+    const update = () => {
+      const hidden = element.scrollWidth - element.clientWidth - element.scrollLeft;
+      if (hidden > MORE_END_TOLERANCE) {
+        element.dataset.more = 'end';
+      } else {
+        delete element.dataset.more;
+      }
+    };
+    update();
+    element.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    return () => {
+      element.removeEventListener('scroll', update);
+      window.removeEventListener('resize', update);
+    };
+  }, [tabs.length]);
+
+  useEffect(() => {
+    const selected = buttons.current[selectedIndex];
+    if (
+      selected === undefined ||
+      selected === null ||
+      typeof selected.scrollIntoView !== 'function'
+    ) {
+      return;
+    }
+    selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeId, selectedIndex]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = nextTabIndex(index, tabs.length, event.key);
@@ -66,6 +104,7 @@ export function TabBar({ label, tabs, activeId, idPrefix, onSelect, className }:
 
   return (
     <div
+      ref={bar}
       role="tablist"
       aria-label={label}
       className={['lg-tab-bar', className].filter((entry) => !!entry).join(' ')}
