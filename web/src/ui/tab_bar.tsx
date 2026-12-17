@@ -1,4 +1,4 @@
-import { useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useRef, type KeyboardEvent, type ReactNode } from 'react';
 
 export interface TabBarTab {
   readonly id: string;
@@ -52,6 +52,19 @@ export function nextTabIndex(current: number, count: number, key: string): numbe
 
 export function TabBar({ label, tabs, activeId, idPrefix, onSelect, className }: TabBarProps) {
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
+  const selectedIndex = tabs.findIndex((tab) => tab.id === activeId);
+
+  useEffect(() => {
+    const selected = buttons.current[selectedIndex];
+    if (
+      selected === undefined ||
+      selected === null ||
+      typeof selected.scrollIntoView !== 'function'
+    ) {
+      return;
+    }
+    selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [activeId, selectedIndex]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number) => {
     const next = nextTabIndex(index, tabs.length, event.key);

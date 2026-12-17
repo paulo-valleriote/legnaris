@@ -199,3 +199,63 @@ describe('the tab bar styling stays within the rules (LGN-658)', () => {
     expect(rules).not.toMatch(/:\s*-?\d+px/);
   });
 });
+
+describe('the selected tab stays in view (LGN-661)', () => {
+  it('Happy path: selecting a tab scrolls it into view inside the bar', () => {
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+      const { rerender } = render(
+        <TabBar
+          label="Sections"
+          tabs={[
+            { id: 'a', label: 'A' },
+            { id: 'b', label: 'B' },
+            { id: 'c', label: 'C' },
+          ]}
+          activeId="a"
+          idPrefix="t"
+          onSelect={() => undefined}
+        />,
+      );
+      rerender(
+        <TabBar
+          label="Sections"
+          tabs={[
+            { id: 'a', label: 'A' },
+            { id: 'b', label: 'B' },
+            { id: 'c', label: 'C' },
+          ]}
+          activeId="c"
+          idPrefix="t"
+          onSelect={() => undefined}
+        />,
+      );
+      expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest', inline: 'nearest' });
+      expect(scroll.mock.contexts.at(-1)).toBe(screen.getByRole('tab', { name: 'C' }));
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+
+  it('Edge: an active id that is no tab scrolls nothing and does not throw', () => {
+    const scroll = vi.fn();
+    const original = HTMLElement.prototype.scrollIntoView;
+    HTMLElement.prototype.scrollIntoView = scroll;
+    try {
+      render(
+        <TabBar
+          label="Sections"
+          tabs={[{ id: 'a', label: 'A' }]}
+          activeId="ghost"
+          idPrefix="t"
+          onSelect={() => undefined}
+        />,
+      );
+      expect(scroll).not.toHaveBeenCalled();
+    } finally {
+      HTMLElement.prototype.scrollIntoView = original;
+    }
+  });
+});

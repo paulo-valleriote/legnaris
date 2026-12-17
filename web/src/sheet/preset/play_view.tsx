@@ -1,5 +1,5 @@
 import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
-import { message } from '../../l10n/strings';
+import { message, messageWith } from '../../l10n/strings';
 import { TabBar, TabPanel } from '../../ui/tab_bar';
 import { useNarrowViewport } from '../inline_edit';
 import { PendingChangesCard } from './pending_card';
@@ -87,9 +87,10 @@ interface PresetPlayViewProps {
   readonly preset: SheetPreset;
   readonly activeTab?: string;
   readonly onSelectTab?: (id: string) => void;
+  readonly tabCounts?: ReadonlyMap<string, number>;
 }
 
-export function PresetPlayView({ preset, activeTab, onSelectTab }: PresetPlayViewProps) {
+export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: PresetPlayViewProps) {
   const { editing, readOnly } = usePresetContext();
   const narrow = useNarrowViewport();
   const components = sectionComponents(preset);
@@ -110,6 +111,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab }: PresetPlayVie
           activeTab={activeTab ?? ownTab}
           defaultTab={preset.defaultTab}
           onSelectTab={selectTab}
+          tabCounts={tabCounts}
           narrow={narrow}
           components={components}
           columnsClassName={preset.columnsClassName}
@@ -138,6 +140,7 @@ function TabbedBody({
   activeTab,
   defaultTab,
   onSelectTab,
+  tabCounts,
   narrow,
   components,
   columnsClassName,
@@ -147,6 +150,7 @@ function TabbedBody({
   readonly activeTab?: string;
   readonly defaultTab?: string;
   readonly onSelectTab?: (id: string) => void;
+  readonly tabCounts?: ReadonlyMap<string, number>;
   readonly narrow: boolean;
   readonly components: ReadonlyMap<string, ComponentType>;
   readonly columnsClassName?: string;
@@ -182,7 +186,17 @@ function TabbedBody({
       <div className="lg-preset__band" ref={bandRef}>
         <TabBar
           label={message('sheet.tabs.label')}
-          tabs={tabs.map((tab) => ({ id: tab.id, label: message(tab.label) }))}
+          tabs={tabs.map((tab) => {
+            const label = message(tab.label);
+            const count = tabCounts?.get(tab.id) ?? 0;
+            return {
+              id: tab.id,
+              label,
+              count,
+              countLabel:
+                count > 0 ? messageWith('sheet.tabRecalculated', { label, count }) : undefined,
+            };
+          })}
           activeId={current.id}
           idPrefix={TAB_ID_PREFIX}
           onSelect={(id) => onSelectTab?.(id)}

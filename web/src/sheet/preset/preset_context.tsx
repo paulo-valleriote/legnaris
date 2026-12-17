@@ -36,6 +36,12 @@ export interface PresetContextValue {
   readonly groupHeadingLevel: 2 | 3;
   readonly editing: boolean;
   readonly readOnly: boolean;
+  readonly recalculated?: RecalculatedJump;
+}
+
+export interface RecalculatedJump {
+  readonly count: number;
+  readonly jump: () => void;
 }
 
 const PresetContext = createContext<PresetContextValue | null>(null);
@@ -67,6 +73,7 @@ export function PresetProvider({
   groupHeadingLevel = 2,
   editing = true,
   readOnly = false,
+  recalculated,
   children,
 }: PresetProviderProps) {
   const fields = useMemo(
@@ -94,6 +101,7 @@ export function PresetProvider({
       groupHeadingLevel,
       editing,
       readOnly,
+      recalculated,
     }),
     [
       store,
@@ -107,6 +115,7 @@ export function PresetProvider({
       groupHeadingLevel,
       editing,
       readOnly,
+      recalculated,
     ],
   );
   return <PresetContext.Provider value={value}>{children}</PresetContext.Provider>;

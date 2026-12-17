@@ -1,4 +1,4 @@
-import { rowFieldPaths } from '../engine/field_grouping';
+import { rowFieldPaths, rowKey } from '../engine/field_grouping';
 import type { ArrangedSection } from '../engine/layout';
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
@@ -35,6 +35,26 @@ export function footerStatus(pending: boolean, count: number | undefined): strin
   return count === 0
     ? message('sheet.statusUnsavedNone')
     : messageWith('sheet.statusUnsavedCount', { count });
+}
+
+export function recalculatedRowCountByTab(
+  view: readonly ArrangedSection[],
+  marks: PreviewMarks | undefined,
+  tabOfRow: ReadonlyMap<string, string>,
+): ReadonlyMap<string, number> {
+  const counts = new Map<string, number>();
+  if (marks === undefined) {
+    return counts;
+  }
+  for (const entry of view) {
+    for (const { row } of entry.rows) {
+      const tab = tabOfRow.get(rowKey(row));
+      if (tab !== undefined && markForPaths(marks, rowFieldPaths(row)) === 'recalculated') {
+        counts.set(tab, (counts.get(tab) ?? 0) + 1);
+      }
+    }
+  }
+  return counts;
 }
 
 export function markedRowCounts(
