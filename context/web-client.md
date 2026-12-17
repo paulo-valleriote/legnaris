@@ -194,6 +194,9 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 | `web/nginx.conf`, `web/docker-entrypoint.d/40-runtime-config.sh`, `web/Dockerfile` | Static hosting, cache rules, SPA fallback, runtime `/config.json` and `/ads.txt`, the static `/robots.txt` (`web/public/robots.txt`, allows every crawler), and the container image. |
 | `deploy/traefik/dynamic.yml` | The production web router and its security-header middleware. |
 
+- The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
+- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{label}, {count} recalculated"), in `web/src/l10n/domains/sheets.ts`.
+
 ## Tools & dependencies
 
 - React 19 and React DOM, Vite 8, TypeScript 6 and React Router 7.
@@ -203,11 +206,6 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 - nginx as the static host, Traefik as the TLS edge and header emitter, Docker Compose for deployment.
 - Geist (`web/public/fonts/geist/`) and Bricolage Grotesque 800 (`web/public/fonts/bricolage/`) are vendored with their OFL licenses; no font, UI kit, icon pack, state library, HTTP wrapper or i18n runtime is installed.
 - No runtime package is added without strict necessity. The drag trio is the one justified exception, because accessible pointer, touch and keyboard reordering with announcements is not worth hand-rolling; a design-system package never is.
-
-## Tab bar and copy (LGN-661)
-
-- The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
-- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{label}, {count} recalculated"), in `web/src/l10n/domains/sheets.ts`.
 
 ## Known limits
 
