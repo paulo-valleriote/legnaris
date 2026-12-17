@@ -194,6 +194,8 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 | `web/nginx.conf`, `web/docker-entrypoint.d/40-runtime-config.sh`, `web/Dockerfile` | Static hosting, cache rules, SPA fallback, runtime `/config.json` and `/ads.txt`, the static `/robots.txt` (`web/public/robots.txt`, allows every crawler), and the container image. |
 | `deploy/traefik/dynamic.yml` | The production web router and its security-header middleware. |
 
+- On phones (below 640 px) the 5E More menu lists the three roll modes (`web/src/sheet/preset/roll_mode_menu.tsx`) under a visible "Roll mode" label (`preset.rollMode.label` in `web/src/l10n/domains/landing.ts`). The label is `aria-hidden` and names the group through `aria-labelledby`, so it is read once.
+
 ## Tools & dependencies
 
 - React 19 and React DOM, Vite 8, TypeScript 6 and React Router 7.
