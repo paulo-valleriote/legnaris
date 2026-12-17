@@ -200,6 +200,7 @@ leaves.
 The one exception is an offline save or preview failure: the edit store writes the pending delta
 to the draft immediately (not on the 60 s cadence) and the footer says "kept on this device" only
 when that write landed; otherwise it says the changes could not be kept (`sheet.error.*OfflineUnkept`).
+
 - **Tabbed 5E sheet (LGN-665).** The 5E preset's six tabs (Overview, Actions, Magic, Gear, Bio, Config) are declared in `src/sheet/preset/compose/configs/fifth_character.ts`. Field paths map to a tab through `piece_paths.ts`; Preview counts and Go to recalculated run through `TabBar`. `e2e/tabbed_sheet_665.spec.ts` is the end-to-end check for the whole flow at 320, 390 and 1280 px.
 
 ## Dice expressions (`src/dice/`)
