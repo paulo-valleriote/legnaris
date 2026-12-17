@@ -201,6 +201,8 @@ The one exception is an offline save or preview failure: the edit store writes t
 to the draft immediately (not on the 60 s cadence) and the footer says "kept on this device" only
 when that write landed; otherwise it says the changes could not be kept (`sheet.error.*OfflineUnkept`).
 
+- **Tabbed 5E sheet (LGN-665).** The 5E preset's six tabs (Overview, Actions, Magic, Gear, Bio, Config) are declared in `src/sheet/preset/compose/configs/fifth_character.ts`. Field paths map to a tab through `piece_paths.ts`; Preview counts and Go to recalculated run through `TabBar`. `e2e/tabbed_sheet_665.spec.ts` is the end-to-end check for the whole flow at 320, 390 and 1280 px.
+
 ## Dice expressions (`src/dice/`)
 
 Pure TypeScript parsing, resolution and rolling live in `src/dice/`; the Go package `backend/internal/dice` validates and `src/sheet/dice_*` owns the UI and pending work. The grammar, precedence, save contract and vectors are documented in [../context/dice.md](../context/dice.md); a grammar change starts in `testdata/dice/vectors.json` and moves both implementations together. A die's count and faces may each be a numeric Field in braces and a final ` min N` may raise the total; Advantage and disadvantage are a keep mode of the client Roll (`keep: 'highest' | 'lowest'`, only a literal d20 term throws one extra die), never grammar, and a term whose faces come from a Field never takes one. A Template marks Rows or Sections whose dice are not d20 tests in `dice.not_d20`; both roll surfaces read it through `useRowRoll`, so a marked d20 throws one die and opens no choice.
