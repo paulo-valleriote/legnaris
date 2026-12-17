@@ -1237,6 +1237,8 @@ default. Local to the viewer and never sent. Every local write and delete is bes
 
 **Actions, Magic and Gear layout (LGN-663).** Actions puts `attacks` and `resources` side by side on desktop, then the death saves and hit dice pair, then rests; on narrow widths the same order stacks in one column. Magic opens with a read-only `readout` piece (`web/src/sheet/preset/compose/readout.tsx`: spell save DC, attack, ability modifier, prepared limit, as `dl`/`dt`/`dd` with no `data-field-path`, no focus and no paths in the field-to-tab index), then `spellSlots` and `spells` full width. Gear opens with the `coins` fields as a panel (`{ sections, panel: true }`, class `lg-preset__panel`) above `inventory`. In the side-by-side attacks and resources columns, record rows stack the label above each cell so the notes box is not squeezed.
 
+**Bio and Config layout (LGN-664).** Bio puts `identity` on the left and `xp` above `features` on the right at desktop widths; features rows stack their labels above the cells like the side-by-side Actions columns. Config splits its seven setup groups (`*Setup` and `diceFormulas`) into two columns. Setup groups carry `openWide` on the fields piece: they start open on wide viewports and closed on narrow ones (`web/src/sheet/preset/compose/fields_group.tsx`, using `useNarrowViewport`). No field path changes tab, so the field-to-tab index and the reveal are unchanged.
+
 ### Export
 
 `GET /sheets/:id/export` returns the owner's self-contained document

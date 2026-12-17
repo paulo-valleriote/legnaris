@@ -189,6 +189,7 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'armorSetup',
+    openWide: true,
     title: 'preset.fields.armor',
     summary: 'armor.armorClass',
     fields: [
@@ -210,6 +211,7 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'movementSetup',
+    openWide: true,
     title: 'preset.fields.movement',
     fields: paths(
       'combat.initiative.alert',
@@ -221,6 +223,7 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'hitPointsSetup',
+    openWide: true,
     title: 'preset.fields.hitPoints',
     summary: 'combat.hp.max',
     fields: paths(
@@ -237,12 +240,14 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'savesSetup',
+    openWide: true,
     title: 'preset.fields.saves',
     fields: savingThrows.map((save) => ({ path: `${save.row}.misc` })),
   },
   {
     kind: 'fields',
     key: 'skillsSetup',
+    openWide: true,
     title: 'preset.fields.skills',
     fields: [
       ...skills.map((skill) => ({ path: `${skill.row}.misc` })),
@@ -252,6 +257,7 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'spellcastingSetup',
+    openWide: true,
     title: 'preset.fields.spellcasting',
     fields: paths(
       ...abilityKeys.map((ability) => `spellcasting.ability${ability}`),
@@ -494,21 +500,16 @@ export const fifthCharacterConfig: PresetConfig = {
     {
       id: 'bio',
       label: 'sheet.tabs.bio',
-      blocks: [{ sections: ['identity', 'features', 'xp'] }],
+      blocks: [{ columns: [['identity'], ['xp', 'features']] }],
     },
     {
       id: 'config',
       label: 'sheet.tabs.config',
       blocks: [
         {
-          sections: [
-            'armorSetup',
-            'movementSetup',
-            'hitPointsSetup',
-            'savesSetup',
-            'skillsSetup',
-            'spellcastingSetup',
-            'diceFormulas',
+          columns: [
+            ['armorSetup', 'hitPointsSetup', 'spellcastingSetup'],
+            ['movementSetup', 'savesSetup', 'skillsSetup', 'diceFormulas'],
           ],
         },
       ],

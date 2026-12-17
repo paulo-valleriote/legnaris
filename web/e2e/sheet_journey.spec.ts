@@ -87,7 +87,9 @@ test.describe('the sheet journey', () => {
     await openSheetTab(page, 'Config');
 
     const armor = page.getByTestId('compose-fields-armorSetup');
-    await armor.locator('summary').click();
+    if (!(await armor.evaluate((node) => (node as HTMLDetailsElement).open))) {
+      await armor.locator('summary').click();
+    }
 
     const base = armor.locator('[data-field-path="armor.base"]');
     await expect(base).toHaveCount(0);
