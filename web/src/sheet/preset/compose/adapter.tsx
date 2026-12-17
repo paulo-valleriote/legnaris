@@ -11,6 +11,7 @@ import { PercentSkills } from './percent_skills';
 import { Pips } from './pips';
 import { RecordTable } from './record_table';
 import { ResetBar } from './reset_bar';
+import { Readout } from './readout';
 import { RollModeBar } from './roll_mode_bar';
 import { SpellSlots } from './spell_slots';
 import { SaveList } from './save_list';
@@ -32,6 +33,7 @@ import type {
   PresetConditionsPiece,
   PresetConditionsSummaryPiece,
   PresetHitPointsPiece,
+  PresetReadoutPiece,
   PresetRecordTablePiece,
   PresetResetBarPiece,
   PresetRollModePiece,
@@ -109,6 +111,12 @@ function conditionsSummaryComponent(piece: PresetConditionsSummaryPiece): Compon
   };
 }
 
+function readoutComponent(piece: PresetReadoutPiece): ComponentType {
+  return function ReadoutSection() {
+    return <Readout piece={piece} />;
+  };
+}
+
 function recordTableComponent(piece: PresetRecordTablePiece): ComponentType {
   return function RecordTableSection() {
     return <RecordTable piece={piece} />;
@@ -177,6 +185,8 @@ function pieceComponent(piece: PresetPiece): ComponentType {
       return conditionsComponent(piece);
     case 'conditionsSummary':
       return conditionsSummaryComponent(piece);
+    case 'readout':
+      return readoutComponent(piece);
     case 'recordTable':
       return recordTableComponent(piece);
     case 'resetBar':

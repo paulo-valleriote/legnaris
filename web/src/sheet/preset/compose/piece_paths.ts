@@ -75,6 +75,7 @@ export function piecePaths(piece: PresetPiece): PieceCoverage {
     case 'resetBar':
     case 'rollMode':
     case 'diceFormulas':
+    case 'readout':
       return cover([]);
   }
 }

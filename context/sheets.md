@@ -1235,6 +1235,8 @@ default. Local to the viewer and never sent. Every local write and delete is bes
 
 **Overview status board (LGN-662).** The 5E Overview tab opens with a status board: a layout block `{ sections, statusBoard: true }` (`web/src/sheet/preset/play_view.tsx`) holds `hitPoints`, `vitals` and a `conditionsSummary` piece. The summary is a read-only list of the active conditions (`web/src/sheet/preset/compose/conditions.tsx`), `aria-hidden` and hidden on desktop; the full `conditions` list moves to the second column under the skills. Field paths are unchanged, so the row-to-tab index and the reveal still work.
 
+**Actions, Magic and Gear layout (LGN-663).** Actions puts `attacks` and `resources` side by side on desktop, then the death saves and hit dice pair, then rests; on narrow widths the same order stacks in one column. Magic opens with a read-only `readout` piece (`web/src/sheet/preset/compose/readout.tsx`: spell save DC, attack, ability modifier, prepared limit, as `dl`/`dt`/`dd` with no `data-field-path`, no focus and no paths in the field-to-tab index), then `spellSlots` and `spells` full width. Gear opens with the `coins` fields as a panel (`{ sections, panel: true }`, class `lg-preset__panel`) above `inventory`. In the side-by-side attacks and resources columns, record rows stack the label above each cell so the notes box is not squeezed.
+
 ### Export
 
 `GET /sheets/:id/export` returns the owner's self-contained document
@@ -1328,6 +1330,7 @@ Web:
   generic-form footer, the guards and, when the Sheet carries a `campaign_id`, the Campaign chat
   dock;
   `layout_store.ts` — committed/staged layout, commit and backup.
+- `web/src/sheet/preset/compose/readout.tsx` — the read-only `readout` piece (LGN-663): labels and values only, no field path, no focus.
 - `web/src/sheet/preset/` — template-id registry, `play_view.tsx` (ordered section slots, column
   and narrow layouts), `rollable_value.tsx` (the reusable roll target),
   `pending_card.tsx` and `pending_changes.ts` (the preset save bar and its pure summary);

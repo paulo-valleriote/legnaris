@@ -77,6 +77,37 @@
   background-color: var(--lg-color-surface);
 }
 
+.lg-preset__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+  min-inline-size: 0;
+  padding: var(--lg-space-12);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-sm);
+  background-color: var(--lg-color-surface);
+}
+
+.lg-preset__panel > .lg-preset__section {
+  min-inline-size: 0;
+}
+
+@media (max-width: 23.99rem) {
+  .lg-preset__panel {
+    gap: var(--lg-space-8);
+    padding: var(--lg-space-8);
+  }
+
+  .lg-preset__panel .lg-compose-fields__list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    column-gap: var(--lg-space-8);
+  }
+
+  .lg-preset__panel .lg-compose-fields__list > :nth-child(n + 6) {
+    grid-column: 1 / -1;
+  }
+}
+
 .lg-preset__status > .lg-preset__section {
   min-inline-size: 0;
 }
