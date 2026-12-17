@@ -216,6 +216,8 @@ export interface PresetConfig {
   readonly tabs?: readonly PresetTab[];
   readonly defaultTab?: string;
   readonly helpBoxed?: MessageKey;
+  readonly fieldTabPrimaries?: Readonly<Record<string, string>>;
+  readonly unrenderedFields?: readonly string[];
 }
 
 export type PresetHeaderLevel = PresetHeaderProps['level'];
