@@ -643,7 +643,7 @@
   }
 
   .lg-compose-hp__entry .lg-button {
-    padding-inline: var(--lg-space-8);
+    padding-inline: var(--lg-space-4);
   }
 }
 

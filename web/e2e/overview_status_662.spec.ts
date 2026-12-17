@@ -152,3 +152,89 @@ for (const width of [320, 390]) {
     }
   });
 }
+
+for (const width of [320, 390, 1280]) {
+  test(`LGN-662 the demo hit points maximum is not covered by the amount entry at ${width} px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto('/demo');
+    await expect(page.getByTestId('sheet-status-board')).toBeVisible();
+
+    const boxes = await page.evaluate(() => {
+      const textBox = (el: Element) => {
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        const box = range.getBoundingClientRect();
+        return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+      };
+      const max = document.querySelector('.lg-compose-hp__max-value');
+      const input = Array.from(document.querySelectorAll('input[name="amount"]')).find(
+        (node) => node.getBoundingClientRect().width > 0,
+      );
+      return {
+        max: max === null ? null : textBox(max),
+        amount: input === undefined ? null : input.getBoundingClientRect().toJSON(),
+        scroll: document.documentElement.scrollWidth,
+      };
+    });
+    expect(boxes.scroll).toBeLessThanOrEqual(width);
+    expect(boxes.max).not.toBeNull();
+    expect(boxes.amount).not.toBeNull();
+    if (boxes.max !== null && boxes.amount !== null) {
+      expect(boxes.max.right).toBeLessThanOrEqual(width);
+      const covered =
+        boxes.max.right > boxes.amount.left &&
+        boxes.max.left < boxes.amount.right &&
+        boxes.max.bottom > boxes.amount.top &&
+        boxes.max.top < boxes.amount.bottom;
+      expect(covered).toBe(false);
+    }
+  });
+}
+
+function withHitPointMax(max: number): SheetFixture {
+  const copy = JSON.parse(JSON.stringify(FIFTH_SHEET)) as SheetFixture;
+  (copy.data.combat.hp as Record<string, number>).max = max;
+  return copy;
+}
+
+for (const max of [9, 40, 120]) {
+  for (const width of [320, 390, 1280]) {
+    test(`LGN-662 the real sheet max ${max} at ${width} px is not covered by the amount entry`, async ({
+      page,
+    }) => {
+      await openSheet(page, width, 844, withHitPointMax(max));
+
+      const boxes = await page.evaluate(() => {
+        const textBox = (el: Element) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          const box = range.getBoundingClientRect();
+          return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+        };
+        const maxNode = document.querySelector('.lg-compose-hp__max-value');
+        const input = Array.from(document.querySelectorAll('input[name="amount"]')).find(
+          (node) => node.getBoundingClientRect().width > 0,
+        );
+        return {
+          max: maxNode === null ? null : textBox(maxNode),
+          amount: input === undefined ? null : input.getBoundingClientRect().toJSON(),
+          scroll: document.documentElement.scrollWidth,
+        };
+      });
+      expect(boxes.scroll).toBeLessThanOrEqual(width);
+      expect(boxes.max).not.toBeNull();
+      expect(boxes.amount).not.toBeNull();
+      if (boxes.max !== null && boxes.amount !== null) {
+        expect(boxes.max.right).toBeLessThanOrEqual(width);
+        const covered =
+          boxes.max.right > boxes.amount.left &&
+          boxes.max.left < boxes.amount.right &&
+          boxes.max.bottom > boxes.amount.top &&
+          boxes.max.top < boxes.amount.bottom;
+        expect(covered).toBe(false);
+      }
+    });
+  }
+}
