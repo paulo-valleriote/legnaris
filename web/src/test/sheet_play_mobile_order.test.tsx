@@ -90,7 +90,7 @@ describe('the mobile preset section order', () => {
     expect(document.querySelectorAll('[data-preset-section]').length).toBeGreaterThan(0);
     const columns = [...document.querySelectorAll<HTMLElement>('.lg-preset__column')];
     expect(columns).toHaveLength(2);
-    expect(sectionOrder().slice(0, 3)).toEqual(['hitPoints', 'vitals', 'conditionsSummary']);
+    expect(sectionOrder().slice(0, 3)).toEqual(['hitPoints', 'conditionsSummary', 'vitals']);
     expect(sectionOrder().indexOf('conditions')).toBeGreaterThan(
       sectionOrder().indexOf('hitPoints'),
     );

@@ -443,7 +443,7 @@ export const fifthCharacterConfig: PresetConfig = {
       id: 'overview',
       label: 'sheet.tabs.overview',
       blocks: [
-        { sections: ['hitPoints', 'vitals', 'conditionsSummary'], statusBoard: true },
+        { sections: ['hitPoints', 'conditionsSummary', 'vitals'], statusBoard: true },
         {
           columns: [
             ['abilities', 'saves'],

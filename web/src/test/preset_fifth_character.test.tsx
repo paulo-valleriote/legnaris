@@ -239,7 +239,7 @@ describe('the 5E Character preset config', () => {
       Array.from(document.querySelectorAll('[data-preset-section]')).map((section) =>
         section.getAttribute('data-preset-section'),
       );
-    expect(sections().slice(0, 3)).toEqual(['hitPoints', 'vitals', 'conditionsSummary']);
+    expect(sections().slice(0, 3)).toEqual(['hitPoints', 'conditionsSummary', 'vitals']);
 
     openTab(message('sheet.tabs.actions'));
     const actions = sections();

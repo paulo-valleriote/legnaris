@@ -32,7 +32,7 @@ describe('the Overview status board (LGN-662)', () => {
     const sections = Array.from(board().querySelectorAll('[data-preset-section]')).map((node) =>
       node.getAttribute('data-preset-section'),
     );
-    expect(sections).toEqual(['hitPoints', 'vitals', 'conditionsSummary']);
+    expect(sections).toEqual(['hitPoints', 'conditionsSummary', 'vitals']);
     expect(board().querySelector('[data-preset-section="conditions"]')).toBeNull();
     expect(document.querySelector('[data-preset-section="conditions"]')).not.toBeNull();
   });

@@ -656,7 +656,7 @@
 
 @media (max-width: 22.5rem) {
   .lg-compose-hp__top {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
 
   .lg-compose-hp__entry {
