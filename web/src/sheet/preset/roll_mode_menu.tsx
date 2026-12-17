@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from 'react';
+import { useId, useSyncExternalStore } from 'react';
 import { message } from '../../l10n/strings';
 import { MODE_KEYS, MODE_ORDER } from '../roll_mode';
 import { usePresetContext } from './preset_context';
@@ -25,6 +25,7 @@ export function useCompactRoll(): boolean {
 export function RollModeMenuItems() {
   const { rollMode, setRollMode, readOnly } = usePresetContext();
   const compact = useCompactRoll();
+  const labelId = useId();
 
   if (readOnly || !compact) {
     return null;
@@ -34,9 +35,12 @@ export function RollModeMenuItems() {
     <div
       className="lg-sheet__more-roll"
       role="group"
-      aria-label={message('preset.rollMode.group')}
+      aria-labelledby={labelId}
       data-testid="sheet-more-roll"
     >
+      <p id={labelId} className="lg-sheet__more-roll-label" aria-hidden="true">
+        {message('preset.rollMode.label')}
+      </p>
       {MODE_ORDER.map((mode) => (
         <button
           key={mode}

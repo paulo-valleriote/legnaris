@@ -49,6 +49,7 @@ export const landingMessages = {
   'preset.pips.clear': 'Clear {label} to {count}',
   'preset.skill.rank': '{label}, rank {count} of {max}, {state}',
   'preset.rollMode.group': 'Roll mode for the next roll',
+  'preset.rollMode.label': 'Roll mode',
   'preset.conditions.title': 'Conditions',
   'preset.conditions.show': 'Show all',
   'preset.conditions.hide': 'Show active only',

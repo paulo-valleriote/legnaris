@@ -51,8 +51,9 @@ describe('the Roll mode in the More menu on phones (LGN-667)', () => {
 
     await user.click(trigger());
     expect(
-      screen.getByRole('group', { name: message('preset.rollMode.group') }),
+      screen.getByRole('group', { name: message('preset.rollMode.label') }),
     ).toBeInTheDocument();
+    expect(screen.getByText(message('preset.rollMode.label'), { selector: 'p' })).toBeVisible();
     expect(modeItem('normal')).toHaveAttribute('aria-checked', 'true');
 
     await user.click(modeItem('advantage'));
