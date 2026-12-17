@@ -947,28 +947,58 @@
 }
 
 @media (min-width: 40.01rem) {
-  .lg-preset__column:has(> [data-preset-section='attacks']) .lg-compose-record__header,
-  .lg-preset__column:has(> [data-preset-section='resources']) .lg-compose-record__header {
+  .lg-preset__column:has(
+      > :is(
+        [data-preset-section='attacks'],
+        [data-preset-section='resources'],
+        [data-preset-section='features']
+      )
+    )
+    .lg-compose-record__header {
     display: none;
   }
 
-  .lg-preset__column:has(> [data-preset-section='attacks']) .lg-compose-record__label,
-  .lg-preset__column:has(> [data-preset-section='resources']) .lg-compose-record__label {
+  .lg-preset__column:has(
+      > :is(
+        [data-preset-section='attacks'],
+        [data-preset-section='resources'],
+        [data-preset-section='features']
+      )
+    )
+    .lg-compose-record__label {
     display: block;
   }
 
-  .lg-preset__column:has(> [data-preset-section='attacks']) .lg-compose-record__row,
-  .lg-preset__column:has(> [data-preset-section='resources']) .lg-compose-record__row {
+  .lg-preset__column:has(
+      > :is(
+        [data-preset-section='attacks'],
+        [data-preset-section='resources'],
+        [data-preset-section='features']
+      )
+    )
+    .lg-compose-record__row {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .lg-preset__column:has(> [data-preset-section='attacks']) .lg-compose-record__cells,
-  .lg-preset__column:has(> [data-preset-section='resources']) .lg-compose-record__cells {
+  .lg-preset__column:has(
+      > :is(
+        [data-preset-section='attacks'],
+        [data-preset-section='resources'],
+        [data-preset-section='features']
+      )
+    )
+    .lg-compose-record__cells {
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
   }
 
-  .lg-preset__column:has(> [data-preset-section='attacks']) .lg-compose-record__cell--text,
-  .lg-preset__column:has(> [data-preset-section='resources']) .lg-compose-record__cell--text {
+  .lg-preset__column:has(
+      > :is(
+        [data-preset-section='attacks'],
+        [data-preset-section='resources'],
+        [data-preset-section='features']
+      )
+    )
+    .lg-compose-record__cell--text {
     grid-column: 1 / -1;
   }
 }

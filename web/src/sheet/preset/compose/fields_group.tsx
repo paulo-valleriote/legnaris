@@ -10,6 +10,7 @@ import type { SheetField } from '../../../engine/field_grouping';
 import { fieldDisplayName, lastSegment } from '../../../engine/field_grouping';
 import { message } from '../../../l10n/strings';
 import { ChevronDownIcon } from '../../../ui/icons';
+import { useNarrowViewport } from '../../inline_edit';
 import { usePresetContext, usePresetLabel, usePresetValue } from '../preset_context';
 import type { PresetFieldsPiece } from './types';
 import './compose.css';
@@ -178,6 +179,7 @@ function SummaryValue({ path }: { readonly path: string }) {
 
 export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
   const { fields } = usePresetContext();
+  const narrow = useNarrowViewport();
   const conditions = useMemo(
     () => [...new Set(piece.fields.flatMap((entry) => entry.showWhen ?? []))],
     [piece.fields],
@@ -227,7 +229,7 @@ export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
     <details
       className="lg-compose-fields lg-compose-fields--disclosure"
       data-testid={`compose-fields-${piece.key}`}
-      open={piece.open}
+      open={piece.openWide === true ? !narrow : piece.open}
     >
       <summary className="lg-compose-fields__toggle">
         <ChevronDownIcon className="lg-compose-fields__chevron" />

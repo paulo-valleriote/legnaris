@@ -173,6 +173,7 @@ export interface PresetFieldsPiece {
   readonly fields: readonly PresetTextField[];
   readonly summary?: string;
   readonly open?: boolean;
+  readonly openWide?: true;
 }
 
 export interface PresetDiceFormulasPiece {

@@ -57,7 +57,10 @@ async function openSheet(page: Page): Promise<void> {
   await page.goto(`/sheets/${FIFTH_SHEET_ID}`);
   await expect(page.getByRole('heading', { name: 'Brenna' })).toBeVisible();
   await openSheetTab(page, 'Bio');
-  await page.getByTestId('compose-fields-identity').locator('summary').click();
+  const identityGroup = page.getByTestId('compose-fields-identity');
+  if (!(await identityGroup.evaluate((node) => (node as HTMLDetailsElement).open))) {
+    await identityGroup.locator('summary').click();
+  }
 }
 
 for (const width of [1280, 390]) {
