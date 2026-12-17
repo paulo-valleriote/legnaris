@@ -68,7 +68,7 @@ describe('LGN-664 layout', () => {
   });
 
   it('Edge: setup groups open on wide viewports only', () => {
-    for (const key of SETUP_KEYS) {
+    for (const key of ['identity', ...SETUP_KEYS]) {
       const piece = fifthCharacterConfig.pieces.find((entry) => entry.key === key);
       expect(piece).toBeDefined();
       expect(piece && 'openWide' in piece ? piece.openWide : undefined).toBe(true);

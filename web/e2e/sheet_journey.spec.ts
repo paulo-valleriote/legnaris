@@ -108,7 +108,9 @@ test.describe('the sheet journey', () => {
     await openSheetTab(page, 'Bio');
 
     const identity = page.getByTestId('compose-fields-identity');
-    await identity.locator('summary').click();
+    if (!(await identity.evaluate((node) => (node as HTMLDetailsElement).open))) {
+      await identity.locator('summary').click();
+    }
 
     const choices = identity.getByRole('textbox', { name: 'Choices to make' });
     await expect(choices).toHaveJSProperty('tagName', 'TEXTAREA');

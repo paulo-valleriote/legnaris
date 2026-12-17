@@ -55,6 +55,7 @@ test('LGN-664 at 1280 px Bio has identity on the left and xp above features on t
   await openSheet(page, 1280, 844, FIFTH_SHEET);
   await page.getByRole('tab', { name: 'Bio' }).click();
 
+  await expect(page.getByTestId('compose-fields-identity')).toHaveAttribute('open', '');
   const identity = await page.locator('[data-preset-section="identity"]').first().boundingBox();
   const xp = await page.locator('[data-preset-section="xp"]').first().boundingBox();
   const features = await page.locator('[data-preset-section="features"]').first().boundingBox();

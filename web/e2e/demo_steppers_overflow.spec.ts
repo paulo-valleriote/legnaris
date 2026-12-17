@@ -60,7 +60,6 @@ for (const width of [320, 390, 1280]) {
     await field.press('Tab');
     await field.hover();
     if (width === 1280) {
-      // LGN-664: xp sits in a half-width Bio column, so the value fits its label row.
       expect(await field.locator('xpath=..').getAttribute('data-overflow')).toBeNull();
     } else {
       await expect(field.locator('xpath=..')).toHaveAttribute('data-overflow', 'true');

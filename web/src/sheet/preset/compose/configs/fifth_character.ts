@@ -294,6 +294,7 @@ const pieces: readonly PresetPiece[] = [
     kind: 'fields',
     key: 'identity',
     title: 'preset.fields.character',
+    openWide: true,
     fields: [
       ...paths(
         'identity.subclass',
