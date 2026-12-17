@@ -17,7 +17,7 @@ const SETUP_KEYS = [
 ];
 
 const LONG_TEXT =
-  'Descrição longa de uma habilidade com muitas palavras para testar a quebra de linha sem corte no campo de texto da lista de características do personagem';
+  'Long description of a feature with many words to test line wrapping without cutting in the character feature text field';
 
 function withLongFeature(): SheetFixture {
   const copy = JSON.parse(JSON.stringify(FIFTH_SHEET)) as SheetFixture;
