@@ -1,3 +1,4 @@
+import { fieldTabDeclarations } from './piece_paths';
 import type { ComponentType } from 'react';
 import type { PresetHeaderProps, SheetPreset } from '../types';
 import { AbilityGrid } from './ability_grid';
@@ -198,6 +199,12 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
     ...(config.layout === undefined ? {} : { layout: config.layout }),
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),
     ...(config.tabs === undefined ? {} : { tabs: config.tabs }),
+    ...(config.tabs === undefined
+      ? {}
+      : { fieldTabs: fieldTabDeclarations(config.tabs, config.pieces) }),
+    ...(config.fieldTabPrimaries === undefined
+      ? {}
+      : { fieldTabPrimaries: config.fieldTabPrimaries }),
     ...(config.defaultTab === undefined ? {} : { defaultTab: config.defaultTab }),
     columnsClassName: 'lg-preset__columns--compose',
     ...(config.helpBoxed === undefined ? {} : { helpBoxed: config.helpBoxed }),

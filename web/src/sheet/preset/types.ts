@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { MessageKey } from '../../l10n/strings';
+import type { FieldTabDeclaration } from './compose/piece_paths';
 
 export interface PresetSection {
   readonly key: string;
@@ -27,6 +28,8 @@ export interface PresetHeaderProps {
 }
 
 export interface SheetPreset {
+  readonly fieldTabs?: readonly FieldTabDeclaration[];
+  readonly fieldTabPrimaries?: Readonly<Record<string, string>>;
   readonly templateId: string;
   readonly Header: ComponentType<PresetHeaderProps>;
   readonly sections: readonly PresetSection[];
