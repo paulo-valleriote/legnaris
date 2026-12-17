@@ -41,6 +41,25 @@ test('LGN-662 at 320 px the status board is one column, the fifth value spans th
   const readout = await page.locator('.lg-compose-hp__readout').boundingBox();
   const entry = await page.locator('.lg-compose-hp__entry').boundingBox();
   expect(title!.height).toBeLessThan(24);
+  const overlap = await page.evaluate(() => {
+    const textBox = (el: Element) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = range.getBoundingClientRect();
+      return { left: box.left, right: box.right, top: box.top, bottom: box.bottom };
+    };
+    const title = document.querySelector('.lg-compose-hp__title');
+    const label = Array.from(document.querySelectorAll('.lg-form-field__label')).find(
+      (node) => node.textContent === 'Amount',
+    );
+    if (title === null || label === undefined) {
+      return true;
+    }
+    const a = textBox(title);
+    const b = textBox(label);
+    return a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom;
+  });
+  expect(overlap).toBe(false);
   expect(entry!.y).toBeGreaterThanOrEqual(readout!.y + readout!.height - 1);
   expect(hit!.height).toBeLessThanOrEqual(320);
   expect(vitals!.height).toBeLessThanOrEqual(200);
