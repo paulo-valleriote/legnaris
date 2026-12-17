@@ -143,7 +143,7 @@ export const sheetsMessages = {
   'sheet.pending.position': 'order',
   'sheet.pending.discardShort': 'Discard',
   'sheet.pending.goToRecalculated': 'Go to recalculated',
-  'sheet.tabRecalculated': '{label}, {count} recalculated',
+  'sheet.tabRecalculated': '{count} recalculated',
   'sheet.pending.dice': 'Dice formulas changed',
   'sheet.play.attackRoll': 'Attack roll, {name}, {value}',
   'sheet.play.damageRoll': 'Damage roll, {name}, {value}',

@@ -195,7 +195,7 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 | `deploy/traefik/dynamic.yml` | The production web router and its security-header middleware. |
 
 - The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
-- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{label}, {count} recalculated"), in `web/src/l10n/domains/sheets.ts`.
+- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{count} recalculated"; the tab name is already its text, so the screen reader reads "Config 1 recalculated"), in `web/src/l10n/domains/sheets.ts`.
 
 ## Tools & dependencies
 

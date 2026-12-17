@@ -97,7 +97,7 @@ describe('the tab count point and tab keys (LGN-661)', () => {
 
   it('Happy path: a tab with recalculated rows shows its number and an accessible phrase', () => {
     renderTabs({ tabCounts: new Map([['config', 1]]) });
-    const config = screen.getByRole('tab', { name: /Config, 1 recalculated/ });
+    const config = screen.getByRole('tab', { name: /Config 1 recalculated/ });
     expect(within(config).getByText('1', { selector: '[aria-hidden="true"]' })).toBeVisible();
     expect(config).toHaveAccessibleName(
       new RegExp(messageWith('sheet.tabRecalculated', { label: 'Config', count: 1 })),
@@ -117,7 +117,7 @@ describe('the tab count point and tab keys (LGN-661)', () => {
   it('Happy path: a click on a dotted tab only switches tabs and leaves focus on the tab', async () => {
     const onSelectTab = vi.fn();
     renderTabs({ onSelectTab, tabCounts: new Map([['config', 1]]) });
-    const config = screen.getByRole('tab', { name: /Config, 1 recalculated/ });
+    const config = screen.getByRole('tab', { name: /Config 1 recalculated/ });
     await userEvent.click(config);
     expect(onSelectTab).toHaveBeenCalledWith('config');
     expect(config).toHaveFocus();
@@ -126,7 +126,7 @@ describe('the tab count point and tab keys (LGN-661)', () => {
   it('Happy path: Enter on a focused dotted tab switches to it', async () => {
     const onSelectTab = vi.fn();
     renderTabs({ onSelectTab, tabCounts: new Map([['config', 1]]) });
-    const config = screen.getByRole('tab', { name: /Config, 1 recalculated/ });
+    const config = screen.getByRole('tab', { name: /Config 1 recalculated/ });
     config.focus();
     await userEvent.keyboard('{Enter}');
     expect(onSelectTab).toHaveBeenCalledWith('config');

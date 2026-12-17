@@ -38,7 +38,7 @@ test.describe('LGN-661 tab counts and Go to recalculated', () => {
       await openSheet(page, width);
       await page.getByRole('button', { name: 'Preview changes' }).click();
 
-      const config = page.getByRole('tab', { name: /Config, 1 recalculated/ });
+      const config = page.getByRole('tab', { name: /Config 1 recalculated/ });
       await expect(config).toBeVisible();
       await expect(page.getByRole('tab', { name: /^Overview/ })).not.toContainText('recalculated');
       await expect(page.getByRole('tab', { name: /^Overview/ })).toHaveAttribute(
@@ -75,7 +75,7 @@ test.describe('LGN-661 tab counts and Go to recalculated', () => {
   }) => {
     await openSheet(page, 1280);
     await page.getByRole('button', { name: 'Preview changes' }).click();
-    const config = page.getByRole('tab', { name: /Config, 1 recalculated/ });
+    const config = page.getByRole('tab', { name: /Config 1 recalculated/ });
     await config.click();
 
     await expect(config).toHaveAttribute('aria-selected', 'true');
@@ -89,8 +89,16 @@ test('LGN-661 at 390 px the scroll cue goes at the end and does not block taps',
   page,
 }) => {
   await openSheet(page, 390);
-  await expect(page.getByRole('tablist')).toHaveAttribute('data-more', 'end');
+  const tablist = page.getByRole('tablist');
+  await expect(tablist).toHaveAttribute('data-more', 'end');
+  const cue = () =>
+    tablist.evaluate((el) => {
+      const style = getComputedStyle(el, '::after');
+      return { visibility: style.visibility, pointerEvents: style.pointerEvents };
+    });
+  await expect.poll(cue).toEqual({ visibility: 'visible', pointerEvents: 'none' });
   await page.getByRole('tab', { name: /^Config/ }).click();
   await expect(page.getByRole('tab', { name: /^Config/ })).toHaveAttribute('aria-selected', 'true');
-  await expect(page.getByRole('tablist')).not.toHaveAttribute('data-more');
+  await expect(tablist).not.toHaveAttribute('data-more');
+  await expect.poll(cue).toEqual({ visibility: 'hidden', pointerEvents: 'none' });
 });
