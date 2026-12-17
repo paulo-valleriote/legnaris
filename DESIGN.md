@@ -223,6 +223,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   `disabledReason`: the button stays focusable with `aria-disabled`, suppresses `onClick`, and a
   small muted line is linked through `aria-describedby` instead of hiding the reason in a `title`.
   A destructive button is never a one-click destroy and never a confirm-by-Enter default.
+- **Sheet tabs (5E preset).** Six tabs in one `TabBar` (Overview, Actions, Magic, Gear, Bio, Config); the Overview status board is the top panel of the first tab. A tab's count point reads as "N recalculated" while Preview changes it, and a reveal or Go to recalculated opens the tab that holds the field. Checked end to end in `web/e2e/tabbed_sheet_665.spec.ts`.
 - **Status board (`StatusBoard`, `web/src/sheet/preset/play_view.tsx`).** The top panel of the 5E Overview tab: hit points with the current value in the lead, then the five secondary values. A layout block with `statusBoard: true` renders it in a bordered surface; two columns from 40.0625rem (hit points left), one column below (hit points, then the values in a grid of two columns at 320 px and three at 390 px, the last value spanning the row). A read-only conditions summary sits inside the panel on phones only: `aria-hidden` (the full list below is the one read aloud), no buttons and no field path, so it is never a second editor.
 - **Tab bar (`TabBar`, `TabPanel`, `web/src/ui/tab_bar.tsx`).** A row of tabs that shows one panel
   at a time. `TabBar` takes `label` (the tablist's name), `tabs` (`id`, `label`, optional `count`

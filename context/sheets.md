@@ -1239,6 +1239,8 @@ default. Local to the viewer and never sent. Every local write and delete is bes
 
 **Bio and Config layout (LGN-664).** Bio puts `identity` on the left and `xp` above `features` on the right at desktop widths; features rows stack their labels above the cells like the side-by-side Actions columns. Config splits its seven setup groups (`*Setup` and `diceFormulas`) into two columns. Setup groups carry `openWide` on the fields piece: they start open on wide viewports and closed on narrow ones (`web/src/sheet/preset/compose/fields_group.tsx`, using `useNarrowViewport`). No field path changes tab, so the field-to-tab index and the reveal are unchanged.
 
+**Tabbed sheet flow (LGN-665).** `web/e2e/tabbed_sheet_665.spec.ts` proves the 5E tabs end to end at 320, 390 and 1280 px: the sheet opens on Overview with its status board; each tab shows its own panels and hides the others; Preview puts the count on the tab that changes ("Config 1 recalculated"); Go to recalculated switches to that tab and focuses the row; the Roll modes sit in the More menu on phones; the demo tabs work at 320 and 390 px without horizontal scroll.
+
 ### Export
 
 `GET /sheets/:id/export` returns the owner's self-contained document
