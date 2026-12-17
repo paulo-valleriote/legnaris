@@ -18,6 +18,13 @@
   box-shadow: var(--lg-shadow-2);
 }
 
+@media (max-width: 23.99rem) {
+  .lg-sheet__more-menu {
+    right: auto;
+    left: 0;
+  }
+}
+
 .lg-sheet__more-item {
   display: flex;
   align-items: center;

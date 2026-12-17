@@ -41,6 +41,25 @@ test.describe('the Roll mode on phones (LGN-667)', () => {
     ).toHaveAttribute('aria-checked', 'true');
   });
 
+  for (const width of [320, 390]) {
+    test(`at ${width} px the More menu stays inside the viewport and its modes are readable`, async ({
+      page,
+    }) => {
+      await openRealSheet(page, width);
+
+      await page.getByRole('button', { name: 'More' }).first().click();
+      const menu = await page.getByRole('menu').boundingBox();
+      expect(menu!.x).toBeGreaterThanOrEqual(0);
+      expect(menu!.x + menu!.width).toBeLessThanOrEqual(width);
+      const advantage = page.getByRole('menuitemradio', { name: 'Advantage', exact: true });
+      await expect(advantage).toBeVisible();
+      const box = await advantage.boundingBox();
+      expect(box!.x).toBeGreaterThanOrEqual(0);
+      expect(box!.x + box!.width).toBeLessThanOrEqual(width);
+      expect(box!.height).toBeGreaterThanOrEqual(44);
+    });
+  }
+
   test('at 1280 px the header keeps the roll bar and the More menu has no modes', async ({
     page,
   }) => {
