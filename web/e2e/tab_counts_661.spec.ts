@@ -45,6 +45,9 @@ test.describe('LGN-661 tab counts and Go to recalculated', () => {
         'aria-selected',
         'true',
       );
+      if (width < 640) {
+        await expect(page.getByRole('tablist')).toHaveAttribute('data-more', 'end');
+      }
       const pendingBefore = await page.getByTestId('sheet-pending-changes').textContent();
 
       await page.getByRole('button', { name: 'Go to recalculated' }).click();
@@ -80,4 +83,14 @@ test.describe('LGN-661 tab counts and Go to recalculated', () => {
     const focused = await page.evaluate(() => document.activeElement?.getAttribute('data-row-key'));
     expect(focused).not.toBe('spellcasting.saveDC');
   });
+});
+
+test('LGN-661 at 390 px the scroll cue goes at the end and does not block taps', async ({
+  page,
+}) => {
+  await openSheet(page, 390);
+  await expect(page.getByRole('tablist')).toHaveAttribute('data-more', 'end');
+  await page.getByRole('tab', { name: /^Config/ }).click();
+  await expect(page.getByRole('tab', { name: /^Config/ })).toHaveAttribute('aria-selected', 'true');
+  await expect(page.getByRole('tablist')).not.toHaveAttribute('data-more');
 });

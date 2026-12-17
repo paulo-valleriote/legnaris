@@ -259,3 +259,59 @@ describe('the selected tab stays in view (LGN-661)', () => {
     }
   });
 });
+
+describe('the scroll cue on the tab bar (LGN-661)', () => {
+  const tabs = [
+    { id: 'a', label: 'A' },
+    { id: 'b', label: 'B' },
+    { id: 'c', label: 'C' },
+  ];
+
+  function measure(bar: HTMLElement, scrollWidth: number, clientWidth: number, scrollLeft: number) {
+    Object.defineProperty(bar, 'scrollWidth', { configurable: true, value: scrollWidth });
+    Object.defineProperty(bar, 'clientWidth', { configurable: true, value: clientWidth });
+    Object.defineProperty(bar, 'scrollLeft', {
+      configurable: true,
+      writable: true,
+      value: scrollLeft,
+    });
+  }
+
+  it('Edge: no overflow, no cue', () => {
+    render(
+      <TabBar label="Sections" tabs={tabs} activeId="a" idPrefix="t" onSelect={() => undefined} />,
+    );
+    expect(screen.getByRole('tablist')).not.toHaveAttribute('data-more');
+  });
+
+  it('Happy path: tabs past the right edge show the cue, and it goes at the end', () => {
+    render(
+      <TabBar label="Sections" tabs={tabs} activeId="a" idPrefix="t" onSelect={() => undefined} />,
+    );
+    const bar = screen.getByRole('tablist');
+    measure(bar, 500, 300, 0);
+    bar.dispatchEvent(new Event('scroll'));
+    expect(bar).toHaveAttribute('data-more', 'end');
+    measure(bar, 500, 300, 200);
+    bar.dispatchEvent(new Event('scroll'));
+    expect(bar).not.toHaveAttribute('data-more');
+  });
+
+  it('Edge: a difference within the tolerance counts as the end', () => {
+    render(
+      <TabBar label="Sections" tabs={tabs} activeId="a" idPrefix="t" onSelect={() => undefined} />,
+    );
+    const bar = screen.getByRole('tablist');
+    measure(bar, 500, 300, 199);
+    bar.dispatchEvent(new Event('scroll'));
+    expect(bar).not.toHaveAttribute('data-more');
+  });
+
+  it('Happy path: the cue does not block taps and draws no animation', () => {
+    const here = path.dirname(fileURLToPath(import.meta.url));
+    const css = readFileSync(path.resolve(here, '../ui/ui.css'), 'utf8');
+    const rule = css.slice(css.indexOf('.lg-tab-bar::after {'), css.indexOf('.lg-tab-bar__hidden'));
+    expect(rule).toMatch(/pointer-events:\s*none/);
+    expect(rule).not.toMatch(/animation|transition/);
+  });
+});

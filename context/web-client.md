@@ -204,6 +204,11 @@ The campaign player's linked-character controls read `campaign.linkLabel` (now t
 - Geist (`web/public/fonts/geist/`) and Bricolage Grotesque 800 (`web/public/fonts/bricolage/`) are vendored with their OFL licenses; no font, UI kit, icon pack, state library, HTTP wrapper or i18n runtime is installed.
 - No runtime package is added without strict necessity. The drag trio is the one justified exception, because accessible pointer, touch and keyboard reordering with announcements is not worth hand-rolling; a design-system package never is.
 
+## Tab bar and copy (LGN-661)
+
+- The shared `TabBar` (`web/src/ui/tab_bar.tsx`) scrolls the selected tab into view when the selection changes, and marks its row `data-more="end"` while tabs sit past the right edge; `.lg-tab-bar::after` draws the fade for that state and never takes pointer events or animates.
+- The preset copy added for the recalculated jump is in the English catalog: `sheet.pending.goToRecalculated` ("Go to recalculated") and `sheet.tabRecalculated` ("{label}, {count} recalculated"), in `web/src/l10n/domains/sheets.ts`.
+
 ## Known limits
 
 - Product data is not available offline. The shell and assets load, but opening a sheet still requires the API; cached sheet records are written but no screen reads them, and there is no Background Sync or offline write queue. An offline save keeps the draft and waits for a manual retry.
