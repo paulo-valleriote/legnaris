@@ -406,7 +406,10 @@ function ArrangeFooter({ store }: ArrangeFooterProps) {
   const pending = isLayoutPending(state);
 
   return (
-    <footer className="lg-sheet__footer" aria-label={message('arrange.toolbar')}>
+    <footer
+      className="lg-sheet__footer lg-sheet__footer--arrange"
+      aria-label={message('arrange.toolbar')}
+    >
       <div className="lg-sheet__status">
         {pending && (
           <p className="lg-sheet__dirty" data-testid="arrange-pending">

@@ -135,3 +135,19 @@
     transition: none;
   }
 }
+
+.lg-sectionbar__tabs .lg-tab-bar__tab {
+  max-width: min(60vw, 20rem);
+}
+
+.lg-sectionbar__tabs .lg-tab-bar__label {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lg-sectionbar__tabs .lg-tab-bar__count {
+  flex: none;
+}

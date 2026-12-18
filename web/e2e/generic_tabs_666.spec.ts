@@ -19,19 +19,37 @@ const SECTION_NAMES = [
   'Appearance, voice and roleplay reference',
 ];
 
-const FIELDS = Object.fromEntries(
-  SECTION_NAMES.map((label, index) => [
-    `section${index + 1}`,
-    {
-      label,
-      children: {
-        [`value${index + 1}`]: {
-          schema: { type: 'number', label: `Value ${index + 1}`, is_editable: true, default: 0 },
+const FIELDS = {
+  ...Object.fromEntries(
+    SECTION_NAMES.map((label, index) => [
+      `section${index + 1}`,
+      {
+        label,
+        children: {
+          [`value${index + 1}`]: {
+            schema: { type: 'number', label: `Value ${index + 1}`, is_editable: true, default: 0 },
+          },
+        },
+      },
+    ]),
+  ),
+  section4: {
+    label: SECTION_NAMES[3],
+    children: {
+      value4: { schema: { type: 'number', label: 'Value 4', is_editable: true, default: 0 } },
+      total4: {
+        schema: {
+          type: 'number',
+          label: 'Total 4',
+          is_editable: false,
+          formula: 'value4 + 1',
+          depends_on: [['section4', 'value4']],
+          default: 0,
         },
       },
     },
-  ]),
-);
+  },
+};
 
 const DETAIL = {
   id: TEMPLATE_ID,
@@ -73,6 +91,9 @@ async function openSheet(page: Page, width: number, height: number) {
         ],
       },
     }),
+  );
+  await page.route('**/sheets/*/preview', (route) =>
+    route.fulfill({ json: { data: { section4: { total4: 5 } } } }),
   );
   await page.route('**/sheets/*', (route) =>
     route.request().resourceType() === 'document'
@@ -140,3 +161,68 @@ test('at 320 px the tab row scrolls sideways and marks the end of the overflow',
   expect(scrolls).toBe(true);
   await expect(list).toHaveAttribute('data-more', 'end');
 });
+
+for (const viewport of VIEWPORTS) {
+  test.describe(`generic tabs audit fixes at ${viewport.name} px`, () => {
+    test('a long name truncates on one line and the middle tab keeps its Preview count visible', async ({
+      page,
+    }) => {
+      await openSheet(page, viewport.width, viewport.height);
+      await page.getByRole('tab').nth(3).click();
+      const level = page.getByRole('textbox', { name: 'Value 4' });
+      await level.fill('4');
+      await level.press('Enter');
+      await page.getByRole('button', { name: 'Preview', exact: true }).click();
+      await expect(page.getByTestId('sheet-status')).toBeVisible();
+
+      const tab = page.getByRole('tab').nth(3);
+      const label = tab.locator('.lg-tab-bar__label');
+      const count = tab.locator('.lg-tab-bar__count');
+      const truncated = await label.evaluate((el) => el.scrollWidth > el.clientWidth);
+      expect(truncated).toBe(true);
+      expect(await label.evaluate((el) => getComputedStyle(el).textOverflow)).toBe('ellipsis');
+      expect(await label.evaluate((el) => el.getBoundingClientRect().height < 30)).toBe(true);
+
+      const list = await page.getByRole('tablist').boundingBox();
+      const badge = await count.boundingBox();
+      expect(badge).not.toBeNull();
+      expect(badge!.x).toBeGreaterThanOrEqual(list!.x);
+      expect(badge!.x + badge!.width).toBeLessThanOrEqual(list!.x + list!.width);
+      await expect(count).toHaveText('2');
+    });
+
+    test('the middle tab shows a piece of a neighbour, so the row reads as scrollable', async ({
+      page,
+    }) => {
+      await openSheet(page, viewport.width, viewport.height);
+      await page.getByRole('tab').nth(3).click();
+
+      const list = (await page.getByRole('tablist').boundingBox())!;
+      let peek = false;
+      for (const index of [2, 4]) {
+        const box = await page.getByRole('tab').nth(index).boundingBox();
+        if (box !== null && box.x < list.x + list.width - 8 && box.x + box.width > list.x + 8) {
+          peek = true;
+        }
+      }
+      expect(peek).toBe(true);
+    });
+
+    test('Arrange keeps Reset, Cancel and Done on one line each', async ({ page }) => {
+      await openSheet(page, viewport.width, viewport.height);
+      await page.getByRole('button', { name: 'Arrange', exact: true }).click();
+
+      const buttons = ['Reset to default', 'Cancel', 'Done'];
+      const boxes = [];
+      for (const name of buttons) {
+        const box = await page.getByRole('button', { name, exact: true }).boundingBox();
+        expect(box).not.toBeNull();
+        boxes.push(box!);
+      }
+      for (const box of boxes) {
+        expect(box.height).toBeLessThan(48);
+      }
+      expect(new Set(boxes.map((box) => Math.round(box.y))).size).toBe(1);
+    });
+  });
+}

@@ -662,7 +662,9 @@ Getting around a long sheet while playing (`src/sheet/section_index.*`, `src/she
   Rows marked by the last Preview carries a count dot: a `--lg-radius-pill` badge on
   `--lg-color-accent` with `--lg-color-accent-text` (the accent button's asserted pair),
   `--lg-type-12` semibold, tabular, the number of marked Rows drawn in that Section; the tab's
-  accessible name carries it ("Combat, 3 recalculated"). Only the selected Section is in the page;
+  accessible name carries it ("Combat, 3 recalculated"). A tab is at most 60 % of the viewport wide
+  (20 rem on wider screens), so a piece of the next tab shows; a long name ellipsises on one line and
+  the count stays whole at its end. Only the selected Section is in the page;
   the others are not drawn. The selected tab is remembered per viewer and per sheet with the view
   state, and falls back to the first Section when it is gone.
 - **Going to a Section.** A Preview's Jump, a reveal or a validation error in another Section selects
