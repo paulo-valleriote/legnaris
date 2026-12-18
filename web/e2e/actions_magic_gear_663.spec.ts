@@ -69,14 +69,18 @@ async function noHorizontalOverflow(page: Page, width: number) {
   expect(scroll).toBeLessThanOrEqual(width);
 }
 
-test('LGN-663 at 1280 px attacks and resources sit side by side in Actions', async ({ page }) => {
+test('LGN-663 at 1280 px attacks and resources are full-width tables in Actions', async ({
+  page,
+}) => {
   await openSheet(page, 1280, 844, FIFTH_SHEET);
   await openTab(page, 'Actions');
 
   const attacks = await sectionBox(page, 'attacks');
   const resources = await sectionBox(page, 'resources');
-  expect(Math.abs(attacks.y - resources.y)).toBeLessThan(2);
-  expect(attacks.x).toBeLessThan(resources.x);
+  expect(resources.y).toBeGreaterThan(attacks.y);
+  expect(Math.abs(attacks.x - resources.x)).toBeLessThan(2);
+  expect(Math.abs(attacks.width - resources.width)).toBeLessThan(2);
+  await noHorizontalOverflow(page, 1280);
 
   const death = await sectionBox(page, 'deathSavesSuccesses');
   const hit = await sectionBox(page, 'hitDicePrimary');
@@ -89,7 +93,7 @@ test('LGN-663 at 390 px Actions is one column in the same order', async ({ page 
   await openSheet(page, 390, 844, FIFTH_SHEET);
   await openTab(page, 'Actions');
 
-  const keys = ['attacks', 'resources', 'deathSavesSuccesses', 'hitDicePrimary', 'rests'];
+  const keys = ['attacks', 'resources', 'deathSavesSuccesses', 'hitDicePrimary'];
   const boxes = [];
   for (const key of keys) {
     boxes.push(await sectionBox(page, key));
@@ -120,7 +124,7 @@ test('LGN-663 an empty attack list keeps Actions usable at 320 px', async ({ pag
   await openSheet(page, 320, 568, clone(5, {}));
   await openTab(page, 'Actions');
 
-  await expect(page.locator('[data-preset-section="rests"]').first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Long rest' })).toBeVisible();
   await noHorizontalOverflow(page, 320);
 });
 

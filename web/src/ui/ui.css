@@ -639,8 +639,9 @@
   align-items: stretch;
   gap: var(--lg-space-4);
   overflow-x: auto;
+  overflow-y: hidden;
   border-bottom: var(--lg-size-hairline) solid var(--lg-color-border);
-  background: var(--lg-color-surface);
+  background: var(--lg-color-bg);
 }
 
 .lg-tab-bar__tab {
@@ -693,7 +694,7 @@
   flex: 0 0 var(--lg-space-24);
   align-self: stretch;
   margin-inline-start: calc(var(--lg-space-24) * -1);
-  background: linear-gradient(to right, transparent, var(--lg-color-surface));
+  background: linear-gradient(to right, transparent, var(--lg-color-bg));
   pointer-events: none;
   visibility: hidden;
 }
@@ -709,4 +710,58 @@
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+.lg-info-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.lg-info-tip__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: var(--lg-size-control-compact);
+  min-block-size: var(--lg-size-control-compact);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lg-radius-pill);
+  background: transparent;
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-16);
+  cursor: help;
+}
+
+.lg-info-tip__button:hover,
+.lg-info-tip__button[aria-expanded='true'] {
+  color: var(--lg-color-text);
+}
+
+.lg-info-tip__button:focus-visible {
+  outline: var(--lg-focus-width) solid var(--lg-color-focus);
+  outline-offset: var(--lg-focus-offset);
+}
+
+.lg-info-tip__bubble {
+  position: absolute;
+  inset-block-start: calc(100% + var(--lg-space-8));
+  inset-inline-end: 0;
+  z-index: 40;
+  inline-size: max-content;
+  max-inline-size: min(20rem, 80vw);
+  padding: var(--lg-space-8) var(--lg-space-12);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-sm);
+  background: var(--lg-color-raised);
+  box-shadow: var(--lg-shadow-2);
+  color: var(--lg-color-text);
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-regular);
+  line-height: var(--lg-line-normal);
+  text-align: start;
+  white-space: normal;
+}
+
+.lg-info-tip__bubble[hidden] {
+  display: none;
 }

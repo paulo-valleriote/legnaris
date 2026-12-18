@@ -1,3 +1,4 @@
+import type { MessageKey } from '../../../../l10n/strings';
 import type { PresetConfig, PresetPiece } from '../types';
 
 const abilityScores = [
@@ -182,6 +183,7 @@ const hitDicePieces: PresetPiece[] = ['d6', 'd8', 'd10', 'd12'].map((die) => ({
 }));
 
 const paths = (...list: string[]) => list.map((path) => ({ path }));
+const grouped = (group: MessageKey, ...list: string[]) => list.map((path) => ({ path, group }));
 
 const abilityKeys = ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma'];
 
@@ -296,25 +298,31 @@ const pieces: readonly PresetPiece[] = [
     title: 'preset.fields.character',
     openWide: true,
     fields: [
-      ...paths(
-        'identity.subclass',
+      ...grouped(
+        'preset.fields.origin',
         'identity.species',
         'identity.background',
+        'identity.subclass',
         'identity.size',
         'identity.creatureType',
-        'identity.languages',
-        'identity.tools',
       ),
-      { path: 'identity.training', multiline: true },
-      { path: 'identity.pendingChoices', multiline: true },
-      { path: 'identity.conceptNotes', multiline: true },
-      ...paths(
-        'identity.level',
-        'identity.jackOfAllTrades',
-        'status.xp',
-        'status.heroicInspiration',
-      ),
+      ...grouped('preset.fields.proficiencies', 'identity.languages', 'identity.tools'),
+      { path: 'identity.training', multiline: true, group: 'preset.fields.proficiencies' },
+      { path: 'identity.pendingChoices', multiline: true, group: 'preset.fields.notes' },
+      { path: 'identity.conceptNotes', multiline: true, group: 'preset.fields.notes' },
     ],
+  },
+  {
+    kind: 'fields',
+    key: 'progress',
+    title: 'preset.fields.progress',
+    bare: true,
+    fields: paths(
+      'identity.level',
+      'status.xp',
+      'status.heroicInspiration',
+      'identity.jackOfAllTrades',
+    ),
   },
   {
     kind: 'statPills',
@@ -418,7 +426,12 @@ const pieces: readonly PresetPiece[] = [
 
 export const fifthCharacterConfig: PresetConfig = {
   templateId: 'fifth_character_v1',
-  header: { name: 'identity.name', subtitle: 'identity.class', trailing: 'rollMode' },
+  header: {
+    name: 'identity.name',
+    subtitle: 'identity.class',
+    trailing: 'rollMode',
+    toolbar: 'rests',
+  },
   pieces,
   defaultTab: 'overview',
   fieldTabPrimaries: {
@@ -481,7 +494,6 @@ export const fifthCharacterConfig: PresetConfig = {
             ['hitDicePrimary', 'hitDiceD6', 'hitDiceD8', 'hitDiceD10', 'hitDiceD12'],
           ],
         },
-        { sections: ['rests'] },
       ],
     },
     {
@@ -501,7 +513,7 @@ export const fifthCharacterConfig: PresetConfig = {
     {
       id: 'bio',
       label: 'sheet.tabs.bio',
-      blocks: [{ columns: [['identity'], ['xp', 'features']] }],
+      blocks: [{ sections: ['xp', 'progress'] }, { columns: [['identity'], ['features']] }],
     },
     {
       id: 'config',

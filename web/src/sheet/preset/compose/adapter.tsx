@@ -208,12 +208,21 @@ function pieceComponent(piece: PresetPiece): ComponentType {
   }
 }
 
+function toolbarComponent(config: PresetConfig): ComponentType | undefined {
+  const piece = config.pieces.find((entry) => entry.key === config.header.toolbar);
+  return piece === undefined ? undefined : pieceComponent(piece);
+}
+
 export function presetFromConfig(config: PresetConfig): SheetPreset {
+  const Toolbar = toolbarComponent(config);
   return {
     templateId: config.templateId,
     Header: headerComponent(config),
+    ...(Toolbar === undefined ? {} : { Toolbar }),
     sections: config.pieces
-      .filter((piece) => piece.key !== config.header.trailing)
+      .filter(
+        (piece) => piece.key !== config.header.trailing && piece.key !== config.header.toolbar,
+      )
       .map((piece) => ({ key: piece.key, Component: pieceComponent(piece) })),
     ...(config.layout === undefined ? {} : { layout: config.layout }),
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),

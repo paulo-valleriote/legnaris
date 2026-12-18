@@ -40,12 +40,11 @@
 .lg-preset__column {
   display: flex;
   flex-direction: column;
-  gap: var(--lg-space-16);
+  gap: var(--lg-space-24);
   min-width: 0;
 }
 
-.lg-preset__body,
-.lg-preset__column {
+.lg-preset__body {
   gap: var(--lg-space-8);
 }
 
@@ -122,8 +121,34 @@
 @media (min-width: 40.0625rem) {
   .lg-preset__status {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr);
+    grid-template-columns: minmax(0, 1fr);
     align-items: start;
+  }
+
+  .lg-preset__status > [data-preset-section='vitals'] {
+    order: -1;
+  }
+
+  .lg-preset__status .lg-compose-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    border-block-start: 0;
+  }
+
+  .lg-preset__status .lg-compose-stat {
+    gap: var(--lg-space-4);
+    padding: var(--lg-space-4) var(--lg-space-12) var(--lg-space-12);
+  }
+
+  .lg-preset__status .lg-compose-stat__label {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    font-size: var(--lg-type-11);
+  }
+
+  .lg-preset__status .lg-compose-stat__value {
+    font-size: var(--lg-type-30);
   }
 
   .lg-preset__status > [data-preset-section='conditionsSummary'] {
@@ -440,4 +465,9 @@
 
 .lg-sheet__more-roll .lg-sheet__more-item[aria-checked='true'] {
   font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-preset__body > .lg-preset__columns:has([data-preset-section='deathSavesSuccesses']) {
+  padding-block-start: var(--lg-space-16);
+  border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }

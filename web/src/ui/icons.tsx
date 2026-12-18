@@ -153,3 +153,13 @@ export function MoreIcon({ className, size }: IconProps) {
     </svg>
   );
 }
+
+export function InfoIcon({ className, size }: IconProps) {
+  return (
+    <svg className={className} {...BASE} {...dimensions(size)}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 8h.01" />
+    </svg>
+  );
+}

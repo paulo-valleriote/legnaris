@@ -43,6 +43,7 @@ export default function FifthDemoSheet({ onInteract, pendingAction }: FifthDemoS
           sheet={FIFTH_DEMO_SHEET}
           helpBoxed={fifthCharacterPreset.helpBoxed}
           rollMenu={fifthCharacterPreset.hasRollMode === true}
+          Toolbar={fifthCharacterPreset.Toolbar}
           editing={editing}
           onToggleEditing={() => setEditing((current) => !current)}
         />

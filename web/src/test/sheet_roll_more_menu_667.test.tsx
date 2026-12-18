@@ -87,7 +87,7 @@ describe('the Roll mode in the More menu on phones (LGN-667)', () => {
 
   it('Edge: the phone header hides the roll bar in favour of the menu', () => {
     expect(composeCss).toMatch(
-      /@media \(max-width: 39\.99rem\)\s*\{\s*\.lg-compose-roll-mode\s*\{\s*display:\s*none/,
+      /@media \(max-width: 39\.99rem\)\s*\{\s*\.lg-compose-roll-mode-field\s*\{\s*display:\s*none/,
     );
   });
 

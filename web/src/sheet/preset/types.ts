@@ -34,6 +34,7 @@ export interface SheetPreset {
   readonly fieldTabPrimaries?: Readonly<Record<string, string>>;
   readonly templateId: string;
   readonly Header: ComponentType<PresetHeaderProps>;
+  readonly Toolbar?: ComponentType;
   readonly sections: readonly PresetSection[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];

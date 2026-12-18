@@ -5,6 +5,7 @@ export interface PresetIdentityHeader {
   readonly name: string;
   readonly subtitle?: string;
   readonly trailing?: string;
+  readonly toolbar?: string;
 }
 
 export interface PresetStatPill {
@@ -146,6 +147,7 @@ export interface PresetXpBarPiece {
 
 export interface PresetTextField {
   readonly path: string;
+  readonly group?: MessageKey;
   readonly showWhen?: readonly string[];
   readonly multiline?: boolean;
 }
@@ -174,6 +176,7 @@ export interface PresetFieldsPiece {
   readonly summary?: string;
   readonly open?: boolean;
   readonly openWide?: true;
+  readonly bare?: true;
 }
 
 export interface PresetDiceFormulasPiece {

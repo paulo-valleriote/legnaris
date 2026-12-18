@@ -8,11 +8,11 @@ import {
 import { SheetFieldControl } from '../../../engine/field_control';
 import type { SheetField } from '../../../engine/field_grouping';
 import { fieldDisplayName, lastSegment } from '../../../engine/field_grouping';
-import { message } from '../../../l10n/strings';
+import { message, type MessageKey } from '../../../l10n/strings';
 import { ChevronDownIcon } from '../../../ui/icons';
 import { useNarrowViewport } from '../../inline_edit';
 import { usePresetContext, usePresetLabel, usePresetValue } from '../preset_context';
-import type { PresetFieldsPiece } from './types';
+import type { PresetFieldsPiece, PresetTextField } from './types';
 import './compose.css';
 
 type FieldsRow =
@@ -177,32 +177,40 @@ function SummaryValue({ path }: { readonly path: string }) {
   );
 }
 
-export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
-  const { fields } = usePresetContext();
-  const narrow = useNarrowViewport();
-  const conditions = useMemo(
-    () => [...new Set(piece.fields.flatMap((entry) => entry.showWhen ?? []))],
-    [piece.fields],
-  );
-  const activeChoices = useActiveChoices(conditions);
-  const visible = piece.fields.filter(
-    (entry) =>
-      entry.showWhen === undefined || entry.showWhen.some((path) => activeChoices.has(path)),
-  );
-  const wide = visible.flatMap((entry) => {
+interface FieldsRun {
+  readonly group: MessageKey | undefined;
+  readonly entries: PresetTextField[];
+}
+
+function fieldRuns(entries: readonly PresetTextField[]): readonly FieldsRun[] {
+  const runs: FieldsRun[] = [];
+  for (const entry of entries) {
+    const last = runs.at(-1);
+    if (last !== undefined && last.group === entry.group) {
+      last.entries.push(entry);
+    } else {
+      runs.push({ group: entry.group, entries: [entry] });
+    }
+  }
+  return runs;
+}
+
+function FieldsBody({
+  entries,
+  fields,
+}: {
+  readonly entries: readonly PresetTextField[];
+  readonly fields: ReadonlyMap<string, SheetField>;
+}) {
+  const wide = entries.flatMap((entry) => {
     const field = entry.multiline === true ? fields.get(entry.path) : undefined;
     return field === undefined ? [] : [field];
   });
   const rows = fieldsRows(
-    visible.filter((entry) => entry.multiline !== true).map((entry) => entry.path),
+    entries.filter((entry) => entry.multiline !== true).map((entry) => entry.path),
     fields,
   );
-
-  if (rows.length === 0 && wide.length === 0) {
-    return null;
-  }
-
-  const list = (
+  return (
     <>
       {rows.length === 0 ? null : (
         <ul className="lg-compose-fields__list">
@@ -224,6 +232,57 @@ export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
       )}
     </>
   );
+}
+
+function hasVisibleField(
+  entries: readonly PresetTextField[],
+  fields: ReadonlyMap<string, SheetField>,
+): boolean {
+  return entries.some((entry) => fields.has(entry.path));
+}
+
+export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
+  const { fields, groupHeadingLevel } = usePresetContext();
+  const narrow = useNarrowViewport();
+  const conditions = useMemo(
+    () => [...new Set(piece.fields.flatMap((entry) => entry.showWhen ?? []))],
+    [piece.fields],
+  );
+  const activeChoices = useActiveChoices(conditions);
+  const visible = piece.fields.filter(
+    (entry) =>
+      entry.showWhen === undefined || entry.showWhen.some((path) => activeChoices.has(path)),
+  );
+  const runs = fieldRuns(visible).filter((run) => hasVisibleField(run.entries, fields));
+
+  if (runs.length === 0) {
+    return null;
+  }
+
+  const Subtitle = groupHeadingLevel === 3 ? 'h4' : 'h3';
+  const list = runs.map((run, index) =>
+    run.group === undefined ? (
+      <FieldsBody key={`run-${index}`} entries={run.entries} fields={fields} />
+    ) : (
+      <section key={`run-${index}`} className="lg-compose-fields__subgroup">
+        <Subtitle className="lg-compose-fields__subtitle">{message(run.group)}</Subtitle>
+        <FieldsBody entries={run.entries} fields={fields} />
+      </section>
+    ),
+  );
+
+  if (piece.bare === true) {
+    return (
+      <div
+        className="lg-compose-fields lg-compose-fields--bare"
+        role="group"
+        aria-label={message(piece.title)}
+        data-testid={`compose-fields-${piece.key}`}
+      >
+        {list}
+      </div>
+    );
+  }
 
   return (
     <details

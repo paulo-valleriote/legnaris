@@ -38,7 +38,7 @@ function renderFifth(spellcasting: Record<string, unknown> = {}) {
 }
 
 describe('LGN-663 layout', () => {
-  it('Happy path: actions put attacks and resources side by side', () => {
+  it('Happy path: actions open with attacks and resources side by side', () => {
     expect(tabBlocks('actions')[0]).toEqual({ columns: [['attacks'], ['resources']] });
   });
 
