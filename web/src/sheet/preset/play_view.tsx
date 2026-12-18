@@ -20,7 +20,13 @@ function resolveTab(
 }
 
 function oneColumn(blocks: readonly PresetLayoutBlock[]): readonly PresetLayoutBlock[] {
-  return blocks.map((block) => ('columns' in block ? { sections: block.columns.flat() } : block));
+  return blocks.map((block): PresetLayoutBlock => {
+    if (!('columns' in block)) {
+      return block;
+    }
+    const sections = block.columns.flat();
+    return block.panel === true ? { sections, panel: true } : { sections };
+  });
 }
 
 function sectionComponents(preset: SheetPreset): ReadonlyMap<string, ComponentType> {
@@ -65,7 +71,7 @@ function LayoutBlock({
     const className = ['lg-preset__columns', columnsClassName]
       .filter((entry): entry is string => entry !== undefined)
       .join(' ');
-    return (
+    const columns = (
       <div className={className}>
         {block.columns.map((column, position) => (
           <div className="lg-preset__column" key={`column-${position}`}>
@@ -74,6 +80,7 @@ function LayoutBlock({
         ))}
       </div>
     );
+    return block.panel === true ? <div className="lg-preset__panel">{columns}</div> : columns;
   }
 
   if (block.statusBoard === true) {

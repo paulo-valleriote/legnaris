@@ -12,14 +12,9 @@ import { renderPreset } from './preset_fixtures';
 import { openTab } from './preset_tabs';
 import goldenCharacter from '../../../testdata/templates/fifth_character_v1.json';
 
-const SETUP_KEYS = [
-  'armorSetup',
-  'movementSetup',
-  'hitPointsSetup',
-  'savesSetup',
-  'skillsSetup',
-  'spellcastingSetup',
-];
+const OPEN_SETUP_KEYS = ['armorSetup', 'movementSetup', 'hitPointsSetup', 'savesSetup'];
+const CLOSED_SETUP_KEYS = ['skillsSetup', 'spellcastingSetup'];
+const SETUP_KEYS = [...OPEN_SETUP_KEYS, ...CLOSED_SETUP_KEYS];
 
 function tabBlocks(id: string): readonly PresetLayoutBlock[] {
   const tab = fifthCharacterConfig.tabs?.find((entry) => entry.id === id);
@@ -70,8 +65,24 @@ describe('LGN-664 layout', () => {
     expect(keys).toHaveLength(SETUP_KEYS.length + 1);
   });
 
-  it('Edge: setup groups open on wide viewports only', () => {
-    for (const key of ['identity', ...SETUP_KEYS]) {
+  it('Happy path: the long setup groups start closed and summarise their headline value', () => {
+    const summaries: Record<string, string> = {
+      skillsSetup: 'passive.perception',
+      spellcastingSetup: 'spellcasting.saveDC',
+    };
+    for (const key of CLOSED_SETUP_KEYS) {
+      const piece = fifthCharacterConfig.pieces.find((entry) => entry.key === key);
+      expect(piece?.kind).toBe('fields');
+      if (piece?.kind === 'fields') {
+        expect(piece.openWide).toBeUndefined();
+        expect(piece.open).toBeUndefined();
+        expect(piece.summary).toBe(summaries[key]);
+      }
+    }
+  });
+
+  it('Edge: setup groups open on wide viewports only, except the long ones', () => {
+    for (const key of ['identity', ...OPEN_SETUP_KEYS]) {
       const piece = fifthCharacterConfig.pieces.find((entry) => entry.key === key);
       expect(piece).toBeDefined();
       expect(piece && 'openWide' in piece ? piece.openWide : undefined).toBe(true);
@@ -110,13 +121,13 @@ function renderConfig(width: number) {
 }
 
 describe('LGN-664 rendering', () => {
-  it('Happy path: setup groups are open on a wide viewport', () => {
+  it('Happy path: short setup groups are open on a wide viewport, long ones closed', () => {
     renderConfig(1280);
     for (const key of SETUP_KEYS) {
       const group = document.querySelector<HTMLDetailsElement>(
         `[data-testid="compose-fields-${key}"]`,
       );
-      expect(group?.open).toBe(true);
+      expect(group?.open).toBe(OPEN_SETUP_KEYS.includes(key));
     }
   });
 

@@ -990,6 +990,32 @@
   flex: 0 0 auto;
 }
 
+.lg-compose-record__control > .lg-compose-record__mark {
+  flex: 0 0 auto;
+}
+
+.lg-compose-record__mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--lg-space-24);
+  block-size: var(--lg-space-24);
+  color: var(--lg-color-accent);
+}
+
+.lg-compose-record__mark > svg {
+  inline-size: var(--lg-space-16);
+  block-size: var(--lg-space-16);
+  stroke-width: 2.4;
+}
+
+.lg-compose-record__mark[data-on='false']::before {
+  content: '';
+  inline-size: var(--lg-space-12);
+  block-size: var(--lg-size-hairline);
+  background-color: var(--lg-color-border-strong);
+}
+
 @media (min-width: 40.01rem) {
   .lg-compose-record__control {
     justify-content: flex-end;

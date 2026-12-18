@@ -22,7 +22,7 @@ import {
 import { listInfos, orderedRecords, recordRowKey } from '../../../engine/row_identity';
 import { message, messageWith } from '../../../l10n/strings';
 import { Button } from '../../../ui/button';
-import { ChevronDownIcon, CloseIcon, PlusIcon } from '../../../ui/icons';
+import { CheckIcon, ChevronDownIcon, CloseIcon, PlusIcon } from '../../../ui/icons';
 import { DieIcon, dieShapeFor } from '../../die_icon';
 import { useExpressionRoll } from '../../dice_row';
 import { usePresetContext, usePresetValue } from '../preset_context';
@@ -145,6 +145,24 @@ function FieldCell({
       multiline={isLongTextColumn(path)}
       onChanged={live ? (next) => store.setPath(path, next) : undefined}
     />
+  );
+}
+
+function isFlagSchema(schema: FieldSchema): boolean {
+  return schema.isEditable && (schema.type === 'bool' || schema.flag === true);
+}
+
+function FlagMark({ path, label }: { readonly path: string; readonly label: string }) {
+  const on = isSelected(usePresetValue(path));
+  return (
+    <span
+      className="lg-compose-record__mark"
+      role="img"
+      aria-label={`${label}: ${message(on ? 'record.on' : 'record.off')}`}
+      data-on={on ? 'true' : 'false'}
+    >
+      {on ? <CheckIcon /> : null}
+    </span>
   );
 }
 
@@ -285,6 +303,7 @@ function RecordCell({
   const { editing, readOnly } = usePresetContext();
 
   if (column.kind === 'field') {
+    const live = !readOnly && (editing || playColumns.includes(column.name));
     const isRoll = attack?.roll === column.name;
     const isDamage = attack?.damage === column.name;
     return (
@@ -308,12 +327,10 @@ function RecordCell({
               fallbackName={fallbackName}
               label={columnLabel(column)}
             />
+          ) : live || !isFlagSchema(column.schema) ? (
+            <FieldCell path={`${recordKey}.${column.name}`} schema={column.schema} live={live} />
           ) : (
-            <FieldCell
-              path={`${recordKey}.${column.name}`}
-              schema={column.schema}
-              live={!readOnly && (editing || playColumns.includes(column.name))}
-            />
+            <FlagMark path={`${recordKey}.${column.name}`} label={columnLabel(column)} />
           )}
         </span>
       </>

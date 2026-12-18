@@ -505,8 +505,65 @@ describe('empty text field placeholder', () => {
     expect(screen.getByRole('textbox', { name: 'Title' })).not.toBeDisabled();
     expect(screen.getByRole('textbox', { name: 'Title' })).toHaveAttribute(
       'placeholder',
+      message('sheet.play.noValue'),
+    );
+  });
+
+  it('Edge: a read-only multiline field shows the quiet empty mark, an editable one asks for a value', () => {
+    render(
+      <>
+        <SheetFieldControl
+          path="identity.notes"
+          schema={textSchema({ label: 'Notes' })}
+          value=""
+          multiline
+          onChanged={() => undefined}
+        />
+        <SheetFieldControl
+          path="identity.history"
+          schema={textSchema({ label: 'History' })}
+          value=""
+          multiline
+        />
+      </>,
+    );
+
+    expect(screen.getByRole('textbox', { name: 'Notes' })).toHaveAttribute(
+      'placeholder',
       message('engine.notSet'),
     );
+    expect(screen.getByRole('textbox', { name: 'History' })).toHaveAttribute(
+      'placeholder',
+      message('sheet.play.noValue'),
+    );
+  });
+
+  it('Edge: a read-only text value that reads as text shows the empty mark but names Not set', () => {
+    render(
+      <SheetFieldControl
+        path="identity.motto"
+        schema={textSchema({ label: 'Motto' })}
+        value=""
+        readsAsText
+      />,
+    );
+
+    const group = screen.getByRole('group', { name: `Motto: ${message('engine.notSet')}` });
+    expect(group).toHaveTextContent(message('sheet.play.noValue'));
+    expect(group).not.toHaveTextContent(message('engine.notSet'));
+  });
+
+  it('Happy path: a read-only text value that reads as text names its value', () => {
+    render(
+      <SheetFieldControl
+        path="identity.motto"
+        schema={textSchema({ label: 'Motto' })}
+        value="Onward"
+        readsAsText
+      />,
+    );
+
+    expect(screen.getByRole('group', { name: 'Motto: Onward' })).toHaveTextContent('Onward');
   });
 
   it('Edge: numeric, toggle and derived controls never carry the text placeholder', () => {

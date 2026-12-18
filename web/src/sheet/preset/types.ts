@@ -15,6 +15,7 @@ export interface PresetSectionBlock {
 
 export interface PresetColumnsBlock {
   readonly columns: readonly (readonly string[])[];
+  readonly panel?: true;
 }
 
 export type PresetLayoutBlock = PresetSectionBlock | PresetColumnsBlock;

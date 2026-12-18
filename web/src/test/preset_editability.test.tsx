@@ -65,9 +65,12 @@ function recordLeaves(template: TemplateDetail, data: Record<string, unknown>): 
   return found;
 }
 
-function pipPaths(config: PresetConfig): Set<string> {
+function widgetEditedPaths(config: PresetConfig): Set<string> {
   const paths = new Set<string>();
   for (const piece of config.pieces) {
+    if (piece.kind === 'xpBar') {
+      paths.add(piece.xp);
+    }
     if (piece.kind === 'pips') {
       paths.add(piece.count);
     }
@@ -195,7 +198,7 @@ describe.each([
   const data = sheet.data as Record<string, unknown>;
   const staticLeaves = leaves(template.fields);
   const records = recordLeaves(template, data);
-  const pips = pipPaths(config);
+  const pips = widgetEditedPaths(config);
   const conditions = conditionPaths(config);
   const hiddenUntilAChoiceIsOn = pathsHiddenUntilAChoiceIsOn(config);
   const forEachTab = (run: () => void) => {

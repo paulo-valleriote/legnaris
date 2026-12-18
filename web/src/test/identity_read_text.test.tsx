@@ -1,3 +1,4 @@
+import { message } from '../l10n/strings';
 import { describe, expect, it } from 'vitest';
 import type { PresetFieldsPiece } from '../sheet/preset/compose/types';
 import { FieldsGroup } from '../sheet/preset/compose/fields_group';
@@ -46,7 +47,7 @@ describe('the identity text on a locked sheet', () => {
     expect(row).toHaveTextContent(LONG_LANGUAGES);
   });
 
-  it('Edge: an empty text value keeps the Not set copy', () => {
+  it('Edge: an empty text value shows the quiet empty mark and drops the Not set copy', () => {
     const data = fifthCharacterSheetData();
     const identity = data.identity as Record<string, unknown>;
     renderPreset(<FieldsGroup piece={identityPiece()} />, {
@@ -56,6 +57,7 @@ describe('the identity text on a locked sheet', () => {
     });
 
     const row = document.querySelector('[data-field-path="identity.languages"]');
-    expect(row).toHaveTextContent('Not set');
+    expect(row).toHaveTextContent(message('sheet.play.noValue'));
+    expect(row).not.toHaveTextContent(message('engine.notSet'));
   });
 });
