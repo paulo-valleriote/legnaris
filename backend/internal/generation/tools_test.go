@@ -108,7 +108,7 @@ func TestLookupCatalogFindsCatalogEntries(t *testing.T) {
 	})
 
 	t.Run("Edge: a term with accents matches the unaccented name", func(t *testing.T) {
-		raw, err := generation.LookupCatalog(toolRaw(t, map[string]any{"termo": "ÁGUA", "classe": "Druid"}))
+		raw, err := generation.LookupCatalog(toolRaw(t, map[string]any{"termo": "\u00c1GUA", "classe": "Druid"}))
 		require.NoError(t, err)
 		assert.GreaterOrEqual(t, lookupResult(t, raw).Total, 0)
 	})
