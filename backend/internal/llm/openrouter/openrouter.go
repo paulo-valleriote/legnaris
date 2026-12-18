@@ -56,11 +56,12 @@ const (
 )
 
 const (
-	reasonMalformedResponse = "malformed_response"
-	reasonNoChoices         = "no_choices"
-	reasonEmptyContent      = "empty_content"
-	reasonInvalidJSON       = "invalid_json"
-	reasonTruncated         = "truncated"
+	reasonMalformedResponse    = "malformed_response"
+	reasonNoChoices            = "no_choices"
+	reasonEmptyContent         = "empty_content"
+	reasonInvalidJSON          = "invalid_json"
+	reasonTruncated            = "truncated"
+	reasonInvalidToolArguments = "invalid_tool_arguments"
 )
 
 type Config struct {
@@ -272,6 +273,10 @@ func (c *Client) parse(ctx context.Context, raw []byte, latency time.Duration) (
 			completionAttrs(reasonNoChoices, body)...)
 	}
 	content := body.Choices[0].Message.Content
+	toolCalls, err := parseToolCalls(body.Choices[0].Message.ToolCalls)
+	if err != nil {
+		return llm.Response{}, c.failure(ctx, http.StatusOK, latency, err, completionAttrs(reasonInvalidToolArguments, body)...)
+	}
 	usage := llm.Usage{
 		PromptTokens:     body.Usage.PromptTokens,
 		CompletionTokens: body.Usage.CompletionTokens,
@@ -283,10 +288,12 @@ func (c *Client) parse(ctx context.Context, raw []byte, latency time.Duration) (
 	if model == "" {
 		model = c.model
 	}
-	resp := llm.Response{Output: json.RawMessage(content), Usage: usage, FinishReason: body.finishReason(), Model: model, Provider: body.Provider}
-	reason, err := classifyCompletion(body.finishReason(), content)
-	if err != nil {
-		return resp, c.failure(ctx, http.StatusOK, latency, err, completionAttrs(reason, body)...)
+	resp := llm.Response{Output: json.RawMessage(content), Usage: usage, FinishReason: body.finishReason(), Model: model, Provider: body.Provider, ToolCalls: toolCalls}
+	if len(toolCalls) == 0 {
+		reason, err := classifyCompletion(body.finishReason(), content)
+		if err != nil {
+			return resp, c.failure(ctx, http.StatusOK, latency, err, completionAttrs(reason, body)...)
+		}
 	}
 	c.logger.Info(ctx, "llm generation completed", withGenerationID(ctx, []logger.Attribute{
 		{Key: "model", Value: model},
@@ -328,11 +335,16 @@ func completionAttrs(reason string, body chatResponse) []logger.Attribute {
 }
 
 func (c *Client) buildRequest(req llm.Request) chatRequest {
-	messages := make([]message, 0, 2)
+	messages := make([]message, 0, 2+len(req.Messages))
 	if req.System != "" {
 		messages = append(messages, message{Role: "system", Content: req.System})
 	}
-	messages = append(messages, message{Role: "user", Content: req.Prompt})
+	if len(req.Messages) == 0 {
+		messages = append(messages, message{Role: "user", Content: req.Prompt})
+	}
+	for _, m := range req.Messages {
+		messages = append(messages, wireMessage(m))
+	}
 
 	request := chatRequest{
 		Model:       c.model,
@@ -352,10 +364,51 @@ func (c *Client) buildRequest(req llm.Request) chatRequest {
 			AllowFallbacks:    true,
 		},
 	}
+	if len(req.Tools) > 0 {
+		request.Tools = wireTools(req.Tools)
+		request.ToolChoice = "auto"
+	}
 	if c.reasoningEffort != "" {
 		request.Reasoning = &reasoningConfig{Effort: c.reasoningEffort}
 	}
 	return request
+}
+
+func wireMessage(m llm.Message) message {
+	out := message{Role: m.Role, Content: m.Content, ToolCallID: m.ToolCallID}
+	for _, call := range m.ToolCalls {
+		out.ToolCalls = append(out.ToolCalls, wireToolCall{
+			ID:   call.ID,
+			Type: "function",
+			Function: wireFunctionCall{
+				Name:      call.Name,
+				Arguments: argumentsText(call.Arguments),
+			},
+		})
+	}
+	return out
+}
+
+func wireTools(specs []llm.ToolSpec) []wireTool {
+	out := make([]wireTool, 0, len(specs))
+	for _, spec := range specs {
+		out = append(out, wireTool{
+			Type: "function",
+			Function: wireToolFunction{
+				Name:        spec.Name,
+				Description: spec.Description,
+				Parameters:  spec.Parameters,
+			},
+		})
+	}
+	return out
+}
+
+func argumentsText(arguments json.RawMessage) string {
+	if len(arguments) == 0 {
+		return "{}"
+	}
+	return string(arguments)
 }
 
 type chatRequest struct {
@@ -363,6 +416,8 @@ type chatRequest struct {
 	MaxTokens      int              `json:"max_tokens"`
 	Temperature    *float64         `json:"temperature,omitempty"`
 	Messages       []message        `json:"messages"`
+	Tools          []wireTool       `json:"tools,omitempty"`
+	ToolChoice     string           `json:"tool_choice,omitempty"`
 	ResponseFormat responseFormat   `json:"response_format"`
 	Provider       providerRouting  `json:"provider"`
 	Reasoning      *reasoningConfig `json:"reasoning,omitempty"`
@@ -373,8 +428,32 @@ type reasoningConfig struct {
 }
 
 type message struct {
-	Role    string `json:"role"`
-	Content string `json:"content"`
+	Role       string         `json:"role"`
+	Content    string         `json:"content"`
+	ToolCalls  []wireToolCall `json:"tool_calls,omitempty"`
+	ToolCallID string         `json:"tool_call_id,omitempty"`
+}
+
+type wireToolCall struct {
+	ID       string           `json:"id"`
+	Type     string           `json:"type"`
+	Function wireFunctionCall `json:"function"`
+}
+
+type wireFunctionCall struct {
+	Name      string `json:"name"`
+	Arguments string `json:"arguments"`
+}
+
+type wireTool struct {
+	Type     string           `json:"type"`
+	Function wireToolFunction `json:"function"`
+}
+
+type wireToolFunction struct {
+	Name        string          `json:"name"`
+	Description string          `json:"description,omitempty"`
+	Parameters  json.RawMessage `json:"parameters"`
 }
 
 type responseFormat struct {
@@ -398,7 +477,14 @@ type chatResponse struct {
 	Provider string `json:"provider"`
 	Choices  []struct {
 		Message struct {
-			Content string `json:"content"`
+			Content   string `json:"content"`
+			ToolCalls []struct {
+				ID       string `json:"id"`
+				Function struct {
+					Name      string `json:"name"`
+					Arguments string `json:"arguments"`
+				} `json:"function"`
+			} `json:"tool_calls"`
 		} `json:"message"`
 		FinishReason string `json:"finish_reason"`
 	} `json:"choices"`
@@ -418,4 +504,28 @@ func (r chatResponse) finishReason() string {
 		return ""
 	}
 	return r.Choices[0].FinishReason
+}
+
+func parseToolCalls(raw []struct {
+	ID       string `json:"id"`
+	Function struct {
+		Name      string `json:"name"`
+		Arguments string `json:"arguments"`
+	} `json:"function"`
+}) ([]llm.ToolCall, error) {
+	if len(raw) == 0 {
+		return nil, nil
+	}
+	out := make([]llm.ToolCall, 0, len(raw))
+	for _, call := range raw {
+		arguments := call.Function.Arguments
+		if arguments == "" {
+			arguments = "{}"
+		}
+		if !json.Valid([]byte(arguments)) {
+			return nil, fmt.Errorf("%w: tool call %q arguments are not valid JSON", llm.ErrInvalidOutput, call.Function.Name)
+		}
+		out = append(out, llm.ToolCall{ID: call.ID, Name: call.Function.Name, Arguments: json.RawMessage(arguments)})
+	}
+	return out, nil
 }
