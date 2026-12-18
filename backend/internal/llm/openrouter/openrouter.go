@@ -518,10 +518,14 @@ func parseToolCalls(raw []struct {
 	}
 	out := make([]llm.ToolCall, 0, len(raw))
 	for _, call := range raw {
-		if !json.Valid([]byte(call.Function.Arguments)) {
+		arguments := call.Function.Arguments
+		if arguments == "" {
+			arguments = "{}"
+		}
+		if !json.Valid([]byte(arguments)) {
 			return nil, fmt.Errorf("%w: tool call %q arguments are not valid JSON", llm.ErrInvalidOutput, call.Function.Name)
 		}
-		out = append(out, llm.ToolCall{ID: call.ID, Name: call.Function.Name, Arguments: json.RawMessage(call.Function.Arguments)})
+		out = append(out, llm.ToolCall{ID: call.ID, Name: call.Function.Name, Arguments: json.RawMessage(arguments)})
 	}
 	return out, nil
 }

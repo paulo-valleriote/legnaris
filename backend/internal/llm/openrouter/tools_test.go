@@ -134,6 +134,17 @@ func TestGenerateSendsToolsAndToolMessages(t *testing.T) {
 		require.ErrorIs(t, err, llm.ErrInvalidOutput)
 	})
 
+	t.Run("Edge: a tool call with empty arguments reads as an empty object", func(t *testing.T) {
+		client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {
+			_, _ = fmt.Fprint(w, toolCallBody(t, "lookup_catalog", ""))
+		})
+
+		resp, err := client.Generate(context.Background(), toolRequest())
+		require.NoError(t, err)
+		require.Len(t, resp.ToolCalls, 1)
+		assert.JSONEq(t, `{}`, string(resp.ToolCalls[0].Arguments))
+	})
+
 	t.Run("Edge: an empty answer without tool calls stays transient", func(t *testing.T) {
 		client := newClient(t, func(w http.ResponseWriter, _ *http.Request) {
 			_, _ = fmt.Fprint(w, chatBody(t, ""))
