@@ -36,15 +36,10 @@ function renderGroup(piece: PresetFieldsPiece, editing = true) {
 }
 
 describe('the Bio progress strip and identity groups', () => {
-  it('Happy path: progress holds level, XP and the two flags, and identity no longer repeats them', () => {
+  it('Happy path: progress holds level and the two flags, and identity no longer repeats them', () => {
     const progress = fieldsPiece(fifthCharacterConfig, 'progress');
     const identity = fieldsPiece(fifthCharacterConfig, 'identity');
-    const moved = [
-      'identity.level',
-      'status.xp',
-      'status.heroicInspiration',
-      'identity.jackOfAllTrades',
-    ];
+    const moved = ['identity.level', 'status.heroicInspiration', 'identity.jackOfAllTrades'];
     expect(progress.bare).toBe(true);
     expect(progress.fields.map((field) => field.path)).toEqual(moved);
     expect(identity.fields.map((field) => field.path)).not.toEqual(expect.arrayContaining(moved));
@@ -124,7 +119,14 @@ describe('the Bio progress strip and identity groups', () => {
     const group = screen.getByRole('group', { name: message('preset.fields.progress') });
     expect(container.querySelector('details')).toBeNull();
     expect(group.querySelector('[data-field-path="identity.level"]')).not.toBeNull();
-    expect(group.querySelector('[data-field-path="status.xp"]')).not.toBeNull();
+    expect(group.querySelector('[data-field-path="status.xp"]')).toBeNull();
+  });
+
+  it('Edge: XP lives only in the XP bar, which owns its edit control', () => {
+    const progress = fieldsPiece(fifthCharacterConfig, 'progress');
+    const xp = fifthCharacterConfig.pieces.find((piece) => piece.kind === 'xpBar');
+    expect(progress.fields.map((field) => field.path)).not.toContain('status.xp');
+    expect(xp && xp.kind === 'xpBar' ? xp.xp : undefined).toBe('status.xp');
   });
 });
 

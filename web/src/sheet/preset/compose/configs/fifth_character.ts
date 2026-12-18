@@ -249,8 +249,8 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'skillsSetup',
-    openWide: true,
     title: 'preset.fields.skills',
+    summary: 'passive.perception',
     fields: [
       ...skills.map((skill) => ({ path: `${skill.row}.misc` })),
       ...paths('passive.choiceNone', 'passive.choiceAdvantage', 'passive.choiceDisadvantage'),
@@ -259,8 +259,8 @@ const setupPieces: readonly PresetPiece[] = [
   {
     kind: 'fields',
     key: 'spellcastingSetup',
-    openWide: true,
     title: 'preset.fields.spellcasting',
+    summary: 'spellcasting.saveDC',
     fields: paths(
       ...abilityKeys.map((ability) => `spellcasting.ability${ability}`),
       'spellcasting.abilityMod',
@@ -317,12 +317,7 @@ const pieces: readonly PresetPiece[] = [
     key: 'progress',
     title: 'preset.fields.progress',
     bare: true,
-    fields: paths(
-      'identity.level',
-      'status.xp',
-      'status.heroicInspiration',
-      'identity.jackOfAllTrades',
-    ),
+    fields: paths('identity.level', 'status.heroicInspiration', 'identity.jackOfAllTrades'),
   },
   {
     kind: 'statPills',
@@ -411,7 +406,7 @@ const pieces: readonly PresetPiece[] = [
       { path: 'spellcasting.preparedLimit' },
     ],
   },
-  { kind: 'recordTable', key: 'spells', list: 'spells.list' },
+  { kind: 'recordTable', key: 'spells', list: 'spells.list', playColumns: ['prepared'] },
   {
     kind: 'recordTable',
     key: 'resources',
@@ -437,6 +432,7 @@ export const fifthCharacterConfig: PresetConfig = {
   fieldTabPrimaries: {
     'combat.hp.max': 'overview',
     'armor.armorClass': 'overview',
+    'passive.perception': 'overview',
     'spellcasting.slot1.total': 'magic',
     'spellcasting.slot2.total': 'magic',
     'spellcasting.slot3.total': 'magic',
@@ -487,12 +483,14 @@ export const fifthCharacterConfig: PresetConfig = {
       id: 'actions',
       label: 'sheet.tabs.actions',
       blocks: [
-        { columns: [['attacks'], ['resources']] },
+        { sections: ['attacks'] },
+        { sections: ['resources'] },
         {
           columns: [
             ['deathSavesSuccesses', 'deathSavesFailures'],
             ['hitDicePrimary', 'hitDiceD6', 'hitDiceD8', 'hitDiceD10', 'hitDiceD12'],
           ],
+          panel: true,
         },
       ],
     },

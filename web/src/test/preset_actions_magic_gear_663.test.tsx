@@ -38,8 +38,18 @@ function renderFifth(spellcasting: Record<string, unknown> = {}) {
 }
 
 describe('LGN-663 layout', () => {
-  it('Happy path: actions open with attacks and resources side by side', () => {
-    expect(tabBlocks('actions')[0]).toEqual({ columns: [['attacks'], ['resources']] });
+  it('Happy path: actions stack attacks, resources, then death saves and Hit Dice in one panel', () => {
+    expect(tabBlocks('actions')).toEqual([
+      { sections: ['attacks'] },
+      { sections: ['resources'] },
+      {
+        columns: [
+          ['deathSavesSuccesses', 'deathSavesFailures'],
+          ['hitDicePrimary', 'hitDiceD6', 'hitDiceD8', 'hitDiceD10', 'hitDiceD12'],
+        ],
+        panel: true,
+      },
+    ]);
   });
 
   it('Happy path: magic opens with a readout panel, then slots, then spells', () => {

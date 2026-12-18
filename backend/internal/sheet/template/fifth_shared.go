@@ -246,7 +246,7 @@ func fifthPassiveGroup() FieldGroup {
 	disadvantageKey := Path{fifthPassiveSection, fifthPassiveChoiceDisadvantageKey}.EngineKey()
 	perceptionKey := Path{fifthSkillsSection, fifthPerceptionKey, fieldNameTotal}.EngineKey()
 
-	none := fifthChoice("Passive Perception", "None", 1, fifthPassiveChoiceGroup)
+	none := fifthChoice("Passive Perception adjustment", "None", 1, fifthPassiveChoiceGroup)
 	advantage := fifthChoice("Passive Perception with advantage", "+5 (Advantage)", 0, fifthPassiveChoiceGroup)
 	disadvantage := fifthChoice("Passive Perception with disadvantage", "-5 (Disadvantage)", 0, fifthPassiveChoiceGroup)
 

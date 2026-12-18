@@ -58,6 +58,7 @@ export function SheetFieldControl({
   const label = fieldDisplayName(lastSegment(path), schema);
   const marked = mark !== undefined;
   const interactive = onChanged !== undefined;
+  const emptyText = message(interactive ? 'engine.notSet' : 'sheet.play.noValue');
 
   if (!schema.isEditable) {
     return (
@@ -110,7 +111,7 @@ export function SheetFieldControl({
         calculated={false}
         marked={marked}
         multiline={multiline}
-        placeholder={message('engine.notSet')}
+        placeholder={emptyText}
       />
     );
   }
@@ -121,7 +122,7 @@ export function SheetFieldControl({
         className={`lg-field lg-field--multiline${marked ? ` ${FIELD_MARKED_CLASS}` : ''}`}
         aria-label={label}
         aria-readonly={interactive ? undefined : true}
-        placeholder={message('engine.notSet')}
+        placeholder={emptyText}
         maxLength={schema.maxLength}
         rows={Math.min(10, Math.max(1, formatFieldValue(value).split('\n').length))}
         value={formatFieldValue(value)}
@@ -138,7 +139,7 @@ export function SheetFieldControl({
         className={`lg-field${marked ? ` ${FIELD_MARKED_CLASS}` : ''}`}
         aria-label={label}
         aria-readonly={interactive ? undefined : true}
-        placeholder={message('engine.notSet')}
+        placeholder={emptyText}
         maxLength={schema.maxLength}
         value={formatFieldValue(value)}
         readOnly={!interactive}
@@ -197,7 +198,15 @@ function ReadOnlyValue({
         marked ? ` ${FIELD_MARKED_CLASS}` : ''
       }`}
       role="group"
-      aria-label={labelId === undefined ? (shown === '' ? label : `${label}: ${shown}`) : undefined}
+      aria-label={
+        labelId === undefined
+          ? empty
+            ? placeholder === undefined
+              ? label
+              : `${label}: ${message('engine.notSet')}`
+            : `${label}: ${shown}`
+          : undefined
+      }
       aria-labelledby={labelId === undefined ? undefined : `${labelId} ${valueId}`}
       aria-describedby={calculated ? descriptionId : undefined}
       title={formula}

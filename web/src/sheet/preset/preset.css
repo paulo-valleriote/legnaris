@@ -91,6 +91,11 @@
   min-inline-size: 0;
 }
 
+.lg-preset__panel > .lg-preset__columns {
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--lg-space-24);
+}
+
 @media (max-width: 23.99rem) {
   .lg-preset__panel {
     gap: var(--lg-space-8);

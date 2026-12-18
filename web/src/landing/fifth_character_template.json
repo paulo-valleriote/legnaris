@@ -1539,7 +1539,7 @@
           "choiceNone": {
             "schema": {
               "type": "number",
-              "label": "Passive Perception",
+              "label": "Passive Perception adjustment",
               "is_editable": true,
               "default": 1,
               "exclusive_group": "perceptionChoice",
