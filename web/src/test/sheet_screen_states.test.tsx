@@ -43,8 +43,10 @@ describe('sheet screen states', () => {
     expect(screen.getByRole('heading', { name: 'Identity' })).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Name' })).toHaveValue('Aragorn');
     expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('3');
-    expect(screen.getByRole('group', { name: /^Total(:| |$)/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /^Ability/ }));
     expect(screen.getByRole('combobox', { name: 'Ability' })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /^Derived/ }));
+    expect(screen.getByRole('group', { name: /^Total(:| |$)/ })).toBeInTheDocument();
   });
 
   it('Edge: the open-loading and template-loading lines resolve through the catalog copy', async () => {

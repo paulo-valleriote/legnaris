@@ -259,6 +259,8 @@ describe('revealRow', () => {
 
 describe('the preview summary in the sheet footer', () => {
   let scrollIntoView: ReturnType<typeof vi.fn>;
+  const rowScrolls = () =>
+    scrollIntoView.mock.calls.filter(([options]) => options?.block === 'center');
 
   beforeEach(() => {
     scrollIntoView = vi.fn();
@@ -363,7 +365,7 @@ describe('the preview summary in the sheet footer', () => {
     await user.click(screen.getByRole('button', { name: message('sheet.jumpToFirstName') }));
 
     const row = document.querySelector<HTMLElement>('[data-row-key="derived.total"]');
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    expect(rowScrolls()).toHaveLength(1);
     expect(row).toHaveAttribute('data-revealed');
     expect(row).toHaveFocus();
   });
@@ -374,7 +376,7 @@ describe('the preview summary in the sheet footer', () => {
     expect(screen.getByTestId('sheet-status')).toHaveTextContent('Unsaved, 1 recalculated');
     await user.click(screen.getByRole('button', { name: message('sheet.jumpToFirstName') }));
 
-    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(rowScrolls()).toHaveLength(0);
     expect(document.querySelector('[data-revealed]')).toBeNull();
   });
 

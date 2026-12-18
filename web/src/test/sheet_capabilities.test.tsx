@@ -80,8 +80,10 @@ describe('the six-capability fixture through the generic form', () => {
     expect(
       await screen.findByRole('button', { name: CAPABILITIES_ACTION_LABEL }),
     ).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('tab', { name: /^Inventory/ }));
     expect(screen.getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
     expect(recordRows()).toHaveLength(2);
+    await userEvent.click(screen.getByRole('tab', { name: /^Flags/ }));
     expect(screen.getByRole('checkbox', { name: 'Inspired' })).toBeChecked();
   });
 
@@ -89,7 +91,9 @@ describe('the six-capability fixture through the generic form', () => {
     const { stub, user } = openSheet();
     await screen.findByTestId('sheet-name');
 
+    await user.click(screen.getByRole('tab', { name: /^Flags/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Inspired' }));
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
     const quantity = within(recordRows()[0] as HTMLElement).getByRole('textbox', {
       name: 'Quantity',
     });
@@ -169,6 +173,7 @@ describe('the six-capability fixture through the generic form', () => {
     expect(
       within(screen.getByRole('group', { name: /^Insight\b/ })).getByText('4'),
     ).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /^Inventory/ }));
     expect(
       within(recordRows()[0] as HTMLElement).getByRole('textbox', { name: 'Quantity' }),
     ).toHaveValue('3');

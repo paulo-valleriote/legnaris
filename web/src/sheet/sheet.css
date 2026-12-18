@@ -629,3 +629,8 @@
     padding-inline-end: 0;
   }
 }
+
+.lg-sheet__footer--arrange .lg-sheet__actions > .lg-button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+}

@@ -88,13 +88,12 @@ import type { RevealView } from './reveal_row';
 import {
   firstRecalculatedRowKeyByTab,
   revealFirstRecalculated,
-  revealSection,
-  revealTop,
+  revealRow,
   rowTabIndex,
 } from './reveal_row';
 import { recalculatedRowCountByTab } from './preview_summary';
-import { arrangementView } from '../engine/layout';
-import { SectionIndex } from './section_index';
+import { arrangementView, type ArrangedSection } from '../engine/layout';
+import { SectionIndex, SectionPanels, SectionTools } from './section_index';
 import { CollapseAllButton, PinnedEmpty, TemplateSettingsArea, useSheetView } from './sheet_view';
 import { isTemplateSettingsKey } from './view_store';
 import { PresetPlayView } from './preset/play_view';
@@ -240,17 +239,26 @@ function ConnectedExclusive({ store, group, controlId }: ConnectedExclusiveProps
 interface SheetFooterProps {
   readonly store: SheetEditStore;
   readonly reveal: RevealView;
+  readonly firstRecalculated?: () => string | undefined;
 }
 
 interface FooterStatusProps {
   readonly pending: boolean;
   readonly marks: PreviewMarks | undefined;
   readonly reveal: RevealView;
+  readonly firstRecalculated?: () => string | undefined;
   readonly saved?: boolean;
   readonly children?: ReactNode;
 }
 
-function FooterStatus({ pending, marks, reveal, saved = false, children }: FooterStatusProps) {
+function FooterStatus({
+  pending,
+  marks,
+  reveal,
+  firstRecalculated,
+  saved = false,
+  children,
+}: FooterStatusProps) {
   const count = marks === undefined ? undefined : recalculatedCount(marks);
   const summary = count === undefined ? '' : recalculatedSummary(count);
   const status = footerStatus(pending, count);
@@ -282,7 +290,7 @@ function FooterStatus({ pending, marks, reveal, saved = false, children }: Foote
                 label={message('sheet.jumpToFirst')}
                 name={message('sheet.jumpToFirstName')}
                 onClick={() => {
-                  revealFirstRecalculated(document, reveal);
+                  revealFirstRecalculated(document, reveal, firstRecalculated);
                 }}
               />
             )}
@@ -294,7 +302,7 @@ function FooterStatus({ pending, marks, reveal, saved = false, children }: Foote
   );
 }
 
-function SheetFooter({ store, reveal }: SheetFooterProps) {
+function SheetFooter({ store, reveal, firstRecalculated }: SheetFooterProps) {
   const state = useEditState(store);
   const pending = isPending(state);
   const changes = pendingCount(state);
@@ -320,7 +328,13 @@ function SheetFooter({ store, reveal }: SheetFooterProps) {
       className={`lg-sheet__footer ${quiet ? 'lg-sheet__footer--clean' : 'lg-sheet__footer--dirty'}`}
       {...{ [FLOATING_FLOOR_ATTRIBUTE]: '' }}
     >
-      <FooterStatus pending={pending} marks={state.previewMarks} reveal={reveal} saved={showSaved}>
+      <FooterStatus
+        pending={pending}
+        marks={state.previewMarks}
+        reveal={reveal}
+        firstRecalculated={firstRecalculated}
+        saved={showSaved}
+      >
         {state.previewError !== undefined && (
           <p
             className={errorClass(state.previewErrorKind)}
@@ -392,7 +406,10 @@ function ArrangeFooter({ store }: ArrangeFooterProps) {
   const pending = isLayoutPending(state);
 
   return (
-    <footer className="lg-sheet__footer" aria-label={message('arrange.toolbar')}>
+    <footer
+      className="lg-sheet__footer lg-sheet__footer--arrange"
+      aria-label={message('arrange.toolbar')}
+    >
       <div className="lg-sheet__status">
         {pending && (
           <p className="lg-sheet__dirty" data-testid="arrange-pending">
@@ -642,18 +659,25 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     editStore.subscribeMarks,
     () => editStore.getState().previewMarks,
   );
-  const tabIds = useMemo(() => preset?.tabs?.map((tab) => tab.id), [preset]);
+  const tabIds = useMemo(
+    () =>
+      preset === undefined
+        ? mainSections.map((section) => section.key)
+        : preset.tabs?.map((tab) => tab.id),
+    [preset, mainSections],
+  );
   const drawnView = useMemo(
     () => arrangementView(mainSections, arrangement),
     [mainSections, arrangement],
   );
-  const tabOfRow = useMemo(
-    () =>
-      preset?.fieldTabs === undefined
-        ? undefined
-        : rowTabIndex(drawnView, preset.fieldTabs, preset.fieldTabPrimaries),
-    [drawnView, preset],
-  );
+  const tabOfRow = useMemo(() => {
+    if (preset === undefined) {
+      return sectionOfRow(drawnView);
+    }
+    return preset.fieldTabs === undefined
+      ? undefined
+      : rowTabIndex(drawnView, preset.fieldTabs, preset.fieldTabPrimaries);
+  }, [drawnView, preset]);
   const tabCounts = useMemo(
     () =>
       tabOfRow === undefined ? undefined : recalculatedRowCountByTab(drawnView, marks, tabOfRow),
@@ -798,13 +822,14 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     [marks, pendingDice],
   );
 
-  const scrollToTop = useCallback(() => {
-    revealTop(document);
-  }, []);
+  const firstRecalculatedKeyGetter = useCallback(
+    () => firstRecalculatedKey,
+    [firstRecalculatedKey],
+  );
 
   const jumpToRecalculated = useCallback(() => {
-    revealFirstRecalculated(document, view.reveal, () => firstRecalculatedKey);
-  }, [firstRecalculatedKey, view.reveal]);
+    revealFirstRecalculated(document, view.reveal, firstRecalculatedKeyGetter);
+  }, [firstRecalculatedKeyGetter, view.reveal]);
 
   const recalculated = useMemo(
     () =>
@@ -812,11 +837,38 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     [recalculatedTotal, jumpToRecalculated],
   );
 
-  const jumpToSection = useCallback(
-    (key: string) => {
-      revealSection(key, document, arranging ? undefined : view.reveal);
-    },
-    [arranging, view.reveal],
+  const [tabNotice, setTabNotice] = useState('');
+  const revealWithNotice = useMemo(
+    () => ({
+      reveal: (sectionKey: string, rowKey?: string) => {
+        const before = view.store.getState().activeTab;
+        view.reveal.reveal(sectionKey, rowKey);
+        const after = view.store.getState().activeTab;
+        if (after !== before && generic) {
+          const label = mainSections.find((section) => section.key === sectionKey)?.label ?? '';
+          setTabNotice(messageWith('sheet.tabOpened', { label }));
+        }
+      },
+      showAll: view.reveal.showAll,
+    }),
+    [generic, mainSections, view.reveal, view.store],
+  );
+  const activeSectionKey =
+    view.links.find((link) => link.key === view.state.activeTab)?.key ?? view.links[0]?.key;
+  const invalidPath = useEditState(editStore).invalidPaths.keys().next().value as
+    string | undefined;
+  useEffect(() => {
+    if (!generic || arranging || invalidPath === undefined) {
+      return;
+    }
+    revealRow(invalidPath, document, revealWithNotice);
+  }, [arranging, generic, invalidPath, revealWithNotice]);
+  const shownFields = useMemo(
+    () =>
+      arranging || activeSectionKey === undefined
+        ? mainFields
+        : fieldsWhere(template.fields, (key) => key === activeSectionKey),
+    [arranging, activeSectionKey, mainFields, template.fields],
   );
 
   const refreshTemplate = useCallback(() => {
@@ -1137,6 +1189,11 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
           {recordNotice}
         </p>
       )}
+      {generic ? (
+        <p className="lg-visually-hidden" aria-live="polite" data-testid="tab-live">
+          {tabNotice}
+        </p>
+      ) : null}
       {sections.length === 0 ? (
         <div data-testid="sheet-empty-fields">
           <EmptyState message={message('sheet.emptyFields')} />
@@ -1152,44 +1209,45 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
         </DiceProvider>
       ) : (
         <ArrangeProvider store={layoutStore}>
-          <SectionIndex
-            sheetName={sheet.name}
-            onTop={scrollToTop}
-            sections={view.links}
-            onlyPinned={view.state.onlyPinned}
-            filterDisabled={arranging}
-            pinnedCount={arrangement.pinned.length}
-            onSetOnlyPinned={view.store.setOnlyPinned}
-            onJump={jumpToSection}
-            onEditPins={startArranging}
-            trailing={
-              mainSections.length > 1 && !arranging && !view.filterOn ? (
-                <CollapseAllButton view={view} sectionCount={mainSections.length} />
-              ) : undefined
-            }
-            epoch={arranging ? 'arrange' : 'play'}
-          />
+          {arranging || mainSections.length === 0 ? null : (
+            <SectionIndex
+              links={view.links}
+              activeKey={activeSectionKey}
+              onSelect={view.store.selectTab}
+              onlyPinned={view.state.onlyPinned}
+              pinnedCount={arrangement.pinned.length}
+              onSetOnlyPinned={view.store.setOnlyPinned}
+              onEditPins={startArranging}
+            />
+          )}
           {view.filterOn && arrangement.pinned.length === 0 ? (
             <PinnedEmpty onEditPins={startArranging} />
           ) : (
             <DiceProvider value={diceValue}>
+              {!arranging && !view.filterOn && mainSections.length > 1 ? (
+                <SectionTools>
+                  <CollapseAllButton view={view} sectionCount={mainSections.length} />
+                </SectionTools>
+              ) : null}
               {mainSections.length > 0 && (
-                <SheetForm
-                  fields={mainFields}
-                  controlBuilder={controlBuilder}
-                  exclusiveControlBuilder={exclusiveControlBuilder}
-                  dependentBuilder={dependentBuilder}
-                  rowMarkBuilder={rowMarkBuilder}
-                  rowActionsBuilder={arranging ? undefined : renderDiceActions}
-                  sectionBadgeBuilder={sectionBadgeBuilder}
-                  collapsedSectionKeys={view.collapsible ? view.state.collapsed : undefined}
-                  onToggleSection={view.collapsible ? view.store.toggle : undefined}
-                  onlyPinned={view.filterOn}
-                  records={recordRows}
-                  recordActions={arranging ? undefined : recordActions}
-                  arrangement={arrangement}
-                  frames={arranging ? ARRANGE_FRAMES : DICE_FRAMES}
-                />
+                <SectionPanels enabled={!arranging} links={view.links} activeKey={activeSectionKey}>
+                  <SheetForm
+                    fields={shownFields}
+                    controlBuilder={controlBuilder}
+                    exclusiveControlBuilder={exclusiveControlBuilder}
+                    dependentBuilder={dependentBuilder}
+                    rowMarkBuilder={rowMarkBuilder}
+                    rowActionsBuilder={arranging ? undefined : renderDiceActions}
+                    sectionBadgeBuilder={sectionBadgeBuilder}
+                    collapsedSectionKeys={view.collapsible ? view.state.collapsed : undefined}
+                    onToggleSection={view.collapsible ? view.store.toggle : undefined}
+                    onlyPinned={view.filterOn}
+                    records={recordRows}
+                    recordActions={arranging ? undefined : recordActions}
+                    arrangement={arrangement}
+                    frames={arranging ? ARRANGE_FRAMES : DICE_FRAMES}
+                  />
+                </SectionPanels>
               )}
               {hasSettings && !arranging && !view.filterOn && (
                 <TemplateSettingsArea
@@ -1215,7 +1273,11 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       {arranging ? (
         <ArrangeFooter store={layoutStore} />
       ) : generic ? (
-        <SheetFooter store={editStore} reveal={view.reveal} />
+        <SheetFooter
+          store={editStore}
+          reveal={revealWithNotice}
+          firstRecalculated={firstRecalculatedKeyGetter}
+        />
       ) : null}
       <Dialog
         open={deleteOpen}
@@ -1260,6 +1322,16 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       )}
     </PresetProvider>
   );
+}
+
+function sectionOfRow(drawn: readonly ArrangedSection[]): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const entry of drawn) {
+    for (const row of entry.rows) {
+      map.set(row.key, entry.section.key);
+    }
+  }
+  return map;
 }
 
 function fieldsWhere(

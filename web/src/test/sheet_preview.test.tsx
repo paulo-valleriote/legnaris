@@ -121,8 +121,9 @@ describe('sheet preview marks on the screen', () => {
     await waitFor(() => expect(previewRequests(fake)).toHaveLength(1));
 
     expect(await screen.findByText(message('engine.modified'))).toBeInTheDocument();
-    expect(screen.getByText(message('engine.recalculated'))).toBeInTheDocument();
     expect(screen.getByRole('textbox', { name: 'Level' })).toHaveClass(FIELD_MARKED_CLASS);
+    await user.click(screen.getByRole('tab', { name: /^Derived/ }));
+    expect(screen.getByText(message('engine.recalculated'))).toBeInTheDocument();
     expect(screen.getByRole('group', { name: /^Total(:| |$)/ })).toHaveClass(FIELD_MARKED_CLASS);
     expect(screen.getByRole('button', { name: message('sheet.save') })).toBeEnabled();
     expect(screen.getByRole('button', { name: message('sheet.preview') })).toBeDisabled();

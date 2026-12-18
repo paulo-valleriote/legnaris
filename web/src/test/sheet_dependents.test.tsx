@@ -116,6 +116,7 @@ describe('derived values beside their input on the sheet screen', () => {
 
   it('Edge: a table cell never draws a readout beside its input', async () => {
     await open();
+    await userEvent.click(screen.getByRole('tab', { name: /^Skills/ }));
 
     expect(rowOf('skills.athletics')?.querySelector('.lg-dependents')).toBeNull();
   });

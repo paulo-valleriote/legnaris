@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildSections, rowFieldPaths, sectionKeyOfRow } from '../engine/field_grouping';
-import { revealFirstRecalculated, revealRow, revealSection } from '../sheet/reveal_row';
+import { revealFirstRecalculated, revealRow } from '../sheet/reveal_row';
 import type { RevealView } from '../sheet/reveal_row';
 import { ARRANGE_FIELDS } from './layout_fixtures';
 
@@ -119,59 +119,6 @@ describe('revealRow with the view', () => {
 
     expect(revealRow('ghost.row', document, view())).toBe(false);
     expect(scrolled).toHaveLength(0);
-  });
-});
-
-describe('revealSection', () => {
-  it('Happy path: scrolls the Section to the start and focuses its title control', () => {
-    mount(section('alpha'), section('beta'));
-
-    const found = revealSection('beta');
-
-    expect(found).toBe(true);
-    expect(scrolled).toEqual([document.querySelector('[data-section-key="beta"]')]);
-    expect(document.querySelector('[data-section-key="beta"] .lg-section__toggle')).toHaveFocus();
-    expect(Element.prototype.scrollIntoView).toHaveBeenCalledWith({ block: 'start' });
-  });
-
-  it('Edge: opens the Section through the view before scrolling', () => {
-    mount();
-    const controls = view((key) => {
-      mount(section(key));
-    });
-
-    expect(revealSection('alpha', document, controls)).toBe(true);
-    expect(controls.reveal).toHaveBeenCalledWith('alpha');
-    expect(scrolled).toHaveLength(1);
-  });
-
-  it('Edge: focuses the Arrange handle when the title is not a disclosure control', () => {
-    mount(
-      el(
-        'section',
-        { 'data-section-key': 'alpha' },
-        el('button', { class: 'lg-arrange-handle' }, 'grip'),
-      ),
-    );
-
-    revealSection('alpha');
-
-    expect(document.querySelector('.lg-arrange-handle')).toHaveFocus();
-  });
-
-  it('Edge: a Section with no control is still scrolled to, and nothing throws', () => {
-    mount(el('section', { 'data-section-key': 'alpha' }));
-
-    expect(revealSection('alpha')).toBe(true);
-    expect(scrolled).toHaveLength(1);
-  });
-
-  it('Edge: an unknown Section returns false and moves nothing', () => {
-    mount(section('alpha'));
-
-    expect(revealSection('ghost')).toBe(false);
-    expect(scrolled).toHaveLength(0);
-    expect(document.body).toHaveFocus();
   });
 });
 

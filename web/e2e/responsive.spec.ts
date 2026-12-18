@@ -357,7 +357,7 @@ test.describe('the sticky strip leading slot', () => {
     { name: '390', width: 390, height: 844 },
     { name: '1280', width: 1280, height: 800 },
   ]) {
-    test(`the sticky strip keeps the star, the sheet name and the links inside ${viewport.name} px`, async ({
+    test(`the sticky strip keeps the pinned filter inside ${viewport.name} px`, async ({
       page,
     }) => {
       await seedSession(page);
@@ -375,8 +375,7 @@ test.describe('the sticky strip leading slot', () => {
 
       const bar = page.getByTestId('section-strip');
       const filter = bar.getByRole('button', { name: 'Pinned only' });
-      const chip = bar.getByRole('button', { name: /back to top/ });
-      for (const control of [filter, chip]) {
+      for (const control of [filter]) {
         const box = (await control.boundingBox())!;
         expect(box.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
         expect(box.width).toBeGreaterThanOrEqual(CONTROL_HEIGHT - 4);

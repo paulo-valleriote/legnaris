@@ -1239,6 +1239,8 @@ default. Local to the viewer and never sent. Every local write and delete is bes
 
 **Bio and Config layout (LGN-664).** Bio puts `identity` on the left and `xp` above `features` on the right at desktop widths; features rows stack their labels above the cells like the side-by-side Actions columns. Config splits its seven setup groups (`*Setup` and `diceFormulas`) into two columns. Setup groups carry `openWide` on the fields piece: they start open on wide viewports and closed on narrow ones (`web/src/sheet/preset/compose/fields_group.tsx`, using `useNarrowViewport`). No field path changes tab, so the field-to-tab index and the reveal are unchanged.
 
+**Generic tabs (LGN-666).** A generic sheet (no preset) with two or more top-level Sections draws one tab per Section in arranged order (`section_index.tsx`, `TabBar` with `SECTION_TAB_PREFIX`), and only the selected Section is in the page (`SectionPanels`). The selected tab persists in the view store (`activeTab`). The pinned filter lists only Sections with a pinned Row. Arrange draws no tabs and every Section, and returning from Arrange keeps the selected tab. Preview counts show in the tab name ("N recalculated"). A Preview's Jump, a reveal, or an invalid field in another Section selects its tab through `revealRow`, announces "Opened <label>" in `tab-live` (an `aria-live` region, not a second status), and focuses the field. The read-only generic sheet (campaign GM view) uses the same tabs. `web/e2e/generic_tabs_666.spec.ts` checks eight long-named Sections at 320, 390 and 1280 px: one row of tabs, no page overflow, one Section in the page, Arrange hides the tabs, and the tab row marks its overflow at 320 px. `section_index.tsx` replaces the former chip strip and scrollspy (`use_active_section.ts` removed).
+
 **Tabbed sheet flow (LGN-665).** `web/e2e/tabbed_sheet_665.spec.ts` proves the 5E tabs end to end at 320, 390 and 1280 px: the sheet opens on Overview with its status board; each tab shows its own panels and hides the others; Preview puts the count on the tab that changes ("Config 1 recalculated"); Go to recalculated switches to that tab and focuses the row; the Roll modes sit in the More menu on phones; the demo tabs work at 320 and 390 px without horizontal scroll.
 
 ### Export
@@ -1343,7 +1345,7 @@ Web:
   pieces; `inline_edit.tsx` — the reusable single-path inline editor (inline on a wide viewport, a
   schema-typed bottom sheet on a phone, with Cancel and Save actions beside Return and Escape).
 - `web/src/sheet/view_store.ts`, `sheet_view.tsx`, `section_index.tsx` — local view state,
-  collapse/filter and section strip; `dice_store.ts`, `dice_row.tsx`, `dice_panel.tsx`,
+  collapse/filter and the sticky bar with one tab per Section (`SectionIndex`, `SectionTools`, `SectionPanels`; LGN-666); `dice_store.ts`, `dice_row.tsx`, `dice_panel.tsx`,
   `dice_history.ts`, `dice_view.ts` — Dice choices over the edit store and the recent-roll
   history (see [dice](dice.md)).
 - `web/src/library/sheet_store.ts`, `idb_sheet_store.ts`, `sheet_library.ts`, `draft_backup.ts`,

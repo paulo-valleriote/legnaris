@@ -45,7 +45,18 @@ function diceStatuses(): HTMLElement[] {
   return panel === null ? [] : within(panel).getAllByRole('status');
 }
 
+async function showRoller(user: ReturnType<typeof userEvent.setup>, label: string) {
+  const name = rollName(label);
+  for (const tab of screen.queryAllByRole('tab')) {
+    if (screen.queryByRole('button', { name }) !== null) {
+      return;
+    }
+    await user.click(tab);
+  }
+}
+
 async function roll(user: ReturnType<typeof userEvent.setup>, label: string): Promise<void> {
+  await showRoller(user, label);
   await user.click(rollButton(label));
   await waitFor(() => expect(labels()).toContain(label));
 }
