@@ -177,5 +177,17 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  justify-content: flex-end;
+  gap: var(--lg-space-8) var(--lg-space-16);
+}
+
+.lg-demo-sheet__tools-start {
+  margin-inline-end: auto;
+}
+
+.lg-demo-sheet__tools-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--lg-space-16);
 }

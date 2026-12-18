@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useRef, useState, type ComponentType } from 'react';
 import type { Sheet } from '../api/models/sheet';
 import type { MessageKey } from '../l10n/strings';
 import { message } from '../l10n/strings';
@@ -13,6 +13,7 @@ interface DemoSheetToolsProps {
   readonly sheet: Sheet;
   readonly helpBoxed?: MessageKey;
   readonly rollMenu?: boolean;
+  readonly Toolbar?: ComponentType;
   readonly editing: boolean;
   readonly onToggleEditing: () => void;
 }
@@ -21,6 +22,7 @@ export function DemoSheetTools({
   sheet,
   helpBoxed,
   rollMenu = false,
+  Toolbar,
   editing,
   onToggleEditing,
 }: DemoSheetToolsProps) {
@@ -36,32 +38,39 @@ export function DemoSheetTools({
   return (
     <>
       <div className="lg-demo-sheet__tools">
-        <button
-          id="sheet-edit-toggle"
-          type="button"
-          className="lg-button lg-button--outline lg-button--sm"
-          aria-pressed={editing}
-          onClick={onToggleEditing}
-        >
-          {message(editing ? 'sheet.editDone' : 'sheet.edit')}
-        </button>
-        <SheetMoreMenu
-          busy={false}
-          extraItems={rollMenu ? <RollModeMenuItems /> : undefined}
-          actions={[
-            {
-              id: 'export',
-              label: message('sheet.export'),
-              disabled: false,
-              onSelect: exportJson,
-            },
-          ]}
-        />
-        <HelpToggle
-          open={helpOpen}
-          buttonRef={helpRef}
-          onToggle={() => setHelpOpen((open) => !open)}
-        />
+        {Toolbar === undefined ? null : (
+          <div className="lg-demo-sheet__tools-start">
+            <Toolbar />
+          </div>
+        )}
+        <div className="lg-demo-sheet__tools-end">
+          <button
+            id="sheet-edit-toggle"
+            type="button"
+            className="lg-button lg-button--outline lg-button--sm"
+            aria-pressed={editing}
+            onClick={onToggleEditing}
+          >
+            {message(editing ? 'sheet.editDone' : 'sheet.edit')}
+          </button>
+          <HelpToggle
+            open={helpOpen}
+            buttonRef={helpRef}
+            onToggle={() => setHelpOpen((open) => !open)}
+          />
+          <SheetMoreMenu
+            busy={false}
+            extraItems={rollMenu ? <RollModeMenuItems /> : undefined}
+            actions={[
+              {
+                id: 'export',
+                label: message('sheet.export'),
+                disabled: false,
+                onSelect: exportJson,
+              },
+            ]}
+          />
+        </div>
       </div>
       {helpOpen && (
         <HelpPanel

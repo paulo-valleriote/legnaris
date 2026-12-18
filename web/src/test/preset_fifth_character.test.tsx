@@ -132,11 +132,18 @@ function renderPlay() {
   const preset = presetFromConfig(fifthCharacterConfig);
   const run = vi.fn(async () => ({}));
   const binding = resetBinding(run);
-  const rendered = renderPreset(<PresetPlayView preset={preset} />, {
-    template: goldenTemplate(),
-    sheet: fifthSheet(),
-    reset: binding,
-  });
+  const Toolbar = preset.Toolbar;
+  const rendered = renderPreset(
+    <>
+      {Toolbar === undefined ? null : <Toolbar />}
+      <PresetPlayView preset={preset} />
+    </>,
+    {
+      template: goldenTemplate(),
+      sheet: fifthSheet(),
+      reset: binding,
+    },
+  );
   return { ...rendered, preset, run, binding };
 }
 
@@ -278,11 +285,10 @@ describe('the 5E Character preset config', () => {
     expect(panel).toContain('Initiative');
   });
 
-  it('Happy path: a long rest goes through the existing Reset path', async () => {
+  it('Happy path: a long rest goes through the existing Reset path from the sheet toolbar', async () => {
     const user = userEvent.setup();
     const { run } = renderPlay();
 
-    openTab(message('sheet.tabs.actions'));
     expect(screen.getByRole('group', { name: message('sheet.reset.group') })).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Long rest' }));
 

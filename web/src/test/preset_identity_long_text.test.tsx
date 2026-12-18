@@ -33,11 +33,13 @@ describe('the identity long text fields', () => {
   it('Happy path: training and choices draw multiline boxes in the wide band', () => {
     renderIdentity(true);
 
-    const wide = document.querySelector('.lg-compose-fields__wide');
-    expect(wide).not.toBeNull();
-    expect(wide?.querySelector('[data-field-path="identity.training"]')).not.toBeNull();
-    expect(wide?.querySelector('[data-field-path="identity.pendingChoices"]')).not.toBeNull();
-    expect(wide?.querySelector('[data-field-path="identity.size"]')).toBeNull();
+    const wide = [...document.querySelectorAll('.lg-compose-fields__wide')];
+    expect(wide).not.toHaveLength(0);
+    const inWide = (path: string) =>
+      wide.some((band) => band.querySelector(`[data-field-path="${path}"]`) !== null);
+    expect(inWide('identity.training')).toBe(true);
+    expect(inWide('identity.pendingChoices')).toBe(true);
+    expect(inWide('identity.size')).toBe(false);
 
     const choices = screen.getByRole('textbox', { name: 'Choices to make' });
     expect(choices.tagName).toBe('TEXTAREA');

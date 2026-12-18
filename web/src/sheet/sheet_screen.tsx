@@ -1008,6 +1008,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
     [runReset, applyReset, refreshSheet],
   );
 
+  const PresetToolbar = preset?.Toolbar;
   const resetActions = template.actions ?? [];
   const showResetActions = generic && !arranging && resetActions.length > 0;
 
@@ -1084,6 +1085,28 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
                   data-testid="sheet-chat-entry"
                 />
               )}
+              {PresetToolbar === undefined || arranging ? null : (
+                <div className="lg-sheet__toolbar-start">
+                  <PresetToolbar />
+                </div>
+              )}
+              {!generic && (
+                <Button
+                  id="sheet-edit-toggle"
+                  variant="outline"
+                  size="sm"
+                  icon={editing ? <CheckIcon /> : <PencilIcon />}
+                  label={message(editing ? 'sheet.editDone' : 'sheet.edit')}
+                  onClick={() => setEditing((current) => !current)}
+                />
+              )}
+              {hasCalculated && (
+                <HelpToggle
+                  open={helpOpen}
+                  buttonRef={helpToggleRef}
+                  onToggle={() => (helpOpen ? closeHelp() : setHelpOpen(true))}
+                />
+              )}
               <SheetMoreMenu
                 busy={exporting || duplicating}
                 extraItems={preset?.hasRollMode ? <RollModeMenuItems /> : undefined}
@@ -1117,23 +1140,6 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
                   },
                 ]}
               />
-              {!generic && (
-                <Button
-                  id="sheet-edit-toggle"
-                  variant="outline"
-                  size="sm"
-                  icon={editing ? <CheckIcon /> : <PencilIcon />}
-                  label={message(editing ? 'sheet.editDone' : 'sheet.edit')}
-                  onClick={() => setEditing((current) => !current)}
-                />
-              )}
-              {hasCalculated && (
-                <HelpToggle
-                  open={helpOpen}
-                  buttonRef={helpToggleRef}
-                  onToggle={() => (helpOpen ? closeHelp() : setHelpOpen(true))}
-                />
-              )}
               {generic && <ArrangeToggle store={layoutStore} onStart={startArranging} />}
             </div>
           )}

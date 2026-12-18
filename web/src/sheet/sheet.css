@@ -610,7 +610,7 @@
   align-items: center;
   gap: var(--lg-space-4);
   min-block-size: var(--lg-size-control);
-  padding-inline-end: calc(2 * var(--lg-space-128) + var(--lg-space-48));
+  padding-inline-end: calc(4 * var(--lg-space-128));
   border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
@@ -622,6 +622,7 @@
   .lg-sheet__header:has(.lg-compose-header):has(.lg-sheet__template) .lg-sheet__header-actions {
     position: static;
     justify-content: flex-end;
+    flex-wrap: wrap;
     inline-size: 100%;
   }
 
@@ -633,4 +634,9 @@
 .lg-sheet__footer--arrange .lg-sheet__actions > .lg-button {
   flex: 1 1 auto;
   white-space: nowrap;
+}
+
+.lg-sheet__toolbar-start .lg-sheet__reset {
+  flex-wrap: nowrap;
+  gap: var(--lg-space-4);
 }

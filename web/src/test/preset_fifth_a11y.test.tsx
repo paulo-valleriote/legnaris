@@ -363,6 +363,7 @@ describe.each(configs)(
       const { container } = renderPreset(
         <>
           <preset.Header />
+          {preset.Toolbar === undefined ? null : <preset.Toolbar />}
           <PresetPlayView preset={preset} />
         </>,
         {
@@ -376,7 +377,6 @@ describe.each(configs)(
         },
       );
 
-      openTabHolding('rests');
       const longRest = within(container).getByRole('button', { name: 'Long rest' });
       await press(longRest, 'Enter');
       expect(run).toHaveBeenCalledTimes(1);

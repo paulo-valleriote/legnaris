@@ -44,8 +44,11 @@ afterEach(() => {
 });
 
 describe('LGN-664 layout', () => {
-  it('Happy path: bio puts identity on the left and xp above features on the right', () => {
-    expect(tabBlocks('bio')).toEqual([{ columns: [['identity'], ['xp', 'features']] }]);
+  it('Happy path: bio opens with the progress strip, then identity beside features', () => {
+    expect(tabBlocks('bio')).toEqual([
+      { sections: ['xp', 'progress'] },
+      { columns: [['identity'], ['features']] },
+    ]);
   });
 
   it('Happy path: config splits the setup groups into two columns', () => {

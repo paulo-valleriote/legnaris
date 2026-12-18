@@ -17,6 +17,16 @@
   cursor: pointer;
 }
 
+[data-preset-section='xp'] .lg-xp {
+  inline-size: 100%;
+}
+
+[data-preset-section='xp'] .lg-xp__trigger {
+  justify-content: center;
+  min-block-size: var(--lg-size-control);
+  border-block-end: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
 .lg-xp__head {
   display: flex;
   align-items: baseline;
