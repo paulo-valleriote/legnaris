@@ -597,7 +597,9 @@ zero `hitPoints.current` becomes `hitPoints.maximum`, a named weapon action take
 without an ability selection keeps its text. Character builds choose a spellcasting ability for
 spells granted by a species lineage or Magic Initiate when the class has none.
 `CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
-checks for the character and stat block/enemy paths; `geneval` records the result as
+checks for the character and stat block/enemy paths. Internally each finding is a `Violation{Field, Reason}`
+(`violation.go`): the field is the sheet path, with a trailing colon for group messages such as `spells:`, and
+the string form that `DeliveredSheetViolations` returns is unchanged. `geneval` records the result as
 `delivered_violations` and the standard report gates on it. The character check recalculates
 abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
 current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
