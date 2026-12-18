@@ -38,7 +38,9 @@ const (
 
 const (
 	MaxSchemaRetries = 2
+	MaxToolRounds    = 2
 	MaxProviderCalls = 1 + MaxSchemaRetries
+	MaxToolCalls     = MaxProviderCalls + MaxToolRounds
 	TransportRetries = 1
 	TransportBackoff = 500 * time.Millisecond
 	MaxOutputTokens  = 8000
@@ -49,12 +51,27 @@ const (
 )
 
 func LeaseDurationFor(llmTimeout time.Duration) time.Duration {
-	return jobBudgetFor(llmTimeout) + settleTimeout + leaseMargin
+	return LeaseDurationForCalls(llmTimeout, MaxProviderCalls)
+}
+
+func LeaseDurationForCalls(llmTimeout time.Duration, calls int) time.Duration {
+	return jobBudgetForCalls(llmTimeout, calls) + settleTimeout + leaseMargin
 }
 
 func jobBudgetFor(llmTimeout time.Duration) time.Duration {
-	backoffs := time.Duration(MaxProviderCalls-1) * TransportBackoff
-	return time.Duration(MaxProviderCalls)*llmTimeout + backoffs
+	return jobBudgetForCalls(llmTimeout, MaxProviderCalls)
+}
+
+func jobBudgetForCalls(llmTimeout time.Duration, calls int) time.Duration {
+	backoffs := time.Duration(calls-1) * TransportBackoff
+	return time.Duration(calls)*llmTimeout + backoffs
+}
+
+func ProviderCallsFor(toolsEnabled bool) int {
+	if toolsEnabled {
+		return MaxToolCalls
+	}
+	return MaxProviderCalls
 }
 
 type Reservation struct {

@@ -518,7 +518,7 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 		"GENERATION_READ_RATE_LIMIT_ATTEMPTS", "GENERATION_READ_RATE_LIMIT_WINDOW",
 	}
 	workerSettings := []string{
-		"GENERATION_ENABLED", "DATABASE_URI", "DATABASE_NAME",
+		"GENERATION_ENABLED", "GENERATION_TOOLS_ENABLED", "DATABASE_URI", "DATABASE_NAME",
 		"LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_TIMEOUT", "LLM_REASONING_EFFORT",
 	}
 	llmOnly := []string{"LLM_PROVIDER", "LLM_BASE_URL", "LLM_API_KEY", "LLM_MODEL", "LLM_TIMEOUT", "LLM_REASONING_EFFORT"}
@@ -546,6 +546,7 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 	t.Run("Edge: the kill-switch defaults to off in both processes", func(t *testing.T) {
 		assert.Equal(t, "${GENERATION_ENABLED:-false}", app.Environment["GENERATION_ENABLED"])
 		assert.Equal(t, "${GENERATION_ENABLED:-false}", worker.Environment["GENERATION_ENABLED"])
+		assert.Equal(t, "${GENERATION_TOOLS_ENABLED:-false}", worker.Environment["GENERATION_TOOLS_ENABLED"])
 	})
 
 	t.Run("Edge: the worker's store URI is the app's, replica set included", func(t *testing.T) {
@@ -582,7 +583,7 @@ func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 		assert.Contains(t, example, "\nGENERATION_ENABLED=false\n")
 		assert.Contains(t, example, "\nLLM_API_KEY=replace_me\n")
 		assert.Contains(t, example, "# LLM_REASONING_EFFORT=none")
-		for _, key := range []string{"GENERATION_DAILY_CAP", "LLM_MODEL", "LLM_TIMEOUT", "LLM_REASONING_EFFORT", "GENERATION_CREATE_RATE_LIMIT_ATTEMPTS"} {
+		for _, key := range []string{"GENERATION_TOOLS_ENABLED", "GENERATION_DAILY_CAP", "LLM_MODEL", "LLM_TIMEOUT", "LLM_REASONING_EFFORT", "GENERATION_CREATE_RATE_LIMIT_ATTEMPTS"} {
 			assert.Containsf(t, example, "\n# "+key+"=", "%s must be documented as optional", key)
 		}
 	})

@@ -30,22 +30,25 @@ const (
 	attrOutputBytes  = "output_bytes"
 	attrError        = "error"
 	attrViolations   = "mechanical_violations"
+	attrToolName     = "tool_name"
+	attrToolRound    = "tool_round"
 )
 
 const maxProblemsBytes = 500
 
 type WorkerDeps struct {
-	Jobs       JobStore
-	Catalog    Catalog
-	Client     llm.Client
-	Breaker    *breaker.Breaker
-	Quota      Quota
-	Tx         Transactor
-	Events     events.Publisher
-	LLMTimeout time.Duration
-	Now        func() time.Time
-	Logger     logger.StructuredLogger
-	Observer   WorkerObserver
+	Jobs         JobStore
+	Catalog      Catalog
+	Client       llm.Client
+	Breaker      *breaker.Breaker
+	Quota        Quota
+	Tx           Transactor
+	Events       events.Publisher
+	LLMTimeout   time.Duration
+	Now          func() time.Time
+	Logger       logger.StructuredLogger
+	Observer     WorkerObserver
+	ToolsEnabled bool
 }
 
 type Worker struct {
@@ -58,6 +61,8 @@ type Worker struct {
 	events   events.Publisher
 	lease    time.Duration
 	budget   time.Duration
+	calls    int
+	tools    bool
 	now      func() time.Time
 	backoff  time.Duration
 	logger   logger.StructuredLogger
@@ -87,6 +92,7 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 	if now == nil {
 		now = time.Now
 	}
+	calls := ProviderCallsFor(deps.ToolsEnabled)
 	return &Worker{
 		jobs:     deps.Jobs,
 		catalog:  deps.Catalog,
@@ -95,8 +101,10 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		quota:    deps.Quota,
 		tx:       deps.Tx,
 		events:   eventPublisher(deps.Events),
-		lease:    LeaseDurationFor(deps.LLMTimeout),
-		budget:   jobBudgetFor(deps.LLMTimeout),
+		lease:    LeaseDurationForCalls(deps.LLMTimeout, calls),
+		budget:   jobBudgetForCalls(deps.LLMTimeout, calls),
+		calls:    calls,
+		tools:    deps.ToolsEnabled,
 		now:      now,
 		backoff:  TransportBackoff,
 		logger:   deps.Logger,
@@ -191,7 +199,15 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
 	system := CharacterBuildPrompt(selection)
-	meta := Metadata{PromptVersion: PromptVersion(system), CatalogVersion: catalog.Version, Seed: seed}
+	var tools *ToolSession
+	if w.tools {
+		tools, err = characterToolSession(selection, tmpl, dag, w.toolRoundReporter(ctx, doc))
+		if err != nil {
+			return nil, ErrorCodeTemplateUnavailable, Metadata{}
+		}
+		system += "\n\n" + toolsGuidance
+	}
+	meta := Metadata{PromptVersion: promptVersionFor(system, w.tools), CatalogVersion: catalog.Version, Seed: seed}
 	w.recordPrompt(ctx, doc, meta.PromptVersion)
 	draft, err := DraftCharacter(ctx, CharacterInput{
 		Concept:   doc.Concept,
@@ -201,7 +217,8 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		Template:  tmpl,
 		DAG:       dag,
 		Call:      w.providerCall(meta.PromptVersion),
-		Budget:    NewCallBudget(),
+		Tools:     tools,
+		Budget:    newCallBudget(w.calls),
 		Report:    w.reportAttempt(ctx, doc, &meta, true),
 	})
 	if err != nil {
@@ -209,6 +226,29 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 	}
 	meta.MechanicalViolations = draft.Violations
 	return draft.Values, "", meta
+}
+
+func (w *Worker) toolRoundReporter(ctx context.Context, doc Document) func(ToolRound) {
+	return func(round ToolRound) {
+		attrs := []logger.Attribute{
+			{Key: attrGenerationID, Value: doc.ID},
+			{Key: attrToolName, Value: round.Name},
+			{Key: attrToolRound, Value: strconv.Itoa(round.Round)},
+			{Key: attrLatency, Value: strconv.FormatInt(round.Latency.Milliseconds(), 10)},
+		}
+		if round.Code != "" {
+			attrs = append(attrs, logger.Attribute{Key: attrErrorCode, Value: round.Code})
+		}
+		w.logger.Info(ctx, "generation tool round", attrs...)
+	}
+}
+
+func promptVersionFor(system string, tools bool) string {
+	version := PromptVersion(system)
+	if tools {
+		return version + toolsVersionMarker
+	}
+	return version
 }
 
 func (w *Worker) providerCall(promptVersion string) ProviderCall {
