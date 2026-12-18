@@ -48,6 +48,7 @@
 .lg-demo__footer {
   display: flex;
   justify-content: center;
+  gap: var(--lg-space-16);
   width: 100%;
   max-width: var(--lg-size-landing-max);
   margin-inline: auto;
