@@ -18,32 +18,32 @@ var characterSheetSkillAbilities = map[string]string{
 	"sleightOfHand": characterAbilityDexterity, "stealth": characterAbilityDexterity, "survival": characterAbilityWisdom,
 }
 
-func characterSheetMathIssues(sheet map[string]any, level int) []string {
+func characterSheetMathIssues(sheet map[string]any, level int) []Violation {
 	abilities := sheetObject(sheet["abilities"])
 	mods := map[string]int{}
-	var issues []string
+	var issues []Violation
 	for _, ability := range characterAbilities {
 		row := sheetObject(abilities[ability])
 		score := sheetNumber(row["score"])
 		mod := sheetNumber(row["mod"])
 		if score < 1 || score > 30 {
-			issues = append(issues, fmt.Sprintf("abilities.%s.score %d is outside 1-30", ability, score))
+			issues = append(issues, newViolation(fmt.Sprintf("abilities.%s.score", ability), fmt.Sprintf("%d is outside 1-30", score)))
 		}
 		if expected := abilityModifier(score); mod != expected {
-			issues = append(issues, fmt.Sprintf("abilities.%s.mod %d should be %d", ability, mod, expected))
+			issues = append(issues, newViolation(fmt.Sprintf("abilities.%s.mod", ability), fmt.Sprintf("%d should be %d", mod, expected)))
 		}
 		mods[ability] = mod
 	}
 	pb := sheetNumber(sheetObject(sheet["identity"])["proficiencyBonus"])
 	if pb < 2 || pb > 6 {
-		issues = append(issues, fmt.Sprintf("identity.proficiencyBonus %d is outside 2-6", pb))
+		issues = append(issues, newViolation("identity.proficiencyBonus", fmt.Sprintf("%d is outside 2-6", pb)))
 	}
 	saves := sheetObject(sheet["saves"])
 	for _, ability := range characterAbilities {
 		row := sheetObject(saves[ability])
 		expected := mods[ability] + sheetNumber(row["prof"])*pb + sheetNumber(row["misc"])
 		if sheetNumber(row["total"]) != expected {
-			issues = append(issues, fmt.Sprintf("saves.%s.total %d should be %d", ability, sheetNumber(row["total"]), expected))
+			issues = append(issues, newViolation(fmt.Sprintf("saves.%s.total", ability), fmt.Sprintf("%d should be %d", sheetNumber(row["total"]), expected)))
 		}
 	}
 	skills := sheetObject(sheet["skills"])
@@ -52,14 +52,14 @@ func characterSheetMathIssues(sheet map[string]any, level int) []string {
 		ability := characterSheetSkillAbilities[skill]
 		expected := mods[ability] + sheetNumber(row["rank"])*pb + sheetNumber(row["misc"])
 		if sheetNumber(row["total"]) != expected {
-			issues = append(issues, fmt.Sprintf("skills.%s.total %d should be %d", skill, sheetNumber(row["total"]), expected))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s.total", skill), fmt.Sprintf("%d should be %d", sheetNumber(row["total"]), expected)))
 		}
 	}
 	passive := sheetObject(sheet["passive"])
 	perception := sheetObject(skills[characterSkillPerception])
 	expectedPassive := 10 + sheetNumber(perception["total"]) + 5*sheetNumber(passive["choiceAdvantage"]) - 5*sheetNumber(passive["choiceDisadvantage"])
 	if sheetNumber(passive["perception"]) != expectedPassive {
-		issues = append(issues, fmt.Sprintf("passive.perception %d should be %d", sheetNumber(passive["perception"]), expectedPassive))
+		issues = append(issues, newViolation("passive.perception", fmt.Sprintf("%d should be %d", sheetNumber(passive["perception"]), expectedPassive)))
 	}
 	issues = append(issues, characterSheetHitPointIssues(sheet, mods["constitution"], level)...)
 	issues = append(issues, characterSheetArmorIssues(sheet, mods)...)
@@ -76,7 +76,7 @@ func abilityModifier(score int) int {
 	return -((10 - score + 1) / 2)
 }
 
-func characterSheetHitPointIssues(sheet map[string]any, constitution, level int) []string {
+func characterSheetHitPointIssues(sheet map[string]any, constitution, level int) []Violation {
 	combat := sheetObject(sheet["combat"])
 	hp := sheetObject(combat["hp"])
 	base := sheetNumber(hp["base"])
@@ -86,18 +86,18 @@ func characterSheetHitPointIssues(sheet map[string]any, constitution, level int)
 	if maximum < 1 {
 		maximum = 1
 	}
-	var issues []string
+	var issues []Violation
 	if sheetNumber(hp["max"]) != maximum {
-		issues = append(issues, fmt.Sprintf("combat.hp.max %d should be %d", sheetNumber(hp["max"]), maximum))
+		issues = append(issues, newViolation("combat.hp.max", fmt.Sprintf("%d should be %d", sheetNumber(hp["max"]), maximum)))
 	}
 	current := sheetNumber(hp["current"])
 	if current <= 0 || current > maximum {
-		issues = append(issues, fmt.Sprintf("combat.hp.current %d is outside 1-%d", current, maximum))
+		issues = append(issues, newViolation("combat.hp.current", fmt.Sprintf("%d is outside 1-%d", current, maximum)))
 	}
 	return issues
 }
 
-func characterSheetArmorIssues(sheet map[string]any, mods map[string]int) []string {
+func characterSheetArmorIssues(sheet map[string]any, mods map[string]int) []Violation {
 	armor := sheetObject(sheet["armor"])
 	base := sheetNumber(armor["base"])
 	shield := sheetNumber(armor["shield"])
@@ -122,23 +122,23 @@ func characterSheetArmorIssues(sheet map[string]any, mods map[string]int) []stri
 	}
 	value += shield*2 + misc
 	if sheetNumber(armor["armorClass"]) != value {
-		return []string{fmt.Sprintf("armor.armorClass %d should be %d", sheetNumber(armor["armorClass"]), value)}
+		return []Violation{newViolation("armor.armorClass", fmt.Sprintf("%d should be %d", sheetNumber(armor["armorClass"]), value))}
 	}
 	return nil
 }
 
-func characterSheetInitiativeIssues(sheet map[string]any, dexterity, proficiency int) []string {
+func characterSheetInitiativeIssues(sheet map[string]any, dexterity, proficiency int) []Violation {
 	initiative := sheetObject(sheetObject(sheet["combat"])["initiative"])
 	expected := dexterity + sheetNumber(initiative["alert"])*proficiency + sheetNumber(initiative["misc"])
 	if sheetNumber(initiative["total"]) != expected {
-		return []string{fmt.Sprintf("combat.initiative.total %d should be %d", sheetNumber(initiative["total"]), expected)}
+		return []Violation{newViolation("combat.initiative.total", fmt.Sprintf("%d should be %d", sheetNumber(initiative["total"]), expected))}
 	}
 	return nil
 }
 
-func characterSheetAttackIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
+func characterSheetAttackIssues(sheet map[string]any, mods map[string]int, proficiency int) []Violation {
 	attacks := sheetObject(sheet["attacks"])
-	var issues []string
+	var issues []Violation
 	for _, raw := range sheetRows(attacks["list"]) {
 		row := sheetObject(raw)
 		name := sheetText(row["name"])
@@ -150,16 +150,16 @@ func characterSheetAttackIssues(sheet map[string]any, mods map[string]int, profi
 		}
 		expectedToHit := abilityMod + sheetNumber(row["proficient"])*proficiency + sheetNumber(row["misc"])
 		if sheetNumber(row["toHit"]) != expectedToHit {
-			issues = append(issues, fmt.Sprintf("attacks.%s.toHit %d should be %d", name, sheetNumber(row["toHit"]), expectedToHit))
+			issues = append(issues, newViolation(fmt.Sprintf("attacks.%s.toHit", name), fmt.Sprintf("%d should be %d", sheetNumber(row["toHit"]), expectedToHit)))
 		}
 		if sheetNumber(row["damageBonus"]) != abilityMod {
-			issues = append(issues, fmt.Sprintf("attacks.%s.damageBonus %d should be %d", name, sheetNumber(row["damageBonus"]), abilityMod))
+			issues = append(issues, newViolation(fmt.Sprintf("attacks.%s.damageBonus", name), fmt.Sprintf("%d should be %d", sheetNumber(row["damageBonus"]), abilityMod)))
 		}
 	}
 	return issues
 }
 
-func characterSheetSpellcastingIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
+func characterSheetSpellcastingIssues(sheet map[string]any, mods map[string]int, proficiency int) []Violation {
 	spells := sheetObject(sheet["spells"])
 	rows := sheetRows(spells["list"])
 	if len(rows) == 0 {
@@ -174,20 +174,20 @@ func characterSheetSpellcastingIssues(sheet map[string]any, mods map[string]int,
 		}
 	}
 	if ability == "" {
-		return []string{"spellcasting: spells are present but no spellcasting ability is selected"}
+		return []Violation{newViolation("spellcasting:", "spells are present but no spellcasting ability is selected")}
 	}
 	expectedMod := mods[ability]
 	expectedAttack := expectedMod + proficiency
 	expectedDC := 8 + expectedMod + proficiency
-	var issues []string
+	var issues []Violation
 	if sheetNumber(spellcasting["abilityMod"]) != expectedMod {
-		issues = append(issues, fmt.Sprintf("spellcasting.abilityMod %d should be %d", sheetNumber(spellcasting["abilityMod"]), expectedMod))
+		issues = append(issues, newViolation("spellcasting.abilityMod", fmt.Sprintf("%d should be %d", sheetNumber(spellcasting["abilityMod"]), expectedMod)))
 	}
 	if sheetNumber(spellcasting["attack"]) != expectedAttack {
-		issues = append(issues, fmt.Sprintf("spellcasting.attack %d should be %d", sheetNumber(spellcasting["attack"]), expectedAttack))
+		issues = append(issues, newViolation("spellcasting.attack", fmt.Sprintf("%d should be %d", sheetNumber(spellcasting["attack"]), expectedAttack)))
 	}
 	if sheetNumber(spellcasting["saveDC"]) != expectedDC {
-		issues = append(issues, fmt.Sprintf("spellcasting.saveDC %d should be %d", sheetNumber(spellcasting["saveDC"]), expectedDC))
+		issues = append(issues, newViolation("spellcasting.saveDC", fmt.Sprintf("%d should be %d", sheetNumber(spellcasting["saveDC"]), expectedDC)))
 	}
 	return issues
 }
@@ -211,13 +211,25 @@ func CharacterSheetFeatureTextGaps(sheet map[string]any) []string {
 }
 
 func DeliveredSheetViolations(kind plan.SheetKind, sheet map[string]any) []string {
-	if kind == plan.KindNPC || kind == plan.KindEnemy {
-		return StatBlockSheetViolations(sheet)
-	}
-	return CharacterSheetViolations(sheet)
+	return violationMessages(DeliveredViolations(kind, sheet))
+}
+
+func CharacterSheetViolations(sheet map[string]any) []string {
+	return violationMessages(characterViolations(sheet))
 }
 
 func StatBlockSheetViolations(sheet map[string]any) []string {
+	return violationMessages(statBlockViolations(sheet))
+}
+
+func DeliveredViolations(kind plan.SheetKind, sheet map[string]any) []Violation {
+	if kind == plan.KindNPC || kind == plan.KindEnemy {
+		return statBlockViolations(sheet)
+	}
+	return characterViolations(sheet)
+}
+
+func statBlockViolations(sheet map[string]any) []Violation {
 	mods, proficiency, issues := statBlockAbilityIssues(sheet)
 	issues = append(issues, statBlockHitPointIssues(sheet)...)
 	issues = append(issues, statBlockArmorIssues(sheet, mods)...)
@@ -226,14 +238,14 @@ func StatBlockSheetViolations(sheet map[string]any) []string {
 	return issues
 }
 
-func statBlockAbilityIssues(sheet map[string]any) (map[string]int, int, []string) {
+func statBlockAbilityIssues(sheet map[string]any) (map[string]int, int, []Violation) {
 	identity := sheetObject(sheet["identity"])
 	challenge := sheetNumber(identity["challengeRating"])
 	proficiency := sheetNumber(identity["proficiencyBonus"])
 	expectedPB := 2 + (max(1, challenge)-1)/4
-	var issues []string
+	var issues []Violation
 	if proficiency != expectedPB {
-		issues = append(issues, fmt.Sprintf("identity.proficiencyBonus %d should be %d", proficiency, expectedPB))
+		issues = append(issues, newViolation("identity.proficiencyBonus", fmt.Sprintf("%d should be %d", proficiency, expectedPB)))
 	}
 	abilities := sheetObject(sheet["abilities"])
 	mods := map[string]int{}
@@ -242,7 +254,7 @@ func statBlockAbilityIssues(sheet map[string]any) (map[string]int, int, []string
 		score := sheetNumber(row["score"])
 		mod := sheetNumber(row["mod"])
 		if expected := abilityModifier(score); mod != expected {
-			issues = append(issues, fmt.Sprintf("abilities.%s.mod %d should be %d", ability, mod, expected))
+			issues = append(issues, newViolation(fmt.Sprintf("abilities.%s.mod", ability), fmt.Sprintf("%d should be %d", mod, expected)))
 		}
 		mods[ability] = mod
 	}
@@ -251,7 +263,7 @@ func statBlockAbilityIssues(sheet map[string]any) (map[string]int, int, []string
 		row := sheetObject(saves[ability])
 		expected := mods[ability] + sheetNumber(row["prof"])*proficiency + sheetNumber(row["misc"])
 		if sheetNumber(row["total"]) != expected {
-			issues = append(issues, fmt.Sprintf("saves.%s.total %d should be %d", ability, sheetNumber(row["total"]), expected))
+			issues = append(issues, newViolation(fmt.Sprintf("saves.%s.total", ability), fmt.Sprintf("%d should be %d", sheetNumber(row["total"]), expected)))
 		}
 	}
 	skills := sheetObject(sheet["skills"])
@@ -259,27 +271,27 @@ func statBlockAbilityIssues(sheet map[string]any) (map[string]int, int, []string
 		row := sheetObject(skills[skill])
 		expected := mods[characterSheetSkillAbilities[skill]] + sheetNumber(row["rank"])*proficiency + sheetNumber(row["misc"])
 		if sheetNumber(row["total"]) != expected {
-			issues = append(issues, fmt.Sprintf("skills.%s.total %d should be %d", skill, sheetNumber(row["total"]), expected))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s.total", skill), fmt.Sprintf("%d should be %d", sheetNumber(row["total"]), expected)))
 		}
 	}
 	return mods, proficiency, issues
 }
 
-func statBlockHitPointIssues(sheet map[string]any) []string {
+func statBlockHitPointIssues(sheet map[string]any) []Violation {
 	hp := sheetObject(sheet["hitPoints"])
 	maximum := sheetNumber(hp["conBonus"]) + (sheetNumber(hp["count"])*(sheetNumber(hp["size"])+1))/2
-	var issues []string
+	var issues []Violation
 	if sheetNumber(hp["maximum"]) != maximum {
-		issues = append(issues, fmt.Sprintf("hitPoints.maximum %d should be %d", sheetNumber(hp["maximum"]), maximum))
+		issues = append(issues, newViolation("hitPoints.maximum", fmt.Sprintf("%d should be %d", sheetNumber(hp["maximum"]), maximum)))
 	}
 	current := sheetNumber(hp["current"])
 	if current <= 0 || current > maximum {
-		issues = append(issues, fmt.Sprintf("hitPoints.current %d is outside 1-%d", current, maximum))
+		issues = append(issues, newViolation("hitPoints.current", fmt.Sprintf("%d is outside 1-%d", current, maximum)))
 	}
 	return issues
 }
 
-func statBlockArmorIssues(sheet map[string]any, mods map[string]int) []string {
+func statBlockArmorIssues(sheet map[string]any, mods map[string]int) []Violation {
 	armor := sheetObject(sheet["armor"])
 	base := sheetNumber(armor["base"])
 	shield := sheetNumber(armor["shield"])
@@ -299,23 +311,23 @@ func statBlockArmorIssues(sheet map[string]any, mods map[string]int) []string {
 	}
 	ac += shield*2 + misc
 	if sheetNumber(armor["armorClass"]) != ac {
-		return []string{fmt.Sprintf("armor.armorClass %d should be %d", sheetNumber(armor["armorClass"]), ac)}
+		return []Violation{newViolation("armor.armorClass", fmt.Sprintf("%d should be %d", sheetNumber(armor["armorClass"]), ac))}
 	}
 	return nil
 }
 
-func statBlockInitiativeIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
+func statBlockInitiativeIssues(sheet map[string]any, mods map[string]int, proficiency int) []Violation {
 	initiative := sheetObject(sheet["initiative"])
 	modifier := sheetNumber(initiative["modifier"])
-	var issues []string
+	var issues []Violation
 	if sheetNumber(initiative["score"]) != 10+modifier {
-		issues = append(issues, fmt.Sprintf("initiative.score %d should be %d", sheetNumber(initiative["score"]), 10+modifier))
+		issues = append(issues, newViolation("initiative.score", fmt.Sprintf("%d should be %d", sheetNumber(initiative["score"]), 10+modifier)))
 	}
 	dexterity := mods[characterAbilityDexterity]
 	if statBlockMentionsInitiative(sheet) || modifier == dexterity || modifier == dexterity+proficiency {
 		return issues
 	}
-	issues = append(issues, fmt.Sprintf("initiative.modifier %d should be %d or %d", modifier, dexterity, dexterity+proficiency))
+	issues = append(issues, newViolation("initiative.modifier", fmt.Sprintf("%d should be %d or %d", modifier, dexterity, dexterity+proficiency)))
 	return issues
 }
 
@@ -331,8 +343,8 @@ func statBlockMentionsInitiative(sheet map[string]any) bool {
 	return false
 }
 
-func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficiency int) []string {
-	var issues []string
+func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficiency int) []Violation {
+	var issues []Violation
 	for _, raw := range sheetRows(sheet["actions"]) {
 		row := sheetObject(raw)
 		name := sheetText(row["name"])
@@ -350,7 +362,7 @@ func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficienc
 		}
 		expectedToHit := abilityMod + sheetNumber(row["proficient"])*proficiency + sheetNumber(row["misc"])
 		if sheetNumber(row["toHit"]) != expectedToHit {
-			issues = append(issues, fmt.Sprintf("actions.%s.toHit %d should be %d", name, sheetNumber(row["toHit"]), expectedToHit))
+			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.toHit", name), fmt.Sprintf("%d should be %d", sheetNumber(row["toHit"]), expectedToHit)))
 		}
 		damage := sheetText(row["damage"])
 		bonus, die, ok := parseDamageText(damage)
@@ -358,10 +370,10 @@ func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficienc
 			continue
 		}
 		if selected && bonus != abilityMod {
-			issues = append(issues, fmt.Sprintf("actions.%s.damage bonus %d should be %d", name, bonus, abilityMod))
+			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.damage", name), fmt.Sprintf("bonus %d should be %d", bonus, abilityMod)))
 		}
 		if expectedDie != "" && die != expectedDie {
-			issues = append(issues, fmt.Sprintf("actions.%s.damage die %s should be %s", name, die, expectedDie))
+			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.damage", name), fmt.Sprintf("die %s should be %s", die, expectedDie)))
 		}
 	}
 	return issues

@@ -8,31 +8,31 @@ import (
 	"legnaris/backend/internal/sheet/catalog"
 )
 
-func CharacterSheetViolations(sheet map[string]any) []string {
+func characterViolations(sheet map[string]any) []Violation {
 	identity := sheetObject(sheet["identity"])
 	className := sheetText(identity["class"])
 	speciesName := sheetText(identity["species"])
 	backgroundName := sheetText(identity["background"])
 	subclass := sheetText(identity["subclass"])
 	level := sheetNumber(identity["level"])
-	var issues []string
-	add := func(format string, args ...any) {
-		issues = append(issues, fmt.Sprintf(format, args...))
+	var issues []Violation
+	add := func(field, reason string) {
+		issues = append(issues, newViolation(field, reason))
 	}
 	class, ok := findClass(catalog.MustLoad().Classes, className)
 	if !ok {
-		return []string{fmt.Sprintf("identity.class %q is not in the catalog", className)}
+		return []Violation{newViolation("identity.class", fmt.Sprintf("%q is not in the catalog", className))}
 	}
 	species, ok := findSpecies(catalog.MustLoadSpecies().Species, speciesName)
 	if !ok {
-		return []string{fmt.Sprintf("identity.species %q is not in the catalog", speciesName)}
+		return []Violation{newViolation("identity.species", fmt.Sprintf("%q is not in the catalog", speciesName))}
 	}
 	background, ok := findBackground(catalog.MustLoadBackgrounds().Backgrounds, backgroundName)
 	if !ok {
-		return []string{fmt.Sprintf("identity.background %q is not in the catalog", backgroundName)}
+		return []Violation{newViolation("identity.background", fmt.Sprintf("%q is not in the catalog", backgroundName))}
 	}
 	if level < 1 || level > 20 {
-		add("identity.level %d is outside 1-20", level)
+		add("identity.level", fmt.Sprintf("%d is outside 1-20", level))
 		level = max(1, min(20, level))
 	}
 	subclasses := catalog.MustLoadSubclasses().Subclasses
@@ -48,11 +48,11 @@ func CharacterSheetViolations(sheet map[string]any) []string {
 	}
 	if level < 3 {
 		if subclass != "" {
-			add("identity.subclass %q is not legal before level 3", subclass)
+			add("identity.subclass", fmt.Sprintf("%q is not legal before level 3", subclass))
 		}
 		subclass = ""
 	} else if !subclassFound {
-		add("identity.subclass %q is not legal for %s at level %d", subclass, class.Name, level)
+		add("identity.subclass", fmt.Sprintf("%q is not legal for %s at level %d", subclass, class.Name, level))
 	}
 	options := characterBuildOptionsForMode(Selection{Class: class.Name, Species: species.Name, Background: background.Name, Level: level, Subclass: subclass}, class, false)
 	issues = append(issues, characterSheetIdentityIssues(sheet, class, species, background, subclass, level)...)
@@ -62,23 +62,23 @@ func CharacterSheetViolations(sheet map[string]any) []string {
 	issues = append(issues, characterSheetFeatureIssues(sheet, class, species, background, subclass, level, options)...)
 	issues = append(issues, characterSheetDetailIssues(sheet, class, species, background, options)...)
 	issues = append(issues, characterSheetMathIssues(sheet, level)...)
-	sort.Strings(issues)
+	sort.Slice(issues, func(i, j int) bool { return issues[i].String() < issues[j].String() })
 	return issues
 }
 
-func characterSheetIdentityIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int) []string {
+func characterSheetIdentityIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int) []Violation {
 	identity := sheetObject(sheet["identity"])
-	var issues []string
-	add := func(format string, args ...any) {
-		issues = append(issues, fmt.Sprintf(format, args...))
+	var issues []Violation
+	add := func(field, reason string) {
+		issues = append(issues, newViolation(field, reason))
 	}
 	if rawBonus, ok := identity["proficiencyBonus"]; ok {
 		if bonus := 2 + (level-1)/4; sheetNumber(rawBonus) != bonus {
-			add("identity.proficiencyBonus %d should be %d", sheetNumber(rawBonus), bonus)
+			add("identity.proficiencyBonus", fmt.Sprintf("%d should be %d", sheetNumber(rawBonus), bonus))
 		}
 	}
 	if !strings.EqualFold(sheetText(identity["creatureType"]), species.CreatureType) {
-		add("identity.creatureType %q should be %q", sheetText(identity["creatureType"]), species.CreatureType)
+		add("identity.creatureType", fmt.Sprintf("%q should be %q", sheetText(identity["creatureType"]), species.CreatureType))
 	}
 	size := sheetText(identity["size"])
 	legalSize := false
@@ -89,19 +89,19 @@ func characterSheetIdentityIssues(sheet map[string]any, class catalog.Class, spe
 		}
 	}
 	if !legalSize {
-		add("identity.size %q is not legal for %s", size, species.Name)
+		add("identity.size", fmt.Sprintf("%q is not legal for %s", size, species.Name))
 	}
 	if sheetText(identity["pendingChoices"]) != "" {
-		add("identity.pendingChoices is not empty")
+		add("identity.pendingChoices", "is not empty")
 	}
 	_ = background
 	_ = subclass
 	return issues
 }
 
-func characterSheetSaveIssues(sheet map[string]any, class catalog.Class) []string {
+func characterSheetSaveIssues(sheet map[string]any, class catalog.Class) []Violation {
 	saves := sheetObject(sheet["saves"])
-	var issues []string
+	var issues []Violation
 	for _, ability := range characterAbilities {
 		save := sheetObject(saves[ability])
 		expected := 0
@@ -112,22 +112,22 @@ func characterSheetSaveIssues(sheet map[string]any, class catalog.Class) []strin
 			}
 		}
 		if sheetNumber(save["prof"]) != expected {
-			issues = append(issues, fmt.Sprintf("saves.%s.prof %d should be %d", ability, sheetNumber(save["prof"]), expected))
+			issues = append(issues, newViolation(fmt.Sprintf("saves.%s.prof", ability), fmt.Sprintf("%d should be %d", sheetNumber(save["prof"]), expected)))
 		}
 	}
 	return issues
 }
 
 //nolint:gocyclo
-func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, options characterBuildOptions) []string {
+func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, options characterBuildOptions) []Violation {
 	skills := sheetObject(sheet["skills"])
-	var issues []string
+	var issues []Violation
 	proficient := map[string]bool{}
 	expertise := map[string]bool{}
 	for name, raw := range skills {
 		rank := sheetNumber(sheetObject(raw)["rank"])
 		if rank < 0 || rank > 2 {
-			issues = append(issues, fmt.Sprintf("skills.%s.rank %d is outside 0-2", name, rank))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s.rank", name), fmt.Sprintf("%d is outside 0-2", rank)))
 		}
 		if rank >= 1 {
 			proficient[name] = true
@@ -147,7 +147,7 @@ func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, specie
 		expectedProficient++
 	}
 	if len(proficient) != expectedProficient {
-		issues = append(issues, fmt.Sprintf("skills: %d proficient choices, expected %d", len(proficient), expectedProficient))
+		issues = append(issues, newViolation("skills:", fmt.Sprintf("%d proficient choices, expected %d", len(proficient), expectedProficient)))
 	}
 	legalProficient := map[string]bool{}
 	for _, name := range background.Skills {
@@ -171,7 +171,7 @@ func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, specie
 	}
 	for name := range proficient {
 		if !legalProficient[name] {
-			issues = append(issues, fmt.Sprintf("skills.%s is not a legal proficiency", name))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s", name), "is not a legal proficiency"))
 		}
 	}
 	expectedExpertise := options.expertiseCount
@@ -183,7 +183,7 @@ func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, specie
 		extraExpertise++
 	}
 	if len(expertise) < expectedExpertise || len(expertise) > expectedExpertise+extraExpertise {
-		issues = append(issues, fmt.Sprintf("skills: %d expertise choices, expected %d-%d", len(expertise), expectedExpertise, expectedExpertise+extraExpertise))
+		issues = append(issues, newViolation("skills:", fmt.Sprintf("%d expertise choices, expected %d-%d", len(expertise), expectedExpertise, expectedExpertise+extraExpertise)))
 	}
 	legalExpertise := map[string]bool{}
 	for _, name := range options.expertise {
@@ -197,17 +197,17 @@ func characterSheetSkillIssues(sheet map[string]any, class catalog.Class, specie
 	}
 	for name := range expertise {
 		if !legalExpertise[name] {
-			issues = append(issues, fmt.Sprintf("skills.%s is not a legal expertise choice", name))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s", name), "is not a legal expertise choice"))
 		}
 		if !proficient[name] {
-			issues = append(issues, fmt.Sprintf("skills.%s has expertise without proficiency", name))
+			issues = append(issues, newViolation(fmt.Sprintf("skills.%s", name), "has expertise without proficiency"))
 		}
 	}
 	return issues
 }
 
 //nolint:gocyclo
-func characterSheetSpellIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions) []string {
+func characterSheetSpellIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions) []Violation {
 	spells := sheetObject(sheet["spells"])
 	rows := sheetRows(spells["list"])
 	legal := map[string]bool{}
@@ -270,39 +270,39 @@ func characterSheetSpellIssues(sheet map[string]any, class catalog.Class, specie
 		}
 	}
 	seen := map[string]bool{}
-	var issues []string
+	var issues []Violation
 	for _, raw := range rows {
 		row := sheetObject(raw)
 		name := sheetText(row["name"])
 		key := strings.ToLower(name)
 		if key == "" {
-			issues = append(issues, "spells: a spell has no name")
+			issues = append(issues, newViolation("spells:", "a spell has no name"))
 			continue
 		}
 		if seen[key] {
-			issues = append(issues, fmt.Sprintf("spells: duplicate %q", name))
+			issues = append(issues, newViolation("spells:", fmt.Sprintf("duplicate %q", name)))
 			continue
 		}
 		seen[key] = true
 		if !legal[key] {
-			issues = append(issues, fmt.Sprintf("spells: %q is not legal for %s at level %d", name, class.Name, level))
+			issues = append(issues, newViolation("spells:", fmt.Sprintf("%q is not legal for %s at level %d", name, class.Name, level)))
 			continue
 		}
 		spell, ok := characterSpell(name)
 		if !ok {
-			issues = append(issues, fmt.Sprintf("spells: %q is not in the spell catalog", name))
+			issues = append(issues, newViolation("spells:", fmt.Sprintf("%q is not in the spell catalog", name)))
 			continue
 		}
 		sheetLevel := sheetNumber(row["level"])
 		if sheetLevel != spell.Level {
-			issues = append(issues, fmt.Sprintf("spells.%s.level %d should be %d", name, sheetLevel, spell.Level))
+			issues = append(issues, newViolation(fmt.Sprintf("spells.%s.level", name), fmt.Sprintf("%d should be %d", sheetLevel, spell.Level)))
 		}
 	}
 	if classCantripsCount := countSheetClassSpells(rows, classCantrips); classCantripsCount < options.cantripCount {
-		issues = append(issues, fmt.Sprintf("spells: %d class cantrips, expected at least %d", classCantripsCount, options.cantripCount))
+		issues = append(issues, newViolation("spells:", fmt.Sprintf("%d class cantrips, expected at least %d", classCantripsCount, options.cantripCount)))
 	}
 	if classPreparedCount := countSheetClassSpells(rows, classPrepared); classPreparedCount < options.preparedCount {
-		issues = append(issues, fmt.Sprintf("spells: %d class prepared spells, expected at least %d", classPreparedCount, options.preparedCount))
+		issues = append(issues, newViolation("spells:", fmt.Sprintf("%d class prepared spells, expected at least %d", classPreparedCount, options.preparedCount)))
 	}
 	return issues
 }
@@ -347,7 +347,7 @@ func countSheetClassSpells(rows []any, legal map[string]bool) int {
 }
 
 //nolint:gocyclo
-func characterSheetFeatureIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions) []string {
+func characterSheetFeatureIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int, options characterBuildOptions) []Violation {
 	features := sheetObject(sheet["features"])
 	rows := sheetRows(features["list"])
 	legal := map[string]bool{}
@@ -429,60 +429,60 @@ func characterSheetFeatureIssues(sheet map[string]any, class catalog.Class, spec
 		}
 	}
 	counts := map[string]int{}
-	var issues []string
+	var issues []Violation
 	for _, raw := range rows {
 		name := sheetText(sheetObject(raw)["name"])
 		if name == "" {
-			issues = append(issues, "features: a feature has no name")
+			issues = append(issues, newViolation("features:", "a feature has no name"))
 			continue
 		}
 		counts[strings.ToLower(name)]++
 		if !legal[strings.ToLower(name)] {
-			issues = append(issues, fmt.Sprintf("features: %q is not legal for %s at level %d", name, class.Name, level))
+			issues = append(issues, newViolation("features:", fmt.Sprintf("%q is not legal for %s at level %d", name, class.Name, level)))
 		}
 	}
 	if len(options.fightingStyles) > 0 {
 		if countFeatureOptions(counts, options.fightingStyles) != 1 {
-			issues = append(issues, "features: expected exactly one fighting style")
+			issues = append(issues, newViolation("features:", "expected exactly one fighting style"))
 		}
 	}
 	if options.metamagicCount > 0 && countFeatureOptions(counts, options.metamagic) != options.metamagicCount {
-		issues = append(issues, fmt.Sprintf("features: %d metamagic choices, expected %d", countFeatureOptions(counts, options.metamagic), options.metamagicCount))
+		issues = append(issues, newViolation("features:", fmt.Sprintf("%d metamagic choices, expected %d", countFeatureOptions(counts, options.metamagic), options.metamagicCount)))
 	}
 	if options.invocationCount > 0 && countFeatureOptions(counts, options.invocations) != options.invocationCount {
-		issues = append(issues, fmt.Sprintf("features: %d invocation choices, expected %d", countFeatureOptions(counts, options.invocations), options.invocationCount))
+		issues = append(issues, newViolation("features:", fmt.Sprintf("%d invocation choices, expected %d", countFeatureOptions(counts, options.invocations), options.invocationCount)))
 	}
 	if options.epicBoonCount > 0 && countFeatureOptions(counts, options.epicBoons) != options.epicBoonCount {
-		issues = append(issues, fmt.Sprintf("features: %d epic boons, expected %d", countFeatureOptions(counts, options.epicBoons), options.epicBoonCount))
+		issues = append(issues, newViolation("features:", fmt.Sprintf("%d epic boons, expected %d", countFeatureOptions(counts, options.epicBoons), options.epicBoonCount)))
 	}
 	if class.Name == characterClassNameCleric {
 		if countFeatureOptions(counts, options.divineOrder) != 1 {
-			issues = append(issues, "features: expected exactly one divine order")
+			issues = append(issues, newViolation("features:", "expected exactly one divine order"))
 		}
 		if characterHasFeature(class, level, characterFeatureBlessedStrikes) && countFeatureOptions(counts, options.blessedStrike) != 1 {
-			issues = append(issues, "features: expected exactly one blessed strike")
+			issues = append(issues, newViolation("features:", "expected exactly one blessed strike"))
 		}
 	}
 	if class.Name == characterClassNameDruid && countFeatureOptions(counts, options.primalOrder) != 1 {
-		issues = append(issues, "features: expected exactly one primal order")
+		issues = append(issues, newViolation("features:", "expected exactly one primal order"))
 	}
 	if strings.EqualFold(subclass, "Circle of the Land") && countFeatureOptions(counts, options.circleTerrain) != 1 {
-		issues = append(issues, "features: expected exactly one circle of the land terrain")
+		issues = append(issues, newViolation("features:", "expected exactly one circle of the land terrain"))
 	}
 	if species.Name == characterSpeciesElf && countFeatureOptions(counts, characterLineageNames(options.lineages, strings.ToLower(characterSpeciesElf))) != 1 {
-		issues = append(issues, "features: expected exactly one elven lineage")
+		issues = append(issues, newViolation("features:", "expected exactly one elven lineage"))
 	}
 	if species.Name == "Gnome" && countFeatureOptions(counts, characterLineageNames(options.lineages, "gnome")) != 1 {
-		issues = append(issues, "features: expected exactly one gnomish lineage")
+		issues = append(issues, newViolation("features:", "expected exactly one gnomish lineage"))
 	}
 	if species.Name == "Tiefling" && countFeatureOptions(counts, characterLineageNames(options.lineages, "tiefling")) != 1 {
-		issues = append(issues, "features: expected exactly one tiefling legacy")
+		issues = append(issues, newViolation("features:", "expected exactly one tiefling legacy"))
 	}
 	if species.Name == characterSpeciesDragonborn && countFeatureOptions(counts, characterSpeciesOptionNames(options.speciesOptions)) != 1 {
-		issues = append(issues, "features: expected exactly one draconic ancestry")
+		issues = append(issues, newViolation("features:", "expected exactly one draconic ancestry"))
 	}
 	if species.Name == characterSpeciesGoliath && countFeatureOptions(counts, characterSpeciesOptionNames(options.speciesOptions)) != 1 {
-		issues = append(issues, "features: expected exactly one goliath ancestry")
+		issues = append(issues, newViolation("features:", "expected exactly one goliath ancestry"))
 	}
 	return issues
 }
@@ -496,9 +496,9 @@ func countFeatureOptions(counts map[string]int, names []string) int {
 }
 
 //nolint:gocyclo
-func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, options characterBuildOptions) []string {
+func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, species catalog.Species, background catalog.Background, options characterBuildOptions) []Violation {
 	identity := sheetObject(sheet["identity"])
-	var issues []string
+	var issues []Violation
 	languages := splitSheetList(identity["languages"])
 	commonLanguage := strings.ToLower(characterLanguageCommon)
 	fixedLanguages := map[string]bool{commonLanguage: true}
@@ -521,7 +521,7 @@ func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, speci
 			continue
 		}
 		if !legalLanguages[key] {
-			issues = append(issues, fmt.Sprintf("identity.languages: %q is not a legal language", name))
+			issues = append(issues, newViolation("identity.languages:", fmt.Sprintf("%q is not a legal language", name)))
 		}
 		if !fixedLanguages[key] {
 			chosenLanguages++
@@ -535,7 +535,7 @@ func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, speci
 		expectedLanguages += 2
 	}
 	if chosenLanguages != expectedLanguages {
-		issues = append(issues, fmt.Sprintf("identity.languages: %d chosen languages, expected %d", chosenLanguages, expectedLanguages))
+		issues = append(issues, newViolation("identity.languages:", fmt.Sprintf("%d chosen languages, expected %d", chosenLanguages, expectedLanguages)))
 	}
 	legalTools := map[string]bool{}
 	for _, name := range options.tools {
@@ -554,7 +554,7 @@ func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, speci
 			continue
 		}
 		if !legalTools[key] {
-			issues = append(issues, fmt.Sprintf("identity.tools: %q is not a legal tool", name))
+			issues = append(issues, newViolation("identity.tools:", fmt.Sprintf("%q is not a legal tool", name)))
 		}
 		if options.toolCount > 0 {
 			fixed := false
@@ -570,7 +570,7 @@ func characterSheetDetailIssues(sheet map[string]any, class catalog.Class, speci
 		}
 	}
 	if options.toolCount > 0 && chosenTools != options.toolCount {
-		issues = append(issues, fmt.Sprintf("identity.tools: %d chosen tools, expected %d", chosenTools, options.toolCount))
+		issues = append(issues, newViolation("identity.tools:", fmt.Sprintf("%d chosen tools, expected %d", chosenTools, options.toolCount)))
 	}
 	_ = species
 	return issues

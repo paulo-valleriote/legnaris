@@ -176,6 +176,6 @@ func TestStatBlockInitiativeReproducesEnemyEleven(t *testing.T) {
 		sheet["initiative"] = map[string]any{"modifier": 2.0, "score": 12.0}
 		issues := statBlockInitiativeIssues(sheet, map[string]int{characterAbilityDexterity: 1}, 2)
 		require.Len(t, issues, 1)
-		assert.Contains(t, issues[0], "initiative.modifier 2 should be 1 or 3")
+		assert.Contains(t, issues[0].String(), "initiative.modifier 2 should be 1 or 3")
 	})
 }
