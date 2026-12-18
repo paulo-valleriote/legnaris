@@ -83,6 +83,24 @@ func TestLookupCatalogFindsCatalogEntries(t *testing.T) {
 		}
 	})
 
+	t.Run("Happy path: with a class and a level, spells stop at the circles that class can cast", func(t *testing.T) {
+		raw, err := generation.LookupCatalog(toolRaw(t, map[string]any{"termo": "fire", "classe": "Wizard", "nivel": 1}))
+		require.NoError(t, err)
+		atOne := lookupResult(t, raw)
+		for _, item := range atOne.Resultados {
+			assert.LessOrEqual(t, item.NivelMinimo, 1, "%s is above what a level one wizard casts", item.Nome)
+		}
+
+		raw, err = generation.LookupCatalog(toolRaw(t, map[string]any{"termo": "fire", "classe": "Wizard"}))
+		require.NoError(t, err)
+		withoutLevel := lookupResult(t, raw)
+		highest := 0
+		for _, item := range withoutLevel.Resultados {
+			highest = max(highest, item.NivelMinimo)
+		}
+		assert.GreaterOrEqual(t, highest, 2, "without a level the class spells keep every circle")
+	})
+
 	t.Run("Happy path: a subclass name is hidden below level three and shown from it", func(t *testing.T) {
 		subclasses, err := catalog.LoadSubclasses()
 		require.NoError(t, err)

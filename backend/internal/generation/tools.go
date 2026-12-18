@@ -108,7 +108,7 @@ func LookupCatalogSpec() (llm.ToolSpec, error) {
 	}
 	return llm.ToolSpec{
 		Name:        ToolLookupCatalog,
-		Description: "Look up spells, subclasses and feats in the rules catalog by a term, a class name or a character level. Use it before naming an option you are not sure exists.",
+		Description: "Look up spells, subclasses and feats in the rules catalog by a term, a class name or a character level. With a class and a level, spells are limited to the circles that class can cast at that level; without a class, spells ignore the level, and a level always filters feats and subclasses by their minimum level. Use it before naming an option you are not sure exists.",
 		Parameters:  parameters,
 	}, nil
 }
@@ -143,11 +143,11 @@ func LookupCatalog(raw json.RawMessage) (json.RawMessage, error) {
 	if err != nil {
 		return nil, toolError(ToolErrCatalogUnavailable, "")
 	}
-	classID, classFilter, err := resolveLookupClass(data, args.Classe)
+	class, classFilter, err := resolveLookupClass(data, args.Classe)
 	if err != nil {
 		return nil, err
 	}
-	items, err := catalogLookupItems(data, newSelectionText(term).plain, classID, classFilter, args.Nivel)
+	items, err := catalogLookupItems(data, newSelectionText(term).plain, class, classFilter, args.Nivel)
 	if err != nil {
 		return nil, err
 	}
@@ -261,24 +261,24 @@ func catalogClassNames(data *catalog.Data) []string {
 	return names
 }
 
-func resolveLookupClass(data *catalog.Data, name string) (string, bool, error) {
+func resolveLookupClass(data *catalog.Data, name string) (catalog.Class, bool, error) {
 	name = strings.TrimSpace(name)
 	if name == "" {
-		return "", false, nil
+		return catalog.Class{}, false, nil
 	}
 	class, ok := findClass(data.Classes, name)
 	if !ok {
-		return "", false, toolError(ToolErrUnknownClass, "classe", catalogClassNames(data)...)
+		return catalog.Class{}, false, toolError(ToolErrUnknownClass, "classe", catalogClassNames(data)...)
 	}
-	return class.ID, true, nil
+	return class, true, nil
 }
 
-func catalogLookupItems(data *catalog.Data, term, classID string, classFilter bool, level *float64) ([]LookupItem, error) {
-	items, err := spellLookupItems(data, term, classID, classFilter)
+func catalogLookupItems(data *catalog.Data, term string, class catalog.Class, classFilter bool, level *float64) ([]LookupItem, error) {
+	items, err := spellLookupItems(term, class, classFilter, level)
 	if err != nil {
 		return nil, err
 	}
-	items = append(items, subclassLookupItems(data, term, classID, classFilter, level)...)
+	items = append(items, subclassLookupItems(data, term, class.ID, classFilter, level)...)
 	if !classFilter {
 		feats, err := feathLookupItems(term, level)
 		if err != nil {
@@ -295,22 +295,39 @@ func catalogLookupItems(data *catalog.Data, term, classID string, classFilter bo
 	return items, nil
 }
 
-func spellLookupItems(data *catalog.Data, term, classID string, classFilter bool) ([]LookupItem, error) {
+func spellLookupItems(term string, class catalog.Class, classFilter bool, level *float64) ([]LookupItem, error) {
 	spells, err := catalog.LoadSpells()
 	if err != nil {
 		return nil, toolError(ToolErrCatalogUnavailable, "")
 	}
+	castable := castableSpellNames(class, classFilter, level)
 	var items []LookupItem
 	for _, spell := range spells.Spells {
-		if classFilter && !spellHasClass(spell, classID) {
+		if classFilter && !spellHasClass(spell, class.ID) {
+			continue
+		}
+		if castable != nil && !castable[spell.Name] {
 			continue
 		}
 		if !matchesTerm(spell.Name, term) {
 			continue
 		}
-		items = append(items, LookupItem{Nome: spell.Name, Tipo: "magia", Classe: classNameFor(data, classID), NivelMinimo: spell.Level})
+		items = append(items, LookupItem{Nome: spell.Name, Tipo: "magia", Classe: class.Name, NivelMinimo: spell.Level})
 	}
 	return items, nil
+}
+
+func castableSpellNames(class catalog.Class, classFilter bool, level *float64) map[string]bool {
+	if !classFilter || level == nil {
+		return nil
+	}
+	castable := map[string]bool{}
+	for _, cantrips := range []bool{false, true} {
+		for _, name := range characterSpellsForClass(class, int(*level), cantrips) {
+			castable[name] = true
+		}
+	}
+	return castable
 }
 
 func subclassLookupItems(data *catalog.Data, term, classID string, classFilter bool, level *float64) []LookupItem {
