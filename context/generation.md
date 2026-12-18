@@ -599,7 +599,11 @@ spells granted by a species lineage or Magic Initiate when the class has none.
 `CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
 checks for the character and stat block/enemy paths. Internally each finding is a `Violation{Field, Reason}`
 (`violation.go`): the field is the sheet path, with a trailing colon for group messages such as `spells:`, and
-the string form that `DeliveredSheetViolations` returns is unchanged. `geneval` records the result as
+the string form that `DeliveredSheetViolations` returns is unchanged. `DeliveredViolations` returns the typed list.
+`tools.go` holds the two character tools of LGN-624, not yet wired into generation: `lookup_catalog` (spells, subclasses and
+feats by term, class and level; a result with no match is a success with `total: 0`; a level filters feats and subclasses, not spells,
+whose level is the spell circle) and `validate_draft` (the same build and `DeliveredViolations` path as the delivered sheet, with
+its `campo` and `motivo`). Their errors are `ToolError` codes returned to the model as results, never as job failures. `geneval` records the result as
 `delivered_violations` and the standard report gates on it. The character check recalculates
 abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
 current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
