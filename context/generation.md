@@ -661,8 +661,9 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 
 - `backend/internal/generation` — service, worker, prompt/schema/validation, assembly, Mongo store, lease reaper, republish queue and shared types.
 - `backend/internal/generation/amqp` — confirmed publisher and consumer (prefetch 4); declares the exchange, quorum queues and dead-letter topology.
-- `backend/internal/llm` — `Client` port, request/response types and transient/permanent/unavailable errors.
-- `backend/internal/llm/factory` and `backend/internal/llm/openrouter` — adapter selection and the OpenAI-compatible HTTP client, routing and logging.
+- `backend/internal/llm` — `Client` port, request/response types and transient/permanent/unavailable errors. A request may carry `Messages` (assistant tool calls and tool results) and `Tools`; a response may carry `ToolCalls`. Without them the request is unchanged.
+- `backend/internal/llm/factory` and `backend/internal/llm/openrouter` — adapter selection and the OpenAI-compatible HTTP client, routing and logging. The client sends `tools` with `tool_choice: auto` only when tools are given, and a tool call with arguments that are not JSON is invalid output. `backend/internal/llm/openrouter/testdata/request_without_tools.json` pins the body of a plain request byte for byte.
+- `backend/internal/llm/fake` — scripted `llm.Client` for tests: replays steps in order, records requests, never calls a gateway.
 - `backend/internal/llmconsent` — consent service, Mongo stores, version check and the embedded disclosure.
 - `backend/internal/quota` — paid daily counter, reservation and refund.
 - `backend/internal/sheet` — `create_values.go` (accept) and `limits.go` (limit check and slot reservation).

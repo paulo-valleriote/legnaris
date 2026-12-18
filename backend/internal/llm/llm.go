@@ -15,12 +15,33 @@ var ErrProviderUnavailable = fmt.Errorf("%w: no eligible provider", ErrTransient
 
 var ErrInvalidOutput = fmt.Errorf("%w: invalid output", ErrPermanent)
 
+type Message struct {
+	Role       string
+	Content    string
+	ToolCalls  []ToolCall
+	ToolCallID string
+}
+
+type ToolSpec struct {
+	Name        string
+	Description string
+	Parameters  json.RawMessage
+}
+
+type ToolCall struct {
+	ID        string
+	Name      string
+	Arguments json.RawMessage
+}
+
 type Request struct {
 	System      string
 	Prompt      string
 	Schema      json.RawMessage
 	MaxTokens   int
 	Temperature *float64
+	Messages    []Message
+	Tools       []ToolSpec
 }
 
 type Usage struct {
@@ -44,6 +65,7 @@ type Response struct {
 	FinishReason string
 	Model        string
 	Provider     string
+	ToolCalls    []ToolCall
 }
 
 type generationIDKey struct{}
@@ -66,7 +88,7 @@ type Client interface {
 
 func (r Request) Validate() error {
 	switch {
-	case r.Prompt == "":
+	case r.Prompt == "" && len(r.Messages) == 0:
 		return fmt.Errorf("%w: prompt is empty", ErrPermanent)
 	case len(r.Schema) == 0 || !json.Valid(r.Schema):
 		return fmt.Errorf("%w: schema is not valid JSON", ErrPermanent)
