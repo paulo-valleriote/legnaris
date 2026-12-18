@@ -12,6 +12,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/sheet/catalog"
 )
 
 func toolRaw(t *testing.T, value any) json.RawMessage {
@@ -80,6 +81,30 @@ func TestLookupCatalogFindsCatalogEntries(t *testing.T) {
 				assert.LessOrEqual(t, item.NivelMinimo, 1)
 			}
 		}
+	})
+
+	t.Run("Happy path: a subclass name is hidden below level three and shown from it", func(t *testing.T) {
+		subclasses, err := catalog.LoadSubclasses()
+		require.NoError(t, err)
+		require.NotEmpty(t, subclasses.Subclasses)
+		name := subclasses.Subclasses[0].Name
+
+		raw, err := generation.LookupCatalog(toolRaw(t, map[string]any{"termo": name, "nivel": 1}))
+		require.NoError(t, err)
+		for _, item := range lookupResult(t, raw).Resultados {
+			assert.NotEqual(t, "subclasse", item.Tipo)
+		}
+
+		raw, err = generation.LookupCatalog(toolRaw(t, map[string]any{"termo": name, "nivel": 3}))
+		require.NoError(t, err)
+		found := false
+		for _, item := range lookupResult(t, raw).Resultados {
+			if item.Tipo == "subclasse" && item.Nome == name {
+				found = true
+				assert.Equal(t, 3, item.NivelMinimo)
+			}
+		}
+		assert.True(t, found, "subclass %q missing at level three", name)
 	})
 
 	t.Run("Edge: a term with accents matches the unaccented name", func(t *testing.T) {
