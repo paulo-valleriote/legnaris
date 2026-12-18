@@ -94,6 +94,7 @@ type Variables struct {
 	LLMBreakerThreshold               int
 	LLMBreakerProbeInterval           time.Duration
 	GenerationEnabled                 bool
+	GenerationToolsEnabled            bool
 	GenerationDailyCap                int
 	GenerationCreateRateLimitAttempts int
 	GenerationCreateRateLimitWindow   time.Duration
@@ -171,6 +172,7 @@ const (
 	DefaultLLMReasoningEffort      = "none"
 
 	defaultGenerationEnabled         = false
+	defaultGenerationToolsEnabled    = false
 	defaultGenerationDailyCap        = 200
 	defaultGenerationCreateAttempts  = 5
 	defaultGenerationReadAttempts    = 30
@@ -388,6 +390,7 @@ func (e *Env) buildVariables() Variables {
 		LLMBreakerThreshold:               e.lookupIntEnv(keyLLMBreakerThreshold, defaultLLMBreakerThreshold),
 		LLMBreakerProbeInterval:           e.lookupDurationEnv(keyLLMBreakerInterval, defaultLLMBreakerProbeInterval),
 		GenerationEnabled:                 e.lookupBoolEnv("GENERATION_ENABLED", defaultGenerationEnabled),
+		GenerationToolsEnabled:            e.lookupBoolEnv("GENERATION_TOOLS_ENABLED", defaultGenerationToolsEnabled),
 		GenerationDailyCap:                e.lookupIntEnv("GENERATION_DAILY_CAP", defaultGenerationDailyCap),
 		GenerationCreateRateLimitAttempts: e.lookupIntEnv("GENERATION_CREATE_RATE_LIMIT_ATTEMPTS", defaultGenerationCreateAttempts),
 		GenerationCreateRateLimitWindow:   e.lookupDurationEnv("GENERATION_CREATE_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),

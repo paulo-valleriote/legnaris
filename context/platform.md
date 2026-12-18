@@ -101,6 +101,7 @@ so Drafts stay hidden.
 
 ## Contracts
 
+- **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
 - **Required check.** Branch protection on `main` requires the `gate` job only.
   `gate` runs even when every other job is skipped and fails when any job that
   ran failed or was cancelled; skipped suites count as passed.

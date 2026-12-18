@@ -177,6 +177,26 @@ func TestBuildGenerationWorker_WiresTheConfiguredLLMTimeout(t *testing.T) {
 	}
 }
 
+func TestBuildGenerationWorker_ToolsFlagSetsTheClaimLease(t *testing.T) {
+	t.Run("Happy path: with GENERATION_TOOLS_ENABLED the claim lease covers the tool budget", func(t *testing.T) {
+		cfg := generationEnv()
+		cfg.Variables.GenerationToolsEnabled = true
+
+		jobs := generationmocks.NewMockJobStore(t)
+		jobs.EXPECT().
+			ClaimQueued(mock.Anything, "job", mock.Anything, generation.LeaseDurationForCalls(cfg.Variables.LLMTimeout, generation.ProviderCallsFor(true))).
+			Return(generation.Document{}, false, nil).
+			Once()
+
+		worker, err := buildGenerationWorker(cfg, nil, jobs,
+			generationmocks.NewMockCatalog(t), llmmocks.NewMockClient(t),
+			generationmocks.NewMockQuota(t), generationmocks.NewMockTransactor(t), nil)
+		require.NoError(t, err)
+
+		require.NoError(t, worker.Process(context.Background(), "job"))
+	})
+}
+
 type workerEventSink struct {
 	seen []events.Event
 }

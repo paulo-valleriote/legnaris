@@ -105,17 +105,18 @@ func buildGenerationWorker(
 	events events.Publisher,
 ) (*generation.Worker, error) {
 	return generation.NewWorker(generation.WorkerDeps{
-		Jobs:       jobs,
-		Catalog:    catalog,
-		Client:     client,
-		Breaker:    newGenerationBreaker(cfg, time.Now),
-		Quota:      quota,
-		Tx:         tx,
-		Events:     events,
-		LLMTimeout: cfg.Variables.LLMTimeout,
-		Now:        time.Now,
-		Logger:     cfg.Logger,
-		Observer:   observer,
+		Jobs:         jobs,
+		Catalog:      catalog,
+		Client:       client,
+		Breaker:      newGenerationBreaker(cfg, time.Now),
+		Quota:        quota,
+		Tx:           tx,
+		Events:       events,
+		LLMTimeout:   cfg.Variables.LLMTimeout,
+		Now:          time.Now,
+		Logger:       cfg.Logger,
+		Observer:     observer,
+		ToolsEnabled: cfg.Variables.GenerationToolsEnabled,
 	})
 }
 

@@ -17,7 +17,11 @@ type CallBudget struct {
 }
 
 func NewCallBudget() *CallBudget {
-	return &CallBudget{left: MaxProviderCalls}
+	return newCallBudget(MaxProviderCalls)
+}
+
+func newCallBudget(calls int) *CallBudget {
+	return &CallBudget{left: calls}
 }
 
 func (b *CallBudget) Exhausted() bool {
@@ -77,6 +81,7 @@ type CharacterInput struct {
 	Template  *template.Template
 	DAG       *template.DAG
 	Call      ProviderCall
+	Tools     *ToolSession
 	Budget    *CallBudget
 	Report    func(Attempt)
 }
@@ -104,7 +109,7 @@ func DraftCharacter(ctx context.Context, in CharacterInput) (Draft, error) {
 			MaxTokens:   MaxOutputTokens,
 			Temperature: &temperature,
 		}
-		resp, err := in.Call(ctx, attempt, req, in.Budget)
+		resp, err := callWithTools(ctx, in.Call, in.Tools, attempt, req, in.Budget)
 		if err != nil {
 			return Draft{}, err
 		}
@@ -216,6 +221,13 @@ func DraftSheet(ctx context.Context, in SheetInput) (Draft, error) {
 		reportAttempt(in.Report, report)
 	}
 	return Draft{}, &OutputRejectedError{Problems: problems}
+}
+
+func callWithTools(ctx context.Context, call ProviderCall, tools *ToolSession, attempt int, req llm.Request, budget *CallBudget) (llm.Response, error) {
+	if tools == nil {
+		return call(ctx, attempt, req, budget)
+	}
+	return tools.Complete(ctx, call, attempt, req, budget)
 }
 
 func reportAttempt(report func(Attempt), attempt Attempt) {

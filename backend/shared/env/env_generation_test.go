@@ -15,6 +15,7 @@ var generationEnvKeys = []string{
 	"GENERATION_CREATE_RATE_LIMIT_WINDOW",
 	"GENERATION_READ_RATE_LIMIT_ATTEMPTS",
 	"GENERATION_READ_RATE_LIMIT_WINDOW",
+	"GENERATION_TOOLS_ENABLED",
 }
 
 func unsetGenerationEnv(t *testing.T) {
@@ -33,6 +34,7 @@ func TestInitVariablesGenerationDefaults(t *testing.T) {
 	vars := initTestVariables()
 
 	assert.False(t, vars.GenerationEnabled, "the kill-switch is off by default")
+	assert.False(t, vars.GenerationToolsEnabled, "the tool loop is off by default")
 	assert.Equal(t, 200, vars.GenerationDailyCap)
 	assert.Equal(t, 5, vars.GenerationCreateRateLimitAttempts)
 	assert.Equal(t, time.Minute, vars.GenerationCreateRateLimitWindow)
@@ -42,6 +44,7 @@ func TestInitVariablesGenerationDefaults(t *testing.T) {
 
 func TestInitVariablesGenerationOverrides(t *testing.T) {
 	t.Setenv("GENERATION_ENABLED", "true")
+	t.Setenv("GENERATION_TOOLS_ENABLED", "true")
 	t.Setenv("GENERATION_DAILY_CAP", "50")
 	t.Setenv("GENERATION_CREATE_RATE_LIMIT_ATTEMPTS", "3")
 	t.Setenv("GENERATION_CREATE_RATE_LIMIT_WINDOW", "2m")
@@ -51,6 +54,7 @@ func TestInitVariablesGenerationOverrides(t *testing.T) {
 	vars := initTestVariables()
 
 	assert.True(t, vars.GenerationEnabled)
+	assert.True(t, vars.GenerationToolsEnabled)
 	assert.Equal(t, 50, vars.GenerationDailyCap)
 	assert.Equal(t, 3, vars.GenerationCreateRateLimitAttempts)
 	assert.Equal(t, 2*time.Minute, vars.GenerationCreateRateLimitWindow)

@@ -362,6 +362,8 @@ env:
     context: generation
   - key: GENERATION_READ_RATE_LIMIT_WINDOW
     context: generation
+  - key: GENERATION_TOOLS_ENABLED
+    context: generation
   - key: JWT_ACCESS_TTL
     context: auth
   - key: JWT_SECRET
