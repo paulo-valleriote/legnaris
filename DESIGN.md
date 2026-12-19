@@ -7,7 +7,7 @@ and points here for anything visual.
 
 The rules are enforced by tests, not by memory: the token source is mirrored in
 `web/src/theme/tokens.ts`, the contrast pairs are asserted per theme, and a source scan keeps literal
-colours and pixel values out of every component directory (`src/theme/` is the one sanctioned
+colours and pixel values out of every component directory (`web/src/theme/` is the one sanctioned
 exception, because it is where the literals are declared).
 
 ---
@@ -29,7 +29,7 @@ exception, because it is where the literals are declared).
 
 ## Token architecture
 
-Three layers live in `src/theme/tokens.css` (mirrored in `web/src/theme/tokens.ts`):
+Three layers live in `web/src/theme/tokens.css` (mirrored in `web/src/theme/tokens.ts`):
 
 1. **Primitives** — raw scales with no role attached: the parchment, ink, charcoal, amber, danger
    and system ramps (`--lg-parchment-*`, `--lg-ink-*`, `--lg-charcoal-*`, `--lg-amber-*`,
@@ -90,7 +90,7 @@ Rules:
 ## Typography
 
 - **Two self-hosted families: Geist and Bricolage Grotesque** (both OFL-1.1), vendored under
-  `public/fonts/` with their licenses. Geist is the body family; Bricolage Grotesque 800 is the
+  `web/public/fonts/` with their licenses. Geist is the body family; Bricolage Grotesque 800 is the
   display family, used only on the landing h1, the landing section titles, the hero sheet's
   numbers, the campaign table's names and masked invite code, and the auth surface's main heading.
   No third family and no monospace — tabular figures cover numeric alignment. No font, style or
@@ -186,7 +186,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   `transform`, `opacity`.
 - A hover state changes background or tint only — never layout, size or position. No shared or
   screen control moves, scales or translates on hover.
-- **The reduced-motion rule is declared once**, in `src/theme/base.css`: under
+- **The reduced-motion rule is declared once**, in `web/src/theme/base.css`: under
   `prefers-reduced-motion: reduce` every animation and transition is clamped to an instant state
   change (delays removed, a single iteration), scroll behaviour becomes instant, and the spinners
   in the shared layer stop turning and draw a static ring. Feature stylesheets do not add their own
@@ -202,8 +202,8 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   (`EmptyState`/`ErrorState`/`LoadingState`), `PageHeader` and the one `icons` module — plus the
   focus trap (`focus_trap`). Every visual value comes from `--lg-*` tokens; no feature directory is
   imported. The class convention is `lg-<block>__<element>--<modifier>`.
-  **All buttons use `ui/Button`, all modals use `ui/Dialog`, and every icon comes from
-  `ui/icons`.** A screen does not build its own button, overlay or glyph.
+  **All buttons use `Button` (`web/src/ui/button.tsx`), all modals use `Dialog`, and every icon comes from
+  `web/src/ui/icons.tsx`.** A screen does not build its own button, overlay or glyph.
 - **Button.** Variants `primary` (accent fill with `--lg-color-accent-text`), `secondary`
   (surface), `ghost`, `outline`, `danger` (danger border and text) and `row` (a full-width list-row
   entry: left-aligned content, surface layer, surface-hover tint, never a position change). Sizes
@@ -271,41 +271,41 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   the viewport edge, a fade-and-small-rise entrance from the declared motion tokens (zeroed under
   reduced motion), `role="dialog"`, `aria-modal`, `aria-labelledby` pointing at the title element
   (never a duplicated `aria-label`), `Esc` cancels and focus is trapped within.
-  `ui/Dialog` is **the single dialog**: props `open`, `title`, `titleId` (the id the title gets, and
+  `Dialog` (`web/src/ui/dialog.tsx`) is **the single dialog**: props `open`, `title`, `titleId` (the id the title gets, and
   therefore the id a child region may name itself by; generated when absent), `description`,
   `onClose`, `children`, `tone` (`default`/`danger`), `actions` (a `.lg-dialog__actions` footer of
-  secondary/primary buttons), `closeLabel` (a named ghost icon close button from `ui/icons`),
+  secondary/primary buttons), `closeLabel` (a named ghost icon close button from `web/src/ui/icons.tsx`),
   `initialFocusRef`, `error` (a `role="alert"` danger line above the actions) and `className` (an
   extra class on the panel). Dialogs form one module-level stack: only the topmost open dialog reacts
   to `Esc`, so a document opened over a consent dialog closes alone. Focus returns to the element
   that opened the dialog when it closes or unmounts, and a parent that recreates `onClose` on every
   render never re-runs the focus effect or steals focus.
-- **Select.** `ui/Select` renders a native `<select>` with the `Field` label/hint/error contract and
+- **Select.** `Select` (`web/src/ui/select.tsx`) renders a native `<select>` with the `Field` label/hint/error contract and
   the identical control styling (`.lg-form-field__input lg-form-field__select`); it is a field, not a menu.
 - **Notice strip.** A standing, non-blocking condition the person should act on (a payment issue,
   an exhausted generation quota, a generation still running from an earlier visit) is one flat
   strip inline in the flow: the surface layer, a `--lg-size-hairline` leading edge in the state's
   system tone (`--lg-color-warning` for a problem, `--lg-color-info` for information, danger and
   success for their own conditions), one line of `--lg-type-15` text and at most one way forward, an
-  accent link or a secondary button. `ui/Notice` takes `tone`, an optional `surface` (`app` by
+  accent link or a secondary button. `Notice` (`web/src/ui/notice.tsx`) takes `tone`, an optional `surface` (`app` by
   default, `stage` for the landing's world, where the strip sits on the stage band with the stage
   text roles and `--lg-color-stage-info` for its information edge), `children`, an optional `action`,
   `live` (`polite` renders `role="status"`), `id` and `className`. It is never a toast, never
   dismissible while the condition holds, and the payment strip above the signed-in content carries
   `role="status"`.
-- **States.** `ui/EmptyState`, `ui/ErrorState` and `ui/LoadingState` are the designed states of every
+- **States.** `EmptyState`, `ErrorState` and `LoadingState` (`web/src/ui/state.tsx`) are the designed states of every
   async region; each accepts `id` and `className` on its root. An empty state is **one line of muted
   text** plus, where it applies, one secondary action — never a dashed box, a card, a border or
   illustration. An error state is the mapped copy in the danger tone with `role="alert"` and one
   secondary Retry (`common.retry`, "Try again") only when retrying is offered. A loading state is
   muted text plus the shared spinner with `aria-busy`.
-- **Page header.** `ui/PageHeader` is the one page title block: the `h1` at `--lg-type-30` semibold
+- **Page header.** `PageHeader` (`web/src/ui/page_header.tsx`) is the one page title block: the `h1` at `--lg-type-30` semibold
   on `--lg-line-display`, an optional ghost icon back link on a `--lg-size-control` target named by
   `backLabel` (the `common.back` "Back" fallback), an optional meta row (pill or caption) and
   right-aligned actions that wrap under the title below `40rem`. It accepts `id` and `className` on
   the header and `titleId` on the `h1`, so a region outside the header can name itself by the page
   title. The back link is a router `Link`.
-- **Icons.** One module, `ui/icons`, exports the named glyphs (`ChevronRight`, `ChevronLeft`/`Back`,
+- **Icons.** One module, `web/src/ui/icons.tsx`, exports the named glyphs (`ChevronRight`, `ChevronLeft`/`Back`,
   `ChevronDown`, `Close`, `Plus`, `Minus`, `Pencil`, `ArrowRight`/`Open`, `Check`, `Dice`, `Menu`).
   Every glyph is a 24-unit viewBox, stroke `1.6`, `currentColor`, `aria-hidden` and sized in `em`
   (or a token), so colour and size come from the text it sits in. An icon-only control is always
@@ -316,11 +316,11 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   on the accent fill with `--lg-color-accent-text`, `--lg-radius-pill`. A badge is never a control;
   the pill shape stays banned for buttons.
 - **Document dialog.** Long reading content opened from a flow (the privacy policy) uses the one
-  dialog pattern, built on `ui/Dialog`, at `--lg-size-dialog-max`: a hairline-divided header with the
+  dialog pattern, built on `Dialog`, at `--lg-size-dialog-max`: a hairline-divided header with the
   title and a ghost icon close button on a `--lg-size-control` target, and a body that scrolls on its
   own, contains its overscroll, is named by the dialog title through `aria-labelledby` and takes the
   focus ring when focused for keyboard scrolling. The panel's shape comes from the `className` the
-  document passes to `ui/Dialog`, never from a selector over the dialog's descendants.
+  document passes to `Dialog`, never from a selector over the dialog's descendants.
 - **Code field.** One editable field holds the whole code, presented as six
   single-digit positions that follow the field's value. The field keeps a
   permanent label, a numeric input mode and the platform's one-time-code
@@ -339,12 +339,12 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 
 The public page a visitor without a session sees on `/` is the one surface where the app's
 restraint is relaxed, because its job is to persuade, not to operate. The exceptions below apply
-to `src/landing/` and to the auth surface in `src/auth/`, which the landing's actions lead into and
+to `web/src/landing/` and to the auth surface in `web/src/auth/`, which the landing's actions lead into and
 which therefore keeps the landing's world. The signed-in app shares that world through the
 semantic layer (see "Signed-in app" below) but keeps the rules above, so it takes no photograph and
 no display-scale heading.
 
-- **One photograph, in the hero and on the auth surface.** A self-hosted WebP under `public/images/` in two widths
+- **One photograph, in the hero and on the auth surface.** A self-hosted WebP under `web/public/images/` in two widths
   (`srcset`), decorative (`alt=""`), never decoding a third-party origin. A scrim built from
   `--lg-color-stage` and `--lg-color-stage-scrim` keeps the type legible over it; the scrim and
   the top-to-bottom fade are the only gradients the product allows. From `64rem` the photograph sits
@@ -445,7 +445,7 @@ The chat is the one contextual panel: a fixed column on the trailing edge, `22re
 ### Sheet surface
 
 The sheet is read at the table, so it is built from bounded units rather than a stack of labels
-and inputs (`src/engine/engine.css`, `src/sheet/sheet.css`; tokens only, none added).
+and inputs (`web/src/engine/engine.css`, `web/src/sheet/sheet.css`; tokens only, none added).
 
 - **Section card.** A Section is the one bounded object: `--lg-color-surface` with a hairline
   border, `--lg-radius-lg` and `--lg-shadow-1`, opening with its title at `--lg-type-20`
@@ -593,7 +593,7 @@ and inputs (`src/engine/engine.css`, `src/sheet/sheet.css`; tokens only, none ad
 
 ### Arrange mode
 
-Arrange mode (`src/sheet/sheet.css`, `src/engine/engine.css`; tokens only, none added) is the one
+Arrange mode (`web/src/sheet/sheet.css`, `web/src/engine/engine.css`; tokens only, none added) is the one
 mode where structure is edited; playing the sheet never shows any of it. It offers exactly two
 controls: a handle on each Section and a star on each Row.
 
@@ -635,8 +635,8 @@ controls: a handle on each Section and a star on each Row.
 
 ### Sheet navigation
 
-Getting around a long sheet while playing (`src/sheet/section_index.*`, `src/sheet/sheet_view.tsx`,
-`src/engine/engine.css`; tokens only, none added). Nothing here edits the sheet: it is view state.
+Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `web/src/sheet/section_index.css`, `web/src/sheet/sheet_view.tsx`,
+`web/src/engine/engine.css`; tokens only, none added). Nothing here edits the sheet: it is view state.
 
 - **The strip.** One sticky row at the top of the scrolling content region, the same on a phone and
   on a desktop: `--lg-size-control` high on `--lg-color-surface` with a bottom hairline, its content
@@ -714,7 +714,7 @@ Getting around a long sheet while playing (`src/sheet/section_index.*`, `src/she
 - **No credentials in JavaScript-readable storage.** The theme preference may live in
   `localStorage` because it is not a credential; the refresh credential stays an `HttpOnly` cookie
   and the access token stays in memory.
-- Every user-facing string resolves through `src/l10n/strings.ts`; all code, comments and copy are
+- Every user-facing string resolves through `web/src/l10n/strings.ts`; all code, comments and copy are
   English.
 
 ---
@@ -813,15 +813,15 @@ Getting around a long sheet while playing (`src/sheet/section_index.*`, `src/she
 
 ## Enforcement
 
-- `src/test/tokens_used.test.tsx` forbids hexadecimal colours and pixel values in the scanned
-  component directories and asserts every referenced token resolves. `src/theme/` is the documented
+- `web/src/test/tokens_used.test.tsx` forbids hexadecimal colours and pixel values in the scanned
+  component directories and asserts every referenced token resolves. `web/src/theme/` is the documented
   exception where the literals live.
-- `src/test/tokens_contrast.test.ts` resolves both themes and asserts every declared pair meets its
+- `web/src/test/tokens_contrast.test.ts` resolves both themes and asserts every declared pair meets its
   minimum.
-- `src/test/self_hosted_assets.test.ts` asserts the font is declared, preloaded and same-origin with
+- `web/src/test/self_hosted_assets.test.ts` asserts the font is declared, preloaded and same-origin with
   its license, and that no theme source or document head reaches a third-party origin.
 - The shell, responsiveness and browser suites assert the two-region shell and the no-third-region
-  rule; `src/test/design_guidelines.test.ts` asserts this document carries its mandatory sections
+  rule; `web/src/test/design_guidelines.test.ts` asserts this document carries its mandatory sections
   and that `AGENTS.md` restates no visual value.
 - `npm test`, `npm run lint` and `npm run typecheck` must stay green; a behaviour change ships its
   tests in the same commit.
