@@ -77,6 +77,7 @@ for (const [width, height] of [
     await expectInside(accept, width, height);
     await scrimDoesNotScroll(page);
 
+    await dialog.getByRole('button', { name: 'Show all details' }).click();
     const body = dialog.locator('.lg-dialog__body');
     const overflows = await body.evaluate((element) => element.scrollHeight > element.clientHeight);
     expect(overflows).toBe(true);

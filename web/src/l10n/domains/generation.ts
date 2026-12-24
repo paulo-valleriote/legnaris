@@ -123,6 +123,8 @@ export const generationMessages = {
   'generate.discardBody': 'Your changes to this draft will be lost.',
   'generate.consentConfirm': 'I agree',
   'generate.consentReadPolicy': 'Read the privacy policy',
+  'generate.consentShowDetails': 'Show all details',
+  'generate.consentHideDetails': 'Hide details',
   'pending.ready.character': 'A generated character is ready',
   'pending.ready.npc': 'A generated NPC is ready',
   'pending.ready.enemy': 'A generated enemy is ready',

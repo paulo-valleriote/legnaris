@@ -8,7 +8,6 @@ import type { GenerationThreat } from '../api/client';
 import type { SheetKind } from '../api/models/plan';
 import { useApiClient } from '../app/providers';
 import { PLAN_QUERY_KEY, usePlanUsage, useTemplateDetail } from '../catalog/queries';
-import { PrivacyDialog } from '../legal/privacy_dialog';
 import { generationCopy, message, messageWith } from '../l10n/strings';
 import { registerLeaveGuard } from '../shell/leave_guard';
 import { Button } from '../ui/button';
@@ -27,8 +26,8 @@ import {
   trimConcept,
 } from './generation_flow';
 import { ConceptFields } from './concept_fields';
+import { ConsentDialog } from './consent_dialog';
 import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
-import type { ConsentDisclosure } from './llm_consent';
 import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './party_level_store';
 import { PendingGenerationNotice } from './pending_generation_notice';
 import { alreadyInCopy } from './pending_copy';
@@ -205,69 +204,6 @@ function generationIdFromState(state: unknown): string | undefined {
   }
   const id = state.generationId;
   return typeof id === 'string' && id !== '' ? id : undefined;
-}
-
-function ConsentDialog({
-  open,
-  disclosure,
-  busy,
-  error,
-  onAccept,
-  onDecline,
-}: {
-  readonly open: boolean;
-  readonly disclosure: ConsentDisclosure;
-  readonly busy: boolean;
-  readonly error: string | undefined;
-  readonly onAccept: () => void;
-  readonly onDecline: () => void;
-}) {
-  const [privacyOpen, setPrivacyOpen] = useState(false);
-
-  return (
-    <>
-      <Dialog
-        open={open}
-        title={disclosure.title}
-        onClose={onDecline}
-        actions={
-          <>
-            <Button variant="secondary" label={message('common.notNow')} onClick={onDecline} />
-            <Button
-              variant="primary"
-              label={disclosure.acceptLabel}
-              loading={busy}
-              onClick={onAccept}
-            />
-          </>
-        }
-      >
-        <div className="lg-generate__consent">
-          <p className="lg-generate__consent-intro">{disclosure.intro}</p>
-          <dl className="lg-generate__consent-points">
-            {disclosure.points.map((point) => (
-              <div className="lg-generate__consent-point" key={point.heading}>
-                <dt>{point.heading}</dt>
-                <dd>{point.body}</dd>
-              </div>
-            ))}
-          </dl>
-          <Button
-            variant="ghost"
-            label={disclosure.detailsLinkText}
-            ariaHasPopup="dialog"
-            onClick={() => setPrivacyOpen(true)}
-          />
-          {error !== undefined && (
-            <p role="alert" className="lg-generate__error">
-              {error}
-            </p>
-          )}
-        </div>
-      </Dialog>
-      {open && privacyOpen ? <PrivacyDialog onClose={() => setPrivacyOpen(false)} /> : null}
-    </>
-  );
 }
 
 export function GenerateScreen() {

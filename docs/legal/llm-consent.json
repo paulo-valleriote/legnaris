@@ -1,10 +1,28 @@
 {
-  "_about": "Single source of the LLM consent disclosure (LGN-228). Location: docs/legal/llm-consent.json. Consumers: the backend consent constant (backend/internal/llmconsent/consent.go) must read the same `version`, and the web consent modal renders `locales.<lang>`. The backend embeds the file through //go:embed only from inside its own package, so the copy in backend/internal/llmconsent/llm-consent.json and web/src/generate/llm_consent.json must stay byte-identical to this file. Bump `version` (a string) whenever the disclosure changes: provider, model, region, retention or revocation path. Status: FINAL (version 3, 2026-11-15); all placeholders filled (LGN-228).",
-  "version": "3",
+  "_about": "Single source of the LLM consent disclosure (LGN-228). Location: docs/legal/llm-consent.json. Consumers: the backend consent constant (backend/internal/llmconsent/consent.go) must read the same `version`, and the web consent modal renders `locales.<lang>`. The backend embeds the file through //go:embed only from inside its own package, so the copy in backend/internal/llmconsent/llm-consent.json and web/src/generate/llm_consent.json must stay byte-identical to this file. Bump `version` (a string) whenever the disclosure changes: provider, model, region, retention or revocation path. Status: FINAL (version 4, 2026-12-24); all placeholders filled (LGN-228). The summary was added in LGN-677.",
+  "version": "4",
   "locales": {
     "en": {
       "title": "Send your concept to an AI model?",
       "intro": "Character generation sends the concept text you type to an AI model through OpenRouter. The model may run outside Brazil, including in China. Please read this before you continue.",
+      "summary": [
+        {
+          "heading": "What is sent",
+          "body": "The concept you type, plus fixed instructions from Legnaris."
+        },
+        {
+          "heading": "Who receives it",
+          "body": "OpenRouter and the company that runs the DeepSeek model. Their own terms govern how they use it, including for training."
+        },
+        {
+          "heading": "Where",
+          "body": "Outside Brazil, which may include China."
+        },
+        {
+          "heading": "For how long",
+          "body": "Up to 24 hours in Legnaris. OpenRouter and the provider follow their own terms."
+        }
+      ],
       "points": [
         {
           "heading": "What is sent",
@@ -28,7 +46,7 @@
         },
         {
           "heading": "How to revoke",
-          "body": "You can withdraw consent at any time in the Account screen (/account) or through DELETE /me/llm-consent. Withdrawing deletes the generation data Legnaris still holds for you. Content already on your Sheet is not deleted by withdrawing; you can remove it from the Sheet."
+          "body": "You can withdraw consent at any time in the Account screen. Withdrawing deletes the generation data Legnaris still holds for you. Content already on your Sheet is not deleted by withdrawing; you can remove it from the Sheet."
         }
       ],
       "details_link_text": "Read the privacy policy",
@@ -39,6 +57,24 @@
     "pt-BR": {
       "title": "Enviar seu conceito para um modelo de IA?",
       "intro": "A geração de personagem envia o texto do conceito que você digita para um modelo de IA, por meio da OpenRouter. O modelo pode ser executado fora do Brasil, inclusive na China. Leia com atenção antes de continuar.",
+      "summary": [
+        {
+          "heading": "O que é enviado",
+          "body": "O conceito que você digita, mais as instruções fixas da Legnaris."
+        },
+        {
+          "heading": "Quem recebe",
+          "body": "A OpenRouter e a empresa que executa o modelo DeepSeek. Os termos próprios delas regem como usam os dados, inclusive para treinamento."
+        },
+        {
+          "heading": "Onde",
+          "body": "Fora do Brasil, o que pode incluir a China."
+        },
+        {
+          "heading": "Por quanto tempo",
+          "body": "Até 24 horas na Legnaris. A OpenRouter e o provedor seguem os termos próprios deles."
+        }
+      ],
       "points": [
         {
           "heading": "O que é enviado",
@@ -62,7 +98,7 @@
         },
         {
           "heading": "Como revogar",
-          "body": "Você pode retirar o consentimento a qualquer momento na tela Conta (/account) ou pela API em DELETE /me/llm-consent. A retirada apaga os dados de geração que a Legnaris ainda mantém sobre você. O conteúdo já presente na sua Ficha não é apagado pela retirada; você pode removê-lo na própria Ficha."
+          "body": "Você pode retirar o consentimento a qualquer momento na tela Conta. A retirada apaga os dados de geração que a Legnaris ainda mantém sobre você. O conteúdo já presente na sua Ficha não é apagado pela retirada; você pode removê-lo na própria Ficha."
         }
       ],
       "details_link_text": "Leia a política de privacidade",

@@ -700,7 +700,7 @@ describe('generate consent (LGN-196)', () => {
 
     await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
     const consent = fake.requests.find((request) => request.method === 'PUT');
-    expect(JSON.parse(consent?.body ?? '{}')).toEqual({ version: '3' });
+    expect(JSON.parse(consent?.body ?? '{}')).toEqual({ version: '4' });
   });
 
   it('Edge: declining consent sends no request and keeps the concept', async () => {
@@ -799,5 +799,92 @@ describe('generate consent privacy modal (LGN-234)', () => {
 
     expect(within(consent).queryAllByRole('link')).toHaveLength(0);
     expect(consent.querySelector('a[target="_blank"]')).toBeNull();
+  });
+});
+
+function consentSummaryList(consent: HTMLElement): HTMLElement {
+  const [summary] = Array.from(consent.querySelectorAll<HTMLElement>('dl'));
+  if (summary === undefined) {
+    throw new Error('the consent summary list is missing');
+  }
+  return summary;
+}
+
+function consentToggle(consent: HTMLElement) {
+  return within(consent).getByRole('button', { name: /Show all details|Hide details/ });
+}
+
+function consentPointsRegion(consent: HTMLElement): HTMLElement {
+  const toggle = consentToggle(consent);
+  const id = toggle.getAttribute('aria-controls');
+  const region = id === null ? null : document.getElementById(id);
+  if (region === null) {
+    throw new Error('the consent toggle must control an element that exists in both states');
+  }
+  return region;
+}
+
+describe('generate consent summary (LGN-677)', () => {
+  it('Edge: collapsed by default, four summary lines show and the six detail blocks are hidden', async () => {
+    const { consent } = await openConsentDisclosure();
+
+    expect(within(consentSummaryList(consent)).getAllByRole('term')).toHaveLength(4);
+    expect(consentToggle(consent)).toHaveAttribute('aria-expanded', 'false');
+    expect(consentPointsRegion(consent)).toHaveAttribute('hidden');
+    expect(within(consentPointsRegion(consent)).queryAllByRole('term')).toHaveLength(0);
+    expect(
+      within(consent).queryByText(/Withdrawing deletes the generation data/),
+    ).not.toBeVisible();
+  });
+
+  it('Happy path: expanding shows the six detail blocks and collapsing hides them again', async () => {
+    const { user, consent } = await openConsentDisclosure();
+
+    await user.click(consentToggle(consent));
+
+    expect(consentToggle(consent)).toHaveAccessibleName('Hide details');
+    expect(consentToggle(consent)).toHaveAttribute('aria-expanded', 'true');
+    expect(consentPointsRegion(consent)).not.toHaveAttribute('hidden');
+    expect(within(consentPointsRegion(consent)).getAllByRole('term')).toHaveLength(6);
+
+    await user.click(consentToggle(consent));
+
+    expect(consentToggle(consent)).toHaveAccessibleName('Show all details');
+    expect(consentPointsRegion(consent)).toHaveAttribute('hidden');
+  });
+
+  it('Edge: Enter and Space toggle the details from the keyboard and focus stays on the toggle', async () => {
+    const { user, consent } = await openConsentDisclosure();
+
+    consentToggle(consent).focus();
+    await user.keyboard('{Enter}');
+    expect(consentToggle(consent)).toHaveAttribute('aria-expanded', 'true');
+    expect(consentToggle(consent)).toHaveFocus();
+
+    await user.keyboard(' ');
+    expect(consentToggle(consent)).toHaveAttribute('aria-expanded', 'false');
+    expect(consentToggle(consent)).toHaveFocus();
+  });
+
+  it('Edge: reopening the dialog after Not now starts collapsed again', async () => {
+    const { user, consent } = await openConsentDisclosure();
+    await user.click(consentToggle(consent));
+    await user.click(screen.getByRole('button', { name: 'Not now' }));
+
+    await user.click(generateButton());
+    const reopened = await screen.findByRole('dialog', {
+      name: 'Send your concept to an AI model?',
+    });
+
+    expect(consentToggle(reopened)).toHaveAttribute('aria-expanded', 'false');
+    expect(consentPointsRegion(reopened)).toHaveAttribute('hidden');
+  });
+
+  it('Edge: the expanded dialog text names no /account route or /me/llm-consent endpoint', async () => {
+    const { user, consent } = await openConsentDisclosure();
+    await user.click(consentToggle(consent));
+
+    expect(consent.textContent).not.toContain('/account');
+    expect(consent.textContent).not.toContain('/me/llm-consent');
   });
 });

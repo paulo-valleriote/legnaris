@@ -2,7 +2,7 @@
   Política de privacidade da Legnaris (geral). Geração com IA: LGN-228, ADR 0008. Pagamentos: LGN-222, ADR 0009.
   Local: docs/legal/privacy-policy.pt-BR.md (português). Inglês: docs/legal/privacy-policy.en.md.
   As cópias web em web/src/legal/ devem permanecer idênticas byte a byte a estes arquivos.
-  O texto de consentimento de IA é docs/legal/llm-consent.json (versão "3"); a seção 6 deve permanecer consistente com ele.
+  O texto de consentimento de IA é docs/legal/llm-consent.json (versão "4"); a seção 6 deve permanecer consistente com ele.
   Suba a versão do consentimento apenas quando os operadores de IA, o modelo, a região, a retenção ou o caminho de revogação mudarem.
   Status: FINAL (versão 4, 16/11/2026).
 -->

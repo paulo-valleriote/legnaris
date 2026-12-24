@@ -187,7 +187,7 @@ func payloadRoutes() []payloadRoute {
 		},
 		{
 			label: "Edge: llm consent", method: http.MethodPut, path: "/me/llm-consent",
-			base:  `{"version":"3"}`,
+			base:  `{"version":"4"}`,
 			wrong: `{"version":[]}`,
 		},
 		{
