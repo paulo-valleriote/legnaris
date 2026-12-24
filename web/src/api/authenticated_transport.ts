@@ -43,6 +43,13 @@ function withBearer(request: HttpRequest, token: string): HttpRequest {
   return { ...request, headers: { ...request.headers, Authorization: `Bearer ${token}` } };
 }
 
+export class SessionChangedError extends Error {
+  constructor() {
+    super('the session changed before the response arrived');
+    this.name = 'SessionChangedError';
+  }
+}
+
 export function createAuthenticatedTransport({
   inner,
   session,
@@ -55,6 +62,10 @@ export function createAuthenticatedTransport({
     const token = session.currentAccessToken();
     const version = session.sessionVersion();
     const response = await inner(token === null ? request : withBearer(request, token));
+
+    if (session.sessionVersion() !== version) {
+      throw new SessionChangedError();
+    }
 
     if (token === null || response.status !== 401) {
       return response;

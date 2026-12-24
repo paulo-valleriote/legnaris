@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createAuthApi } from '../api/auth_api';
 import type { SessionDelegate } from '../api/authenticated_transport';
-import { createAuthenticatedTransport } from '../api/authenticated_transport';
+import { SessionChangedError, createAuthenticatedTransport } from '../api/authenticated_transport';
 import type { HttpRequest, HttpResponse, Transport } from '../api/transport';
 import { createAuthSession } from '../auth/auth_session';
 import { createDeferredTransport, errorOutcome, successOutcome } from './fake_transport';
@@ -263,5 +263,53 @@ describe('authenticated transport', () => {
 
     await expect(first).resolves.toMatchObject({ status: 200 });
     await expect(second).resolves.toMatchObject({ status: 200 });
+  });
+});
+
+describe('authenticated transport: a response from an ended session is never returned', () => {
+  it('Edge: a response that arrives after the session changed rejects with SessionChangedError', async () => {
+    let resolveInner: (response: HttpResponse) => void = () => {};
+    const inner: Transport = () =>
+      new Promise<HttpResponse>((resolve) => {
+        resolveInner = resolve;
+      });
+    const { session, setVersion, refresh, onUnauthorized } = sessionHarness();
+    const transport = createAuthenticatedTransport({ inner, session });
+
+    const pending = transport(request(`${BASE_URL}/v1/sheets/owned`));
+    setVersion(1);
+    resolveInner(OK);
+
+    await expect(pending).rejects.toBeInstanceOf(SessionChangedError);
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('Edge: a session change during a 401 refresh never replays the request under the new session', async () => {
+    const inner = recordingInner([UNAUTHORIZED, OK]);
+    const harness = sessionHarness({
+      refresh: async () => {
+        harness.setVersion(1);
+        return 'access-2';
+      },
+    });
+    const transport = createAuthenticatedTransport({
+      inner: inner.transport,
+      session: harness.session,
+    });
+
+    await expect(transport(request(`${BASE_URL}/v1/sheets/owned`))).resolves.toMatchObject({
+      status: 401,
+    });
+    expect(inner.requests).toHaveLength(1);
+    expect(harness.onUnauthorized).not.toHaveBeenCalled();
+  });
+
+  it('Happy path: a response within the same session is returned unchanged', async () => {
+    const inner = recordingInner([OK]);
+    const { session } = sessionHarness();
+    const transport = createAuthenticatedTransport({ inner: inner.transport, session });
+
+    await expect(transport(request(`${BASE_URL}/v1/sheets/owned`))).resolves.toEqual(OK);
   });
 });

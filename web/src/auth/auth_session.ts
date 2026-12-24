@@ -39,6 +39,7 @@ export interface SessionSnapshot {
 export interface AuthSessionOptions {
   readonly authApi: AuthApi;
   readonly clearSessionData?: () => Promise<void>;
+  readonly clearUserCache?: () => void;
   readonly initialState?: SessionState;
   readonly initialAccessToken?: string | null;
 }
@@ -65,6 +66,7 @@ function isDefinitiveRejection(error: unknown): boolean {
 export function createAuthSession(options: AuthSessionOptions): AuthSession {
   const { authApi } = options;
   const clearSessionData = options.clearSessionData ?? (() => Promise.resolve());
+  const clearUserCache = options.clearUserCache ?? (() => undefined);
 
   let state: SessionState = options.initialState ?? 'restoring';
   let accessToken: string | null = options.initialAccessToken ?? null;
@@ -176,6 +178,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
 
       if (outcome.kind === 'session') {
         pendingHandle = null;
+        clearUserCache();
         commit({
           version: version + 1,
           accessToken: outcome.session.accessToken,
@@ -232,6 +235,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
     }
 
     pendingHandle = null;
+    clearUserCache();
     commit({
       version: version + 1,
       accessToken: body.accessToken,
@@ -289,6 +293,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
       try {
         await authApi.logout();
       } catch {}
+      clearUserCache();
       commit({
         version: version + 1,
         accessToken: null,
@@ -307,6 +312,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
   }
 
   async function onUnauthorized(): Promise<void> {
+    clearUserCache();
     commit({ version: version + 1, accessToken: null, state: 'unauthenticated', notice: null });
     await clearSessionData();
   }
@@ -330,6 +336,7 @@ export function createAuthSession(options: AuthSessionOptions): AuthSession {
     resetPassword: async (input) => {
       const body = await authApi.resetPassword(input);
       pendingHandle = null;
+      clearUserCache();
       commit({
         version: version + 1,
         accessToken: body.accessToken,
