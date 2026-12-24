@@ -2100,3 +2100,99 @@
     order: var(--lg-cell-slot, 0);
   }
 }
+
+.lg-compose-record__row--form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  inline-size: 100%;
+}
+
+.lg-compose-record__form {
+  display: flex;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-lead {
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-medium);
+  color: var(--lg-color-text-muted);
+}
+
+@media (min-width: 40.01rem) {
+  .lg-compose-record__form-lead {
+    display: none;
+  }
+}
+
+.lg-compose-record__row--form > .lg-compose-record__actions {
+  flex: none;
+  align-self: flex-start;
+}
+
+.lg-compose-record__row--form .lg-compose-record__label {
+  display: block;
+}
+
+.lg-compose-record__form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--lg-space-8) var(--lg-space-12);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-line > .lg-compose-record__cell {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-line
+  > :is(.lg-compose-record__cell--number, .lg-compose-record__cell:has(> .lg-field--toggle)) {
+  flex-basis: 5rem;
+}
+
+.lg-compose-record__row--form .lg-compose-record__cell--number > .lg-compose-record__label {
+  text-align: end;
+}
+
+.lg-compose-record--compact .lg-compose-record__cell--number :is(input, .lg-field__readonly) {
+  text-align: start;
+}
+
+.lg-compose-record--compact .lg-compose-record__cell--number .lg-field__readonly,
+.lg-compose-record--compact .lg-compose-record__control > .lg-compose-record__roll {
+  padding-inline-start: 0;
+}
+
+.lg-compose-record__form-line .lg-compose-record__control {
+  min-block-size: var(--lg-size-control);
+}
+
+.lg-compose-record__form-line .lg-compose-record__cell--number .lg-compose-record__control {
+  justify-content: flex-end;
+}
+
+@media (max-width: 40rem) {
+  .lg-compose-record__row--form {
+    position: relative;
+  }
+
+  .lg-compose-record__row--form > .lg-compose-record__actions {
+    position: absolute;
+    inset-block-start: var(--lg-space-8);
+    inset-inline-end: 0;
+  }
+
+  .lg-compose-record__form-lead {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--lg-size-control);
+    padding-inline-end: calc(3 * var(--lg-size-control));
+  }
+}

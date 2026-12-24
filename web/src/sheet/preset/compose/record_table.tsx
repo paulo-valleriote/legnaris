@@ -218,7 +218,9 @@ function FieldCell({
   readonly live: boolean;
 }) {
   const { store } = usePresetContext();
-  const value = usePresetValue(path);
+  const stored = usePresetValue(path);
+  const seeded = schema.type === 'number' && (stored === undefined || stored === null);
+  const value = seeded ? schema.defaultValue : stored;
 
   return (
     <SheetFieldControl
@@ -444,6 +446,7 @@ interface RecordRowProps {
   readonly playColumns: readonly string[];
   readonly attack?: AttackColumns;
   readonly onMove?: (recordID: string, direction: -1 | 1) => void;
+  readonly formRows?: readonly (readonly string[])[];
 }
 
 function PlainText({ path, className }: { readonly path: string; readonly className: string }) {
@@ -530,6 +533,7 @@ function RecordRowView({
   playColumns,
   attack,
   onMove,
+  formRows,
 }: RecordRowProps) {
   const { store, editing, readOnly } = usePresetContext();
   const label = messageWith('record.rowLabel', { list: list.label, position });
@@ -539,6 +543,88 @@ function RecordRowView({
     (column): column is Extract<ListColumn, { kind: 'exclusive' }> =>
       column.kind === 'exclusive' && column.id === SAVE_GROUP,
   );
+  const moveAndRemove = (
+    <span className="lg-compose-record__actions">
+      {onMove === undefined || count < 2 ? null : (
+        <>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="lg-compose-record__move lg-compose-record__move--up"
+            icon={<ChevronDownIcon />}
+            disabled={!editing || position === 1}
+            name={messageWith('record.moveUp', { label })}
+            onClick={() => onMove(recordID, -1)}
+          >
+            <span aria-hidden="true" />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="lg-compose-record__move lg-compose-record__move--down"
+            icon={<ChevronDownIcon />}
+            disabled={!editing || position === count}
+            name={messageWith('record.moveDown', { label })}
+            onClick={() => onMove(recordID, 1)}
+          >
+            <span aria-hidden="true" />
+          </Button>
+        </>
+      )}
+      {readOnly || store.removeRecord === undefined ? null : (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="lg-compose-record__remove"
+          disabled={!editing}
+          icon={<CloseIcon />}
+          name={messageWith('record.remove', { label })}
+          onClick={() => store.removeRecord?.(list.path, recordID)}
+        >
+          <span aria-hidden="true" />
+        </Button>
+      )}
+    </span>
+  );
+  const cellSlot = (cell: DisplayCell, index: number) => (
+    <CellSlot
+      key={`${cell.name}-${index}`}
+      cell={cell}
+      recordKey={key}
+      playColumns={playColumns}
+      attack={attackColumns}
+      rowKey={key}
+      sectionKey={sectionKey}
+      fallbackName={label}
+      saveGroup={saveGroup}
+      compact={compact}
+    />
+  );
+
+  if (formRows !== undefined) {
+    return (
+      <div
+        className="lg-compose-record__row lg-compose-record__row--form"
+        data-testid="compose-record-row"
+        data-record-key={key}
+      >
+        <div className="lg-compose-record__form">
+          <span className="lg-compose-record__form-lead">
+            <span className="lg-compose-record__name">{label}</span>
+          </span>
+          {formRows.map((names, line) => (
+            <div className="lg-compose-record__form-line" key={`line-${line}`}>
+              {names.flatMap((name) => {
+                const cell = columns.find((entry) => entry.name === name);
+                return cell === undefined ? [] : [cellSlot(cell, line)];
+              })}
+            </div>
+          ))}
+        </div>
+        {moveAndRemove}
+      </div>
+    );
+  }
 
   return (
     <div className="lg-compose-record__row" data-testid="compose-record-row" data-record-key={key}>
@@ -551,47 +637,7 @@ function RecordRowView({
               label
             )}
           </span>
-          <span className="lg-compose-record__actions">
-            {onMove === undefined || count < 2 ? null : (
-              <>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="lg-compose-record__move lg-compose-record__move--up"
-                  icon={<ChevronDownIcon />}
-                  disabled={!editing || position === 1}
-                  name={messageWith('record.moveUp', { label })}
-                  onClick={() => onMove(recordID, -1)}
-                >
-                  <span aria-hidden="true" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="lg-compose-record__move lg-compose-record__move--down"
-                  icon={<ChevronDownIcon />}
-                  disabled={!editing || position === count}
-                  name={messageWith('record.moveDown', { label })}
-                  onClick={() => onMove(recordID, 1)}
-                >
-                  <span aria-hidden="true" />
-                </Button>
-              </>
-            )}
-            {readOnly || store.removeRecord === undefined ? null : (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="lg-compose-record__remove"
-                disabled={!editing}
-                icon={<CloseIcon />}
-                name={messageWith('record.remove', { label })}
-                onClick={() => store.removeRecord?.(list.path, recordID)}
-              >
-                <span aria-hidden="true" />
-              </Button>
-            )}
-          </span>
+          {moveAndRemove}
         </span>
       )}
       <span className="lg-compose-record__cells">
@@ -687,6 +733,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
   const columns = displayCells(list, piece, editing);
   const tuned = columns.some((cell) => cell.track !== undefined);
   const stacked = piece.stacked === true && !editing;
+  const formRows = editing ? piece.editRows : undefined;
   const compact = piece.compact === true && !editing;
   const spanned = columns.some((cell) => cell.track === FULL_ROW);
   const sectionKey = info?.section ?? sectionKeyOfRow(list.path);
@@ -722,7 +769,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
         <p className="lg-compose-record__empty">{message('record.empty')}</p>
       ) : (
         <>
-          {stacked ? null : <RecordHeader cells={columns} />}
+          {stacked || formRows !== undefined ? null : <RecordHeader cells={columns} />}
           {recordIDs.map((recordID, index) => (
             <RecordRowView
               key={recordID}
@@ -738,6 +785,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
               playColumns={piece.playColumns ?? []}
               attack={attack}
               onMove={readOnly || store.moveRecord === undefined ? undefined : move}
+              formRows={formRows}
             />
           ))}
         </>

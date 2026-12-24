@@ -796,6 +796,21 @@ describe('the 5E Stat Block records outside Edit sheet', () => {
     expect(screen.getByRole('group', { name: 'Actions' })).toBeInTheDocument();
   });
 
+  it('Happy path: play labels the action columns and Edit sheet labels each field instead', () => {
+    const { unmount } = play(actionsSheet(actionRecord()), false);
+    const header = () =>
+      [
+        ...screen
+          .getByRole('group', { name: 'Actions' })
+          .querySelectorAll('.lg-compose-record__header .lg-compose-record__label'),
+      ].map((label) => label.textContent);
+    expect(header()).toEqual(['Name', 'To hit', 'Damage', 'Save', '']);
+    unmount();
+
+    play(actionsSheet(actionRecord()), true);
+    expect(header()).toEqual([]);
+  });
+
   it('Edge: an empty trait list is still shown in Edit sheet', () => {
     play(actionsSheet(actionRecord(), { traits: {} }), true);
 
@@ -965,3 +980,144 @@ describe('the 5E Stat Block records: saves, read-only and long text', () => {
 function fifthStatBlockTemplateDetail(): TemplateDetail {
   return template;
 }
+
+describe('the 5E Stat Block action save choice', () => {
+  const SAVE_FLAGS = [
+    'saveStrength',
+    'saveDexterity',
+    'saveConstitution',
+    'saveIntelligence',
+    'saveWisdom',
+    'saveCharisma',
+    'saveNone',
+  ];
+  const saveSiblings = SAVE_FLAGS.map((flag) => `actions.${ACTION_ID}.${flag}`);
+
+  function actionValues(result: ReturnType<typeof play>): Record<string, unknown> {
+    const actions = result.store.getState().data.actions as Record<string, Record<string, unknown>>;
+    return actions[ACTION_ID] ?? {};
+  }
+
+  it('Happy path: choosing a save ability turns a None save off', () => {
+    const base = (statBlockSheet().data.actions as Record<string, Record<string, unknown>>)[
+      ACTION_ID
+    ];
+    const result = play(statBlockSheet({ actions: { [ACTION_ID]: { ...base, saveNone: 1 } } }));
+    expect(actionValues(result).saveNone).toBe(1);
+
+    act(() => {
+      result.store.setExclusive(`actions.${ACTION_ID}.saveDexterity`, saveSiblings);
+    });
+
+    expect(actionValues(result)).toMatchObject({ saveDexterity: 1, saveNone: 0 });
+    expect(SAVE_FLAGS.filter((flag) => actionValues(result)[flag] === 1)).toEqual([
+      'saveDexterity',
+    ]);
+  });
+
+  it('Edge: choosing no save leaves every save flag at 0, a valid state', () => {
+    const result = play();
+    act(() => {
+      result.store.setExclusive(`actions.${ACTION_ID}.saveWisdom`, saveSiblings);
+    });
+
+    act(() => {
+      result.store.setExclusive(null, saveSiblings);
+    });
+
+    expect(SAVE_FLAGS.filter((flag) => actionValues(result)[flag] !== 0)).toEqual([]);
+  });
+
+  it('Happy path: choosing the None save sets only the None flag', () => {
+    const result = play();
+    act(() => {
+      result.store.setExclusive(`actions.${ACTION_ID}.saveNone`, saveSiblings);
+    });
+
+    expect(SAVE_FLAGS.filter((flag) => actionValues(result)[flag] === 1)).toEqual(['saveNone']);
+  });
+});
+
+describe('the 5E Stat Block edit form for records', () => {
+  it('Happy path: an action edits as name and damage with its save, then ability and to hit, then notes', () => {
+    play();
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+    const lines = Array.from(row.querySelectorAll('.lg-compose-record__form-line'));
+
+    expect(lines).toHaveLength(3);
+    expect(lines[0]?.querySelectorAll('.lg-compose-record__cell')).toHaveLength(3);
+    expect(lines[1]?.querySelectorAll('.lg-compose-record__cell')).toHaveLength(5);
+    expect(lines[2]?.querySelectorAll('.lg-compose-record__cell')).toHaveLength(1);
+  });
+
+  it('Edge: move and remove sit beside the action and never inside a field line', () => {
+    play();
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+    const remove = within(row).getByRole('button', { name: /^Remove/ });
+
+    expect(remove.closest('.lg-compose-record__form')).toBeNull();
+    expect(remove.closest('.lg-compose-record__row--form')).not.toBeNull();
+    expect(remove.closest('.lg-compose-record__form-line')).toBeNull();
+  });
+
+  it('Edge: an empty list keeps its Add button in Edit sheet', () => {
+    play(statBlockSheet({ bonusActions: {} }));
+
+    const group = screen.getByRole('group', { name: 'Bonus actions' });
+
+    expect(within(group).getByRole('button', { name: /Add to Bonus actions/ })).toBeEnabled();
+  });
+
+  it('Happy path: a bonus action edits as its name line and its text line', () => {
+    play(
+      statBlockSheet({
+        bonusActions: { [ACTION_ID]: { name: 'Cloud', text: 'Hides.', position: 0 } },
+      }),
+    );
+
+    const row = within(screen.getByRole('group', { name: 'Bonus actions' })).getByTestId(
+      'compose-record-row',
+    );
+    const lines = row.querySelectorAll('.lg-compose-record__form-line');
+
+    expect(lines).toHaveLength(2);
+    expect(row.querySelector('.lg-compose-record__actions button')).not.toBeNull();
+    expect(row.querySelector('.lg-compose-record__form-line button')).toBeNull();
+  });
+});
+
+describe('the 5E Stat Block edit form labels', () => {
+  it('Happy path: every field in an action line shows its label', () => {
+    play();
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+    const labels = Array.from(
+      row.querySelectorAll('.lg-compose-record__form-line .lg-compose-record__label'),
+      (label) => label.textContent,
+    );
+
+    expect(labels).toContain('Save misc');
+    expect(labels).toContain('Proficient');
+  });
+
+  it('Edge: a missing number on a Record shows its seed without marking the sheet edited', () => {
+    const result = play(
+      statBlockSheet({ actions: { [ACTION_ID]: { name: 'Bite', position: 0 } } }),
+    );
+
+    const saveMisc = within(screen.getByRole('group', { name: 'Actions' })).getByRole('textbox', {
+      name: 'Save DC misc',
+    });
+
+    expect(saveMisc).toHaveValue('0');
+    expect(result.store.getState().editedPaths.size).toBe(0);
+  });
+});
