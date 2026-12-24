@@ -240,6 +240,55 @@ describe('trail bar: a top bar replaces the left sidebar from 640 px', () => {
     }
   });
 
+  it('Edge: sign-out with unsaved work asks first, and cancel keeps the session', async () => {
+    const user = userEvent.setup();
+    const logout = vi.fn(() => Promise.resolve());
+    const requestLeave = vi.fn();
+    const unregister = registerLeaveGuard({ intercepts: () => true, requestLeave });
+    try {
+      renderApp('/sheets', { session: authenticatedSession({ logout }) });
+      await user.click(nameTrigger());
+
+      await user.click(
+        within(panelOf(nameTrigger())).getByRole('button', { name: message('nav.logout') }),
+      );
+
+      expect(requestLeave).toHaveBeenCalledTimes(1);
+      expect(logout).not.toHaveBeenCalled();
+    } finally {
+      unregister();
+    }
+  });
+
+  it('Error: a sign-out that fails after the menu closed opens the menu again with the error', async () => {
+    const user = userEvent.setup();
+    let proceed: () => void = () => undefined;
+    const unregister = registerLeaveGuard({
+      intercepts: () => true,
+      requestLeave: (next) => {
+        proceed = next;
+      },
+    });
+    try {
+      renderApp('/sheets', {
+        session: authenticatedSession({ logout: () => Promise.reject(new Error('offline')) }),
+      });
+      await user.click(nameTrigger());
+      await user.click(
+        within(panelOf(nameTrigger())).getByRole('button', { name: message('nav.logout') }),
+      );
+      await user.keyboard('{Escape}');
+      expect(nameTrigger()).toHaveAttribute('aria-expanded', 'false');
+
+      act(() => proceed());
+
+      expect(await screen.findByRole('alert')).toHaveTextContent(message('common.signOutFailed'));
+      expect(nameTrigger()).toHaveAttribute('aria-expanded', 'true');
+    } finally {
+      unregister();
+    }
+  });
+
   it('Error: a failed sign-out shows the error inside the open name menu and allows a retry', async () => {
     const user = userEvent.setup();
     renderApp('/', {

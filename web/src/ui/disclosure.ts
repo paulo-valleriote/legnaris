@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, type RefObject } from 'react';
 export interface Disclosure {
   readonly open: boolean;
   readonly toggle: () => void;
+  readonly show: () => void;
   readonly close: (restoreFocus?: boolean) => void;
 }
 
@@ -32,6 +33,7 @@ export function useDisclosure(
   );
 
   const toggle = useCallback(() => setOpen((current) => !current), []);
+  const show = useCallback(() => setOpen(true), []);
 
   useEffect(() => {
     if (!open) {
@@ -70,5 +72,5 @@ export function useDisclosure(
     };
   }, [open, panelRef, triggerRef, focusFirst]);
 
-  return { open, toggle, close };
+  return { open, toggle, show, close };
 }

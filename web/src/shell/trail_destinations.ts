@@ -10,6 +10,10 @@ export interface PhoneDestinationCopy {
   readonly account: string;
 }
 
+function destination(id: string, label: string, href: string): SwitcherRow {
+  return { id: `destination:${id}`, label, href, current: false };
+}
+
 export function phoneDestinations(
   levels: readonly TrailLevel[],
   copy: PhoneDestinationCopy,
@@ -18,24 +22,14 @@ export function phoneDestinations(
   const parentHref = parent?.to;
   const rows: SwitcherRow[] = [];
   if (parent !== undefined && parentHref !== undefined) {
-    rows.push({
-      id: 'destination:back',
-      label: copy.backTo(parent.label),
-      href: parentHref,
-      current: false,
-    });
+    rows.push(destination('back', copy.backTo(parent.label), parentHref));
   }
   if (parentHref !== SHEETS_PATH) {
-    rows.push({ id: 'destination:sheets', label: copy.sheets, href: SHEETS_PATH, current: false });
+    rows.push(destination('sheets', copy.sheets, SHEETS_PATH));
   }
   if (parentHref !== CAMPAIGNS_PATH) {
-    rows.push({
-      id: 'destination:campaigns',
-      label: copy.campaigns,
-      href: CAMPAIGNS_PATH,
-      current: false,
-    });
+    rows.push(destination('campaigns', copy.campaigns, CAMPAIGNS_PATH));
   }
-  rows.push({ id: 'destination:account', label: copy.account, href: ACCOUNT_PATH, current: false });
+  rows.push(destination('account', copy.account, ACCOUNT_PATH));
   return rows;
 }

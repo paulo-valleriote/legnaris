@@ -241,7 +241,7 @@ function FullTrailBar({ session }: { readonly session: SessionNav }) {
                 <button
                   type="button"
                   className="lg-trail__item lg-trail__signout"
-                  onClick={session.signOut}
+                  onClick={() => session.signOut(name.show)}
                   disabled={session.signingOut}
                   aria-busy={session.signingOut ? true : undefined}
                   aria-describedby={session.signOutFailed ? session.signOutFailureId : undefined}

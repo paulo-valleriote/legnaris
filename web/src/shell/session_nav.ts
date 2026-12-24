@@ -1,6 +1,7 @@
 import { useId, useState, useSyncExternalStore } from 'react';
 import { useAccountUsername } from '../account/account_queries';
 import { useAuthSession } from '../app/providers';
+import { requestLeave } from './leave_guard';
 
 export interface SessionNav {
   readonly authenticated: boolean;
@@ -8,7 +9,7 @@ export interface SessionNav {
   readonly signingOut: boolean;
   readonly signOutFailed: boolean;
   readonly signOutFailureId: string;
-  readonly signOut: () => void;
+  readonly signOut: (onFailed: () => void) => void;
 }
 
 export function useSessionNav(): SessionNav {
@@ -20,16 +21,21 @@ export function useSessionNav(): SessionNav {
   const authenticated = snapshot.state === 'authenticated';
   const username = useAccountUsername(authenticated);
 
-  const signOut = () => {
+  const signOut = (onFailed: () => void) => {
     if (signingOut) {
       return;
     }
-    setSigningOut(true);
-    setSignOutFailed(false);
-    void session
-      .logout()
-      .catch(() => setSignOutFailed(true))
-      .finally(() => setSigningOut(false));
+    requestLeave(() => {
+      setSigningOut(true);
+      setSignOutFailed(false);
+      void session
+        .logout()
+        .catch(() => {
+          setSignOutFailed(true);
+          onFailed();
+        })
+        .finally(() => setSigningOut(false));
+    });
   };
 
   return {
