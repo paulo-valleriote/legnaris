@@ -81,7 +81,7 @@ func TestMongoStore_NewestNotFailedReturnsLatestByCreation(t *testing.T) {
 
 	t.Run("Edge: documents created at the same instant are ordered by id", func(t *testing.T) {
 		s, _ := newStore(t)
-		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobA, userID, jobStart)))
+		succeededStoreDoc(t, s, jobA, userID, jobStart)
 		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobB, userID, jobStart)))
 
 		doc, found, err := s.NewestNotFailed(context.Background(), userID)
