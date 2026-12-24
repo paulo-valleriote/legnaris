@@ -3,7 +3,6 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { DefensiveParseFailure, DomainFailure } from '../api/errors';
-import { failureCopy } from '../api/error_mapper';
 import type { Sheet } from '../api/models/sheet';
 import type { TemplateLicense } from '../api/models/license';
 import type { TemplateDetail } from '../api/models/template';
@@ -14,7 +13,6 @@ import type { SheetKind } from '../api/models/plan';
 import { isFreePlan } from '../generate/generation_flow';
 import { PLANS_PATH } from '../app/routes';
 import { UpgradeDialog } from '../generate/upgrade_dialog';
-import type { MessageKey } from '../l10n/strings';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -23,15 +21,10 @@ import { Notice } from '../ui/notice';
 import { Select } from '../ui/select';
 import { ErrorState, LoadingState } from '../ui/state';
 import { licenseHref, LicenseBadge } from './license_badge';
-import { PLAN_QUERY_KEY, seedCreatedSheet, usePlanUsage, useTemplateDetail } from './queries';
+import { usePlanUsage, useTemplateDetail } from './queries';
+import { createSheetAndSeed, describeFailure, KIND_LABEL_KEYS } from './create_sheet_shared';
 
 const LIMIT_NOTICE_ID = 'sheet-kind-limit';
-
-const KIND_LABEL_KEYS = {
-  character: 'catalog.kindCharacter',
-  npc: 'kind.npc',
-  enemy: 'kind.enemy',
-} as const satisfies Record<SheetKind, MessageKey>;
 
 type DetailRenderPhase =
   | { readonly kind: 'loading' }
@@ -45,10 +38,6 @@ type DetailRenderPhase =
   | { readonly kind: 'error'; readonly copy: string }
   | { readonly kind: 'notFound'; readonly copy: string }
   | { readonly kind: 'parseError'; readonly copy: string };
-
-function describeFailure(error: unknown): string {
-  return failureCopy(error);
-}
 
 function resolveDetailPhase(query: UseQueryResult<TemplateDetail, Error>): DetailRenderPhase {
   if (query.isPending) {
@@ -198,16 +187,15 @@ export function CreateSheetDialog({
     }
     setIsSubmitting(true);
     setSubmitError(undefined);
-    void client
-      .createSheet({
-        templateId,
-        kind,
-        sheetName: trimmedName,
-        ...(campaignId === undefined ? {} : { campaignId }),
-      })
+    void createSheetAndSeed({
+      client,
+      queryClient,
+      templateId,
+      kind,
+      sheetName: trimmedName,
+      ...(campaignId === undefined ? {} : { campaignId }),
+    })
       .then((sheet) => {
-        seedCreatedSheet(queryClient, sheet);
-        void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
         if (onCreated === undefined) {
           navigate(`/sheets/${encodeURIComponent(sheet.id)}`);
           return;
@@ -219,7 +207,6 @@ export function CreateSheetDialog({
       .catch((error: unknown) => {
         setSubmitError(describeFailure(error));
         setIsSubmitting(false);
-        void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       });
   };
 
