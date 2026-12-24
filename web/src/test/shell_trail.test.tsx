@@ -320,12 +320,13 @@ describe('trail bar styles', () => {
 });
 
 describe('trail bar: the levels truncate and never wrap', () => {
-  it('Edge: a 100-character level title ellipses on one line and its parents keep their width', () => {
+  it('Edge: a 100-character level title ellipses on one line and its parents shrink first', () => {
     const title = ruleBody(shellCss, '.lg-trail__title');
     expect(title).toContain('white-space: nowrap');
     expect(title).toContain('overflow: hidden');
     expect(title).toContain('text-overflow: ellipsis');
-    expect(ruleBody(shellCss, '.lg-trail__parent')).toContain('flex: 0 0 auto');
+    expect(ruleBody(shellCss, '.lg-trail__parent')).toContain('text-overflow: ellipsis');
+    expect(ruleBody(shellCss, '.lg-trail__level')).toContain('flex: 0 100 auto');
     expect(ruleBody(shellCss, '.lg-trail__level--current')).toContain('flex: 0 1 auto');
   });
 });

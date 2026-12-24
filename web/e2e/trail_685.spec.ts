@@ -46,30 +46,91 @@ async function box(page: Page, selector: string) {
   return value;
 }
 
-test.describe('trail: sticky tops clear the bar at every width', () => {
+const GENERIC_ID = '01a14236-21c9-7546-945e-40c46d1fcd2e';
+
+const GENERIC_TEMPLATE = {
+  id: 'trail_sections_v1',
+  name: 'Trail sections',
+  default: true,
+  kinds: ['character'],
+  fields: Object.fromEntries(
+    ['First', 'Second'].map((label) => [
+      label.toLowerCase(),
+      {
+        label,
+        children: Object.fromEntries(
+          Array.from({ length: 40 }, (_, index) => [
+            `${label.toLowerCase()}_${index}`,
+            {
+              schema: {
+                type: 'number',
+                label: `${label} ${index}`,
+                is_editable: true,
+                default: 0,
+              },
+            },
+          ]),
+        ),
+      },
+    ]),
+  ),
+};
+
+const GENERIC_SHEET = {
+  id: GENERIC_ID,
+  template_id: GENERIC_TEMPLATE.id,
+  name: 'Long sections',
+  data: {},
+  created_at: '2026-10-01T21:38:54.635Z',
+  updated_at: '2026-10-02T09:00:00.000Z',
+};
+
+async function expectPinnedUnderBar(page: Page, selector: string) {
+  await expect
+    .poll(() =>
+      page
+        .locator(selector)
+        .first()
+        .evaluate((node) => getComputedStyle(node).position),
+    )
+    .toBe('sticky');
+  await page.evaluate(() => window.scrollTo({ top: 700, behavior: 'instant' }));
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(300);
+  const { barBottom, top } = await page.evaluate((target) => {
+    const nav = document.querySelector('nav.lg-nav')?.getBoundingClientRect();
+    const sticky = document.querySelector(target)?.getBoundingClientRect();
+    return { barBottom: Math.max(0, nav?.bottom ?? 0), top: sticky?.top ?? -1 };
+  }, selector);
+  expect(Math.abs(top - barBottom)).toBeLessThanOrEqual(1);
+}
+
+test.describe('trail: sticky tops clear the bar', () => {
   for (const width of [1280, 390]) {
-    test(`at ${width} px the tab bar and sticky bands sit at or below the bar after scrolling`, async ({
+    test(`at ${width} px the section tabs of a long sheet stick right under the bar`, async ({
       page,
     }) => {
-      await openSheet(page, width);
-      await page.evaluate(() => window.scrollTo(0, 600));
-      const nav = await box(page, 'nav.lg-nav');
-      for (const selector of ['.lg-tab-bar', '.lg-sectionbar', '.lg-preset__band']) {
-        const target = page.locator(selector).first();
-        if ((await target.count()) === 0) {
-          continue;
-        }
-        const sticky = await target.evaluate(
-          (element) => getComputedStyle(element).position === 'sticky',
-        );
-        if (!sticky) {
-          continue;
-        }
-        const box = await target.boundingBox();
-        expect(box?.y ?? 0, selector).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
-      }
+      await page.setViewportSize({ width, height: 900 });
+      await seedSession(page);
+      await page.route('**/templates/*', (route) =>
+        route.fulfill({ json: { data: GENERIC_TEMPLATE } }),
+      );
+      await page.route('**/sheets/*', (route) =>
+        route.request().resourceType() === 'document'
+          ? route.fallback()
+          : route.fulfill({ json: { data: GENERIC_SHEET } }),
+      );
+      await page.goto(`/sheets/${GENERIC_ID}`);
+      await expect(page.locator('.lg-sectionbar')).toBeVisible();
+      await expectPinnedUnderBar(page, '.lg-sectionbar');
     });
   }
+
+  test('at 390 px the 5E tab band sticks to the top once the compact bar scrolls away', async ({
+    page,
+  }) => {
+    await openSheet(page, 390);
+    await expectPinnedUnderBar(page, '.lg-preset__band');
+  });
 });
 
 test.describe('trail: the docked chat starts under the bar', () => {
@@ -104,6 +165,11 @@ test.describe('trail: a long name stays on one line', () => {
       await openSheet(page, width, { ...FIFTH_SHEET, name, data });
       const title = page.locator('.lg-trail__title');
       await expect(title).toHaveText(name);
+      const parent = page.locator('.lg-trail__parent');
+      await expect(parent).toHaveText('Sheets');
+      expect(
+        await parent.evaluate((element) => element.scrollWidth - element.clientWidth),
+      ).toBeLessThanOrEqual(0);
       const overflow = await page.evaluate(() => {
         const nav = document.querySelector<HTMLElement>('nav.lg-nav');
         return {

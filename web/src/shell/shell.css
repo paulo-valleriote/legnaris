@@ -6,8 +6,14 @@
   background-color: var(--lg-color-bg);
 }
 
-html {
+html:has(.lg-shell) {
   scroll-padding-top: var(--lg-nav-offset);
+}
+
+@media (min-width: 40rem) {
+  html:has(.lg-shell) {
+    --lg-nav-offset: var(--lg-size-nav-bar);
+  }
 }
 
 .lg-nav {
@@ -114,34 +120,47 @@ html {
 
 .lg-trail__level {
   display: flex;
+  flex: 0 100 auto;
   align-items: center;
-  min-width: 0;
+  min-width: calc(2 * var(--lg-size-control));
   white-space: nowrap;
+}
+
+.lg-trail__level:first-child:not(.lg-trail__level--current) {
+  flex: none;
+  min-width: 0;
 }
 
 .lg-trail__level--current {
   flex: 0 1 auto;
+  min-width: 0;
 }
 
 .lg-trail__level + .lg-trail__level::before {
   content: '/';
   flex: none;
-  margin: 0 var(--lg-space-8);
   color: var(--lg-color-text-muted);
 }
 
 .lg-trail__parent {
-  flex: 0 0 auto;
-  max-width: 40%;
+  display: block;
   min-width: 0;
+  padding: 0 var(--lg-space-8);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  line-height: var(--lg-size-control);
+}
+
+.lg-trail__parent:focus-visible,
+.lg-trail__name-slot :focus-visible {
+  outline-offset: calc(-1 * var(--lg-focus-offset));
 }
 
 .lg-trail__title {
   min-width: 0;
   margin: 0;
+  padding-inline-start: var(--lg-space-8);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -174,7 +193,8 @@ html {
 
 .lg-trail__name-slot .lg-inline-edit--locked {
   padding: 0;
-  border-color: transparent;
+  border-width: 0;
+  line-height: var(--lg-size-control);
   background-color: transparent;
 }
 
