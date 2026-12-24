@@ -1,3 +1,24 @@
+const STEPPER_COUNT = 3;
+
+function lengthPx(raw: string): number {
+  const value = raw.trim();
+  if (value.endsWith('rem')) {
+    const root = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+    return parseFloat(value) * root;
+  }
+  return parseFloat(value) || 0;
+}
+
+export function stepperChromeWidth(wrapper: HTMLElement): number {
+  const style = getComputedStyle(wrapper);
+  const target = lengthPx(style.getPropertyValue('--lg-size-control'));
+  const gap = parseFloat(style.columnGap) || 0;
+  const padding = (parseFloat(style.paddingLeft) || 0) + (parseFloat(style.paddingRight) || 0);
+  const border =
+    (parseFloat(style.borderLeftWidth) || 0) + (parseFloat(style.borderRightWidth) || 0);
+  return STEPPER_COUNT * target + STEPPER_COUNT * gap + padding + border;
+}
+
 export function valueOverflowsControl(input: {
   readonly valueWidth: number;
   readonly paddingWidth: number;
@@ -59,7 +80,7 @@ export function numericValueOverflows(
       parseFloat(style.paddingRight) +
       parseFloat(style.borderLeftWidth) +
       parseFloat(style.borderRightWidth),
-    chromeWidth: 0,
+    chromeWidth: stepperChromeWidth(wrapper),
     controlWidth: unstackedControlWidth(row, control, label),
   });
 }
