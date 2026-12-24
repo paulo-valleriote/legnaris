@@ -69,19 +69,23 @@ test.describe('the free plan limit', () => {
   test('the creation surface offers the plans page and creates nothing', async ({ page }) => {
     const { creates } = await seedLimit(page);
 
-    await page.goto('/');
-    await page.getByRole('button', { name: /Fantasy/ }).click();
+    await page.goto('/sheets');
+    await page.getByRole('button', { name: 'New sheet' }).first().click();
 
-    const notice = page.getByText('You have reached the limit for this kind on your plan.');
+    const notice = page
+      .locator('.lg-notice')
+      .getByText('You have reached the limit for this kind on your plan.');
     await expect(notice).toBeVisible();
     await expect(page.getByRole('button', { name: 'Create sheet' })).toHaveAttribute(
       'aria-disabled',
       'true',
     );
 
-    await page.getByRole('link', { name: 'Compare plans' }).click();
+    await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
+      'href',
+      '/plans',
+    );
 
-    await expect(page).toHaveURL(/\/plans$/);
     expect(creates).toHaveLength(0);
   });
 

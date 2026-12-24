@@ -37,6 +37,8 @@ export const sheetsMessages = {
   'catalog.kindLabel': 'Sheet kind',
   'catalog.kindCharacter': 'Character',
   'catalog.templateNoticeSeparator': ' · ',
+  'sheets.countPlain': '{count} sheets',
+  'sheets.countPlainOne': '1 sheet',
 
   'sheet.dialogTitle': 'New sheet',
   'sheet.templateLabel': 'Template',

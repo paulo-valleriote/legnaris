@@ -1,21 +1,22 @@
 import { useMemo, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { AdSlot } from '../ads/ad_slot';
 import { PendingGenerationNotice } from '../generate/pending_generation_notice';
 import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { ImportSheetDialog } from '../catalog/import_sheet_dialog';
 import { SRD_PATH } from '../app/routes';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
-import type { Sheet } from '../api/models/sheet';
+import type { OwnedSheet } from '../api/models/sheet';
 import { SHEET_KINDS } from '../api/models/plan';
-import type { SheetKind } from '../api/models/plan';
+import type { SheetKind, SheetUsage } from '../api/models/plan';
 import { failureCopy } from '../api/error_mapper';
 import { useApiClient, useSheetStore } from '../app/providers';
 import { evictSheet } from '../library/sheet_library';
+import { PLAN_QUERY_KEY, usePlanUsage, useCatalog, useTemplateDetails } from '../catalog/queries';
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { Button } from '../ui/button';
-import { TrashIcon } from '../ui/icons';
+import { ChevronRightIcon, TrashIcon } from '../ui/icons';
 import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
@@ -31,8 +32,27 @@ const GROUP_TITLES: Readonly<Record<SheetKind, MessageKey>> = {
   enemy: 'sheet.ownEnemies',
 };
 
+function countCopy(usage: SheetUsage | undefined): string | undefined {
+  if (usage === undefined) {
+    return undefined;
+  }
+  if (usage.limit > 0) {
+    return messageWith('account.usageCount', { used: usage.used, limit: usage.limit });
+  }
+  return usage.used === 1
+    ? message('sheets.countPlainOne')
+    : messageWith('sheets.countPlain', { count: usage.used });
+}
+
+function rowMeta(templateName: string, summary: string | undefined): string {
+  const trimmed = summary?.trim() ?? '';
+  return trimmed === ''
+    ? templateName
+    : `${templateName}${message('catalog.templateNoticeSeparator')}${trimmed}`;
+}
+
 interface DeleteDialogProps {
-  readonly sheet: Sheet;
+  readonly sheet: OwnedSheet;
   readonly pending: boolean;
   readonly failure: string | undefined;
   readonly onCancel: () => void;
@@ -79,13 +99,12 @@ function DeleteDialog({ sheet, pending, failure, onCancel, onConfirm }: DeleteDi
 export function SheetsScreen() {
   const client = useApiClient();
   const store = useSheetStore();
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchParams, setSearchParams] = useSearchParams();
   const newSheetOpen = searchParams.get(NEW_SHEET_PARAM) === '1';
   const [importOpen, setImportOpen] = useState(false);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
-  const [pendingDelete, setPendingDelete] = useState<Sheet | undefined>(undefined);
+  const [pendingDelete, setPendingDelete] = useState<OwnedSheet | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
 
@@ -104,11 +123,43 @@ export function SheetsScreen() {
       })).filter((group) => group.sheets.length > 0),
     [queries],
   );
+  const plan = usePlanUsage();
+  const planSheets = plan.isSuccess ? plan.data.sheets : undefined;
+  const catalog = useCatalog();
+  const catalogNames = useMemo(
+    () => new Map((catalog.data ?? []).map((template) => [template.id, template.name])),
+    [catalog.data],
+  );
+  const unknownTemplateIds = useMemo(() => {
+    if (!catalog.isSuccess && !catalog.isError) {
+      return [];
+    }
+    const ids = new Set<string>();
+    for (const group of groups) {
+      for (const sheet of group.sheets) {
+        if (!catalogNames.has(sheet.templateId)) {
+          ids.add(sheet.templateId);
+        }
+      }
+    }
+    return [...ids].sort();
+  }, [groups, catalogNames, catalog.isSuccess, catalog.isError]);
+  const unknownTemplates = useTemplateDetails(unknownTemplateIds);
+  const templateNames = useMemo(() => {
+    const names = new Map(catalogNames);
+    unknownTemplateIds.forEach((id, index) => {
+      const name = unknownTemplates[index]?.data?.name;
+      if (name !== undefined) {
+        names.set(id, name);
+      }
+    });
+    return names;
+  }, [catalogNames, unknownTemplateIds, unknownTemplates]);
   const total = groups.reduce((count, group) => count + group.sheets.length, 0);
   const loading = queries.some((query) => query.isPending);
   const failure = queries.find((query) => query.isError);
 
-  const remove = async (sheet: Sheet) => {
+  const remove = async (sheet: OwnedSheet) => {
     setDeleting(true);
     setDeleteError(undefined);
     try {
@@ -117,6 +168,7 @@ export function SheetsScreen() {
       setPendingDelete(undefined);
       setDeleteError(undefined);
       void queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
+      void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
     } catch (error) {
       setDeleteError(failureCopy(error));
     } finally {
@@ -194,9 +246,14 @@ export function SheetsScreen() {
               className="lg-sheets__group"
               aria-labelledby={`sheets-${group.kind}`}
             >
-              <h2 className="lg-sheets__group-title" id={`sheets-${group.kind}`}>
-                {message(GROUP_TITLES[group.kind])}
-              </h2>
+              <div className="lg-sheets__group-head">
+                <h2 className="lg-sheets__group-title" id={`sheets-${group.kind}`}>
+                  {message(GROUP_TITLES[group.kind])}
+                </h2>
+                {countCopy(planSheets?.[group.kind]) === undefined ? null : (
+                  <span className="lg-sheets__count">{countCopy(planSheets?.[group.kind])}</span>
+                )}
+              </div>
               <ul className="lg-sheets__list">
                 {group.sheets.map((sheet) => (
                   <li className="lg-sheets__row" key={sheet.id}>
@@ -204,8 +261,19 @@ export function SheetsScreen() {
                       variant="row"
                       className="lg-sheets__open"
                       label={sheet.name}
-                      onClick={() => navigate(`/sheets/${encodeURIComponent(sheet.id)}`)}
-                    />
+                      to={`/sheets/${encodeURIComponent(sheet.id)}`}
+                      trailingIcon={<ChevronRightIcon />}
+                    >
+                      <span className="lg-sheets__text">
+                        <span className="lg-sheets__name">{sheet.name}</span>
+                        <span className="lg-sheets__meta">
+                          {rowMeta(
+                            templateNames.get(sheet.templateId) ?? sheet.templateId,
+                            sheet.summary,
+                          )}
+                        </span>
+                      </span>
+                    </Button>
                     <Button
                       className="lg-sheets__delete"
                       variant="ghost"
