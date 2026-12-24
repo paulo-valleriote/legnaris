@@ -13,7 +13,6 @@ import { PhoneSwitcher } from './trail_phone_switcher';
 import type { TrailLevel } from './trail_model';
 import { LevelSwitcher } from './trail_switcher';
 import { TrailTitleText, useTrailShape } from './trail_names';
-import type { TrailShape } from './trail_model';
 
 export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[] }) {
   return (
@@ -81,8 +80,7 @@ function TrailPath() {
   return <TrailLevels levels={levels} />;
 }
 
-function PhoneTrailPath({ shape }: { readonly shape: Exclude<TrailShape, { kind: 'roots' }> }) {
-  const levels = shape.kind === 'single' ? [shape.level] : shape.levels;
+function PhoneTrailPath({ levels }: { readonly levels: readonly TrailLevel[] }) {
   const current = levels[levels.length - 1];
   const parent = levels.length >= 2 ? levels[levels.length - 2] : undefined;
   const parentTo = parent?.to;
@@ -109,6 +107,7 @@ function PhoneTrailPath({ shape }: { readonly shape: Exclude<TrailShape, { kind:
           className="lg-trail__title lg-trail__title--phone"
           tabIndex={-1}
           aria-current="page"
+          title={current.label}
           data-testid={
             current.entity?.kind === 'sheet' && current.live === true ? 'sheet-name' : undefined
           }
@@ -135,6 +134,19 @@ export function TrailBar({
   readonly compact?: boolean;
 }) {
   const shape = useTrailShape();
+  if (compact && shape.kind === 'path') {
+    return (
+      <nav className="lg-nav lg-trail" aria-label={message('nav.primaryLabel')}>
+        <div className="lg-trail__bar">
+          {session.authenticated ? <PhoneTrailPath levels={shape.levels} /> : null}
+        </div>
+      </nav>
+    );
+  }
+  return <FullTrailBar session={session} />;
+}
+
+function FullTrailBar({ session }: { readonly session: SessionNav }) {
   const markTrigger = useRef<HTMLButtonElement>(null);
   const markPanel = useRef<HTMLDivElement>(null);
   const mark = useDisclosure(markTrigger, markPanel);
@@ -188,7 +200,7 @@ export function TrailBar({
 
         {session.authenticated && (
           <>
-            {compact && shape.kind !== 'roots' ? <PhoneTrailPath shape={shape} /> : <TrailPath />}
+            <TrailPath />
 
             <div className="lg-trail__name-wrap">
               <button

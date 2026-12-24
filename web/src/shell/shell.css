@@ -214,6 +214,7 @@ html:has(.lg-shell) {
 
 .lg-trail__name-slot .lg-inline-edit {
   display: block;
+  text-align: start;
   box-sizing: border-box;
   min-width: 0;
   min-height: var(--lg-size-control);
@@ -439,8 +440,8 @@ html:has(.lg-shell) {
     font-size: var(--lg-type-18);
   }
 
-  .lg-trail__title--phone:not(:first-child) {
-    text-align: center;
+  .lg-trail__title--phone .lg-inline-edit {
+    font-size: var(--lg-type-18);
   }
 
   .lg-trail__name-wrap {

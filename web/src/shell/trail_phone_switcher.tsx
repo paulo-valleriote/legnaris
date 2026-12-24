@@ -32,8 +32,9 @@ interface PanelBox {
   readonly maxHeight: number;
 }
 
-function visualViewportHeight(): number {
-  return window.visualViewport?.height ?? window.innerHeight;
+function visibleBottom(): number {
+  const viewport = window.visualViewport;
+  return viewport ? viewport.offsetTop + viewport.height : window.innerHeight;
 }
 
 function usePanelBox(open: boolean, host: RefObject<HTMLElement | null>): PanelBox | undefined {
@@ -43,8 +44,8 @@ function usePanelBox(open: boolean, host: RefObject<HTMLElement | null>): PanelB
       return undefined;
     }
     const place = () => {
-      const top = host.current?.closest('nav')?.getBoundingClientRect().bottom ?? 0;
-      setBox({ top, maxHeight: Math.max(0, visualViewportHeight() - top) });
+      const top = Math.max(0, host.current?.closest('nav')?.getBoundingClientRect().bottom ?? 0);
+      setBox({ top, maxHeight: Math.max(0, visibleBottom() - top) });
     };
     place();
     window.addEventListener('resize', place);

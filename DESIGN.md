@@ -163,18 +163,15 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   sheet, and a role that is loading or failed, get the destinations only and no list request, so the search
   field is not drawn. The panel focuses its listbox rather than the search field, so the keyboard does not
   open over the list on a phone; the search input is 16 px so iOS does not zoom.
-- **Below 640 px the trail is a compact top bar.** The same `nav` (in flow, not sticky) keeps the brand
-  mark and the workspace menu at the leading edge and the name menu at the trailing edge, with no
-  hamburger. Between them: on a root screen (Sheets, Campaigns) the two root links as text; on an inner
-  screen a back arrow to the parent (a link through the leave guard, named `Back to <parent>`), the
-  current level as the h1 and the chevron; on a task screen such as Generate only the back arrow and the
-  title, with no chevron; on a single-level screen (Account, Plans, Join, Not found) the title alone, with
-  the mark and the name menu around it. Every control is `--lg-size-control` high. The name menu keeps
-  Account, Plans and Sign out, so no phone screen loses the way to Sheets or Campaigns. The username
-  truncates first, at 6 rem, and the level name takes the free space before it is truncated. At 320 px
-  nothing scrolls horizontally. A sheet's inline-edited name stays editable in the bar without changing
-  its height. The bar keeps its height when the level switcher opens. A resize across 640 px closes an
-  open panel and removes it with the compact bar.
+- **Below 640 px the trail is a compact top bar.** The same `nav`, in flow rather than sticky, with no
+  hamburger. A root screen (Sheets, Campaigns) shows the mark menu, the two root links as text and the name
+  menu. An inner screen shows only a back arrow to the parent (a link through the leave guard, named
+  `Back to <parent>`), the current level as the h1 and the chevron: no mark and no name menu, so the level
+  name takes all the free space before it is truncated. A task screen such as Generate shows only the back
+  arrow and the title. A single-level screen (Account, Plans, Join, Not found) has no parent, so it keeps the
+  mark menu and the name menu around its title. Every control is `--lg-size-control` high, the username
+  truncates at 6 rem, and nothing scrolls horizontally at 320 px. A sheet's inline-edited name stays editable
+  in the bar without changing its height. A resize across 640 px closes any open panel or menu.
   The breakpoint is `40rem` because a media query cannot read a token and the literal scan forbids
   pixel values.
 - **Content keeps a minimum width** (`--lg-size-content-min`, 320 px) and a readable measure

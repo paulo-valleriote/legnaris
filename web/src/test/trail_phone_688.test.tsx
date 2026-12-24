@@ -215,6 +215,20 @@ describe('phone trail: back, current level and chevron', () => {
       expect(state.calls.some((call) => call.endsWith('/campaigns/k1'))).toBe(true),
     );
     expect(state.calls.some((call) => call.includes('/sheets'))).toBe(false);
+    expect(within(opened as HTMLElement).queryByText(message('trail.noMatch'))).toBeNull();
+  });
+
+  it('Edge: a search with no match names it and Enter goes nowhere', async () => {
+    const user = userEvent.setup();
+    mountPhone('/sheets/c1', backend({ siblings: 'two' }));
+    const opened = (await openChevron(user, 'sheet')) as HTMLElement;
+    await waitFor(() => expect(within(opened).getAllByRole('option').length).toBeGreaterThan(3));
+
+    await user.type(within(opened).getByRole('combobox'), 'zzz{Enter}');
+
+    expect(within(opened).getByText(message('trail.noMatch'))).toBeVisible();
+    expect(within(opened).getByRole('option', { name: /Back to/ })).toBeVisible();
+    expect(panel()).not.toBeNull();
   });
 
   it('Error: a failed campaign role still opens the destinations, with no list request', async () => {

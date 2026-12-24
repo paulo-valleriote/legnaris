@@ -96,8 +96,9 @@ export function SwitcherPanel({
   const rows = useMemo(() => flattenRows([...visible, ...pinnedGroups]), [visible, pinnedGroups]);
   const explicitIndex = rows.findIndex((row) => row.id === activeRowId);
   const currentIndex = rows.findIndex((row) => row.current);
-  const activeIndex =
-    rows.length === 0 ? -1 : explicitIndex === -1 ? Math.max(0, currentIndex) : explicitIndex;
+  const visibleRows = flattenRows(visible).length;
+  const defaultIndex = currentIndex === -1 && visibleRows > 0 ? 0 : currentIndex;
+  const activeIndex = explicitIndex === -1 ? defaultIndex : explicitIndex;
   const active = activeIndex === -1 ? undefined : rows[activeIndex];
 
   const optionId = (index: number) => `${baseId}-option-${index}`;
@@ -160,7 +161,8 @@ export function SwitcherPanel({
       </button>
     );
   };
-  const visibleRows = flattenRows(visible).length;
+  const nothingListed =
+    status === 'ready' && visibleRows === 0 && (pinned === undefined || query.trim() !== '');
 
   return (
     <div ref={rootRef} className={classes('lg-switcher', className)} style={style}>
@@ -197,15 +199,16 @@ export function SwitcherPanel({
           retryLabel={copy.retry}
         />
       ) : null}
+      {nothingListed ? (
+        <p className="lg-switcher__status lg-switcher__empty">{copy.noMatch}</p>
+      ) : null}
       <div
         ref={listRef}
         id={listboxId}
         role="listbox"
         tabIndex={-1}
         aria-label={copy.listLabel}
-        aria-activedescendant={
-          searchable || active === undefined ? undefined : optionId(activeIndex)
-        }
+        aria-activedescendant={active === undefined ? undefined : optionId(activeIndex)}
         className="lg-switcher__list"
         onKeyDown={onKeyDown}
         onMouseMove={(event) => {
@@ -247,9 +250,6 @@ export function SwitcherPanel({
           onRetry={onRetry}
           retryLabel={copy.retry}
         />
-      ) : null}
-      {status === 'ready' && visibleRows === 0 ? (
-        <p className="lg-switcher__status lg-switcher__empty">{copy.noMatch}</p>
       ) : null}
     </div>
   );

@@ -37,10 +37,9 @@ export function useDisclosure(
     if (!open) {
       return undefined;
     }
-    const panel = panelRef.current;
     const trigger = triggerRef.current;
     if (focusFirst) {
-      panel?.querySelector<HTMLElement>(FIRST_ITEM)?.focus();
+      panelRef.current?.querySelector<HTMLElement>(FIRST_ITEM)?.focus();
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
@@ -52,7 +51,10 @@ export function useDisclosure(
     };
     const onClick = (event: MouseEvent) => {
       const target = event.target;
-      if (target instanceof Node && (panel?.contains(target) || trigger?.contains(target))) {
+      if (
+        target instanceof Node &&
+        (panelRef.current?.contains(target) || trigger?.contains(target))
+      ) {
         return;
       }
       setOpen(false);

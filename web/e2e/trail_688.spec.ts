@@ -134,30 +134,86 @@ test.describe('phone trail: back, current level and full-width switcher (LGN-688
 
     await expect(page.getByRole('link', { name: BACK_NAME })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Switch sheet' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Hamburger menu' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Workspace menu' })).toHaveCount(0);
+    await expect(page.locator('.lg-trail__name')).toHaveCount(0);
     await expectNoHorizontalScroll(page);
 
     for (const control of [
       page.getByRole('link', { name: BACK_NAME }),
       page.getByRole('button', { name: 'Switch sheet' }),
-      page.getByRole('button', { name: 'Workspace menu' }),
     ]) {
       const box = await control.boundingBox();
       expect(box?.height ?? 0).toBeGreaterThanOrEqual(44);
     }
   });
 
-  test('Edge: at 320 px everything fits and the username truncates before the level name', async ({
+  test('Edge: at 320 px a long name fills the bar between back and chevron, then truncates', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 568 });
     await routeCampaign(page, 'gm');
+    const name = 'Seraphina Nightbreeze of the Ashen Vale';
+    await page.route(`**/v1/campaigns/${CAMPAIGN_ID}/sheets/${FIFTH_SHEET_ID}`, (route) =>
+      route.fulfill({ json: { data: sheetFor(FIFTH_SHEET_ID, name) } }),
+    );
     await page.goto(SHEET_URL);
-    await expect(page.getByRole('heading', { name: 'Brenna', level: 1 })).toBeVisible();
+    const heading = page.getByRole('heading', { name, level: 1 });
+    await expect(heading).toBeVisible();
 
     await expectNoHorizontalScroll(page);
-    const title = await page.getByRole('heading', { name: 'Brenna', level: 1 }).boundingBox();
-    expect(title?.width ?? 0).toBeGreaterThan(0);
+    const title = await heading.boundingBox();
+    expect(title?.width ?? 0).toBeGreaterThanOrEqual(176);
+    expect(title?.height ?? 99).toBeLessThanOrEqual(44);
+  });
+
+  for (const path of ['/sheets', '/campaigns']) {
+    test(`Edge: the root screen ${path} fits 320 px with a 50-character username`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width: 320, height: 568 });
+      await routeCampaign(page, 'gm');
+      await page.route('**/v1/auth/me', (route) =>
+        route.fulfill({
+          json: {
+            data: {
+              id: MEMBER_ID,
+              email: 'mara@example.test',
+              username: 'm'.repeat(50),
+              email_verified: true,
+              created_at: TIMESTAMP,
+            },
+          },
+        }),
+      );
+      await page.goto(path);
+      const nav = page.getByRole('navigation');
+      await expect(nav.locator('.lg-trail__name')).toContainText('mmm');
+      await expectNoHorizontalScroll(page);
+      for (const label of ['Sheets', 'Campaigns']) {
+        const link = nav.getByRole('link', { name: label });
+        await expect(link).toBeInViewport({ ratio: 1 });
+        expect(await link.evaluate((node) => node.scrollWidth - node.clientWidth)).toBe(0);
+      }
+      await expect(nav.locator('.lg-trail__name')).toBeInViewport({ ratio: 1 });
+    });
+  }
+
+  test('Edge: an own sheet opens at the top in landscape, with its name at the leading edge', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 568, height: 320 });
+    await routeCampaign(page, 'gm');
+    await page.route(`**/v1/sheets/${FIFTH_SHEET_ID}`, (route) =>
+      route.fulfill({ json: { data: { ...FIFTH_SHEET, campaign_id: undefined } } }),
+    );
+    await page.goto(`/sheets/${FIFTH_SHEET_ID}`);
+    await expect(page.getByTestId('sheet-play')).toBeVisible();
+    await expect(page.locator('nav.lg-nav')).toBeInViewport({ ratio: 1 });
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    const align = await page
+      .locator('.lg-trail__title .lg-inline-edit')
+      .evaluate((node) => getComputedStyle(node).textAlign);
+    expect(align).toBe('start');
   });
 
   test('Edge: the panel stays in a landscape viewport and scrolls inside', async ({ page }) => {
@@ -170,7 +226,9 @@ test.describe('phone trail: back, current level and full-width switcher (LGN-688
     await expect(panel).toBeVisible();
     const box = await panel.boundingBox();
     expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(320);
-    await expect(page.getByRole('option', { name: 'Account' })).toBeVisible();
+    expect(box?.width).toBe(568);
+    await page.keyboard.press('End');
+    await expect(page.getByRole('option', { name: 'Account' })).toBeInViewport({ ratio: 0.95 });
   });
 
   test('Happy path: the GM NPC panel lists the destinations and the Account row', async ({
@@ -182,6 +240,12 @@ test.describe('phone trail: back, current level and full-width switcher (LGN-688
     await page.getByRole('button', { name: 'Switch sheet' }).click();
 
     await expect(page.getByRole('option', { name: `Back to ${CAMPAIGN_NAME}` })).toBeVisible();
+
+    const search = page.getByRole('combobox', { name: 'Search sheets' });
+    await search.click();
+    await search.fill('bren');
+    await expect(page.getByRole('option', { name: /Goblin/ })).toHaveCount(0);
+    await expect(page.getByRole('option', { name: /Brenna/ })).toBeVisible();
     await expect(page.getByRole('option', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('option', { name: 'Account' })).toBeVisible();
   });
@@ -194,6 +258,7 @@ test.describe('phone trail: back, current level and full-width switcher (LGN-688
 
     await expect(page.locator('.lg-switcher--phone')).toBeVisible();
     await expect(page.getByRole('combobox')).toHaveCount(0);
+    await expect(page.getByText('No match')).toHaveCount(0);
     await expect(page.getByRole('option', { name: 'Account' })).toBeVisible();
   });
 

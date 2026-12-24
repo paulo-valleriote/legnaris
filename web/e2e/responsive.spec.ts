@@ -104,11 +104,12 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
       expect(navBox!.width).toBe(phone.width);
       expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(mainBox!.y);
       await expect(nav.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+      await expect(nav.getByRole('button', { name: 'Switch sheet' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Workspace menu' })).toHaveCount(0);
 
       for (const control of [
         nav.getByRole('link', { name: /^Back to / }),
         nav.getByRole('button', { name: 'Switch sheet' }),
-        nav.getByRole('button', { name: 'Workspace menu' }),
       ]) {
         await expect(control).toBeVisible();
         const box = await control.boundingBox();

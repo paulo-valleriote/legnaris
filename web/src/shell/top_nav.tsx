@@ -5,5 +5,5 @@ import { useSessionNav } from './session_nav';
 export function TopNav() {
   const compact = useCompactNav();
   const session = useSessionNav();
-  return <TrailBar session={session} compact={compact} />;
+  return <TrailBar key={compact ? 'phone' : 'wide'} session={session} compact={compact} />;
 }
