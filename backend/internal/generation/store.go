@@ -31,6 +31,11 @@ const (
 	fieldCatalogVersion = "catalog_version"
 	fieldModel          = "model"
 	fieldSpellSeed      = "spell_seed"
+	fieldDiscardedAt    = "discarded_at"
+	operatorExists      = "$exists"
+	operatorNotEqual    = "$ne"
+	fieldConcept        = "concept"
+	fieldFinishedAt     = "finished_at"
 	operatorSet         = "$set"
 	operatorUnset       = "$unset"
 	operatorInc         = "$inc"
@@ -81,7 +86,7 @@ func (s *MongoStore) ActiveByUser(ctx context.Context, userID string) (string, b
 
 func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Document, error) {
 	var doc Document
-	filter := bson.D{{Key: fieldID, Value: id}, {Key: fieldUserID, Value: userID}}
+	filter := bson.D{{Key: fieldID, Value: id}, {Key: fieldUserID, Value: userID}, notDiscarded()}
 	err := s.generations.FindOne(ctx, filter).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return Document{}, ErrNotFound
@@ -90,6 +95,45 @@ func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Document
 		return Document{}, fmt.Errorf("find generation: %w", err)
 	}
 	return doc, nil
+}
+
+func (s *MongoStore) NewestNotFailed(ctx context.Context, userID string) (Document, bool, error) {
+	var doc Document
+	opts := options.FindOne().SetSort(bson.D{{Key: fieldCreatedAt, Value: -1}, {Key: fieldID, Value: -1}})
+	filter := bson.D{
+		{Key: fieldUserID, Value: userID},
+		{Key: fieldStatus, Value: bson.D{{Key: operatorNotEqual, Value: StatusFailed}}},
+	}
+	err := s.generations.FindOne(ctx, filter, opts).Decode(&doc)
+	if errors.Is(err, mongo.ErrNoDocuments) {
+		return Document{}, false, nil
+	}
+	if err != nil {
+		return Document{}, false, fmt.Errorf("find newest generation: %w", err)
+	}
+	return doc, true, nil
+}
+
+func notDiscarded() bson.E {
+	return bson.E{Key: fieldDiscardedAt, Value: bson.D{{Key: operatorExists, Value: false}}}
+}
+
+func (s *MongoStore) Discard(ctx context.Context, userID, id string, now time.Time) (bool, error) {
+	filter := bson.D{
+		{Key: fieldID, Value: id},
+		{Key: fieldUserID, Value: userID},
+		{Key: fieldStatus, Value: StatusSucceeded},
+		notDiscarded(),
+	}
+	update := bson.D{
+		{Key: operatorSet, Value: bson.D{{Key: fieldDiscardedAt, Value: now}}},
+		{Key: operatorUnset, Value: bson.D{{Key: fieldValues, Value: ""}, {Key: fieldConcept, Value: ""}}},
+	}
+	res, err := s.generations.UpdateOne(ctx, filter, update)
+	if err != nil {
+		return false, fmt.Errorf("discard generation: %w", err)
+	}
+	return res.MatchedCount == 1, nil
 }
 
 func (s *MongoStore) ListBySheet(ctx context.Context, sheetID string, from, to time.Time) ([]Document, error) {
@@ -124,6 +168,7 @@ func (s *MongoStore) MarkAccepted(ctx context.Context, userID, id, sheetID strin
 		{Key: fieldID, Value: id},
 		{Key: fieldUserID, Value: userID},
 		{Key: fieldStatus, Value: StatusSucceeded},
+		notDiscarded(),
 	}
 	update := bson.D{
 		{Key: operatorSet, Value: bson.D{{Key: fieldStatus, Value: StatusAccepted}, {Key: fieldSheetID, Value: sheetID}}},
@@ -188,7 +233,7 @@ func (s *MongoStore) claimOne(ctx context.Context, now, leaseUntil time.Time) (D
 		{Key: fieldStatus, Value: StatusQueued},
 		{Key: fieldCreatedAt, Value: bson.D{{Key: operatorLte, Value: now.Add(-RepublishAge)}}},
 		{Key: "$or", Value: bson.A{
-			bson.D{{Key: fieldPublishLease, Value: bson.D{{Key: "$exists", Value: false}}}},
+			bson.D{{Key: fieldPublishLease, Value: bson.D{{Key: operatorExists, Value: false}}}},
 			bson.D{{Key: fieldPublishLease, Value: bson.D{{Key: operatorLte, Value: now}}}},
 		}},
 	}

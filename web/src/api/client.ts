@@ -112,6 +112,7 @@ export interface ApiClient {
   createGeneration(input: CreateGenerationInput): Promise<string>;
   getGeneration(id: string): Promise<Generation>;
   acceptGeneration(id: string, input: AcceptGenerationInput): Promise<AcceptedGeneration>;
+  discardGeneration(id: string): Promise<void>;
   previewTemplate(
     templateId: string,
     changeSet: Record<string, unknown>,
@@ -331,6 +332,8 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         JSON.stringify({ sheet_name: input.sheetName, values: input.values }),
         parseAcceptedGeneration,
       ),
+    discardGeneration: (id) =>
+      caller.callNoContent('DELETE', `/generations/${encodeURIComponent(id)}`, undefined),
     previewTemplate: (templateId, changeSet) =>
       caller.call(
         'POST',

@@ -25,6 +25,7 @@ function planUsage(
     consentVersion: null,
     llmConsentRequired: false,
     activeGenerationId: null,
+    pendingGenerationId: null,
     billing: {
       subscriptionStatus,
       currentPeriodEnd: null,

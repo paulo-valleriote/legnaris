@@ -1,43 +1,41 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { failureCopy, generationErrorKind } from '../api/error_mapper';
+import { failureCopy, failureMessage, generationErrorKind } from '../api/error_mapper';
 import { DomainFailure } from '../api/errors';
 import type { Generation } from '../api/models/generation';
 import type { GenerationThreat } from '../api/client';
 import type { SheetKind } from '../api/models/plan';
-import type { TemplateDetail } from '../api/models/template';
-import { valueAtPath } from '../api/models/sheet';
 import { useApiClient } from '../app/providers';
 import { PLAN_QUERY_KEY, usePlanUsage, useTemplateDetail } from '../catalog/queries';
-import { setPathValue } from '../engine/sheet_defaults';
-import { SheetForm } from '../engine/sheet_form';
 import { PrivacyDialog } from '../legal/privacy_dialog';
 import { generationCopy, message, messageWith } from '../l10n/strings';
-import { registerLeaveGuard, requestLeave } from '../shell/leave_guard';
+import { registerLeaveGuard } from '../shell/leave_guard';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { Field } from '../ui/field';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
 import { Select } from '../ui/select';
-import { ErrorState } from '../ui/state';
-import { TemplateName } from '../catalog/template_name';
+import { ErrorState, LoadingState } from '../ui/state';
 import {
   POLL_INTERVAL_MS,
-  conceptLength,
   conceptState,
   decideWait,
   generationKind,
   isFreePlan,
-  mergeCascade,
-  previewDelay,
+  isTransientFailure,
   trimConcept,
 } from './generation_flow';
+import { ConceptFields } from './concept_fields';
 import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
 import type { ConsentDisclosure } from './llm_consent';
 import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './party_level_store';
+import { PendingGenerationNotice } from './pending_generation_notice';
+import { alreadyInCopy } from './pending_copy';
+import { ReviewSheet } from './review_sheet';
+import type { ReviewSaveInput } from './review_sheet';
 import { UpgradeDialog } from './upgrade_dialog';
+import { ConceptCard, PollErrorView, TimedOutView, WaitingView } from './waiting_view';
 import './generate.css';
 
 const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
@@ -52,53 +50,153 @@ const THREAT_OPTIONS = THREATS.map((threat) => ({
   label: message(`generate.threat.${threat}` as const),
 }));
 
+interface Prefill {
+  readonly concept: string;
+  readonly partyLevel: number | undefined;
+  readonly threat: GenerationThreat | undefined;
+}
+
+interface Submission {
+  readonly concept: string;
+  readonly partyLevel: number;
+  readonly threat: GenerationThreat;
+}
+
 interface PreviewState {
   readonly generationId: string;
   readonly sheetKind: SheetKind;
   readonly values: Record<string, unknown>;
-  readonly edits: Record<string, unknown>;
-  readonly revision: number;
   readonly suggestedName: string;
-  readonly sheetName: string;
-  readonly nameTouched: boolean;
   readonly dirty: boolean;
-  readonly accepting: boolean;
-  readonly acceptError: string | undefined;
-  readonly previewError: string | undefined;
+  readonly prefill: Prefill | undefined;
+}
+
+interface WaitClock {
+  readonly since: number;
+  readonly sinceFixed: boolean;
+  readonly concept: string | undefined;
 }
 
 type Step =
   | { readonly kind: 'concept' }
-  | { readonly kind: 'waiting'; readonly generationId: string; readonly startedAt: number }
-  | { readonly kind: 'timedOut'; readonly generationId: string }
-  | { readonly kind: 'failed'; readonly copy: string }
-  | { readonly kind: 'alreadyAccepted'; readonly sheetKind: SheetKind }
+  | {
+      readonly kind: 'waiting';
+      readonly generationId: string;
+      readonly startedAt: number;
+      readonly clock: WaitClock;
+    }
+  | { readonly kind: 'timedOut'; readonly generationId: string; readonly clock: WaitClock }
+  | {
+      readonly kind: 'pollError';
+      readonly generationId: string;
+      readonly clock: WaitClock;
+      readonly copy: string;
+    }
+  | { readonly kind: 'failed'; readonly body: string; readonly prefill: Prefill | undefined }
+  | {
+      readonly kind: 'alreadyAccepted';
+      readonly sheetKind: SheetKind;
+      readonly sheetId: string | undefined;
+      readonly name: string | undefined;
+    }
   | { readonly kind: 'error'; readonly copy: string }
   | ({ readonly kind: 'preview' } & PreviewState);
 
-function stepForGeneration(generation: Generation): Step {
+function threatOf(value: string | undefined): GenerationThreat | undefined {
+  return THREATS.find((threat) => threat === value);
+}
+
+function prefillOf(
+  generation: Generation,
+  fallbackConcept: string | undefined,
+): Prefill | undefined {
+  const concept = generation.concept ?? fallbackConcept;
+  if (concept === undefined || concept.trim() === '') {
+    return undefined;
+  }
+  return {
+    concept,
+    partyLevel: generation.partyLevel,
+    threat: threatOf(generation.threat),
+  };
+}
+
+function failedBody(errorCode: string | undefined): string {
+  const kind = generationErrorKind(errorCode);
+  return kind === 'generationFailed' ? message('generate.failedRefunded') : failureMessage(kind);
+}
+
+function nameOf(generation: Generation): string | undefined {
+  const identity = generation.values?.['identity'];
+  const valueName =
+    typeof identity === 'object' && identity !== null && 'name' in identity
+      ? identity.name
+      : undefined;
+  for (const candidate of [valueName, generation.suggestedName]) {
+    if (typeof candidate === 'string' && candidate.trim() !== '') {
+      return candidate.trim();
+    }
+  }
+  return undefined;
+}
+
+function stepForGeneration(generation: Generation, fallbackConcept: string | undefined): Step {
   if (generation.status === 'accepted') {
-    return { kind: 'alreadyAccepted', sheetKind: generation.kind };
+    return {
+      kind: 'alreadyAccepted',
+      sheetKind: generation.kind,
+      sheetId: generation.sheetId,
+      name: nameOf(generation),
+    };
   }
   if (generation.status === 'failed' || generation.values === undefined) {
-    const kind = generationErrorKind(generation.errorCode);
-    return { kind: 'failed', copy: failureCopy(new DomainFailure({ kind })) };
+    return {
+      kind: 'failed',
+      body: failedBody(generation.errorCode),
+      prefill: prefillOf(generation, fallbackConcept),
+    };
   }
   return {
     kind: 'preview',
     generationId: generation.id,
     sheetKind: generation.kind,
     values: structuredClone(generation.values),
-    edits: {},
-    revision: 0,
     suggestedName: generation.suggestedName ?? '',
-    sheetName: '',
-    nameTouched: false,
     dirty: false,
-    accepting: false,
-    acceptError: undefined,
-    previewError: undefined,
+    prefill: prefillOf(generation, fallbackConcept),
   };
+}
+
+function resumeClock(): WaitClock {
+  return { since: Date.now(), sinceFixed: false, concept: undefined };
+}
+
+function observeWait(clock: WaitClock, generation: Generation, now: number): WaitClock {
+  const created = generation.createdAt;
+  const useCreated = !clock.sinceFixed && created !== undefined && created.getTime() <= now;
+  return {
+    since: useCreated ? created.getTime() : clock.since,
+    sinceFixed: clock.sinceFixed || useCreated,
+    concept: clock.concept ?? generation.concept,
+  };
+}
+
+function liveCopy(kind: Step['kind']): string {
+  switch (kind) {
+    case 'waiting':
+      return message('generate.live.started');
+    case 'timedOut':
+      return message('generate.live.stillWorking');
+    case 'preview':
+      return message('generate.live.ready');
+    case 'failed':
+      return message('generate.live.failed');
+    case 'concept':
+    case 'alreadyAccepted':
+    case 'pollError':
+    case 'error':
+      return '';
+  }
 }
 
 function generationIdFromState(state: unknown): string | undefined {
@@ -107,25 +205,6 @@ function generationIdFromState(state: unknown): string | undefined {
   }
   const id = state.generationId;
   return typeof id === 'string' && id !== '' ? id : undefined;
-}
-
-function deltaOf(edits: Record<string, unknown>): Record<string, unknown> {
-  const delta: Record<string, unknown> = {};
-  for (const [path, value] of Object.entries(edits)) {
-    setPathValue(delta, path, value);
-  }
-  return delta;
-}
-
-function applyEdits(
-  values: Record<string, unknown>,
-  edits: Record<string, unknown>,
-): Record<string, unknown> {
-  const next = structuredClone(values);
-  for (const [path, value] of Object.entries(edits)) {
-    setPathValue(next, path, value);
-  }
-  return next;
 }
 
 function ConsentDialog({
@@ -206,7 +285,7 @@ export function GenerateScreen() {
     const handedOver = generationIdFromState(location.state);
     return handedOver === undefined
       ? { kind: 'concept' }
-      : { kind: 'waiting', generationId: handedOver, startedAt: Date.now() };
+      : { kind: 'waiting', generationId: handedOver, startedAt: Date.now(), clock: resumeClock() };
   });
   const [concept, setConcept] = useState('');
   const [levelStorage] = useState(() => browserPartyLevelStorage());
@@ -218,14 +297,16 @@ export function GenerateScreen() {
   const [consentOpen, setConsentOpen] = useState(false);
   const [consentBusy, setConsentBusy] = useState(false);
   const [consentError, setConsentError] = useState<string | undefined>(undefined);
+  const [pendingSubmission, setPendingSubmission] = useState<Submission | undefined>(undefined);
   const [leaveProceed, setLeaveProceed] = useState<(() => void) | undefined>(undefined);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [draftGone, setDraftGone] = useState(false);
 
   const dirtyRef = useRef(false);
-  dirtyRef.current = step.kind === 'preview' && step.dirty;
-  const latestRef = useRef<Step>(step);
-  latestRef.current = step;
-  const lastPreviewAt = useRef<number | undefined>(undefined);
+  const reviewDirty = step.kind === 'preview' && step.dirty;
+  useLayoutEffect(() => {
+    dirtyRef.current = reviewDirty;
+  }, [reviewDirty]);
 
   useEffect(
     () =>
@@ -233,6 +314,12 @@ export function GenerateScreen() {
         intercepts: () => dirtyRef.current,
         requestLeave: (proceed) => setLeaveProceed(() => proceed),
       }),
+    [],
+  );
+
+  const onReviewDirty = useCallback(
+    (dirty: boolean) =>
+      setStep((current) => (current.kind === 'preview' ? { ...current, dirty } : current)),
     [],
   );
 
@@ -251,8 +338,22 @@ export function GenerateScreen() {
       try {
         generation = await client.getGeneration(waitingId);
       } catch (error: unknown) {
-        if (!cancelled) {
-          setStep({ kind: 'error', copy: failureCopy(error) });
+        if (!cancelled && error instanceof DomainFailure && error.kind === 'notFound') {
+          setStep({ kind: 'concept' });
+          setDraftGone(true);
+          void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+        } else if (!cancelled) {
+          const copy = failureCopy(error);
+          setStep((current) =>
+            isTransientFailure(error)
+              ? {
+                  kind: 'pollError',
+                  generationId: waitingId,
+                  clock: current.kind === 'waiting' ? current.clock : resumeClock(),
+                  copy,
+                }
+              : { kind: 'error', copy },
+          );
         }
         return;
       }
@@ -262,11 +363,30 @@ export function GenerateScreen() {
       setKnownKind(generation.kind);
       const outcome = decideWait(generation, Date.now() - waitingStart);
       if (outcome === 'keepWaiting') {
+        setStep((current) =>
+          current.kind === 'waiting'
+            ? { ...current, clock: observeWait(current.clock, generation, Date.now()) }
+            : current,
+        );
         timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
       } else if (outcome === 'timedOut') {
-        setStep({ kind: 'timedOut', generationId: waitingId });
+        setStep((current) => ({
+          kind: 'timedOut',
+          generationId: waitingId,
+          clock: observeWait(
+            current.kind === 'waiting' ? current.clock : resumeClock(),
+            generation,
+            Date.now(),
+          ),
+        }));
       } else {
-        setStep(stepForGeneration(generation));
+        setStep((current) =>
+          stepForGeneration(
+            generation,
+            current.kind === 'waiting' ? current.clock.concept : undefined,
+          ),
+        );
+        void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       }
     };
 
@@ -277,60 +397,43 @@ export function GenerateScreen() {
         clearTimeout(timer);
       }
     };
-  }, [client, waitingId, waitingStart]);
-
-  const previewRevision = step.kind === 'preview' ? step.revision : 0;
+  }, [client, queryClient, waitingId, waitingStart]);
 
   useEffect(() => {
-    if (previewRevision === 0) {
-      return undefined;
+    if (generationIdFromState(location.state) !== undefined) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
     }
-    const timer = setTimeout(
-      () => {
-        const current = latestRef.current;
-        if (current.kind !== 'preview') {
-          return;
-        }
-        const sentRevision = current.revision;
-        const delta = deltaOf(current.edits);
-        lastPreviewAt.current = Date.now();
-        const isCurrent = (state: Step) =>
-          state.kind === 'preview' && state.revision === sentRevision;
-        client.previewTemplate(templateId, delta).then(
-          (cascade) =>
-            setStep((state) =>
-              isCurrent(state) && state.kind === 'preview'
-                ? {
-                    ...state,
-                    values: applyEdits(mergeCascade(state.values, cascade), state.edits),
-                    previewError: undefined,
-                  }
-                : state,
-            ),
-          () =>
-            setStep((state) =>
-              isCurrent(state) && state.kind === 'preview'
-                ? { ...state, previewError: message('generate.previewFailed') }
-                : state,
-            ),
-        );
-      },
-      previewDelay(lastPreviewAt.current, Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [client, templateId, previewRevision]);
+  }, [location.pathname, location.search, location.state, navigate]);
 
-  function startWaiting(generationId: string) {
-    setKnownKind(queryKind);
-    setStep({ kind: 'waiting', generationId, startedAt: Date.now() });
-  }
+  const startWaiting = useCallback(
+    (generationId: string, clock: WaitClock = resumeClock()) => {
+      setDraftGone(false);
+      setKnownKind(queryKind);
+      setStep({ kind: 'waiting', generationId, startedAt: Date.now(), clock });
+    },
+    [queryKind],
+  );
 
-  async function handleSubmitFailure(error: unknown) {
+  const handedOverKey = useRef(location.key);
+  useEffect(() => {
+    const handedOver = generationIdFromState(location.state);
+    if (handedOverKey.current === location.key || handedOver === undefined) {
+      return;
+    }
+    handedOverKey.current = location.key;
+    startWaiting(handedOver);
+  }, [location.key, location.state, startWaiting]);
+
+  async function handleSubmitFailure(error: unknown, submission: Submission) {
     if (error instanceof DomainFailure && error.kind === 'planUpgradeRequired') {
       setUpgradeOpen(true);
       return;
     }
     if (error instanceof DomainFailure && error.kind === 'llmConsentRequired') {
+      setPendingSubmission(submission);
       setConsentOpen(true);
       return;
     }
@@ -354,35 +457,64 @@ export function GenerateScreen() {
     setSubmitError(failureCopy(error));
   }
 
-  async function submitConcept() {
+  async function submitConcept(submission: Submission) {
     setSubmitting(true);
     setSubmitError(undefined);
     try {
       const generationId = await client.createGeneration({
         templateId,
         kind: queryKind,
-        concept: trimConcept(concept),
-        ...(queryKind === 'character' ? {} : { partyLevel, threat }),
+        concept: submission.concept,
+        ...(queryKind === 'character'
+          ? {}
+          : { partyLevel: submission.partyLevel, threat: submission.threat }),
       });
       setSubmitting(false);
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-      startWaiting(generationId);
+      startWaiting(generationId, {
+        since: Date.now(),
+        sinceFixed: true,
+        concept: submission.concept,
+      });
     } catch (error: unknown) {
       setSubmitting(false);
-      await handleSubmitFailure(error);
+      await handleSubmitFailure(error, submission);
     }
   }
 
-  function onGenerate() {
+  function requestGeneration(submission: Submission) {
     if (isFreePlan(plan.data)) {
       setUpgradeOpen(true);
       return;
     }
     if (plan.data?.llmConsentRequired === true) {
+      setPendingSubmission(submission);
       setConsentOpen(true);
       return;
     }
-    void submitConcept();
+    void submitConcept(submission);
+  }
+
+  function onGenerate() {
+    requestGeneration({ concept: trimConcept(concept), partyLevel, threat });
+  }
+
+  function tryAgain(prefill: Prefill | undefined) {
+    if (prefill === undefined) {
+      toConcept(undefined);
+      return;
+    }
+    const level = prefill.partyLevel ?? partyLevel;
+    const nextThreat = prefill.threat ?? threat;
+    setConcept(prefill.concept);
+    setPartyLevel(level);
+    setThreat(nextThreat);
+    setStep({ kind: 'concept' });
+    requestGeneration({
+      concept: trimConcept(prefill.concept),
+      partyLevel: level,
+      threat: nextThreat,
+    });
   }
 
   async function onAcceptConsent() {
@@ -393,78 +525,46 @@ export function GenerateScreen() {
       await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       setConsentBusy(false);
       setConsentOpen(false);
-      void submitConcept();
+      const submission = pendingSubmission;
+      setPendingSubmission(undefined);
+      if (submission !== undefined) {
+        void submitConcept(submission);
+      }
     } catch (error: unknown) {
       setConsentBusy(false);
       setConsentError(failureCopy(error));
     }
   }
 
-  function updatePreview(update: (current: PreviewState) => PreviewState) {
-    setStep((current) =>
-      current.kind === 'preview' ? { kind: 'preview', ...update(current) } : current,
-    );
+  async function onSave(preview: PreviewState, input: ReviewSaveInput) {
+    const accepted = await client.acceptGeneration(preview.generationId, input);
+    await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+    navigate(`/sheets/${accepted.sheetId}`);
   }
 
-  function onEdit(path: string, value: unknown) {
-    updatePreview((current) => {
-      const values = structuredClone(current.values);
-      setPathValue(values, path, value);
-      return {
-        ...current,
-        values,
-        edits: { ...current.edits, [path]: value },
-        revision: current.revision + 1,
-        dirty: true,
-      };
-    });
-  }
-
-  async function onAccept(preview: PreviewState, name: string) {
-    if (name === '') {
-      return;
+  function toConcept(prefill: Prefill | undefined) {
+    setConcept(prefill?.concept ?? '');
+    if (prefill?.partyLevel !== undefined) {
+      setPartyLevel(prefill.partyLevel);
     }
-    updatePreview((current) => ({ ...current, accepting: true, acceptError: undefined }));
-    try {
-      const accepted = await client.acceptGeneration(preview.generationId, {
-        sheetName: name,
-        values: preview.values,
-      });
-      await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-      navigate(`/sheets/${accepted.sheetId}`);
-    } catch (error: unknown) {
-      updatePreview((current) => ({
-        ...current,
-        accepting: false,
-        acceptError: failureCopy(error),
-      }));
+    if (prefill?.threat !== undefined) {
+      setThreat(prefill.threat);
     }
-  }
-
-  function toConcept() {
     setStep({ kind: 'concept' });
   }
 
-  function onRegenerate() {
-    requestLeave(toConcept);
+  function startAnother() {
+    toConcept(undefined);
   }
 
   const state = conceptState(concept);
-  const length = conceptLength(concept);
   const canSubmit = state === 'ok' && !submitting;
-  const activeId = plan.data?.activeGenerationId ?? null;
   const copyKind: SheetKind =
     step.kind === 'preview' || step.kind === 'alreadyAccepted'
       ? step.sheetKind
       : step.kind === 'concept'
         ? queryKind
         : knownKind;
-  const counterTone =
-    state === 'tooLong'
-      ? ' lg-generate__counter--danger'
-      : state === 'tooShort' && length > 0
-        ? ' lg-generate__counter--warning'
-        : '';
   const submitBlockedReason =
     submitting || state === 'tooLong'
       ? undefined
@@ -479,26 +579,23 @@ export function GenerateScreen() {
         backTo="/"
         backLabel={message('generate.backToCatalog')}
       />
+      <p className="lg-visually-hidden" aria-live="polite">
+        {liveCopy(step.kind)}
+      </p>
       {step.kind === 'concept' && (
         <section
           className="lg-generate__step"
           aria-label={generationCopy('generate.title', copyKind)}
         >
-          {activeId !== null && (
-            <Notice
-              tone="info"
-              live="polite"
-              action={
-                <Button
-                  variant="secondary"
-                  label={message('generate.resumeOpen')}
-                  onClick={() => startWaiting(activeId)}
-                />
-              }
-            >
-              {generationCopy('generation.resumeNotice', copyKind)}
+          {draftGone ? (
+            <Notice tone="info" live="polite">
+              {message('generate.draftGone')}
             </Notice>
-          )}
+          ) : null}
+          <PendingGenerationNotice
+            here={{ templateId, kind: queryKind }}
+            onOpenHere={(generationId) => startWaiting(generationId)}
+          />
           {queryKind === 'character' ? null : (
             <div className="lg-generate__pair">
               <div className="lg-generate__field">
@@ -527,34 +624,7 @@ export function GenerateScreen() {
               </div>
             </div>
           )}
-          <div className="lg-generate__field">
-            <Field
-              label={generationCopy('generate.conceptLabel', copyKind)}
-              id="generate-concept"
-              multiline
-              rows={6}
-              value={concept}
-              onChange={setConcept}
-              hint={generationCopy('generate.conceptExample', copyKind)}
-              error={state === 'tooLong' ? message('generate.tooLong') : undefined}
-              describedBy="generate-concept-language generate-concept-count"
-            />
-            <div className="lg-generate__meta">
-              <div className="lg-generate__helpers">
-                <p id="generate-concept-language" className="lg-generate__helper">
-                  {message('generate.languageNote')}
-                </p>
-              </div>
-              <p
-                id="generate-concept-count"
-                className={`lg-generate__counter${counterTone}`}
-                data-testid="generate-concept-count"
-              >
-                {messageWith('generate.counter', { count: length })}
-                {state === 'tooShort' && length > 0 && ` ${message('generate.tooShort')}`}
-              </p>
-            </div>
-          </div>
+          <ConceptFields kind={queryKind} concept={concept} onConcept={setConcept} />
           {submitError !== undefined && (
             <p role="alert" className="lg-generate__error">
               {submitError}
@@ -573,37 +643,69 @@ export function GenerateScreen() {
         </section>
       )}
       {step.kind === 'waiting' && (
-        <section role="status" className="lg-generate__state">
-          <p className="lg-generate__state-text">{generationCopy('generate.waiting', copyKind)}</p>
-          <div className="lg-generate__actions">
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
-          </div>
-        </section>
+        <WaitingView kind={copyKind} concept={step.clock.concept} since={step.clock.since} />
+      )}
+      {step.kind === 'pollError' && (
+        <PollErrorView
+          concept={step.clock.concept}
+          since={step.clock.since}
+          copy={step.copy}
+          onCheckAgain={() => startWaiting(step.generationId, step.clock)}
+        />
       )}
       {step.kind === 'timedOut' && (
-        <section role="status" className="lg-generate__state">
-          <p className="lg-generate__state-text">{generationCopy('generate.timedOut', copyKind)}</p>
-          <div className="lg-generate__actions">
-            <Button
-              variant="secondary"
-              label={message('generate.keepWaiting')}
-              onClick={() => startWaiting(step.generationId)}
-            />
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
-          </div>
-        </section>
+        <TimedOutView
+          kind={copyKind}
+          concept={step.clock.concept}
+          onCheckAgain={() => startWaiting(step.generationId, step.clock)}
+        />
       )}
       {step.kind === 'failed' && (
-        <section className="lg-generate__state">
-          <ErrorState message={step.copy} onRetry={toConcept} />
+        <section className="lg-waiting">
+          <Notice tone="danger" live="polite" className="lg-generate__failed">
+            <span className="lg-generate__failed-title">{message('generate.failedTitle')}</span>
+            <span className="lg-generate__failed-body">{step.body}</span>
+          </Notice>
+          {step.prefill === undefined ? null : (
+            <ConceptCard label={message('generate.conceptKept')} concept={step.prefill.concept} />
+          )}
+          <div className="lg-generate__actions">
+            <Button
+              variant="primary"
+              label={message('generate.tryAgain')}
+              onClick={() => tryAgain(step.prefill)}
+            />
+            {step.prefill === undefined ? null : (
+              <Button
+                variant="secondary"
+                label={message('generate.editConcept')}
+                onClick={() => toConcept(step.prefill)}
+              />
+            )}
+          </div>
         </section>
       )}
       {step.kind === 'alreadyAccepted' && (
         <section role="status" className="lg-generate__state">
-          <p className="lg-generate__state-text">
-            {generationCopy('generate.alreadySaved', copyKind)}
+          <p className="lg-generate__state-heading">
+            {step.name === undefined
+              ? alreadyInCopy(step.sheetKind)
+              : messageWith('generate.alreadyInNamed', { name: step.name })}
           </p>
+          <p className="lg-generate__state-text">{message('generate.alreadyInBody')}</p>
           <div className="lg-generate__actions">
+            {step.sheetId === undefined ? null : (
+              <Button
+                variant="primary"
+                label={message('sheet.ownOpen')}
+                to={`/sheets/${encodeURIComponent(step.sheetId)}`}
+              />
+            )}
+            <Button
+              variant={step.sheetId === undefined ? 'primary' : 'secondary'}
+              label={message('generate.generateAnother')}
+              onClick={startAnother}
+            />
             <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
           </div>
         </section>
@@ -616,18 +718,26 @@ export function GenerateScreen() {
           </div>
         </section>
       )}
-      {step.kind === 'preview' && (
-        <ReviewSection
-          preview={step}
-          fields={template.data?.fields}
+      {step.kind === 'preview' && template.data !== undefined && (
+        <ReviewSheet
+          key={step.generationId}
           template={template.data}
-          onEdit={onEdit}
-          onName={(name) =>
-            updatePreview((current) => ({ ...current, sheetName: name, nameTouched: true }))
-          }
-          onAccept={(name) => void onAccept(step, name)}
-          onRegenerate={onRegenerate}
+          preview={step}
+          onDirtyChange={onReviewDirty}
+          onRegenerate={() => toConcept(step.prefill)}
+          onSave={(input) => onSave(step, input)}
         />
+      )}
+      {step.kind === 'preview' && template.data === undefined && template.isError && (
+        <section className="lg-generate__state">
+          <ErrorState
+            message={failureCopy(template.error)}
+            onRetry={() => void template.refetch()}
+          />
+        </section>
+      )}
+      {step.kind === 'preview' && template.data === undefined && !template.isError && (
+        <LoadingState label={message('common.loading')} />
       )}
       {consentOpen && (
         <ConsentDialog
@@ -639,6 +749,7 @@ export function GenerateScreen() {
           onDecline={() => {
             setConsentOpen(false);
             setConsentError(undefined);
+            setPendingSubmission(undefined);
           }}
         />
       )}
@@ -668,92 +779,5 @@ export function GenerateScreen() {
       />
       <UpgradeDialog open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
-  );
-}
-
-function generatedIdentityName(values: Record<string, unknown>): string {
-  const raw = valueAtPath(values, 'identity.name');
-  return typeof raw === 'string' ? raw.trim() : '';
-}
-
-function ReviewSection({
-  preview,
-  fields,
-  template,
-  onEdit,
-  onName,
-  onAccept,
-  onRegenerate,
-}: {
-  readonly preview: PreviewState;
-  readonly fields: Parameters<typeof SheetForm>[0]['fields'] | undefined;
-  readonly template: TemplateDetail | undefined;
-  readonly onEdit: (path: string, value: unknown) => void;
-  readonly onName: (name: string) => void;
-  readonly onAccept: (name: string) => void;
-  readonly onRegenerate: () => void;
-}) {
-  const generatedName = generatedIdentityName(preview.values);
-  const name =
-    generatedName !== ''
-      ? generatedName
-      : preview.nameTouched
-        ? preview.sheetName
-        : preview.suggestedName;
-  const trimmed = name.trim();
-
-  return (
-    <section
-      className="lg-generate__review"
-      aria-label={generationCopy('generate.previewTitle', preview.sheetKind)}
-      aria-describedby="generate-review-note"
-    >
-      <h2 className="lg-generate__subtitle">
-        {generationCopy('generate.previewTitle', preview.sheetKind)}
-      </h2>
-      {template?.gameSystem !== undefined && (
-        <p className="lg-generate__template">
-          <TemplateName name={template.name} notice={template.gameSystem.notice} />
-        </p>
-      )}
-      <p id="generate-review-note" className="lg-generate__review-note">
-        {generationCopy('generate.previewNote', preview.sheetKind)}
-      </p>
-      <Field
-        label={message('sheet.nameLabel')}
-        id="generate-sheet-name"
-        value={name}
-        hint={generatedName === '' ? undefined : message('generate.nameFromCharacter')}
-        readOnly={generatedName !== ''}
-        required
-        onChange={onName}
-      />
-      {fields !== undefined && (
-        <SheetForm fields={fields} data={preview.values} onChanged={onEdit} />
-      )}
-      {preview.previewError !== undefined && (
-        <p role="status" className="lg-generate__note">
-          {preview.previewError}
-        </p>
-      )}
-      {preview.acceptError !== undefined && (
-        <p role="alert" className="lg-generate__error">
-          {preview.acceptError}
-        </p>
-      )}
-      <div className="lg-generate__actions">
-        <Button
-          variant="primary"
-          label={preview.accepting ? message('generate.accepting') : message('generate.accept')}
-          disabled={trimmed === '' || preview.accepting}
-          loading={preview.accepting}
-          disabledReason={
-            trimmed === '' && !preview.accepting ? message('generate.sheetNameRequired') : undefined
-          }
-          onClick={() => onAccept(trimmed)}
-        />
-        <Button variant="secondary" label={message('generate.regenerate')} onClick={onRegenerate} />
-      </div>
-    </section>
   );
 }

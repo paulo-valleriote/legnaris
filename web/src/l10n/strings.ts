@@ -40,10 +40,9 @@ export function messageWith(key: MessageKey, values: MessageValues): string {
 export type GenerationCopyKey =
   | 'generate.title'
   | 'generate.conceptLabel'
-  | 'generate.conceptExample'
   | 'generation.resumeNotice'
-  | 'generate.waiting'
-  | 'generate.timedOut'
+  | 'generate.generating'
+  | 'generate.stillWorkingBody'
   | 'generate.alreadySaved'
   | 'generate.previewTitle'
   | 'generate.previewNote';

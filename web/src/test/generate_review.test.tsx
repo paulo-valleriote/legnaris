@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PREVIEW_THROTTLE_MS } from '../generate/generation_flow';
-import { message } from '../l10n/strings';
 import {
   BASE_URL,
   GENERATION_ID,
@@ -17,6 +16,7 @@ import {
   routed,
 } from './generate_fixtures';
 import { renderApp } from './render';
+import { ROUTE } from './generate_fixtures';
 import { TEMPLATE_ID, templateDetailPayload } from './sheet_fixtures';
 import { createApiClient } from '../api/client';
 import { QueryClient } from '@tanstack/react-query';
@@ -56,7 +56,7 @@ async function reachReview(
 }
 
 describe('review step name prefill (LGN-196, LGN-233)', () => {
-  it('Happy path: a generated identity.name prevails over the typed Sheet name', async () => {
+  it('Happy path: a generated identity.name prefills the editable Sheet name', async () => {
     const { user, fake } = await reachReview({
       [`GET /generations/${GENERATION_ID}`]: ok({
         ...SUCCEEDED,
@@ -68,8 +68,7 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
 
     const name = screen.getByLabelText('Sheet name');
     expect(name).toHaveValue('Brenna');
-    expect(name).toHaveAttribute('readonly');
-    expect(screen.getByText(message('generate.nameFromCharacter'))).toBeInTheDocument();
+    expect(name).not.toHaveAttribute('readonly');
 
     await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
 
@@ -86,17 +85,14 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
     expect(screen.getByLabelText('Sheet name')).toHaveValue('Aragorn');
   });
 
-  it('Edge: an absent suggested name leaves the Sheet name empty and required', async () => {
+  it('Edge: an absent suggested name leaves the Sheet name empty and Save stays clickable', async () => {
     const withoutSuggestion = { ...SUCCEEDED, suggested_name: undefined };
     await reachReview({
       [`GET /generations/${GENERATION_ID}`]: ok(JSON.parse(JSON.stringify(withoutSuggestion))),
     });
 
     expect(screen.getByLabelText('Sheet name')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
   });
 
   it('Edge: a null suggested name leaves the Sheet name empty, never a placeholder', async () => {
@@ -113,10 +109,7 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
     });
 
     expect(screen.getByLabelText('Sheet name')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
   });
 
   it('Edge: a typed name is kept and not overwritten by the generated one', async () => {
@@ -159,7 +152,7 @@ describe('review step derived values (LGN-196, throttled preview)', () => {
 
     expect(countOf(fake.requests, 'POST', PREVIEW_PATH)).toBe(1);
     const sent = fake.requests.find((request) => request.url.endsWith(PREVIEW_PATH));
-    expect(JSON.parse(sent?.body ?? '{}')).toEqual({ data: { identity: { level: 4 } } });
+    expect(JSON.parse(sent?.body ?? '{}').data.identity.level).toBe(4);
   });
 
   it('Edge: two quick edits send one preview at once and the second only after the window', async () => {
@@ -215,8 +208,9 @@ describe('regenerate (LGN-196, LGN-342)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
 
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
     expect(
-      await screen.findByRole('dialog', { name: 'Leave without saving?' }),
+      within(dialog).getByText('Your changes to this draft will be lost.'),
     ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
   });
@@ -226,7 +220,8 @@ describe('regenerate (LGN-196, LGN-342)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Leave' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Regenerate' }));
 
     expect(await screen.findByLabelText('Describe your character')).toBeInTheDocument();
   });
@@ -261,7 +256,7 @@ describe('resume from the catalog (LGN-196)', () => {
     const user = userEvent.setup();
     renderApp('/', { client, queryClient });
 
-    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Review it' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Review your character' }),
@@ -289,10 +284,10 @@ describe('resume from the catalog (LGN-196)', () => {
     const user = userEvent.setup();
     renderApp('/', { client, queryClient });
 
-    const text = await screen.findByText('A generated enemy is waiting for you.');
+    const text = await screen.findByText('A generated enemy is ready');
     const notice = text.closest('.lg-notice');
     expect(notice).not.toBeNull();
-    await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Open' }));
+    await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Review it' }));
 
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
     expect(countOf(fake.requests, 'POST', '/generations')).toBe(0);
@@ -389,5 +384,163 @@ describe('review step starting-point note', () => {
     expect(await screen.findByText(/We couldn't generate it/)).toBeInTheDocument();
     expect(document.querySelector('.lg-generate__review-note')).toBeNull();
     expect(screen.queryByText(reviewKinds[0].note)).toBeNull();
+  });
+});
+
+describe('review sheet save and name rules (LGN-673)', () => {
+  it('Edge: a blank Sheet name keeps Save clickable, makes no request and asks for a name', async () => {
+    const fake = await reachReviewWithFake({
+      [`GET /generations/${GENERATION_ID}`]: ok({ ...SUCCEEDED, suggested_name: null }),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your sheet a name.');
+    expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(0);
+    expect(screen.getByLabelText('Sheet name')).toHaveFocus();
+  });
+
+  it('Error: a failed save keeps the draft, shows the error and re-enables Save', async () => {
+    const { user, fake } = await reachReview({
+      [`POST /generations/${GENERATION_ID}/accept`]: fail('INTERNAL_ERROR', 500),
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('4');
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
+    expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(1);
+  });
+
+  it('Edge: review edits are never written to browser storage', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    try {
+      await reachReview({ [`POST ${PREVIEW_PATH}`]: ok({}) });
+      const writesBefore = setItem.mock.calls.length;
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+      expect(setItem.mock.calls.length).toBe(writesBefore);
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('Happy path: switching tabs keeps an edit made in another tab', async () => {
+    const { user } = await reachReview();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await user.click(screen.getByRole('tab', { name: 'Ability' }));
+    await user.click(screen.getByRole('tab', { name: 'Identity' }));
+
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('4');
+  });
+});
+
+async function reachReviewWithFake(routes: Record<string, ReturnType<typeof ok>>) {
+  const user = userEvent.setup();
+  const fake = renderGenerate({ ...succeededRoutes(routes), 'GET /me/plan': ok(planWith()) });
+  await screen.findByLabelText('Describe your character');
+  fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
+  await user.click(generateButton());
+  await screen.findByRole('heading', { name: 'Review your character' });
+  return fake;
+}
+
+describe('review sheet edit and discard rules (LGN-673)', () => {
+  it('Happy path: the discard dialog focuses Keep editing', async () => {
+    const { user } = await reachReview();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+    await user.click(screen.getByRole('button', { name: 'Regenerate' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
+
+    expect(within(dialog).getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+  });
+
+  it('Edge: an edit clears the error of a failed save', async () => {
+    const { user } = await reachReview({
+      [`POST /generations/${GENERATION_ID}/accept`]: fail('INTERNAL_ERROR', 500),
+    });
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('Edge: a failed template load shows the error with a retry, not an empty review', async () => {
+    const fake = routed({
+      [`GET /templates/${TEMPLATE_ID}`]: fail('INTERNAL_ERROR', 500),
+      'GET /me/plan': ok(planWith()),
+      'POST /generations': ok({ id: GENERATION_ID }, 202),
+      [`GET /generations/${GENERATION_ID}`]: ok(SUCCEEDED),
+    });
+    const client = createApiClient({ baseUrl: BASE_URL, transport: fake.transport });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(ROUTE, {
+      client,
+      queryClient,
+      routeState: { generationId: GENERATION_ID },
+    });
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save to my sheets' })).toBeNull();
+  });
+});
+
+describe('review sheet generic name field (LGN-673)', () => {
+  const NAMED_FIELDS = {
+    identity: {
+      label: 'Identity',
+      children: {
+        name: { schema: { type: 'text', label: 'Name', is_editable: true, default: 0 } },
+        level: { schema: { type: 'number', label: 'Level', is_editable: true, default: 1 } },
+      },
+    },
+  };
+
+  it('Happy path: a template with an identity.name leaf edits the name by path and saves it', async () => {
+    const user = userEvent.setup();
+    const { fake } = await reachReview({
+      [`GET /templates/${TEMPLATE_ID}`]: ok(templateDetailPayload({ fields: NAMED_FIELDS })),
+      [`GET /generations/${GENERATION_ID}`]: ok({
+        ...SUCCEEDED,
+        values: { identity: { name: 'Brenna', level: 3 } },
+        suggested_name: 'Suggested',
+      }),
+      [`POST /generations/${GENERATION_ID}/accept`]: ok({ sheet_id: 'sheet-9' }, 201),
+    });
+
+    const name = document.getElementById('generate-sheet-name') as HTMLInputElement;
+    expect(name).toHaveValue('Brenna');
+    expect(screen.queryAllByRole('textbox', { name: 'Name' })).toHaveLength(0);
+    fireEvent.change(name, { target: { value: 'Strider' } });
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    await waitFor(() =>
+      expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(1),
+    );
+    const accepted = fake.requests.find((request) => request.url.endsWith('/accept'));
+    const sent = JSON.parse(accepted?.body ?? '{}');
+    expect(sent.sheet_name).toBe('Strider');
+    expect(sent.values.identity.name).toBe('Strider');
+  });
+
+  it('Edge: an empty name field focuses the name field by its id', async () => {
+    const user = userEvent.setup();
+    await reachReview({
+      [`GET /templates/${TEMPLATE_ID}`]: ok(templateDetailPayload({ fields: NAMED_FIELDS })),
+      [`GET /generations/${GENERATION_ID}`]: ok({ ...SUCCEEDED, suggested_name: null, values: {} }),
+    });
+    const name = document.getElementById('generate-sheet-name') as HTMLInputElement;
+
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your sheet a name.');
+    expect(name).toHaveFocus();
   });
 });

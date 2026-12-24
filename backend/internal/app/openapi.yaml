@@ -3174,6 +3174,60 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+    delete:
+      tags: [generations]
+      summary: Discard a succeeded generation the signed-in user no longer wants
+      description: Soft discard. The draft's values and concept are removed and the row stays so an older draft never becomes pending again. No quota or daily cap is refunded.
+      operationId: discardGeneration
+      responses:
+        "204":
+          description: Discarded
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: The generation is not succeeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /generations/{id}/accept:
     parameters:
       - name: id
@@ -4959,18 +5013,23 @@ components:
         id: {type: string}
     GenerationView:
       type: object
-      required: [id, status, kind, template_id, suggested_name, created_at]
+      required: [id, status, kind, template_id, concept, suggested_name, created_at]
       properties:
         id: {type: string}
         status: {type: string, enum: [queued, running, succeeded, failed, accepted]}
         kind: {type: string, enum: [character, npc, enemy]}
         template_id: {type: string}
+        concept: {type: string}
+        party_level: {type: integer, minimum: 1, maximum: 20}
+        threat: {type: string, enum: [civilian, standard, strong, legendary]}
         values:
           $ref: "#/components/schemas/SheetData"
         error_code: {type: string}
+        sheet_id: {type: string, description: "Present only once the generation is accepted"}
         suggested_name:
           type: [string, "null"]
         created_at: {type: string, format: date-time}
+        finished_at: {type: string, format: date-time, description: "Omitted for jobs written before this field existed"}
     GenerationAccepted:
       type: object
       required: [sheet_id]
@@ -5018,7 +5077,7 @@ components:
         limit: {type: integer}
     PlanView:
       type: object
-      required: [plan, llm_consent_required, active_generation_id, llm_consent_at, llm_consent_version]
+      required: [plan, llm_consent_required, active_generation_id, pending_generation_id, llm_consent_at, llm_consent_version]
       properties:
         plan: {type: string, enum: [free, paid]}
         generations:
@@ -5032,6 +5091,9 @@ components:
         llm_consent_required: {type: boolean}
         active_generation_id:
           type: [string, "null"]
+        pending_generation_id:
+          type: [string, "null"]
+          description: The id of the newest generation of the user that is not `failed`, when it is `succeeded`, not discarded and not past `expires_at`; `null` otherwise. A failed attempt after a draft does not hide that draft.
         llm_consent_at:
           type: [string, "null"]
           format: date-time

@@ -271,6 +271,7 @@
 .lg-dialog__scrim--bottom .lg-dialog__panel {
   width: 100%;
   max-width: none;
+  max-block-size: 100dvh;
   animation: lg-dialog-bottom-in var(--lg-motion-180) var(--lg-ease-standard);
 }
 
@@ -286,6 +287,11 @@
 }
 
 .lg-dialog__panel {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  max-block-size: calc(100vh - var(--lg-space-32));
+  max-block-size: calc(100dvh - var(--lg-space-32));
   background: var(--lg-color-surface);
   color: var(--lg-color-text);
   border-radius: var(--lg-radius-lg);
@@ -296,6 +302,25 @@
   width: 90%;
   outline: none;
   animation: lg-dialog-in var(--lg-motion-180) var(--lg-ease-standard);
+}
+
+.lg-dialog__panel > * {
+  flex: none;
+}
+
+.lg-dialog__body {
+  flex: 1 1 auto;
+  min-block-size: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: var(--lg-color-border-strong) transparent;
+  margin: calc(var(--lg-focus-width) * -1);
+  padding: var(--lg-focus-width);
+}
+
+.lg-dialog__body:focus-visible {
+  outline: var(--lg-focus-width) solid var(--lg-color-focus);
+  outline-offset: calc(var(--lg-focus-width) * -1);
 }
 
 .lg-dialog__header {
@@ -764,4 +789,16 @@
 
 .lg-info-tip__bubble[hidden] {
   display: none;
+}
+
+.lg-visually-hidden {
+  position: absolute;
+  width: var(--lg-size-hairline);
+  height: var(--lg-size-hairline);
+  margin: calc(-1 * var(--lg-size-hairline));
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
 }

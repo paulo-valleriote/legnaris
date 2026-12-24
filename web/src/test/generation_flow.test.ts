@@ -21,6 +21,12 @@ function generationWith(status: GenerationStatus, errorCode?: string): Generatio
     values: undefined,
     errorCode,
     suggestedName: undefined,
+    concept: undefined,
+    createdAt: undefined,
+    finishedAt: undefined,
+    sheetId: undefined,
+    partyLevel: undefined,
+    threat: undefined,
   };
 }
 

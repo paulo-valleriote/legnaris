@@ -33,6 +33,7 @@ export interface PlanUsage {
   readonly consentVersion: string | null;
   readonly llmConsentRequired: boolean;
   readonly activeGenerationId: string | null;
+  readonly pendingGenerationId: string | null;
   readonly billing: BillingStatus;
   readonly ownedCampaigns?: SheetUsage;
 }
@@ -78,6 +79,7 @@ export function parsePlanUsage(data: unknown): PlanUsage {
     consentVersion: optionalString(data, 'llm_consent_version') ?? null,
     llmConsentRequired: decodeFlag(data, 'llm_consent_required'),
     activeGenerationId: optionalString(data, 'active_generation_id') ?? null,
+    pendingGenerationId: optionalString(data, 'pending_generation_id') ?? null,
     billing: decodeBilling(data),
     ...decodeOwnedCampaigns(data),
   };

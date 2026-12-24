@@ -88,6 +88,65 @@ func (_c *MockStore_ActiveByUser_Call) RunAndReturn(run func(context.Context, st
 	return _c
 }
 
+// Discard provides a mock function with given fields: ctx, userID, id, now
+func (_m *MockStore) Discard(ctx context.Context, userID string, id string, now time.Time) (bool, error) {
+	ret := _m.Called(ctx, userID, id, now)
+
+	if len(ret) == 0 {
+		panic("no return value specified for Discard")
+	}
+
+	var r0 bool
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, time.Time) (bool, error)); ok {
+		return rf(ctx, userID, id, now)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, time.Time) bool); ok {
+		r0 = rf(ctx, userID, id, now)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, time.Time) error); ok {
+		r1 = rf(ctx, userID, id, now)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockStore_Discard_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Discard'
+type MockStore_Discard_Call struct {
+	*mock.Call
+}
+
+// Discard is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - id string
+//   - now time.Time
+func (_e *MockStore_Expecter) Discard(ctx interface{}, userID interface{}, id interface{}, now interface{}) *MockStore_Discard_Call {
+	return &MockStore_Discard_Call{Call: _e.mock.On("Discard", ctx, userID, id, now)}
+}
+
+func (_c *MockStore_Discard_Call) Run(run func(ctx context.Context, userID string, id string, now time.Time)) *MockStore_Discard_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(time.Time))
+	})
+	return _c
+}
+
+func (_c *MockStore_Discard_Call) Return(_a0 bool, _a1 error) *MockStore_Discard_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockStore_Discard_Call) RunAndReturn(run func(context.Context, string, string, time.Time) (bool, error)) *MockStore_Discard_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // FindOwned provides a mock function with given fields: ctx, userID, id
 func (_m *MockStore) FindOwned(ctx context.Context, userID string, id string) (generation.Document, error) {
 	ret := _m.Called(ctx, userID, id)
@@ -248,6 +307,70 @@ func (_c *MockStore_MarkAccepted_Call) Return(_a0 bool, _a1 error) *MockStore_Ma
 }
 
 func (_c *MockStore_MarkAccepted_Call) RunAndReturn(run func(context.Context, string, string, string) (bool, error)) *MockStore_MarkAccepted_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// NewestNotFailed provides a mock function with given fields: ctx, userID
+func (_m *MockStore) NewestNotFailed(ctx context.Context, userID string) (generation.Document, bool, error) {
+	ret := _m.Called(ctx, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for NewestNotFailed")
+	}
+
+	var r0 generation.Document
+	var r1 bool
+	var r2 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) (generation.Document, bool, error)); ok {
+		return rf(ctx, userID)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) generation.Document); ok {
+		r0 = rf(ctx, userID)
+	} else {
+		r0 = ret.Get(0).(generation.Document)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) bool); ok {
+		r1 = rf(ctx, userID)
+	} else {
+		r1 = ret.Get(1).(bool)
+	}
+
+	if rf, ok := ret.Get(2).(func(context.Context, string) error); ok {
+		r2 = rf(ctx, userID)
+	} else {
+		r2 = ret.Error(2)
+	}
+
+	return r0, r1, r2
+}
+
+// MockStore_NewestNotFailed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewestNotFailed'
+type MockStore_NewestNotFailed_Call struct {
+	*mock.Call
+}
+
+// NewestNotFailed is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+func (_e *MockStore_Expecter) NewestNotFailed(ctx interface{}, userID interface{}) *MockStore_NewestNotFailed_Call {
+	return &MockStore_NewestNotFailed_Call{Call: _e.mock.On("NewestNotFailed", ctx, userID)}
+}
+
+func (_c *MockStore_NewestNotFailed_Call) Run(run func(ctx context.Context, userID string)) *MockStore_NewestNotFailed_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockStore_NewestNotFailed_Call) Return(_a0 generation.Document, _a1 bool, _a2 error) *MockStore_NewestNotFailed_Call {
+	_c.Call.Return(_a0, _a1, _a2)
+	return _c
+}
+
+func (_c *MockStore_NewestNotFailed_Call) RunAndReturn(run func(context.Context, string) (generation.Document, bool, error)) *MockStore_NewestNotFailed_Call {
 	_c.Call.Return(run)
 	return _c
 }

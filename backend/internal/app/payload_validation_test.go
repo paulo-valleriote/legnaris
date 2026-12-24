@@ -34,6 +34,10 @@ func (stubGenerationService) Accept(context.Context, generation.AcceptCommand) (
 	return generation.AcceptResult{}, nil
 }
 
+func (stubGenerationService) Discard(context.Context, string, string) error {
+	return nil
+}
+
 type noopFunnelObserver struct{}
 
 func (noopFunnelObserver) HomeVisited()    {}

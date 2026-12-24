@@ -229,6 +229,45 @@ func (s *Service) ActiveGenerationID(ctx context.Context, userID string) (string
 	return id, ok, nil
 }
 
+func (s *Service) PendingGenerationID(ctx context.Context, userID string) (string, bool, error) {
+	doc, ok, err := s.deps.Store.NewestNotFailed(ctx, userID)
+	if err != nil {
+		return "", false, apperr.NewError(apperr.CodeInternal, MsgUnavailable, fmt.Errorf("pending generation: %w", err))
+	}
+	if !ok || !s.isPending(doc) {
+		return "", false, nil
+	}
+	return doc.ID, true, nil
+}
+
+func (s *Service) isPending(doc Document) bool {
+	return doc.Status == StatusSucceeded && doc.DiscardedAt == nil && s.now().Before(doc.ExpiresAt)
+}
+
+func (s *Service) Discard(ctx context.Context, userID, id string) error {
+	if err := validateID(id); err != nil {
+		return err
+	}
+	doc, err := s.deps.Store.FindOwned(ctx, userID, id)
+	if err != nil {
+		return translateFindErr(err)
+	}
+	if doc.Status != StatusSucceeded {
+		return apperr.NewError(apperr.CodeConflict, MsgNotDiscardable, nil)
+	}
+	discarded, err := s.deps.Store.Discard(ctx, userID, id, s.now().UTC())
+	if err != nil {
+		return apperr.NewError(apperr.CodeInternal, MsgUnavailable, fmt.Errorf("discard generation: %w", err))
+	}
+	if discarded {
+		return nil
+	}
+	if _, err := s.deps.Store.FindOwned(ctx, userID, id); err != nil {
+		return translateFindErr(err)
+	}
+	return apperr.NewError(apperr.CodeConflict, MsgNotDiscardable, nil)
+}
+
 func (s *Service) Accept(ctx context.Context, cmd AcceptCommand) (AcceptResult, error) {
 	if err := validateID(cmd.ID); err != nil {
 		return AcceptResult{}, err
@@ -413,10 +452,17 @@ func viewOf(doc Document) View {
 		Status:     doc.Status,
 		Kind:       documentKind(doc.Kind),
 		TemplateID: doc.TemplateID,
+		Concept:    doc.Concept,
+		PartyLevel: doc.PartyLevel,
+		Threat:     doc.Threat,
 		CreatedAt:  doc.CreatedAt,
+		FinishedAt: doc.FinishedAt,
 	}
 	if doc.Status == StatusSucceeded || doc.Status == StatusAccepted {
 		view.Values = doc.Values
+	}
+	if doc.Status == StatusAccepted {
+		view.SheetID = doc.SheetID
 	}
 	if doc.Status == StatusFailed {
 		view.ErrorCode = doc.ErrorCode

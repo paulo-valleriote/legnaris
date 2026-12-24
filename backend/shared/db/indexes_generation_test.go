@@ -67,3 +67,18 @@ func TestEnsureIndexes_GenerationSheetPeriod(t *testing.T) {
 	sparse, _ := idx["sparse"].(bool)
 	assert.True(t, sparse, "documents without a sheet_id stay out of the index")
 }
+
+func TestEnsureIndexes_GenerationUserNewest(t *testing.T) {
+	mdb := newIndexesTestDatabase(t)
+	ctx := context.Background()
+	require.NoError(t, db.EnsureIndexes(ctx, mdb))
+
+	t.Run("Edge: re-applying the indexes is idempotent", func(t *testing.T) {
+		require.NoError(t, db.EnsureIndexes(ctx, mdb))
+	})
+
+	t.Run("Happy path: the newest index covers user, creation and id in sort order", func(t *testing.T) {
+		assert.Equal(t, []string{"user_id", "created_at", "_id"},
+			indexKeyNames(t, mdb, "generations", "generations_user_id_newest"))
+	})
+}

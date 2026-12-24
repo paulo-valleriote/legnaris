@@ -166,6 +166,8 @@ Every user has exactly one Plan, Free by default.
   the user to Free at once, a retry restores it, and cancellation ends at the close of
   the paid period. The first payment is refundable once per account, within 7 days, and
   the Paid Plan ends when the refund completes. There is no free period on the Paid Plan.
+- A finished generation the player has not saved stays reachable: a notice offers to review
+  or discard it until it expires. Discarding does not return the daily generation.
 - AI generation is paid-only: a Free account sees an upgrade modal and cannot send a
   concept or accept LLM consent. A paid generation sends only the concept, returns values
   for editable Fields, becomes a Sheet only on accept, lives at most 24 hours, and

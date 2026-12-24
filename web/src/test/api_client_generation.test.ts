@@ -183,4 +183,22 @@ describe('parseGeneration', () => {
   it('Edge: a non-object payload is drift', () => {
     expect(() => parseGeneration(null)).toThrow(DefensiveParseFailure);
   });
+
+  it('Happy path: discardGeneration sends DELETE /generations/:id and accepts a 204 (LGN-675)', async () => {
+    const { fake, client } = clientWith({ status: 204, body: '' });
+
+    await client.discardGeneration(generationId);
+
+    expect(fake.lastRequest?.method).toBe('DELETE');
+    expect(fake.lastRequest?.url).toBe(`${baseUrl}/v1/generations/${generationId}`);
+  });
+
+  it('Error: discardGeneration maps a 409 CONFLICT to a domain failure with its code', async () => {
+    const { client } = clientWith(errorOutcome('CONFLICT', 'generation is not ready', 409));
+
+    const failure = await client.discardGeneration(generationId).catch((error: unknown) => error);
+
+    expect(failure).toBeInstanceOf(DomainFailure);
+    expect((failure as DomainFailure).code).toBe('CONFLICT');
+  });
 });

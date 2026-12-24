@@ -13,7 +13,7 @@ import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { CreateSheetDialog } from './create_sheet_dialog';
 import { ImportSheetDialog } from './import_sheet_dialog';
 import { LicenseBadge, licenseLabel } from './license_badge';
-import { ResumeNotice } from './resume_notice';
+import { PendingGenerationNotice } from '../generate/pending_generation_notice';
 import { useCatalog } from './queries';
 import './catalog.css';
 
@@ -150,7 +150,7 @@ export function CatalogScreen() {
           />
         }
       />
-      <ResumeNotice />
+      <PendingGenerationNotice />
       <CatalogBody phase={phase} onRetry={handleRetry} onOpen={handleOpen} />
       <AdSlot surface="catalog" />
       {openTemplateId !== undefined && (

@@ -29,6 +29,7 @@ function isSharedWording(key: MessageKey): boolean {
     key.startsWith('privacy.') ||
     key.startsWith('generation.resumeNotice') ||
     key.endsWith('.retry') ||
+    key === 'generate.checkAgain' ||
     key.endsWith('.close')
   );
 }
@@ -210,6 +211,8 @@ describe('the parameterized copy resolution', () => {
         messageWith(key, {
           email: 'a@b.test',
           minutes: 10,
+          excerpt: 'A ranger',
+          time: '3 min ago',
           seconds: 42,
           next: 1,
           mode: 'new account',
