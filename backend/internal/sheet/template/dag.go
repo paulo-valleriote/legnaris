@@ -46,8 +46,6 @@ type Node struct {
 	maxLength       int
 	min             *float64
 	max             *float64
-	seed            any
-	hasSeed         bool
 }
 
 func (n Node) IsDerived() bool {
@@ -334,10 +332,6 @@ func (d *DAG) compileNodeFormulas(schemas []*FieldSchema, paths []Path, compilat
 		node.max = schema.Max
 		node.integer = schema.Integer
 		node.allowed = schema.Allowed
-		if schema.Formula == "" {
-			node.seed = schema.SeedValue()
-			node.hasSeed = true
-		}
 
 		if schema.Formula != "" {
 			program, err := d.formulaEngine.Compile(schema.Formula, compilationEnv)
@@ -501,7 +495,6 @@ func (d *DAG) Recalculate(originalData, updatedData map[string]any) (map[string]
 }
 
 func (d *DAG) recalculateLocked(originalData, updatedData map[string]any) (map[string]any, error) {
-	originalData = d.withSeedsLocked(originalData)
 	if err := d.validateUpdateKeysLocked(updatedData); err != nil {
 		return nil, err
 	}
@@ -725,7 +718,6 @@ func (d *DAG) saveLocked(
 	originalData, updatedData map[string]any,
 	records []RecordUpdate,
 ) (SaveCalculation, error) {
-	originalData = d.withSeedsLocked(originalData)
 	if err := d.validateEditableLocked(updatedData); err != nil {
 		return SaveCalculation{}, err
 	}

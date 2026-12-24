@@ -76,6 +76,17 @@ func saveStatBlockLegacy(data map[string]any) map[string]any {
 	return legacy
 }
 
+func assertStatBlockReadsOff(t *testing.T, data map[string]any, path ...string) {
+	t.Helper()
+	value, ok := maputils.Get(data, path)
+	if !ok {
+		return
+	}
+	number, ok := maputils.ToFloat64(value)
+	require.True(t, ok, "not numeric %v", path)
+	assert.InDelta(t, 0.0, number, 1e-9, "%v", path)
+}
+
 func statBlockValue(t *testing.T, data map[string]any, path ...string) float64 {
 	t.Helper()
 	value, ok := maputils.Get(data, path)
@@ -144,7 +155,7 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 		assert.NotNil(t, saved)
 	})
 
-	t.Run("Happy path: a duplicate of the old sheet keeps the action and reads conditions and saveDC at 0", func(t *testing.T) {
+	t.Run("Happy path: a duplicate of the old sheet keeps the action and its to-hit", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 		repo.EXPECT().ReserveSlot(mock.Anything, ownerUserID, plan.KindNPC, mock.Anything).Return(nil).Once()
@@ -164,7 +175,7 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 		assert.InDelta(t, wantToHit, statBlockValue(t, created.Data, saveStatBlockRecordPath("toHit")...), 1e-9)
 	})
 
-	t.Run("Happy path: an export and an import of the old sheet keep the action and read conditions and saveDC at 0", func(t *testing.T) {
+	t.Run("Happy path: an export and an import of the old sheet keep the action and read conditions and saveDC as off", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 		templates := templatemocks.NewMockService(t)
@@ -200,8 +211,8 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 		})
 		require.NoError(t, err)
 		require.NotNil(t, created)
-		assert.InDelta(t, 0.0, statBlockValue(t, created.Data, "conditions", "poisoned"), 1e-9)
-		assert.InDelta(t, 0.0, statBlockValue(t, created.Data, saveStatBlockRecordPath(saveStatBlockDCPath)...), 1e-9)
+		assertStatBlockReadsOff(t, created.Data, "conditions", "poisoned")
+		assertStatBlockReadsOff(t, created.Data, saveStatBlockRecordPath(saveStatBlockDCPath)...)
 		assert.InDelta(t, wantToHit, statBlockValue(t, created.Data, saveStatBlockRecordPath("toHit")...), 1e-9)
 	})
 }
