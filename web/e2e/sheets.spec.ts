@@ -81,7 +81,7 @@ const OWNED: Record<string, Array<Record<string, unknown>>> = {
       template_id: 'dnd5e',
       kind: 'character',
       name: LONG_NAME,
-      summary: '5E Character · Cleric 3 with a very long descriptive summary that must wrap',
+      summary: 'Cleric 3',
       data: {},
       created_at: '2026-10-01T10:00:00Z',
       updated_at: '2026-10-05T10:00:00Z',
@@ -174,5 +174,50 @@ test.describe('sheets grouped list', () => {
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
     ).toBe(true);
+  });
+});
+
+test.describe('new sheet Back navigation', () => {
+  test('Back after creating a Blank sheet lands on the Sheets list without reopening the modal', async ({
+    page,
+  }) => {
+    const SHEET_ID = '01a14236-21c9-7546-945e-40c46d1fcd1d';
+    await seedSession(page);
+    await page.route('**/templates/*', (route) => route.fulfill({ json: { data: DETAIL } }));
+    await page.route('**/templates', (route) => route.fulfill({ json: { data: TEMPLATES } }));
+    await page.route('**/sheets', (route) =>
+      route.request().method() !== 'POST'
+        ? route.fallback()
+        : route.fulfill({
+            status: 201,
+            json: {
+              data: {
+                id: SHEET_ID,
+                template_id: DETAIL.id,
+                name: 'Aragorn',
+                data: {},
+                created_at: '2026-10-01T21:38:54.635Z',
+                updated_at: '2026-10-01T21:38:54.635Z',
+              },
+            },
+          }),
+    );
+    await page.route(`**/sheets/${SHEET_ID}`, (route) =>
+      route.request().resourceType() === 'document'
+        ? route.fallback()
+        : route.fulfill({ status: 404, json: { error: { code: 'NOT_FOUND', message: 'gone' } } }),
+    );
+    await page.route(/\/sheets\/owned\?kind=/, (route) => route.fulfill({ json: { data: [] } }));
+
+    await page.goto('/sheets');
+    await page.getByRole('button', { name: 'New sheet' }).first().click();
+    await page.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
+    await page.getByRole('button', { name: 'Create sheet' }).click();
+
+    await expect(page).toHaveURL(new RegExp(`/sheets/${SHEET_ID}$`));
+    await page.goBack();
+
+    await expect(page).toHaveURL(/\/sheets$/);
+    await expect(page.getByRole('dialog', { name: 'New sheet' })).toHaveCount(0);
   });
 });

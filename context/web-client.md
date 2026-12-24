@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The product client: an installable React PWA that serves the public landing, live demo, privacy and SRD attribution pages, gates the workspace behind the browser session, and renders every screen on one typed network layer. It owns the shell and navigation, the route table and leave guard, keyboard shortcuts, the theme, the shared UI primitives, the English copy catalog, the offline shell and service worker, and the client half of the security posture. Feature screens (catalog, sheets, dice, generation, billing, campaigns, account) are described by their own context files; this file covers the platform they mount on.
+The product client: an installable React PWA that serves the public landing, live demo, privacy and SRD attribution pages, gates the workspace behind the browser session, and renders every screen on one typed network layer. It owns the shell and navigation, the route table and leave guard, keyboard shortcuts, the theme, the shared UI primitives, the English copy catalog, the offline shell and service worker, and the client half of the security posture. Feature screens (sheets, dice, generation, billing, campaigns, account) are described by their own context files; this file covers the platform they mount on.
 
 ## Why
 
@@ -92,7 +92,8 @@ flowchart TD
   A[first successful load] --> B[service worker precaches the built shell, excluding /auth/ and /csp-report]
   B --> C[activate claims clients and deletes the legacy runtime cache]
   C --> D{request}
-  D -- navigation while offline --> E[serve the cached / shell]
+  D -- navigation: network first, not /auth or /config.json --> N[network only]
+  N -- network fails --> E[serve the precached /index.html shell at any in-app path]
   D -- same-origin GET, no Authorization, not /config.json or /auth --> F[stale-while-revalidate pwa-runtime-static]
   D -- API origin, auth path or write --> G[network only]
   H[sheet edit] --> I[pending delta and dice]

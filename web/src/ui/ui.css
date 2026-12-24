@@ -863,16 +863,17 @@
 .lg-radio-card__title::before {
   content: '';
   display: inline-block;
+  box-sizing: border-box;
   inline-size: 0.9em;
   block-size: 0.9em;
   margin-inline-end: var(--lg-space-8);
-  border: var(--lg-size-hairline) solid var(--lg-color-border-strong);
+  border: var(--lg-focus-width) solid var(--lg-color-border-strong);
   border-radius: 50%;
   vertical-align: -0.1em;
 }
 
 .lg-radio-card--checked .lg-radio-card__title::before {
-  border: calc(var(--lg-focus-width) * 2) solid var(--lg-color-accent);
+  border-color: var(--lg-color-accent);
   background: radial-gradient(circle, var(--lg-color-accent) 0 35%, transparent 40%);
 }
 

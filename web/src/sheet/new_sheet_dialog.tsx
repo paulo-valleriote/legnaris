@@ -11,11 +11,8 @@ import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { FIFTH_TEMPLATE_ID } from '../landing/start_intent';
 import type { MessageKey } from '../l10n/strings';
 import { message, messageWith } from '../l10n/strings';
-import {
-  createSheetAndSeed,
-  describeFailure,
-  KIND_LABEL_KEYS,
-} from '../catalog/create_sheet_shared';
+import { createSheetAndSeed, KIND_LABEL_KEYS } from '../catalog/create_sheet_shared';
+import { failureCopy } from '../api/error_mapper';
 import { licenseHref, licenseLabel } from '../catalog/license_badge';
 import { useCatalog, usePlanUsage } from '../catalog/queries';
 import { Button } from '../ui/button';
@@ -129,12 +126,12 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
       sheetName: trimmedName,
     })
       .then((sheet) => {
-        navigate(`/sheets/${encodeURIComponent(sheet.id)}`);
+        navigate(`/sheets/${encodeURIComponent(sheet.id)}`, { replace: true });
       })
       .catch((error: unknown) => {
         submittingRef.current = false;
         setIsSubmitting(false);
-        setSubmitError(describeFailure(error));
+        setSubmitError(failureCopy(error));
       });
   };
 
@@ -220,7 +217,7 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
             <LoadingState label={message('catalog.loading')} />
           ) : catalog.isError ? (
             <ErrorState
-              message={describeFailure(catalog.error)}
+              message={failureCopy(catalog.error)}
               onRetry={() => {
                 void catalog.refetch();
               }}
@@ -317,7 +314,12 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
                     setNameTouched(true);
                     setSubmitError(undefined);
                   }}
-                  onBlur={() => setNameTouched(true)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter' && blankCanCreate) {
+                      event.preventDefault();
+                      handleCreate();
+                    }
+                  }}
                 />
               ) : null}
               {submitError === undefined ? null : (

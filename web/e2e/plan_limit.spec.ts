@@ -81,12 +81,24 @@ test.describe('the free plan limit', () => {
       'true',
     );
 
-    await expect(page.getByRole('link', { name: 'Compare plans' })).toHaveAttribute(
-      'href',
-      '/plans',
-    );
+    await page.getByRole('link', { name: 'Compare plans' }).click();
 
+    await expect(page).toHaveURL(/\/plans$/);
     expect(creates).toHaveLength(0);
+  });
+
+  test('one click on Cancel closes the freshly opened modal', async ({ page }) => {
+    await seedLimit(page);
+
+    await page.goto('/sheets');
+    await page.getByRole('button', { name: 'New sheet' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'New sheet' });
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/sheets(?!.*new=1)/);
   });
 
   test('the import closes on the limit and the upgrade window leads to the plans', async ({

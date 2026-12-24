@@ -4,7 +4,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useLocation } from 'react-router-dom';
 import { createApiClient } from '../api/client';
-import { failureMessage } from '../api/error_mapper';
+import { failureMessage, parseFailureMessage } from '../api/error_mapper';
 import type { HttpRequest, Transport } from '../api/transport';
 import { message, messageWith } from '../l10n/strings';
 import { NewSheetDialog } from '../sheet/new_sheet_dialog';
@@ -320,11 +320,20 @@ describe('new sheet dialog start cards', () => {
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 
-  it('Edge: an empty name blocks Create once the field is touched and explains why', async () => {
-    const { user, fake } = openDialog();
+  it('Edge: focusing and leaving the untouched name field shows no required error', async () => {
+    const { user } = openDialog();
     await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
     await user.click(nameField());
     await user.tab();
+    expect(screen.queryByText(message('sheet.nameRequired'))).not.toBeInTheDocument();
+    expect(nameField()).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  it('Edge: an empty name blocks Create once the typed name is cleared and explains why', async () => {
+    const { user, fake } = openDialog();
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), 'a');
+    await user.clear(nameField());
     expect(await screen.findByText(message('sheet.nameRequired'))).toBeInTheDocument();
     expect(createButton()).toHaveAttribute('aria-disabled', 'true');
     await user.click(createButton());
@@ -455,6 +464,109 @@ describe('new sheet dialog plan limit', () => {
     expect(createButton()).not.toHaveAttribute('aria-disabled', 'true');
     await user.click(createButton());
     await waitFor(() => expect(createPosts(fake.requests)).toHaveLength(1));
+  });
+});
+
+describe('new sheet dialog name submit and cancel', () => {
+  it('Happy path: Enter in a valid name submits the Blank form once', async () => {
+    const { user, fake } = openDialog({
+      outcomes: [successOutcome(CATALOG), successOutcome(sheetPayload(), 201)],
+    });
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), 'Aragorn{Enter}');
+    await waitFor(() =>
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent(`/sheets/${SHEET_ID}`),
+    );
+    fireEvent.keyDown(nameField(), { key: 'Enter' });
+    expect(createPosts(fake.requests)).toHaveLength(1);
+  });
+
+  it('Edge: Enter in an empty name sends no create request', async () => {
+    const { user, fake } = openDialog();
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), '{Enter}');
+    expect(createPosts(fake.requests)).toHaveLength(0);
+  });
+
+  it('Edge: Enter with a whitespace-only name sends no create request', async () => {
+    const { user, fake } = openDialog();
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), '   {Enter}');
+    expect(createPosts(fake.requests)).toHaveLength(0);
+  });
+
+  it('Edge: Enter at the kind limit sends no create request', async () => {
+    const { user, fake } = openDialog({ plan: successOutcome(AT_CHARACTER_LIMIT_FREE) });
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), 'Aragorn{Enter}');
+    expect(createPosts(fake.requests)).toHaveLength(0);
+  });
+
+  it('Edge: one click on Cancel closes the freshly opened modal', async () => {
+    const { user, onClose } = openDialog();
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.click(screen.getByRole('button', { name: message('common.cancel') }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('Edge: Tab from the name field reaches Cancel, then the close control, and skips a disabled Create', async () => {
+    const { user } = openDialog();
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    nameField().focus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: message('common.cancel') })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole('button', { name: message('sheet.close') })).toHaveFocus();
+  });
+});
+
+describe('new sheet dialog create failures', () => {
+  it('Error: SHEET_NAME_INVALID shows the invalid-name copy and keeps the name', async () => {
+    const { user } = openDialog({
+      outcomes: [successOutcome(CATALOG), errorOutcome('SHEET_NAME_INVALID', 'invalid name', 400)],
+    });
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), 'Aragorn');
+    await user.click(createButton());
+    expect(await screen.findByTestId('create-error')).toHaveTextContent(
+      failureMessage('invalidSheetName'),
+    );
+    expect(nameField()).toHaveValue('Aragorn');
+  });
+
+  it('Error: SHEET_NAME_TOO_LONG shows the too-long copy and keeps the name', async () => {
+    const { user } = openDialog({
+      outcomes: [
+        successOutcome(CATALOG),
+        errorOutcome('SHEET_NAME_TOO_LONG', 'name too long', 400),
+      ],
+    });
+    await screen.findByRole('combobox', { name: message('sheet.templateLabel') });
+    await user.type(nameField(), 'Aragorn');
+    await user.click(createButton());
+    expect(await screen.findByTestId('create-error')).toHaveTextContent(
+      failureMessage('sheetNameTooLong'),
+    );
+    expect(nameField()).toHaveValue('Aragorn');
+  });
+
+  it('Error: a malformed template payload shows the parse-failure copy with Retry', async () => {
+    const fake = createFakeTransport(
+      { status: 200, body: JSON.stringify({ data: [{ id: FIFTH }] }) },
+      successOutcome(CATALOG),
+    );
+    const planAware = withPlanUsage(fake.transport, successOutcome(FREE_PLAN_USAGE));
+    const user = userEvent.setup();
+    renderWithProviders(<NewSheetDialog onClose={vi.fn()} />, '/sheets?new=1', {
+      client: clientWith(planAware),
+      queryClient: freshQueryClient(),
+    });
+    expect(await screen.findByText(parseFailureMessage())).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: message('sheet.templateLabel') })).toBeNull();
+    await user.click(screen.getByRole('button', { name: message('common.retry') }));
+    expect(
+      await screen.findByRole('combobox', { name: message('sheet.templateLabel') }),
+    ).toBeInTheDocument();
   });
 });
 

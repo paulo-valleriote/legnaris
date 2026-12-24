@@ -7,6 +7,7 @@ import type { Sheet } from '../api/models/sheet';
 import { failureKind } from '../api/error_mapper';
 import { drift } from '../api/parse';
 import { GM_POLL_INTERVAL_MS } from './campaign_view';
+import { ownedSheetsKey } from '../catalog/queries';
 
 export const CAMPAIGNS_QUERY_KEY = ['campaigns'] as const;
 
@@ -53,10 +54,6 @@ export function useCampaign(id: string) {
     queryFn: () => client.getCampaign(id),
     retry: false,
   });
-}
-
-export function ownedSheetsKey(kind: SheetKind) {
-  return ['sheets', 'owned', kind] as const;
 }
 
 export function useOwnedSheets(kind: SheetKind, enabled: boolean) {

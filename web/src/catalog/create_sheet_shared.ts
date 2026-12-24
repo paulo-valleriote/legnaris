@@ -1,22 +1,15 @@
 import type { QueryClient } from '@tanstack/react-query';
 import type { ApiClient } from '../api/client';
-import { failureCopy } from '../api/error_mapper';
 import type { Sheet } from '../api/models/sheet';
 import type { SheetKind } from '../api/models/plan';
 import type { MessageKey } from '../l10n/strings';
-import { PLAN_QUERY_KEY, seedCreatedSheet } from './queries';
+import { OWNED_SHEETS_QUERY_KEY, PLAN_QUERY_KEY, seedCreatedSheet } from './queries';
 
 export const KIND_LABEL_KEYS = {
   character: 'catalog.kindCharacter',
   npc: 'kind.npc',
   enemy: 'kind.enemy',
 } as const satisfies Record<SheetKind, MessageKey>;
-
-export const OWNED_SHEETS_QUERY_KEY = ['ownedSheets'] as const;
-
-export function describeFailure(error: unknown): string {
-  return failureCopy(error);
-}
 
 export interface NewSheetRequest {
   readonly client: ApiClient;

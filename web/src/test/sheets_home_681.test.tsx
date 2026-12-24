@@ -24,14 +24,14 @@ const CHARACTER: Fixture = {
   name: 'Ysolde Ashgrave',
   kind: 'character',
   templateId: 'dnd5e',
-  summary: '5E Character · Cleric 3',
+  summary: 'Cleric 3',
 };
 
 const NPC: Fixture = {
   id: 'n-mira',
   name: 'Mira Vossel',
   kind: 'npc',
-  templateId: 'dnd5e',
+  templateId: 'fifth_stat_block_v1',
   summary: 'CR 1/4',
 };
 
@@ -279,7 +279,7 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
     expect(within(group('npc')).getByText('1 of 50')).toBeVisible();
     expect(
       within(group('character')).getByText(
-        `Dungeons & Dragons 5e${message('catalog.templateNoticeSeparator')}5E Character · Cleric 3`,
+        `Dungeons & Dragons 5e${message('catalog.templateNoticeSeparator')}Cleric 3`,
       ),
     ).toBeVisible();
 

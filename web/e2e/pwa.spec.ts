@@ -72,6 +72,22 @@ test.describe('installable, offline client', () => {
     await context.setOffline(false);
   });
 
+  test('Happy path: renders the shell offline on a deep link after a first load', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/sheets');
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload();
+
+    await context.setOffline(true);
+    await page.goto('/sheets');
+
+    await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
+    await expect(page.getByRole('main')).toBeVisible();
+    await context.setOffline(false);
+  });
+
   test('serves a declared route offline', async ({ page, context }) => {
     await page.goto('/');
     await page.evaluate(() => navigator.serviceWorker.ready);

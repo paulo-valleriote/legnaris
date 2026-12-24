@@ -65,9 +65,9 @@ func TestListOwnedSummary_HTTP(t *testing.T) {
 			repo.EXPECT().ListByOwnerKind(mock.Anything, errorTestOwnerID, plan.KindCharacter).Return(tc.sheets, nil).Once()
 			router, templates := newSheetErrorRouter(t, repo, newErrorTestDAG(t))
 			if tc.templateErr != nil {
-				templates.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(nil, tc.templateErr).Times(len(tc.sheets))
+				templates.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(nil, tc.templateErr).Once()
 			} else {
-				templates.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(classTemplate, nil).Times(len(tc.sheets))
+				templates.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(classTemplate, nil).Once()
 			}
 
 			req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/sheets/owned?kind=character", nil)
