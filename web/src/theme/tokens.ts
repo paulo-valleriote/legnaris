@@ -323,7 +323,6 @@ export const designTokens: readonly DesignToken[] = [
     ['--lg-size-border-accent', 'accent rule and selected border width'],
     ['--lg-size-row', 'dense list row height'],
     ['--lg-size-control', 'control height'],
-    ['--lg-size-nav-min', 'navigation minimum width'],
     ['--lg-size-nav-max', 'navigation maximum width'],
     ['--lg-size-content-min', 'content minimum width'],
     ['--lg-size-content-max', 'readable content measure'],
