@@ -19,6 +19,7 @@ type GenerationService interface {
 	Create(ctx context.Context, cmd generation.CreateCommand) (string, error)
 	Fetch(ctx context.Context, userID, id string) (generation.View, error)
 	Accept(ctx context.Context, cmd generation.AcceptCommand) (generation.AcceptResult, error)
+	Discard(ctx context.Context, userID, id string) error
 }
 
 type GenerationController struct {
@@ -33,6 +34,7 @@ func (gc *GenerationController) RegisterRoutes(group *echo.Group, create, read r
 	group.POST("", gc.Create, userRateLimit(create))
 	group.GET("/:id", gc.Get, userRateLimit(read))
 	group.POST("/:id/accept", gc.Accept, userRateLimit(create))
+	group.DELETE("/:id", gc.Discard, userRateLimit(create))
 }
 
 type createGenerationRequest struct {
@@ -76,10 +78,15 @@ type generationView struct {
 	Status        string         `json:"status"`
 	Kind          string         `json:"kind"`
 	TemplateID    string         `json:"template_id"`
+	Concept       string         `json:"concept"`
+	PartyLevel    *int           `json:"party_level,omitempty"`
+	Threat        string         `json:"threat,omitempty"`
 	Values        map[string]any `json:"values,omitempty"`
 	ErrorCode     string         `json:"error_code,omitempty"`
+	SheetID       string         `json:"sheet_id,omitempty"`
 	SuggestedName *string        `json:"suggested_name"`
 	CreatedAt     time.Time      `json:"created_at"`
+	FinishedAt    *time.Time     `json:"finished_at,omitempty"`
 }
 
 func (gc *GenerationController) Get(c *echo.Context) error {
@@ -96,11 +103,27 @@ func (gc *GenerationController) Get(c *echo.Context) error {
 		Status:        string(view.Status),
 		Kind:          view.Kind,
 		TemplateID:    view.TemplateID,
+		Concept:       view.Concept,
+		PartyLevel:    view.PartyLevel,
+		Threat:        view.Threat,
 		Values:        view.Values,
 		ErrorCode:     view.ErrorCode,
+		SheetID:       view.SheetID,
 		SuggestedName: view.SuggestedName,
 		CreatedAt:     view.CreatedAt,
+		FinishedAt:    view.FinishedAt,
 	})
+}
+
+func (gc *GenerationController) Discard(c *echo.Context) error {
+	userID, ok := auth.UserID(c)
+	if !ok {
+		return apperr.NewError(apperr.CodeUnauthorized, auth.MsgAuthorizationRequired, nil)
+	}
+	if err := gc.service.Discard(c.Request().Context(), userID, c.Param("id")); err != nil {
+		return err
+	}
+	return c.NoContent(http.StatusNoContent)
 }
 
 type acceptGenerationRequest struct {

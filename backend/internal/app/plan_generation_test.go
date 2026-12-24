@@ -33,13 +33,20 @@ func (f fakeConsent) Status(context.Context, string) (llmconsent.Record, error) 
 }
 
 type fakeActive struct {
-	id     string
-	active bool
-	err    error
+	id         string
+	active     bool
+	err        error
+	pendingID  string
+	pending    bool
+	pendingErr error
 }
 
 func (f fakeActive) ActiveGenerationID(context.Context, string) (string, bool, error) {
 	return f.id, f.active, f.err
+}
+
+func (f fakeActive) PendingGenerationID(context.Context, string) (string, bool, error) {
+	return f.pendingID, f.pending, f.pendingErr
 }
 
 var consentMissing = apperr.NewError(apperr.CodeLLMConsentRequired, "llm consent is required", nil)
@@ -70,6 +77,7 @@ func TestPlanController_GenerationStatus(t *testing.T) {
 		active      app.ActiveGenerationReader
 		wantConsent bool
 		wantActive  any
+		wantPending any
 		wantErr     bool
 	}{
 		{
@@ -100,6 +108,33 @@ func TestPlanController_GenerationStatus(t *testing.T) {
 			wantActive: jobID,
 		},
 		{
+			name:        "Happy path: a paid account reports its pending draft by id",
+			paid:        true,
+			consent:     fakeConsent{},
+			active:      fakeActive{pendingID: jobID, pending: true},
+			wantPending: jobID,
+		},
+		{
+			name:        "Edge: a paid account with no pending draft reports null",
+			paid:        true,
+			consent:     fakeConsent{},
+			active:      fakeActive{},
+			wantPending: nil,
+		},
+		{
+			name:        "Edge: a Free account never reports a pending draft",
+			consent:     fakeConsent{},
+			active:      fakeActive{pendingID: jobID, pending: true},
+			wantPending: nil,
+		},
+		{
+			name:    "Error: a pending-draft lookup failure on a paid account is a 500",
+			paid:    true,
+			consent: fakeConsent{},
+			active:  fakeActive{pendingErr: errors.New("store down")},
+			wantErr: true,
+		},
+		{
 			name:    "Error: a consent read that fails for another reason is a 500",
 			consent: fakeConsent{statusErr: errors.New("store down")},
 			active:  fakeActive{},
@@ -128,6 +163,7 @@ func TestPlanController_GenerationStatus(t *testing.T) {
 			body := planBody(t, rec)
 			assert.Equal(t, tc.wantConsent, body["llm_consent_required"])
 			assert.Equal(t, tc.wantActive, body["active_generation_id"])
+			assert.Equal(t, tc.wantPending, body["pending_generation_id"])
 		})
 	}
 }
