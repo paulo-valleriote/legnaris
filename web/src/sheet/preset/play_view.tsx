@@ -1,4 +1,14 @@
-import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type RefObject,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { message, messageWith } from '../../l10n/strings';
 import { TabBar, TabPanel } from '../../ui/tab_bar';
 import { useNarrowViewport } from '../inline_edit';
@@ -58,6 +68,15 @@ function SectionList({
   );
 }
 
+function proportionStyle(proportions: readonly number[] | undefined): CSSProperties | undefined {
+  if (proportions === undefined) {
+    return undefined;
+  }
+  return {
+    '--lg-columns-fractions': proportions.map((fraction) => `minmax(0, ${fraction}fr)`).join(' '),
+  } as CSSProperties;
+}
+
 function LayoutBlock({
   block,
   components,
@@ -68,11 +87,15 @@ function LayoutBlock({
   readonly columnsClassName?: string;
 }) {
   if ('columns' in block) {
-    const className = ['lg-preset__columns', columnsClassName]
+    const className = [
+      'lg-preset__columns',
+      columnsClassName,
+      block.proportions === undefined ? undefined : 'lg-preset__columns--proportioned',
+    ]
       .filter((entry): entry is string => entry !== undefined)
       .join(' ');
     const columns = (
-      <div className={className}>
+      <div className={className} style={proportionStyle(block.proportions)}>
         {block.columns.map((column, position) => (
           <div className="lg-preset__column" key={`column-${position}`}>
             <SectionList keys={column} components={components} />
@@ -105,9 +128,66 @@ interface PresetPlayViewProps {
   readonly tabCounts?: ReadonlyMap<string, number>;
 }
 
+const FOCUS_IDENTITY_ATTRIBUTES = [
+  'data-edit-path',
+  'data-field-path',
+  'data-record-key',
+  'data-row-key',
+] as const;
+
+const FOCUSABLE = 'input, select, textarea, button, [tabindex]';
+
+function focusIdentity(element: Element): string | undefined {
+  const owner = element.closest(FOCUS_IDENTITY_ATTRIBUTES.map((name) => `[${name}]`).join(','));
+  if (owner === null) {
+    return undefined;
+  }
+  const name = FOCUS_IDENTITY_ATTRIBUTES.find((attribute) => owner.hasAttribute(attribute));
+  return name === undefined
+    ? undefined
+    : `[${name}="${CSS.escape(owner.getAttribute(name) ?? '')}"]`;
+}
+
+function restoreFocus(identity: string | undefined): void {
+  if (identity === undefined || document.activeElement !== document.body) {
+    return;
+  }
+  const owner = document.querySelector<HTMLElement>(identity);
+  const target = owner?.matches(FOCUSABLE) ? owner : owner?.querySelector<HTMLElement>(FOCUSABLE);
+  target?.focus();
+}
+
+const NARROW_HYSTERESIS_PX = 24;
+
+function useSheetNarrow(
+  ref: RefObject<HTMLElement | null>,
+  threshold: number | undefined,
+  viewportNarrow: boolean,
+): boolean {
+  const [narrowed, setNarrowed] = useState<boolean | undefined>(undefined);
+  useEffect(() => {
+    const element = ref.current;
+    if (threshold === undefined || element === null || typeof ResizeObserver === 'undefined') {
+      return;
+    }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry === undefined) {
+        return;
+      }
+      const width = entry.contentRect.width;
+      setNarrowed((previous) => width < threshold + (previous === true ? NARROW_HYSTERESIS_PX : 0));
+    });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [ref, threshold]);
+  return narrowed ?? viewportNarrow;
+}
+
 export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: PresetPlayViewProps) {
   const { editing, readOnly, review } = usePresetContext();
-  const narrow = useNarrowViewport();
+  const viewportNarrow = useNarrowViewport();
+  const rootRef = useRef<HTMLDivElement>(null);
+  const narrow = useSheetNarrow(rootRef, preset.narrowBelowWidth, viewportNarrow);
   const components = sectionComponents(preset);
   const layout = narrow && preset.narrowLayout !== undefined ? preset.narrowLayout : preset.layout;
   const tabs = preset.tabs;
@@ -116,9 +196,20 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
     setOwnTab(id);
     onSelectTab?.(id);
   };
+  const focused = useRef<string | undefined>(undefined);
+  useLayoutEffect(() => {
+    restoreFocus(focused.current);
+  }, [layout]);
 
   return (
-    <div className={`lg-preset${editing ? '' : ' lg-preset--locked'}`} data-testid="sheet-play">
+    <div
+      ref={rootRef}
+      className={`lg-preset${editing ? '' : ' lg-preset--locked'}`}
+      data-testid="sheet-play"
+      onFocus={(event) => {
+        focused.current = focusIdentity(event.target);
+      }}
+    >
       {tabs === undefined && !readOnly && !review ? <PendingChangesCard /> : null}
       {tabs !== undefined ? (
         <TabbedBody

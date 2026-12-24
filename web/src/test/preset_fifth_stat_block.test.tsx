@@ -1,5 +1,7 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
 import { parseSheet } from '../api/models/sheet';
@@ -18,6 +20,7 @@ const SHEET_ID = '01a14236-21c9-7546-945e-40c46d1fcd43';
 const ACTION_ID = 'r0123456789abcdef0123456789abcdef';
 
 const template = parseTemplateDetail(statBlockGolden.data);
+const PRESET_CSS = readFileSync(path.resolve(process.cwd(), 'src/sheet/preset/preset.css'), 'utf8');
 
 function statBlockSheet(overrides: Record<string, unknown> = {}) {
   return parseSheet({
@@ -130,6 +133,37 @@ function stubNarrowViewport(narrow: boolean): () => void {
   };
 }
 
+function stubSheetWidth(initial: number): {
+  readonly resize: (width: number) => void;
+  readonly restore: () => void;
+} {
+  const original = globalThis.ResizeObserver;
+  let notify: ((width: number) => void) | undefined;
+  class StubResizeObserver {
+    constructor(
+      private readonly callback: (entries: { contentRect: { width: number } }[]) => void,
+    ) {
+      notify = (width) => this.callback([{ contentRect: { width } }]);
+    }
+    observe() {
+      notify?.(initial);
+    }
+    disconnect() {
+      notify = undefined;
+    }
+    unobserve() {
+      notify = undefined;
+    }
+  }
+  globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver;
+  return {
+    resize: (width) => act(() => notify?.(width)),
+    restore: () => {
+      globalThis.ResizeObserver = original;
+    },
+  };
+}
+
 function statusLabels(): string[] {
   return Array.from(
     screen.getByTestId('sheet-status-board').querySelectorAll('.lg-compose-stat__label'),
@@ -174,7 +208,7 @@ describe('the 5E Stat Block preset config', () => {
     expect(screen.getByText('Challenge rating')).toBeInTheDocument();
     expect(screen.getByText('Experience points')).toBeInTheDocument();
     expect(screen.getAllByText('Armor class').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Passive Perception').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Passive').length).toBeGreaterThan(0);
     expect(screen.getByTestId('compose-fields-identity')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-combatSetup')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-hitPointsSetup')).toBeInTheDocument();
@@ -286,10 +320,10 @@ describe('the 5E Stat Block layout', () => {
     expect(statusLabels()).toEqual([
       'CR',
       'Armor class',
-      'Initiative score',
-      'Walk',
-      'Proficiency bonus',
-      'Passive Perception',
+      'Initiative',
+      'Speed',
+      'Proficiency',
+      'Passive',
     ]);
     expect(
       within(screen.getByTestId('sheet-status-board')).getByTestId('compose-hit-points'),
@@ -300,11 +334,11 @@ describe('the 5E Stat Block layout', () => {
     play();
 
     const labels = statusLabels();
-    expect(labels).toContain('Walk');
+    expect(labels).toContain('Speed');
     for (const hidden of ['Fly', 'Swim', 'Climb', 'Burrow']) {
       expect(labels).not.toContain(hidden);
     }
-    expect(pillFor('Walk')).toHaveTextContent('10');
+    expect(pillFor('Speed')).toHaveTextContent('10');
   });
 
   it('Edge: a speed reduced to 0 by exhaustion stays visible when the entered speed is above 0', () => {
@@ -388,10 +422,96 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Happy path: the roll mode sits in the header, not among the sections', () => {
+  it('Happy path: the fourteen conditions draw in the conditions section with exhaustion', () => {
     play();
 
-    expect(screen.getByTestId('compose-roll-mode').closest('[data-preset-section]')).toBeNull();
+    const section = screen.getByTestId('compose-conditions');
+    expect(section.querySelectorAll('.lg-compose-conditions__item')).toHaveLength(14);
+    expect(section).toHaveTextContent('Exhaustion level');
+  });
+
+  it('Happy path: an active condition appears in the phone summary right after the status panel', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play(statBlockSheet({ conditions: { blinded: 1 } }));
+
+      const summary = document.querySelector('.lg-compose-conditions-summary');
+      expect(summary).toHaveTextContent('Blinded');
+      expect(summary?.closest('[data-preset-section]')?.getAttribute('data-preset-section')).toBe(
+        'activeConditions',
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it('Happy path: a sheet wide enough draws the columns with a 5 to 7 proportion', () => {
+    const observers = stubSheetWidth(1000);
+    try {
+      play();
+
+      const columns = document.querySelector<HTMLElement>('.lg-preset__columns--proportioned');
+      expect(columns?.style.getPropertyValue('--lg-columns-fractions')).toBe(
+        'minmax(0, 5fr) minmax(0, 7fr)',
+      );
+      expect(columnSections(1)[0]).toBe('actions');
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Edge: a sheet narrower than the threshold draws the phone order at any viewport', () => {
+    const restore = stubNarrowViewport(false);
+    const observers = stubSheetWidth(600);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+      expect(sectionOrder().slice(0, 4)).toEqual([
+        'combat',
+        'hitPoints',
+        'activeConditions',
+        'actions',
+      ]);
+    } finally {
+      observers.restore();
+      restore();
+    }
+  });
+
+  it('Edge: the layout switches at the threshold without flickering back at 24 pixels above it', () => {
+    const observers = stubSheetWidth(900);
+    try {
+      play();
+      expect(document.querySelector('.lg-preset__columns--proportioned')).not.toBeNull();
+
+      observers.resize(820);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+
+      observers.resize(840);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+
+      observers.resize(860);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).not.toBeNull();
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Edge: a sheet without ResizeObserver falls back to the viewport width', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it('Edge: the preset CSS sets no container on the sheet root', () => {
+    expect(PRESET_CSS).not.toMatch(/container:\s*lg-preset/);
+    expect(PRESET_CSS).not.toMatch(/overflow-x:\s*auto/);
   });
 
   it('Happy path: a phone puts the status panel first and Actions right after it', () => {
@@ -400,7 +520,7 @@ describe('the 5E Stat Block layout', () => {
       play();
 
       const order = sectionOrder();
-      expect(order.slice(0, 3)).toEqual(['combat', 'hitPoints', 'actions']);
+      expect(order.slice(0, 4)).toEqual(['combat', 'hitPoints', 'activeConditions', 'actions']);
       expect(order.indexOf('traits')).toBeLessThan(order.indexOf('abilities'));
       expect(order.indexOf('skills')).toBeLessThan(order.indexOf('details'));
     } finally {

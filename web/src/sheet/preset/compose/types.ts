@@ -238,6 +238,7 @@ export interface PresetConfig {
   readonly pieces: readonly PresetPiece[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
+  readonly narrowBelowWidth?: number;
   readonly tabs?: readonly PresetTab[];
   readonly defaultTab?: string;
   readonly helpBoxed?: MessageKey;
