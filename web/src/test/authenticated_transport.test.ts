@@ -120,6 +120,17 @@ describe('authenticated transport', () => {
     }
   });
 
+  it('Happy path: the account read /v1/auth/me is a protected call that carries the Bearer and can refresh', async () => {
+    const inner = recordingInner([UNAUTHORIZED, OK]);
+    const { session, refresh } = sessionHarness();
+    const transport = createAuthenticatedTransport({ inner: inner.transport, session });
+
+    await transport(request(`${BASE_URL}/v1/auth/me`));
+
+    expect(inner.requests[0].headers['Authorization']).toBe('Bearer access-1');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
   it('Happy path: the step-up paths under /auth carry the Bearer and can refresh', async () => {
     for (const path of ['/v1/auth/step-up', '/v1/auth/step-up/verify']) {
       const inner = recordingInner([OK, OK]);

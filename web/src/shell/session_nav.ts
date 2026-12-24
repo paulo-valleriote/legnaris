@@ -1,4 +1,5 @@
 import { useId, useState, useSyncExternalStore } from 'react';
+import { useAccountUsername } from '../account/account_queries';
 import { useAuthSession } from '../app/providers';
 
 export interface SessionNav {
@@ -16,6 +17,8 @@ export function useSessionNav(): SessionNav {
   const [signingOut, setSigningOut] = useState(false);
   const [signOutFailed, setSignOutFailed] = useState(false);
   const signOutFailureId = useId();
+  const authenticated = snapshot.state === 'authenticated';
+  const username = useAccountUsername(authenticated);
 
   const signOut = () => {
     if (signingOut) {
@@ -30,8 +33,8 @@ export function useSessionNav(): SessionNav {
   };
 
   return {
-    authenticated: snapshot.state === 'authenticated',
-    username: snapshot.restored?.username ?? null,
+    authenticated,
+    username,
     signingOut,
     signOutFailed,
     signOutFailureId,

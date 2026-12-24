@@ -23,7 +23,7 @@ describe('shell keyboard access', () => {
     await user.tab();
     await user.tab();
     await user.tab();
-    expect(screen.getByRole('button', { name: message('nav.account') })).toHaveFocus();
+    expect(document.querySelector('.lg-trail__name')).toHaveFocus();
     await user.keyboard('{Enter}');
     const control = screen.getByRole('button', { name: message('nav.logout') });
 

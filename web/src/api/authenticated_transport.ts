@@ -17,6 +17,7 @@ import { API_VERSION_PREFIX } from './version';
 const HEALTH_PATH = '/health';
 const AUTH_PREFIX = `${API_VERSION_PREFIX}/auth/`;
 const STEP_UP_PREFIX = `${API_VERSION_PREFIX}/auth/step-up`;
+const ACCOUNT_PATH = `${API_VERSION_PREFIX}/auth/me`;
 
 function isPublicPath(url: string): boolean {
   let pathname: string;
@@ -29,6 +30,10 @@ function isPublicPath(url: string): boolean {
 
   if (pathname === HEALTH_PATH) {
     return true;
+  }
+
+  if (pathname === ACCOUNT_PATH) {
+    return false;
   }
 
   return pathname.startsWith(AUTH_PREFIX) && !pathname.startsWith(STEP_UP_PREFIX);

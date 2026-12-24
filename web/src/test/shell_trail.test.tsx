@@ -3,6 +3,11 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, screen, waitFor, within } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { createApiClient } from '../api/client';
+import type { HttpResponse, Transport } from '../api/transport';
+import { ACCOUNT_QUERY_KEY } from '../account/account_queries';
+import { json, problem } from './billing_transport';
 import userEvent from '@testing-library/user-event';
 import type { AuthApi } from '../api/auth_api';
 import { createAuthSession, type AuthSession } from '../auth/auth_session';
@@ -48,7 +53,11 @@ function markTrigger(): HTMLElement {
 }
 
 function nameTrigger(): HTMLElement {
-  return within(trailBar()).getByRole('button', { name: message('nav.account') });
+  const trigger = trailBar().querySelector<HTMLElement>('.lg-trail__name');
+  if (trigger === null) {
+    throw new Error('name trigger is not drawn');
+  }
+  return trigger;
 }
 
 function panelOf(trigger: HTMLElement): HTMLElement {
@@ -307,5 +316,152 @@ describe('trail bar styles', () => {
     expect(name).toContain('white-space: nowrap');
     expect(ruleBody(shellCss, '.lg-trail__name')).toContain('max-width: var(--lg-size-nav-max)');
     expect(ruleBody(shellCss, '.lg-trail__trail')).toContain('min-width: 0');
+  });
+});
+
+type AccountReply = (call: number) => Promise<HttpResponse> | HttpResponse;
+
+function accountClient(reply: AccountReply) {
+  const accountUrls: string[] = [];
+  const transport: Transport = (request) => {
+    if (!request.url.endsWith('/auth/me')) {
+      return Promise.reject(new Error(`unscripted request ${request.url}`));
+    }
+    accountUrls.push(request.url);
+    return Promise.resolve(reply(accountUrls.length));
+  };
+  return {
+    accountUrls,
+    client: createApiClient({ baseUrl: 'http://api.test', transport }),
+  };
+}
+
+function profile(username: string, email = `${username}@example.test`): HttpResponse {
+  return json({
+    id: 'u-1',
+    email,
+    username,
+    email_verified: true,
+    created_at: '2026-12-24T00:00:00Z',
+  });
+}
+
+async function waitForAccountSettled(): Promise<void> {
+  await act(async () => {
+    await new Promise((resolve) => setTimeout(resolve, 20));
+  });
+}
+
+describe('trail bar: the name menu shows the signed-in username', () => {
+  it('Edge: while the profile loads the name reads Account', async () => {
+    const { client } = accountClient(() => new Promise<HttpResponse>(() => undefined));
+    renderApp('/', { client });
+
+    expect(nameTrigger()).toHaveTextContent(message('nav.account'));
+  });
+
+  it('Error: a failed profile read shows Account, keeps the bar and makes one request only', async () => {
+    const { client, accountUrls } = accountClient(() => problem('INTERNAL', 'x', 500));
+    renderApp('/', { client });
+
+    await waitForAccountSettled();
+
+    expect(nameTrigger()).toHaveTextContent(message('nav.account'));
+    expect(within(trailBar()).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
+    expect(within(trailBar()).getByRole('link', { name: message('nav.campaigns') })).toBeVisible();
+    expect(accountUrls).toHaveLength(1);
+  });
+
+  it('Edge: an empty or blank username shows Account and never the email', async () => {
+    const { client } = accountClient(() => profile('   ', 'private@example.test'));
+    renderApp('/', { client });
+
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent(message('nav.account')));
+    expect(trailBar()).not.toHaveTextContent('private@example.test');
+  });
+
+  it('Edge: a username of 50 or more characters is shown in full and the links stay put', async () => {
+    const longName = 'a'.repeat(60);
+    const { client } = accountClient(() => profile(longName));
+    renderApp('/', { client });
+
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent(longName));
+    expect(within(trailBar()).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
+    expect(within(trailBar()).getByRole('link', { name: message('nav.campaigns') })).toBeVisible();
+  });
+
+  it('Happy path: the signed-in username names the trigger', async () => {
+    const { client } = accountClient(() => profile('alice'));
+    renderApp('/', { client });
+
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent('alice'));
+  });
+
+  it('Edge: after sign-out the next user sees their own name, never the previous one', async () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const first = accountClient(() => profile('alice'));
+    const authApi = unusedAuthApi();
+    const session = createAuthSession({
+      authApi: { ...authApi, logout: () => Promise.resolve() },
+      initialState: 'authenticated',
+      initialAccessToken: 'alice-token',
+    });
+    const view = renderApp('/', { client: first.client, queryClient, session });
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent('alice'));
+
+    await act(async () => {
+      await session.logout();
+    });
+    await waitFor(() =>
+      expect(screen.queryByRole('navigation', { name: message('nav.primaryLabel') })).toBeNull(),
+    );
+    expect(queryClient.getQueryData(ACCOUNT_QUERY_KEY)).toBeUndefined();
+    view.unmount();
+
+    const second = accountClient(() => profile('bob'));
+    renderApp('/', {
+      client: second.client,
+      queryClient,
+      session: createAuthSession({
+        authApi,
+        initialState: 'authenticated',
+        initialAccessToken: 'bob-token',
+      }),
+    });
+
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent('bob'));
+    expect(nameTrigger()).not.toHaveTextContent('alice');
+  });
+});
+
+describe('trail bar: focus moves between the two menus', () => {
+  it('Happy path: clicking the name trigger closes the mark menu and focuses the name menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await user.click(markTrigger());
+
+    await user.click(nameTrigger());
+
+    expect(markTrigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(nameTrigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(panelOf(nameTrigger())).getByRole('link', { name: message('nav.account') }),
+    ).toHaveFocus();
+    expect(nameTrigger()).not.toHaveFocus();
+  });
+
+  it('Happy path: clicking the mark trigger closes the name menu and focuses the mark menu', async () => {
+    const user = userEvent.setup();
+    renderApp('/');
+    await user.click(nameTrigger());
+
+    await user.click(markTrigger());
+
+    expect(nameTrigger()).toHaveAttribute('aria-expanded', 'false');
+    expect(markTrigger()).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      within(panelOf(markTrigger())).getByRole('link', { name: message('nav.sheets') }),
+    ).toHaveFocus();
+    expect(markTrigger()).not.toHaveFocus();
   });
 });

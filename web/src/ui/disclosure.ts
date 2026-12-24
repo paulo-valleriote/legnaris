@@ -7,6 +7,7 @@ export interface Disclosure {
 }
 
 const FIRST_ITEM = 'a[href], button:not(:disabled)';
+const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
 export function useDisclosure(
   triggerRef: RefObject<HTMLButtonElement | null>,
@@ -47,7 +48,9 @@ export function useDisclosure(
         return;
       }
       setOpen(false);
-      trigger?.focus();
+      if (!(target instanceof Element && target.closest(FOCUSABLE) !== null)) {
+        trigger?.focus();
+      }
     };
     document.addEventListener('keydown', onKeyDown);
     document.addEventListener('click', onClick);
