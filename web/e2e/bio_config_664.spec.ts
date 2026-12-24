@@ -7,14 +7,9 @@ test.use({ serviceWorkers: 'block' });
 
 type SheetFixture = typeof FIFTH_SHEET;
 
-const SETUP_KEYS = [
-  'armorSetup',
-  'movementSetup',
-  'hitPointsSetup',
-  'savesSetup',
-  'skillsSetup',
-  'spellcastingSetup',
-];
+const SETUP_KEYS = ['armorSetup', 'movementSetup', 'hitPointsSetup', 'savesSetup'];
+
+const LONG_SETUP_KEYS = ['skillsSetup', 'spellcastingSetup'];
 
 const LONG_TEXT =
   'Long description of a feature with many words to test line wrapping without cutting in the character feature text field';
@@ -49,7 +44,7 @@ async function noHorizontalOverflow(page: Page, width: number) {
   expect(scroll).toBeLessThanOrEqual(width);
 }
 
-test('LGN-664 at 1280 px Bio has identity on the left and xp above features on the right', async ({
+test('LGN-664 at 1280 px Bio has the progress strip above identity on the left and features on the right', async ({
   page,
 }) => {
   await openSheet(page, 1280, 844, FIFTH_SHEET);
@@ -59,18 +54,26 @@ test('LGN-664 at 1280 px Bio has identity on the left and xp above features on t
   const identity = await page.locator('[data-preset-section="identity"]').first().boundingBox();
   const xp = await page.locator('[data-preset-section="xp"]').first().boundingBox();
   const features = await page.locator('[data-preset-section="features"]').first().boundingBox();
-  expect(identity!.x).toBeLessThan(xp!.x);
-  expect(Math.abs(identity!.y - xp!.y)).toBeLessThan(2);
-  expect(features!.y).toBeGreaterThan(xp!.y);
-  expect(Math.abs(features!.x - xp!.x)).toBeLessThan(2);
+  const progress = await page.locator('[data-preset-section="progress"]').first().boundingBox();
+  expect(xp!.x + xp!.width).toBeLessThanOrEqual(progress!.x);
+  expect(progress!.y).toBeLessThan(xp!.y + xp!.height);
+  expect(identity!.y).toBeGreaterThanOrEqual(xp!.y + xp!.height);
+  expect(identity!.y).toBeGreaterThanOrEqual(progress!.y + progress!.height);
+  expect(identity!.x + identity!.width).toBeLessThanOrEqual(features!.x);
+  expect(Math.abs(identity!.y - features!.y)).toBeLessThan(2);
 });
 
-test('LGN-664 at 1280 px Config has setup groups side by side and open', async ({ page }) => {
+test('LGN-664 at 1280 px Config has setup groups side by side, with only the long ones closed', async ({
+  page,
+}) => {
   await openSheet(page, 1280, 844, FIFTH_SHEET);
   await page.getByRole('tab', { name: 'Config' }).click();
 
   for (const key of SETUP_KEYS) {
     await expect(page.getByTestId(`compose-fields-${key}`)).toHaveAttribute('open', '');
+  }
+  for (const key of LONG_SETUP_KEYS) {
+    await expect(page.getByTestId(`compose-fields-${key}`)).not.toHaveAttribute('open', '');
   }
   const armor = await page.locator('[data-preset-section="armorSetup"]').first().boundingBox();
   const movement = await page
@@ -87,7 +90,7 @@ test('LGN-664 at 390 px Config is one column with groups closed', async ({ page 
   await openSheet(page, 390, 844, FIFTH_SHEET);
   await page.getByRole('tab', { name: 'Config' }).click();
 
-  for (const key of SETUP_KEYS) {
+  for (const key of [...SETUP_KEYS, ...LONG_SETUP_KEYS]) {
     await expect(page.getByTestId(`compose-fields-${key}`)).not.toHaveAttribute('open', '');
   }
   const armor = await page.locator('[data-preset-section="armorSetup"]').first().boundingBox();

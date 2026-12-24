@@ -1893,6 +1893,10 @@
   flex: 0 0 6rem;
 }
 
+.lg-compose-fields--bare .lg-compose-fields__control > :has(.lg-field--steppable) {
+  flex-basis: calc(4 * var(--lg-size-control) + var(--lg-space-8));
+}
+
 .lg-preset__block:has(> [data-preset-section='progress']) {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
