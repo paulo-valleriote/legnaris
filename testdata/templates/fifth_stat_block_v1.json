@@ -2873,6 +2873,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Charisma",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true
@@ -2886,6 +2887,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Constitution",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true
@@ -2984,6 +2986,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Dexterity",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true
@@ -2997,6 +3000,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Intelligence",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true
@@ -3014,6 +3018,20 @@
                 "integer": true
               }
             },
+            "saveNone": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "None",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
             "saveStrength": {
               "schema": {
                 "type": "number",
@@ -3022,6 +3040,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Strength",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true
@@ -3035,6 +3054,7 @@
                 "default": 0,
                 "exclusive_group": "saveAbility",
                 "option_label": "Wisdom",
+                "generatable": true,
                 "min": 0,
                 "max": 1,
                 "integer": true

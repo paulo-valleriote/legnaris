@@ -668,7 +668,8 @@ and asserts `configPathErrors` is empty.
   `saveAbility` group of 0/1 choices (none by default) and `saveMisc` is a whole number −20…20. The derived
   `saveDC` = 8 + proficiency bonus + the modifier of the action's `actionAbility` (0 when none) + `saveMisc`,
   and 0 when no save ability is chosen. The proficiency bonus counts whether or not `proficient` is set. The
-  save fields are not generatable yet (LGN-691 offers them to the model); the attack roll and `toHit` are unchanged.
+  save flags and `saveNone` (LGN-691) are generatable, so the model picks one per action; `saveMisc` is not, like
+  the to-hit `misc`, which the model never writes. The attack roll and `toHit` are unchanged.
 - **Records (stat block)** — `traits`, `bonusActions`, `reactions` and `legendaryActions` are
   name-and-text Record lists. `actions` holds a name, an `actionAbility` exclusive group of
   numeric choices (one per ability), the `proficient` flag, `misc`, a derived

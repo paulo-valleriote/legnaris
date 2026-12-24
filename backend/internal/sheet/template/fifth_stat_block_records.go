@@ -35,6 +35,7 @@ const (
 	fifthStatBlockActionAbilityGroup  = "actionAbility"
 	fifthStatBlockSaveAbilityGroup    = "saveAbility"
 	fifthStatBlockSaveMiscKey         = "saveMisc"
+	fifthStatBlockSaveNoneKey         = "saveNone"
 	fifthStatBlockSaveDCKey           = "saveDC"
 	fifthStatBlockSaveDCBase          = 8
 	fifthStatBlockRecordCapacity      = 50
@@ -143,8 +144,13 @@ func fifthStatBlockActionsShape() FieldGroup {
 
 func fifthStatBlockAddSaveFields(shape FieldGroup) {
 	for _, ability := range abilities {
-		shape[fifthSaveFlagKey(ability.key)] = stateField(fifthChoice("Save", ability.label, 0, fifthStatBlockSaveAbilityGroup))
+		flag := fifthChoice("Save", ability.label, 0, fifthStatBlockSaveAbilityGroup)
+		flag.Schema.Generatable = true
+		shape[fifthSaveFlagKey(ability.key)] = flag
 	}
+	none := fifthChoice("Save", "None", 0, fifthStatBlockSaveAbilityGroup)
+	none.Schema.Generatable = true
+	shape[fifthStatBlockSaveNoneKey] = none
 	misc := stateField(wholeRange(numField("Save DC misc", 0), -20, 20))
 	misc.Schema.ColumnLabel = "Save misc"
 	shape[fifthStatBlockSaveMiscKey] = misc

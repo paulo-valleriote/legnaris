@@ -28,6 +28,17 @@ func statBlockSheet() map[string]any {
 	}
 }
 
+func statBlockSheetWithAction(fields map[string]any) map[string]any {
+	sheet := statBlockSheet()
+	sheet["identity"] = map[string]any{"name": "Veteran", "challengeRating": 0.125, "proficiencyBonus": 2}
+	action := map[string]any{"name": "Breath", "abilityStrength": 0, "abilityDexterity": 0, "saveMisc": 0}
+	for key, value := range fields {
+		action[key] = value
+	}
+	sheet["actions"] = map[string]any{"r0": action}
+	return sheet
+}
+
 func TestStatBlockAssertion(t *testing.T) {
 	node, err := exec.LookPath("node")
 	if err != nil {
@@ -90,6 +101,54 @@ func TestStatBlockAssertion(t *testing.T) {
 			},
 			expected:   map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25},
 			wantReason: "abilities are missing",
+		},
+		{
+			name: "Happy path: an action with a dexterity save and the derived DC passes",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveDexterity": 1, "saveDC": 10, "saveMisc": 0, "saveNone": 0, "notes": "Dexterity save, DC 10, or take the damage."})
+			},
+			expected: map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25, "requiresActionSave": true},
+			wantPass: true,
+		},
+		{
+			name: "Edge: an action with no save and a DC of 0 passes",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveNone": 1, "saveDC": 0, "notes": "A plain strike."})
+			},
+			expected: map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25},
+			wantPass: true,
+		},
+		{
+			name: "Error: two save abilities on one action fail",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveDexterity": 1, "saveWisdom": 1, "saveDC": 10, "notes": ""})
+			},
+			expected:   map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25},
+			wantReason: "2 save abilities should be at most 1",
+		},
+		{
+			name: "Error: a saveDC that does not match the derived value fails",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveDexterity": 1, "saveDC": 15, "notes": ""})
+			},
+			expected:   map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25},
+			wantReason: "save DC 15 should be 10",
+		},
+		{
+			name: "Error: a DC in notes that contradicts the derived DC fails",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveDexterity": 1, "saveDC": 10, "notes": "Dexterity save, DC 13."})
+			},
+			expected:   map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25},
+			wantReason: "DC 13 in notes should be 10",
+		},
+		{
+			name: "Error: a sheet with no save action fails when the concept forces one",
+			sheet: func() map[string]any {
+				return statBlockSheetWithAction(map[string]any{"saveNone": 1, "saveDC": 0, "notes": "A plain strike."})
+			},
+			expected:   map[string]any{"challengeRatingMin": 0, "challengeRatingMax": 0.25, "requiresActionSave": true},
+			wantReason: "at least one action must force a save",
 		},
 	}
 
