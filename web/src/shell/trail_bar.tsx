@@ -7,7 +7,7 @@ import { BrandMark } from './brand_mark';
 import { ACCOUNT_PATH } from './nav_paths';
 import { NavEntry } from './nav_entry';
 import type { SessionNav } from './session_nav';
-import { switchableEntity } from './trail_model';
+import { campaignOfSheet, switchableEntity } from './trail_model';
 import type { TrailLevel } from './trail_model';
 import { LevelSwitcher } from './trail_switcher';
 import { TrailTitleText, useTrailShape } from './trail_names';
@@ -18,7 +18,10 @@ export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[]
       {levels.map((level, index) => {
         const current = index === levels.length - 1;
         const switchable = switchableEntity(levels, index);
-        const switcher = switchable === undefined ? null : <LevelSwitcher entity={switchable} />;
+        const switcher =
+          switchable === undefined ? null : (
+            <LevelSwitcher entity={switchable} campaignId={campaignOfSheet(levels, index)} />
+          );
         if (current || level.to === undefined) {
           return (
             <li key={index} className="lg-trail__level lg-trail__level--current">

@@ -105,6 +105,14 @@ A Player never reads an NPC or Enemy Sheet, even after reveal: the card carries 
 
 Any GM can reveal or hide any link; only the Sheet owner can link or unlink it. Hiding takes effect on the Player's next read or poll.
 
+### Switch between Campaign sheets (LGN-687)
+
+On `/campaigns/:id/sheets/:sheetId` and `/campaigns/:id/npcs/:sheetId` the trail's third level carries a chevron, but only for a viewer who is GM in the loaded Campaign (`useCampaign`). A Player, or a viewer whose Campaign is still loading or failed, gets no chevron and the lists are never requested. The panel opens two groups from `useCampaignSheets` and `useNpcLinks` (the same keys the Campaign screen uses): Players, whose rows show the owner's username from the Campaign members, and NPCs and enemies, whose rows show no detail because neither list carries a summary and the backend is not changed for it. An empty group is hidden. Rows open `/campaigns/:id/sheets/:sheetId` or `/campaigns/:id/npcs/:sheetId`, the read-only views, never the owner's `/sheets/:id`.
+
+A sheet unlinked while the panel is open shows the unavailable copy (`gm.sheetUnavailable` for a character, `gm.npcUnavailable` for an NPC) and invalidates the list, so the stale row goes after the next open. The trail keeps its parents and chevron.
+
+The Campaign chat is mounted once per Campaign by `CampaignSheetRoute` (`web/src/campaign/gm_sheet_screen.tsx`), which both sheet routes render, keyed by the Campaign id. Changing sheet inside the Campaign keeps the same chat instance: one realtime ticket, the draft kept. Going to another Campaign remounts it, so no draft carries over. Each sheet body is keyed by its id, so the previous sheet's values and tab state are never shown under the new name, and the window scrolls to the top on every route change.
+
 ### Campaign chat
 
 Every member of an active Campaign shares one text channel; leaving or being removed ends the subscription at once, and a re-entry starts a new visibility milestone.

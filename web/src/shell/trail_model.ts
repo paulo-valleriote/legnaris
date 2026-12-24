@@ -153,5 +153,15 @@ export function switchableEntity(
   if (entity.kind === 'campaign') {
     return entity;
   }
-  return levels.length === 2 && index === 1 ? entity : undefined;
+  if (levels.length === 2 && index === 1) {
+    return entity;
+  }
+  return levels.length === 3 && index === 2 && levels[1]?.entity?.kind === 'campaign'
+    ? entity
+    : undefined;
+}
+
+export function campaignOfSheet(levels: readonly TrailLevel[], index: number): string | undefined {
+  const parent = levels[1]?.entity;
+  return levels.length === 3 && index === 2 && parent?.kind === 'campaign' ? parent.id : undefined;
 }

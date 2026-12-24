@@ -10,9 +10,15 @@ import { ChevronDownIcon } from '../ui/icons';
 import { SwitcherPanel } from '../ui/switcher_panel';
 import type { SwitcherCopy } from '../ui/switcher_panel';
 import type { SwitcherRow } from '../ui/switcher_rows';
+import { useCampaign } from '../campaign/campaign_queries';
+import type { Campaign } from '../api/models/campaign';
 import { requestLeave } from './leave_guard';
 import type { TrailEntity } from './trail_model';
-import { useCampaignSiblings, useOwnSheetSiblings } from './trail_siblings';
+import {
+  useCampaignSheetSiblings,
+  useCampaignSiblings,
+  useOwnSheetSiblings,
+} from './trail_siblings';
 import type { SiblingSource } from './trail_siblings';
 
 const VIEWPORT_GUTTER_PX = 16;
@@ -36,6 +42,19 @@ const SHEET_SWITCHER: SwitcherSpec = {
   },
 };
 
+const CAMPAIGN_SHEET_SWITCHER: SwitcherSpec = {
+  triggerLabel: 'trail.switchSheet',
+  copy: {
+    searchLabel: message('trail.searchSheets'),
+    listLabel: message('trail.listCampaignSheets'),
+    loading: message('common.loading'),
+    failed: message('trail.failedCampaignSheets'),
+    partial: message('trail.partialCampaignSheets'),
+    noMatch: message('trail.noMatch'),
+    retry: message('common.retry'),
+  },
+};
+
 const CAMPAIGN_SWITCHER: SwitcherSpec = {
   triggerLabel: 'trail.switchCampaign',
   copy: {
@@ -49,11 +68,55 @@ const CAMPAIGN_SWITCHER: SwitcherSpec = {
   },
 };
 
-export function LevelSwitcher({ entity }: { readonly entity: TrailEntity }) {
-  return entity.kind === 'sheet' ? (
-    <SheetLevelSwitcher currentId={entity.id} />
-  ) : (
-    <CampaignLevelSwitcher currentId={entity.id} />
+export function LevelSwitcher({
+  entity,
+  campaignId,
+}: {
+  readonly entity: TrailEntity;
+  readonly campaignId?: string | undefined;
+}) {
+  if (entity.kind === 'campaign') {
+    return <CampaignLevelSwitcher currentId={entity.id} />;
+  }
+  if (campaignId !== undefined) {
+    return <CampaignSheetLevelSwitcher campaignId={campaignId} currentId={entity.id} />;
+  }
+  return <SheetLevelSwitcher currentId={entity.id} />;
+}
+
+function CampaignSheetLevelSwitcher({
+  campaignId,
+  currentId,
+}: {
+  readonly campaignId: string;
+  readonly currentId: string;
+}) {
+  const campaign = useCampaign(campaignId).data;
+  if (campaign === undefined || campaign.viewerRole !== 'gm') {
+    return null;
+  }
+  return <CampaignSheetSwitcher campaign={campaign} currentId={currentId} />;
+}
+
+function CampaignSheetSwitcher({
+  campaign,
+  currentId,
+}: {
+  readonly campaign: Campaign;
+  readonly currentId: string;
+}) {
+  const trigger = useRef<HTMLButtonElement>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const disclosure = useDisclosure(trigger, panel, { focusFirst: false });
+  const source = useCampaignSheetSiblings(disclosure.open, campaign, currentId);
+  return (
+    <SwitcherFrame
+      spec={CAMPAIGN_SHEET_SWITCHER}
+      trigger={trigger}
+      panel={panel}
+      disclosure={disclosure}
+      source={source}
+    />
   );
 }
 

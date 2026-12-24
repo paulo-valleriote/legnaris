@@ -105,7 +105,8 @@ export function useGmSheet(campaignId: string, sheetId: string) {
   return useQuery({
     queryKey: key,
     queryFn: () => loadGmSheet(client, queryClient, campaignId, sheetId),
-    refetchInterval: GM_POLL_INTERVAL_MS,
+    refetchInterval: (query) =>
+      failureKind(query.state.error) === 'notFound' ? false : GM_POLL_INTERVAL_MS,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: true,
     staleTime: 0,

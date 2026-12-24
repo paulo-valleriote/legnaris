@@ -6,7 +6,14 @@ import { useApiClient } from '../app/providers';
 import { SHEET_KINDS } from '../api/models/plan';
 import type { SheetKind } from '../api/models/plan';
 import type { OwnedSheet } from '../api/models/sheet';
-import type { CampaignSummary } from '../api/models/campaign';
+import type {
+  Campaign,
+  CampaignMember,
+  CampaignSheet,
+  CampaignSummary,
+  NpcLink,
+} from '../api/models/campaign';
+import { useCampaignSheets, useNpcLinks } from '../campaign/campaign_queries';
 import { message } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import type { SwitcherGroup, SwitcherRow } from '../ui/switcher_rows';
@@ -54,6 +61,31 @@ export function campaignRow(campaign: CampaignSummary, currentId: string): Switc
   };
 }
 
+export function campaignPlayerRow(
+  sheet: CampaignSheet,
+  campaign: Campaign,
+  currentId: string,
+): SwitcherRow {
+  const owner = campaign.members.find((member: CampaignMember) => member.userId === sheet.ownerId);
+  const detail = trimmedOrUndefined(owner?.username);
+  return {
+    id: `player:${sheet.id}`,
+    label: sheet.name,
+    ...(detail === undefined ? {} : { detail }),
+    href: `${CAMPAIGNS_PATH}/${encodeURIComponent(campaign.id)}/sheets/${encodeURIComponent(sheet.id)}`,
+    current: sheet.id === currentId,
+  };
+}
+
+export function campaignNpcRow(link: NpcLink, campaign: Campaign, currentId: string): SwitcherRow {
+  return {
+    id: `npc:${link.sheetId}`,
+    label: link.name,
+    href: `${CAMPAIGNS_PATH}/${encodeURIComponent(campaign.id)}/npcs/${encodeURIComponent(link.sheetId)}`,
+    current: link.sheetId === currentId,
+  };
+}
+
 function countOthers(groups: readonly SwitcherGroup[]): number {
   return groups.reduce(
     (total, group) => total + group.rows.filter((row) => !row.current).length,
@@ -85,19 +117,12 @@ export function useOwnSheetSiblings(open: boolean, currentId: string): SiblingSo
     });
   });
 
-  const loading = results.some((result) => result.data === undefined && !result.isError);
-  const failed = results.filter((result) => result.data === undefined && result.isError).length;
-  const status: SwitcherStatus = loading
-    ? 'loading'
-    : failed === results.length
-      ? 'failed'
-      : 'ready';
-
+  const state = sourceState(results);
   return {
     groups,
-    status,
-    partial: status === 'ready' && failed > 0,
-    known: results.every((result) => result.data !== undefined),
+    status: state.status,
+    partial: state.partial,
+    known: state.known,
     otherCount: countOthers(groups),
     retry: () => {
       for (const result of results) {
@@ -134,6 +159,65 @@ export function useCampaignSiblings(open: boolean, currentId: string): SiblingSo
     otherCount: countOthers(groups),
     retry: () => {
       void query.refetch();
+    },
+  };
+}
+
+interface QueryLike {
+  readonly data: unknown;
+  readonly isError: boolean;
+}
+
+function sourceState(results: readonly QueryLike[]) {
+  const loading = results.some((result) => result.data === undefined && !result.isError);
+  const failed = results.filter((result) => result.data === undefined && result.isError).length;
+  const status: SwitcherStatus = loading
+    ? 'loading'
+    : failed === results.length
+      ? 'failed'
+      : 'ready';
+  return {
+    status,
+    partial: status === 'ready' && failed > 0,
+    known: results.every((result) => result.data !== undefined),
+  };
+}
+
+export function useCampaignSheetSiblings(
+  open: boolean,
+  campaign: Campaign,
+  currentId: string,
+): SiblingSource {
+  const players = useCampaignSheets(campaign.id, open);
+  const npcs = useNpcLinks(campaign.id, open);
+  const groups: SwitcherGroup[] = [];
+  if (players.data !== undefined && players.data.length > 0) {
+    groups.push({
+      id: 'players',
+      title: message('campaign.playersHeading'),
+      rows: players.data.map((sheet) => campaignPlayerRow(sheet, campaign, currentId)),
+    });
+  }
+  if (npcs.data !== undefined && npcs.data.length > 0) {
+    groups.push({
+      id: 'npcs',
+      title: message('campaign.npcsHeading'),
+      rows: npcs.data.map((link) => campaignNpcRow(link, campaign, currentId)),
+    });
+  }
+  const state = sourceState([players, npcs]);
+  return {
+    groups,
+    status: state.status,
+    partial: state.partial,
+    known: state.known,
+    otherCount: countOthers(groups),
+    retry: () => {
+      for (const result of [players, npcs]) {
+        if (result.isError) {
+          void result.refetch();
+        }
+      }
     },
   };
 }
