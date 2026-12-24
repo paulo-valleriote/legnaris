@@ -23,6 +23,11 @@
     right: auto;
     left: 0;
   }
+
+  .lg-sheet__header-actions .lg-sheet__more-menu {
+    right: 0;
+    left: auto;
+  }
 }
 
 .lg-sheet__more-item {

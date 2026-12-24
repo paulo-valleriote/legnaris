@@ -99,15 +99,16 @@ test('LGN-662 at 390 px the five values fill three per row with no empty cell', 
   expect(boxes[3].y).toBeGreaterThan(boxes[0].y);
 });
 
-test('LGN-662 at 1280 px hit points sit left of the vitals and the summary is hidden', async ({
+test('LGN-662 at 1280 px the vitals strip runs full width above hit points and the summary is hidden', async ({
   page,
 }) => {
   await openSheet(page, 1280, 844, withBlinded());
 
   const hit = await page.locator('[data-preset-section="hitPoints"]').boundingBox();
   const vitals = await page.locator('[data-preset-section="vitals"]').boundingBox();
-  expect(hit!.x).toBeLessThan(vitals!.x);
-  expect(Math.abs(hit!.y - vitals!.y)).toBeLessThan(2);
+  expect(vitals!.y + vitals!.height).toBeLessThanOrEqual(hit!.y);
+  expect(Math.abs(vitals!.x - hit!.x)).toBeLessThan(2);
+  expect(Math.abs(vitals!.width - hit!.width)).toBeLessThan(2);
   await expect(page.locator('.lg-compose-conditions-summary')).toBeHidden();
 });
 
