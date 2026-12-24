@@ -29,7 +29,11 @@ function visualOrder(section: string): string[] {
     ) ?? []),
   ] as HTMLElement[];
   return headers
-    .sort((a, b) => Number(a.style.gridColumn) - Number(b.style.gridColumn))
+    .sort(
+      (a, b) =>
+        Number(a.style.getPropertyValue('--lg-cell-slot')) -
+        Number(b.style.getPropertyValue('--lg-cell-slot')),
+    )
     .map((cell) => cell.querySelector('.lg-compose-record__label')?.textContent ?? '');
 }
 
