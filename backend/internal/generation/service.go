@@ -230,7 +230,7 @@ func (s *Service) ActiveGenerationID(ctx context.Context, userID string) (string
 }
 
 func (s *Service) PendingGenerationID(ctx context.Context, userID string) (string, bool, error) {
-	doc, ok, err := s.deps.Store.Newest(ctx, userID)
+	doc, ok, err := s.deps.Store.NewestNotFailed(ctx, userID)
 	if err != nil {
 		return "", false, apperr.NewError(apperr.CodeInternal, MsgUnavailable, fmt.Errorf("pending generation: %w", err))
 	}

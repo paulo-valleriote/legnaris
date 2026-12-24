@@ -20,13 +20,19 @@ function useElapsed(since: number): string {
   return formatElapsed(now - since);
 }
 
-function ConceptCard({ concept }: { readonly concept: string | undefined }) {
+export function ConceptCard({
+  concept,
+  label = message('generate.yourConcept'),
+}: {
+  readonly concept: string | undefined;
+  readonly label?: string;
+}) {
   if (concept === undefined || concept.trim() === '') {
     return null;
   }
   return (
     <div className="lg-waiting__concept">
-      <p className="lg-waiting__concept-label">{message('generate.yourConcept')}</p>
+      <p className="lg-waiting__concept-label">{label}</p>
       <p className="lg-waiting__concept-text">{concept}</p>
     </div>
   );

@@ -5093,6 +5093,7 @@ components:
           type: [string, "null"]
         pending_generation_id:
           type: [string, "null"]
+          description: The id of the newest generation of the user that is not `failed`, when it is `succeeded`, not discarded and not past `expires_at`; `null` otherwise. A failed attempt after a draft does not hide that draft.
         llm_consent_at:
           type: [string, "null"]
           format: date-time

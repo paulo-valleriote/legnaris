@@ -23,21 +23,58 @@ func succeededStoreDoc(t *testing.T, s *generation.MongoStore, id, user string, 
 	require.True(t, ok)
 }
 
-func TestMongoStore_NewestReturnsLatestByCreation(t *testing.T) {
-	t.Run("Happy path: the newest document of the user is returned regardless of status", func(t *testing.T) {
+func TestMongoStore_NewestNotFailedReturnsLatestByCreation(t *testing.T) {
+	t.Run("Happy path: the newest document of the user that is not failed is returned", func(t *testing.T) {
 		s, _ := newStore(t)
 		succeededStoreDoc(t, s, jobA, userID, jobStart)
 		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobB, userID, jobStart.Add(time.Minute))))
 
-		doc, found, err := s.Newest(context.Background(), userID)
+		doc, found, err := s.NewestNotFailed(context.Background(), userID)
 		require.NoError(t, err)
 		require.True(t, found)
 		assert.Equal(t, jobB, doc.ID)
 	})
 
+	t.Run("Edge: a failed newest generation is skipped so an earlier succeeded draft is returned", func(t *testing.T) {
+		s, _ := newStore(t)
+		succeededStoreDoc(t, s, jobA, userID, jobStart)
+		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobB, userID, jobStart.Add(time.Minute))))
+		_, failed, err := s.FailQueued(context.Background(), jobB, "provider_failed")
+		require.NoError(t, err)
+		require.True(t, failed)
+
+		doc, found, err := s.NewestNotFailed(context.Background(), userID)
+		require.NoError(t, err)
+		require.True(t, found)
+		assert.Equal(t, jobA, doc.ID)
+		assert.Equal(t, generation.StatusSucceeded, doc.Status)
+	})
+
+	t.Run("Edge: only failed generations find none", func(t *testing.T) {
+		s, _ := newStore(t)
+		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobA, userID, jobStart)))
+		_, _, err := s.FailQueued(context.Background(), jobA, "provider_failed")
+		require.NoError(t, err)
+
+		_, found, err := s.NewestNotFailed(context.Background(), userID)
+		require.NoError(t, err)
+		assert.False(t, found)
+	})
+
+	t.Run("Edge: a newer generation of another user is not returned", func(t *testing.T) {
+		s, _ := newStore(t)
+		succeededStoreDoc(t, s, jobA, userID, jobStart)
+		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobB, otherUser, jobStart.Add(time.Minute))))
+
+		doc, found, err := s.NewestNotFailed(context.Background(), userID)
+		require.NoError(t, err)
+		require.True(t, found)
+		assert.Equal(t, jobA, doc.ID)
+	})
+
 	t.Run("Edge: a user without generations finds none", func(t *testing.T) {
 		s, _ := newStore(t)
-		_, found, err := s.Newest(context.Background(), userID)
+		_, found, err := s.NewestNotFailed(context.Background(), userID)
 		require.NoError(t, err)
 		assert.False(t, found)
 	})
@@ -47,7 +84,7 @@ func TestMongoStore_NewestReturnsLatestByCreation(t *testing.T) {
 		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobA, userID, jobStart)))
 		require.NoError(t, s.Insert(context.Background(), queuedDoc(jobB, userID, jobStart)))
 
-		doc, found, err := s.Newest(context.Background(), userID)
+		doc, found, err := s.NewestNotFailed(context.Background(), userID)
 		require.NoError(t, err)
 		require.True(t, found)
 		assert.Equal(t, jobB, doc.ID)
@@ -114,7 +151,7 @@ func TestMongoStore_DiscardSucceeded(t *testing.T) {
 		_, err := s.Discard(context.Background(), userID, jobB, jobStart.Add(2*time.Minute))
 		require.NoError(t, err)
 
-		doc, found, err := s.Newest(context.Background(), userID)
+		doc, found, err := s.NewestNotFailed(context.Background(), userID)
 		require.NoError(t, err)
 		require.True(t, found)
 		assert.Equal(t, jobB, doc.ID)

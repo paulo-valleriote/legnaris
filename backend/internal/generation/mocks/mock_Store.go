@@ -311,12 +311,12 @@ func (_c *MockStore_MarkAccepted_Call) RunAndReturn(run func(context.Context, st
 	return _c
 }
 
-// Newest provides a mock function with given fields: ctx, userID
-func (_m *MockStore) Newest(ctx context.Context, userID string) (generation.Document, bool, error) {
+// NewestNotFailed provides a mock function with given fields: ctx, userID
+func (_m *MockStore) NewestNotFailed(ctx context.Context, userID string) (generation.Document, bool, error) {
 	ret := _m.Called(ctx, userID)
 
 	if len(ret) == 0 {
-		panic("no return value specified for Newest")
+		panic("no return value specified for NewestNotFailed")
 	}
 
 	var r0 generation.Document
@@ -346,31 +346,31 @@ func (_m *MockStore) Newest(ctx context.Context, userID string) (generation.Docu
 	return r0, r1, r2
 }
 
-// MockStore_Newest_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Newest'
-type MockStore_Newest_Call struct {
+// MockStore_NewestNotFailed_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'NewestNotFailed'
+type MockStore_NewestNotFailed_Call struct {
 	*mock.Call
 }
 
-// Newest is a helper method to define mock.On call
+// NewestNotFailed is a helper method to define mock.On call
 //   - ctx context.Context
 //   - userID string
-func (_e *MockStore_Expecter) Newest(ctx interface{}, userID interface{}) *MockStore_Newest_Call {
-	return &MockStore_Newest_Call{Call: _e.mock.On("Newest", ctx, userID)}
+func (_e *MockStore_Expecter) NewestNotFailed(ctx interface{}, userID interface{}) *MockStore_NewestNotFailed_Call {
+	return &MockStore_NewestNotFailed_Call{Call: _e.mock.On("NewestNotFailed", ctx, userID)}
 }
 
-func (_c *MockStore_Newest_Call) Run(run func(ctx context.Context, userID string)) *MockStore_Newest_Call {
+func (_c *MockStore_NewestNotFailed_Call) Run(run func(ctx context.Context, userID string)) *MockStore_NewestNotFailed_Call {
 	_c.Call.Run(func(args mock.Arguments) {
 		run(args[0].(context.Context), args[1].(string))
 	})
 	return _c
 }
 
-func (_c *MockStore_Newest_Call) Return(_a0 generation.Document, _a1 bool, _a2 error) *MockStore_Newest_Call {
+func (_c *MockStore_NewestNotFailed_Call) Return(_a0 generation.Document, _a1 bool, _a2 error) *MockStore_NewestNotFailed_Call {
 	_c.Call.Return(_a0, _a1, _a2)
 	return _c
 }
 
-func (_c *MockStore_Newest_Call) RunAndReturn(run func(context.Context, string) (generation.Document, bool, error)) *MockStore_Newest_Call {
+func (_c *MockStore_NewestNotFailed_Call) RunAndReturn(run func(context.Context, string) (generation.Document, bool, error)) *MockStore_NewestNotFailed_Call {
 	_c.Call.Return(run)
 	return _c
 }

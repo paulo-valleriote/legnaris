@@ -35,7 +35,7 @@ import { alreadyInCopy } from './pending_copy';
 import { ReviewSheet } from './review_sheet';
 import type { ReviewSaveInput } from './review_sheet';
 import { UpgradeDialog } from './upgrade_dialog';
-import { PollErrorView, TimedOutView, WaitingView } from './waiting_view';
+import { ConceptCard, PollErrorView, TimedOutView, WaitingView } from './waiting_view';
 import './generate.css';
 
 const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
@@ -579,7 +579,7 @@ export function GenerateScreen() {
         backTo="/"
         backLabel={message('generate.backToCatalog')}
       />
-      <p className="lg-generate__sr-only" aria-live="polite">
+      <p className="lg-visually-hidden" aria-live="polite">
         {liveCopy(step.kind)}
       </p>
       {step.kind === 'concept' && (
@@ -661,17 +661,14 @@ export function GenerateScreen() {
         />
       )}
       {step.kind === 'failed' && (
-        <section className="lg-generate__state">
+        <section className="lg-waiting">
+          {step.prefill === undefined ? null : (
+            <ConceptCard label={message('generate.conceptKept')} concept={step.prefill.concept} />
+          )}
           <Notice tone="danger" live="polite" className="lg-generate__failed">
             <span className="lg-generate__failed-title">{message('generate.failedTitle')}</span>
             <span className="lg-generate__failed-body">{step.body}</span>
           </Notice>
-          {step.prefill === undefined ? null : (
-            <section className="lg-generate__kept" aria-label={message('generate.conceptKept')}>
-              <p className="lg-generate__kept-label">{message('generate.conceptKept')}</p>
-              <p className="lg-generate__kept-text">{step.prefill.concept}</p>
-            </section>
-          )}
           <div className="lg-generate__actions">
             <Button
               variant="primary"

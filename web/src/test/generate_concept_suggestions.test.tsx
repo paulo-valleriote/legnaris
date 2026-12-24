@@ -69,7 +69,9 @@ describe('concept suggestions (LGN-676)', () => {
 
     expect(conceptField()).toHaveValue(VALID_CONCEPT);
     expect(screen.getByText('Replace what you wrote?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replace' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Replace' })).toHaveClass('lg-button--secondary');
+    expect(screen.getByRole('button', { name: 'Replace' })).not.toHaveClass('lg-button--primary');
+    expect(screen.getByRole('button', { name: 'Generate' })).toHaveClass('lg-button--primary');
     expect(screen.getByRole('button', { name: 'Keep mine' })).toBeInTheDocument();
   });
 

@@ -33,6 +33,7 @@ const (
 	fieldSpellSeed      = "spell_seed"
 	fieldDiscardedAt    = "discarded_at"
 	operatorExists      = "$exists"
+	operatorNotEqual    = "$ne"
 	fieldConcept        = "concept"
 	fieldFinishedAt     = "finished_at"
 	operatorSet         = "$set"
@@ -96,10 +97,14 @@ func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Document
 	return doc, nil
 }
 
-func (s *MongoStore) Newest(ctx context.Context, userID string) (Document, bool, error) {
+func (s *MongoStore) NewestNotFailed(ctx context.Context, userID string) (Document, bool, error) {
 	var doc Document
 	opts := options.FindOne().SetSort(bson.D{{Key: fieldCreatedAt, Value: -1}, {Key: fieldID, Value: -1}})
-	err := s.generations.FindOne(ctx, bson.D{{Key: fieldUserID, Value: userID}}, opts).Decode(&doc)
+	filter := bson.D{
+		{Key: fieldUserID, Value: userID},
+		{Key: fieldStatus, Value: bson.D{{Key: operatorNotEqual, Value: StatusFailed}}},
+	}
+	err := s.generations.FindOne(ctx, filter, opts).Decode(&doc)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return Document{}, false, nil
 	}

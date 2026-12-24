@@ -120,7 +120,7 @@ export const generationMessages = {
   'generate.leaveConfirm': 'Leave',
   'generate.reviewStatus': 'Not saved yet. Change any value before you save.',
   'generate.discardTitle': 'Discard your edits?',
-  'generate.discardBody': 'Regenerating replaces this draft. Your changes will be lost.',
+  'generate.discardBody': 'Your changes to this draft will be lost.',
   'generate.consentConfirm': 'I agree',
   'generate.consentReadPolicy': 'Read the privacy policy',
   'pending.ready.character': 'A generated character is ready',
