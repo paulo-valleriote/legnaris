@@ -7,7 +7,9 @@ import { BrandMark } from './brand_mark';
 import { ACCOUNT_PATH } from './nav_paths';
 import { NavEntry } from './nav_entry';
 import type { SessionNav } from './session_nav';
+import { switchableEntity } from './trail_model';
 import type { TrailLevel } from './trail_model';
+import { LevelSwitcher } from './trail_switcher';
 import { TrailTitleText, useTrailShape } from './trail_names';
 
 export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[] }) {
@@ -15,11 +17,14 @@ export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[]
     <ol className="lg-trail__levels">
       {levels.map((level, index) => {
         const current = index === levels.length - 1;
+        const switchable = switchableEntity(levels, index);
+        const switcher = switchable === undefined ? null : <LevelSwitcher entity={switchable} />;
         if (current || level.to === undefined) {
           return (
             <li key={index} className="lg-trail__level lg-trail__level--current">
               <h1
                 className="lg-trail__title"
+                tabIndex={-1}
                 aria-current="page"
                 title={level.label}
                 data-testid={
@@ -31,6 +36,7 @@ export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[]
                   hostsSheetName={level.entity?.kind === 'sheet'}
                 />
               </h1>
+              {switcher}
             </li>
           );
         }
@@ -43,6 +49,7 @@ export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[]
             >
               {level.label}
             </NavEntry>
+            {switcher}
           </li>
         );
       })}

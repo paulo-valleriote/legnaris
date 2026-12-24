@@ -9,6 +9,8 @@ import { message } from '../l10n/strings';
 import { registerLeaveGuard } from '../shell/leave_guard';
 import type { SessionNav } from '../shell/session_nav';
 import { TrailBar } from '../shell/trail_bar';
+import { AppProviders } from '../app/providers';
+import { createMemorySheetStore } from '../library/sheet_store';
 import { TrailNamesProvider, useTrailName } from '../shell/trail_names';
 import userEvent from '@testing-library/user-event';
 
@@ -159,12 +161,18 @@ describe('trail names: a long name and a rename', () => {
     readonly name: string;
   }) {
     return (
-      <MemoryRouter initialEntries={[path]}>
-        <TrailNamesProvider>
-          <TrailBar session={session} />
-          <Publisher kind={kind} id={id} name={name} />
-        </TrailNamesProvider>
-      </MemoryRouter>
+      <AppProviders
+        apiBaseUrl="http://api.test"
+        client={clientWith(pending)}
+        sheetStore={createMemorySheetStore()}
+      >
+        <MemoryRouter initialEntries={[path]}>
+          <TrailNamesProvider>
+            <TrailBar session={session} />
+            <Publisher kind={kind} id={id} name={name} />
+          </TrailNamesProvider>
+        </MemoryRouter>
+      </AppProviders>
     );
   }
 

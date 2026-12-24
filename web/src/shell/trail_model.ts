@@ -141,3 +141,17 @@ export function trailFor(pathname: string, names: TrailNames, labels: TrailLabel
   }
   return { kind: 'single', level: { label: labels.notFound } };
 }
+
+export function switchableEntity(
+  levels: readonly TrailLevel[],
+  index: number,
+): TrailEntity | undefined {
+  const entity = levels[index]?.entity;
+  if (entity === undefined) {
+    return undefined;
+  }
+  if (entity.kind === 'campaign') {
+    return entity;
+  }
+  return levels.length === 2 && index === 1 ? entity : undefined;
+}

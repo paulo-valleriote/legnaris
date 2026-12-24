@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrailLabels, TrailNames } from '../shell/trail_model';
-import { trailFor } from '../shell/trail_model';
+import { switchableEntity, trailFor } from '../shell/trail_model';
 
 const labels: TrailLabels = {
   sheets: 'Sheets',
@@ -205,5 +205,39 @@ describe('trailFor: ids in the path are decoded once and encoded in links', () =
       kind: 'path',
       levels: [{}, { to: '/campaigns/a%2Fb' }, {}],
     });
+  });
+});
+
+describe('switchableEntity: which level gets a chevron', () => {
+  const sheets = { label: 'Sheets', to: '/sheets' };
+  const sheet = { label: 'Aelindra', entity: { kind: 'sheet' as const, id: 's1' } };
+  const campaigns = { label: 'Campaigns', to: '/campaigns' };
+  const campaign = { label: 'The Keep', entity: { kind: 'campaign' as const, id: 'c1' } };
+  const parent = {
+    label: 'The Keep',
+    to: '/campaigns/c1',
+    entity: { kind: 'campaign' as const, id: 'c1' },
+  };
+  const child = { label: 'Brunhild', entity: { kind: 'sheet' as const, id: 's2' } };
+
+  it('Happy path: the own-sheet level and a campaign level are switchable', () => {
+    expect(switchableEntity([sheets, sheet], 1)).toEqual({ kind: 'sheet', id: 's1' });
+    expect(switchableEntity([campaigns, campaign], 1)).toEqual({ kind: 'campaign', id: 'c1' });
+  });
+
+  it('Happy path: a campaign parent in a nested path is switchable, the child sheet is not', () => {
+    const levels = [campaigns, parent, child];
+    expect(switchableEntity(levels, 1)).toEqual({ kind: 'campaign', id: 'c1' });
+    expect(switchableEntity(levels, 2)).toBeUndefined();
+  });
+
+  it('Edge: root links, generate and single pages have no switcher', () => {
+    expect(switchableEntity([sheets], 0)).toBeUndefined();
+    expect(switchableEntity([sheets, { label: 'Generate character' }], 1)).toBeUndefined();
+    expect(switchableEntity([{ label: 'Account' }], 0)).toBeUndefined();
+  });
+
+  it('Edge: an index past the end has no switcher', () => {
+    expect(switchableEntity([sheets, sheet], 5)).toBeUndefined();
   });
 });
