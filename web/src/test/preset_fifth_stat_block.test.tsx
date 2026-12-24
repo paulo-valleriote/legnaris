@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { act, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
@@ -10,6 +10,8 @@ import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { configPathErrors } from '../sheet/preset/compose/config_paths';
 import { fifthStatBlockConfig } from '../sheet/preset/compose/configs/fifth_stat_block';
 import { PresetPlayView } from '../sheet/preset/play_view';
+import { PresetProvider } from '../sheet/preset/preset_context';
+import { DiceProvider } from '../sheet/dice_row';
 import { presetFor } from '../sheet/preset/registry';
 import { NARROW_QUERY } from '../sheet/inline_edit';
 import { renderPreset } from './preset_fixtures';
@@ -109,8 +111,10 @@ function statBlockSheet(overrides: Record<string, unknown> = {}) {
   });
 }
 
+const creaturePreset = presetFromConfig(fifthStatBlockConfig);
+
 function play(sheet = statBlockSheet(), editing = true) {
-  const preset = presetFromConfig(fifthStatBlockConfig);
+  const preset = creaturePreset;
   return renderPreset(
     <>
       <preset.Header />
@@ -140,19 +144,26 @@ function stubSheetWidth(initial: number): {
   const original = globalThis.ResizeObserver;
   let notify: ((width: number) => void) | undefined;
   class StubResizeObserver {
+    private target: Element | undefined;
     constructor(
       private readonly callback: (entries: { contentRect: { width: number } }[]) => void,
-    ) {
+    ) {}
+    observe(element: Element) {
+      if (!element.classList.contains('lg-preset')) {
+        return;
+      }
+      this.target = element;
       notify = (width) => this.callback([{ contentRect: { width } }]);
-    }
-    observe() {
-      notify?.(initial);
+      notify(initial);
     }
     disconnect() {
-      notify = undefined;
+      if (this.target !== undefined) {
+        notify = undefined;
+      }
+      this.target = undefined;
     }
     unobserve() {
-      notify = undefined;
+      this.disconnect();
     }
   }
   globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver;
@@ -528,12 +539,178 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Edge: the locked read-only view draws the same order as the editable one', () => {
+  it('Edge: the locked read-only view never draws setup and keeps the play order', () => {
+    const setup = [
+      'identity',
+      'combatSetup',
+      'movementSetup',
+      'hitPointsSetup',
+      'savesSetup',
+      'skillsSetup',
+      'diceFormulas',
+    ];
     const { unmount } = play(statBlockSheet(), true);
     const editable = sectionOrder();
     unmount();
 
     play(statBlockSheet(), false);
-    expect(sectionOrder()).toEqual(editable);
+    expect(sectionOrder()).toEqual(editable.filter((key) => !setup.includes(key)));
+    expect(screen.queryByTestId('compose-fields-combatSetup')).toBeNull();
+    expect(screen.queryByTestId('compose-dice-formulas')).toBeNull();
+  });
+});
+
+const SETUP_KEYS = [
+  'identity',
+  'combatSetup',
+  'movementSetup',
+  'hitPointsSetup',
+  'savesSetup',
+  'skillsSetup',
+  'diceFormulas',
+];
+
+function miscField(): HTMLInputElement | null {
+  return document.querySelector<HTMLInputElement>('[data-field-path="armor.misc"] input');
+}
+
+function editTree(result: ReturnType<typeof play>, editing: boolean, review = false) {
+  return (
+    <PresetProvider {...result.preset} editing={editing} review={review}>
+      <DiceProvider value={result.dice}>
+        <>
+          <creaturePreset.Header />
+          <PresetPlayView preset={creaturePreset} />
+        </>
+      </DiceProvider>
+    </PresetProvider>
+  );
+}
+
+describe('the 5E Stat Block setup in Edit sheet', () => {
+  it('Happy path: the setup groups sit in two columns after every other section on a wide sheet', () => {
+    const observers = stubSheetWidth(1000);
+    try {
+      play();
+
+      expect(columnSections(2)).toEqual(['identity', 'combatSetup', 'hitPointsSetup']);
+      expect(columnSections(3)).toEqual([
+        'movementSetup',
+        'savesSetup',
+        'skillsSetup',
+        'diceFormulas',
+      ]);
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Happy path: the setup groups open by default on a wide sheet and stay closed on a phone', () => {
+    const wide = stubSheetWidth(1000);
+    try {
+      const result = play();
+      expect((screen.getByTestId('compose-fields-combatSetup') as HTMLDetailsElement).open).toBe(
+        true,
+      );
+      result.unmount();
+    } finally {
+      wide.restore();
+    }
+
+    const restore = stubNarrowViewport(true);
+    const narrow = stubSheetWidth(600);
+    try {
+      play();
+      expect((screen.getByTestId('compose-fields-combatSetup') as HTMLDetailsElement).open).toBe(
+        false,
+      );
+    } finally {
+      narrow.restore();
+      restore();
+    }
+  });
+
+  it('Happy path: the generation review shows setup while its values are editable', () => {
+    renderPreset(<PresetPlayView preset={presetFromConfig(fifthStatBlockConfig)} />, {
+      template,
+      sheet: statBlockSheet(),
+      editing: true,
+      review: true,
+    });
+
+    for (const key of SETUP_KEYS) {
+      expect(sectionOrder()).toContain(key);
+    }
+  });
+
+  it('Edge: a play view that is not editable never draws setup, even outside read-only', () => {
+    play(statBlockSheet(), false);
+
+    expect(sectionOrder().filter((key) => SETUP_KEYS.includes(key))).toEqual([]);
+  });
+
+  it('Happy path: a setup change kept after leaving Edit sheet is still named by the pending card', () => {
+    const result = play();
+    act(() => {
+      result.store.setPath('armor.misc', 2);
+    });
+
+    result.rerender(editTree(result, false));
+
+    expect(sectionOrder().filter((key) => SETUP_KEYS.includes(key))).toEqual([]);
+    expect(document.querySelector('.lg-pending-card')).toHaveTextContent('Armor class misc');
+  });
+
+  it('Happy path: focus returns to a setup field when Edit sheet draws the groups again', () => {
+    const result = play();
+
+    act(() => miscField()?.focus());
+    result.rerender(editTree(result, false));
+    expect(miscField()).toBeNull();
+    result.rerender(editTree(result, true));
+
+    expect(miscField()).not.toBeNull();
+    expect(document.activeElement).toBe(miscField());
+  });
+
+  it('Edge: a field left on purpose does not take focus back when the groups reappear', async () => {
+    const result = play();
+
+    act(() => miscField()?.focus());
+    act(() => miscField()?.blur());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    result.rerender(editTree(result, false));
+    result.rerender(editTree(result, true));
+
+    expect(document.activeElement).not.toBe(miscField());
+  });
+
+  it('Edge: a sheet narrowed by the chat draws the phone order on its first paint', () => {
+    const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 600,
+      height: 0,
+      top: 0,
+      left: 0,
+      right: 600,
+      bottom: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+      expect(sectionOrder().slice(0, 4)).toEqual([
+        'combat',
+        'hitPoints',
+        'activeConditions',
+        'actions',
+      ]);
+    } finally {
+      measure.mockRestore();
+    }
   });
 });

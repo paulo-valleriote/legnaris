@@ -50,6 +50,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'identity',
+      openWide: true,
       title: 'preset.fields.profile',
       fields: paths(
         'identity.challengeRating',
@@ -186,6 +187,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'combatSetup',
+      openWide: true,
       title: 'preset.fields.armor',
       summary: 'armor.armorClass',
       fields: [
@@ -213,6 +215,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'movementSetup',
+      openWide: true,
       title: 'preset.fields.movement',
       fields: paths(
         'initiative.modifier',
@@ -226,6 +229,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'hitPointsSetup',
+      openWide: true,
       title: 'preset.fields.hitPoints',
       summary: 'hitPoints.maximum',
       fields: paths('hitPoints.count', 'hitPoints.size'),
@@ -233,12 +237,14 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'savesSetup',
+      openWide: true,
       title: 'preset.fields.saves',
       fields: abilities.map((ability) => ({ path: `saves.${ability}.misc` })),
     },
     {
       kind: 'fields',
       key: 'skillsSetup',
+      openWide: true,
       title: 'preset.fields.skills',
       fields: [
         ...skills.map((skill) => ({ path: `skills.${skill.name}.misc` })),
@@ -266,14 +272,11 @@ export const fifthStatBlockConfig: PresetConfig = {
       ],
     },
     {
-      sections: [
-        'identity',
-        'combatSetup',
-        'movementSetup',
-        'hitPointsSetup',
-        'savesSetup',
-        'skillsSetup',
-        'diceFormulas',
+      editOnly: true,
+      proportions: [1, 1],
+      columns: [
+        ['identity', 'combatSetup', 'hitPointsSetup'],
+        ['movementSetup', 'savesSetup', 'skillsSetup', 'diceFormulas'],
       ],
     },
   ],
@@ -293,6 +296,11 @@ export const fifthStatBlockConfig: PresetConfig = {
         'saves',
         'skills',
         'details',
+      ],
+    },
+    {
+      editOnly: true,
+      sections: [
         'identity',
         'combatSetup',
         'movementSetup',
