@@ -54,15 +54,15 @@ for (const width of [320, 390, 1280]) {
 }
 
 for (const width of [320, 390, 1280]) {
-  test(`at ${width} px a large experience value is not clipped with the steppers shown (LGN-628)`, async ({
+  test(`at ${width} px a large value is not clipped with the steppers shown (LGN-628)`, async ({
     page,
   }) => {
     await page.setViewportSize({ width, height: 900 });
     await page.goto('/demo');
     await page.locator('#sheet-edit-toggle').click();
-    const xp = page.locator('input[aria-label="Experience points"]').first();
-    await revealInTabs(page, xp);
-    await xp.evaluate((el) => {
+    const speed = page.locator('input[aria-label="Speed base"]').first();
+    await revealInTabs(page, speed);
+    await speed.evaluate((el) => {
       let details = el.closest('details');
       while (details) {
         details.open = true;
@@ -70,13 +70,13 @@ for (const width of [320, 390, 1280]) {
       }
       el.scrollIntoView({ block: 'center' });
     });
-    await xp.fill('355000');
-    await xp.press('Tab');
-    await xp.hover();
-    const fits = await xp.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
+    await speed.fill('355000');
+    await speed.press('Tab');
+    await speed.hover();
+    const fits = await speed.evaluate((el) => el.scrollWidth <= el.clientWidth + 1);
     expect(fits).toBe(true);
-    const box = await xp.boundingBox();
-    const wrapper = await xp.locator('xpath=..').boundingBox();
+    const box = await speed.boundingBox();
+    const wrapper = await speed.locator('xpath=..').boundingBox();
     expect(box).not.toBeNull();
     expect(wrapper).not.toBeNull();
     if (box === null || wrapper === null) return;

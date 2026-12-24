@@ -7,11 +7,7 @@ async function openField(page: Page, width: number, label: string) {
   await page.setViewportSize({ width, height: 900 });
   await page.goto('/demo');
   await page.locator('#sheet-edit-toggle').click();
-  const selector =
-    label === 'Level'
-      ? 'li[data-field-path="identity.level"] input[aria-label="Level"]'
-      : `input[aria-label="${label}"]`;
-  const field = page.locator(selector).first();
+  const field = page.locator(`input[aria-label="${label}"]`).first();
   await revealInTabs(page, field);
   await field.evaluate((el) => {
     let details = el.closest('details');
@@ -40,7 +36,7 @@ for (const width of [320, 390, 1280]) {
   test(`at ${width} px a short value ${width === 320 ? 'stacks, the three buttons cannot share the row' : 'stays on the label row'} (LGN-628)`, async ({
     page,
   }) => {
-    const field = await openField(page, width, 'Level');
+    const field = await openField(page, width, 'Speed base');
     await field.hover();
     const row = await sitsInRow(field);
     if (width === 320) {
@@ -52,10 +48,10 @@ for (const width of [320, 390, 1280]) {
     }
   });
 
-  test(`at ${width} px a large experience value stacks under its label and shows whole (LGN-628)`, async ({
+  test(`at ${width} px a large value stacks under its label and shows whole (LGN-628)`, async ({
     page,
   }) => {
-    const field = await openField(page, width, 'Experience points');
+    const field = await openField(page, width, 'Speed base');
     await field.fill('355000');
     await field.press('Tab');
     await field.hover();

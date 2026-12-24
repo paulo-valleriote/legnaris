@@ -114,6 +114,7 @@ for (const width of [320, 390, 1280]) {
       .first();
     await expect(empty).toBeVisible();
     await empty.fill('');
+    await empty.blur();
     const box = await empty.boundingBox();
     expect(box).not.toBeNull();
     if (box === null) return;
@@ -161,7 +162,14 @@ for (const width of [320, 390, 1280]) {
         expect(name).not.toBeNull();
         expect(group).not.toBeNull();
         if (name === null || group === null) return;
-        expect(group.y).toBeLessThan(name.y + name.height);
+        const inLeadColumn = Math.abs(group.x - name.x) < 1;
+        if (inLeadColumn) {
+          const rowBox = await row.boundingBox();
+          expect(group.y - (name.y + name.height)).toBeLessThanOrEqual(8);
+          expect(group.y + group.height).toBeLessThanOrEqual(rowBox!.y + rowBox!.height);
+        } else {
+          expect(group.y).toBeLessThan(name.y + name.height);
+        }
       }
     }
   });

@@ -60,6 +60,26 @@ test.describe('the Roll mode on phones (LGN-667)', () => {
     });
   }
 
+  for (const width of [320, 360, 390]) {
+    test(`at ${width} px the demo More menu opens under its button and inside the viewport`, async ({
+      page,
+    }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto('/demo');
+
+      const button = page.getByRole('button', { name: 'More' }).first();
+      await button.click();
+      const trigger = await button.boundingBox();
+      const menu = await page.getByRole('menu').boundingBox();
+      expect(menu!.x).toBeGreaterThanOrEqual(0);
+      expect(menu!.x + menu!.width).toBeLessThanOrEqual(width);
+      expect(menu!.y - (trigger!.y + trigger!.height)).toBeGreaterThanOrEqual(0);
+      expect(menu!.y - (trigger!.y + trigger!.height)).toBeLessThanOrEqual(8);
+      expect(menu!.x).toBeLessThan(trigger!.x + trigger!.width);
+      expect(menu!.x + menu!.width).toBeGreaterThan(trigger!.x);
+    });
+  }
+
   test('at 1280 px the header keeps the roll bar and the More menu has no modes', async ({
     page,
   }) => {
