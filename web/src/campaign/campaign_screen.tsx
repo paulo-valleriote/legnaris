@@ -1020,9 +1020,9 @@ export function CampaignScreen() {
   return (
     <>
       <div className="lg-campaign">
-        <CampaignBody campaign={campaign.data} />
+        <CampaignBody key={campaign.data.id} campaign={campaign.data} />
       </div>
-      <CampaignChat campaignId={campaign.data.id} />
+      <CampaignChat key={campaign.data.id} campaignId={campaign.data.id} />
     </>
   );
 }

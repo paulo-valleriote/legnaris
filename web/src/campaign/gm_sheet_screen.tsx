@@ -1,7 +1,7 @@
-import { useEffect, useLayoutEffect } from 'react';
+import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useLocation, useMatch, useParams } from 'react-router-dom';
+import { useMatch, useParams } from 'react-router-dom';
 import { failureCopy, failureKind } from '../api/error_mapper';
 import type { TemplateDetail } from '../api/models/template';
 import type { Sheet } from '../api/models/sheet';
@@ -29,17 +29,13 @@ import './campaign.css';
 
 export function CampaignSheetRoute() {
   const { id = '' } = useParams();
-  const { pathname } = useLocation();
   const npc = useMatch(CAMPAIGN_NPC_PATH) !== null;
-
-  useLayoutEffect(() => {
-    window.scrollTo?.(0, 0);
-  }, [pathname]);
+  const viewerRole = useCampaign(id).data?.viewerRole;
 
   return (
     <>
       {npc ? <GmNpcSheetScreen /> : <GmSheetScreen />}
-      <CampaignChat key={id} campaignId={id} />
+      {npc && viewerRole !== 'gm' ? null : <CampaignChat key={id} campaignId={id} />}
     </>
   );
 }

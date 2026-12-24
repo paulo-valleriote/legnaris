@@ -1402,7 +1402,7 @@ export function SheetScreen() {
       >
         <SheetBody result={result} />
       </section>
-      {campaignId === undefined ? null : <CampaignChat campaignId={campaignId} />}
+      {campaignId === undefined ? null : <CampaignChat key={campaignId} campaignId={campaignId} />}
     </>
   );
 }

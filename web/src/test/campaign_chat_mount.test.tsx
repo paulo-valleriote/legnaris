@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { QueryClient } from '@tanstack/react-query';
 import { message } from '../l10n/strings';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import {
@@ -158,8 +159,74 @@ describe('Campaign chat keeps its draft across sheet switches (LGN-687)', () => 
     expect(chatMounts.count).toBe(1);
   });
 
-  it('Edge: a Player opening a campaign sheet by link still carries the chat once', async () => {
-    const script = scripted(switchRoutes());
+  it('Edge: a Player opening an NPC route by link gets no access and no chat', async () => {
+    const script = scripted([
+      ...baseRoutes(),
+      { method: 'GET', path: DETAIL, respond: () => ok(campaignView({ viewer_role: 'player' })) },
+    ]);
+    renderApp(`${DETAIL}/npcs/${NPC_ID}`, { client: clientFor(script.transport) });
+
+    expect(await screen.findByText(message('gm.npcNoAccess'))).toBeInTheDocument();
+    expect(chatMounts.count).toBe(0);
+  });
+
+  it('Edge: a draft never follows the GM to another campaign', async () => {
+    const user = userEvent.setup();
+    const otherId = '0190c5a0-0000-7000-8000-00000000c0aa';
+    const summary = (id: string, name: string) => ({
+      id,
+      name,
+      template_id: TEMPLATE_ID,
+      scope_name: '5E Character',
+      version: 1,
+      viewer_role: 'gm',
+      viewer_owner: true,
+      updated_at: '2026-12-01T00:00:00Z',
+    });
+    const other = `/campaigns/${otherId}`;
+    const script = scripted([
+      ...switchRoutes(),
+      {
+        method: 'GET',
+        path: '/campaigns',
+        respond: () => ok([summary(CAMPAIGN_ID, 'Ember Coast'), summary(otherId, 'Salt Road')]),
+      },
+      {
+        method: 'GET',
+        path: other,
+        respond: () => ok(campaignView({ id: otherId, name: 'Salt Road' })),
+      },
+      { method: 'GET', path: `${other}/sheets`, respond: () => ok([]) },
+      { method: 'GET', path: `${other}/npcs`, respond: () => ok([]) },
+    ]);
+    renderApp(DETAIL, {
+      client: clientFor(script.transport),
+      queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+    });
+
+    const switchTo = async (name: string) => {
+      await user.click(
+        await screen.findByRole('button', { name: message('trail.switchCampaign') }),
+      );
+      await user.click(await screen.findByRole('option', { name: new RegExp(name) }));
+      await screen.findByRole('heading', { name, level: 1 });
+    };
+    const composer = () => screen.getByRole('textbox', { name: message('chat.messageLabel') });
+
+    await screen.findByRole('heading', { name: 'Ember Coast', level: 1 });
+    await switchTo('Salt Road');
+    await switchTo('Ember Coast');
+    await user.type(composer(), 'Only for Ember Coast');
+    await switchTo('Salt Road');
+
+    expect(composer()).toHaveValue('');
+  });
+
+  it('Edge: a Player opening their campaign sheet by link still carries the chat once', async () => {
+    const script = scripted([
+      { method: 'GET', path: DETAIL, respond: () => ok(campaignView({ viewer_role: 'player' })) },
+      ...switchRoutes().filter((route) => route.path !== DETAIL),
+    ]);
     renderApp(`${DETAIL}/sheets/${SHEET_ID}`, { client: clientFor(script.transport) });
 
     await screen.findByRole('heading', { name: 'Aragorn', level: 1 });

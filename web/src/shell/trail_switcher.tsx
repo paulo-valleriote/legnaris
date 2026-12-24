@@ -205,7 +205,10 @@ function SwitcherFrame({ spec, trigger, panel, disclosure, source }: SwitcherFra
     if (row.current) {
       return;
     }
-    requestLeave(() => navigate(row.href));
+    requestLeave(() => {
+      navigate(row.href);
+      window.scrollTo(0, 0);
+    });
   };
 
   return (
