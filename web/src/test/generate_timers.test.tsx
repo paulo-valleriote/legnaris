@@ -12,7 +12,7 @@ import {
 } from './generate_fixtures';
 import { TEMPLATE_ID } from './sheet_fixtures';
 
-const TIMEOUT_COPY = 'This is taking longer than usual.';
+const TIMEOUT_COPY = 'Still working after 2 minutes';
 
 async function advance(ms: number) {
   await act(async () => {
@@ -56,10 +56,10 @@ describe('generate wait clock (LGN-196, fake timers)', () => {
     });
 
     await advance(WAIT_LIMIT_MS - 100);
-    expect(screen.queryByText(TIMEOUT_COPY, { exact: false })).toBeNull();
+    expect(screen.queryByRole('heading', { name: TIMEOUT_COPY })).toBeNull();
 
     await advance(100);
-    expect(screen.getByText(TIMEOUT_COPY, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TIMEOUT_COPY })).toBeInTheDocument();
     expect(countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`)).toBe(
       WAIT_LIMIT_MS / POLL_INTERVAL_MS + 1,
     );
@@ -89,7 +89,7 @@ describe('generate wait clock (LGN-196, fake timers)', () => {
     await advance(WAIT_LIMIT_MS);
 
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
-    expect(screen.queryByText(TIMEOUT_COPY, { exact: false })).toBeNull();
+    expect(screen.queryByRole('heading', { name: TIMEOUT_COPY })).toBeNull();
   });
 
   it('Happy path: timeout then late success resumes the same generation and reviews it', async () => {
@@ -99,10 +99,10 @@ describe('generate wait clock (LGN-196, fake timers)', () => {
       [`GET /generations/${GENERATION_ID}`]: () => generation(status, {}),
     });
     await advance(WAIT_LIMIT_MS);
-    expect(screen.getByText(TIMEOUT_COPY, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TIMEOUT_COPY })).toBeInTheDocument();
 
     status = 'succeeded';
-    fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await advance(0);
 
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
@@ -115,13 +115,13 @@ describe('generate wait clock (LGN-196, fake timers)', () => {
       [`GET /generations/${GENERATION_ID}`]: generation('running'),
     });
     await advance(WAIT_LIMIT_MS);
-    fireEvent.click(screen.getByRole('button', { name: 'Keep waiting' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
     await advance(0);
 
     await advance(WAIT_LIMIT_MS - POLL_INTERVAL_MS);
-    expect(screen.queryByText(TIMEOUT_COPY, { exact: false })).toBeNull();
+    expect(screen.queryByRole('heading', { name: TIMEOUT_COPY })).toBeNull();
 
     await advance(POLL_INTERVAL_MS);
-    expect(screen.getByText(TIMEOUT_COPY, { exact: false })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: TIMEOUT_COPY })).toBeInTheDocument();
   });
 });

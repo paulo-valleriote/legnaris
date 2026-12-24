@@ -29,6 +29,7 @@ function isSharedWording(key: MessageKey): boolean {
     key.startsWith('privacy.') ||
     key.startsWith('generation.resumeNotice') ||
     key.endsWith('.retry') ||
+    key === 'generate.checkAgain' ||
     key.endsWith('.close')
   );
 }

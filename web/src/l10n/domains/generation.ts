@@ -77,20 +77,24 @@ export const generationMessages = {
   'generation.resumeNotice.npc': 'A generated NPC is waiting for you.',
   'generation.resumeNotice.enemy': 'A generated enemy is waiting for you.',
   'generate.resumeOpen': 'Open',
-  'generate.waiting.character':
-    "Generating your character. This takes up to a minute. You can leave; we'll keep it ready.",
-  'generate.waiting.npc':
-    "Generating your NPC. This takes up to a minute. You can leave; we'll keep it ready.",
-  'generate.waiting.enemy':
-    "Generating your enemy. This takes up to a minute. You can leave; we'll keep it ready.",
+  'generate.generating.character': 'Generating your character…',
+  'generate.generating.npc': 'Generating your NPC…',
+  'generate.generating.enemy': 'Generating your enemy…',
+  'generate.progressHelp': "Usually under a minute. You can leave: we'll keep it ready.",
+  'generate.yourConcept': 'Your concept',
+  'generate.checkAgain': 'Check again',
+  'generate.stillWorkingTitle': 'Still working after 2 minutes',
+  'generate.stillWorkingBody.character':
+    "Your character is still being made. Check again now, or leave: we'll keep it ready.",
+  'generate.stillWorkingBody.npc':
+    "Your NPC is still being made. Check again now, or leave: we'll keep it ready.",
+  'generate.stillWorkingBody.enemy':
+    "Your enemy is still being made. Check again now, or leave: we'll keep it ready.",
+  'generate.live.started': 'Generation started.',
+  'generate.live.stillWorking': 'Still working.',
+  'generate.live.ready': 'Your generation is ready to review.',
+  'generate.live.failed': 'Generation failed.',
   'generate.backToCatalog': 'Back to catalog',
-  'generate.keepWaiting': 'Keep waiting',
-  'generate.timedOut.character':
-    'This is taking longer than usual. Your character is still being made. Come back later.',
-  'generate.timedOut.npc':
-    'This is taking longer than usual. Your NPC is still being made. Come back later.',
-  'generate.timedOut.enemy':
-    'This is taking longer than usual. Your enemy is still being made. Come back later.',
   'generate.failed': "We couldn't generate it. Your generation was refunded.",
   'generate.alreadySaved.character': 'This character was already saved to your sheets.',
   'generate.alreadySaved.npc': 'This NPC was already saved to your sheets.',
