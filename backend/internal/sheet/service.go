@@ -85,7 +85,7 @@ type DeleteSheetCommand struct {
 type Service interface {
 	Create(ctx context.Context, cmd CreateSheetCommand) (*Sheet, error)
 	FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error)
-	ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error)
+	ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]OwnedSheet, error)
 	FetchByID(ctx context.Context, id string, ownerID string) (*Sheet, error)
 	Export(ctx context.Context, ownerID, sheetID string) (ExportDocument, error)
 	Import(ctx context.Context, cmd ImportCommand) (*Sheet, error)
@@ -255,7 +255,7 @@ func translateCreateErr(err error, kind plan.SheetKind, limit int) error {
 	return translateRepoErr("create", err)
 }
 
-func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error) {
+func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]OwnedSheet, error) {
 	if err := requireOwner(ownerID); err != nil {
 		return nil, err
 	}
@@ -265,7 +265,19 @@ func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.Sh
 		return nil, translateRepoErr("list", err)
 	}
 
-	return found, nil
+	var owned []OwnedSheet
+	for i := range found {
+		owned = append(owned, OwnedSheet{Sheet: found[i], Summary: s.summaryFor(ctx, found[i])})
+	}
+	return owned, nil
+}
+
+func (s *ServiceImpl) summaryFor(ctx context.Context, stored Sheet) string {
+	tmpl, err := s.templateService.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: stored.TemplateID})
+	if err != nil {
+		return ""
+	}
+	return Summary(tmpl, stored.Data)
 }
 
 func (s *ServiceImpl) FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error) {

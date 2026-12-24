@@ -106,7 +106,7 @@ func (sc *SheetController) ListOwned(c *echo.Context) error {
 		return err
 	}
 
-	dtos := make([]sheet.SheetDTO, 0, len(found))
+	dtos := make([]sheet.OwnedSheetDTO, 0, len(found))
 	for i := range found {
 		dtos = append(dtos, found[i].ToDTO())
 	}

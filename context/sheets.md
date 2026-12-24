@@ -721,7 +721,7 @@ never exposed.
 | Method and path                     | Body                                            | Success                        |
 | ----------------------------------- | ----------------------------------------------- | ------------------------------ |
 | `POST /sheets`                      | `{template_id, kind, sheet_name, campaign_id?}` | 201 sheet                      |
-| `GET /sheets/owned?kind=character`  | —                                               | 200 array, most recently updated first |
+| `GET /sheets/owned?kind=character`  | —                                               | 200 array of sheets plus `summary`, most recently updated first |
 | `GET /sheets/:id`                   | —                                               | 200 sheet                      |
 | `PATCH /sheets/:id`                 | `{data?, dice?}`                                | 200 cascade                    |
 | `POST /sheets/:id/preview`          | `{data}`                                        | 200 cascade, no write          |
@@ -1281,6 +1281,9 @@ creates another sheet.
 
 Backend:
 
+- `backend/internal/sheet/summary.go` — the owned-list `summary` (`Summary`), class/level and CR
+  rules; `template/summary.go` — `ClassLevelPaths` and `ChallengeRatingPath`, the Template shape
+  it reads.
 - `backend/internal/sheet/template/template.go` — `Template`, `FieldGroup`, `FieldNode`,
   `FieldSchema`, seed values; `dag.go` — DAG build, topological order, cycle detection,
   exclusive normalization, change detection and the one-lock `CalculateSave`; `list.go` —
@@ -1414,6 +1417,15 @@ Web:
   engine, and it is not a second template registry.
 - A preset sheet has no Arrange mode, pins, section collapse or pinned filter, and ignores a stored
   layout. Collapsed `fields` disclosures hide their controls but not the pending bar.
+- Each `GET /sheets/owned` item carries a server-computed `summary` (LGN-680), always present and
+  empty when unknown: `<Class> <level>` for a Template with a class leaf and a level leaf
+  (`ClassSubclass`), `CR <value>` for a Template with `identity.challengeRating` (0.125 → `1/8`,
+  0.25 → `1/4`, 0.5 → `1/2`, whole 0..30). Class is trimmed and verbatim (one free-text leaf, no
+  multiclass); a blank or missing class, a level that is missing, fractional or outside 1..20, or
+  a CR outside the SRD values gives `""`, never an error. Templates come from the in-memory
+  registry (retired ones included), an unresolved Template gives `""`, and no sheet costs an extra
+  query. `summary` is not on other SheetDTO responses. The web decodes it as optional
+  (`parseOwnedSheet`, absent is undefined, non-string is drift).
 - `/your-sheet` lists the owned sheets in three groups, Characters, NPCs and Enemies, from
   `GET /sheets/owned` per kind, newest first; a person with exactly one sheet opens it directly
   instead of seeing the list, and each row opens the sheet and can be deleted behind the existing

@@ -544,23 +544,23 @@ func (_c *MockService_Import_Call) RunAndReturn(run func(context.Context, sheet.
 }
 
 // ListMine provides a mock function with given fields: ctx, ownerID, kind
-func (_m *MockService) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]sheet.Sheet, error) {
+func (_m *MockService) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]sheet.OwnedSheet, error) {
 	ret := _m.Called(ctx, ownerID, kind)
 
 	if len(ret) == 0 {
 		panic("no return value specified for ListMine")
 	}
 
-	var r0 []sheet.Sheet
+	var r0 []sheet.OwnedSheet
 	var r1 error
-	if rf, ok := ret.Get(0).(func(context.Context, string, plan.SheetKind) ([]sheet.Sheet, error)); ok {
+	if rf, ok := ret.Get(0).(func(context.Context, string, plan.SheetKind) ([]sheet.OwnedSheet, error)); ok {
 		return rf(ctx, ownerID, kind)
 	}
-	if rf, ok := ret.Get(0).(func(context.Context, string, plan.SheetKind) []sheet.Sheet); ok {
+	if rf, ok := ret.Get(0).(func(context.Context, string, plan.SheetKind) []sheet.OwnedSheet); ok {
 		r0 = rf(ctx, ownerID, kind)
 	} else {
 		if ret.Get(0) != nil {
-			r0 = ret.Get(0).([]sheet.Sheet)
+			r0 = ret.Get(0).([]sheet.OwnedSheet)
 		}
 	}
 
@@ -593,12 +593,12 @@ func (_c *MockService_ListMine_Call) Run(run func(ctx context.Context, ownerID s
 	return _c
 }
 
-func (_c *MockService_ListMine_Call) Return(_a0 []sheet.Sheet, _a1 error) *MockService_ListMine_Call {
+func (_c *MockService_ListMine_Call) Return(_a0 []sheet.OwnedSheet, _a1 error) *MockService_ListMine_Call {
 	_c.Call.Return(_a0, _a1)
 	return _c
 }
 
-func (_c *MockService_ListMine_Call) RunAndReturn(run func(context.Context, string, plan.SheetKind) ([]sheet.Sheet, error)) *MockService_ListMine_Call {
+func (_c *MockService_ListMine_Call) RunAndReturn(run func(context.Context, string, plan.SheetKind) ([]sheet.OwnedSheet, error)) *MockService_ListMine_Call {
 	_c.Call.Return(run)
 	return _c
 }
