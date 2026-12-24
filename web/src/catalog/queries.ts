@@ -2,7 +2,7 @@ import { useQueries, useQuery } from '@tanstack/react-query';
 import type { QueryClient } from '@tanstack/react-query';
 import type { ApiClient } from '../api/client';
 import type { Layout } from '../api/models/layout';
-import type { PlanUsage } from '../api/models/plan';
+import type { PlanUsage, SheetKind } from '../api/models/plan';
 import type { Sheet } from '../api/models/sheet';
 import { useApiClient } from '../app/providers';
 
@@ -13,6 +13,12 @@ export function templateDetailKey(id: string) {
 }
 
 export const PLAN_QUERY_KEY = ['me', 'plan'] as const;
+
+export const OWNED_SHEETS_QUERY_KEY = ['ownedSheets'] as const;
+
+export function ownedSheetsKey(kind: SheetKind) {
+  return [...OWNED_SHEETS_QUERY_KEY, kind] as const;
+}
 
 export function usePlanUsage(options: { refetchInterval?: PlanRefetchInterval } = {}) {
   const client = useApiClient();

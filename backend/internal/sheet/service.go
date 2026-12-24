@@ -266,18 +266,38 @@ func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.Sh
 	}
 
 	var owned []OwnedSheet
+	templates := make(map[string]*template.Template, len(found))
 	for i := range found {
-		owned = append(owned, OwnedSheet{Sheet: found[i], Summary: s.summaryFor(ctx, found[i])})
+		templateID := found[i].TemplateID
+		tmpl, resolved := templates[templateID]
+		if !resolved {
+			tmpl = s.summaryTemplate(ctx, templateID)
+			templates[templateID] = tmpl
+		}
+		owned = append(owned, OwnedSheet{Sheet: found[i], Summary: summaryOf(tmpl, found[i].Data)})
 	}
 	return owned, nil
 }
 
-func (s *ServiceImpl) summaryFor(ctx context.Context, stored Sheet) string {
-	tmpl, err := s.templateService.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: stored.TemplateID})
+func (s *ServiceImpl) summaryTemplate(ctx context.Context, templateID string) *template.Template {
+	tmpl, err := s.templateService.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: templateID})
 	if err != nil {
+		if !errors.Is(err, template.ErrTemplateNotFound) {
+			s.log.Warn(ctx, "sheet summary template lookup failed",
+				logger.Attribute{Key: detailTemplateIDKey, Value: templateID},
+				logger.Attribute{Key: "error", Value: err.Error()},
+			)
+		}
+		return nil
+	}
+	return tmpl
+}
+
+func summaryOf(tmpl *template.Template, data map[string]any) string {
+	if tmpl == nil {
 		return ""
 	}
-	return Summary(tmpl, stored.Data)
+	return Summary(tmpl, data)
 }
 
 func (s *ServiceImpl) FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error) {

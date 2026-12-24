@@ -113,13 +113,6 @@ function ownValue(source: Record<string, unknown>, key: string): unknown {
   return Object.hasOwn(source, key) ? source[key] : undefined;
 }
 
-export function parseSheetList(payload: unknown): Sheet[] {
-  if (!Array.isArray(payload)) {
-    throw drift('sheet list is not an array');
-  }
-  return payload.map(parseSheet);
-}
-
 export function parseOwnedSheetList(payload: unknown): OwnedSheet[] {
   if (!Array.isArray(payload)) {
     throw drift('sheet list is not an array');

@@ -12,7 +12,14 @@ import type { SheetKind, SheetUsage } from '../api/models/plan';
 import { failureCopy } from '../api/error_mapper';
 import { useApiClient, useSheetStore } from '../app/providers';
 import { evictSheet } from '../library/sheet_library';
-import { PLAN_QUERY_KEY, usePlanUsage, useCatalog, useTemplateDetails } from '../catalog/queries';
+import {
+  OWNED_SHEETS_QUERY_KEY,
+  PLAN_QUERY_KEY,
+  ownedSheetsKey,
+  usePlanUsage,
+  useCatalog,
+  useTemplateDetails,
+} from '../catalog/queries';
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { Button } from '../ui/button';
@@ -110,7 +117,7 @@ export function SheetsScreen() {
 
   const queries = useQueries({
     queries: SHEET_KINDS.map((kind) => ({
-      queryKey: ['ownedSheets', kind],
+      queryKey: ownedSheetsKey(kind),
       queryFn: () => client.listOwnedSheets(kind),
     })),
   });
@@ -166,8 +173,7 @@ export function SheetsScreen() {
       await client.deleteSheet(sheet.id);
       await evictSheet(store, sheet.id);
       setPendingDelete(undefined);
-      setDeleteError(undefined);
-      void queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
+      void queryClient.invalidateQueries({ queryKey: OWNED_SHEETS_QUERY_KEY });
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
     } catch (error) {
       setDeleteError(failureCopy(error));
@@ -218,7 +224,9 @@ export function SheetsScreen() {
           </>
         }
       />
-      <PendingGenerationNotice />
+      <div className="lg-sheets__notice">
+        <PendingGenerationNotice />
+      </div>
       {loading ? <LoadingState label={message('sheet.ownListLoading')} /> : null}
       {!loading && failure !== undefined ? (
         <ErrorState

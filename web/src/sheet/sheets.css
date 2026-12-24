@@ -24,6 +24,14 @@
   gap: var(--lg-space-8);
 }
 
+.lg-sheets__notice:empty {
+  display: none;
+}
+
+.lg-sheets__notice:not(:empty) {
+  margin-block-end: var(--lg-space-8);
+}
+
 .lg-sheets__groups {
   min-inline-size: 0;
   display: flex;

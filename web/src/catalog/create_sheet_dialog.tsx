@@ -19,7 +19,8 @@ import { Select } from '../ui/select';
 import { ErrorState, LoadingState } from '../ui/state';
 import { licenseHref, LicenseBadge } from './license_badge';
 import { usePlanUsage, useTemplateDetail } from './queries';
-import { createSheetAndSeed, describeFailure, KIND_LABEL_KEYS } from './create_sheet_shared';
+import { createSheetAndSeed, KIND_LABEL_KEYS } from './create_sheet_shared';
+import { failureCopy } from '../api/error_mapper';
 
 const LIMIT_NOTICE_ID = 'sheet-kind-limit';
 
@@ -42,7 +43,7 @@ function resolveDetailPhase(query: UseQueryResult<TemplateDetail, Error>): Detai
   }
 
   if (query.isError) {
-    const copy = describeFailure(query.error);
+    const copy = failureCopy(query.error);
     if (query.error instanceof DomainFailure && query.error.kind === 'notFound') {
       return { kind: 'notFound', copy };
     }
@@ -166,7 +167,7 @@ export function CreateSheetDialog({
     try {
       await onCreated(sheet, sheetKind);
     } catch (error: unknown) {
-      setLinkError(describeFailure(error));
+      setLinkError(failureCopy(error));
     } finally {
       setIsLinking(false);
     }
@@ -192,7 +193,7 @@ export function CreateSheetDialog({
         void linkCreated(sheet, kind);
       })
       .catch((error: unknown) => {
-        setSubmitError(describeFailure(error));
+        setSubmitError(failureCopy(error));
         setIsSubmitting(false);
       });
   };

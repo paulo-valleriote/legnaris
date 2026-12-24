@@ -38,6 +38,7 @@ import { SHEETS_PATH } from '../app/routes';
 import {
   sheetKey,
   templateDetailKey,
+  OWNED_SHEETS_QUERY_KEY,
   PLAN_QUERY_KEY,
   seedCreatedSheet,
   updateSheetLayout,
@@ -968,7 +969,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       await evictSheet(storePort, sheet.id);
       void discardDraft(storePort, sheet.id);
       void discardLayoutDraft(storePort, sheet.id);
-      await queryClient.invalidateQueries({ queryKey: ['ownedSheets'] });
+      await queryClient.invalidateQueries({ queryKey: OWNED_SHEETS_QUERY_KEY });
       await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
       void navigate(SHEETS_PATH);
     } catch (error) {

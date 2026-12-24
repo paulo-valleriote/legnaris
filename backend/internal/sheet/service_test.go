@@ -1886,6 +1886,13 @@ func TestService_ListMine(t *testing.T) {
 			Data: map[string]any{"identity": map[string]any{"class": "Wizard", "level": int32(3)}}},
 	}
 
+	withClassPair := []sheet.Sheet{
+		withClass[0],
+		{ID: "0190c5a0-0000-7000-8000-00000000000a", TemplateID: "fifth_character_v1", OwnerID: ownerUserID, Kind: plan.KindCharacter,
+			Data: map[string]any{"identity": map[string]any{"class": "Wizard", "level": int32(5)}}},
+	}
+	withTwoTemplates := []sheet.Sheet{withClass[0], mine[0]}
+
 	tests := []struct {
 		name    string
 		owner   string
@@ -1911,7 +1918,43 @@ func TestService_ListMine(t *testing.T) {
 			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
 				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(mine, nil).Once()
 				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fantasy_v1"}).Return(nil, template.ErrTemplateNotFound).Once()
+			},
+			want: mineOwned,
+		},
+		{
+			name:  "Edge: sheets sharing a template resolve it once per list call",
+			owner: ownerUserID,
+			kind:  plan.KindCharacter,
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
+				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(withClassPair, nil).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fifth_character_v1"}).Return(classTemplate, nil).Once()
+			},
+			want: []sheet.OwnedSheet{
+				{Sheet: withClassPair[0], Summary: "Wizard 3"},
+				{Sheet: withClassPair[1], Summary: "Wizard 5"},
+			},
+		},
+		{
+			name:  "Edge: each distinct template is resolved once and its sheets get their own summary",
+			owner: ownerUserID,
+			kind:  plan.KindCharacter,
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
+				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(withTwoTemplates, nil).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fifth_character_v1"}).Return(classTemplate, nil).Once()
 				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fantasy_v1"}).Return(nil, template.ErrTemplateNotFound).Once()
+			},
+			want: []sheet.OwnedSheet{
+				{Sheet: withTwoTemplates[0], Summary: "Wizard 3"},
+				{Sheet: withTwoTemplates[1], Summary: ""},
+			},
+		},
+		{
+			name:  "Error: a template lookup failure other than not found keeps an empty summary and still lists the sheet",
+			owner: ownerUserID,
+			kind:  plan.KindCharacter,
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
+				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(mine, nil).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fantasy_v1"}).Return(nil, fmt.Errorf("catalog unavailable")).Once()
 			},
 			want: mineOwned,
 		},
