@@ -106,7 +106,7 @@ interface PresetPlayViewProps {
 }
 
 export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: PresetPlayViewProps) {
-  const { editing, readOnly } = usePresetContext();
+  const { editing, readOnly, review } = usePresetContext();
   const narrow = useNarrowViewport();
   const components = sectionComponents(preset);
   const layout = narrow && preset.narrowLayout !== undefined ? preset.narrowLayout : preset.layout;
@@ -119,7 +119,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
 
   return (
     <div className={`lg-preset${editing ? '' : ' lg-preset--locked'}`} data-testid="sheet-play">
-      {tabs === undefined && !readOnly ? <PendingChangesCard /> : null}
+      {tabs === undefined && !readOnly && !review ? <PendingChangesCard /> : null}
       {tabs !== undefined ? (
         <TabbedBody
           tabs={tabs}
@@ -130,7 +130,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
           narrow={narrow}
           components={components}
           columnsClassName={preset.columnsClassName}
-          pendingCard={readOnly ? null : <PendingChangesCard />}
+          pendingCard={readOnly || review ? null : <PendingChangesCard />}
         />
       ) : layout === undefined ? (
         <SectionList keys={preset.sections.map(({ key }) => key)} components={components} />

@@ -105,7 +105,6 @@ export const generationMessages = {
   'generate.previewNote.enemy':
     "Generated values are a starting point. Check them against your game system's rules and adjust the details to fit your encounter.",
   'generate.sheetNameRequired': 'Give your sheet a name.',
-  'generate.nameFromCharacter': 'The generated character name is used as the sheet name.',
   'generate.accept': 'Save to my sheets',
   'generate.accepting': 'Saving…',
   'generate.regenerate': 'Regenerate',
@@ -114,6 +113,9 @@ export const generationMessages = {
   'generate.leaveBody': 'Your changes will be lost.',
   'generate.leaveStay': 'Stay',
   'generate.leaveConfirm': 'Leave',
+  'generate.reviewStatus': 'Not saved yet. Change any value before you save.',
+  'generate.discardTitle': 'Discard your edits?',
+  'generate.discardBody': 'Regenerating replaces this draft. Your changes will be lost.',
   'generate.consentConfirm': 'I agree',
   'generate.consentReadPolicy': 'Read the privacy policy',
 } as const;

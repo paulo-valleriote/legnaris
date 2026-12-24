@@ -7,9 +7,9 @@ import type { PresetRollModePiece } from './types';
 import './compose.css';
 
 export function RollModeBar({ piece }: { readonly piece: PresetRollModePiece }) {
-  const { rollMode, setRollMode, readOnly } = usePresetContext();
+  const { rollMode, setRollMode, readOnly, review } = usePresetContext();
 
-  if (readOnly) {
+  if (readOnly || review) {
     return null;
   }
 

@@ -216,3 +216,99 @@
   color: var(--lg-color-text-muted);
   text-wrap: pretty;
 }
+
+.lg-review {
+  --lg-review-bar-height: 0px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-16);
+}
+
+.lg-review__bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lg-space-12) var(--lg-space-16);
+  box-sizing: border-box;
+  inline-size: 100%;
+  padding: var(--lg-space-12) var(--lg-space-16);
+  background-color: var(--lg-color-surface);
+  border: var(--lg-size-border-accent) solid var(--lg-color-accent);
+  border-radius: var(--lg-radius-md);
+  box-shadow: var(--lg-shadow-2);
+}
+
+.lg-review__heading {
+  display: flex;
+  flex: 1 1 14rem;
+  flex-direction: column;
+  gap: var(--lg-space-4);
+  min-inline-size: 0;
+}
+
+.lg-review__title {
+  margin: 0;
+  font-size: var(--lg-type-18);
+  font-weight: var(--lg-font-weight-semibold);
+  line-height: var(--lg-line-tight);
+  overflow-wrap: anywhere;
+}
+
+.lg-review__status {
+  margin: 0;
+  font-size: var(--lg-type-13);
+  line-height: var(--lg-line-normal);
+  color: var(--lg-color-text-muted);
+}
+
+.lg-review__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lg-space-8);
+}
+
+.lg-review__actions > * {
+  min-block-size: var(--lg-size-control);
+}
+
+.lg-review__alert {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: var(--lg-type-13);
+  line-height: var(--lg-line-normal);
+  color: var(--lg-color-danger);
+  overflow-wrap: anywhere;
+}
+
+.lg-review .lg-preset__band,
+.lg-review .lg-sectionbar {
+  position: sticky;
+  inset-block-start: var(--lg-review-bar-height);
+}
+
+@media (max-width: 39.99rem) {
+  .lg-review__bar {
+    padding: var(--lg-space-8) var(--lg-space-12);
+  }
+
+  .lg-review__heading {
+    flex-basis: 100%;
+  }
+
+  .lg-review__title {
+    font-size: var(--lg-type-16);
+  }
+
+  .lg-review__actions {
+    flex: 1 1 100%;
+  }
+
+  .lg-review__actions > * {
+    flex: 1 1 auto;
+  }
+}

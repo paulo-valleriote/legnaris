@@ -70,7 +70,7 @@ function readOnlyStore(template: TemplateDetail, sheet: Sheet): SheetEditStore {
   };
 }
 
-function diceValueFor(template: TemplateDetail, store: SheetEditStore): DiceContextValue {
+export function diceValueFor(template: TemplateDetail, store: SheetEditStore): DiceContextValue {
   const sections = buildSections(template.fields);
   const schema = diceSchemaFromFields(template.fields);
   const sectionRows = diceSectionRows(template.fields);
