@@ -32,6 +32,7 @@ import type { PresetRecordTablePiece } from './types';
 import { formatAttackModifier, parseDamageExpression } from './record_rolls';
 import { GroupTitle } from './group_title';
 import './compose.css';
+import { SAVE_COLUMN } from './save_column';
 
 function sheetList(
   fields: Readonly<Record<string, FieldNode>>,
@@ -46,7 +47,6 @@ function sheetList(
   return undefined;
 }
 
-const SAVE_CELL = 'save';
 const SAVE_GROUP = 'saveAbility';
 const SAVE_DC = 'saveDC';
 const SAVE_NONE = 'saveNone';
@@ -84,7 +84,7 @@ function displayCells(
   return names.flatMap((name, index) => {
     const track = tracks?.[index];
     const slot = slots?.[index];
-    if (name === SAVE_CELL) {
+    if (name === SAVE_COLUMN) {
       return [{ name, track, slot }];
     }
     const column = list.columns.find((entry) => matchesColumn(entry, name));
@@ -93,7 +93,7 @@ function displayCells(
 }
 
 function cellTrack(cell: DisplayCell): string {
-  if (cell.name === SAVE_CELL) {
+  if (cell.name === SAVE_COLUMN) {
     return SAVE_TRACK;
   }
   return cell.column === undefined ? 'minmax(8.5rem, 1.25fr)' : columnTrack(cell.column);
@@ -259,18 +259,14 @@ function ExclusiveCell({
   readonly column: Extract<ListColumn, { kind: 'exclusive' }>;
 }) {
   const { store, editing } = usePresetContext();
-  const shown = column.options.filter(
-    (option) => column.id !== SAVE_GROUP || option.name !== SAVE_NONE,
-  );
-  const options = shown.map((option) => ({
-    path: `${recordKey}.${option.name}`,
-    schema: option.schema,
-  }));
   const paths = column.options.map((option) => `${recordKey}.${option.name}`);
   const values = usePresetValues(paths);
-  const selected = shown
-    .map((option) => `${recordKey}.${option.name}`)
-    .find((path) => isSelected(values[paths.indexOf(path)]));
+  const options = column.options.flatMap((option, index) =>
+    column.id === SAVE_GROUP && option.name === SAVE_NONE
+      ? []
+      : [{ path: paths[index], schema: option.schema, on: isSelected(values[index]) }],
+  );
+  const selected = options.find((option) => option.on)?.path;
 
   return (
     <SheetExclusiveControl
@@ -495,7 +491,7 @@ function CellSlot({
     (cell.name !== attack?.damage || readOnly);
   return (
     <span className={cellClassName(cell)} style={cellPlacement(cell)}>
-      {cell.name === SAVE_CELL ? (
+      {cell.name === SAVE_COLUMN ? (
         <>
           <span className="lg-compose-record__label">{message('sheet.save')}</span>
           <SaveValue recordKey={recordKey} group={saveGroup} />
@@ -666,7 +662,7 @@ function cellClassName(cell: DisplayCell): string {
 }
 
 function headerLabel(cell: DisplayCell): string {
-  if (cell.name === SAVE_CELL) {
+  if (cell.name === SAVE_COLUMN) {
     return message('sheet.save');
   }
   return cell.column === undefined || cell.track === FULL_ROW ? '' : columnLabel(cell.column);

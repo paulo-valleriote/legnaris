@@ -49,6 +49,7 @@ func TestStatBlockSaveChecker(t *testing.T) {
 		{name: "Edge: an action with no save and no DC in notes has no violation", save: "saveNone"},
 		{name: "Happy path: a save with the DC stated in notes that matches the derived DC has no violation", save: "saveDexterity", notes: "Dexterity save, DC 14, on a failed roll."},
 		{name: "Error: a DC in notes that contradicts the derived DC is detected", save: "saveDexterity", notes: "Dexterity save, DC 99, on a failed roll.", wantText: []string{"DC 99 in notes should be 14"}},
+		{name: "Edge: a DC in notes too large for an integer is reported as written", save: "saveDexterity", notes: "Dexterity save, DC 99999999999999999999.", wantText: []string{"DC 99999999999999999999 in notes should be 14"}},
 		{name: "Error: a DC in notes with no save ability is detected", save: "saveNone", notes: "DC 12 Wisdom save.", wantText: []string{"DC 12 in notes should be 0"}},
 		{name: "Edge: an escape DC alone on an action with no save is not a save DC", save: "saveNone", notes: "Grappled (escape DC 14)."},
 		{name: "Edge: an escape DC next to a matching save DC is not reported", save: "saveDexterity", notes: "Dexterity save, DC 14. Grappled (escape DC 12)."},
