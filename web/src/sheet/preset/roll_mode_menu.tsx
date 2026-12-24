@@ -23,11 +23,11 @@ export function useCompactRoll(): boolean {
 }
 
 export function RollModeMenuItems() {
-  const { rollMode, setRollMode, readOnly } = usePresetContext();
+  const { rollMode, setRollMode, readOnly, review } = usePresetContext();
   const compact = useCompactRoll();
   const labelId = useId();
 
-  if (readOnly || !compact) {
+  if (readOnly || review || !compact) {
     return null;
   }
 

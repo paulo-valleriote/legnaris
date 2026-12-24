@@ -2,7 +2,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { PREVIEW_THROTTLE_MS } from '../generate/generation_flow';
-import { message } from '../l10n/strings';
 import {
   BASE_URL,
   GENERATION_ID,
@@ -56,7 +55,7 @@ async function reachReview(
 }
 
 describe('review step name prefill (LGN-196, LGN-233)', () => {
-  it('Happy path: a generated identity.name prevails over the typed Sheet name', async () => {
+  it('Happy path: a generated identity.name prefills the editable Sheet name', async () => {
     const { user, fake } = await reachReview({
       [`GET /generations/${GENERATION_ID}`]: ok({
         ...SUCCEEDED,
@@ -68,8 +67,7 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
 
     const name = screen.getByLabelText('Sheet name');
     expect(name).toHaveValue('Brenna');
-    expect(name).toHaveAttribute('readonly');
-    expect(screen.getByText(message('generate.nameFromCharacter'))).toBeInTheDocument();
+    expect(name).not.toHaveAttribute('readonly');
 
     await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
 
@@ -86,17 +84,14 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
     expect(screen.getByLabelText('Sheet name')).toHaveValue('Aragorn');
   });
 
-  it('Edge: an absent suggested name leaves the Sheet name empty and required', async () => {
+  it('Edge: an absent suggested name leaves the Sheet name empty and Save stays clickable', async () => {
     const withoutSuggestion = { ...SUCCEEDED, suggested_name: undefined };
     await reachReview({
       [`GET /generations/${GENERATION_ID}`]: ok(JSON.parse(JSON.stringify(withoutSuggestion))),
     });
 
     expect(screen.getByLabelText('Sheet name')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
   });
 
   it('Edge: a null suggested name leaves the Sheet name empty, never a placeholder', async () => {
@@ -113,10 +108,7 @@ describe('review step name prefill (LGN-196, LGN-233)', () => {
     });
 
     expect(screen.getByLabelText('Sheet name')).toHaveValue('');
-    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
   });
 
   it('Edge: a typed name is kept and not overwritten by the generated one', async () => {
@@ -159,7 +151,7 @@ describe('review step derived values (LGN-196, throttled preview)', () => {
 
     expect(countOf(fake.requests, 'POST', PREVIEW_PATH)).toBe(1);
     const sent = fake.requests.find((request) => request.url.endsWith(PREVIEW_PATH));
-    expect(JSON.parse(sent?.body ?? '{}')).toEqual({ data: { identity: { level: 4 } } });
+    expect(JSON.parse(sent?.body ?? '{}').data.identity.level).toBe(4);
   });
 
   it('Edge: two quick edits send one preview at once and the second only after the window', async () => {
@@ -215,9 +207,7 @@ describe('regenerate (LGN-196, LGN-342)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
 
-    expect(
-      await screen.findByRole('dialog', { name: 'Leave without saving?' }),
-    ).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Discard your edits?' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
   });
 
@@ -226,7 +216,8 @@ describe('regenerate (LGN-196, LGN-342)', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
 
-    await user.click(await screen.findByRole('button', { name: 'Leave' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
+    await user.click(within(dialog).getByRole('button', { name: 'Regenerate' }));
 
     expect(await screen.findByLabelText('Describe your character')).toBeInTheDocument();
   });
@@ -391,3 +382,65 @@ describe('review step starting-point note', () => {
     expect(screen.queryByText(reviewKinds[0].note)).toBeNull();
   });
 });
+
+describe('review sheet save and name rules (LGN-673)', () => {
+  it('Edge: a blank Sheet name keeps Save clickable, makes no request and asks for a name', async () => {
+    const fake = await reachReviewWithFake({
+      [`GET /generations/${GENERATION_ID}`]: ok({ ...SUCCEEDED, suggested_name: null }),
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your sheet a name.');
+    expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(0);
+    expect(screen.getByLabelText('Sheet name')).toHaveFocus();
+  });
+
+  it('Error: a failed save keeps the draft, shows the error and re-enables Save', async () => {
+    const { user, fake } = await reachReview({
+      [`POST /generations/${GENERATION_ID}/accept`]: fail('INTERNAL_ERROR', 500),
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('4');
+    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
+    expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(1);
+  });
+
+  it('Edge: review edits are never written to browser storage', async () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem');
+    try {
+      await reachReview({ [`POST ${PREVIEW_PATH}`]: ok({}) });
+      const writesBefore = setItem.mock.calls.length;
+
+      fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+      expect(setItem.mock.calls.length).toBe(writesBefore);
+    } finally {
+      setItem.mockRestore();
+    }
+  });
+
+  it('Happy path: switching tabs keeps an edit made in another tab', async () => {
+    const { user } = await reachReview();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await user.click(screen.getByRole('tab', { name: 'Ability' }));
+    await user.click(screen.getByRole('tab', { name: 'Identity' }));
+
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveValue('4');
+  });
+});
+
+async function reachReviewWithFake(routes: Record<string, ReturnType<typeof ok>>) {
+  const user = userEvent.setup();
+  const fake = renderGenerate({ ...succeededRoutes(routes), 'GET /me/plan': ok(planWith()) });
+  await screen.findByLabelText('Describe your character');
+  fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
+  await user.click(generateButton());
+  await screen.findByRole('heading', { name: 'Review your character' });
+  return fake;
+}

@@ -32,8 +32,8 @@ export interface RollableValueProps {
 }
 
 export function RollableValue(props: RollableValueProps) {
-  const { readOnly } = usePresetContext();
-  return readOnly ? <StillValue {...props} /> : <InteractiveRollableValue {...props} />;
+  const { readOnly, review } = usePresetContext();
+  return readOnly || review ? <StillValue {...props} /> : <InteractiveRollableValue {...props} />;
 }
 
 function StillValue({ text, className, accessibleName, icon }: RollableValueProps) {

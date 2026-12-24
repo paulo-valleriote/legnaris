@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { failureCopy, generationErrorKind } from '../api/error_mapper';
@@ -6,15 +6,11 @@ import { DomainFailure } from '../api/errors';
 import type { Generation } from '../api/models/generation';
 import type { GenerationThreat } from '../api/client';
 import type { SheetKind } from '../api/models/plan';
-import type { TemplateDetail } from '../api/models/template';
-import { valueAtPath } from '../api/models/sheet';
 import { useApiClient } from '../app/providers';
 import { PLAN_QUERY_KEY, usePlanUsage, useTemplateDetail } from '../catalog/queries';
-import { setPathValue } from '../engine/sheet_defaults';
-import { SheetForm } from '../engine/sheet_form';
 import { PrivacyDialog } from '../legal/privacy_dialog';
 import { generationCopy, message, messageWith } from '../l10n/strings';
-import { registerLeaveGuard, requestLeave } from '../shell/leave_guard';
+import { registerLeaveGuard } from '../shell/leave_guard';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Field } from '../ui/field';
@@ -22,7 +18,6 @@ import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
 import { Select } from '../ui/select';
 import { ErrorState } from '../ui/state';
-import { TemplateName } from '../catalog/template_name';
 import {
   POLL_INTERVAL_MS,
   conceptLength,
@@ -30,13 +25,13 @@ import {
   decideWait,
   generationKind,
   isFreePlan,
-  mergeCascade,
-  previewDelay,
   trimConcept,
 } from './generation_flow';
 import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
 import type { ConsentDisclosure } from './llm_consent';
 import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './party_level_store';
+import { ReviewSheet } from './review_sheet';
+import type { ReviewSaveInput } from './review_sheet';
 import { UpgradeDialog } from './upgrade_dialog';
 import './generate.css';
 
@@ -56,15 +51,8 @@ interface PreviewState {
   readonly generationId: string;
   readonly sheetKind: SheetKind;
   readonly values: Record<string, unknown>;
-  readonly edits: Record<string, unknown>;
-  readonly revision: number;
   readonly suggestedName: string;
-  readonly sheetName: string;
-  readonly nameTouched: boolean;
   readonly dirty: boolean;
-  readonly accepting: boolean;
-  readonly acceptError: string | undefined;
-  readonly previewError: string | undefined;
 }
 
 type Step =
@@ -89,15 +77,8 @@ function stepForGeneration(generation: Generation): Step {
     generationId: generation.id,
     sheetKind: generation.kind,
     values: structuredClone(generation.values),
-    edits: {},
-    revision: 0,
     suggestedName: generation.suggestedName ?? '',
-    sheetName: '',
-    nameTouched: false,
     dirty: false,
-    accepting: false,
-    acceptError: undefined,
-    previewError: undefined,
   };
 }
 
@@ -107,25 +88,6 @@ function generationIdFromState(state: unknown): string | undefined {
   }
   const id = state.generationId;
   return typeof id === 'string' && id !== '' ? id : undefined;
-}
-
-function deltaOf(edits: Record<string, unknown>): Record<string, unknown> {
-  const delta: Record<string, unknown> = {};
-  for (const [path, value] of Object.entries(edits)) {
-    setPathValue(delta, path, value);
-  }
-  return delta;
-}
-
-function applyEdits(
-  values: Record<string, unknown>,
-  edits: Record<string, unknown>,
-): Record<string, unknown> {
-  const next = structuredClone(values);
-  for (const [path, value] of Object.entries(edits)) {
-    setPathValue(next, path, value);
-  }
-  return next;
 }
 
 function ConsentDialog({
@@ -223,9 +185,6 @@ export function GenerateScreen() {
 
   const dirtyRef = useRef(false);
   dirtyRef.current = step.kind === 'preview' && step.dirty;
-  const latestRef = useRef<Step>(step);
-  latestRef.current = step;
-  const lastPreviewAt = useRef<number | undefined>(undefined);
 
   useEffect(
     () =>
@@ -233,6 +192,12 @@ export function GenerateScreen() {
         intercepts: () => dirtyRef.current,
         requestLeave: (proceed) => setLeaveProceed(() => proceed),
       }),
+    [],
+  );
+
+  const onReviewDirty = useCallback(
+    (dirty: boolean) =>
+      setStep((current) => (current.kind === 'preview' ? { ...current, dirty } : current)),
     [],
   );
 
@@ -278,47 +243,6 @@ export function GenerateScreen() {
       }
     };
   }, [client, waitingId, waitingStart]);
-
-  const previewRevision = step.kind === 'preview' ? step.revision : 0;
-
-  useEffect(() => {
-    if (previewRevision === 0) {
-      return undefined;
-    }
-    const timer = setTimeout(
-      () => {
-        const current = latestRef.current;
-        if (current.kind !== 'preview') {
-          return;
-        }
-        const sentRevision = current.revision;
-        const delta = deltaOf(current.edits);
-        lastPreviewAt.current = Date.now();
-        const isCurrent = (state: Step) =>
-          state.kind === 'preview' && state.revision === sentRevision;
-        client.previewTemplate(templateId, delta).then(
-          (cascade) =>
-            setStep((state) =>
-              isCurrent(state) && state.kind === 'preview'
-                ? {
-                    ...state,
-                    values: applyEdits(mergeCascade(state.values, cascade), state.edits),
-                    previewError: undefined,
-                  }
-                : state,
-            ),
-          () =>
-            setStep((state) =>
-              isCurrent(state) && state.kind === 'preview'
-                ? { ...state, previewError: message('generate.previewFailed') }
-                : state,
-            ),
-        );
-      },
-      previewDelay(lastPreviewAt.current, Date.now()),
-    );
-    return () => clearTimeout(timer);
-  }, [client, templateId, previewRevision]);
 
   function startWaiting(generationId: string) {
     setKnownKind(queryKind);
@@ -400,53 +324,14 @@ export function GenerateScreen() {
     }
   }
 
-  function updatePreview(update: (current: PreviewState) => PreviewState) {
-    setStep((current) =>
-      current.kind === 'preview' ? { kind: 'preview', ...update(current) } : current,
-    );
-  }
-
-  function onEdit(path: string, value: unknown) {
-    updatePreview((current) => {
-      const values = structuredClone(current.values);
-      setPathValue(values, path, value);
-      return {
-        ...current,
-        values,
-        edits: { ...current.edits, [path]: value },
-        revision: current.revision + 1,
-        dirty: true,
-      };
-    });
-  }
-
-  async function onAccept(preview: PreviewState, name: string) {
-    if (name === '') {
-      return;
-    }
-    updatePreview((current) => ({ ...current, accepting: true, acceptError: undefined }));
-    try {
-      const accepted = await client.acceptGeneration(preview.generationId, {
-        sheetName: name,
-        values: preview.values,
-      });
-      await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-      navigate(`/sheets/${accepted.sheetId}`);
-    } catch (error: unknown) {
-      updatePreview((current) => ({
-        ...current,
-        accepting: false,
-        acceptError: failureCopy(error),
-      }));
-    }
+  async function onSave(preview: PreviewState, input: ReviewSaveInput) {
+    const accepted = await client.acceptGeneration(preview.generationId, input);
+    await queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+    navigate(`/sheets/${accepted.sheetId}`);
   }
 
   function toConcept() {
     setStep({ kind: 'concept' });
-  }
-
-  function onRegenerate() {
-    requestLeave(toConcept);
   }
 
   const state = conceptState(concept);
@@ -616,17 +501,14 @@ export function GenerateScreen() {
           </div>
         </section>
       )}
-      {step.kind === 'preview' && (
-        <ReviewSection
-          preview={step}
-          fields={template.data?.fields}
+      {step.kind === 'preview' && template.data !== undefined && (
+        <ReviewSheet
+          key={step.generationId}
           template={template.data}
-          onEdit={onEdit}
-          onName={(name) =>
-            updatePreview((current) => ({ ...current, sheetName: name, nameTouched: true }))
-          }
-          onAccept={(name) => void onAccept(step, name)}
-          onRegenerate={onRegenerate}
+          preview={step}
+          onDirtyChange={onReviewDirty}
+          onRegenerate={toConcept}
+          onSave={(input) => onSave(step, input)}
         />
       )}
       {consentOpen && (
@@ -668,92 +550,5 @@ export function GenerateScreen() {
       />
       <UpgradeDialog open={upgradeOpen} onClose={() => setUpgradeOpen(false)} />
     </div>
-  );
-}
-
-function generatedIdentityName(values: Record<string, unknown>): string {
-  const raw = valueAtPath(values, 'identity.name');
-  return typeof raw === 'string' ? raw.trim() : '';
-}
-
-function ReviewSection({
-  preview,
-  fields,
-  template,
-  onEdit,
-  onName,
-  onAccept,
-  onRegenerate,
-}: {
-  readonly preview: PreviewState;
-  readonly fields: Parameters<typeof SheetForm>[0]['fields'] | undefined;
-  readonly template: TemplateDetail | undefined;
-  readonly onEdit: (path: string, value: unknown) => void;
-  readonly onName: (name: string) => void;
-  readonly onAccept: (name: string) => void;
-  readonly onRegenerate: () => void;
-}) {
-  const generatedName = generatedIdentityName(preview.values);
-  const name =
-    generatedName !== ''
-      ? generatedName
-      : preview.nameTouched
-        ? preview.sheetName
-        : preview.suggestedName;
-  const trimmed = name.trim();
-
-  return (
-    <section
-      className="lg-generate__review"
-      aria-label={generationCopy('generate.previewTitle', preview.sheetKind)}
-      aria-describedby="generate-review-note"
-    >
-      <h2 className="lg-generate__subtitle">
-        {generationCopy('generate.previewTitle', preview.sheetKind)}
-      </h2>
-      {template?.gameSystem !== undefined && (
-        <p className="lg-generate__template">
-          <TemplateName name={template.name} notice={template.gameSystem.notice} />
-        </p>
-      )}
-      <p id="generate-review-note" className="lg-generate__review-note">
-        {generationCopy('generate.previewNote', preview.sheetKind)}
-      </p>
-      <Field
-        label={message('sheet.nameLabel')}
-        id="generate-sheet-name"
-        value={name}
-        hint={generatedName === '' ? undefined : message('generate.nameFromCharacter')}
-        readOnly={generatedName !== ''}
-        required
-        onChange={onName}
-      />
-      {fields !== undefined && (
-        <SheetForm fields={fields} data={preview.values} onChanged={onEdit} />
-      )}
-      {preview.previewError !== undefined && (
-        <p role="status" className="lg-generate__note">
-          {preview.previewError}
-        </p>
-      )}
-      {preview.acceptError !== undefined && (
-        <p role="alert" className="lg-generate__error">
-          {preview.acceptError}
-        </p>
-      )}
-      <div className="lg-generate__actions">
-        <Button
-          variant="primary"
-          label={preview.accepting ? message('generate.accepting') : message('generate.accept')}
-          disabled={trimmed === '' || preview.accepting}
-          loading={preview.accepting}
-          disabledReason={
-            trimmed === '' && !preview.accepting ? message('generate.sheetNameRequired') : undefined
-          }
-          onClick={() => onAccept(trimmed)}
-        />
-        <Button variant="secondary" label={message('generate.regenerate')} onClick={onRegenerate} />
-      </div>
-    </section>
   );
 }

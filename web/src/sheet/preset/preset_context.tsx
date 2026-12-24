@@ -36,6 +36,7 @@ export interface PresetContextValue {
   readonly groupHeadingLevel: 2 | 3;
   readonly editing: boolean;
   readonly readOnly: boolean;
+  readonly review: boolean;
   readonly recalculated?: RecalculatedJump;
 }
 
@@ -56,9 +57,11 @@ interface PresetProviderProps extends Omit<
   | 'groupHeadingLevel'
   | 'editing'
   | 'readOnly'
+  | 'review'
 > {
   readonly editing?: boolean;
   readonly readOnly?: boolean;
+  readonly review?: boolean;
   readonly reset?: PresetResetBinding;
   readonly groupHeadingLevel?: 2 | 3;
   readonly children: ReactNode;
@@ -73,6 +76,7 @@ export function PresetProvider({
   groupHeadingLevel = 2,
   editing = true,
   readOnly = false,
+  review = false,
   recalculated,
   children,
 }: PresetProviderProps) {
@@ -101,6 +105,7 @@ export function PresetProvider({
       groupHeadingLevel,
       editing,
       readOnly,
+      review,
       recalculated,
     }),
     [
@@ -115,6 +120,7 @@ export function PresetProvider({
       groupHeadingLevel,
       editing,
       readOnly,
+      review,
       recalculated,
     ],
   );

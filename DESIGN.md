@@ -756,6 +756,11 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
   policy opens in the Document dialog. On Free the AI entry carries a Pro badge and opens the
   upgrade dialog, which lists the paid limits as hairline-bordered rows with the AI allowance on
   the surface layer and an accent border.
+- **Generate review bar.** The review is the tabbed sheet itself. A sticky bar on the surface
+  layer with an accent border, the shadow token and the radius holds the title, the line "Not saved
+  yet. Change any value before you save.", `Regenerate` (secondary) and `Save to my sheets`
+  (primary); on a phone it wraps with 44px targets. The tab band sticks under the bar at every
+  width, and the review note sits below the bar.
 - **Campaign and Join.** The Campaign page header pairs a ghost back arrow (a `--lg-size-control`
   target named "Back to your Campaigns") with the title and the role pill under it; the GM actions
   (`Invite players`, `Campaign settings`) sit at the trailing edge as the sheet header's hairline

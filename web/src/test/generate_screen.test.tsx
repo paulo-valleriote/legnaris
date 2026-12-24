@@ -182,10 +182,6 @@ describe('generate flow (LGN-196)', () => {
     await user.click(generateButton());
 
     const sheetName = await screen.findByLabelText('Sheet name');
-    expect(screen.getByRole('button', { name: 'Save to my sheets' })).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    );
     await user.type(sheetName, 'Aragorn');
     await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
 
@@ -201,10 +197,9 @@ describe('generate flow (LGN-196)', () => {
       concept: VALID_CONCEPT,
     });
     const accepted = fake.requests.find((request) => request.url.endsWith('/accept'));
-    expect(JSON.parse(accepted?.body ?? '{}')).toEqual({
-      sheet_name: 'Aragorn',
-      values: { stats: { strength: 12 } },
-    });
+    const sent = JSON.parse(accepted?.body ?? '{}');
+    expect(sent.sheet_name).toBe('Aragorn');
+    expect(sent.values).toMatchObject({ stats: { strength: 12 } });
   });
 
   it('Error: SHEET_NAME_INVALID on accept shows the name-required copy and keeps the review open', async () => {
