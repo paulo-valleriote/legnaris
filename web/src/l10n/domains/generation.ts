@@ -83,6 +83,7 @@ export const generationMessages = {
   'generate.progressHelp': "Usually under a minute. You can leave: we'll keep it ready.",
   'generate.yourConcept': 'Your concept',
   'generate.checkAgain': 'Check again',
+  'generate.draftGone': 'That draft is no longer available.',
   'generate.stillWorkingTitle': 'Still working after 2 minutes',
   'generate.stillWorkingBody.character':
     "Your character is still being made. Check again now, or leave: we'll keep it ready.",
@@ -119,7 +120,7 @@ export const generationMessages = {
   'generate.leaveConfirm': 'Leave',
   'generate.reviewStatus': 'Not saved yet. Change any value before you save.',
   'generate.discardTitle': 'Discard your edits?',
-  'generate.discardBody': 'Regenerating replaces this draft. Your changes will be lost.',
+  'generate.discardBody': 'Your changes to this draft will be lost.',
   'generate.consentConfirm': 'I agree',
   'generate.consentReadPolicy': 'Read the privacy policy',
   'pending.ready.character': 'A generated character is ready',

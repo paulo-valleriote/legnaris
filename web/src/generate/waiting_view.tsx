@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { generationCopy, message } from '../l10n/strings';
 import type { SheetKind } from '../api/models/plan';
 import { Button } from '../ui/button';
+import { Notice } from '../ui/notice';
 
 export function formatElapsed(ms: number): string {
   const total = Math.floor(Math.max(0, ms) / 1000);
@@ -19,13 +20,19 @@ function useElapsed(since: number): string {
   return formatElapsed(now - since);
 }
 
-function ConceptCard({ concept }: { readonly concept: string | undefined }) {
+export function ConceptCard({
+  concept,
+  label = message('generate.yourConcept'),
+}: {
+  readonly concept: string | undefined;
+  readonly label?: string;
+}) {
   if (concept === undefined || concept.trim() === '') {
     return null;
   }
   return (
     <div className="lg-waiting__concept">
-      <p className="lg-waiting__concept-label">{message('generate.yourConcept')}</p>
+      <p className="lg-waiting__concept-label">{label}</p>
       <p className="lg-waiting__concept-text">{concept}</p>
     </div>
   );
@@ -56,6 +63,37 @@ export function WaitingView({
         <p className="lg-waiting__help">{message('generate.progressHelp')}</p>
       </div>
       <div className="lg-generate__actions">
+        <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+      </div>
+    </section>
+  );
+}
+
+export function PollErrorView({
+  concept,
+  since,
+  copy,
+  onCheckAgain,
+}: {
+  readonly concept: string | undefined;
+  readonly since: number;
+  readonly copy: string;
+  readonly onCheckAgain: () => void;
+}) {
+  const elapsed = useElapsed(since);
+  return (
+    <section className="lg-waiting">
+      <ConceptCard concept={concept} />
+      <div className="lg-waiting__progress">
+        <div className="lg-waiting__row">
+          <span className="lg-waiting__elapsed">{elapsed}</span>
+        </div>
+        <Notice tone="danger" live="polite">
+          {copy}
+        </Notice>
+      </div>
+      <div className="lg-generate__actions">
+        <Button variant="primary" label={message('generate.checkAgain')} onClick={onCheckAgain} />
         <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
       </div>
     </section>

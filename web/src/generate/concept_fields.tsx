@@ -148,7 +148,7 @@ export function ConceptFields({ kind, concept, onConcept }: ConceptFieldsProps) 
           live="polite"
           action={
             <div className="lg-generate__confirm">
-              <Button variant="primary" label={message('generate.replace')} onClick={replace} />
+              <Button variant="secondary" label={message('generate.replace')} onClick={replace} />
               <Button variant="ghost" label={message('generate.keepMine')} onClick={keepMine} />
             </div>
           }
@@ -168,7 +168,7 @@ export function ConceptFields({ kind, concept, onConcept }: ConceptFieldsProps) 
           data-testid="generate-concept-count"
         >
           <span aria-hidden="true">{messageWith('generate.counter', { count: length })}</span>
-          <span className="lg-generate__sr-only">
+          <span className="lg-visually-hidden">
             {messageWith('generate.counterLabel', { count: length })}
           </span>
         </p>

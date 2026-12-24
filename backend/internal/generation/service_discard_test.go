@@ -93,11 +93,11 @@ func TestService_PendingGenerationID(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := newFixture(t, defaultCfg())
 			if tc.err != nil {
-				f.store.EXPECT().Newest(mock.Anything, userID).Return(generation.Document{}, false, tc.err).Once()
+				f.store.EXPECT().NewestNotFailed(mock.Anything, userID).Return(generation.Document{}, false, tc.err).Once()
 			} else if tc.newest == nil {
-				f.store.EXPECT().Newest(mock.Anything, userID).Return(generation.Document{}, false, nil).Once()
+				f.store.EXPECT().NewestNotFailed(mock.Anything, userID).Return(generation.Document{}, false, nil).Once()
 			} else {
-				f.store.EXPECT().Newest(mock.Anything, userID).Return(*tc.newest, true, nil).Once()
+				f.store.EXPECT().NewestNotFailed(mock.Anything, userID).Return(*tc.newest, true, nil).Once()
 			}
 
 			id, ok, err := f.svc.PendingGenerationID(context.Background(), userID)

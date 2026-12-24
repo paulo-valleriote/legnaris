@@ -24,6 +24,8 @@ const TIMED_OUT_BODY =
   "Your character is still being made. Check again now, or leave: we'll keep it ready.";
 const FAILURE_COPY = /We couldn't generate it/;
 const ALREADY_SAVED = 'This character is already in your sheets.';
+const DRAFT_GONE_COPY = 'That draft is no longer available.';
+const SERVER_ERROR_COPY = 'The server had a problem. Try again in a moment.';
 
 async function advance(ms: number) {
   await act(async () => {
@@ -289,6 +291,89 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
 
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(screen.queryByText(WAITING_LABEL)).toBeNull();
+  });
+
+  it('Happy path: a transient poll failure keeps the card and the clock and offers Check again first', async () => {
+    let broken = false;
+    await submit({
+      [pollPath()]: () => (broken ? fail('INTERNAL_ERROR', 500) : generation('running')),
+    });
+    await advance(10_000);
+
+    broken = true;
+    await advance(POLL_INTERVAL_MS);
+
+    expect(screen.getByText(VALID_CONCEPT)).toBeInTheDocument();
+    expect(screen.getByText('0:15')).toBeInTheDocument();
+    expect(screen.getByText(SERVER_ERROR_COPY)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+  });
+
+  it('Edge: Check again after a transient failure polls at once and shows the review when it succeeded', async () => {
+    let broken = true;
+    let status = 'running';
+    const fake = await submit({
+      [pollPath()]: () =>
+        broken ? fail('INTERNAL_ERROR', 500) : generation(status, { values: {} }),
+    });
+    const before = countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`);
+
+    broken = false;
+    status = 'succeeded';
+    fireEvent.click(screen.getByRole('button', { name: 'Check again' }));
+    await advance(0);
+
+    expect(countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`)).toBe(before + 1);
+    expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
+  });
+
+  it('Error: a poll refused as forbidden shows the error with Back to catalog only', async () => {
+    let broken = false;
+    await submit({
+      [pollPath()]: () => (broken ? fail('FORBIDDEN', 403) : generation('running')),
+    });
+
+    broken = true;
+    await advance(POLL_INTERVAL_MS);
+
+    expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
+    expect(screen.queryByText(WAITING_LABEL)).toBeNull();
+    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+  });
+
+  it('Error: a draft gone while waiting returns to the concept step with one notice and refreshes the plan', async () => {
+    let gone = false;
+    const fake = await submit({
+      [pollPath()]: () => (gone ? fail('NOT_FOUND', 404) : generation('running')),
+    });
+    const plansBefore = countOf(fake.requests, 'GET', '/me/plan');
+
+    gone = true;
+    await advance(POLL_INTERVAL_MS);
+    const polls = countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`);
+    await advance(POLL_INTERVAL_MS * 3);
+
+    expect(screen.getAllByText(DRAFT_GONE_COPY)).toHaveLength(1);
+    expect(conceptField()).toBeInTheDocument();
+    expect(screen.queryByText(WAITING_LABEL)).toBeNull();
+    expect(countOf(fake.requests, 'GET', '/me/plan')).toBeGreaterThan(plansBefore);
+    expect(countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`)).toBe(polls);
+  });
+
+  it('Edge: a handed-over generation that is gone resumes on the concept step with the notice and keeps no wait', async () => {
+    const fake = renderGenerate(
+      {
+        [pollPath()]: fail('NOT_FOUND', 404),
+      },
+      { generationId: GENERATION_ID },
+    );
+    await advance(0);
+
+    expect(screen.getAllByText(DRAFT_GONE_COPY)).toHaveLength(1);
+    expect(conceptField()).toBeInTheDocument();
+    expect(screen.queryByText(WAITING_LABEL)).toBeNull();
+    expect(countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`)).toBe(1);
   });
 
   it('Edge: leaving the waiting screen stops the polls and the clock', async () => {

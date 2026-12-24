@@ -191,6 +191,9 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   change (delays removed, a single iteration), scroll behaviour becomes instant, and the spinners
   in the shared layer stop turning and draw a static ring. Feature stylesheets do not add their own
   copy of the rule.
+- **Loop exception (generation waiting bar).** `.lg-waiting__bar` is the one animation that loops:
+  a segment 28% of its track crosses it with `transform` only, over `--lg-motion-1200` and
+  `--lg-ease-standard`. Under reduced motion it stops as a static 40% fill. No other loop is allowed.
 
 ---
 

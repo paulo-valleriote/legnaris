@@ -1,4 +1,6 @@
 import type { Generation } from '../api/models/generation';
+import { DefensiveParseFailure, DomainFailure } from '../api/errors';
+import type { FailureKind } from '../api/errors';
 import { SHEET_KINDS } from '../api/models/plan';
 import type { SheetKind } from '../api/models/plan';
 
@@ -111,6 +113,20 @@ export function decideWait(generation: Generation | undefined, elapsedMs: number
     case 'running':
       return elapsedMs >= WAIT_LIMIT_MS ? 'timedOut' : 'keepWaiting';
   }
+}
+
+const TRANSIENT_FAILURE_KINDS: ReadonlySet<FailureKind> = new Set<FailureKind>([
+  'offline',
+  'serverError',
+  'rateLimited',
+  'unknown',
+]);
+
+export function isTransientFailure(error: unknown): boolean {
+  if (error instanceof DomainFailure) {
+    return TRANSIENT_FAILURE_KINDS.has(error.kind);
+  }
+  return !(error instanceof DefensiveParseFailure);
 }
 
 export function generationKind(param: string | null | undefined): SheetKind {

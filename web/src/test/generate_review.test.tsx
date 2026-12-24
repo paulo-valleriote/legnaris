@@ -208,7 +208,10 @@ describe('regenerate (LGN-196, LGN-342)', () => {
 
     await user.click(screen.getByRole('button', { name: 'Regenerate' }));
 
-    expect(await screen.findByRole('dialog', { name: 'Discard your edits?' })).toBeInTheDocument();
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
+    expect(
+      within(dialog).getByText('Your changes to this draft will be lost.'),
+    ).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
   });
 

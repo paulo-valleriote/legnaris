@@ -15,7 +15,7 @@ type Store interface {
 	Insert(ctx context.Context, doc Document) error
 	ActiveByUser(ctx context.Context, userID string) (string, bool, error)
 	FindOwned(ctx context.Context, userID, id string) (Document, error)
-	Newest(ctx context.Context, userID string) (Document, bool, error)
+	NewestNotFailed(ctx context.Context, userID string) (Document, bool, error)
 	MarkAccepted(ctx context.Context, userID, id, sheetID string) (bool, error)
 	Discard(ctx context.Context, userID, id string, now time.Time) (bool, error)
 	ReserveCap(ctx context.Context, dayUTC string, limit int, expiresAt time.Time) (used int, ok bool, err error)

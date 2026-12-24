@@ -207,9 +207,15 @@ describe('generate flow (LGN-196)', () => {
       concept: VALID_CONCEPT,
     });
     const accepted = fake.requests.find((request) => request.url.endsWith('/accept'));
-    const sent = JSON.parse(accepted?.body ?? '{}');
-    expect(sent.sheet_name).toBe('Aragorn');
-    expect(sent.values).toMatchObject({ stats: { strength: 12 } });
+    expect(JSON.parse(accepted?.body ?? '{}')).toEqual({
+      sheet_name: 'Aragorn',
+      values: {
+        ability: { athletics: 0, stealth: 0 },
+        derived: { total: 0 },
+        identity: { characterName: '', level: 1 },
+        stats: { strength: 12 },
+      },
+    });
   });
 
   it('Error: SHEET_NAME_INVALID on accept shows the name-required copy and keeps the review open', async () => {
@@ -237,6 +243,31 @@ describe('generate flow (LGN-196)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(message('sheet.nameRequired'));
     expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(1);
     expect(screen.getByRole('button', { name: 'Save to my sheets' })).toBeEnabled();
+  });
+
+  it('Edge: the failed view keeps the concept in the waiting card and the waiting column width', async () => {
+    renderGenerate({
+      'POST /generations': ok({ id: GENERATION_ID }, 202),
+      [`GET /generations/${GENERATION_ID}`]: ok({
+        id: GENERATION_ID,
+        status: 'failed',
+        kind: 'character',
+        template_id: TEMPLATE_ID,
+        concept: VALID_CONCEPT,
+        error_code: 'invalid_output',
+        created_at: '2026-11-14T10:00:00Z',
+      }),
+    });
+    const user = userEvent.setup();
+    await screen.findByLabelText('Describe your character');
+    fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
+
+    await user.click(generateButton());
+
+    await screen.findByText("We couldn't generate it");
+    expect(document.querySelector('.lg-waiting__concept')).not.toBeNull();
+    expect(document.querySelector('.lg-generate__kept')).toBeNull();
+    expect(document.querySelector('section.lg-waiting')).not.toBeNull();
   });
 
   it('Edge: a generation that failed shows its failure copy and offers to try again', async () => {
