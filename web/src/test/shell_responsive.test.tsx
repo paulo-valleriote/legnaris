@@ -41,10 +41,11 @@ describe('application shell responsiveness', () => {
     expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
   });
 
-  it('Edge: the grid keeps a tokenised content minimum, so the regions never overlap', () => {
+  it('Edge: the shell is one column at every width, so the bar and the content never overlap', () => {
     const css = readFileSync(path.resolve(here, '../shell/shell.css'), 'utf8');
     const shell = css.match(/\.lg-shell\s*\{([\s\S]*?)\}/)?.[1] ?? '';
 
-    expect(shell).toContain('minmax(var(--lg-size-content-min), 1fr)');
+    expect(shell).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(shell).not.toContain('--lg-size-nav-min');
   });
 });

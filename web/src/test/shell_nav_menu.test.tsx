@@ -84,7 +84,7 @@ describe('phone navigation menu', () => {
     expect(screen.queryByRole('button', { name: message('nav.menu') })).not.toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: message('nav.primaryLabel') });
     expect(within(nav).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
-    expect(within(nav).getByRole('button', { name: message('nav.logout') })).toBeVisible();
+    expect(within(nav).getByRole('button', { name: message('nav.markMenu') })).toBeVisible();
   });
 
   it('Error: a menu without a labelled trigger or a controlled panel is unusable', async () => {
@@ -134,7 +134,7 @@ describe('phone navigation menu', () => {
     ).toHaveFocus();
   });
 
-  it('Happy path: the desktop sidebar keeps its destinations and draws no menu button', () => {
+  it('Happy path: the desktop top bar keeps the root links and draws no phone menu button', () => {
     renderApp('/');
 
     const nav = screen.getByRole('navigation', { name: message('nav.primaryLabel') });
@@ -143,7 +143,7 @@ describe('phone navigation menu', () => {
       within(nav).queryByRole('button', { name: message('nav.menu') }),
     ).not.toBeInTheDocument();
     expect(within(nav).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
-    expect(within(nav).getByRole('button', { name: message('nav.logout') })).toBeVisible();
+    expect(within(nav).getByRole('link', { name: message('nav.campaigns') })).toBeVisible();
   });
 
   it('Edge: the phone trigger is a 44 px control and the panel overlays without moving content', () => {

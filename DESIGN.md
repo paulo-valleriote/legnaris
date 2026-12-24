@@ -131,10 +131,13 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 - **Space scale:** `2 / 4 / 8 / 12 / 16 / 24 / 32 / 48` px (`--lg-space-*`). Every gap, pad and
   margin is a step of this scale.
 - **The shell is two regions: navigation then content.** The Campaign chat is the one contextual panel, docked beside the content rather than made a shell region. On every other route the shell exposes exactly a named `nav` and a `main`, in that order.
-- **Navigation is persistent from 640 px:** at 640 px (`40rem`) and wider it is a left column fixed
-  between `--lg-size-nav-min` and `--lg-size-nav-max` (200–240 px). The desktop column never becomes
-  a drawer or an overlay. Its surface and trailing hairline paint the full page height, while a
-  viewport-high sticky rail keeps the links and Sign out in place on a page taller than the viewport.
+- **The top bar is persistent from 640 px:** at 640 px (`40rem`) and wider the navigation is one row
+  above the content, sticky to the top, on the surface layer with a `--lg-size-hairline` line beneath
+  it. It never becomes a sidebar, a column or a drawer. The brand mark opens a workspace menu (Sheets,
+  Campaigns); the root links sit beside it as text, the current one on the raised layer; the signed-in
+  name (Account when there is none) is truncated at `--lg-size-nav-max` and opens a menu with Account,
+  Plans and Sign out. Menus open on the surface layer under their trigger, with `--lg-radius-md`,
+  `--lg-shadow-2` and `--lg-size-hairline` borders.
 - **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
   the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
   (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,
@@ -263,13 +266,12 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 - **Radio cards.** `RadioCards` (`web/src/ui/radio_cards.tsx`) is a choice between a few options that each need a title and a sentence, such as how to start a sheet. It is a real `role="radiogroup"` labelled by a permanent group label, built on native `<input type="radio">` elements that share one generated name, so the browser owns the arrow keys, Space and the single tab stop. The inputs are visually hidden inside each card `<label>`; the card draws the focus ring through `:has(:focus-visible)`, a filled accent ring when checked, and a `--lg-color-accent` badge (for example `Pro`) beside the title. A disabled option keeps its text and explains why in its body. Only `--lg-*` tokens are used.
 - **Data.** Tables and aligned rows over cards; tabular figures; a header row in muted text; a
   hairline divider between groups. No zebra striping.
-- **Navigation.** A persistent left region opening with a brand lockup (sigil, tracked wordmark
-  and tagline); each item pairs an icon with its label and closes with a chevron, and the current
-  item is marked with the raised layer and an accent icon; the footer hosts the icon-and-label
-  session control. Below 640 px it is the compact top bar described under "Spacing and layout":
-  the brand mark and one menu button, with the destinations and the session control in a floating
-  panel on the surface layer. Its controls are `--lg-size-control` high at every width and pointer. There is no theme switch: the signed-in app is always
-  dark.
+- **Navigation.** A persistent top bar: the brand mark and a workspace menu, the root links as text
+  with the current one on the raised layer, and the name menu at the trailing edge. Below 640 px it is
+  the compact top bar described under "Spacing and layout": the brand mark and one menu button, with the
+  destinations and the session control in a floating panel on the surface layer. Its controls are
+  `--lg-size-control` high at every width and pointer. There is no theme switch: the signed-in app is
+  always dark.
 - **Dialog / overlay.** `--lg-shadow-3` on the surface layer, `--lg-radius-lg`, the
   `--lg-color-overlay` scrim with an inset of `--lg-space-16`, so a full-height dialog never touches
   the viewport edge, a fade-and-small-rise entrance from the declared motion tokens (zeroed under
@@ -855,7 +857,7 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
 | Body text or an accent label that fails AA                                           | Adjust the token until the both-theme assertion passes                                                  |
 | Animation longer than 240 ms, or that ignores reduced motion                         | A declared duration and easing, zeroed under `prefers-reduced-motion`                                   |
 | Large decorative headings, hero text, pill buttons, emoji icons, "AI SaaS" aesthetic | The declared type scale and the restrained component set (the landing surface alone has display titles) |
-| Floating action buttons, a bottom navigation bar, swipe-only actions                 | A persistent navigation (a top bar on a narrow viewport) and a fixed footer/toolbar action              |
+| Floating action buttons, a bottom navigation bar, swipe-only actions                 | A persistent top navigation at every width and a fixed footer/toolbar action                            |
 | Decorative illustrations, including empty-state art                                  | One line of plain text                                                                                  |
 | Icon overload or icon-only controls without an accessible name                       | Text labels; icons only for universally recognised actions, always named                                |
 | Placeholder rows, lorem text or demo data                                            | A designed empty state                                                                                  |

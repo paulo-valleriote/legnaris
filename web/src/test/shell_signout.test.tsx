@@ -39,6 +39,7 @@ describe('navigation sign-out', () => {
       });
     renderApp('/', { session: { ...authenticatedSession(), logout } });
 
+    await user.click(screen.getByRole('button', { name: message('nav.account') }));
     await user.click(screen.getByRole('button', { name: message('nav.logout') }));
 
     const busy = screen.getByRole('button', { name: message('common.signingOut') });
@@ -60,6 +61,7 @@ describe('navigation sign-out', () => {
       session: { ...authenticatedSession(), logout: () => Promise.reject(new Error('offline')) },
     });
 
+    await user.click(screen.getByRole('button', { name: message('nav.account') }));
     await user.click(screen.getByRole('button', { name: message('nav.logout') }));
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message('common.signOutFailed'));

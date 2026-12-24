@@ -78,6 +78,7 @@ export const commonMessages = {
   'nav.tagline': 'Character sheets',
   'nav.account': 'Account',
   'nav.menu': 'Menu',
+  'nav.markMenu': 'Workspace menu',
 
   'nav.plans': 'Plans',
   'nav.campaigns': 'Campaigns',
