@@ -173,6 +173,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   expose the sheet version as `ETag` and answer `If-None-Match` with `304`.
   Generations queue with `202 {id}` and accept idempotently: `201` when it
   creates the sheet, `200` when that generation was already accepted.
+  `DELETE /generations/{id}` discards a finished draft (`204`), and `GET /me/plan` names the
+  unsaved one in `pending_generation_id`; see [generation](generation.md).
   The generation request takes an optional `partyLevel` (integer 1 to 20, used
   for NPC and enemy stat blocks only); outside that range it is `INVALID_REQUEST`.
   The optional `threat` (`civilian`, `standard`, `strong` or `legendary`) is the
