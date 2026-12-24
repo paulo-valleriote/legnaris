@@ -165,14 +165,18 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
     expect(box!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
   });
 
-  test('a desktop viewport keeps the left navigation column', async ({ page }) => {
+  test('a desktop viewport draws the top bar above the content and no left column', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
     const navBox = await page.getByRole('navigation', { name: 'Primary' }).boundingBox();
     const mainBox = await page.getByRole('main').boundingBox();
-    expect(navBox!.width).toBeLessThanOrEqual(240);
-    expect(mainBox!.x).toBeGreaterThanOrEqual(navBox!.x + navBox!.width);
+    expect(navBox!.width).toBeGreaterThanOrEqual(1280);
+    expect(navBox!.height).toBeLessThanOrEqual(64);
+    expect(mainBox!.x).toBeLessThan(navBox!.width / 2);
+    expect(mainBox!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height);
   });
 });
 
@@ -242,9 +246,7 @@ test.describe('the desktop navigation on a long page', () => {
     );
   });
 
-  test('the navigation paints the full scroll height while Sign out stays pinned', async ({
-    page,
-  }) => {
+  test('the top bar stays pinned at the top while a long page scrolls', async ({ page }) => {
     const viewport = { width: 1440, height: 900 };
     await page.setViewportSize(viewport);
     await page.goto(`/sheets/${SHEET_ID}`);
@@ -253,16 +255,16 @@ test.describe('the desktop navigation on a long page', () => {
     const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(scrollHeight).toBeGreaterThan(viewport.height);
 
-    const navBox = (await page.getByRole('navigation', { name: 'Primary' }).boundingBox())!;
-    expect(navBox.y).toBe(0);
-    expect(navBox.height).toBeGreaterThanOrEqual(scrollHeight - 1);
-
     await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 
+    const navBox = (await page.getByRole('navigation', { name: 'Primary' }).boundingBox())!;
+    expect(navBox.y).toBe(0);
+    expect(navBox.height).toBeLessThanOrEqual(64);
+
+    await page.getByRole('button', { name: 'Account' }).click();
     const signOut = (await page.getByRole('button', { name: 'Sign out' }).boundingBox())!;
     expect(signOut.y).toBeGreaterThan(0);
-    expect(signOut.y + signOut.height).toBeGreaterThan(viewport.height - 64);
     expect(signOut.y + signOut.height).toBeLessThanOrEqual(viewport.height);
   });
 });

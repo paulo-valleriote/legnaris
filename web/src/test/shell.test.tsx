@@ -46,7 +46,7 @@ describe('application shell', () => {
     const nav = screen.getByRole('navigation', { name: 'Primary' });
 
     expect(within(nav).queryByRole('button', { name: /theme/i })).not.toBeInTheDocument();
-    expect(nav.querySelector('.lg-nav__footer')).toBeInTheDocument();
+    expect(nav.querySelector('.lg-trail__menu')).toBeInTheDocument();
   });
 
   it('Happy path: the content region shows the Sheets list', async () => {

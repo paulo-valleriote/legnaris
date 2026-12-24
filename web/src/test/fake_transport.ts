@@ -9,6 +9,18 @@ export interface FakeTransport {
   readonly lastRequest: HttpRequest | undefined;
 }
 
+function isAccountRead(request: HttpRequest): boolean {
+  return new URL(request.url, 'http://fake.invalid').pathname.endsWith('/auth/me');
+}
+
+const ACCOUNT_PROFILE = {
+  id: '00000000-0000-7000-8000-000000000001',
+  email: 'tester@example.test',
+  username: 'tester',
+  email_verified: true,
+  created_at: '2026-12-01T00:00:00Z',
+};
+
 export function createFakeTransport(...outcomes: FakeOutcome[]): FakeTransport {
   if (outcomes.length === 0) {
     throw new Error('createFakeTransport needs at least one outcome');
@@ -17,6 +29,9 @@ export function createFakeTransport(...outcomes: FakeOutcome[]): FakeTransport {
   const requests: HttpRequest[] = [];
 
   const transport: Transport = (request) => {
+    if (isAccountRead(request)) {
+      return Promise.resolve(successOutcome(ACCOUNT_PROFILE));
+    }
     requests.push(request);
 
     const outcome = outcomes[Math.min(requests.length - 1, outcomes.length - 1)];
@@ -60,6 +75,9 @@ export function createDeferredTransport(): DeferredTransport {
   const pending: Array<(response: HttpResponse) => void> = [];
 
   const transport: Transport = (request) => {
+    if (isAccountRead(request)) {
+      return Promise.resolve(successOutcome(ACCOUNT_PROFILE));
+    }
     requests.push(request);
     return new Promise<HttpResponse>((resolve) => {
       pending.push(resolve);

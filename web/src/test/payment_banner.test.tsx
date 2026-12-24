@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
 import { FREE_NEVER_SUBSCRIBED, json, problem, scriptedBilling } from './billing_transport';
 import { renderApp } from './render';
@@ -43,6 +44,10 @@ describe('plans in the navigation (LGN-215)', () => {
   it('Happy path: the navigation links to the Plans screen', async () => {
     const script = scriptedBilling({ plans: [json(FREE_NEVER_SUBSCRIBED)] });
     renderApp('/account', { client: script.client });
+
+    await userEvent
+      .setup()
+      .click(await screen.findByRole('button', { name: message('nav.account') }));
 
     expect(await screen.findByRole('link', { name: message('nav.plans') })).toHaveAttribute(
       'href',

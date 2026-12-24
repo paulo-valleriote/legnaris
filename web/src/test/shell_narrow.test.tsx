@@ -92,11 +92,11 @@ describe('narrow shell: the navigation becomes a compact top bar', () => {
     );
   });
 
-  it('Edge: the desktop grid keeps the 200-240 px navigation and the 320 px content minimum', () => {
+  it('Edge: the desktop grid is one column under the top bar, with no 200-240 px sidebar column', () => {
     const grid = rule(shellCss, '.lg-shell');
 
-    expect(grid).toContain('minmax(var(--lg-size-nav-min), var(--lg-size-nav-max))');
-    expect(grid).toContain('minmax(var(--lg-size-content-min), 1fr)');
+    expect(grid).toContain('grid-template-columns: minmax(0, 1fr)');
+    expect(grid).not.toContain('--lg-size-nav-min');
   });
 
   it('Edge: the navigation controls are the control height at every width and pointer', () => {
