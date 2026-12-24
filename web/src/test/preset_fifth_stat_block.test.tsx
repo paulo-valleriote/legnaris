@@ -423,7 +423,7 @@ describe('the 5E Stat Block layout', () => {
       'minmax(0, 5fr) minmax(0, 7fr)',
     );
     expect(PRESET_CSS).toMatch(
-      /@container lg-preset \(min-width: 40rem\) \{\s*\.lg-preset__columns--proportioned \{\s*grid-template-columns: var\(--lg-columns-fractions\);/,
+      /@container lg-preset \(min-width: 72rem\) \{\s*\.lg-preset__columns\.lg-preset__columns--proportioned \{\s*grid-template-columns: var\(--lg-columns-fractions\);/,
     );
   });
 
@@ -431,7 +431,7 @@ describe('the 5E Stat Block layout', () => {
     play();
 
     expect(PRESET_CSS).toMatch(
-      /\.lg-preset__columns--proportioned \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+      /\.lg-preset__columns\.lg-preset__columns--proportioned \{\s*grid-template-columns: minmax\(0, 1fr\);/,
     );
     expect(document.querySelectorAll('.lg-preset__columns--proportioned')).toHaveLength(1);
   });

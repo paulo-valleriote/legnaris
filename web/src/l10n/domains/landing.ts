@@ -37,7 +37,6 @@ export const landingMessages = {
   'preset.vitals.initiative': 'Initiative',
   'preset.vitals.walk': 'Speed',
   'preset.vitals.proficiency': 'Proficiency',
-  'preset.vitals.passive': 'Passive',
   'preset.vitals.fly': 'Fly',
   'preset.vitals.swim': 'Swim',
   'preset.vitals.climb': 'Climb',

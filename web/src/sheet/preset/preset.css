@@ -481,12 +481,17 @@
   container: lg-preset / inline-size;
 }
 
-.lg-preset__columns--proportioned {
+.lg-preset__columns.lg-preset__columns--proportioned {
   grid-template-columns: minmax(0, 1fr);
 }
 
-@container lg-preset (min-width: 40rem) {
-  .lg-preset__columns--proportioned {
+.lg-preset__columns--proportioned > .lg-preset__column {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+@container lg-preset (min-width: 72rem) {
+  .lg-preset__columns.lg-preset__columns--proportioned {
     grid-template-columns: var(--lg-columns-fractions);
     column-gap: var(--lg-space-32);
   }

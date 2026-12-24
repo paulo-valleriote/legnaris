@@ -90,7 +90,7 @@ export const fifthStatBlockConfig: PresetConfig = {
           showWhenEntered: 'speed.burrow',
         },
         { path: 'identity.proficiencyBonus', label: 'preset.vitals.proficiency' },
-        { path: 'passive.perception', label: 'preset.vitals.passive' },
+        { path: 'passive.perception', label: 'sheet.play.passiveShort' },
       ],
     },
     {
