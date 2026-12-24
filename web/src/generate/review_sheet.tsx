@@ -28,6 +28,7 @@ import type { ReviewStore } from './review_store';
 import './generate.css';
 
 const NAME_PATH = 'identity.name';
+const NAME_FIELD_ID = 'generate-sheet-name';
 
 export interface ReviewPreview {
   readonly generationId: string;
@@ -51,7 +52,7 @@ export interface ReviewSheetProps {
 
 function nameIn(data: Record<string, unknown>): string {
   const raw = valueAtPath(data, NAME_PATH);
-  return typeof raw === 'string' ? raw.trim() : '';
+  return typeof raw === 'string' ? raw : '';
 }
 
 function hasNameField(template: TemplateDetail): boolean {
@@ -61,7 +62,7 @@ function hasNameField(template: TemplateDetail): boolean {
 function seedValues(template: TemplateDetail, preview: ReviewPreview): Record<string, unknown> {
   const values = structuredClone(preview.values);
   const suggested = preview.suggestedName.trim();
-  if (hasNameField(template) && nameIn(values) === '' && suggested !== '') {
+  if (hasNameField(template) && nameIn(values).trim() === '' && suggested !== '') {
     setPathValue(values, NAME_PATH, suggested);
   }
   return values;
@@ -71,14 +72,26 @@ function fallbackName(template: TemplateDetail, preview: ReviewPreview): string 
   if (hasNameField(template)) {
     return '';
   }
-  return nameIn(preview.values) || preview.suggestedName.trim();
+  return nameIn(preview.values).trim() || preview.suggestedName.trim();
 }
 
-function focusNameInput(root: HTMLElement, label: string): void {
-  const match = Array.from(root.querySelectorAll('input')).find(
-    (input) => input.labels?.[0]?.textContent?.trim() === label,
-  );
-  match?.focus();
+function withoutPath(
+  fields: Readonly<Record<string, FieldNode>>,
+  path: string,
+): Record<string, FieldNode> {
+  const [head, ...rest] = path.split('.');
+  const kept: Record<string, FieldNode> = {};
+  for (const [key, node] of Object.entries(fields)) {
+    if (key !== head) {
+      kept[key] = node;
+    } else if (rest.length > 0 && node.kind === 'group') {
+      const children = withoutPath(node.children, rest.join('.'));
+      if (Object.keys(children).length > 0) {
+        kept[key] = { ...node, children };
+      }
+    }
+  }
+  return kept;
 }
 
 export function ReviewSheet({
@@ -97,7 +110,8 @@ export function ReviewSheet({
   const edits = useSyncExternalStore(store.subscribe, store.getState);
   const previewFailed = useSyncExternalStore(store.subscribePreview, store.previewFailed);
   const named = hasNameField(template);
-  const [sheetName, setSheetName] = useState(() => fallbackName(template, preview));
+  const preset = useMemo(() => presetFor(template), [template]);
+  const [draftName, setDraftName] = useState(() => fallbackName(template, preview));
   const [nameMissing, setNameMissing] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [saving, setSaving] = useState(false);
@@ -105,19 +119,22 @@ export function ReviewSheet({
   const [confirmOpen, setConfirmOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
 
   const hasEdits = edits.editedPaths.size > 0;
   useEffect(() => {
     onDirtyChange(hasEdits);
   }, [hasEdits, onDirtyChange]);
 
-  const trimmedName = named ? nameIn(edits.data) : sheetName.trim();
-  const preset = useMemo(() => presetFor(template), [template]);
+  const revision = edits.revision;
+  useEffect(() => {
+    setSaveError(undefined);
+  }, [revision]);
+
+  const showOwnNameField = !(named && preset !== undefined);
+  const sheetNameValue = named ? nameIn(edits.data) : draftName;
+  const trimmedName = sheetNameValue.trim();
   const sections = useMemo(() => buildSections(template.fields), [template.fields]);
-  const nameSection = useMemo(
-    () => sections.find((section) => section.leaves.some((leaf) => leaf.path === NAME_PATH)),
-    [sections],
-  );
   const tabIds = useMemo(
     () =>
       preset === undefined
@@ -169,43 +186,38 @@ export function ReviewSheet({
     if (focusRequest === 0 || root === null) {
       return;
     }
-    if (named && preset !== undefined) {
-      root.querySelector<HTMLButtonElement>('[data-testid="sheet-name"] button')?.click();
-    } else if (named) {
-      focusNameInput(root, message('sheet.nameLabel'));
+    if (showOwnNameField) {
+      root.querySelector<HTMLInputElement>(`#${NAME_FIELD_ID}`)?.focus();
     } else {
-      root.querySelector<HTMLInputElement>('#generate-sheet-name')?.focus();
+      root.querySelector<HTMLButtonElement>('[data-testid="sheet-name"] button')?.click();
     }
-  }, [focusRequest, named, preset]);
+  }, [focusRequest, showOwnNameField]);
 
-  const nameLabel = message('sheet.nameLabel');
   const invalid: string | undefined = edits.invalidPaths.values().next().value;
-  const barError = invalid ?? saveError;
 
-  function requestNameFocus() {
-    const tabId = preset === undefined ? nameSection?.key : preset.defaultTab;
-    if (tabId !== undefined) {
-      tabs.selectTab(tabId);
+  function setName(value: string) {
+    if (named) {
+      store.setPath(NAME_PATH, value);
+    } else {
+      setDraftName(value);
     }
-    setFocusRequest((count) => count + 1);
   }
 
   async function save() {
     if (saving) {
       return;
     }
+    setSaveError(undefined);
     if (trimmedName === '') {
       setNameMissing(true);
-      requestNameFocus();
+      setFocusRequest((count) => count + 1);
       return;
     }
     setNameMissing(false);
     if (invalid !== undefined) {
-      setSaveError(undefined);
       return;
     }
     setSaving(true);
-    setSaveError(undefined);
     try {
       await onSave({ sheetName: trimmedName, values: store.getState().data });
     } catch (error: unknown) {
@@ -224,7 +236,7 @@ export function ReviewSheet({
 
   const title = generationCopy('generate.previewTitle', preview.sheetKind);
   const showNameMissing = nameMissing && trimmedName === '';
-  const activeTab = tabs.activeTab;
+  const genericFields = named ? withoutPath(template.fields, NAME_PATH) : template.fields;
 
   return (
     <section
@@ -253,9 +265,14 @@ export function ReviewSheet({
             {message('generate.sheetNameRequired')}
           </p>
         ) : null}
-        {barError !== undefined && !showNameMissing ? (
+        {invalid !== undefined ? (
           <p role="alert" className="lg-review__alert">
-            {barError}
+            {invalid}
+          </p>
+        ) : null}
+        {saveError !== undefined ? (
+          <p role="alert" className="lg-review__alert">
+            {saveError}
           </p>
         ) : null}
       </div>
@@ -267,16 +284,16 @@ export function ReviewSheet({
       <p id="generate-review-note" className="lg-generate__review-note">
         {generationCopy('generate.previewNote', preview.sheetKind)}
       </p>
-      {named ? null : (
+      {showOwnNameField ? (
         <Field
-          label={nameLabel}
-          id="generate-sheet-name"
-          value={sheetName}
+          label={message('sheet.nameLabel')}
+          id={NAME_FIELD_ID}
+          value={sheetNameValue}
           required
           error={showNameMissing ? message('generate.sheetNameRequired') : undefined}
-          onChange={setSheetName}
+          onChange={setName}
         />
-      )}
+      ) : null}
       {previewFailed ? (
         <p role="status" className="lg-generate__note">
           {message('generate.previewFailed')}
@@ -285,8 +302,8 @@ export function ReviewSheet({
       {preset === undefined ? (
         <GenericTabs
           sections={sections}
-          fields={template.fields}
-          activeTab={activeTab}
+          fields={genericFields}
+          activeTab={tabs.activeTab}
           onSelectTab={tabs.selectTab}
           data={edits.data}
           store={store}
@@ -295,7 +312,12 @@ export function ReviewSheet({
       ) : (
         <PresetProvider store={store} template={template} sheet={sheet} dice={dice} editing review>
           <DiceProvider value={dice}>
-            <PresetPlayView preset={preset} activeTab={activeTab} onSelectTab={tabs.selectTab} />
+            <preset.Header level={2} />
+            <PresetPlayView
+              preset={preset}
+              activeTab={tabs.activeTab}
+              onSelectTab={tabs.selectTab}
+            />
           </DiceProvider>
         </PresetProvider>
       )}
@@ -304,9 +326,11 @@ export function ReviewSheet({
         title={message('generate.discardTitle')}
         description={message('generate.discardBody')}
         onClose={() => setConfirmOpen(false)}
+        initialFocusRef={keepEditingRef}
         actions={
           <>
             <Button
+              ref={keepEditingRef}
               variant="primary"
               label={message('sheet.cancel')}
               onClick={() => setConfirmOpen(false)}
@@ -349,7 +373,7 @@ function GenericTabs({
     Object.entries(fields).filter(([key]) => key === current),
   );
   return (
-    <div className="lg-sheet lg-sheet--readonly" data-testid="review-generic">
+    <div className="lg-review__generic" data-testid="review-generic">
       {links.length > 1 && current !== undefined ? (
         <div className="lg-sectionbar">
           <div className="lg-sectionbar__inner">

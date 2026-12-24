@@ -16,7 +16,7 @@ import { Dialog } from '../ui/dialog';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
 import { Select } from '../ui/select';
-import { ErrorState } from '../ui/state';
+import { ErrorState, LoadingState } from '../ui/state';
 import {
   POLL_INTERVAL_MS,
   conceptState,
@@ -475,6 +475,17 @@ export function GenerateScreen() {
           onRegenerate={toConcept}
           onSave={(input) => onSave(step, input)}
         />
+      )}
+      {step.kind === 'preview' && template.data === undefined && template.isError && (
+        <section className="lg-generate__state">
+          <ErrorState
+            message={failureCopy(template.error)}
+            onRetry={() => void template.refetch()}
+          />
+        </section>
+      )}
+      {step.kind === 'preview' && template.data === undefined && !template.isError && (
+        <LoadingState label={message('common.loading')} />
       )}
       {consentOpen && (
         <ConsentDialog

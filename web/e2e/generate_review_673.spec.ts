@@ -9,6 +9,9 @@ const GENERATION_ID = 'gen-673';
 
 async function openReview(page: Page, width: number, height: number) {
   await page.setViewportSize({ width, height });
+  await page.route(`**/generations/${GENERATION_ID}/accept`, (route) =>
+    route.fulfill({ status: 201, json: { data: { sheet_id: 'sheet-673' } } }),
+  );
   await seedSession(page);
   await page.route('**/templates/*', (route) => route.fulfill({ json: { data: FIFTH_TEMPLATE } }));
   await page.route('**/me/plan', (route) =>
@@ -79,3 +82,21 @@ for (const width of [320, 390, 1280]) {
     }
   });
 }
+
+test('Happy path: a name edited in the header at 390px is the sheet name on save', async ({
+  page,
+}) => {
+  await openReview(page, 390, 740);
+  const accepted = page.waitForRequest(
+    (request) => request.method() === 'POST' && request.url().endsWith('/accept'),
+  );
+
+  await page.getByTestId('sheet-name').getByRole('button').click();
+  const input = page.getByRole('textbox', { name: 'Name', exact: true });
+  await input.fill('Strider');
+  await input.press('Enter');
+  await page.getByRole('button', { name: 'Save to my sheets' }).click();
+
+  const request = await accepted;
+  expect(request.postDataJSON().sheet_name).toBe('Strider');
+});

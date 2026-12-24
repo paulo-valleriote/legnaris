@@ -116,4 +116,33 @@ describe('review store recalculation', () => {
 
     expect(store.getState().editedPaths.size).toBe(0);
   });
+
+  it('Edge: a recalculation that echoes an edited value does not make it the baseline', async () => {
+    const { client, pending } = deferredClient();
+    const store = createReviewStore(
+      { template: template(), values: structuredClone(VALUES) },
+      { client, schedule: immediate },
+    );
+
+    store.setPath('identity.level', 5);
+    pending[0].resolve({ identity: { level: 5 }, derived: { total: 6 } });
+    await vi.waitFor(() => expect(store.getState().data).toMatchObject({ derived: { total: 6 } }));
+    store.setPath('identity.level', 3);
+
+    expect(store.getState().editedPaths.size).toBe(0);
+  });
+
+  it('Edge: after a recalculation an edit still counts as an edit', async () => {
+    const { client, pending } = deferredClient();
+    const store = createReviewStore(
+      { template: template(), values: structuredClone(VALUES) },
+      { client, schedule: immediate },
+    );
+
+    store.setPath('identity.level', 5);
+    pending[0].resolve({ derived: { total: 6 } });
+    await vi.waitFor(() => expect(store.getState().data).toMatchObject({ derived: { total: 6 } }));
+
+    expect(store.getState().editedPaths.has('identity.level')).toBe(true);
+  });
 });

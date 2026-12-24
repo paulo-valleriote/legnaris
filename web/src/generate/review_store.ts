@@ -73,6 +73,50 @@ export function reviewPayload(
   return payload;
 }
 
+function editablePathMatcher(fields: Record<string, FieldNode>): (path: string) => boolean {
+  const leaves = editableLeafPaths(fields);
+  const records = listInfos(fields).map((list) => ({
+    depth: list.path.split('.').length + 2,
+    prefix: `${list.path}.`,
+    names: new Set(
+      Object.entries(list.shape)
+        .filter(([, schema]) => schema.isEditable)
+        .map(([name]) => name),
+    ),
+  }));
+  return (path) =>
+    leaves.has(path) ||
+    records.some(
+      (record) =>
+        path.startsWith(record.prefix) &&
+        path.split('.').length === record.depth &&
+        record.names.has(path.slice(path.lastIndexOf('.') + 1)),
+    );
+}
+
+function dropEditable(
+  cascade: Record<string, unknown>,
+  prefix: string,
+  isEditable: (path: string) => boolean,
+): Record<string, unknown> {
+  const derived: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(cascade)) {
+    const path = prefix === '' ? key : `${prefix}.${key}`;
+    if (isEditable(path)) {
+      continue;
+    }
+    if (typeof child === 'object' && child !== null && !Array.isArray(child)) {
+      const nested = dropEditable(child as Record<string, unknown>, path, isEditable);
+      if (Object.keys(nested).length > 0) {
+        derived[key] = nested;
+      }
+      continue;
+    }
+    derived[key] = child;
+  }
+  return derived;
+}
+
 export function createReviewStore(
   input: { readonly template: TemplateDetail; readonly values: Record<string, unknown> },
   deps: ReviewStoreDeps,
@@ -84,6 +128,7 @@ export function createReviewStore(
       const timer = setTimeout(callback, delayMs);
       return () => clearTimeout(timer);
     });
+  const isEditable = editablePathMatcher(input.template.fields);
   const base = createSheetEditStore(
     { template: input.template, sheet: { id: '', data: input.values } },
     { client: deps.client, store: NO_DRAFTS, now: clock, schedule },
@@ -116,7 +161,7 @@ export function createReviewStore(
           }
           applying = true;
           try {
-            base.applyReset(cascade);
+            base.applyReset(dropEditable(cascade, '', isEditable));
           } finally {
             applying = false;
           }

@@ -16,6 +16,7 @@ import {
   routed,
 } from './generate_fixtures';
 import { renderApp } from './render';
+import { ROUTE } from './generate_fixtures';
 import { TEMPLATE_ID, templateDetailPayload } from './sheet_fixtures';
 import { createApiClient } from '../api/client';
 import { QueryClient } from '@tanstack/react-query';
@@ -444,3 +445,99 @@ async function reachReviewWithFake(routes: Record<string, ReturnType<typeof ok>>
   await screen.findByRole('heading', { name: 'Review your character' });
   return fake;
 }
+
+describe('review sheet edit and discard rules (LGN-673)', () => {
+  it('Happy path: the discard dialog focuses Keep editing', async () => {
+    const { user } = await reachReview();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+    await user.click(screen.getByRole('button', { name: 'Regenerate' }));
+
+    const dialog = await screen.findByRole('dialog', { name: 'Discard your edits?' });
+
+    expect(within(dialog).getByRole('button', { name: 'Keep editing' })).toHaveFocus();
+  });
+
+  it('Edge: an edit clears the error of a failed save', async () => {
+    const { user } = await reachReview({
+      [`POST /generations/${GENERATION_ID}/accept`]: fail('INTERNAL_ERROR', 500),
+    });
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByRole('textbox', { name: 'Level' }), { target: { value: '4' } });
+
+    await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+  });
+
+  it('Edge: a failed template load shows the error with a retry, not an empty review', async () => {
+    const fake = routed({
+      [`GET /templates/${TEMPLATE_ID}`]: fail('INTERNAL_ERROR', 500),
+      'GET /me/plan': ok(planWith()),
+      'POST /generations': ok({ id: GENERATION_ID }, 202),
+      [`GET /generations/${GENERATION_ID}`]: ok(SUCCEEDED),
+    });
+    const client = createApiClient({ baseUrl: BASE_URL, transport: fake.transport });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    renderApp(ROUTE, {
+      client,
+      queryClient,
+      routeState: { generationId: GENERATION_ID },
+    });
+
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Save to my sheets' })).toBeNull();
+  });
+});
+
+describe('review sheet generic name field (LGN-673)', () => {
+  const NAMED_FIELDS = {
+    identity: {
+      label: 'Identity',
+      children: {
+        name: { schema: { type: 'text', label: 'Name', is_editable: true, default: 0 } },
+        level: { schema: { type: 'number', label: 'Level', is_editable: true, default: 1 } },
+      },
+    },
+  };
+
+  it('Happy path: a template with an identity.name leaf edits the name by path and saves it', async () => {
+    const user = userEvent.setup();
+    const { fake } = await reachReview({
+      [`GET /templates/${TEMPLATE_ID}`]: ok(templateDetailPayload({ fields: NAMED_FIELDS })),
+      [`GET /generations/${GENERATION_ID}`]: ok({
+        ...SUCCEEDED,
+        values: { identity: { name: 'Brenna', level: 3 } },
+        suggested_name: 'Suggested',
+      }),
+      [`POST /generations/${GENERATION_ID}/accept`]: ok({ sheet_id: 'sheet-9' }, 201),
+    });
+
+    const name = document.getElementById('generate-sheet-name') as HTMLInputElement;
+    expect(name).toHaveValue('Brenna');
+    expect(screen.queryAllByRole('textbox', { name: 'Name' })).toHaveLength(0);
+    fireEvent.change(name, { target: { value: 'Strider' } });
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    await waitFor(() =>
+      expect(countOf(fake.requests, 'POST', `/generations/${GENERATION_ID}/accept`)).toBe(1),
+    );
+    const accepted = fake.requests.find((request) => request.url.endsWith('/accept'));
+    const sent = JSON.parse(accepted?.body ?? '{}');
+    expect(sent.sheet_name).toBe('Strider');
+    expect(sent.values.identity.name).toBe('Strider');
+  });
+
+  it('Edge: an empty name field focuses the name field by its id', async () => {
+    const user = userEvent.setup();
+    await reachReview({
+      [`GET /templates/${TEMPLATE_ID}`]: ok(templateDetailPayload({ fields: NAMED_FIELDS })),
+      [`GET /generations/${GENERATION_ID}`]: ok({ ...SUCCEEDED, suggested_name: null, values: {} }),
+    });
+    const name = document.getElementById('generate-sheet-name') as HTMLInputElement;
+
+    await user.click(screen.getByRole('button', { name: 'Save to my sheets' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Give your sheet a name.');
+    expect(name).toHaveFocus();
+  });
+});
