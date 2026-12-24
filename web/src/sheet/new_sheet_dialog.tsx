@@ -170,6 +170,7 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
         <Button
           variant="primary"
           label={isSubmitting ? message('sheet.creating') : message('sheet.create')}
+          className="lg-new-sheet__create"
           disabled={!blankCanCreate}
           loading={isSubmitting}
           disabledReason={isSubmitting ? undefined : reason}
@@ -195,6 +196,7 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
         <Button
           variant="primary"
           label={message('sheet.continue')}
+          className="lg-new-sheet__create"
           disabled={kind === undefined || limitReached}
           disabledReason={limitReached ? message('sheet.limitReached') : undefined}
           onClick={handleContinue}

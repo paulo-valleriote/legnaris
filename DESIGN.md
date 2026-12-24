@@ -431,7 +431,10 @@ route, dialog, portaled panel or control carries its own colour for this world.
   `--lg-type-30` with `--lg-tracking-display` and `--lg-line-display`, list-row and card names use
   `--lg-type-18` semibold per the heading scale; there is no photograph and no section-scale display
   type.
-- **Rows, not boxes.** Sheets list entries are hairline-divided rows; the trailing arrow
+- **Rows, not boxes.** Sheets list entries are hairline-divided rows inside one bordered group per
+  kind (Characters, NPCs, Enemies). The group heading is `--lg-type-15` semibold in the text colour,
+  with the plan count (`2 of 10`) right-aligned in muted text; the row name is `--lg-type-15`
+  semibold and its template and summary line is `--lg-type-13` muted. The trailing arrow
   and the accent mark hover and focus only.
 - **Navigation.** The current item sits on the raised layer with the accent on its icon; the
   accent fill is reserved for actions.

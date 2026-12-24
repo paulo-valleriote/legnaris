@@ -99,7 +99,7 @@ describe('the Sheets destination (LGN-547)', () => {
       name: message('sheet.ownCharacters'),
     });
     const names = within(characters)
-      .getAllByRole('button')
+      .getAllByRole('link')
       .map((button) => button.getAttribute('aria-label') ?? '');
     expect(names.filter((name) => name === 'Aragorn' || name === 'Brenna')).toEqual([
       'Brenna',
@@ -110,7 +110,7 @@ describe('the Sheets destination (LGN-547)', () => {
     );
     expect(screen.queryByRole('region', { name: message('sheet.ownEnemies') })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Brenna' }));
+    await user.click(screen.getByRole('link', { name: 'Brenna' }));
     await waitFor(() =>
       expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
@@ -157,7 +157,7 @@ describe('the Sheets destination (LGN-547)', () => {
     online = true;
     await user.click(screen.getByRole('button', { name: message('common.retry') }));
 
-    expect(await screen.findByRole('button', { name: 'Brenna' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Brenna' })).toBeInTheDocument();
   });
 
   it('Edge: deleting a row confirms, sends one delete and refreshes the lists', async () => {
@@ -212,7 +212,7 @@ describe('the Sheets destination (LGN-547)', () => {
         name: message('sheet.ownDeleteLabel').replace('{name}', 'Brenna'),
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Brenna' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Brenna' })).toBeInTheDocument();
   });
 });
 

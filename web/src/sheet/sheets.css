@@ -1,12 +1,12 @@
 .lg-sheets__row {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lg-space-16);
-  padding: var(--lg-space-16) var(--lg-space-8);
+  align-items: stretch;
+  min-inline-size: 0;
   border-top: var(--lg-size-hairline) solid var(--lg-color-border);
-  border-bottom: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-sheets__row:first-child {
+  border-top: 0;
 }
 
 .lg-sheets__name {
@@ -25,6 +25,7 @@
 }
 
 .lg-sheets__groups {
+  min-inline-size: 0;
   display: flex;
   flex-direction: column;
   gap: var(--lg-space-24);
@@ -36,31 +37,69 @@
   gap: var(--lg-space-8);
 }
 
+.lg-sheets__group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--lg-space-4) var(--lg-space-8);
+}
+
+.lg-sheets__count {
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
 .lg-sheets__group-title {
   margin: 0;
-  font-size: var(--lg-type-13);
+  font-size: var(--lg-type-15);
   font-weight: var(--lg-font-weight-semibold);
-  color: var(--lg-color-text-muted);
-  text-transform: uppercase;
-  letter-spacing: var(--lg-tracking-caps);
+  color: var(--lg-color-text);
 }
 
 .lg-sheets__list {
   margin: 0;
   padding: 0;
   list-style: none;
-  border-top: var(--lg-size-hairline) solid var(--lg-color-border);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-md);
+  background: var(--lg-color-surface);
+  overflow: hidden;
 }
 
-.lg-sheets__open {
+.lg-sheets__open.lg-button--row {
   flex: 1;
   min-inline-size: 0;
-  text-align: start;
+  align-items: center;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  overflow-wrap: anywhere;
+}
+
+.lg-sheets__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--lg-space-4);
+  min-inline-size: 0;
+}
+
+.lg-sheets__meta {
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-regular);
+  color: var(--lg-color-text-muted);
+  line-height: var(--lg-line-tight);
+  overflow-wrap: anywhere;
 }
 
 .lg-sheets__delete {
+  flex: 0 0 auto;
   min-width: var(--lg-size-control);
   min-height: var(--lg-size-control);
+  align-self: center;
+  margin-inline-end: var(--lg-space-4);
 }
 
 .lg-sheets__footer {

@@ -1430,6 +1430,15 @@ Web:
   callers; both sorts are `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
   `sheets {owner_id, updated_at, _id}` and `{owner_id, kind, updated_at, _id}`; the campaign
   sheet picker shares the list and inherits the same order.
+- The Sheets home (LGN-681) renders a group only when it has sheets. The group heading shows the plan
+  count from `GET /me/plan` (`sheets[kind]`) as `used of limit`, and no count while the plan is
+  loading, failed or lacks the kind. The plan has no unlimited value (every limit is an integer, and
+  the free and paid limits are positive), so a non-positive limit shows `N sheets` (`1 sheet`) instead
+  of `of 0`. Each row is a real link to `/sheets/:id` (`Button` with `to`) whose accessible name is the
+  sheet name; the second line reads `<template name> · <summary>`, the separator and summary dropped
+  when the summary is empty. Names come from `useCatalog()`; a Retired template is not listed, so each
+  distinct unknown `template_id` is fetched once with `useTemplateDetails` and falls back to the id
+  when that fails. Deleting a sheet invalidates `['ownedSheets']` and `PLAN_QUERY_KEY`.
 - Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are
   read through the campaign routes and rendered read-only there; see [campaigns](campaigns.md).
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and
