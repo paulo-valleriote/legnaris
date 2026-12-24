@@ -50,7 +50,7 @@ func TestFifthStatBlock_RecordLists(t *testing.T) {
 				"abilityIntelligence", "abilityWisdom", "abilityCharisma",
 				"saveStrength", "saveDexterity", "saveConstitution",
 				"saveIntelligence", "saveWisdom", "saveCharisma",
-				"saveMisc", "saveDC",
+				"saveNone", "saveMisc", "saveDC",
 			},
 		},
 		{
