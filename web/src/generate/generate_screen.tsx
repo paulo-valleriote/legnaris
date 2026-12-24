@@ -662,13 +662,13 @@ export function GenerateScreen() {
       )}
       {step.kind === 'failed' && (
         <section className="lg-waiting">
-          {step.prefill === undefined ? null : (
-            <ConceptCard label={message('generate.conceptKept')} concept={step.prefill.concept} />
-          )}
           <Notice tone="danger" live="polite" className="lg-generate__failed">
             <span className="lg-generate__failed-title">{message('generate.failedTitle')}</span>
             <span className="lg-generate__failed-body">{step.body}</span>
           </Notice>
+          {step.prefill === undefined ? null : (
+            <ConceptCard label={message('generate.conceptKept')} concept={step.prefill.concept} />
+          )}
           <div className="lg-generate__actions">
             <Button
               variant="primary"
