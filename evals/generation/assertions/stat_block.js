@@ -1,7 +1,7 @@
 const ABILITIES = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
 const SAVE_FLAGS = ABILITIES.map((ability) => `save${ability.charAt(0).toUpperCase()}${ability.slice(1)}`);
 const DC_BASE = 8;
-const NOTES_DC = /\bDC\s*([0-9]+)\b/gi;
+const NOTES_DC = /(?<!\bescape\s*\(?\s*)\bDC\s*([0-9]+)\b/gi;
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);

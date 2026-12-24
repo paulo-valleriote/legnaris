@@ -380,7 +380,10 @@ func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficienc
 	return issues
 }
 
-var statBlockNotesDCPattern = regexp.MustCompile(`(?i)\bDC\s*([0-9]+)\b`)
+var (
+	statBlockNotesDCPattern = regexp.MustCompile(`(?i)\bDC\s*([0-9]+)\b`)
+	statBlockEscapePattern  = regexp.MustCompile(`(?i)\bescape\s*\(?\s*$`)
+)
 
 func statBlockActionSaveIssues(name string, row map[string]any, abilityMod, proficiency int) []Violation {
 	var issues []Violation
@@ -400,14 +403,25 @@ func statBlockActionSaveIssues(name string, row map[string]any, abilityMod, prof
 	if sheetNumber(row["saveDC"]) != expectedDC {
 		issues = append(issues, newViolation(fmt.Sprintf("actions.%s.saveDC", name), fmt.Sprintf("%d should be %d", sheetNumber(row["saveDC"]), expectedDC)))
 	}
-	for _, match := range statBlockNotesDCPattern.FindAllStringSubmatch(sheetText(row["notes"]), -1) {
-		var stated int
-		_, _ = fmt.Sscanf(match[1], "%d", &stated)
+	for _, stated := range statBlockNotesSaveDCs(sheetText(row["notes"])) {
 		if stated != expectedDC {
 			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.notes", name), fmt.Sprintf("DC %d in notes should be %d", stated, expectedDC)))
 		}
 	}
 	return issues
+}
+
+func statBlockNotesSaveDCs(notes string) []int {
+	var dcs []int
+	for _, index := range statBlockNotesDCPattern.FindAllStringSubmatchIndex(notes, -1) {
+		if statBlockEscapePattern.MatchString(notes[:index[0]]) {
+			continue
+		}
+		var stated int
+		_, _ = fmt.Sscanf(notes[index[2]:index[3]], "%d", &stated)
+		dcs = append(dcs, stated)
+	}
+	return dcs
 }
 
 const statBlockSaveDCBase = 8

@@ -7,7 +7,7 @@ import (
 	"legnaris/backend/internal/plan"
 )
 
-const fifthStatBlockSaveGuidance = `Choose a save ability for an action only when the action forces a saving throw; pick exactly one, and leave every save empty otherwise.
+const fifthStatBlockSaveGuidance = `Set saveAbility for an action to the one ability whose saving throw the action forces; set it to saveNone when the action forces no save.
 Do not write a save DC in the notes; the sheet derives it.`
 
 var fifthStatBlockPromptGuidance = map[plan.SheetKind]string{
