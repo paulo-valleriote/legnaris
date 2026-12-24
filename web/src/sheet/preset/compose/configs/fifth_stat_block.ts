@@ -23,15 +23,34 @@ const skills = [
   { name: 'survival', ability: 'WIS' },
 ];
 
+const conditionPaths = [
+  'conditions.blinded',
+  'conditions.charmed',
+  'conditions.deafened',
+  'conditions.frightened',
+  'conditions.grappled',
+  'conditions.incapacitated',
+  'conditions.invisible',
+  'conditions.paralyzed',
+  'conditions.petrified',
+  'conditions.poisoned',
+  'conditions.prone',
+  'conditions.restrained',
+  'conditions.stunned',
+  'conditions.unconscious',
+];
+
 const paths = (...list: string[]) => list.map((path) => ({ path }));
 
 export const fifthStatBlockConfig: PresetConfig = {
   templateId: 'fifth_stat_block_v1',
+  narrowBelowWidth: 832,
   header: { name: 'identity.name', trailing: 'rollMode' },
   pieces: [
     {
       kind: 'fields',
       key: 'identity',
+      openWide: true,
       title: 'preset.fields.profile',
       fields: paths(
         'identity.challengeRating',
@@ -50,7 +69,7 @@ export const fifthStatBlockConfig: PresetConfig = {
           format: 'challengeRating',
         },
         { path: 'armor.armorClass' },
-        { path: 'initiative.score' },
+        { path: 'initiative.score', label: 'preset.vitals.initiative' },
         { path: 'speed.walkTotal', label: 'preset.vitals.walk' },
         {
           path: 'speed.flyTotal',
@@ -72,8 +91,8 @@ export const fifthStatBlockConfig: PresetConfig = {
           label: 'preset.vitals.burrow',
           showWhenEntered: 'speed.burrow',
         },
-        { path: 'identity.proficiencyBonus' },
-        { path: 'passive.perception' },
+        { path: 'identity.proficiencyBonus', label: 'preset.vitals.proficiency' },
+        { path: 'passive.perception', label: 'sheet.play.passiveShort' },
       ],
     },
     {
@@ -117,9 +136,14 @@ export const fifthStatBlockConfig: PresetConfig = {
       })),
     },
     {
+      kind: 'conditionsSummary',
+      key: 'activeConditions',
+      conditions: conditionPaths.map((path) => ({ path })),
+    },
+    {
       kind: 'conditions',
       key: 'conditions',
-      conditions: [],
+      conditions: conditionPaths.map((path) => ({ path })),
       exhaustion: {
         level: 'exhaustion.level',
         max: 6,
@@ -214,6 +238,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'combatSetup',
+      openWide: true,
       title: 'preset.fields.armor',
       summary: 'armor.armorClass',
       fields: [
@@ -241,6 +266,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'movementSetup',
+      openWide: true,
       title: 'preset.fields.movement',
       fields: paths(
         'initiative.modifier',
@@ -254,6 +280,7 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'hitPointsSetup',
+      openWide: true,
       title: 'preset.fields.hitPoints',
       summary: 'hitPoints.maximum',
       fields: paths('hitPoints.count', 'hitPoints.size'),
@@ -261,12 +288,14 @@ export const fifthStatBlockConfig: PresetConfig = {
     {
       kind: 'fields',
       key: 'savesSetup',
+      openWide: true,
       title: 'preset.fields.saves',
       fields: abilities.map((ability) => ({ path: `saves.${ability}.misc` })),
     },
     {
       kind: 'fields',
       key: 'skillsSetup',
+      openWide: true,
       title: 'preset.fields.skills',
       fields: [
         ...skills.map((skill) => ({ path: `skills.${skill.name}.misc` })),
@@ -278,6 +307,7 @@ export const fifthStatBlockConfig: PresetConfig = {
   layout: [
     { sections: ['combat', 'hitPoints'], statusBoard: true },
     {
+      proportions: [5, 7],
       columns: [
         ['abilities', 'saves', 'skills'],
         [
@@ -293,19 +323,17 @@ export const fifthStatBlockConfig: PresetConfig = {
       ],
     },
     {
-      sections: [
-        'identity',
-        'combatSetup',
-        'movementSetup',
-        'hitPointsSetup',
-        'savesSetup',
-        'skillsSetup',
-        'diceFormulas',
+      editOnly: true,
+      proportions: [1, 1],
+      columns: [
+        ['identity', 'combatSetup', 'hitPointsSetup'],
+        ['movementSetup', 'savesSetup', 'skillsSetup', 'diceFormulas'],
       ],
     },
   ],
   narrowLayout: [
     { sections: ['combat', 'hitPoints'], statusBoard: true },
+    { sections: ['activeConditions'] },
     {
       sections: [
         'actions',
@@ -319,6 +347,11 @@ export const fifthStatBlockConfig: PresetConfig = {
         'saves',
         'skills',
         'details',
+      ],
+    },
+    {
+      editOnly: true,
+      sections: [
         'identity',
         'combatSetup',
         'movementSetup',

@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+import { describe, expect, it, vi } from 'vitest';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
 import { parseSheet } from '../api/models/sheet';
@@ -8,11 +10,11 @@ import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { configPathErrors } from '../sheet/preset/compose/config_paths';
 import { fifthStatBlockConfig } from '../sheet/preset/compose/configs/fifth_stat_block';
 import { PresetPlayView } from '../sheet/preset/play_view';
+import { PresetProvider } from '../sheet/preset/preset_context';
+import { DiceProvider } from '../sheet/dice_row';
 import { presetFor } from '../sheet/preset/registry';
 import { NARROW_QUERY } from '../sheet/inline_edit';
 import { createPresetRuntime, renderPreset } from './preset_fixtures';
-import { PresetProvider } from '../sheet/preset/preset_context';
-import { DiceProvider } from '../sheet/dice_row';
 import type { Sheet } from '../api/models/sheet';
 import type { TemplateDetail } from '../api/models/template';
 import statBlockGolden from '../../../testdata/templates/fifth_stat_block_v1.json';
@@ -22,6 +24,7 @@ const SHEET_ID = '01a14236-21c9-7546-945e-40c46d1fcd43';
 const ACTION_ID = 'r0123456789abcdef0123456789abcdef';
 
 const template = parseTemplateDetail(statBlockGolden.data);
+const PRESET_CSS = readFileSync(path.resolve(process.cwd(), 'src/sheet/preset/preset.css'), 'utf8');
 
 function statBlockSheet(overrides: Record<string, unknown> = {}) {
   return parseSheet({
@@ -110,8 +113,10 @@ function statBlockSheet(overrides: Record<string, unknown> = {}) {
   });
 }
 
+const creaturePreset = presetFromConfig(fifthStatBlockConfig);
+
 function play(sheet = statBlockSheet(), editing = true) {
-  const preset = presetFromConfig(fifthStatBlockConfig);
+  const preset = creaturePreset;
   return renderPreset(
     <>
       <preset.Header />
@@ -131,6 +136,44 @@ function stubNarrowViewport(narrow: boolean): () => void {
   })) as unknown as typeof window.matchMedia;
   return () => {
     window.matchMedia = original;
+  };
+}
+
+function stubSheetWidth(initial: number): {
+  readonly resize: (width: number) => void;
+  readonly restore: () => void;
+} {
+  const original = globalThis.ResizeObserver;
+  let notify: ((width: number) => void) | undefined;
+  class StubResizeObserver {
+    private target: Element | undefined;
+    constructor(
+      private readonly callback: (entries: { contentRect: { width: number } }[]) => void,
+    ) {}
+    observe(element: Element) {
+      if (!element.classList.contains('lg-preset')) {
+        return;
+      }
+      this.target = element;
+      notify = (width) => this.callback([{ contentRect: { width } }]);
+      notify(initial);
+    }
+    disconnect() {
+      if (this.target !== undefined) {
+        notify = undefined;
+      }
+      this.target = undefined;
+    }
+    unobserve() {
+      this.disconnect();
+    }
+  }
+  globalThis.ResizeObserver = StubResizeObserver as unknown as typeof ResizeObserver;
+  return {
+    resize: (width) => act(() => notify?.(width)),
+    restore: () => {
+      globalThis.ResizeObserver = original;
+    },
   };
 }
 
@@ -178,7 +221,7 @@ describe('the 5E Stat Block preset config', () => {
     expect(screen.getByText('Challenge rating')).toBeInTheDocument();
     expect(screen.getByText('Experience points')).toBeInTheDocument();
     expect(screen.getAllByText('Armor class').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Passive Perception').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Passive').length).toBeGreaterThan(0);
     expect(screen.getByTestId('compose-fields-identity')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-combatSetup')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-hitPointsSetup')).toBeInTheDocument();
@@ -290,10 +333,10 @@ describe('the 5E Stat Block layout', () => {
     expect(statusLabels()).toEqual([
       'CR',
       'Armor class',
-      'Initiative score',
-      'Walk',
-      'Proficiency bonus',
-      'Passive Perception',
+      'Initiative',
+      'Speed',
+      'Proficiency',
+      'Passive',
     ]);
     expect(
       within(screen.getByTestId('sheet-status-board')).getByTestId('compose-hit-points'),
@@ -304,11 +347,11 @@ describe('the 5E Stat Block layout', () => {
     play();
 
     const labels = statusLabels();
-    expect(labels).toContain('Walk');
+    expect(labels).toContain('Speed');
     for (const hidden of ['Fly', 'Swim', 'Climb', 'Burrow']) {
       expect(labels).not.toContain(hidden);
     }
-    expect(pillFor('Walk')).toHaveTextContent('10');
+    expect(pillFor('Speed')).toHaveTextContent('10');
   });
 
   it('Edge: a speed reduced to 0 by exhaustion stays visible when the entered speed is above 0', () => {
@@ -392,10 +435,96 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Happy path: the roll mode sits in the header, not among the sections', () => {
+  it('Happy path: the fourteen conditions draw in the conditions section with exhaustion', () => {
     play();
 
-    expect(screen.getByTestId('compose-roll-mode').closest('[data-preset-section]')).toBeNull();
+    const section = screen.getByTestId('compose-conditions');
+    expect(section.querySelectorAll('.lg-compose-conditions__item')).toHaveLength(14);
+    expect(section).toHaveTextContent('Exhaustion level');
+  });
+
+  it('Happy path: an active condition appears in the phone summary right after the status panel', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play(statBlockSheet({ conditions: { blinded: 1 } }));
+
+      const summary = document.querySelector('.lg-compose-conditions-summary');
+      expect(summary).toHaveTextContent('Blinded');
+      expect(summary?.closest('[data-preset-section]')?.getAttribute('data-preset-section')).toBe(
+        'activeConditions',
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it('Happy path: a sheet wide enough draws the columns with a 5 to 7 proportion', () => {
+    const observers = stubSheetWidth(1000);
+    try {
+      play();
+
+      const columns = document.querySelector<HTMLElement>('.lg-preset__columns--proportioned');
+      expect(columns?.style.getPropertyValue('--lg-columns-fractions')).toBe(
+        'minmax(0, 5fr) minmax(0, 7fr)',
+      );
+      expect(columnSections(1)[0]).toBe('actions');
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Edge: a sheet narrower than the threshold draws the phone order at any viewport', () => {
+    const restore = stubNarrowViewport(false);
+    const observers = stubSheetWidth(600);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+      expect(sectionOrder().slice(0, 4)).toEqual([
+        'combat',
+        'hitPoints',
+        'activeConditions',
+        'actions',
+      ]);
+    } finally {
+      observers.restore();
+      restore();
+    }
+  });
+
+  it('Edge: the layout switches at the threshold without flickering back at 24 pixels above it', () => {
+    const observers = stubSheetWidth(900);
+    try {
+      play();
+      expect(document.querySelector('.lg-preset__columns--proportioned')).not.toBeNull();
+
+      observers.resize(820);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+
+      observers.resize(840);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+
+      observers.resize(860);
+      expect(document.querySelector('.lg-preset__columns--proportioned')).not.toBeNull();
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Edge: a sheet without ResizeObserver falls back to the viewport width', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+    } finally {
+      restore();
+    }
+  });
+
+  it('Edge: the preset CSS sets no container on the sheet root', () => {
+    expect(PRESET_CSS).not.toMatch(/container:\s*lg-preset/);
+    expect(PRESET_CSS).not.toMatch(/overflow-x:\s*auto/);
   });
 
   it('Happy path: a phone puts the status panel first and Actions right after it', () => {
@@ -404,7 +533,7 @@ describe('the 5E Stat Block layout', () => {
       play();
 
       const order = sectionOrder();
-      expect(order.slice(0, 3)).toEqual(['combat', 'hitPoints', 'actions']);
+      expect(order.slice(0, 4)).toEqual(['combat', 'hitPoints', 'activeConditions', 'actions']);
       expect(order.indexOf('traits')).toBeLessThan(order.indexOf('abilities'));
       expect(order.indexOf('skills')).toBeLessThan(order.indexOf('details'));
     } finally {
@@ -412,13 +541,179 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Edge: the locked read-only view draws the same order as the editable one', () => {
+  it('Edge: the locked read-only view never draws setup and keeps the play order', () => {
+    const setup = [
+      'identity',
+      'combatSetup',
+      'movementSetup',
+      'hitPointsSetup',
+      'savesSetup',
+      'skillsSetup',
+      'diceFormulas',
+    ];
     const { unmount } = play(statBlockSheet(), true);
     const editable = sectionOrder();
     unmount();
 
     play(statBlockSheet(), false);
-    expect(sectionOrder()).toEqual(editable);
+    expect(sectionOrder()).toEqual(editable.filter((key) => !setup.includes(key)));
+    expect(screen.queryByTestId('compose-fields-combatSetup')).toBeNull();
+    expect(screen.queryByTestId('compose-dice-formulas')).toBeNull();
+  });
+});
+
+const SETUP_KEYS = [
+  'identity',
+  'combatSetup',
+  'movementSetup',
+  'hitPointsSetup',
+  'savesSetup',
+  'skillsSetup',
+  'diceFormulas',
+];
+
+function miscField(): HTMLInputElement | null {
+  return document.querySelector<HTMLInputElement>('[data-field-path="armor.misc"] input');
+}
+
+function editTree(result: ReturnType<typeof play>, editing: boolean, review = false) {
+  return (
+    <PresetProvider {...result.preset} editing={editing} review={review}>
+      <DiceProvider value={result.dice}>
+        <>
+          <creaturePreset.Header />
+          <PresetPlayView preset={creaturePreset} />
+        </>
+      </DiceProvider>
+    </PresetProvider>
+  );
+}
+
+describe('the 5E Stat Block setup in Edit sheet', () => {
+  it('Happy path: the setup groups sit in two columns after every other section on a wide sheet', () => {
+    const observers = stubSheetWidth(1000);
+    try {
+      play();
+
+      expect(columnSections(2)).toEqual(['identity', 'combatSetup', 'hitPointsSetup']);
+      expect(columnSections(3)).toEqual([
+        'movementSetup',
+        'savesSetup',
+        'skillsSetup',
+        'diceFormulas',
+      ]);
+    } finally {
+      observers.restore();
+    }
+  });
+
+  it('Happy path: the setup groups open by default on a wide sheet and stay closed on a phone', () => {
+    const wide = stubSheetWidth(1000);
+    try {
+      const result = play();
+      expect((screen.getByTestId('compose-fields-combatSetup') as HTMLDetailsElement).open).toBe(
+        true,
+      );
+      result.unmount();
+    } finally {
+      wide.restore();
+    }
+
+    const restore = stubNarrowViewport(true);
+    const narrow = stubSheetWidth(600);
+    try {
+      play();
+      expect((screen.getByTestId('compose-fields-combatSetup') as HTMLDetailsElement).open).toBe(
+        false,
+      );
+    } finally {
+      narrow.restore();
+      restore();
+    }
+  });
+
+  it('Happy path: the generation review shows setup while its values are editable', () => {
+    renderPreset(<PresetPlayView preset={presetFromConfig(fifthStatBlockConfig)} />, {
+      template,
+      sheet: statBlockSheet(),
+      editing: true,
+      review: true,
+    });
+
+    for (const key of SETUP_KEYS) {
+      expect(sectionOrder()).toContain(key);
+    }
+  });
+
+  it('Edge: a play view that is not editable never draws setup, even outside read-only', () => {
+    play(statBlockSheet(), false);
+
+    expect(sectionOrder().filter((key) => SETUP_KEYS.includes(key))).toEqual([]);
+  });
+
+  it('Happy path: a setup change kept after leaving Edit sheet is still named by the pending card', () => {
+    const result = play();
+    act(() => {
+      result.store.setPath('armor.misc', 2);
+    });
+
+    result.rerender(editTree(result, false));
+
+    expect(sectionOrder().filter((key) => SETUP_KEYS.includes(key))).toEqual([]);
+    expect(document.querySelector('.lg-pending-card')).toHaveTextContent('Armor class misc');
+  });
+
+  it('Happy path: focus returns to a setup field when Edit sheet draws the groups again', () => {
+    const result = play();
+
+    act(() => miscField()?.focus());
+    result.rerender(editTree(result, false));
+    expect(miscField()).toBeNull();
+    result.rerender(editTree(result, true));
+
+    expect(miscField()).not.toBeNull();
+    expect(document.activeElement).toBe(miscField());
+  });
+
+  it('Edge: a field left on purpose does not take focus back when the groups reappear', async () => {
+    const result = play();
+
+    act(() => miscField()?.focus());
+    act(() => miscField()?.blur());
+    await act(async () => {
+      await Promise.resolve();
+    });
+    result.rerender(editTree(result, false));
+    result.rerender(editTree(result, true));
+
+    expect(document.activeElement).not.toBe(miscField());
+  });
+
+  it('Edge: a sheet narrowed by the chat draws the phone order on its first paint', () => {
+    const measure = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      width: 600,
+      height: 0,
+      top: 0,
+      left: 0,
+      right: 600,
+      bottom: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    } as DOMRect);
+    try {
+      play();
+
+      expect(document.querySelector('.lg-preset__columns--proportioned')).toBeNull();
+      expect(sectionOrder().slice(0, 4)).toEqual([
+        'combat',
+        'hitPoints',
+        'activeConditions',
+        'actions',
+      ]);
+    } finally {
+      measure.mockRestore();
+    }
   });
 });
 

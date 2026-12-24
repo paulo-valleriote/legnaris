@@ -124,6 +124,21 @@ function enabled(element: Element | null): boolean {
     : element !== null;
 }
 
+const INTERACTIVE =
+  'input, select, textarea, button, [role="button"], [role="switch"], [role="spinbutton"], [role="checkbox"], [role="radio"], [role="combobox"], [role="slider"], [contenteditable]:not([contenteditable="false"])';
+
+function readoutOnly(element: Element): boolean {
+  return (
+    element.getAttribute('role') === 'group' &&
+    !element.matches(INTERACTIVE) &&
+    element.querySelector(INTERACTIVE) === null
+  );
+}
+
+function editingControl(element: Element): boolean {
+  return !readoutOnly(element) && enabled(element);
+}
+
 function fieldRow(path: string): Element | null {
   return document.querySelector(`[data-field-path~="${path}"]`);
 }
@@ -337,7 +352,7 @@ describe.each([
         const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
         const controls = within(row as HTMLElement)
           .queryAllByLabelText(label)
-          .filter(enabled);
+          .filter(editingControl);
         expect(controls).toHaveLength(0);
       }
     });

@@ -26,7 +26,8 @@
       "misc": 0,
       "name": "Spinning Blade",
       "notes": "Melee Attack Roll: +6, reach 5 ft., one target. Hit: 1d8 + 4 slashing damage. The sentry can make a second attack with a",
-      "proficient": 1
+      "proficient": 1,
+      "saveAbility": "saveNone"
     }
   ],
   "armor": {

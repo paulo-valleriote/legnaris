@@ -11,11 +11,14 @@ export interface PresetSectionBlock {
   readonly sections: readonly string[];
   readonly statusBoard?: true;
   readonly panel?: true;
+  readonly editOnly?: true;
 }
 
 export interface PresetColumnsBlock {
   readonly columns: readonly (readonly string[])[];
   readonly panel?: true;
+  readonly proportions?: readonly number[];
+  readonly editOnly?: true;
 }
 
 export type PresetLayoutBlock = PresetSectionBlock | PresetColumnsBlock;
@@ -39,6 +42,7 @@ export interface SheetPreset {
   readonly sections: readonly PresetSection[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
+  readonly narrowBelowWidth?: number;
   readonly tabs?: readonly PresetTab[];
   readonly defaultTab?: string;
   readonly columnsClassName?: string;
