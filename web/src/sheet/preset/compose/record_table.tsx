@@ -218,7 +218,9 @@ function FieldCell({
   readonly live: boolean;
 }) {
   const { store } = usePresetContext();
-  const value = usePresetValue(path);
+  const stored = usePresetValue(path);
+  const seeded = schema.type === 'number' && (stored === undefined || stored === null);
+  const value = seeded ? schema.defaultValue : stored;
 
   return (
     <SheetFieldControl
@@ -607,12 +609,9 @@ function RecordRowView({
         data-record-key={key}
       >
         <div className="lg-compose-record__form">
-          <div className="lg-compose-record__form-head">
-            <span className="lg-compose-record__lead">
-              <span className="lg-compose-record__name">{label}</span>
-            </span>
-            {moveAndRemove}
-          </div>
+          <span className="lg-compose-record__form-lead">
+            <span className="lg-compose-record__name">{label}</span>
+          </span>
           {formRows.map((names, line) => (
             <div className="lg-compose-record__form-line" key={`line-${line}`}>
               {names.flatMap((name) => {
@@ -622,6 +621,7 @@ function RecordRowView({
             </div>
           ))}
         </div>
+        {moveAndRemove}
       </div>
     );
   }

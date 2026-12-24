@@ -286,9 +286,7 @@ export function FieldsGroup({ piece }: { readonly piece: PresetFieldsPiece }) {
 
   return (
     <details
-      className={`lg-compose-fields lg-compose-fields--disclosure${
-        piece.balancedLabels === true ? ' lg-compose-fields--balanced' : ''
-      }`}
+      className="lg-compose-fields lg-compose-fields--disclosure"
       data-testid={`compose-fields-${piece.key}`}
       open={piece.openWide === true ? !narrow : piece.open}
     >

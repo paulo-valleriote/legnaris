@@ -1429,10 +1429,6 @@
   justify-content: stretch;
 }
 
-.lg-compose-fields--balanced .lg-compose-fields__label {
-  flex: 1 1 0;
-}
-
 .lg-compose-fields__label {
   flex: 2 1 0;
   min-inline-size: 0;
@@ -2121,12 +2117,25 @@
   min-inline-size: 0;
 }
 
-.lg-compose-record__form-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--lg-space-8);
-  min-inline-size: 0;
+.lg-compose-record__form-lead {
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-medium);
+  color: var(--lg-color-text-muted);
+}
+
+@media (min-width: 40.01rem) {
+  .lg-compose-record__form-lead {
+    display: none;
+  }
+}
+
+.lg-compose-record__row--form > .lg-compose-record__actions {
+  flex: none;
+  align-self: flex-start;
+}
+
+.lg-compose-record__row--form .lg-compose-record__label {
+  display: block;
 }
 
 .lg-compose-record__form-line {

@@ -51,7 +51,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'identity',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.profile',
       fields: paths(
         'identity.challengeRating',
@@ -238,6 +237,10 @@ export const fifthStatBlockConfig: PresetConfig = {
       list: 'resources',
       columns: ['name', 'used', 'max', 'recharge'],
       editColumns: ['name', 'max', 'used', 'remaining', 'recharge'],
+      editRows: [
+        ['name', 'recharge'],
+        ['max', 'used', 'remaining'],
+      ],
       compact: true,
       tracks: ['minmax(10rem, 2fr)', '5rem', '5rem', 'minmax(9rem, 1.2fr)'],
       playColumns: ['used'],
@@ -248,7 +251,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'combatSetup',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.armor',
       summary: 'armor.armorClass',
       fields: [
@@ -277,7 +279,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'movementSetup',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.movement',
       fields: paths(
         'initiative.modifier',
@@ -292,7 +293,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'hitPointsSetup',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.hitPoints',
       summary: 'hitPoints.maximum',
       fields: paths('hitPoints.count', 'hitPoints.size'),
@@ -301,7 +301,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'savesSetup',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.saves',
       fields: abilities.map((ability) => ({ path: `saves.${ability}.misc` })),
     },
@@ -309,7 +308,6 @@ export const fifthStatBlockConfig: PresetConfig = {
       kind: 'fields',
       key: 'skillsSetup',
       openWide: true,
-      balancedLabels: true,
       title: 'preset.fields.skills',
       fields: [
         ...skills.map((skill) => ({ path: `skills.${skill.name}.misc` })),

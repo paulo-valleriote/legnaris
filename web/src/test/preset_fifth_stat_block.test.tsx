@@ -1038,7 +1038,7 @@ describe('the 5E Stat Block edit form for records', () => {
     expect(lines[2]?.querySelectorAll('.lg-compose-record__cell')).toHaveLength(1);
   });
 
-  it('Edge: move and remove sit beside the action head and never inside a field line', () => {
+  it('Edge: move and remove sit beside the action and never inside a field line', () => {
     play();
 
     const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
@@ -1046,7 +1046,8 @@ describe('the 5E Stat Block edit form for records', () => {
     );
     const remove = within(row).getByRole('button', { name: /^Remove/ });
 
-    expect(remove.closest('.lg-compose-record__form-head')).not.toBeNull();
+    expect(remove.closest('.lg-compose-record__form')).toBeNull();
+    expect(remove.closest('.lg-compose-record__row--form')).not.toBeNull();
     expect(remove.closest('.lg-compose-record__form-line')).toBeNull();
   });
 
@@ -1071,6 +1072,37 @@ describe('the 5E Stat Block edit form for records', () => {
     const lines = row.querySelectorAll('.lg-compose-record__form-line');
 
     expect(lines).toHaveLength(2);
-    expect(row.querySelector('.lg-compose-record__form-head button')).not.toBeNull();
+    expect(row.querySelector('.lg-compose-record__actions button')).not.toBeNull();
+    expect(row.querySelector('.lg-compose-record__form-line button')).toBeNull();
+  });
+});
+
+describe('the 5E Stat Block edit form labels', () => {
+  it('Happy path: every field in an action line shows its label', () => {
+    play();
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+    const labels = Array.from(
+      row.querySelectorAll('.lg-compose-record__form-line .lg-compose-record__label'),
+      (label) => label.textContent,
+    );
+
+    expect(labels).toContain('Save misc');
+    expect(labels).toContain('Proficient');
+  });
+
+  it('Edge: a missing number on a Record shows its seed without marking the sheet edited', () => {
+    const result = play(
+      statBlockSheet({ actions: { [ACTION_ID]: { name: 'Bite', position: 0 } } }),
+    );
+
+    const saveMisc = within(screen.getByRole('group', { name: 'Actions' })).getByRole('textbox', {
+      name: 'Save DC misc',
+    });
+
+    expect(saveMisc).toHaveValue('0');
+    expect(result.store.getState().editedPaths.size).toBe(0);
   });
 });

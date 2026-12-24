@@ -186,7 +186,6 @@ export interface PresetFieldsPiece {
   readonly summary?: string;
   readonly open?: boolean;
   readonly openWide?: true;
-  readonly balancedLabels?: true;
   readonly bare?: true;
 }
 
