@@ -260,7 +260,8 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 - `backend/internal/email/outbox/` and `backend/cmd/relay` — asynchronous delivery and the deletion sweeper; owned by `events-and-email`.
 - `web/src/auth/` — `auth_session.ts` (state machine, single-flight refresh/logout, pending code step), `auth_gate.tsx` (including the home start intent), `auth_screen.tsx`, `auth_code_screen.tsx`, `auth_stage.tsx`, `auth_busy.tsx`, `next_path.ts`.
 - `web/src/api/` — `auth_api.ts` (auth operations and CSRF header), `csrf.ts`, `authenticated_transport.ts` (Bearer, one refresh and replay on `401`), `error_mapper.ts` (auth codes to failure kinds).
-- `web/src/app/providers.tsx` — session and transport wiring; `web/src/library/session_data.ts` — session-local data sweep; `web/src/account/account_screen.tsx` — account surface (plan, consent, privacy; no deletion controls).
+- `web/src/app/providers.tsx` — session and transport wiring; `web/src/library/session_data.ts` — session-local data sweep, and `clearUserQueries`, which cancels and empties the query cache whenever the session changes user (sign-in, sign-out, expiry), so no cached name or list reaches the next account; `web/src/account/account_queries.ts` — the username read (once, only while authenticated, no retry; a missing or blank name shows "Account", never the email); `web/src/account/account_screen.tsx` — account surface (plan, consent, privacy; no deletion controls), its title in the top bar.
+- Sign out in the top bar goes through the leave guard, so unsaved work is confirmed before `POST /auth/logout`.
 
 ## Tools & dependencies
 
@@ -277,7 +278,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 
 - Mandatory email 2FA on every sign-in is not implemented; only an unverified account goes through a code, and a verified account is password-only.
 - No password reset, email change, TOTP or backup codes, device/session list, account switcher, or admin role. Access control is owner-only plus campaign roles.
-- `GET /auth/me` is served and tested but the web client does not consume it; verification state is not rendered.
+- The web client reads only `username` from `GET /auth/me`, for the name menu of the top bar; verification state is not rendered.
 - No web surface for account deletion or for starting the deletion challenge; both endpoints exist and are only exercised by API tests.
 - A registration against a verified address leaves the person on a code step that cannot succeed; only the address owner learns of the attempt, and the anti-enumeration design accepts that dead end.
 - Deferred registration leaves an unverified account with no code until a later sign-in after the UTC reset; there is no automatic retry.

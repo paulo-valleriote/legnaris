@@ -11,7 +11,7 @@ body,
 }
 
 html:has(.lg-sectionbar) {
-  scroll-padding-top: var(--lg-size-control);
+  scroll-padding-top: calc(var(--lg-nav-offset) + var(--lg-size-control));
   scroll-behavior: smooth;
 }
 

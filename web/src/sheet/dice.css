@@ -5,7 +5,10 @@
   z-index: 20;
   display: grid;
   gap: var(--lg-space-8);
-  max-block-size: max(0, var(--dice-room, calc(100vh - 2 * var(--lg-space-16))));
+  max-block-size: max(
+    0,
+    var(--dice-room, calc(100dvh - var(--lg-nav-offset) - 2 * var(--lg-space-16)))
+  );
   overflow-y: auto;
   inline-size: auto;
   max-inline-size: var(--lg-size-dialog-max);

@@ -131,19 +131,47 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 - **Space scale:** `2 / 4 / 8 / 12 / 16 / 24 / 32 / 48` px (`--lg-space-*`). Every gap, pad and
   margin is a step of this scale.
 - **The shell is two regions: navigation then content.** The Campaign chat is the one contextual panel, docked beside the content rather than made a shell region. On every other route the shell exposes exactly a named `nav` and a `main`, in that order.
-- **Navigation is persistent from 640 px:** at 640 px (`40rem`) and wider it is a left column fixed
-  between `--lg-size-nav-min` and `--lg-size-nav-max` (200–240 px). The desktop column never becomes
-  a drawer or an overlay. Its surface and trailing hairline paint the full page height, while a
-  viewport-high sticky rail keeps the links and Sign out in place on a page taller than the viewport.
-- **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
-  the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
-  (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,
-  Account and Sign out) open in one floating panel on the surface layer, `--lg-space-16` in from
-  each edge, just under the bar, with `--lg-radius-md`, `--lg-shadow-2` and a `70dvh` scroll cap.
-  The panel is the only overlay the shell draws; the bar stays a grid row above the content, so
-  nothing overlaps until the panel opens. The current item keeps the raised layer and an accent
-  underline, labels are text only, and every control keeps the `--lg-size-control` height. Opening
-  moves focus into the panel; Escape or a tap outside closes it and returns focus to the button.
+- **The top bar is persistent from 640 px:** at 640 px (`40rem`) and wider the navigation is one row
+  above the content, sticky to the top, on the surface layer with a `--lg-size-hairline` line beneath
+  it. It never becomes a sidebar, a column or a drawer. The brand mark opens a workspace menu (Sheets,
+  Campaigns); the root links sit beside it as text, the current one on the raised layer; the signed-in
+  name (Account when there is none) is truncated at `--lg-size-nav-max` and opens a menu with Account,
+  Plans and Sign out. Menus open on the surface layer under their trigger, with `--lg-radius-md`,
+  `--lg-shadow-2` and `--lg-size-hairline` borders.
+- **Bar height and the sticky offset.** The top bar is `--lg-size-nav-bar` high (one `--lg-size-control`
+  row plus `--lg-space-8` above and below) and every element that sticks under it, or that scrolls to a
+  target beneath it, starts at `--lg-nav-offset`: the bar's own height from 640 px inside the shell, `0px` below that width
+  and on pages without the shell (the compact bar sits in the flow there, so it adds no height above the sticky sheet bands). The section bar, the
+  preset band, the review bar, the campaign member rail, the dice panel room, the scroll padding of the
+  page and the scroll margin of a sheet row all add it, and the preset band and review companion add
+  their own band heights below it. The campaign chat docks from `--lg-nav-offset` to the bottom edge, so
+  the bar stays whole across the page; its layer (18) sits under the bar (20), so the workspace and name
+  menus paint over it, and dialogs stay above both.
+- **Level switcher.** A sheet or campaign level carries a chevron, a separate `--lg-size-control` button
+  after the name. It opens a panel up to `22rem` wide on the surface layer: a search field, then grouped
+  rows of one `--lg-size-control` line each, the name truncating and the detail (summary, CR or role) at the
+  trailing edge in `--lg-type-12`, muted. The current row keeps the raised layer and a semibold name, with
+  no icon. The panel stays inside the viewport and scrolls inside itself.
+- **Level switcher on a phone (below 640 px).** The chevron always shows on a sheet or campaign level, even
+  with no sibling, because it holds the destinations. It opens the same `SwitcherPanel` full width under the
+  bar (`inset-inline: 0`, square corners, `--lg-shadow-2`), its top at the bar's bottom edge and its height
+  capped by the visual viewport, so an open on-screen keyboard or a landscape phone scrolls the list inside
+  the panel. Rows are `--lg-size-control` high. The order is the siblings first (search, then the groups),
+  a hairline, then the destinations: `Back to <parent>` (the parent level's name), Sheets, Campaigns and
+  Account. Sheets or Campaigns already named by the back row is not repeated. Destinations are never
+  filtered by the search and stay visible while siblings load, fail or match nothing. A Player on a campaign
+  sheet, and a role that is loading or failed, get the destinations only and no list request, so the search
+  field is not drawn. The panel focuses its listbox rather than the search field, so the keyboard does not
+  open over the list on a phone; the search input is 16 px so iOS does not zoom.
+- **Below 640 px the trail is a compact top bar.** The same `nav`, in flow rather than sticky, with no
+  hamburger. A root screen (Sheets, Campaigns) shows the mark menu, the two root links as text and the name
+  menu. An inner screen shows only a back arrow to the parent (a link through the leave guard, named
+  `Back to <parent>`), the current level as the h1 and the chevron: no mark and no name menu, so the level
+  name takes all the free space before it is truncated. A task screen such as Generate shows only the back
+  arrow and the title. A single-level screen (Account, Plans, Join, Not found) has no parent, so it keeps the
+  mark menu and the name menu around its title. Every control is `--lg-size-control` high, the username
+  truncates at 6 rem, and nothing scrolls horizontally at 320 px. A sheet's inline-edited name stays editable
+  in the bar without changing its height. A resize across 640 px closes any open panel or menu.
   The breakpoint is `40rem` because a media query cannot read a token and the literal scan forbids
   pixel values.
 - **Content keeps a minimum width** (`--lg-size-content-min`, 320 px) and a readable measure
@@ -263,13 +291,12 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
 - **Radio cards.** `RadioCards` (`web/src/ui/radio_cards.tsx`) is a choice between a few options that each need a title and a sentence, such as how to start a sheet. It is a real `role="radiogroup"` labelled by a permanent group label, built on native `<input type="radio">` elements that share one generated name, so the browser owns the arrow keys, Space and the single tab stop. The inputs are visually hidden inside each card `<label>`; the card draws the focus ring through `:has(:focus-visible)`, a filled accent ring when checked, and a `--lg-color-accent` badge (for example `Pro`) beside the title. A disabled option keeps its text and explains why in its body. Only `--lg-*` tokens are used.
 - **Data.** Tables and aligned rows over cards; tabular figures; a header row in muted text; a
   hairline divider between groups. No zebra striping.
-- **Navigation.** A persistent left region opening with a brand lockup (sigil, tracked wordmark
-  and tagline); each item pairs an icon with its label and closes with a chevron, and the current
-  item is marked with the raised layer and an accent icon; the footer hosts the icon-and-label
-  session control. Below 640 px it is the compact top bar described under "Spacing and layout":
-  the brand mark and one menu button, with the destinations and the session control in a floating
-  panel on the surface layer. Its controls are `--lg-size-control` high at every width and pointer. There is no theme switch: the signed-in app is always
-  dark.
+- **Navigation.** A persistent top bar: the brand mark and a workspace menu, the root links as text
+  with the current one on the raised layer, and the name menu at the trailing edge. Below 640 px it is
+  the compact trail bar described under "Spacing and layout": the mark, the back arrow, the level and the
+  chevron, with the name menu at the trailing edge. Its controls are `--lg-size-control` high at every
+  width and pointer. There is no theme switch: the signed-in app is
+  always dark.
 - **Dialog / overlay.** `--lg-shadow-3` on the surface layer, `--lg-radius-lg`, the
   `--lg-color-overlay` scrim with an inset of `--lg-space-16`, so a full-height dialog never touches
   the viewport edge, a fade-and-small-rise entrance from the declared motion tokens (zeroed under
@@ -311,7 +338,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   the header and `titleId` on the `h1`, so a region outside the header can name itself by the page
   title. The back link is a router `Link`.
 - **Icons.** One module, `web/src/ui/icons.tsx`, exports the named glyphs (`ChevronRight`, `ChevronLeft`/`Back`,
-  `ChevronDown`, `Close`, `Plus`, `Minus`, `Pencil`, `ArrowRight`/`Open`, `Check`, `Dice`, `Menu`).
+  `ChevronDown`, `Close`, `Plus`, `Minus`, `Pencil`, `ArrowRight`/`Open`, `Check`, `Dice`).
   Every glyph is a 24-unit viewBox, stroke `1.6`, `currentColor`, `aria-hidden` and sized in `em`
   (or a token), so colour and size come from the text it sits in. An icon-only control is always
   named by `aria-label`.
@@ -855,7 +882,7 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
 | Body text or an accent label that fails AA                                           | Adjust the token until the both-theme assertion passes                                                  |
 | Animation longer than 240 ms, or that ignores reduced motion                         | A declared duration and easing, zeroed under `prefers-reduced-motion`                                   |
 | Large decorative headings, hero text, pill buttons, emoji icons, "AI SaaS" aesthetic | The declared type scale and the restrained component set (the landing surface alone has display titles) |
-| Floating action buttons, a bottom navigation bar, swipe-only actions                 | A persistent navigation (a top bar on a narrow viewport) and a fixed footer/toolbar action              |
+| Floating action buttons, a bottom navigation bar, swipe-only actions                 | A persistent top navigation at every width and a fixed footer/toolbar action                            |
 | Decorative illustrations, including empty-state art                                  | One line of plain text                                                                                  |
 | Icon overload or icon-only controls without an accessible name                       | Text labels; icons only for universally recognised actions, always named                                |
 | Placeholder rows, lorem text or demo data                                            | A designed empty state                                                                                  |

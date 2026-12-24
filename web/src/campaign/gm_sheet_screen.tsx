@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { useParams } from 'react-router-dom';
+import { useMatch, useParams } from 'react-router-dom';
 import { failureCopy, failureKind } from '../api/error_mapper';
 import type { TemplateDetail } from '../api/models/template';
 import type { Sheet } from '../api/models/sheet';
@@ -10,14 +10,35 @@ import { templateDetailKey } from '../catalog/queries';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { PageHeader } from '../ui/page_header';
+import { useTrailName } from '../shell/trail_names';
 import { TemplateName } from '../catalog/template_name';
 import { ReadOnlySheet } from '../sheet/read_only_sheet';
 import { SheetCampaignButton } from '../sheet/sheet_campaign_button';
 import { ErrorState, LoadingState } from '../ui/state';
 import { CampaignChat } from '../chat/chat_panel';
+import { CAMPAIGN_NPC_PATH } from '../app/routes';
 import type { GmSheetSnapshot } from './campaign_queries';
-import { npcLinksKey, useCampaign, useNpcSheet, useGmSheet } from './campaign_queries';
+import {
+  campaignSheetsKey,
+  npcLinksKey,
+  useCampaign,
+  useNpcSheet,
+  useGmSheet,
+} from './campaign_queries';
 import './campaign.css';
+
+export function CampaignSheetRoute() {
+  const { id = '' } = useParams();
+  const npc = useMatch(CAMPAIGN_NPC_PATH) !== null;
+  const viewerRole = useCampaign(id).data?.viewerRole;
+
+  return (
+    <>
+      {npc ? <GmNpcSheetScreen /> : <GmSheetScreen />}
+      {npc && viewerRole !== 'gm' ? null : <CampaignChat key={id} campaignId={id} />}
+    </>
+  );
+}
 
 function useSheetTemplate(templateId: string | undefined) {
   const client = useApiClient();
@@ -49,14 +70,43 @@ function SheetBody({
 
 export function GmSheetScreen() {
   const { id = '', sheetId = '' } = useParams();
-  const sheet = useGmSheet(id, sheetId);
+  const campaign = useCampaign(id);
+  useTrailName('campaign', id, campaign.data?.name);
 
-  return <GmSheetPage campaignId={id} heading={message('gm.heading')} sheet={sheet} />;
+  return <GmSheetContent campaignId={id} sheetId={sheetId} />;
+}
+
+function GmSheetContent({
+  campaignId,
+  sheetId,
+}: {
+  readonly campaignId: string;
+  readonly sheetId: string;
+}) {
+  const sheet = useGmSheet(campaignId, sheetId);
+  const queryClient = useQueryClient();
+  const unavailable = sheet.isError && failureKind(sheet.error) === 'notFound';
+
+  useEffect(() => {
+    if (unavailable) {
+      void queryClient.invalidateQueries({ queryKey: campaignSheetsKey(campaignId) });
+    }
+  }, [campaignId, queryClient, unavailable]);
+
+  return (
+    <GmSheetPage
+      sheetId={sheetId}
+      heading={message('gm.heading')}
+      sheet={sheet}
+      unavailable={unavailable ? message('gm.sheetUnavailable') : undefined}
+    />
+  );
 }
 
 export function GmNpcSheetScreen() {
   const { id = '', sheetId = '' } = useParams();
   const campaign = useCampaign(id);
+  useTrailName('campaign', id, campaign.data?.name);
 
   if (campaign.isPending) {
     return <LoadingState label={message('gm.loading')} />;
@@ -67,11 +117,7 @@ export function GmNpcSheetScreen() {
   if (campaign.data.viewerRole !== 'gm') {
     return (
       <div className="lg-campaign">
-        <PageHeader
-          title={message('campaign.npcLinkLabel')}
-          backTo={`/campaigns/${id}`}
-          backLabel={message('campaign.back')}
-        />
+        <PageHeader title={message('campaign.npcLinkLabel')} inTrail />
         <ErrorState message={message('gm.npcNoAccess')} />
       </div>
     );
@@ -98,7 +144,7 @@ function GmNpcSheetContent({
 
   return (
     <GmSheetPage
-      campaignId={campaignId}
+      sheetId={sheetId}
       heading={message('gm.npcHeading')}
       sheet={sheet}
       unavailable={unavailable ? message('gm.npcUnavailable') : undefined}
@@ -107,15 +153,16 @@ function GmNpcSheetContent({
 }
 
 interface GmSheetPageProps {
-  readonly campaignId: string;
+  readonly sheetId: string;
   readonly heading: string;
   readonly sheet: UseQueryResult<GmSheetSnapshot, Error>;
   readonly unavailable?: string | undefined;
 }
 
-function GmSheetPage({ campaignId, heading, sheet, unavailable }: GmSheetPageProps) {
+function GmSheetPage({ sheetId, heading, sheet, unavailable }: GmSheetPageProps) {
   const templateId = sheet.data?.sheet.templateId;
   const template = useSheetTemplate(templateId);
+  useTrailName('sheet', sheetId, sheet.data?.sheet.name);
   const templateLabel =
     templateId === undefined ? undefined : (
       <span>
@@ -128,40 +175,36 @@ function GmSheetPage({ campaignId, heading, sheet, unavailable }: GmSheetPagePro
     );
 
   return (
-    <>
-      <div className="lg-campaign">
-        <PageHeader
-          title={unavailable === undefined ? (sheet.data?.sheet.name ?? heading) : heading}
-          backTo={`/campaigns/${campaignId}`}
-          backLabel={message('campaign.back')}
-          meta={templateLabel === undefined ? undefined : <span>{templateLabel}</span>}
-          actions={
-            <>
-              <SheetCampaignButton sheetId={sheet.data?.sheet.id} />
-              <Button
-                variant="outline"
-                size="sm"
-                label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
-                loading={sheet.isFetching}
-                onClick={() => void sheet.refetch()}
-              />
-            </>
-          }
-        />
-        {sheet.isPending ? <LoadingState label={message('gm.loading')} /> : null}
-        {unavailable ? (
-          <ErrorState message={unavailable} />
-        ) : sheet.isError ? (
-          <ErrorState message={failureCopy(sheet.error)} />
-        ) : null}
-        {sheet.data === undefined || unavailable ? null : (
+    <div className="lg-campaign">
+      <PageHeader
+        title={unavailable === undefined ? (sheet.data?.sheet.name ?? heading) : heading}
+        inTrail
+        meta={templateLabel === undefined ? undefined : <span>{templateLabel}</span>}
+        actions={
           <>
-            <p className="lg-campaign__caption">{message('gm.caption')}</p>
-            <SheetBody template={template} sheet={sheet.data.sheet} />
+            <SheetCampaignButton sheetId={sheet.data?.sheet.id} />
+            <Button
+              variant="outline"
+              size="sm"
+              label={sheet.isFetching ? message('gm.refreshing') : message('gm.refresh')}
+              loading={sheet.isFetching}
+              onClick={() => void sheet.refetch()}
+            />
           </>
-        )}
-      </div>
-      <CampaignChat campaignId={campaignId} />
-    </>
+        }
+      />
+      {sheet.isPending ? <LoadingState label={message('gm.loading')} /> : null}
+      {unavailable ? (
+        <ErrorState message={unavailable} />
+      ) : sheet.isError ? (
+        <ErrorState message={failureCopy(sheet.error)} />
+      ) : null}
+      {sheet.data === undefined || unavailable ? null : (
+        <>
+          <p className="lg-campaign__caption">{message('gm.caption')}</p>
+          <SheetBody key={sheet.data.sheet.id} template={template} sheet={sheet.data.sheet} />
+        </>
+      )}
+    </div>
   );
 }

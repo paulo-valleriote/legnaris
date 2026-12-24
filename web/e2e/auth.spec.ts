@@ -229,6 +229,7 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
 
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Sheets' })).toBeVisible();
+    await page.getByRole('button', { name: 'Account' }).click();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();

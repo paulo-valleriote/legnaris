@@ -92,10 +92,7 @@ describe('GM read-only sheet view (LGN-218)', () => {
     renderApp(GM, { client: clientFor(script.transport) });
 
     expect(await screen.findByText(templateLine('Fantasy Template'))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: message('campaign.back') })).toHaveAttribute(
-      'href',
-      `/campaigns/${CAMPAIGN_ID}`,
-    );
+    expect(document.querySelector(`.lg-trail a[href="/campaigns/${CAMPAIGN_ID}"]`)).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Brenna', level: 1 })).toBeInTheDocument();
   });
 
@@ -224,7 +221,7 @@ describe('GM read-only sheet view (LGN-218)', () => {
     expect(script.calls('GET', GM)[0]?.request.headers['if-none-match']).toBeUndefined();
   });
 
-  it('Error: a sheet that is no longer linked shows the not-found copy on the refresh', async () => {
+  it('Error: a sheet that is no longer linked shows the unavailable copy on the refresh', async () => {
     const script = scripted(sheetRoutes([() => freshSheet(ETAG_A), () => fail('NOT_FOUND', 404)]));
     const user = userEvent.setup();
     renderApp(GM, { client: clientFor(script.transport) });
@@ -232,7 +229,7 @@ describe('GM read-only sheet view (LGN-218)', () => {
     await screen.findByRole('heading', { name: 'Brenna', level: 1 });
     await user.click(screen.getByRole('button', { name: message('gm.refresh') }));
 
-    expect(await screen.findByRole('alert')).toHaveTextContent(message('api.error.notFound'));
+    expect(await screen.findByRole('alert')).toHaveTextContent(message('gm.sheetUnavailable'));
   });
 
   it('Error: losing access to the Campaign shows its not-found copy and keeps no sheet values', async () => {

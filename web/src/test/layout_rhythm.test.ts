@@ -50,10 +50,11 @@ describe('page rhythm under the page title', () => {
     expect(ruleBody('.lg-a { color: red; }', '.lg-b')).toBe('');
   });
 
-  it('Happy path: on narrow screens the destinations open as one floating panel', () => {
+  it('Happy path: on narrow screens the back arrow and the level switcher keep the control height', () => {
     const shell = read('shell/shell.css');
     const narrow = shell.slice(shell.indexOf('@media (max-width: 39.99rem)'));
-    expect(ruleBody(narrow, '.lg-nav__menu')).toMatch(/position:\s*absolute/);
-    expect(ruleBody(narrow, '.lg-nav__group')).toBe('');
+    expect(shell).not.toContain('.lg-nav__menu');
+    expect(ruleBody(narrow, '.lg-trail__back')).toMatch(/height:\s*var\(--lg-size-control\)/);
+    expect(ruleBody(narrow, '.lg-switcher--phone')).toMatch(/inset-inline:\s*0/);
   });
 });

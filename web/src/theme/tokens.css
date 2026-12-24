@@ -42,6 +42,7 @@
   --lg-tracking-widest: 0.14em;
   --lg-underline-offset: 0.25em;
 
+  --lg-space-0: 0px;
   --lg-space-2: 2px;
   --lg-space-4: 4px;
   --lg-space-8: 8px;
@@ -64,9 +65,10 @@
   --lg-size-row: 32px;
   --lg-size-control: 44px;
   --lg-size-control-compact: 40px;
+  --lg-size-nav-bar: calc(var(--lg-size-control) + 2 * var(--lg-space-8));
+  --lg-nav-offset: var(--lg-space-0);
   --lg-size-ad-slot: 90px;
   --lg-size-ad-slot-narrow: 100px;
-  --lg-size-nav-min: 200px;
   --lg-size-nav-max: 240px;
   --lg-size-content-min: 320px;
   --lg-size-content-max: 960px;

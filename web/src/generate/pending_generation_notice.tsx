@@ -28,7 +28,7 @@ const GENERATION_KEY = 'generation';
 const MINUTE_MS = 60_000;
 
 function focusPageHeading(): void {
-  const heading = document.querySelector<HTMLElement>('.lg-page-header__title');
+  const heading = document.querySelector<HTMLElement>('.lg-trail__title, .lg-page-header__title');
   if (heading === null) {
     return;
   }

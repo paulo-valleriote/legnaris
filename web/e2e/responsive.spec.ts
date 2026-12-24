@@ -92,40 +92,47 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
       }
     });
 
-    test(`the navigation collapses behind one menu button on ${phone.name}`, async ({ page }) => {
+    test(`the trail bar has no hamburger and keeps its controls on ${phone.name}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: phone.width, height: phone.height });
-      await page.goto('/');
+      await page.goto(`/sheets/${SHEET_ID}`);
 
       const nav = page.getByRole('navigation', { name: 'Primary' });
       const navBox = await nav.boundingBox();
       const mainBox = await page.getByRole('main').boundingBox();
       expect(navBox!.width).toBe(phone.width);
       expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(mainBox!.y);
+      await expect(nav.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+      await expect(nav.getByRole('button', { name: 'Switch sheet' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Workspace menu' })).toHaveCount(0);
 
-      const trigger = nav.getByRole('button', { name: 'Menu' });
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      const triggerBox = await trigger.boundingBox();
-      expect(triggerBox!.width).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
-      expect(triggerBox!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
-      expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(phone.width);
-
-      await trigger.click();
-      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      const panelId = await trigger.getAttribute('aria-controls');
-      const panel = page.locator(`[id="${panelId}"]`);
       for (const control of [
-        panel.getByRole('link', { name: 'Sheets' }),
-        panel.getByRole('button', { name: 'Sign out' }),
+        nav.getByRole('link', { name: /^Back to / }),
+        nav.getByRole('button', { name: 'Switch sheet' }),
       ]) {
         await expect(control).toBeVisible();
         const box = await control.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
         expect(box!.x + box!.width).toBeLessThanOrEqual(phone.width);
       }
+    });
+
+    test(`the level switcher opens full width on ${phone.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: phone.width, height: phone.height });
+      await page.goto(`/sheets/${SHEET_ID}`);
+
+      const chevron = page.getByRole('button', { name: 'Switch sheet' });
+      await chevron.click();
+      await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+      const panel = page.locator('.lg-switcher--phone');
+      await expect(panel.getByRole('option', { name: 'Account' })).toBeVisible();
+      const box = await panel.boundingBox();
+      expect(box!.width).toBe(phone.width);
 
       await page.keyboard.press('Escape');
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      await expect(trigger).toBeFocused();
+      await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+      await expect(chevron).toBeFocused();
     });
 
     test(`the sheet title starts within the first 80 px on ${phone.name}`, async ({ page }) => {
@@ -165,14 +172,18 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
     expect(box!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
   });
 
-  test('a desktop viewport keeps the left navigation column', async ({ page }) => {
+  test('a desktop viewport draws the top bar above the content and no left column', async ({
+    page,
+  }) => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/');
 
     const navBox = await page.getByRole('navigation', { name: 'Primary' }).boundingBox();
     const mainBox = await page.getByRole('main').boundingBox();
-    expect(navBox!.width).toBeLessThanOrEqual(240);
-    expect(mainBox!.x).toBeGreaterThanOrEqual(navBox!.x + navBox!.width);
+    expect(navBox!.width).toBeGreaterThanOrEqual(1280);
+    expect(navBox!.height).toBeLessThanOrEqual(64);
+    expect(mainBox!.x).toBeLessThan(navBox!.width / 2);
+    expect(mainBox!.y).toBeGreaterThanOrEqual(navBox!.y + navBox!.height);
   });
 });
 
@@ -242,9 +253,7 @@ test.describe('the desktop navigation on a long page', () => {
     );
   });
 
-  test('the navigation paints the full scroll height while Sign out stays pinned', async ({
-    page,
-  }) => {
+  test('the top bar stays pinned at the top while a long page scrolls', async ({ page }) => {
     const viewport = { width: 1440, height: 900 };
     await page.setViewportSize(viewport);
     await page.goto(`/sheets/${SHEET_ID}`);
@@ -253,16 +262,16 @@ test.describe('the desktop navigation on a long page', () => {
     const scrollHeight = await page.evaluate(() => document.documentElement.scrollHeight);
     expect(scrollHeight).toBeGreaterThan(viewport.height);
 
-    const navBox = (await page.getByRole('navigation', { name: 'Primary' }).boundingBox())!;
-    expect(navBox.y).toBe(0);
-    expect(navBox.height).toBeGreaterThanOrEqual(scrollHeight - 1);
-
     await page.evaluate(() => window.scrollTo({ top: 300, behavior: 'instant' }));
     await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(300);
 
+    const navBox = (await page.getByRole('navigation', { name: 'Primary' }).boundingBox())!;
+    expect(navBox.y).toBe(0);
+    expect(navBox.height).toBeLessThanOrEqual(64);
+
+    await page.getByRole('button', { name: 'Account' }).click();
     const signOut = (await page.getByRole('button', { name: 'Sign out' }).boundingBox())!;
     expect(signOut.y).toBeGreaterThan(0);
-    expect(signOut.y + signOut.height).toBeGreaterThan(viewport.height - 64);
     expect(signOut.y + signOut.height).toBeLessThanOrEqual(viewport.height);
   });
 });

@@ -15,7 +15,7 @@ import { browserFetch, createFetchTransport } from '../api/transport';
 import type { AuthSession } from '../auth/auth_session';
 import { createAuthSession } from '../auth/auth_session';
 import { createIdbSheetStore } from '../library/idb_sheet_store';
-import { clearSessionData } from '../library/session_data';
+import { clearSessionData, clearUserQueries } from '../library/session_data';
 import type { SheetStore } from '../library/sheet_store';
 import { createLazySheetStore } from '../library/sheet_store';
 import type { ViewStorage } from '../sheet/view_store';
@@ -122,8 +122,9 @@ export function AppProviders({
       createAuthSession({
         authApi: resolvedAuthApi,
         clearSessionData: () => clearSessionData(resolvedSheetStore),
+        clearUserCache: () => clearUserQueries(resolvedQueryClient),
       }),
-    [session, resolvedAuthApi, resolvedSheetStore],
+    [session, resolvedAuthApi, resolvedSheetStore, resolvedQueryClient],
   );
 
   const authenticatedTransport = useMemo(

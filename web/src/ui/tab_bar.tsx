@@ -56,6 +56,7 @@ export function TabBar({ label, tabs, activeId, idPrefix, onSelect, className }:
   const buttons = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedIndex = tabs.findIndex((tab) => tab.id === activeId);
   const bar = useRef<HTMLDivElement>(null);
+  const placed = useRef(false);
 
   useEffect(() => {
     const element = bar.current;
@@ -86,6 +87,16 @@ export function TabBar({ label, tabs, activeId, idPrefix, onSelect, className }:
       selected === null ||
       typeof selected.scrollIntoView !== 'function'
     ) {
+      return;
+    }
+    if (!placed.current) {
+      placed.current = true;
+      const box = bar.current;
+      const past =
+        selected.getBoundingClientRect().right - (box?.getBoundingClientRect().right ?? 0);
+      if (box !== null && past > 0) {
+        box.scrollLeft += past;
+      }
       return;
     }
     selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });

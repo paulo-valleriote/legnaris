@@ -5,7 +5,7 @@ import { AccountScreen } from '../account/account_screen';
 import { AuthGate } from '../auth/auth_gate';
 import { CampaignScreen } from '../campaign/campaign_screen';
 import { CampaignsScreen } from '../campaign/campaigns_screen';
-import { GmNpcSheetScreen, GmSheetScreen } from '../campaign/gm_sheet_screen';
+import { CampaignSheetRoute } from '../campaign/gm_sheet_screen';
 import { GenerateScreen } from '../generate/generate_screen';
 import { AppShell } from '../shell/app_shell';
 import { NotFound } from '../shell/not_found';
@@ -24,6 +24,7 @@ import {
   CATALOG_PATH,
   DECLARED_ROUTES,
   DEMO_PATH,
+  JOIN_PATH,
   LEGAL_PATH,
   LANDING_PATH,
   NOT_FOUND_PATH,
@@ -43,12 +44,12 @@ const SCREENS: Record<string, ReactElement> = {
   [OWN_SHEET_PATH]: <Navigate to={SHEETS_PATH} replace />,
   [CATALOG_PATH]: <Navigate to={SHEETS_PATH} replace />,
   '/account': <AccountScreen />,
-  '/join/:code': <JoinScreen />,
+  [JOIN_PATH]: <JoinScreen />,
   [PLANS_PATH]: <PlansScreen />,
   [CAMPAIGNS_PATH]: <CampaignsScreen />,
   [CAMPAIGN_DETAIL_PATH]: <CampaignScreen />,
-  [CAMPAIGN_SHEET_PATH]: <GmSheetScreen />,
-  [CAMPAIGN_NPC_PATH]: <GmNpcSheetScreen />,
+  [CAMPAIGN_SHEET_PATH]: <CampaignSheetRoute />,
+  [CAMPAIGN_NPC_PATH]: <CampaignSheetRoute />,
   '/generate/:templateId': <GenerateScreen />,
   [DEMO_PATH]: (
     <Suspense fallback={null}>

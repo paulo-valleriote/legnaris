@@ -15,6 +15,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
+import { useTrailName } from '../shell/trail_names';
 import { Select } from '../ui/select';
 import { ErrorState, LoadingState } from '../ui/state';
 import {
@@ -502,6 +503,7 @@ export function GenerateScreen() {
       : step.kind === 'concept'
         ? queryKind
         : knownKind;
+  useTrailName('generate', templateId, generationCopy('generate.title', copyKind));
   const submitBlockedReason =
     submitting || state === 'tooLong'
       ? undefined
@@ -511,11 +513,7 @@ export function GenerateScreen() {
 
   return (
     <div className="lg-generate">
-      <PageHeader
-        title={generationCopy('generate.title', copyKind)}
-        backTo={SHEETS_PATH}
-        backLabel={message('generate.backToSheets')}
-      />
+      <PageHeader title={generationCopy('generate.title', copyKind)} inTrail />
       <p className="lg-visually-hidden" aria-live="polite">
         {liveCopy(step.kind)}
       </p>

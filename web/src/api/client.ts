@@ -36,6 +36,8 @@ import type { DiceBlock } from './models/dice';
 import { diceBlockToWire } from './models/dice';
 import type { Layout } from './models/layout';
 import { layoutToWire, parseLayoutResponse } from './models/layout';
+import type { AccountProfile } from './models/account';
+import { parseAccountProfile } from './models/account';
 import type { PlanUsage, SheetKind } from './models/plan';
 import { parsePlanUsage } from './models/plan';
 import { exportFileNameFromDisposition } from './models/sheet_export';
@@ -86,6 +88,7 @@ export interface ApiClient {
   createSheet(input: CreateSheetInput): Promise<Sheet>;
   importSheet(body: string): Promise<Sheet>;
   getMyPlan(): Promise<PlanUsage>;
+  getCurrentAccount(): Promise<AccountProfile>;
   createCheckout(): Promise<string>;
   openPortal(): Promise<string>;
   requestRefund(stepUpToken?: string): Promise<void>;
@@ -240,6 +243,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
       ),
     importSheet: (body) => caller.call('POST', '/sheets/import', body, parseSheet),
     getMyPlan: () => caller.call('GET', '/me/plan', undefined, parsePlanUsage),
+    getCurrentAccount: () => caller.call('GET', '/auth/me', undefined, parseAccountProfile),
     createCheckout: () => caller.call('POST', BILLING_PATHS.checkout, undefined, parseRedirectUrl),
     openPortal: () => caller.call('POST', BILLING_PATHS.portal, undefined, parseRedirectUrl),
     requestRefund: (stepUpToken) =>

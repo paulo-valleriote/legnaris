@@ -1,12 +1,12 @@
 .lg-chat {
   position: fixed;
-  inset-block: 0;
+  inset-block-start: var(--lg-nav-offset);
   inset-inline-end: 0;
-  z-index: 30;
+  z-index: 18;
   display: flex;
   flex-direction: column;
   inline-size: 22rem;
-  block-size: 100dvh;
+  block-size: calc(100dvh - var(--lg-nav-offset));
   background: var(--lg-color-surface);
   border-inline-start: var(--lg-size-hairline) solid var(--lg-color-border);
   box-shadow: var(--lg-shadow-2);

@@ -126,16 +126,6 @@ export function TrashIcon({ className, size }: IconProps) {
   );
 }
 
-export function MenuIcon({ className, size }: IconProps) {
-  return (
-    <svg className={className} {...BASE} {...dimensions(size)}>
-      <path d="M5 7h14" />
-      <path d="M5 12h14" />
-      <path d="M5 17h14" />
-    </svg>
-  );
-}
-
 export function MoreIcon({ className, size }: IconProps) {
   return (
     <svg

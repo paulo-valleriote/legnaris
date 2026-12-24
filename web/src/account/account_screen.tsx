@@ -205,7 +205,7 @@ export function AccountScreen() {
 
   return (
     <section className="lg-account">
-      <PageHeader title={message('account.title')} />
+      <PageHeader title={message('account.title')} inTrail />
 
       {plan.isPending ? <LoadingState label={message('account.loading')} /> : null}
 

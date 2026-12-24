@@ -1,6 +1,7 @@
 import { Outlet } from 'react-router-dom';
 import { useStageThemeColor } from '../landing/use_stage_theme_color';
-import { LeftNav } from './left_nav';
+import { TopNav } from './top_nav';
+import { TrailNamesProvider } from './trail_names';
 import { PaymentIssueBanner } from './payment_banner';
 import './shell.css';
 
@@ -8,14 +9,16 @@ export function AppShell() {
   useStageThemeColor();
 
   return (
-    <div className="lg-shell">
-      <LeftNav />
-      <main className="lg-content">
-        <div className="lg-content__inner">
-          <PaymentIssueBanner />
-          <Outlet />
-        </div>
-      </main>
-    </div>
+    <TrailNamesProvider>
+      <div className="lg-shell">
+        <TopNav />
+        <main className="lg-content">
+          <div className="lg-content__inner">
+            <PaymentIssueBanner />
+            <Outlet />
+          </div>
+        </main>
+      </div>
+    </TrailNamesProvider>
   );
 }

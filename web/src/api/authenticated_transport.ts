@@ -17,6 +17,7 @@ import { API_VERSION_PREFIX } from './version';
 const HEALTH_PATH = '/health';
 const AUTH_PREFIX = `${API_VERSION_PREFIX}/auth/`;
 const STEP_UP_PREFIX = `${API_VERSION_PREFIX}/auth/step-up`;
+const ACCOUNT_PATH = `${API_VERSION_PREFIX}/auth/me`;
 
 function isPublicPath(url: string): boolean {
   let pathname: string;
@@ -31,11 +32,22 @@ function isPublicPath(url: string): boolean {
     return true;
   }
 
+  if (pathname === ACCOUNT_PATH) {
+    return false;
+  }
+
   return pathname.startsWith(AUTH_PREFIX) && !pathname.startsWith(STEP_UP_PREFIX);
 }
 
 function withBearer(request: HttpRequest, token: string): HttpRequest {
   return { ...request, headers: { ...request.headers, Authorization: `Bearer ${token}` } };
+}
+
+export class SessionChangedError extends Error {
+  constructor() {
+    super('the session changed before the response arrived');
+    this.name = 'SessionChangedError';
+  }
 }
 
 export function createAuthenticatedTransport({
@@ -50,6 +62,10 @@ export function createAuthenticatedTransport({
     const token = session.currentAccessToken();
     const version = session.sessionVersion();
     const response = await inner(token === null ? request : withBearer(request, token));
+
+    if (session.sessionVersion() !== version) {
+      throw new SessionChangedError();
+    }
 
     if (token === null || response.status !== 401) {
       return response;

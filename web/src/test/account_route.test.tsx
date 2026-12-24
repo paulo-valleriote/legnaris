@@ -28,6 +28,7 @@ describe('account route (LGN-195)', () => {
       client: createApiClient({ baseUrl: 'http://api.test', transport: fake.transport }),
     });
 
+    await user.click(screen.getByRole('button', { name: message('nav.account') }));
     const link = screen.getByRole('link', { name: message('nav.account') });
     expect(link).toHaveAttribute('href', '/account');
 

@@ -7,7 +7,7 @@ import { EmptyState } from '../ui/state';
 export function NotFound() {
   return (
     <section data-testid="not-found">
-      <PageHeader title={message('notFound.title')} />
+      <PageHeader title={message('notFound.title')} inTrail />
       <EmptyState
         message={message('notFound.body')}
         action={

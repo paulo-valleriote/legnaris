@@ -48,6 +48,7 @@ import { startDraftCadence } from '../library/draft_backup';
 import { cacheSheet, discardDraft, discardLayoutDraft, evictSheet } from '../library/sheet_library';
 import { registerLeaveGuard, requestLeave } from '../shell/leave_guard';
 import { useSheetShortcuts } from '../shell/shortcut_registry';
+import { useSheetNameInTrail, useTrailName } from '../shell/trail_names';
 import type {
   PendingDiceKeys,
   PreviewMarks,
@@ -530,6 +531,9 @@ interface LoadedSheetProps {
 }
 
 function LoadedSheet({ sheet, template }: LoadedSheetProps) {
+  const inTrail = useSheetNameInTrail();
+  const { id: routeSheetId = sheet.id } = useParams<{ id: string }>();
+  useTrailName('sheet', routeSheetId, sheet.name);
   const client = useApiClient();
   const storePort = useSheetStore();
   const queryClient = useQueryClient();
@@ -1070,9 +1074,11 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
               </>
             ) : (
               <>
-                <h1 className="lg-sheet__title" data-testid="sheet-name">
-                  {sheet.name}
-                </h1>
+                {inTrail ? null : (
+                  <h1 className="lg-sheet__title" data-testid="sheet-name">
+                    {sheet.name}
+                  </h1>
+                )}
                 {templateLine}
               </>
             )}
@@ -1396,7 +1402,7 @@ export function SheetScreen() {
       >
         <SheetBody result={result} />
       </section>
-      {campaignId === undefined ? null : <CampaignChat campaignId={campaignId} />}
+      {campaignId === undefined ? null : <CampaignChat key={campaignId} campaignId={campaignId} />}
     </>
   );
 }

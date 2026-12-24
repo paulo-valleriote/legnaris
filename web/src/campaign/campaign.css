@@ -34,7 +34,7 @@
 
   .lg-campaign__members {
     position: sticky;
-    top: var(--lg-space-24);
+    top: calc(var(--lg-nav-offset) + var(--lg-space-24));
   }
 }
 
