@@ -95,7 +95,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
     expect(screen.getByText(WAITING_LABEL)).toBeInTheDocument();
     expect(screen.getByText('0:00')).toBeInTheDocument();
     expect(screen.getByText(HELP_TEXT)).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Back to sheets' }).length).toBeGreaterThan(0);
   });
 
   it('Happy path: the elapsed time counts from the submit in this visit', async () => {
@@ -175,7 +175,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
     expect(screen.getByRole('heading', { name: STILL_WORKING_HEADING })).toBeInTheDocument();
     expect(screen.getByText(TIMED_OUT_BODY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Back to sheets' }).length).toBeGreaterThan(0);
     expect(screen.queryByRole('progressbar')).toBeNull();
     expect(liveRegion(LIVE_STILL_WORKING)).toHaveAttribute('aria-live', 'polite');
   });
@@ -307,7 +307,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
     expect(screen.getByText('0:15')).toBeInTheDocument();
     expect(screen.getByText(SERVER_ERROR_COPY)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Check again' })).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Back to sheets' }).length).toBeGreaterThan(0);
   });
 
   it('Edge: Check again after a transient failure polls at once and shows the review when it succeeded', async () => {
@@ -328,7 +328,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
     expect(screen.getByRole('heading', { name: 'Review your character' })).toBeInTheDocument();
   });
 
-  it('Error: a poll refused as forbidden shows the error with Back to catalog only', async () => {
+  it('Error: a poll refused as forbidden shows the error with Back to sheets only', async () => {
     let broken = false;
     await submit({
       [pollPath()]: () => (broken ? fail('FORBIDDEN', 403) : generation('running')),
@@ -339,7 +339,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
 
     expect(screen.queryByRole('button', { name: 'Check again' })).toBeNull();
     expect(screen.queryByText(WAITING_LABEL)).toBeNull();
-    expect(screen.getAllByRole('link', { name: 'Back to catalog' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Back to sheets' }).length).toBeGreaterThan(0);
   });
 
   it('Error: a draft gone while waiting returns to the concept step with one notice and refreshes the plan', async () => {
@@ -379,7 +379,7 @@ describe('generate waiting view (LGN-674, fake timers)', () => {
   it('Edge: leaving the waiting screen stops the polls and the clock', async () => {
     const fake = await submit({ [pollPath()]: generation('running') });
     await advance(POLL_INTERVAL_MS);
-    fireEvent.click(screen.getAllByRole('link', { name: 'Back to catalog' }).at(-1) as HTMLElement);
+    fireEvent.click(screen.getAllByRole('link', { name: 'Back to sheets' }).at(-1) as HTMLElement);
     await advance(0);
     const polls = countOf(fake.requests, 'GET', `/generations/${GENERATION_ID}`);
 

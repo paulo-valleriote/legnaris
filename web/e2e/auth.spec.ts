@@ -228,7 +228,7 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     await page.goto('/');
 
     await expect(page.getByRole('navigation', { name: 'Primary' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Your sheet' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();
@@ -250,9 +250,9 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
         },
       });
     });
-    await page.goto('/your-sheet');
+    await page.goto('/sheets');
 
-    await expect(page.getByRole('heading', { name: 'Your sheets' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Characters' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Aragorn', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Delete Brenna' })).toBeVisible();
@@ -306,24 +306,25 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
       }),
     );
     await page.route('**/templates', (route) => route.fulfill({ json: { data: CATALOG } }));
+    await page.route(/\/sheets\/owned\?kind=/, (route) => route.fulfill({ json: { data: [] } }));
 
     await page.goto('/sign-in');
     const templatesLoaded = page.waitForResponse(
       (response) =>
-        new URL(response.url()).pathname === '/v1/templates' &&
+        new URL(response.url()).pathname === '/v1/sheets/owned' &&
         response.request().method() === 'GET',
       { timeout: 15_000 },
     );
     await page.getByLabel('Email').fill('a@b.test');
     await page.getByLabel('Password').fill('secret');
     await page.getByRole('button', { name: 'Sign in' }).click();
-    await expect(page.getByTestId('catalog')).toBeVisible();
+    await expect(page.getByTestId('sheets-screen')).toBeVisible();
     await templatesLoaded;
 
     const unversioned = calls.filter((path) => !path.startsWith('/v1/') && path !== '/health');
     expect(unversioned).toEqual([]);
     expect(calls.some((path) => path.startsWith('/v1/auth/login'))).toBe(true);
-    expect(calls.some((path) => path.startsWith('/v1/templates'))).toBe(true);
+    expect(calls.some((path) => path.startsWith('/v1/sheets/owned'))).toBe(true);
   });
 
   test('the code step renders the code surface, names the address and the lifetime, and completes', async ({
@@ -374,7 +375,7 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
     await code.fill('042917');
     await page.getByRole('button', { name: 'Verify' }).click();
 
-    await expect(page.getByTestId('catalog')).toBeVisible();
+    await expect(page.getByTestId('sheets-screen')).toBeVisible();
 
     const toast = page.getByRole('status').filter({ hasText: 'Email confirmed' });
     await expect(toast).toBeVisible();

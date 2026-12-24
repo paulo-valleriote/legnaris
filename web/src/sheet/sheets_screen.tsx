@@ -1,6 +1,10 @@
 import { useMemo, useRef, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
-import { LANDING_PATH } from '../app/routes';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { AdSlot } from '../ads/ad_slot';
+import { PendingGenerationNotice } from '../generate/pending_generation_notice';
+import { UpgradeDialog } from '../generate/upgrade_dialog';
+import { ImportSheetDialog } from '../catalog/import_sheet_dialog';
+import { SRD_PATH } from '../app/routes';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { Sheet } from '../api/models/sheet';
 import { SHEET_KINDS } from '../api/models/plan';
@@ -15,8 +19,11 @@ import { TrashIcon } from '../ui/icons';
 import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
+import { NewSheetDialog } from './new_sheet_dialog';
 import './sheet.css';
-import './your_sheet.css';
+import './sheets.css';
+
+const NEW_SHEET_PARAM = 'new';
 
 const GROUP_TITLES: Readonly<Record<SheetKind, MessageKey>> = {
   character: 'sheet.ownCharacters',
@@ -64,16 +71,20 @@ function DeleteDialog({ sheet, pending, failure, onCancel, onConfirm }: DeleteDi
         </>
       }
     >
-      <p className="lg-yoursheet__name">{sheet.name}</p>
+      <p className="lg-sheets__name">{sheet.name}</p>
     </Dialog>
   );
 }
 
-export function YourSheetScreen() {
+export function SheetsScreen() {
   const client = useApiClient();
   const store = useSheetStore();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const newSheetOpen = searchParams.get(NEW_SHEET_PARAM) === '1';
+  const [importOpen, setImportOpen] = useState(false);
+  const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Sheet | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | undefined>(undefined);
@@ -113,20 +124,49 @@ export function YourSheetScreen() {
     }
   };
 
-  if (!loading && failure === undefined && total === 1) {
-    const only = groups[0]?.sheets[0];
-    return only === undefined ? null : (
-      <Navigate to={`/sheets/${encodeURIComponent(only.id)}`} replace />
+  const openNewSheet = () => {
+    setSearchParams((current) => {
+      const next = new URLSearchParams(current);
+      next.set(NEW_SHEET_PARAM, '1');
+      return next;
+    });
+  };
+
+  const closeNewSheet = () => {
+    setSearchParams(
+      (current) => {
+        const next = new URLSearchParams(current);
+        next.delete(NEW_SHEET_PARAM);
+        return next;
+      },
+      { replace: true },
     );
-  }
+  };
+
+  const newSheetButton = (variant: 'primary' | 'secondary') => (
+    <Button variant={variant} label={message('sheets.newSheet')} onClick={openNewSheet} />
+  );
 
   return (
     <section
       className="lg-sheet"
       aria-label={message('sheet.ownListTitle')}
-      data-testid="your-sheet-screen"
+      data-testid="sheets-screen"
     >
-      <PageHeader title={message('sheet.ownListTitle')} />
+      <PageHeader
+        title={message('sheet.ownListTitle')}
+        actions={
+          <>
+            <Button
+              variant="secondary"
+              label={message('catalog.import')}
+              onClick={() => setImportOpen(true)}
+            />
+            {newSheetButton('primary')}
+          </>
+        }
+      />
+      <PendingGenerationNotice />
       {loading ? <LoadingState label={message('sheet.ownListLoading')} /> : null}
       {!loading && failure !== undefined ? (
         <ErrorState
@@ -139,37 +179,35 @@ export function YourSheetScreen() {
         />
       ) : null}
       {!loading && failure === undefined && total === 0 ? (
-        <div data-testid="your-sheet-empty">
+        <div data-testid="sheets-empty">
           <EmptyState
             message={message('sheet.ownListEmpty')}
-            action={
-              <Button variant="secondary" label={message('sheet.ownGoCatalog')} to={LANDING_PATH} />
-            }
+            action={newSheetButton('secondary')}
           />
         </div>
       ) : null}
       {!loading && failure === undefined && total > 0 ? (
-        <div className="lg-yoursheet__groups">
+        <div className="lg-sheets__groups">
           {groups.map((group) => (
             <section
               key={group.kind}
-              className="lg-yoursheet__group"
-              aria-labelledby={`your-sheet-${group.kind}`}
+              className="lg-sheets__group"
+              aria-labelledby={`sheets-${group.kind}`}
             >
-              <h2 className="lg-yoursheet__group-title" id={`your-sheet-${group.kind}`}>
+              <h2 className="lg-sheets__group-title" id={`sheets-${group.kind}`}>
                 {message(GROUP_TITLES[group.kind])}
               </h2>
-              <ul className="lg-yoursheet__list">
+              <ul className="lg-sheets__list">
                 {group.sheets.map((sheet) => (
-                  <li className="lg-yoursheet__row" key={sheet.id}>
+                  <li className="lg-sheets__row" key={sheet.id}>
                     <Button
                       variant="row"
-                      className="lg-yoursheet__open"
+                      className="lg-sheets__open"
                       label={sheet.name}
                       onClick={() => navigate(`/sheets/${encodeURIComponent(sheet.id)}`)}
                     />
                     <Button
-                      className="lg-yoursheet__delete"
+                      className="lg-sheets__delete"
                       variant="ghost"
                       size="sm"
                       icon={<TrashIcon />}
@@ -189,6 +227,23 @@ export function YourSheetScreen() {
           ))}
         </div>
       ) : null}
+      <AdSlot surface="catalog" />
+      <footer className="lg-sheets__footer" aria-label={message('landing.footerLabel')}>
+        <Link className="lg-sheets__footer-link" to={SRD_PATH}>
+          {message('landing.footer.srd')}
+        </Link>
+      </footer>
+      {newSheetOpen ? <NewSheetDialog onClose={closeNewSheet} /> : null}
+      {importOpen ? (
+        <ImportSheetDialog
+          onClose={() => setImportOpen(false)}
+          onLimitReached={() => {
+            setImportOpen(false);
+            setUpgradeOpen(true);
+          }}
+        />
+      ) : null}
+      <UpgradeDialog open={upgradeOpen} focus="sheets" onClose={() => setUpgradeOpen(false)} />
       {pendingDelete !== undefined ? (
         <DeleteDialog
           sheet={pendingDelete}

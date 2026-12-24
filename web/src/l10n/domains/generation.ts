@@ -95,7 +95,7 @@ export const generationMessages = {
   'generate.live.stillWorking': 'Still working.',
   'generate.live.ready': 'Your generation is ready to review.',
   'generate.live.failed': 'Generation failed.',
-  'generate.backToCatalog': 'Back to catalog',
+  'generate.backToSheets': 'Back to sheets',
   'generate.failed': "We couldn't generate it. Your generation was refunded.",
   'generate.alreadySaved.character': 'This character was already saved to your sheets.',
   'generate.alreadySaved.npc': 'This NPC was already saved to your sheets.',

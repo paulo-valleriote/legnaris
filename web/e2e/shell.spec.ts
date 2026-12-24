@@ -17,7 +17,7 @@ test.describe('application shell', () => {
     await expect(nav).toBeVisible();
     await expect(main).toBeVisible();
     await expect(page.getByRole('complementary')).toHaveCount(0);
-    await expect(main.getByRole('heading', { name: 'Catalog' })).toBeVisible();
+    await expect(main.getByRole('heading', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('row')).toHaveCount(0);
   });
 
@@ -30,10 +30,10 @@ test.describe('application shell', () => {
     await expect(page.getByRole('complementary')).toHaveCount(0);
   });
 
-  test('deep link to the root renders the shell and the catalog', async ({ page }) => {
+  test('deep link to the root renders the shell and redirects to Sheets', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('main')).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Catalog' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sheets' })).toBeVisible();
   });
 
   test('unknown route renders the designed not-found state, not a blank page', async ({ page }) => {

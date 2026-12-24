@@ -1,17 +1,16 @@
 import { lazy, Suspense } from 'react';
 import type { ReactElement } from 'react';
-import { Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import { AccountScreen } from '../account/account_screen';
 import { AuthGate } from '../auth/auth_gate';
 import { CampaignScreen } from '../campaign/campaign_screen';
 import { CampaignsScreen } from '../campaign/campaigns_screen';
 import { GmNpcSheetScreen, GmSheetScreen } from '../campaign/gm_sheet_screen';
-import { CatalogScreen } from '../catalog/catalog_screen';
 import { GenerateScreen } from '../generate/generate_screen';
 import { AppShell } from '../shell/app_shell';
 import { NotFound } from '../shell/not_found';
 import { SheetScreen } from '../sheet/sheet_screen';
-import { YourSheetScreen } from '../sheet/your_sheet_screen';
+import { SheetsScreen } from '../sheet/sheets_screen';
 import { LegalScreen } from '../legal/legal_screen';
 import { PrivacyScreen } from '../legal/privacy_screen';
 import { SrdScreen } from '../legal/srd_screen';
@@ -22,21 +21,27 @@ import {
   CAMPAIGN_NPC_PATH,
   CAMPAIGN_SHEET_PATH,
   CAMPAIGNS_PATH,
+  CATALOG_PATH,
   DECLARED_ROUTES,
   DEMO_PATH,
   LEGAL_PATH,
+  LANDING_PATH,
   NOT_FOUND_PATH,
+  OWN_SHEET_PATH,
   PLANS_PATH,
   PRIVACY_PATH,
+  SHEETS_PATH,
   SRD_PATH,
 } from './routes';
 
 const DemoScreen = lazy(() => import('../landing/demo_screen'));
 
 const SCREENS: Record<string, ReactElement> = {
-  '/': <CatalogScreen />,
+  [LANDING_PATH]: <Navigate to={SHEETS_PATH} replace />,
+  [SHEETS_PATH]: <SheetsScreen />,
   '/sheets/:id': <SheetScreen />,
-  '/your-sheet': <YourSheetScreen />,
+  [OWN_SHEET_PATH]: <Navigate to={SHEETS_PATH} replace />,
+  [CATALOG_PATH]: <Navigate to={SHEETS_PATH} replace />,
   '/account': <AccountScreen />,
   '/join/:code': <JoinScreen />,
   [PLANS_PATH]: <PlansScreen />,

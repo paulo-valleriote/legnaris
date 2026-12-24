@@ -25,7 +25,7 @@ describe('sanitizeNextPath', () => {
     expect(sanitizeNextPath(value)).toBeNull();
   });
 
-  it.each(['/sheets/x', '/sheets/x?tab=1#roll', '/your-sheet', '/'])(
+  it.each(['/sheets/x', '/sheets/x?tab=1#roll', '/sheets', '/'])(
     'Happy path: %s is accepted verbatim',
     (value) => {
       expect(sanitizeNextPath(value)).toBe(value);
@@ -47,7 +47,7 @@ describe('isSheetPath', () => {
   it('detects sheet destinations only', () => {
     expect(isSheetPath('/sheets/abc')).toBe(true);
     expect(isSheetPath('/sheets/')).toBe(false);
-    expect(isSheetPath('/your-sheet')).toBe(false);
+    expect(isSheetPath('/sheets')).toBe(false);
     expect(isSheetPath(null)).toBe(false);
   });
 });

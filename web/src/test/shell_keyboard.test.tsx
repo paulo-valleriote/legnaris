@@ -11,7 +11,7 @@ describe('shell keyboard access', () => {
 
     await user.tab();
 
-    expect(screen.getByRole('link', { name: message('nav.catalog') })).toHaveFocus();
+    expect(screen.getByRole('link', { name: message('nav.sheets') })).toHaveFocus();
   });
 
   it('Happy path: the sign-out control is reachable in the navigation tab order', async () => {
@@ -31,7 +31,7 @@ describe('shell keyboard access', () => {
   it('Edge: tabbing past the last control does not trap focus in the shell', async () => {
     const user = userEvent.setup();
     renderApp('/');
-    const link = screen.getByRole('link', { name: message('nav.catalog') });
+    const link = screen.getByRole('link', { name: message('nav.sheets') });
 
     await user.tab();
     expect(link).toHaveFocus();
@@ -44,7 +44,7 @@ describe('shell keyboard access', () => {
     const user = userEvent.setup();
     renderApp('/unknown');
 
-    for (let step = 0; step < 7; step += 1) {
+    for (let step = 0; step < 6; step += 1) {
       await user.tab();
     }
 

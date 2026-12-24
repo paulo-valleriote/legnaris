@@ -570,7 +570,7 @@ describe('opening a sheet that has a layout', () => {
 });
 
 describe('leaving with a pending arrangement', () => {
-  const catalogLink = () => screen.getByRole('link', { name: message('nav.catalog') });
+  const catalogLink = () => screen.getByRole('link', { name: message('nav.sheets') });
 
   it('Happy path: leaving asks through the one modal, Keep editing stays with the staging intact', async () => {
     const { user, stub } = await arrange();
@@ -598,7 +598,7 @@ describe('leaving with a pending arrangement', () => {
     await user.click(catalogLink());
     await user.click(screen.getByRole('button', { name: message('sheet.leaveConfirm') }));
 
-    expect(await screen.findByTestId('catalog')).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-screen')).toBeInTheDocument();
     expect(stub.puts()).toHaveLength(0);
     await waitFor(async () => expect(await sheetStore.readLayoutDraft(SHEET_ID)).toBeNull());
   });
@@ -611,7 +611,7 @@ describe('leaving with a pending arrangement', () => {
     expect(
       screen.queryByRole('dialog', { name: message('sheet.leaveTitle') }),
     ).not.toBeInTheDocument();
-    expect(await screen.findByTestId('catalog')).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-screen')).toBeInTheDocument();
   });
 
   it('Edge: leaving while the PUT is in flight is a no-op', async () => {

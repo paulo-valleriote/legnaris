@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { failureCopy, failureMessage, generationErrorKind } from '../api/error_mapper';
+import { SHEETS_PATH } from '../app/routes';
 import { DomainFailure } from '../api/errors';
 import type { Generation } from '../api/models/generation';
 import type { GenerationThreat } from '../api/client';
@@ -512,8 +513,8 @@ export function GenerateScreen() {
     <div className="lg-generate">
       <PageHeader
         title={generationCopy('generate.title', copyKind)}
-        backTo="/"
-        backLabel={message('generate.backToCatalog')}
+        backTo={SHEETS_PATH}
+        backLabel={message('generate.backToSheets')}
       />
       <p className="lg-visually-hidden" aria-live="polite">
         {liveCopy(step.kind)}
@@ -642,7 +643,7 @@ export function GenerateScreen() {
               label={message('generate.generateAnother')}
               onClick={startAnother}
             />
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+            <Button variant="ghost" label={message('generate.backToSheets')} to={SHEETS_PATH} />
           </div>
         </section>
       )}
@@ -650,7 +651,7 @@ export function GenerateScreen() {
         <section className="lg-generate__state">
           <ErrorState message={step.copy} />
           <div className="lg-generate__actions">
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+            <Button variant="ghost" label={message('generate.backToSheets')} to={SHEETS_PATH} />
           </div>
         </section>
       )}

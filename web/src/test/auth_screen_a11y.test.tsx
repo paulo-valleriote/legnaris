@@ -127,7 +127,7 @@ describe('auth surface accessibility', () => {
     const { unmount } = renderAuth('/sheets/abc');
     expect(screen.getByText(message('auth.subtitleLoginSheet'))).toBeInTheDocument();
     unmount();
-    renderAuth('/your-sheet');
+    renderAuth('/sheets');
     expect(screen.getByText(message('auth.subtitleLogin'))).toBeInTheDocument();
   });
 

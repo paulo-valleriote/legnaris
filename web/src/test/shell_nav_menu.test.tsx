@@ -69,7 +69,7 @@ describe('phone navigation menu', () => {
     const { user, trigger, panel } = await openMenuAtPhone();
 
     await user.click(
-      within(panel as HTMLElement).getByRole('link', { name: message('nav.catalog') }),
+      within(panel as HTMLElement).getByRole('link', { name: message('nav.sheets') }),
     );
 
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
@@ -83,7 +83,7 @@ describe('phone navigation menu', () => {
 
     expect(screen.queryByRole('button', { name: message('nav.menu') })).not.toBeInTheDocument();
     const nav = screen.getByRole('navigation', { name: message('nav.primaryLabel') });
-    expect(within(nav).getByRole('link', { name: message('nav.catalog') })).toBeVisible();
+    expect(within(nav).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
     expect(within(nav).getByRole('button', { name: message('nav.logout') })).toBeVisible();
   });
 
@@ -111,8 +111,8 @@ describe('phone navigation menu', () => {
     expect(trigger).toHaveAttribute('aria-expanded', 'true');
     const menu = within(panel as HTMLElement);
     for (const key of [
-      'nav.catalog',
-      'nav.ownSheet',
+      'nav.sheets',
+      'nav.sheets',
       'nav.plans',
       'nav.campaigns',
       'nav.account',
@@ -120,7 +120,7 @@ describe('phone navigation menu', () => {
       expect(menu.getByRole('link', { name: message(key) })).toBeVisible();
     }
     expect(menu.getByRole('button', { name: message('nav.logout') })).toBeVisible();
-    expect(menu.getByRole('link', { name: message('nav.catalog') })).toHaveAttribute(
+    expect(menu.getByRole('link', { name: message('nav.sheets') })).toHaveAttribute(
       'aria-current',
       'page',
     );
@@ -130,7 +130,7 @@ describe('phone navigation menu', () => {
     const { panel } = await openMenuAtPhone();
 
     expect(
-      within(panel as HTMLElement).getByRole('link', { name: message('nav.catalog') }),
+      within(panel as HTMLElement).getByRole('link', { name: message('nav.sheets') }),
     ).toHaveFocus();
   });
 
@@ -142,7 +142,7 @@ describe('phone navigation menu', () => {
     expect(
       within(nav).queryByRole('button', { name: message('nav.menu') }),
     ).not.toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: message('nav.catalog') })).toBeVisible();
+    expect(within(nav).getByRole('link', { name: message('nav.sheets') })).toBeVisible();
     expect(within(nav).getByRole('button', { name: message('nav.logout') })).toBeVisible();
   });
 

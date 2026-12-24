@@ -62,7 +62,7 @@ describe('deleting a sheet from its own menu (LGN-547)', () => {
     );
 
     await vi.waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/your-sheet'),
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets'),
     );
     expect(script.requests.filter((request) => request.method === 'DELETE')).toHaveLength(1);
   });

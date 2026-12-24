@@ -8,9 +8,7 @@ import {
   CAPABILITIES_LIST_PATH,
   CAPABILITIES_RECORD_ACTIVE,
   CAPABILITIES_SHEET_ID,
-  CAPABILITIES_TEMPLATE_ID,
   capabilitiesResetCascade,
-  capabilitiesSheetPayload,
 } from './capabilities_fixture';
 import { createCapabilitiesStub } from './capabilities_stub';
 import { rollName } from './dice_names';
@@ -47,46 +45,6 @@ async function dismissPanel(user: ReturnType<typeof userEvent.setup>) {
 afterEach(cleanup);
 
 describe('the six-capability fixture through the generic form', () => {
-  it('Happy path: the fixture creates from the dialog with one of its accepted kinds', async () => {
-    const stub = createCapabilitiesStub({
-      createdSheet: capabilitiesSheetPayload({ kind: 'enemy' }),
-    });
-    const user = userEvent.setup();
-    renderApp('/', {
-      client: createApiClient({ baseUrl: BASE_URL, transport: stub.transport }),
-    });
-
-    await user.click(await screen.findByRole('button', { name: /Capabilities Test/ }));
-    await screen.findByTestId('detail-name');
-
-    const kind = screen.getByLabelText(message('catalog.kindLabel'));
-    expect(kind).toHaveValue('npc');
-    expect(screen.queryByRole('option', { name: message('catalog.kindCharacter') })).toBeNull();
-    expect(screen.getByRole('option', { name: message('kind.npc') })).toBeInTheDocument();
-    expect(screen.getByRole('option', { name: message('kind.enemy') })).toBeInTheDocument();
-
-    await user.selectOptions(kind, 'enemy');
-    await user.type(screen.getByLabelText(message('sheet.nameLabel')), 'Ember Warden');
-    await user.click(screen.getByRole('button', { name: message('sheet.create') }));
-
-    await waitFor(() => expect(stub.createRequests()).toHaveLength(1));
-    expect(JSON.parse(stub.createRequests()[0]?.body ?? '{}')).toEqual({
-      template_id: CAPABILITIES_TEMPLATE_ID,
-      kind: 'enemy',
-      sheet_name: 'Ember Warden',
-    });
-
-    await screen.findByTestId('sheet-name');
-    expect(
-      await screen.findByRole('button', { name: CAPABILITIES_ACTION_LABEL }),
-    ).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('tab', { name: /^Inventory/ }));
-    expect(screen.getByRole('heading', { name: 'Inventory' })).toBeInTheDocument();
-    expect(recordRows()).toHaveLength(2);
-    await userEvent.click(screen.getByRole('tab', { name: /^Flags/ }));
-    expect(screen.getByRole('checkbox', { name: 'Inspired' })).toBeChecked();
-  });
-
   it('Happy path: a flag and a Record edit leave the sheet unsaved and save in one delta', async () => {
     const { stub, user } = openSheet();
     await screen.findByTestId('sheet-name');

@@ -3,7 +3,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
-import { message } from '../l10n/strings';
 import { renderApp } from './render';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -50,20 +49,18 @@ describe('application shell', () => {
     expect(nav.querySelector('.lg-nav__footer')).toBeInTheDocument();
   });
 
-  it('Happy path: the content region shows the template catalog', async () => {
+  it('Happy path: the content region shows the Sheets list', async () => {
     renderApp('/');
 
     const main = screen.getByRole('main');
-    expect(within(main).getByTestId('catalog')).toBeInTheDocument();
-    await waitFor(() =>
-      expect(within(main).getByText(message('catalog.empty'))).toBeInTheDocument(),
-    );
+    expect(within(main).getByTestId('sheets-screen')).toBeInTheDocument();
+    await waitFor(() => expect(within(main).getByTestId('sheets-empty')).toBeInTheDocument());
   });
 
   it('Edge: the content region renders no placeholder rows or demo data', async () => {
     renderApp('/');
 
-    await waitFor(() => expect(screen.getByText(message('catalog.empty'))).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('sheets-empty')).toBeInTheDocument());
 
     expect(screen.queryAllByRole('row')).toHaveLength(0);
     expect(screen.queryAllByRole('listitem')).toHaveLength(0);

@@ -71,7 +71,12 @@ function initialEntry(path: string, state: unknown) {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location-pathname">{location.pathname}</div>;
+  return (
+    <>
+      <div data-testid="location-pathname">{location.pathname}</div>
+      <div data-testid="location-query">{location.search}</div>
+    </>
+  );
 }
 
 export function renderApp(path = '/', options: RenderAppOptions = {}) {

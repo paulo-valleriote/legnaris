@@ -148,7 +148,7 @@ describe('keyboard and leave guards', () => {
     const fake = createFakeTransport(successOutcome([]));
     const user = userEvent.setup();
     renderApp('/', { client: clientWith(fake.transport) });
-    await screen.findByTestId('catalog');
+    await screen.findByTestId('sheets-screen');
 
     await user.keyboard('{Control>}s{/Control}');
 
@@ -194,10 +194,10 @@ describe('keyboard and leave guards', () => {
     await user.type(level, '4');
 
     await user.click(screen.getByRole('button', { name: message('sheet.save') }));
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
     expect(screen.getByTestId('sheet-screen')).toBeInTheDocument();
 
     deferred.resolve(successOutcome({}));
@@ -217,7 +217,7 @@ describe('keyboard and leave guards', () => {
     expect(screen.getByRole('dialog', { name: message('sheet.refreshTitle') })).toBeInTheDocument();
 
     await user.keyboard('{F5}');
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
 
     expect(screen.getAllByRole('dialog')).toHaveLength(1);
     expect(
@@ -307,7 +307,7 @@ describe('keyboard and leave guards', () => {
     await user.clear(level);
     await user.type(level, '4');
 
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
     fireEvent.click(document.querySelector('.lg-dialog__scrim') as HTMLElement);
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
@@ -347,7 +347,7 @@ describe('keyboard and leave guards', () => {
     await user.clear(level);
     await user.type(level, '4');
 
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
 
     expect(screen.getByRole('dialog')).toBeInTheDocument();
 
@@ -369,10 +369,10 @@ describe('keyboard and leave guards', () => {
     await user.clear(level);
     await user.type(level, '4');
 
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
     await user.click(screen.getByRole('button', { name: message('sheet.leaveConfirm') }));
 
-    expect(await screen.findByTestId('catalog')).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-screen')).toBeInTheDocument();
     expect(await sheetStore.readDraft(SHEET_ID)).toBeNull();
   });
 
@@ -384,10 +384,10 @@ describe('keyboard and leave guards', () => {
     );
     const { user } = await openSheet(fake.transport);
 
-    await user.click(screen.getByRole('link', { name: message('nav.catalog') }));
+    await user.click(screen.getByRole('link', { name: message('nav.sheets') }));
 
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    expect(await screen.findByTestId('catalog')).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-screen')).toBeInTheDocument();
   });
 
   it('Happy path: a confirmation is one modal dialog that focuses the safe action', async () => {
@@ -420,7 +420,7 @@ describe('keyboard and leave guards', () => {
     const { user, level } = await openSheet(fake.transport);
     await user.clear(level);
     await user.type(level, '4');
-    const catalog = screen.getByRole('link', { name: message('nav.catalog') });
+    const catalog = screen.getByRole('link', { name: message('nav.sheets') });
 
     await user.click(catalog);
     expect(screen.getByRole('dialog', { name: message('sheet.leaveTitle') })).toBeInTheDocument();

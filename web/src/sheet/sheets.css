@@ -1,4 +1,4 @@
-.lg-yoursheet__row {
+.lg-sheets__row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9,7 +9,7 @@
   border-bottom: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
-.lg-yoursheet__name {
+.lg-sheets__name {
   min-inline-size: 0;
   font-size: var(--lg-type-18);
   font-weight: var(--lg-font-weight-semibold);
@@ -17,26 +17,26 @@
   overflow-wrap: anywhere;
 }
 
-.lg-yoursheet__actions {
+.lg-sheets__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--lg-space-8);
 }
 
-.lg-yoursheet__groups {
+.lg-sheets__groups {
   display: flex;
   flex-direction: column;
   gap: var(--lg-space-24);
 }
 
-.lg-yoursheet__group {
+.lg-sheets__group {
   display: flex;
   flex-direction: column;
   gap: var(--lg-space-8);
 }
 
-.lg-yoursheet__group-title {
+.lg-sheets__group-title {
   margin: 0;
   font-size: var(--lg-type-13);
   font-weight: var(--lg-font-weight-semibold);
@@ -45,20 +45,31 @@
   letter-spacing: var(--lg-tracking-caps);
 }
 
-.lg-yoursheet__list {
+.lg-sheets__list {
   margin: 0;
   padding: 0;
   list-style: none;
   border-top: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
-.lg-yoursheet__open {
+.lg-sheets__open {
   flex: 1;
   min-inline-size: 0;
   text-align: start;
 }
 
-.lg-yoursheet__delete {
+.lg-sheets__delete {
   min-width: var(--lg-size-control);
   min-height: var(--lg-size-control);
+}
+
+.lg-sheets__footer {
+  display: flex;
+  justify-content: center;
+  padding-block: var(--lg-space-24);
+}
+
+.lg-sheets__footer-link {
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-text-muted);
 }

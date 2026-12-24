@@ -137,7 +137,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   viewport-high sticky rail keeps the links and Sign out in place on a page taller than the viewport.
 - **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
   the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
-  (`aria-expanded`, `aria-controls`). Its destinations (Catalog, Your sheet, Plans, Campaigns,
+  (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,
   Account and Sign out) open in one floating panel on the surface layer, `--lg-space-16` in from
   each edge, just under the bar, with `--lg-radius-md`, `--lg-shadow-2` and a `70dvh` scroll cap.
   The panel is the only overlay the shell draws; the bar stays a grid row above the content, so
@@ -431,7 +431,7 @@ route, dialog, portaled panel or control carries its own colour for this world.
   `--lg-type-30` with `--lg-tracking-display` and `--lg-line-display`, list-row and card names use
   `--lg-type-18` semibold per the heading scale; there is no photograph and no section-scale display
   type.
-- **Rows, not boxes.** Catalog and own-sheet entries are hairline-divided rows; the trailing arrow
+- **Rows, not boxes.** Sheets list entries are hairline-divided rows; the trailing arrow
   and the accent mark hover and focus only.
 - **Navigation.** The current item sits on the raised layer with the accent on its icon; the
   accent fill is reserved for actions.
@@ -726,13 +726,13 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
 
 ## Per-screen patterns
 
-- **Catalog / list.** A page title, a hairline-divided list or table, an empty state in muted text,
+- **Sheets / list.** A page title, a hairline-divided list or table, an empty state in muted text,
   and an inline retry on failure.
 - **Detail / form.** A header with the record's identity, aligned labelled fields, a sticky footer
   bar anchored to the page end carrying the dirty state and the primary action, and inline
   validation.
 - **Landing.** Public `/` for visitors; see the Landing surface section. Sign-in and registration
-  live on `/sign-in` and `/sign-up`, and a signed-in person on either is sent to `/`.
+  live on `/sign-in` and `/sign-up`, and a signed-in person on either is sent to `/sheets`.
 - **Auth.** The landing's world, always dark: the photograph with the brand lockup on one side
   (a short band above the panel on a narrow viewport) and a flat panel of `--lg-size-auth-panel`
   beside it holding the title, the mode switch, the fields and the one primary action. The mode

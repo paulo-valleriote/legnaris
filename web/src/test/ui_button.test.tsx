@@ -164,10 +164,10 @@ describe('action primitive', () => {
   it('Happy path: link mode renders a router link with the same variant and size classes', () => {
     render(
       <MemoryRouter>
-        <Button variant="secondary" size="sm" label="Back to catalog" to="/catalog" />
+        <Button variant="secondary" size="sm" label="Back to sheets" to="/catalog" />
       </MemoryRouter>,
     );
-    const link = screen.getByRole('link', { name: 'Back to catalog' });
+    const link = screen.getByRole('link', { name: 'Back to sheets' });
 
     expect(link).toHaveAttribute('href', '/catalog');
     expect(link).toHaveClass('lg-button', 'lg-button--secondary', 'lg-button--sm');
