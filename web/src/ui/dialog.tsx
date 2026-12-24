@@ -82,7 +82,17 @@ export function Dialog({
     };
     measure();
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(measure);
+    if (observer !== null && bodyRef.current !== null) {
+      observer.observe(bodyRef.current);
+      for (const child of Array.from(bodyRef.current.children)) {
+        observer.observe(child);
+      }
+    }
+    return () => {
+      window.removeEventListener('resize', measure);
+      observer?.disconnect();
+    };
   });
 
   useEffect(() => {

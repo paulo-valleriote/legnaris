@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Dialog } from '../ui/dialog';
 
@@ -265,6 +265,45 @@ describe('dialog primitive', () => {
     } finally {
       heights.mockRestore();
       client.mockRestore();
+    }
+  });
+
+  it('Edge: content that grows while open makes the body a tab stop through ResizeObserver', () => {
+    let notify: (() => void) | undefined;
+    const observed: Element[] = [];
+    class FakeResizeObserver {
+      constructor(callback: () => void) {
+        notify = callback;
+      }
+      observe(target: Element) {
+        observed.push(target);
+      }
+      disconnect() {}
+      unobserve() {}
+    }
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    let height = 200;
+    const scroll = vi
+      .spyOn(HTMLElement.prototype, 'scrollHeight', 'get')
+      .mockImplementation(() => height);
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    try {
+      const { container } = render(
+        <Dialog open title="Grows" onClose={() => {}}>
+          <p>Async text</p>
+        </Dialog>,
+      );
+      const body = container.querySelector('.lg-dialog__body');
+      expect(body).not.toHaveAttribute('tabindex');
+      expect(observed).toContain(body);
+      expect(observed).toContain(body?.firstElementChild);
+      height = 900;
+      act(() => notify?.());
+      expect(body).toHaveAttribute('tabindex', '0');
+    } finally {
+      scroll.mockRestore();
+      client.mockRestore();
+      vi.unstubAllGlobals();
     }
   });
 });
