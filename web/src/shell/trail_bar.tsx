@@ -6,10 +6,69 @@ import { useDisclosure } from '../ui/disclosure';
 import { BrandMark } from './brand_mark';
 import { ACCOUNT_PATH } from './nav_paths';
 import { NavEntry } from './nav_entry';
-import { useSessionNav } from './session_nav';
+import type { SessionNav } from './session_nav';
+import type { TrailLevel } from './trail_model';
+import { TrailTitleText, useTrailShape } from './trail_names';
 
-export function TrailBar() {
-  const session = useSessionNav();
+export function TrailLevels({ levels }: { readonly levels: readonly TrailLevel[] }) {
+  return (
+    <ol className="lg-trail__levels">
+      {levels.map((level, index) => {
+        const current = index === levels.length - 1;
+        if (current || level.to === undefined) {
+          return (
+            <li key={index} className="lg-trail__level lg-trail__level--current">
+              <h1
+                className="lg-trail__title"
+                aria-current="page"
+                title={level.label}
+                data-testid={
+                  level.entity?.kind === 'sheet' && level.live === true ? 'sheet-name' : undefined
+                }
+              >
+                <TrailTitleText
+                  label={level.label}
+                  hostsSheetName={level.entity?.kind === 'sheet'}
+                />
+              </h1>
+            </li>
+          );
+        }
+        return (
+          <li key={index} className="lg-trail__level">
+            <NavEntry
+              path={level.to}
+              className="lg-trail__link lg-trail__parent"
+              title={level.label}
+            >
+              {level.label}
+            </NavEntry>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function TrailPath() {
+  const shape = useTrailShape();
+  if (shape.kind === 'roots') {
+    return (
+      <div className="lg-trail__trail">
+        <NavEntry path={SHEETS_PATH} className="lg-trail__link">
+          {message('nav.sheets')}
+        </NavEntry>
+        <NavEntry path={CAMPAIGNS_PATH} className="lg-trail__link">
+          {message('nav.campaigns')}
+        </NavEntry>
+      </div>
+    );
+  }
+  const levels = shape.kind === 'single' ? [shape.level] : shape.levels;
+  return <TrailLevels levels={levels} />;
+}
+
+export function TrailBar({ session }: { readonly session: SessionNav }) {
   const markTrigger = useRef<HTMLButtonElement>(null);
   const markPanel = useRef<HTMLDivElement>(null);
   const mark = useDisclosure(markTrigger, markPanel);
@@ -63,14 +122,7 @@ export function TrailBar() {
 
         {session.authenticated && (
           <>
-            <div className="lg-trail__trail">
-              <NavEntry path={SHEETS_PATH} className="lg-trail__link">
-                {message('nav.sheets')}
-              </NavEntry>
-              <NavEntry path={CAMPAIGNS_PATH} className="lg-trail__link">
-                {message('nav.campaigns')}
-              </NavEntry>
-            </div>
+            <TrailPath />
 
             <div className="lg-trail__name-wrap">
               <button

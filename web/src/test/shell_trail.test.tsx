@@ -319,6 +319,17 @@ describe('trail bar styles', () => {
   });
 });
 
+describe('trail bar: the levels truncate and never wrap', () => {
+  it('Edge: a 100-character level title ellipses on one line and its parents shrink first', () => {
+    const title = ruleBody(shellCss, '.lg-trail__title');
+    expect(title).toContain('white-space: nowrap');
+    expect(title).toContain('overflow: hidden');
+    expect(title).toContain('text-overflow: ellipsis');
+    expect(ruleBody(shellCss, '.lg-trail__parent')).toContain('flex: 0 100 auto');
+    expect(ruleBody(shellCss, '.lg-trail__level--current')).toContain('flex: 0 1 auto');
+  });
+});
+
 type AccountReply = (call: number) => Promise<HttpResponse> | HttpResponse;
 
 function accountClient(reply: AccountReply) {
@@ -463,5 +474,41 @@ describe('trail bar: focus moves between the two menus', () => {
       within(panelOf(markTrigger())).getByRole('link', { name: message('nav.sheets') }),
     ).toHaveFocus();
     expect(markTrigger()).not.toHaveFocus();
+  });
+});
+
+describe('trail bar: the account name survives a breakpoint change', () => {
+  it('Edge: crossing 640 px keeps the name and makes no second profile request', async () => {
+    const { client, accountUrls } = accountClient(() => profile('alice'));
+    renderApp('/not-a-screen', { client });
+    await waitFor(() => expect(nameTrigger()).toHaveTextContent('alice'));
+
+    act(() => setViewportWidth(390));
+    await waitForAccountSettled();
+    act(() => setViewportWidth(1280));
+    await waitForAccountSettled();
+
+    expect(nameTrigger()).toHaveTextContent('alice');
+    expect(accountUrls).toHaveLength(1);
+  });
+});
+
+describe('trail bar: a screen title appears once, in the bar', () => {
+  it('Happy path: a not-found screen shows its single level as the only h1 at 1280 px', () => {
+    renderApp('/not-a-screen');
+    const headings = document.querySelectorAll('h1');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent(message('notFound.title'));
+    expect(headings[0]?.closest('nav')).toBe(trailBar());
+    expect(headings[0]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('Edge: at 390 px the same title is the only h1, inside the compact bar', () => {
+    setViewportWidth(390);
+    renderApp('/not-a-screen');
+    const headings = document.querySelectorAll('h1');
+    expect(headings).toHaveLength(1);
+    expect(headings[0]).toHaveTextContent(message('notFound.title'));
+    expect(headings[0]).toHaveClass('lg-nav__title');
   });
 });

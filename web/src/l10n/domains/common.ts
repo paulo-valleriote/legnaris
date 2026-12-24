@@ -82,6 +82,9 @@ export const commonMessages = {
 
   'nav.plans': 'Plans',
   'nav.campaigns': 'Campaigns',
+  'nav.sheetLevel': 'Sheet',
+  'nav.campaignLevel': 'Campaign',
+  'nav.generateLevel': 'Generate character',
 
   'ads.label': 'Advertisement',
 

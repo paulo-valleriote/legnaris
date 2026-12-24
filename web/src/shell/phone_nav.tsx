@@ -8,7 +8,8 @@ import { BrandMark } from './brand_mark';
 import { ACCOUNT_PATH } from './nav_paths';
 import { NavEntry } from './nav_entry';
 import { AccountIcon, CampaignsIcon, PlansIcon, SheetIcon, SignOutIcon } from './nav_icons';
-import { useSessionNav } from './session_nav';
+import type { SessionNav } from './session_nav';
+import { TrailTitleText, useTrailShape } from './trail_names';
 
 function EntryContent({ label, icon }: { readonly label: string; readonly icon: ReactNode }) {
   return (
@@ -24,8 +25,15 @@ function EntryContent({ label, icon }: { readonly label: string; readonly icon: 
   );
 }
 
-export function PhoneNav() {
-  const session = useSessionNav();
+export function PhoneNav({ session }: { readonly session: SessionNav }) {
+  const shape = useTrailShape();
+  const current =
+    shape.kind === 'roots'
+      ? undefined
+      : shape.kind === 'single'
+        ? shape.level
+        : shape.levels[shape.levels.length - 1];
+  const title = current?.label ?? null;
   const menuTrigger = useRef<HTMLButtonElement>(null);
   const menuPanel = useRef<HTMLDivElement>(null);
   const menu = useDisclosure(menuTrigger, menuPanel);
@@ -38,10 +46,22 @@ export function PhoneNav() {
         <span className="lg-nav__mark" aria-hidden="true">
           <BrandMark />
         </span>
-        <span className="lg-nav__brand-text">
-          <span className="lg-nav__wordmark">{message('app.name')}</span>
-          <span className="lg-nav__tagline">{message('nav.tagline')}</span>
-        </span>
+        {title === null ? (
+          <span className="lg-nav__brand-text">
+            <span className="lg-nav__wordmark">{message('app.name')}</span>
+            <span className="lg-nav__tagline">{message('nav.tagline')}</span>
+          </span>
+        ) : (
+          <h1
+            className="lg-nav__title"
+            aria-current="page"
+            data-testid={
+              current?.entity?.kind === 'sheet' && current.live === true ? 'sheet-name' : undefined
+            }
+          >
+            <TrailTitleText label={title} hostsSheetName={current?.entity?.kind === 'sheet'} />
+          </h1>
+        )}
       </div>
 
       <button

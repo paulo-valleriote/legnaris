@@ -29,7 +29,7 @@ function JoinCard({ children, title, lead }: JoinCardProps) {
   return (
     <div className="lg-join">
       <section className="lg-join__card" aria-label={message('join.title')}>
-        {title === undefined ? null : <h1 className="lg-join__title">{title}</h1>}
+        {title === undefined ? null : <h2 className="lg-join__title">{title}</h2>}
         {lead === undefined ? null : <p className="lg-join__lead">{lead}</p>}
         {children}
       </section>

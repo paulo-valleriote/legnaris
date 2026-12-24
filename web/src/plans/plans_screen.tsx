@@ -350,7 +350,7 @@ export function PlansScreen() {
 
   return (
     <section className="lg-plans">
-      <PageHeader title={message('plans.title')} />
+      <PageHeader title={message('plans.title')} inTrail />
 
       {phase === 'activated' && plan.data !== undefined ? (
         <Notice tone="success" live="polite">
