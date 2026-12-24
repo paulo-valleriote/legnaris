@@ -7,10 +7,18 @@ interface NavEntryProps {
   readonly className: string;
   readonly onActivate?: () => void;
   readonly title?: string;
+  readonly ariaLabel?: string;
   readonly children: ReactNode;
 }
 
-export function NavEntry({ path, className, onActivate, title, children }: NavEntryProps) {
+export function NavEntry({
+  path,
+  className,
+  onActivate,
+  title,
+  ariaLabel,
+  children,
+}: NavEntryProps) {
   const navigate = useNavigate();
 
   return (
@@ -19,6 +27,7 @@ export function NavEntry({ path, className, onActivate, title, children }: NavEn
       className={className}
       to={path}
       title={title}
+      aria-label={ariaLabel}
       onClick={(event) => {
         onActivate?.();
         if (!leaveIsGuarded()) {

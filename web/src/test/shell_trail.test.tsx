@@ -512,7 +512,7 @@ describe('trail bar: a screen title appears once, in the bar', () => {
     const headings = document.querySelectorAll('h1');
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent(message('notFound.title'));
-    expect(headings[0]).toHaveClass('lg-nav__title');
+    expect(headings[0]).toHaveClass('lg-trail__title');
   });
 });
 

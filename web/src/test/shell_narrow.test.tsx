@@ -38,7 +38,7 @@ function rule(block: string, selector: string): string {
   return block.match(new RegExp(`(?:^|\\n)\\s*${escaped}\\s*\\{([^}]*)\\}`))?.[1] ?? '';
 }
 
-describe('narrow shell: the navigation becomes a compact top bar', () => {
+describe('narrow shell: the trail becomes a compact top bar', () => {
   const shellCss = readCss('../shell/shell.css');
   const narrow = mediaBlock(shellCss, NARROW_QUERY);
 
@@ -60,22 +60,29 @@ describe('narrow shell: the navigation becomes a compact top bar', () => {
     expect(grid).not.toContain('--lg-size-nav-min');
   });
 
-  it('Edge: the navigation is one bar on 16 px gutters with the menu trigger at the trailing edge', () => {
-    const nav = rule(narrow, '.lg-nav');
+  it('Edge: the trail bar is in flow, not sticky, on phones', () => {
+    const bar = rule(narrow, '.lg-nav.lg-trail');
 
-    expect(nav).toContain('var(--lg-space-16)');
-    expect(nav).toContain('position: relative');
-    expect(nav).not.toContain('flex-flow: row wrap');
+    expect(bar).toContain('position: relative');
+    expect(bar).toContain('top: auto');
+    expect(bar).toContain('var(--lg-space-16)');
   });
 
-  it('Edge: the navigation destinations sit behind the menu trigger, not in the bar', () => {
-    expect(rule(narrow, '.lg-nav__menu')).toContain('position: absolute');
-    expect(rule(narrow, '.lg-nav__menu-toggle')).toContain('margin-left: auto');
+  it('Edge: the hamburger and its floating menu are gone', () => {
+    expect(shellCss).not.toContain('lg-nav__menu');
+    expect(shellCss).not.toContain('lg-nav__link');
   });
 
-  it('Edge: every navigation control keeps the control height', () => {
-    expect(rule(shellCss, '.lg-nav__link')).toContain('min-height: var(--lg-size-control)');
-    expect(rule(shellCss, '.lg-nav__action')).toContain('min-height: var(--lg-size-control)');
+  it('Edge: the back arrow, the chevron and the mark keep the control height', () => {
+    expect(rule(narrow, '.lg-trail__back')).toContain('height: var(--lg-size-control)');
+    expect(rule(narrow, '.lg-trail__switch--phone')).toContain('margin-inline-start: 0');
+    expect(rule(shellCss, '.lg-trail__switch')).toContain('height: var(--lg-size-control)');
+    expect(rule(shellCss, '.lg-trail__mark')).toContain('height: var(--lg-size-control)');
+  });
+
+  it('Edge: the username truncates before the current level does', () => {
+    expect(rule(narrow, '.lg-trail__name-label')).toContain('max-width: 6rem');
+    expect(rule(narrow, '.lg-trail__title--phone')).toContain('flex: 1 1 auto');
   });
 
   it('Edge: the content takes the full width on 16 px gutters', () => {
@@ -85,24 +92,14 @@ describe('narrow shell: the navigation becomes a compact top bar', () => {
     expect(content).not.toContain('var(--lg-space-48)');
   });
 
-  it('Edge: the top bar hides only the brand copy, so every menu entry keeps its label', () => {
-    expect(rule(narrow, '.lg-nav__brand-text')).toContain('display: none');
-    expect(narrow).not.toMatch(
-      /\.lg-nav__group-label,[^}]*\.lg-nav__icon,[^}]*\.lg-nav__chevron[^}]*display: none/,
+  it('Edge: the level switcher panel is full width under the bar and scrolls inside', () => {
+    const panel = rule(narrow, '.lg-switcher--phone');
+
+    expect(panel).toContain('inset-inline: 0');
+    expect(panel).toContain('border-radius: 0');
+    expect(rule(narrow, '.lg-switcher--phone .lg-switcher__search')).toContain(
+      'font-size: var(--lg-type-16)',
     );
-  });
-
-  it('Edge: the desktop grid is one column under the top bar, with no 200-240 px sidebar column', () => {
-    const grid = rule(shellCss, '.lg-shell');
-
-    expect(grid).toContain('grid-template-columns: minmax(0, 1fr)');
-    expect(grid).not.toContain('--lg-size-nav-min');
-  });
-
-  it('Edge: the navigation controls are the control height at every width and pointer', () => {
-    expect(rule(shellCss, '.lg-nav__link')).toContain('min-height: var(--lg-size-control)');
-    expect(rule(shellCss, '.lg-nav__action')).toContain('min-height: var(--lg-size-control)');
-    expect(shellCss).not.toContain('pointer: coarse');
   });
 
   it.each([320, 390, 639])(
@@ -116,7 +113,7 @@ describe('narrow shell: the navigation becomes a compact top bar', () => {
 
       expect(nav.compareDocumentPosition(main) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       expect(screen.queryByRole('complementary')).not.toBeInTheDocument();
-      expect(within(nav).getByRole('button', { name: 'Menu' })).toBeInTheDocument();
+      expect(within(nav).getByRole('button', { name: 'Workspace menu' })).toBeInTheDocument();
     },
   );
 });

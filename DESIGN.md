@@ -152,15 +152,26 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   rows of one `--lg-size-control` line each, the name truncating and the detail (summary, CR or role) at the
   trailing edge in `--lg-type-12`, muted. The current row keeps the raised layer and a semibold name, with
   no icon. The panel stays inside the viewport and scrolls inside itself.
-- **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
-  the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
-  (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,
-  Account and Sign out) open in one floating panel on the surface layer, `--lg-space-16` in from
-  each edge, just under the bar, with `--lg-radius-md`, `--lg-shadow-2` and a `70dvh` scroll cap.
-  The panel is the only overlay the shell draws; the bar stays a grid row above the content, so
-  nothing overlaps until the panel opens. The current item keeps the raised layer and an accent
-  underline, labels are text only, and every control keeps the `--lg-size-control` height. Opening
-  moves focus into the panel; Escape or a tap outside closes it and returns focus to the button.
+- **Level switcher on a phone (below 640 px).** The chevron always shows on a sheet or campaign level, even
+  with no sibling, because it holds the destinations. It opens the same `SwitcherPanel` full width under the
+  bar (`inset-inline: 0`, square corners, `--lg-shadow-2`), its top at the bar's bottom edge and its height
+  capped by the visual viewport, so an open on-screen keyboard or a landscape phone scrolls the list inside
+  the panel. Rows are `--lg-size-control` high. The order is the siblings first (search, then the groups),
+  a hairline, then the destinations: `Back to <parent>` (the parent level's name), Sheets, Campaigns and
+  Account. Sheets or Campaigns already named by the back row is not repeated. Destinations are never
+  filtered by the search and stay visible while siblings load, fail or match nothing. A Player on a campaign
+  sheet, and a role that is loading or failed, get the destinations only and no list request, so the search
+  field is not drawn. The panel focuses its listbox rather than the search field, so the keyboard does not
+  open over the list on a phone; the search input is 16 px so iOS does not zoom.
+- **Below 640 px the trail is a compact top bar.** The same `nav`, in flow rather than sticky, with no
+  hamburger. A root screen (Sheets, Campaigns) shows the mark menu, the two root links as text and the name
+  menu. An inner screen shows only a back arrow to the parent (a link through the leave guard, named
+  `Back to <parent>`), the current level as the h1 and the chevron: no mark and no name menu, so the level
+  name takes all the free space before it is truncated. A task screen such as Generate shows only the back
+  arrow and the title. A single-level screen (Account, Plans, Join, Not found) has no parent, so it keeps the
+  mark menu and the name menu around its title. Every control is `--lg-size-control` high, the username
+  truncates at 6 rem, and nothing scrolls horizontally at 320 px. A sheet's inline-edited name stays editable
+  in the bar without changing its height. A resize across 640 px closes any open panel or menu.
   The breakpoint is `40rem` because a media query cannot read a token and the literal scan forbids
   pixel values.
 - **Content keeps a minimum width** (`--lg-size-content-min`, 320 px) and a readable measure
@@ -282,9 +293,9 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   hairline divider between groups. No zebra striping.
 - **Navigation.** A persistent top bar: the brand mark and a workspace menu, the root links as text
   with the current one on the raised layer, and the name menu at the trailing edge. Below 640 px it is
-  the compact top bar described under "Spacing and layout": the brand mark and one menu button, with the
-  destinations and the session control in a floating panel on the surface layer. Its controls are
-  `--lg-size-control` high at every width and pointer. There is no theme switch: the signed-in app is
+  the compact trail bar described under "Spacing and layout": the mark, the back arrow, the level and the
+  chevron, with the name menu at the trailing edge. Its controls are `--lg-size-control` high at every
+  width and pointer. There is no theme switch: the signed-in app is
   always dark.
 - **Dialog / overlay.** `--lg-shadow-3` on the surface layer, `--lg-radius-lg`, the
   `--lg-color-overlay` scrim with an inset of `--lg-space-16`, so a full-height dialog never touches
@@ -327,7 +338,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   the header and `titleId` on the `h1`, so a region outside the header can name itself by the page
   title. The back link is a router `Link`.
 - **Icons.** One module, `web/src/ui/icons.tsx`, exports the named glyphs (`ChevronRight`, `ChevronLeft`/`Back`,
-  `ChevronDown`, `Close`, `Plus`, `Minus`, `Pencil`, `ArrowRight`/`Open`, `Check`, `Dice`, `Menu`).
+  `ChevronDown`, `Close`, `Plus`, `Minus`, `Pencil`, `ArrowRight`/`Open`, `Check`, `Dice`).
   Every glyph is a 24-unit viewBox, stroke `1.6`, `currentColor`, `aria-hidden` and sized in `em`
   (or a token), so colour and size come from the text it sits in. An icon-only control is always
   named by `aria-label`.

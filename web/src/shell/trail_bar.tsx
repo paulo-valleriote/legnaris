@@ -1,13 +1,15 @@
 import { useId, useRef } from 'react';
 import { CAMPAIGNS_PATH, PLANS_PATH, SHEETS_PATH } from '../app/routes';
-import { message } from '../l10n/strings';
-import { ChevronDownIcon } from '../ui/icons';
+import { message, messageWith } from '../l10n/strings';
+import { ChevronDownIcon, ChevronLeftIcon } from '../ui/icons';
 import { useDisclosure } from '../ui/disclosure';
 import { BrandMark } from './brand_mark';
 import { ACCOUNT_PATH } from './nav_paths';
 import { NavEntry } from './nav_entry';
 import type { SessionNav } from './session_nav';
 import { campaignOfSheet, switchableEntity } from './trail_model';
+import { phoneDestinations } from './trail_destinations';
+import { PhoneSwitcher } from './trail_phone_switcher';
 import type { TrailLevel } from './trail_model';
 import { LevelSwitcher } from './trail_switcher';
 import { TrailTitleText, useTrailShape } from './trail_names';
@@ -78,7 +80,73 @@ function TrailPath() {
   return <TrailLevels levels={levels} />;
 }
 
-export function TrailBar({ session }: { readonly session: SessionNav }) {
+function PhoneTrailPath({ levels }: { readonly levels: readonly TrailLevel[] }) {
+  const current = levels[levels.length - 1];
+  const parent = levels.length >= 2 ? levels[levels.length - 2] : undefined;
+  const parentTo = parent?.to;
+  const destinations = phoneDestinations(levels, {
+    backTo: (name) => messageWith('trail.backTo', { name }),
+    sheets: message('nav.sheets'),
+    campaigns: message('nav.campaigns'),
+    account: message('nav.account'),
+  });
+  return (
+    <>
+      {parent !== undefined && parentTo !== undefined ? (
+        <NavEntry
+          path={parentTo}
+          className="lg-trail__back"
+          title={parent.label}
+          ariaLabel={messageWith('trail.backTo', { name: parent.label })}
+        >
+          <ChevronLeftIcon />
+        </NavEntry>
+      ) : null}
+      {current === undefined ? null : (
+        <h1
+          className="lg-trail__title lg-trail__title--phone"
+          tabIndex={-1}
+          aria-current="page"
+          title={current.label}
+          data-testid={
+            current.entity?.kind === 'sheet' && current.live === true ? 'sheet-name' : undefined
+          }
+        >
+          <TrailTitleText label={current.label} hostsSheetName={current.entity?.kind === 'sheet'} />
+        </h1>
+      )}
+      {current?.entity === undefined ? null : (
+        <PhoneSwitcher
+          entity={current.entity}
+          campaignId={campaignOfSheet(levels, levels.length - 1)}
+          destinations={destinations}
+        />
+      )}
+    </>
+  );
+}
+
+export function TrailBar({
+  session,
+  compact = false,
+}: {
+  readonly session: SessionNav;
+  readonly compact?: boolean;
+}) {
+  const shape = useTrailShape();
+  if (compact && shape.kind === 'path') {
+    return (
+      <nav className="lg-nav lg-trail" aria-label={message('nav.primaryLabel')}>
+        <div className="lg-trail__bar">
+          {session.authenticated ? <PhoneTrailPath levels={shape.levels} /> : null}
+        </div>
+      </nav>
+    );
+  }
+  return <FullTrailBar session={session} />;
+}
+
+function FullTrailBar({ session }: { readonly session: SessionNav }) {
   const markTrigger = useRef<HTMLButtonElement>(null);
   const markPanel = useRef<HTMLDivElement>(null);
   const mark = useDisclosure(markTrigger, markPanel);

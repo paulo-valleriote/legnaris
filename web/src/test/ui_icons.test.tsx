@@ -9,7 +9,6 @@ import {
   ChevronRightIcon,
   CloseIcon,
   DiceIcon,
-  MenuIcon,
   MinusIcon,
   OpenIcon,
   PencilIcon,
@@ -29,7 +28,6 @@ const ICONS = [
   ['Open', OpenIcon],
   ['Check', CheckIcon],
   ['Dice', DiceIcon],
-  ['Menu', MenuIcon],
 ] as const;
 
 describe('icon module', () => {

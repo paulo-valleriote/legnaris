@@ -24,12 +24,12 @@ import type { SiblingSource } from './trail_siblings';
 const VIEWPORT_GUTTER_PX = 16;
 const ANCHOR_GAP_PX = 4;
 
-interface SwitcherSpec {
+export interface SwitcherSpec {
   readonly triggerLabel: MessageKey;
   readonly copy: SwitcherCopy;
 }
 
-const SHEET_SWITCHER: SwitcherSpec = {
+export const SHEET_SWITCHER: SwitcherSpec = {
   triggerLabel: 'trail.switchSheet',
   copy: {
     searchLabel: message('trail.searchSheets'),
@@ -42,7 +42,7 @@ const SHEET_SWITCHER: SwitcherSpec = {
   },
 };
 
-const CAMPAIGN_SHEET_SWITCHER: SwitcherSpec = {
+export const CAMPAIGN_SHEET_SWITCHER: SwitcherSpec = {
   triggerLabel: 'trail.switchSheet',
   copy: {
     searchLabel: message('trail.searchSheets'),
@@ -55,7 +55,7 @@ const CAMPAIGN_SHEET_SWITCHER: SwitcherSpec = {
   },
 };
 
-const CAMPAIGN_SWITCHER: SwitcherSpec = {
+export const CAMPAIGN_SWITCHER: SwitcherSpec = {
   triggerLabel: 'trail.switchCampaign',
   copy: {
     searchLabel: message('trail.searchCampaigns'),

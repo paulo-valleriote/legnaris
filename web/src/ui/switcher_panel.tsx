@@ -28,6 +28,9 @@ export interface SwitcherPanelProps {
   readonly rootRef?: RefObject<HTMLDivElement | null>;
   readonly style?: CSSProperties;
   readonly className?: string;
+  readonly pinned?: SwitcherGroup;
+  readonly searchable?: boolean;
+  readonly autoFocusSearch?: boolean;
 }
 
 const NAVIGATION_KEYS = ['ArrowDown', 'ArrowUp', 'Home', 'End'];
@@ -69,6 +72,9 @@ export function SwitcherPanel({
   rootRef,
   style,
   className,
+  pinned,
+  searchable = true,
+  autoFocusSearch = true,
 }: SwitcherPanelProps) {
   const baseId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -78,15 +84,21 @@ export function SwitcherPanel({
   const [activeRowId, setActiveRowId] = useState<string | undefined>(undefined);
 
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (autoFocusSearch && searchable) {
+      inputRef.current?.focus();
+    } else {
+      listRef.current?.focus({ preventScroll: true });
+    }
+  }, [autoFocusSearch, searchable]);
 
   const visible = useMemo(() => filterGroups(groups, query), [groups, query]);
-  const rows = useMemo(() => flattenRows(visible), [visible]);
+  const pinnedGroups = useMemo(() => (pinned === undefined ? [] : [pinned]), [pinned]);
+  const rows = useMemo(() => flattenRows([...visible, ...pinnedGroups]), [visible, pinnedGroups]);
   const explicitIndex = rows.findIndex((row) => row.id === activeRowId);
   const currentIndex = rows.findIndex((row) => row.current);
-  const activeIndex =
-    rows.length === 0 ? -1 : explicitIndex === -1 ? Math.max(0, currentIndex) : explicitIndex;
+  const visibleRows = flattenRows(visible).length;
+  const defaultIndex = currentIndex === -1 && visibleRows > 0 ? 0 : currentIndex;
+  const activeIndex = explicitIndex === -1 ? defaultIndex : explicitIndex;
   const active = activeIndex === -1 ? undefined : rows[activeIndex];
 
   const optionId = (index: number) => `${baseId}-option-${index}`;
@@ -105,7 +117,7 @@ export function SwitcherPanel({
     }
   }, [activeId, query]);
 
-  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (event.nativeEvent.isComposing) {
       return;
     }
@@ -125,29 +137,57 @@ export function SwitcherPanel({
   };
 
   const indexOf = new Map(rows.map((row, index) => [row.id, index]));
+  const renderRow = (row: SwitcherRow) => {
+    const index = indexOf.get(row.id) ?? -1;
+    const isActive = index === activeIndex;
+    return (
+      <button
+        key={row.id}
+        type="button"
+        tabIndex={-1}
+        data-row-id={row.id}
+        id={optionId(index)}
+        role="option"
+        aria-selected={row.current}
+        aria-current={row.current ? 'true' : undefined}
+        className={classes(
+          'lg-switcher__option',
+          isActive && 'lg-switcher__option--active',
+          row.current && 'lg-switcher__option--current',
+        )}
+        onClick={() => onChoose(row)}
+      >
+        <RowLabel row={row} />
+      </button>
+    );
+  };
+  const nothingListed =
+    status === 'ready' && visibleRows === 0 && (pinned === undefined || query.trim() !== '');
 
   return (
     <div ref={rootRef} className={classes('lg-switcher', className)} style={style}>
-      <input
-        ref={inputRef}
-        type="text"
-        role="combobox"
-        className="lg-switcher__search"
-        aria-label={copy.searchLabel}
-        placeholder={copy.searchLabel}
-        aria-autocomplete="list"
-        aria-expanded="true"
-        aria-controls={listboxId}
-        aria-activedescendant={active === undefined ? undefined : optionId(activeIndex)}
-        autoComplete="off"
-        spellCheck={false}
-        value={query}
-        onChange={(event) => {
-          setQuery(event.target.value);
-          setActiveRowId(undefined);
-        }}
-        onKeyDown={onKeyDown}
-      />
+      {searchable ? (
+        <input
+          ref={inputRef}
+          type="text"
+          role="combobox"
+          className="lg-switcher__search"
+          aria-label={copy.searchLabel}
+          placeholder={copy.searchLabel}
+          aria-autocomplete="list"
+          aria-expanded="true"
+          aria-controls={listboxId}
+          aria-activedescendant={active === undefined ? undefined : optionId(activeIndex)}
+          autoComplete="off"
+          spellCheck={false}
+          value={query}
+          onChange={(event) => {
+            setQuery(event.target.value);
+            setActiveRowId(undefined);
+          }}
+          onKeyDown={onKeyDown}
+        />
+      ) : null}
       {status === 'loading' ? (
         <LoadingState className="lg-switcher__status" label={copy.loading} />
       ) : null}
@@ -159,13 +199,18 @@ export function SwitcherPanel({
           retryLabel={copy.retry}
         />
       ) : null}
+      {nothingListed ? (
+        <p className="lg-switcher__status lg-switcher__empty">{copy.noMatch}</p>
+      ) : null}
       <div
         ref={listRef}
         id={listboxId}
         role="listbox"
         tabIndex={-1}
         aria-label={copy.listLabel}
+        aria-activedescendant={active === undefined ? undefined : optionId(activeIndex)}
         className="lg-switcher__list"
+        onKeyDown={onKeyDown}
         onMouseMove={(event) => {
           const id = rowIdAt(event.target);
           if (id !== undefined && id !== active?.id) {
@@ -181,33 +226,22 @@ export function SwitcherPanel({
               <div id={headingId} role="presentation" className="lg-switcher__group">
                 {group.title}
               </div>
-              {group.rows.map((row) => {
-                const index = indexOf.get(row.id) ?? -1;
-                const isActive = index === activeIndex;
-                return (
-                  <button
-                    key={row.id}
-                    type="button"
-                    tabIndex={-1}
-                    data-row-id={row.id}
-                    id={optionId(index)}
-                    role="option"
-                    aria-selected={row.current}
-                    aria-current={row.current ? 'true' : undefined}
-                    className={classes(
-                      'lg-switcher__option',
-                      isActive && 'lg-switcher__option--active',
-                      row.current && 'lg-switcher__option--current',
-                    )}
-                    onClick={() => onChoose(row)}
-                  >
-                    <RowLabel row={row} />
-                  </button>
-                );
-              })}
+              {group.rows.map(renderRow)}
             </div>
           );
         })}
+        {pinned !== undefined && pinned.rows.length > 0 ? (
+          <div
+            role="group"
+            aria-label={pinned.title}
+            className={classes(
+              'lg-switcher__pinned',
+              visibleRows > 0 && 'lg-switcher__pinned--ruled',
+            )}
+          >
+            {pinned.rows.map(renderRow)}
+          </div>
+        ) : null}
       </div>
       {status === 'ready' && partial ? (
         <ErrorState
@@ -216,9 +250,6 @@ export function SwitcherPanel({
           onRetry={onRetry}
           retryLabel={copy.retry}
         />
-      ) : null}
-      {status === 'ready' && rows.length === 0 ? (
-        <p className="lg-switcher__status lg-switcher__empty">{copy.noMatch}</p>
       ) : null}
     </div>
   );

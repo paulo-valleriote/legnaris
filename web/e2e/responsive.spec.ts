@@ -92,40 +92,47 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
       }
     });
 
-    test(`the navigation collapses behind one menu button on ${phone.name}`, async ({ page }) => {
+    test(`the trail bar has no hamburger and keeps its controls on ${phone.name}`, async ({
+      page,
+    }) => {
       await page.setViewportSize({ width: phone.width, height: phone.height });
-      await page.goto('/');
+      await page.goto(`/sheets/${SHEET_ID}`);
 
       const nav = page.getByRole('navigation', { name: 'Primary' });
       const navBox = await nav.boundingBox();
       const mainBox = await page.getByRole('main').boundingBox();
       expect(navBox!.width).toBe(phone.width);
       expect(navBox!.y + navBox!.height).toBeLessThanOrEqual(mainBox!.y);
+      await expect(nav.getByRole('button', { name: 'Menu', exact: true })).toHaveCount(0);
+      await expect(nav.getByRole('button', { name: 'Switch sheet' })).toBeVisible();
+      await expect(nav.getByRole('button', { name: 'Workspace menu' })).toHaveCount(0);
 
-      const trigger = nav.getByRole('button', { name: 'Menu' });
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      const triggerBox = await trigger.boundingBox();
-      expect(triggerBox!.width).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
-      expect(triggerBox!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
-      expect(triggerBox!.x + triggerBox!.width).toBeLessThanOrEqual(phone.width);
-
-      await trigger.click();
-      await expect(trigger).toHaveAttribute('aria-expanded', 'true');
-      const panelId = await trigger.getAttribute('aria-controls');
-      const panel = page.locator(`[id="${panelId}"]`);
       for (const control of [
-        panel.getByRole('link', { name: 'Sheets' }),
-        panel.getByRole('button', { name: 'Sign out' }),
+        nav.getByRole('link', { name: /^Back to / }),
+        nav.getByRole('button', { name: 'Switch sheet' }),
       ]) {
         await expect(control).toBeVisible();
         const box = await control.boundingBox();
         expect(box!.height).toBeGreaterThanOrEqual(CONTROL_HEIGHT);
         expect(box!.x + box!.width).toBeLessThanOrEqual(phone.width);
       }
+    });
+
+    test(`the level switcher opens full width on ${phone.name}`, async ({ page }) => {
+      await page.setViewportSize({ width: phone.width, height: phone.height });
+      await page.goto(`/sheets/${SHEET_ID}`);
+
+      const chevron = page.getByRole('button', { name: 'Switch sheet' });
+      await chevron.click();
+      await expect(chevron).toHaveAttribute('aria-expanded', 'true');
+      const panel = page.locator('.lg-switcher--phone');
+      await expect(panel.getByRole('option', { name: 'Account' })).toBeVisible();
+      const box = await panel.boundingBox();
+      expect(box!.width).toBe(phone.width);
 
       await page.keyboard.press('Escape');
-      await expect(trigger).toHaveAttribute('aria-expanded', 'false');
-      await expect(trigger).toBeFocused();
+      await expect(chevron).toHaveAttribute('aria-expanded', 'false');
+      await expect(chevron).toBeFocused();
     });
 
     test(`the sheet title starts within the first 80 px on ${phone.name}`, async ({ page }) => {
