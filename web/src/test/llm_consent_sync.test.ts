@@ -1,5 +1,6 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import rawConsent from '../generate/llm_consent.json';
 import { CONSENT_VERSION, consentDisclosure } from '../generate/llm_consent';
 
 const webCopyPath = new URL('../generate/llm_consent.json', import.meta.url);
@@ -29,5 +30,14 @@ describe('LLM consent disclosure (LGN-228)', () => {
       return;
     }
     expect(readJson(webCopyPath)).toEqual(readJson(sourcePath));
+  });
+
+  it('Happy path: each locale carries four summary lines and six detail points', () => {
+    for (const locale of Object.values(rawConsent.locales)) {
+      expect(locale.summary).toHaveLength(4);
+      expect(locale.points).toHaveLength(6);
+    }
+    expect(consentDisclosure().summary).toHaveLength(4);
+    expect(consentDisclosure().points).toHaveLength(6);
   });
 });

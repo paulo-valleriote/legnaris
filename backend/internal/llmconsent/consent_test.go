@@ -46,6 +46,7 @@ func TestCheckConsent(t *testing.T) {
 		{name: "Edge: timestamp without version is refused", record: llmconsent.Record{At: &fixedNow}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
 		{name: "Edge: version without timestamp is refused", record: llmconsent.Record{Version: llmconsent.Version}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
 		{name: "Edge: outdated version is refused", record: consentedAt("0"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Error: consent to version 3 is refused after the summary change", record: consentedAt("3"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
 		{name: "Happy path: current version passes", record: consentedAt(llmconsent.Version)},
 	}
 
@@ -76,7 +77,8 @@ func TestService_Grant(t *testing.T) {
 		{name: "Edge: a Free account is refused with PLAN_UPGRADE_REQUIRED", version: llmconsent.Version, plan: plan.Free, wantCode: apperr.CodePlanUpgradeRequired},
 		{name: "Edge: empty version is a bad request", version: "", plan: plan.Paid, wantCode: apperr.CodeInvalidRequest},
 		{name: "Edge: outdated version is a validation error", version: "0", plan: plan.Paid, wantCode: apperr.CodeValidation},
-		{name: "Edge: future version is a validation error", version: "4", plan: plan.Paid, wantCode: apperr.CodeValidation},
+		{name: "Edge: future version is a validation error", version: "5", plan: plan.Paid, wantCode: apperr.CodeValidation},
+		{name: "Error: granting version 3 is a version mismatch after the summary change", version: "3", plan: plan.Paid, wantCode: apperr.CodeValidation},
 		{name: "Edge: retired version 1 is a validation error", version: "1", plan: plan.Paid, wantCode: apperr.CodeValidation},
 		{name: "Error: a missing plan owner is not found", version: llmconsent.Version, plan: plan.Paid, planErr: user.ErrUserNotFound, wantCode: apperr.CodeNotFound},
 		{name: "Error: a plan lookup failure is returned", version: llmconsent.Version, plan: plan.Paid, planErr: errStore, wantErr: errStore},
@@ -192,6 +194,7 @@ func TestService_Gate(t *testing.T) {
 	}{
 		{name: "Edge: user without consent is refused", record: llmconsent.Record{}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
 		{name: "Edge: outdated consent is refused", record: consentedAt("0"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Error: consent to version 3 must be given again", record: consentedAt("3"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
 		{name: "Error: missing user is not found", fetchErr: llmconsent.ErrUserNotFound, wantErr: true, wantCode: apperr.CodeNotFound},
 		{name: "Error: store failure is not an apperr", fetchErr: errStore, wantErr: true},
 		{name: "Happy path: current consent passes", record: consentedAt(llmconsent.Version)},

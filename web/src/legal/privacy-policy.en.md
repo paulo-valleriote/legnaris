@@ -2,7 +2,7 @@
   Legnaris privacy policy (general). AI generation: LGN-228, ADR 0008. Payments: LGN-222, ADR 0009.
   Location: docs/legal/privacy-policy.en.md (English). Portuguese: docs/legal/privacy-policy.pt-BR.md.
   The web copies in web/src/legal/ must stay byte-identical to these files.
-  The AI consent disclosure is docs/legal/llm-consent.json (version "3"); section 6 must stay consistent with it.
+  The AI consent disclosure is docs/legal/llm-consent.json (version "4"); section 6 must stay consistent with it.
   Bump the consent version only when the AI processors, model, region, retention or revocation path change.
   Status: FINAL (version 4, 2026-11-16).
 -->

@@ -10,6 +10,7 @@ export interface ConsentDisclosure {
   readonly version: string;
   readonly title: string;
   readonly intro: string;
+  readonly summary: readonly ConsentPoint[];
   readonly points: readonly ConsentPoint[];
   readonly detailsLinkText: string;
   readonly detailsUrl: string;
@@ -20,6 +21,7 @@ export interface ConsentDisclosure {
 interface RawLocale {
   readonly title: string;
   readonly intro: string;
+  readonly summary: readonly ConsentPoint[];
   readonly points: readonly ConsentPoint[];
   readonly details_link_text: string;
   readonly details_url: string;
@@ -41,16 +43,21 @@ function requireText(value: unknown, field: string): string {
   return value;
 }
 
+function decodePoints(points: readonly ConsentPoint[], field: string): ConsentPoint[] {
+  return points.map((point) => ({
+    heading: requireText(point.heading, `${field}.heading`),
+    body: requireText(point.body, `${field}.body`),
+  }));
+}
+
 function decodeDisclosure(data: RawDisclosure): ConsentDisclosure {
   const locale = data.locales.en;
   return {
     version: requireText(data.version, 'version'),
     title: requireText(locale.title, 'title'),
     intro: requireText(locale.intro, 'intro'),
-    points: locale.points.map((point) => ({
-      heading: requireText(point.heading, 'points.heading'),
-      body: requireText(point.body, 'points.body'),
-    })),
+    summary: decodePoints(locale.summary, 'summary'),
+    points: decodePoints(locale.points, 'points'),
     detailsLinkText: requireText(locale.details_link_text, 'details_link_text'),
     detailsUrl: requireText(locale.details_url, 'details_url'),
     acceptLabel: requireText(locale.accept_label, 'accept_label'),
