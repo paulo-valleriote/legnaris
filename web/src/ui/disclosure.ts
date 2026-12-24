@@ -9,10 +9,16 @@ export interface Disclosure {
 const FIRST_ITEM = 'a[href], button:not(:disabled)';
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
+export interface DisclosureOptions {
+  readonly focusFirst?: boolean;
+}
+
 export function useDisclosure(
   triggerRef: RefObject<HTMLButtonElement | null>,
   panelRef: RefObject<HTMLDivElement | null>,
+  options: DisclosureOptions = {},
 ): Disclosure {
+  const focusFirst = options.focusFirst ?? true;
   const [open, setOpen] = useState(false);
 
   const close = useCallback(
@@ -33,10 +39,12 @@ export function useDisclosure(
     }
     const panel = panelRef.current;
     const trigger = triggerRef.current;
-    panel?.querySelector<HTMLElement>(FIRST_ITEM)?.focus();
+    if (focusFirst) {
+      panel?.querySelector<HTMLElement>(FIRST_ITEM)?.focus();
+    }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.isComposing) {
         event.preventDefault();
         setOpen(false);
         trigger?.focus();
@@ -58,7 +66,7 @@ export function useDisclosure(
       document.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('click', onClick);
     };
-  }, [open, panelRef, triggerRef]);
+  }, [open, panelRef, triggerRef, focusFirst]);
 
   return { open, toggle, close };
 }

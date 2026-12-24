@@ -36,12 +36,13 @@ export interface GmSheetSnapshot {
   readonly etag: string | undefined;
 }
 
-export function useCampaigns() {
+export function useCampaigns(enabled = true) {
   const client = useApiClient();
 
   return useQuery({
     queryKey: CAMPAIGNS_QUERY_KEY,
     queryFn: () => client.listCampaigns(),
+    enabled,
     retry: false,
   });
 }

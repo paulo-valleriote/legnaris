@@ -147,6 +147,11 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   their own band heights below it. The campaign chat docks from `--lg-nav-offset` to the bottom edge, so
   the bar stays whole across the page; its layer (18) sits under the bar (20), so the workspace and name
   menus paint over it, and dialogs stay above both.
+- **Level switcher.** A sheet or campaign level carries a chevron, a separate `--lg-size-control` button
+  after the name. It opens a panel up to `22rem` wide on the surface layer: a search field, then grouped
+  rows of one `--lg-size-control` line each, the name truncating and the detail (summary, CR or role) at the
+  trailing edge in `--lg-type-12`, muted. The current row keeps the raised layer and a semibold name, with
+  no icon. The panel stays inside the viewport and scrolls inside itself.
 - **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
   the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
   (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,

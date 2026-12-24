@@ -131,6 +131,10 @@ html:has(.lg-shell) {
   min-width: 0;
 }
 
+.lg-trail__level:has(.lg-trail__switch):not(.lg-trail__level--current) {
+  min-width: calc(4 * var(--lg-size-control));
+}
+
 .lg-trail__level--current {
   flex: 0 1 auto;
   min-width: 0;
@@ -140,6 +144,10 @@ html:has(.lg-shell) {
   content: '/';
   flex: none;
   color: var(--lg-color-text-muted);
+}
+
+.lg-trail__level:has(.lg-trail__switch) + .lg-trail__level::before {
+  margin-inline-start: var(--lg-space-4);
 }
 
 .lg-trail__parent {
@@ -168,6 +176,34 @@ html:has(.lg-shell) {
   font-weight: var(--lg-font-weight-semibold);
   line-height: var(--lg-line-tight);
   color: var(--lg-color-text);
+}
+
+.lg-trail__switch {
+  display: grid;
+  flex: none;
+  margin-inline-start: var(--lg-space-4);
+  place-items: center;
+  width: var(--lg-size-control);
+  height: var(--lg-size-control);
+  padding: 0;
+  border: 0;
+  border-radius: var(--lg-radius-md);
+  background-color: transparent;
+  color: var(--lg-color-text-muted);
+  cursor: pointer;
+  transition: background-color var(--lg-motion-180) var(--lg-ease-standard);
+}
+
+.lg-trail__switch:hover,
+.lg-trail__switch[aria-expanded='true'] {
+  background-color: var(--lg-color-surface-hover);
+  color: var(--lg-color-text);
+}
+
+.lg-trail__switch svg {
+  display: block;
+  width: var(--lg-space-16);
+  height: var(--lg-space-16);
 }
 
 .lg-trail__name-slot {

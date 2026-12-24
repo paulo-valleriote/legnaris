@@ -13,6 +13,7 @@ import type { AuthApi } from '../api/auth_api';
 import { createAuthSession, type AuthSession } from '../auth/auth_session';
 import { message } from '../l10n/strings';
 import { registerLeaveGuard } from '../shell/leave_guard';
+import { clearUserQueries } from '../library/session_data';
 import { renderApp } from './render';
 import { setViewportWidth } from './match_media';
 
@@ -417,6 +418,7 @@ describe('trail bar: the name menu shows the signed-in username', () => {
       authApi: { ...authApi, logout: () => Promise.resolve() },
       initialState: 'authenticated',
       initialAccessToken: 'alice-token',
+      clearUserCache: () => clearUserQueries(queryClient),
     });
     const view = renderApp('/', { client: first.client, queryClient, session });
     await waitFor(() => expect(nameTrigger()).toHaveTextContent('alice'));
