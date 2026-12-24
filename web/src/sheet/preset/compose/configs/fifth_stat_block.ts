@@ -161,7 +161,7 @@ export const fifthStatBlockConfig: PresetConfig = {
         'misc',
         'saveAbility',
         'saveMisc',
-        'saveDC',
+        'save',
       ],
       compact: true,
       tracks: ['minmax(8rem, 1.6fr)', '6rem', 'minmax(6rem, 1fr)', 'minmax(7rem, 1fr)', 'full'],

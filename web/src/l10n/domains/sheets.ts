@@ -319,7 +319,6 @@ export const sheetsMessages = {
   'record.rowLabel': '{list} {position}',
   'record.add': 'Add to {list}',
   'record.empty': 'No records yet.',
-  'record.saveLabel': 'Save (DC)',
   'record.atCapacity': 'At capacity ({count} of {capacity}).',
   'record.moveUp': 'Move {label} up',
   'record.moveDown': 'Move {label} down',

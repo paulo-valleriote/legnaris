@@ -49,6 +49,7 @@ function sheetList(
 const SAVE_CELL = 'save';
 const SAVE_GROUP = 'saveAbility';
 const SAVE_DC = 'saveDC';
+const SAVE_NONE = 'saveNone';
 const FULL_ROW = 'full';
 const SAVE_TRACK = 'minmax(7rem, 1fr)';
 
@@ -193,7 +194,7 @@ function SaveValue({
   const index = values.findIndex((value) => isSelected(value));
   const option = index === -1 ? undefined : options[index];
   const text =
-    option === undefined || dc === undefined || dc <= 0
+    option === undefined || option.name === SAVE_NONE || dc === undefined || dc <= 0
       ? message('sheet.play.noValue')
       : `${abilityAbbreviation(option.name)} DC ${dc}`;
 
@@ -256,13 +257,18 @@ function ExclusiveCell({
   readonly column: Extract<ListColumn, { kind: 'exclusive' }>;
 }) {
   const { store, editing } = usePresetContext();
-  const options = column.options.map((option) => ({
+  const shown = column.options.filter(
+    (option) => column.id !== SAVE_GROUP || option.name !== SAVE_NONE,
+  );
+  const options = shown.map((option) => ({
     path: `${recordKey}.${option.name}`,
     schema: option.schema,
   }));
-  const paths = options.map((option) => option.path);
+  const paths = column.options.map((option) => `${recordKey}.${option.name}`);
   const values = usePresetValues(paths);
-  const selected = options.find((_, index) => isSelected(values[index]))?.path;
+  const selected = shown
+    .map((option) => `${recordKey}.${option.name}`)
+    .find((path) => isSelected(values[paths.indexOf(path)]));
 
   return (
     <SheetExclusiveControl
@@ -271,11 +277,7 @@ function ExclusiveCell({
       controlId={`compose-${recordKey.replace(/[^a-zA-Z0-9_-]/g, '-')}-${column.id}`}
       onSelect={
         editing
-          ? (next) =>
-              store.setExclusive(
-                next === EXCLUSIVE_NONE_VALUE ? null : next,
-                options.map((option) => option.path),
-              )
+          ? (next) => store.setExclusive(next === EXCLUSIVE_NONE_VALUE ? null : next, paths)
           : undefined
       }
     />
@@ -393,7 +395,7 @@ function RecordCell({
         <span className="lg-compose-record__label">{columnLabel(column)}</span>
         <span className="lg-compose-record__control">
           {isRoll && attack !== undefined && readOnly ? (
-            <PlainModifier path={`${recordKey}.${column.name}`} label={columnLabel(column)} />
+            <PlainModifier path={`${recordKey}.${column.name}`} />
           ) : isRoll && attack !== undefined ? (
             <AttackRollValue
               recordKey={recordKey}
@@ -448,15 +450,11 @@ function PlainText({ path, className }: { readonly path: string; readonly classN
   return <span className={className}>{textValue(usePresetValue(path))}</span>;
 }
 
-function PlainModifier({ path, label }: { readonly path: string; readonly label: string }) {
+function PlainModifier({ path }: { readonly path: string }) {
   const modifier = numberValue(usePresetValue(path));
   const text =
     modifier === undefined ? message('sheet.play.noValue') : formatAttackModifier(modifier);
-  return (
-    <span className="lg-compose-record__roll" aria-label={label}>
-      {text}
-    </span>
-  );
+  return <span className="lg-compose-record__roll">{text}</span>;
 }
 
 function CellSlot({

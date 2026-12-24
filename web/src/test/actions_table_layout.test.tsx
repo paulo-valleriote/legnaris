@@ -22,14 +22,6 @@ function renderActions(editing: boolean) {
   openTab(message('sheet.tabs.actions'));
 }
 
-function rowLabels(section: string): string[] {
-  return [
-    ...(document
-      .querySelectorAll(`[data-preset-section="${section}"] .lg-compose-record__row`)[0]
-      ?.querySelectorAll('.lg-compose-record__cell') ?? []),
-  ].map((cell) => cell.querySelector('.lg-compose-record__label')?.textContent ?? '');
-}
-
 function visualOrder(section: string): string[] {
   const headers = [
     ...(document.querySelectorAll(
