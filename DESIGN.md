@@ -752,8 +752,9 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
   The price is `--lg-type-24` bold in tabular figures with its period and note muted; the actions
   sit at the card's foot and fill the width below `40rem`. Refund lives below the cards behind a
   hairline, as plain text and one danger action, its outcome an inline status line. No comparison table, no "most popular" emphasis.
-- **Generate.** A single-column flow (prompt, consent, review); the consent dialog shows a four-line summary, then a ghost `Show all details` toggle that reveals the full blocks with prose capped at `65ch`. The
-  prompt fields sit on the raised layer with a `--lg-color-border-strong` hairline and
+- **Generate.** A single-column flow (prompt, consent, review) with prose capped at `65ch`. The
+  consent dialog shows a four-line summary, then a ghost `Show all details` toggle that reveals
+  the full blocks; it opens collapsed every time. The prompt fields sit on the raised layer with a `--lg-color-border-strong` hairline and
   `--lg-radius-sm`; a counter `104/1000` in tabular figures trails the helper text and turns
   danger once it is too long; it is not a live region. A `Try:` row of pills (44px, wrapping)
   sits under the field, and a click on typed text asks "Replace what you wrote?" inline. A resumable generation is a
