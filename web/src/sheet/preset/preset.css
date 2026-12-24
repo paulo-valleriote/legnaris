@@ -476,3 +476,18 @@
   padding-block-start: var(--lg-space-16);
   border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }
+
+.lg-preset {
+  container: lg-preset / inline-size;
+}
+
+.lg-preset__columns--proportioned {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@container lg-preset (min-width: 40rem) {
+  .lg-preset__columns--proportioned {
+    grid-template-columns: var(--lg-columns-fractions);
+    column-gap: var(--lg-space-32);
+  }
+}

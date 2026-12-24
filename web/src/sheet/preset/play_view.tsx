@@ -71,9 +71,8 @@ function proportionStyle(proportions: readonly number[] | undefined): CSSPropert
     return undefined;
   }
   return {
-    gridTemplateColumns: proportions.map((fraction) => `minmax(0, ${fraction}fr)`).join(' '),
-    columnGap: 'var(--lg-space-32)',
-  };
+    '--lg-columns-fractions': proportions.map((fraction) => `minmax(0, ${fraction}fr)`).join(' '),
+  } as CSSProperties;
 }
 
 function LayoutBlock({
@@ -86,7 +85,11 @@ function LayoutBlock({
   readonly columnsClassName?: string;
 }) {
   if ('columns' in block) {
-    const className = ['lg-preset__columns', columnsClassName]
+    const className = [
+      'lg-preset__columns',
+      columnsClassName,
+      block.proportions === undefined ? undefined : 'lg-preset__columns--proportioned',
+    ]
       .filter((entry): entry is string => entry !== undefined)
       .join(' ');
     const columns = (

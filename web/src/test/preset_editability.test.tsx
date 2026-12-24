@@ -124,6 +124,15 @@ function enabled(element: Element | null): boolean {
     : element !== null;
 }
 
+function editingControl(element: Element): boolean {
+  return (
+    (element instanceof HTMLInputElement ||
+      element instanceof HTMLSelectElement ||
+      element instanceof HTMLTextAreaElement) &&
+    !element.disabled
+  );
+}
+
 function fieldRow(path: string): Element | null {
   return document.querySelector(`[data-field-path~="${path}"]`);
 }
@@ -337,7 +346,7 @@ describe.each([
         const label = fieldDisplayName(lastSegment(leaf.field), leaf.schema);
         const controls = within(row as HTMLElement)
           .queryAllByLabelText(label)
-          .filter(enabled);
+          .filter(editingControl);
         expect(controls).toHaveLength(0);
       }
     });

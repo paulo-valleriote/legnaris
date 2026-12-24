@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -18,6 +20,7 @@ const SHEET_ID = '01a14236-21c9-7546-945e-40c46d1fcd43';
 const ACTION_ID = 'r0123456789abcdef0123456789abcdef';
 
 const template = parseTemplateDetail(statBlockGolden.data);
+const PRESET_CSS = readFileSync(path.resolve(process.cwd(), 'src/sheet/preset/preset.css'), 'utf8');
 
 function statBlockSheet(overrides: Record<string, unknown> = {}) {
   return parseSheet({
@@ -411,12 +414,26 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Happy path: the columns use a 5 to 7 proportion with a 32 pixel gap', () => {
+  it('Happy path: the columns carry a 5 to 7 proportion that the container query applies', () => {
     play();
 
-    const columns = document.querySelector<HTMLElement>('.lg-preset__columns');
-    expect(columns?.style.gridTemplateColumns).toBe('minmax(0, 5fr) minmax(0, 7fr)');
-    expect(columns?.style.columnGap).toBe('var(--lg-space-32)');
+    const columns = document.querySelector<HTMLElement>('.lg-preset__columns--proportioned');
+    expect(columns).not.toBeNull();
+    expect(columns?.style.getPropertyValue('--lg-columns-fractions')).toBe(
+      'minmax(0, 5fr) minmax(0, 7fr)',
+    );
+    expect(PRESET_CSS).toMatch(
+      /@container lg-preset \(min-width: 40rem\) \{\s*\.lg-preset__columns--proportioned \{\s*grid-template-columns: var\(--lg-columns-fractions\);/,
+    );
+  });
+
+  it('Edge: a sheet narrower than two columns keeps one column through the container query', () => {
+    play();
+
+    expect(PRESET_CSS).toMatch(
+      /\.lg-preset__columns--proportioned \{\s*grid-template-columns: minmax\(0, 1fr\);/,
+    );
+    expect(document.querySelectorAll('.lg-preset__columns--proportioned')).toHaveLength(1);
   });
 
   it('Happy path: the roll mode sits in the header, not among the sections', () => {
