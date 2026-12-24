@@ -125,6 +125,7 @@ export interface PresetRecordTablePiece {
   readonly list: string;
   readonly columns?: readonly string[];
   readonly editColumns?: readonly string[];
+  readonly editRows?: readonly (readonly string[])[];
   readonly tracks?: readonly string[];
   readonly slots?: readonly number[];
   readonly compact?: true;
@@ -185,6 +186,7 @@ export interface PresetFieldsPiece {
   readonly summary?: string;
   readonly open?: boolean;
   readonly openWide?: true;
+  readonly balancedLabels?: true;
   readonly bare?: true;
 }
 

@@ -1429,6 +1429,10 @@
   justify-content: stretch;
 }
 
+.lg-compose-fields--balanced .lg-compose-fields__label {
+  flex: 1 1 0;
+}
+
 .lg-compose-fields__label {
   flex: 2 1 0;
   min-inline-size: 0;
@@ -2099,4 +2103,46 @@
   .lg-compose-record__cells > .lg-compose-record__cell:not(.lg-compose-record__cell--full) {
     order: var(--lg-cell-slot, 0);
   }
+}
+
+.lg-compose-record__row--form {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  inline-size: 100%;
+}
+
+.lg-compose-record__form {
+  display: flex;
+  flex: 1 1 auto;
+  inline-size: 100%;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lg-space-8);
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--lg-space-8) var(--lg-space-12);
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+
+.lg-compose-record__form-line > .lg-compose-record__cell {
+  flex: 1 1 8rem;
+  min-inline-size: 0;
+}
+
+.lg-compose-record__cell--number > .lg-compose-record__label {
+  text-align: end;
 }
