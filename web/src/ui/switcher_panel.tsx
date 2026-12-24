@@ -1,6 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, KeyboardEvent, ReactNode, RefObject } from 'react';
-import { CheckIcon } from './icons';
 import { ErrorState, LoadingState } from './state';
 import type { SwitcherGroup, SwitcherRow } from './switcher_rows';
 import { filterGroups, flattenRows, nextIndex } from './switcher_rows';
@@ -47,21 +46,14 @@ function rowIdAt(target: EventTarget | null): string | undefined {
 function RowLabel({ row }: { readonly row: SwitcherRow }): ReactNode {
   return (
     <>
-      <span className="lg-switcher__text">
-        <span className="lg-switcher__label" title={row.label}>
-          {row.label}
-        </span>
-        {row.detail === undefined ? null : (
-          <span className="lg-switcher__detail" title={row.detail}>
-            {row.detail}
-          </span>
-        )}
+      <span className="lg-switcher__label" title={row.label}>
+        {row.label}
       </span>
-      {row.current ? (
-        <span className="lg-switcher__check" aria-hidden="true">
-          <CheckIcon />
+      {row.detail === undefined ? null : (
+        <span className="lg-switcher__detail" title={row.detail}>
+          {row.detail}
         </span>
-      ) : null}
+      )}
     </>
   );
 }
@@ -80,6 +72,8 @@ export function SwitcherPanel({
 }: SwitcherPanelProps) {
   const baseId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const pointerMoved = useRef(false);
   const [query, setQuery] = useState('');
   const [activeRowId, setActiveRowId] = useState<string | undefined>(undefined);
 
@@ -96,6 +90,20 @@ export function SwitcherPanel({
   const active = activeIndex === -1 ? undefined : rows[activeIndex];
 
   const optionId = (index: number) => `${baseId}-option-${index}`;
+  const activeId = active?.id;
+
+  useEffect(() => {
+    if (activeId === undefined || pointerMoved.current) {
+      pointerMoved.current = false;
+      return;
+    }
+    const options = listRef.current?.querySelectorAll<HTMLElement>('[data-row-id]') ?? [];
+    for (const option of options) {
+      if (option.dataset['rowId'] === activeId) {
+        option.scrollIntoView?.({ block: 'nearest' });
+      }
+    }
+  }, [activeId, query]);
 
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.nativeEvent.isComposing) {
@@ -152,6 +160,7 @@ export function SwitcherPanel({
         />
       ) : null}
       <div
+        ref={listRef}
         id={listboxId}
         role="listbox"
         tabIndex={-1}
@@ -160,6 +169,7 @@ export function SwitcherPanel({
         onMouseMove={(event) => {
           const id = rowIdAt(event.target);
           if (id !== undefined && id !== active?.id) {
+            pointerMoved.current = true;
             setActiveRowId(id);
           }
         }}

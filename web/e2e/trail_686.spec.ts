@@ -128,6 +128,10 @@ test.describe('trail switcher: change sheet from the sheet level', () => {
 
     const scrolls = await list.evaluate((node) => node.scrollHeight > node.clientHeight);
     expect(scrolls).toBe(true);
+
+    await page.keyboard.press('ArrowUp');
+    await expect(page.locator('.lg-switcher__option--active')).toHaveText('Hero 59');
+    await expect(page.getByRole('option', { name: 'Hero 59' })).toBeInViewport({ ratio: 0.95 });
   });
 
   test('Edge: a lone sheet hides the chevron once the list is known, and focus moves to the sheet title', async ({

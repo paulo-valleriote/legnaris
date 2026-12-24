@@ -44,7 +44,7 @@ export function useDisclosure(
     }
 
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' && !event.isComposing) {
         event.preventDefault();
         setOpen(false);
         trigger?.focus();

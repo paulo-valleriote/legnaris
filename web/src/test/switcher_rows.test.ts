@@ -8,7 +8,7 @@ const groups: SwitcherGroup[] = [
     title: 'Characters',
     rows: [
       { id: 'a', label: 'Aelindra', detail: 'Elf ranger', href: '/sheets/a', current: true },
-      { id: 'b', label: 'Éowyn', href: '/sheets/b', current: false },
+      { id: 'b', label: '\u00c9owyn', href: '/sheets/b', current: false },
     ],
   },
   {
@@ -41,8 +41,8 @@ describe('switcher rows: search', () => {
   });
 
   it('Edge: an accented query folds to the same key as the plain name', () => {
-    expect(foldForSearch('Éowyn')).toBe('eowyn');
-    expect(foldForSearch('Ñandú')).toBe('nandu');
+    expect(foldForSearch('\u00c9owyn')).toBe('eowyn');
+    expect(foldForSearch('\u00d1and\u00fa')).toBe('nandu');
   });
 
   it('Edge: a group with no rows at all is dropped, and an empty list stays empty', () => {

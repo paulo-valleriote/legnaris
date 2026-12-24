@@ -180,7 +180,7 @@ function listbox(kind: 'sheets' | 'campaigns'): HTMLElement {
 
 const AELINDRA: SheetFixture = { id: 'c1', name: 'Aelindra', summary: 'Elf ranger, level 5' };
 const BRUNHILD: SheetFixture = { id: 'c2', name: 'Brunhild' };
-const EOWYN: SheetFixture = { id: 'c3', name: 'Éowyn Ashford', summary: 'Human fighter 3' };
+const EOWYN: SheetFixture = { id: 'c3', name: '\u00c9owyn Ashford', summary: 'Human fighter 3' };
 const GOBLIN: SheetFixture = { id: 'n1', name: 'Goblin Scout', summary: 'CR 1/4' };
 
 function seededEmpty(): QueryClient {
@@ -239,11 +239,11 @@ describe('trail switcher: own sheets from the sheet level', () => {
 
     await user.type(search('sheets'), 'EOWYN');
     expect(within(listbox('sheets')).getAllByRole('option')).toHaveLength(1);
-    expect(within(listbox('sheets')).getByRole('option', { name: /Éowyn/ })).toBeVisible();
+    expect(within(listbox('sheets')).getByRole('option', { name: /\u00c9owyn/ })).toBeVisible();
 
     await user.clear(search('sheets'));
     await user.type(search('sheets'), 'fighter');
-    expect(within(listbox('sheets')).getByRole('option', { name: /Éowyn/ })).toBeVisible();
+    expect(within(listbox('sheets')).getByRole('option', { name: /\u00c9owyn/ })).toBeVisible();
   });
 
   it('Happy path: arrows move the active row and Enter opens it', async () => {
@@ -269,6 +269,17 @@ describe('trail switcher: own sheets from the sheet level', () => {
     fireEvent.keyDown(search('sheets'), { key: 'Enter', isComposing: true });
 
     expect(pathnameNow()).toBe('/sheets/c1');
+    expect(listbox('sheets')).toBeVisible();
+  });
+
+  it('Edge: Escape during IME composition keeps the panel open', async () => {
+    const user = userEvent.setup();
+    mountTrail('/sheets/c1', fullBackend());
+    await openSheetSwitcher(user);
+    await waitFor(() => expect(within(listbox('sheets')).getAllByRole('option')).toHaveLength(4));
+
+    fireEvent.keyDown(search('sheets'), { key: 'Escape', isComposing: true });
+
     expect(listbox('sheets')).toBeVisible();
   });
 
