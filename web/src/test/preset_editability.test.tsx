@@ -124,13 +124,19 @@ function enabled(element: Element | null): boolean {
     : element !== null;
 }
 
-function editingControl(element: Element): boolean {
+const INTERACTIVE =
+  'input, select, textarea, button, [role="button"], [role="switch"], [role="spinbutton"], [role="checkbox"], [role="radio"], [role="combobox"], [role="slider"], [contenteditable]:not([contenteditable="false"])';
+
+function readoutOnly(element: Element): boolean {
   return (
-    (element instanceof HTMLInputElement ||
-      element instanceof HTMLSelectElement ||
-      element instanceof HTMLTextAreaElement) &&
-    !element.disabled
+    element.getAttribute('role') === 'group' &&
+    !element.matches(INTERACTIVE) &&
+    element.querySelector(INTERACTIVE) === null
   );
+}
+
+function editingControl(element: Element): boolean {
+  return !readoutOnly(element) && enabled(element);
 }
 
 function fieldRow(path: string): Element | null {

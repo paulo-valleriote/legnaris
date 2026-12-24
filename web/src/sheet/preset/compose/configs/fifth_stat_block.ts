@@ -44,6 +44,7 @@ const paths = (...list: string[]) => list.map((path) => ({ path }));
 
 export const fifthStatBlockConfig: PresetConfig = {
   templateId: 'fifth_stat_block_v1',
+  narrowBelowWidth: 832,
   header: { name: 'identity.name', trailing: 'rollMode' },
   pieces: [
     {

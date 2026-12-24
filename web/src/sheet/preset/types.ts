@@ -40,6 +40,7 @@ export interface SheetPreset {
   readonly sections: readonly PresetSection[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
+  readonly narrowBelowWidth?: number;
   readonly tabs?: readonly PresetTab[];
   readonly defaultTab?: string;
   readonly columnsClassName?: string;
