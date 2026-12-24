@@ -2094,3 +2094,9 @@
 .lg-compose-record--stacked .lg-compose-record__label {
   display: none;
 }
+
+@media (min-width: 40.01rem) {
+  .lg-compose-record__cells > .lg-compose-record__cell:not(.lg-compose-record__cell--full) {
+    order: var(--lg-cell-slot, 0);
+  }
+}

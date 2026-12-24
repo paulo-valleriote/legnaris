@@ -170,7 +170,7 @@ function cellPlacement(cell: DisplayCell): CSSProperties | undefined {
   if (cell.track === FULL_ROW) {
     return { gridColumn: '1 / -1' };
   }
-  return cell.slot === undefined ? undefined : { gridColumn: cell.slot };
+  return cell.slot === undefined ? undefined : ({ '--lg-cell-slot': cell.slot } as CSSProperties);
 }
 
 function isEmptyText(value: unknown): boolean {
