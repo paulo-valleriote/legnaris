@@ -39,6 +39,7 @@ var fifthStatBlockTemplate = Template{
 		fifthSavesSection:                     {Children: fifthSavesGroup(), Order: fifthAbilitiesOrder()},
 		fifthSkillsSection:                    {Children: fifthSkillsGroup(false), Order: fifthSkillKeys()},
 		fifthExhaustionSection:                {Children: fifthExhaustionGroup(), Order: fifthExhaustionOrder},
+		fifthStatBlockConditionsSection:       {Children: fifthConditionFlags(), Order: fifthConditionOrder()},
 		fifthPassiveSection:                   {Children: fifthPassiveGroup(), Order: fifthPassiveOrder},
 		fifthArmorSection:                     {Children: fifthArmorGroup(true), Order: fifthArmorOrder(true)},
 		fifthStatBlockExperienceSection:       {Children: fifthStatBlockExperienceGroup(), Order: fifthStatBlockExperienceOrder},
@@ -55,7 +56,7 @@ var fifthStatBlockTemplate = Template{
 	},
 	SectionOrder: []string{
 		fifthIdentitySection, fifthAbilitiesSection, fifthSavesSection,
-		fifthSkillsSection, fifthExhaustionSection, fifthPassiveSection, fifthArmorSection,
+		fifthSkillsSection, fifthExhaustionSection, fifthStatBlockConditionsSection, fifthPassiveSection, fifthArmorSection,
 		fifthStatBlockExperienceSection, fifthStatBlockHitPointsSection, fifthStatBlockInitiativeSection, fifthStatBlockSpeedSection,
 		fifthStatBlockDetailsSection, fifthStatBlockTraitsSection, fifthStatBlockActionsSection, fifthStatBlockBonusActionsSection,
 		fifthStatBlockReactionsSection, fifthStatBlockLegendaryActionsSection, fifthStatBlockResourcesSection,

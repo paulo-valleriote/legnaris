@@ -6,6 +6,7 @@ import (
 )
 
 const (
+	fifthStatBlockConditionsSection       = "conditions"
 	fifthStatBlockDetailsSection          = "details"
 	fifthStatBlockTraitsSection           = "traits"
 	fifthStatBlockActionsSection          = "actions"
@@ -32,6 +33,10 @@ const (
 	fifthStatBlockRecordRechargeKey   = "recharge"
 
 	fifthStatBlockActionAbilityGroup  = "actionAbility"
+	fifthStatBlockSaveAbilityGroup    = "saveAbility"
+	fifthStatBlockSaveMiscKey         = "saveMisc"
+	fifthStatBlockSaveDCKey           = "saveDC"
+	fifthStatBlockSaveDCBase          = 8
 	fifthStatBlockRecordCapacity      = 50
 	fifthStatBlockRecordMaxRecords    = 6
 	fifthStatBlockResourcesMaxRecords = 4
@@ -132,7 +137,72 @@ func fifthStatBlockActionsShape() FieldGroup {
 	shape[fifthStatBlockRecordNotesKey] = notes
 	shape[fifthStatBlockRecordProficientKey] = fifthRecordFlag("Proficient")
 	shape[fifthStatBlockRecordMiscKey] = misc
+	fifthStatBlockAddSaveFields(shape)
 	return shape
+}
+
+func fifthStatBlockAddSaveFields(shape FieldGroup) {
+	for _, ability := range abilities {
+		shape[fifthSaveFlagKey(ability.key)] = stateField(fifthChoice("Save", ability.label, 0, fifthStatBlockSaveAbilityGroup))
+	}
+	misc := stateField(wholeRange(numField("Save DC misc", 0), -20, 20))
+	misc.Schema.ColumnLabel = "Save misc"
+	shape[fifthStatBlockSaveMiscKey] = misc
+
+	formula, dependsOn := fifthStatBlockSaveDCFormula()
+	dc := calcField("Save DC", formula, dependsOn...)
+	dc.Schema.ColumnLabel = "Save DC"
+	shape[fifthStatBlockSaveDCKey] = dc
+}
+
+func fifthSaveFlagKey(ability string) string {
+	return "save" + upperFirst(ability)
+}
+
+func fifthStatBlockSaveDCFormula() (string, [][]string) {
+	saves := make([]string, 0, len(abilities))
+	dependsOn := make([][]string, 0, len(abilities)+3)
+	for _, ability := range abilities {
+		field := fifthSaveFlagKey(ability.key)
+		saves = append(saves, "record_"+field)
+		dependsOn = append(dependsOn, []string{field})
+	}
+
+	modifiers, modifierDeps := fifthStatBlockActionAbilityModifierTerms()
+	proficiencyKey := Path{fifthIdentitySection, fieldNameProficiencyBonus}.EngineKey()
+	dependsOn = append(dependsOn,
+		[]string{fifthStatBlockSaveMiscKey},
+		[]string{fifthIdentitySection, fieldNameProficiencyBonus},
+	)
+	dependsOn = append(dependsOn, modifierDeps...)
+
+	formula := fmt.Sprintf(
+		"(%s) > 0 ? %d + %s + %s + record_%s : 0",
+		strings.Join(saves, " + "),
+		fifthStatBlockSaveDCBase,
+		proficiencyKey,
+		strings.Join(modifiers, " + "),
+		fifthStatBlockSaveMiscKey,
+	)
+	return formula, dependsOn
+}
+
+func fifthStatBlockActionAbilityModifierTerms() ([]string, [][]string) {
+	terms := make([]string, 0, len(abilities))
+	dependsOn := make([][]string, 0, len(abilities)*2)
+	for _, ability := range abilities {
+		field := fifthAbilityFlagKey(ability.key)
+		terms = append(terms, fmt.Sprintf(
+			"record_%s * %s",
+			field,
+			Path{fifthAbilitiesSection, ability.key, fifthModKey}.EngineKey(),
+		))
+		dependsOn = append(dependsOn,
+			[]string{field},
+			[]string{fifthAbilitiesSection, ability.key, fifthModKey},
+		)
+	}
+	return terms, dependsOn
 }
 
 func fifthStatBlockActionAbilityShape() FieldGroup {
@@ -146,21 +216,7 @@ func fifthStatBlockActionAbilityShape() FieldGroup {
 }
 
 func fifthStatBlockActionToHitFormula() (string, [][]string) {
-	terms := make([]string, 0, len(abilities)+2)
-	dependsOn := make([][]string, 0, len(abilities)*2+2)
-
-	for _, ability := range abilities {
-		field := fifthAbilityFlagKey(ability.key)
-		terms = append(terms, fmt.Sprintf(
-			"record_%s * %s",
-			field,
-			Path{fifthAbilitiesSection, ability.key, fifthModKey}.EngineKey(),
-		))
-		dependsOn = append(dependsOn,
-			[]string{field},
-			[]string{fifthAbilitiesSection, ability.key, fifthModKey},
-		)
-	}
+	terms, dependsOn := fifthStatBlockActionAbilityModifierTerms()
 
 	terms = append(terms, fmt.Sprintf(
 		"%s * record_%s",

@@ -662,6 +662,13 @@ and asserts `configPathErrors` is empty.
   entered as printed (walk defaults to 30) and each derived `<speed>Total` is
   `entered > 0 ? entered − 5 × exhaustion.level : 0`, so a printed speed has no floor while an
   unprinted 0 stays 0; the Strength-requirement penalty is character only.
+- **Conditions (stat block, LGN-690)** — a top-level `conditions` section holds the 14 SRD conditions of
+  the character (`conditions.<key>`, numeric 0/1 flags in the same order). They are never generated.
+- **Save DC (stat block, LGN-690)** — `actions.<record>.saveStrength|…|saveCharisma` is an exclusive
+  `saveAbility` group of 0/1 choices (none by default) and `saveMisc` is a whole number −20…20. The derived
+  `saveDC` = 8 + proficiency bonus + the modifier of the action's `actionAbility` (0 when none) + `saveMisc`,
+  and 0 when no save ability is chosen. The proficiency bonus counts whether or not `proficient` is set. The
+  save fields are not generatable yet (LGN-691 offers them to the model); the attack roll and `toHit` are unchanged.
 - **Records (stat block)** — `traits`, `bonusActions`, `reactions` and `legendaryActions` are
   name-and-text Record lists. `actions` holds a name, an `actionAbility` exclusive group of
   numeric choices (one per ability), the `proficient` flag, `misc`, a derived

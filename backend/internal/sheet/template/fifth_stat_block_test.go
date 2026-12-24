@@ -15,7 +15,7 @@ func TestFifthStatBlock_Structure(t *testing.T) {
 	t.Run("Happy path: the sections follow the sheet reading order", func(t *testing.T) {
 		want := []string{
 			fifthIdentitySection, fifthAbilitiesSection, fifthSavesSection,
-			fifthSkillsSection, fifthExhaustionSection, fifthPassiveSection, fifthArmorSection,
+			fifthSkillsSection, fifthExhaustionSection, fifthStatBlockConditionsSection, fifthPassiveSection, fifthArmorSection,
 			fifthStatBlockExperienceSection, fifthStatBlockHitPointsSection, fifthStatBlockInitiativeSection, fifthStatBlockSpeedSection,
 			fifthStatBlockDetailsSection, fifthStatBlockTraitsSection, fifthStatBlockActionsSection, fifthStatBlockBonusActionsSection,
 			fifthStatBlockReactionsSection, fifthStatBlockLegendaryActionsSection, fifthStatBlockResourcesSection,
