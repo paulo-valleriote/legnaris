@@ -2,6 +2,7 @@ import {
   Fragment,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ComponentType,
@@ -35,8 +36,19 @@ function oneColumn(blocks: readonly PresetLayoutBlock[]): readonly PresetLayoutB
       return block;
     }
     const sections = block.columns.flat();
-    return block.panel === true ? { sections, panel: true } : { sections };
+    return {
+      sections,
+      ...(block.panel === true ? { panel: true as const } : {}),
+      ...(block.editOnly === true ? { editOnly: true as const } : {}),
+    };
   });
+}
+
+function visibleBlocks(
+  blocks: readonly PresetLayoutBlock[],
+  editable: boolean,
+): readonly PresetLayoutBlock[] {
+  return blocks.filter((block) => block.editOnly !== true || editable);
 }
 
 function sectionComponents(preset: SheetPreset): ReadonlyMap<string, ComponentType> {
@@ -135,7 +147,8 @@ const FOCUS_IDENTITY_ATTRIBUTES = [
   'data-row-key',
 ] as const;
 
-const FOCUSABLE = 'input, select, textarea, button, [tabindex]';
+const TAB_STOP =
+  'input, select, textarea, button:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])';
 
 function focusIdentity(element: Element): string | undefined {
   const owner = element.closest(FOCUS_IDENTITY_ATTRIBUTES.map((name) => `[${name}]`).join(','));
@@ -153,7 +166,7 @@ function restoreFocus(identity: string | undefined): void {
     return;
   }
   const owner = document.querySelector<HTMLElement>(identity);
-  const target = owner?.matches(FOCUSABLE) ? owner : owner?.querySelector<HTMLElement>(FOCUSABLE);
+  const target = owner?.matches(TAB_STOP) ? owner : owner?.querySelector<HTMLElement>(TAB_STOP);
   target?.focus();
 }
 
@@ -165,17 +178,25 @@ function useSheetNarrow(
   viewportNarrow: boolean,
 ): boolean {
   const [narrowed, setNarrowed] = useState<boolean | undefined>(undefined);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = ref.current;
-    if (threshold === undefined || element === null || typeof ResizeObserver === 'undefined') {
+    if (threshold === undefined || element === null) {
+      return;
+    }
+    const apply = (width: number) =>
+      setNarrowed((previous) => width < threshold + (previous === true ? NARROW_HYSTERESIS_PX : 0));
+    const measured = element.getBoundingClientRect().width;
+    if (measured > 0) {
+      apply(measured);
+    }
+    if (typeof ResizeObserver === 'undefined') {
       return;
     }
     const observer = new ResizeObserver(([entry]) => {
       if (entry === undefined) {
         return;
       }
-      const width = entry.contentRect.width;
-      setNarrowed((previous) => width < threshold + (previous === true ? NARROW_HYSTERESIS_PX : 0));
+      apply(entry.contentRect.width);
     });
     observer.observe(element);
     return () => observer.disconnect();
@@ -189,7 +210,12 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
   const rootRef = useRef<HTMLDivElement>(null);
   const narrow = useSheetNarrow(rootRef, preset.narrowBelowWidth, viewportNarrow);
   const components = sectionComponents(preset);
-  const layout = narrow && preset.narrowLayout !== undefined ? preset.narrowLayout : preset.layout;
+  const editable = editing && !readOnly;
+  const layout = useMemo(() => {
+    const chosen =
+      narrow && preset.narrowLayout !== undefined ? preset.narrowLayout : preset.layout;
+    return chosen === undefined ? undefined : visibleBlocks(chosen, editable);
+  }, [narrow, preset, editable]);
   const tabs = preset.tabs;
   const [ownTab, setOwnTab] = useState<string | undefined>(undefined);
   const selectTab = (id: string) => {
@@ -209,6 +235,14 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
       onFocus={(event) => {
         focused.current = focusIdentity(event.target);
       }}
+      onBlur={(event) => {
+        const target = event.target;
+        queueMicrotask(() => {
+          if (target.isConnected && !(rootRef.current?.contains(document.activeElement) ?? false)) {
+            focused.current = undefined;
+          }
+        });
+      }}
     >
       {tabs === undefined && !readOnly && !review ? <PendingChangesCard /> : null}
       {tabs !== undefined ? (
@@ -222,6 +256,7 @@ export function PresetPlayView({ preset, activeTab, onSelectTab, tabCounts }: Pr
           components={components}
           columnsClassName={preset.columnsClassName}
           pendingCard={readOnly || review ? null : <PendingChangesCard />}
+          editable={editable}
         />
       ) : layout === undefined ? (
         <SectionList keys={preset.sections.map(({ key }) => key)} components={components} />
@@ -251,6 +286,7 @@ function TabbedBody({
   components,
   columnsClassName,
   pendingCard,
+  editable,
 }: {
   readonly tabs: readonly PresetTab[];
   readonly activeTab?: string;
@@ -261,6 +297,7 @@ function TabbedBody({
   readonly components: ReadonlyMap<string, ComponentType>;
   readonly columnsClassName?: string;
   readonly pendingCard: ReactNode;
+  readonly editable: boolean;
 }) {
   const bandRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -285,7 +322,7 @@ function TabbedBody({
   if (current === undefined) {
     return null;
   }
-  const blocks = narrow ? oneColumn(current.blocks) : current.blocks;
+  const blocks = visibleBlocks(narrow ? oneColumn(current.blocks) : current.blocks, editable);
 
   return (
     <>
