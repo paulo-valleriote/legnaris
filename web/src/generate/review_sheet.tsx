@@ -115,7 +115,9 @@ export function ReviewSheet({
   const [nameMissing, setNameMissing] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
   const [saving, setSaving] = useState(false);
-  const [saveError, setSaveError] = useState<string | undefined>(undefined);
+  const [saveError, setSaveError] = useState<
+    { readonly message: string; readonly revision: number } | undefined
+  >(undefined);
   const [confirmOpen, setConfirmOpen] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const barRef = useRef<HTMLDivElement>(null);
@@ -125,11 +127,6 @@ export function ReviewSheet({
   useEffect(() => {
     onDirtyChange(hasEdits);
   }, [hasEdits, onDirtyChange]);
-
-  const revision = edits.revision;
-  useEffect(() => {
-    setSaveError(undefined);
-  }, [revision]);
 
   const showOwnNameField = !(named && preset !== undefined);
   const sheetNameValue = named ? nameIn(edits.data) : draftName;
@@ -222,7 +219,7 @@ export function ReviewSheet({
       await onSave({ sheetName: trimmedName, values: store.getState().data });
     } catch (error: unknown) {
       setSaving(false);
-      setSaveError(failureCopy(error));
+      setSaveError({ message: failureCopy(error), revision: store.getState().revision });
     }
   }
 
@@ -270,9 +267,9 @@ export function ReviewSheet({
             {invalid}
           </p>
         ) : null}
-        {saveError !== undefined ? (
+        {saveError !== undefined && saveError.revision === edits.revision ? (
           <p role="alert" className="lg-review__alert">
-            {saveError}
+            {saveError.message}
           </p>
         ) : null}
       </div>
