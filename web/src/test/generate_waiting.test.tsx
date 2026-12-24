@@ -23,7 +23,7 @@ const WAITING_LABEL = 'Generating your character…';
 const TIMED_OUT_BODY =
   "Your character is still being made. Check again now, or leave: we'll keep it ready.";
 const FAILURE_COPY = /We couldn't generate it/;
-const ALREADY_SAVED = 'This character was already saved to your sheets.';
+const ALREADY_SAVED = 'This character is already in your sheets.';
 
 async function advance(ms: number) {
   await act(async () => {
@@ -63,7 +63,7 @@ async function resume(routes: Parameters<typeof renderGenerate>[0]) {
     'GET /me/plan': ok(planWith({ active_generation_id: GENERATION_ID })),
     ...routes,
   });
-  await advance(0);
+  await vi.waitFor(() => expect(screen.getByRole('button', { name: 'Open' })).toBeInTheDocument());
   fireEvent.click(screen.getByRole('button', { name: 'Open' }));
   await advance(0);
   return fake;

@@ -253,7 +253,7 @@ describe('resume from the catalog (LGN-196)', () => {
     const user = userEvent.setup();
     renderApp('/', { client, queryClient });
 
-    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Review it' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Review your character' }),
@@ -281,10 +281,10 @@ describe('resume from the catalog (LGN-196)', () => {
     const user = userEvent.setup();
     renderApp('/', { client, queryClient });
 
-    const text = await screen.findByText('A generated enemy is waiting for you.');
+    const text = await screen.findByText('A generated enemy is ready');
     const notice = text.closest('.lg-notice');
     expect(notice).not.toBeNull();
-    await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Open' }));
+    await user.click(within(notice as HTMLElement).getByRole('button', { name: 'Review it' }));
 
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
     expect(countOf(fake.requests, 'POST', '/generations')).toBe(0);

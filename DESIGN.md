@@ -754,7 +754,7 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
   `--lg-radius-sm`; a counter `104/1000` in tabular figures trails the helper text and turns
   danger once it is too long; it is not a live region. A `Try:` row of pills (44px, wrapping)
   sits under the field, and a click on typed text asks "Replace what you wrote?" inline. A resumable generation is a
-  Notice strip. Consent is a definition list of muted points under one intro, and the privacy
+  Notice strip: the info tone while it is still being made (`Open`, no Discard), and once it is ready the title line, one excerpt-and-age line, a ghost `Discard` and a primary `Review it`. Discard opens a danger dialog with `Keep it` focused. A failed generation is a danger-toned strip (`We couldn't generate it`, with the refund line only for the generic failure) above a bordered `Your concept is kept` card, with `Try again` primary and `Edit concept` secondary. An already-saved draft is a plain status block: a semibold heading naming the sheet, one line, then `Open sheet` primary (or `Generate another` primary without a sheet), `Generate another` and a ghost `Back to catalog`. Consent is a definition list of muted points under one intro, and the privacy
   policy opens in the Document dialog. On Free the AI entry carries a Pro badge and opens the
   upgrade dialog, which lists the paid limits as hairline-bordered rows with the AI allowance on
   the surface layer and an accent border.
