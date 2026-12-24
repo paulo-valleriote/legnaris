@@ -20,12 +20,38 @@ export const generationMessages = {
   'generate.conceptLabel.character': 'Describe your character',
   'generate.conceptLabel.npc': 'Describe your NPC',
   'generate.conceptLabel.enemy': 'Describe your enemy',
-  'generate.conceptExample.character':
-    'For example: A soft-spoken ranger who guards a northern pass and distrusts magic.',
-  'generate.conceptExample.npc':
-    'For example: A no-nonsense innkeeper who trades gossip for coin and hides a debt.',
-  'generate.conceptExample.enemy':
-    'For example: A bandit captain who holds the east road and answers to no lord.',
+  'generate.suggestions.try': 'Try:',
+  'generate.suggestions.group': 'Suggested concepts',
+  'generate.suggestion.character.ranger.label': 'Ranger of a cold pass',
+  'generate.suggestion.character.ranger.text':
+    'A quiet ranger who guards a cold mountain pass. She trusts her bow more than people and keeps her trail maps to herself.',
+  'generate.suggestion.character.cleric.label': 'Cleric of a mountain shrine',
+  'generate.suggestion.character.cleric.text':
+    'A devoted cleric who keeps a small shrine high in the mountains. He welcomes travelers with bread and tea, but asks hard questions about why they came.',
+  'generate.suggestion.character.knight.label': 'Disgraced knight',
+  'generate.suggestion.character.knight.text':
+    'A former knight who lost a duel and the favor of the court. He still wears his old armor and hopes to earn back his name on the road.',
+  'generate.suggestion.character.wizard.label': 'Curious young wizard',
+  'generate.suggestion.character.wizard.text':
+    'A curious young wizard who left the academy early to find forgotten books. She asks too many questions and is always taking notes.',
+  'generate.suggestion.npc.innkeeper.label': 'Innkeeper with a secret debt',
+  'generate.suggestion.npc.innkeeper.text':
+    'A friendly innkeeper who runs the only inn on the old road. Behind the bar she owes a large debt to people who should not know where she lives.',
+  'generate.suggestion.npc.bandit.label': 'Bandit chief who wants out',
+  'generate.suggestion.npc.bandit.text':
+    'The leader of a small bandit band who is tired of the road. He wants a way out for his people and will bargain for safe passage.',
+  'generate.suggestion.npc.mage.label': 'Court mage on the run',
+  'generate.suggestion.npc.mage.text':
+    'A court mage who fled the capital after a failed experiment. He hides under a false name and watches every stranger who asks about magic.',
+  'generate.suggestion.enemy.captain.label': 'Bandit captain of the east road',
+  'generate.suggestion.enemy.captain.text':
+    'A cunning bandit captain who controls the east road. Her crew sets ambushes at dusk, and she never fights a fair fight.',
+  'generate.suggestion.enemy.cult.label': 'Cult leader under the city',
+  'generate.suggestion.enemy.cult.text':
+    'A cult leader who gathers followers in the tunnels beneath the city. Their chants echo through the sewers and their rites stay secret.',
+  'generate.suggestion.enemy.beast.label': 'Hungry beast of the marsh',
+  'generate.suggestion.enemy.beast.text':
+    'A hungry beast that hunts in the marsh fog. It moves silently through the reeds and attacks anything that wanders near its nest.',
   'generate.languageNote': 'The generated text follows the language of your concept.',
   'generate.partyLevelLabel': 'Party level',
   'generate.threatLabel': 'Threat',
@@ -34,9 +60,12 @@ export const generationMessages = {
   'generate.threat.standard': 'Standard',
   'generate.threat.strong': 'Strong',
   'generate.threat.legendary': 'Legendary',
-  'generate.partyLevelHint':
-    'The challenge rating follows the level of the party. A CR or a level written in the concept wins.',
-  'generate.counter': '{count} of 1000 characters (at least 10)',
+  'generate.partyLevelHint': 'A CR or level in your concept wins.',
+  'generate.counter': '{count}/1000',
+  'generate.counterLabel': '{count} of 1000 characters',
+  'generate.replaceTitle': 'Replace what you wrote?',
+  'generate.replace': 'Replace',
+  'generate.keepMine': 'Keep mine',
   'generate.tooShort': 'Write at least 10 characters.',
   'generate.tooLong': 'Keep the concept to 1000 characters or fewer.',
   'generate.submit': 'Generate',
