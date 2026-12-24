@@ -11,6 +11,9 @@ export interface PresetIdentityHeader {
 export interface PresetStatPill {
   readonly path: string;
   readonly row?: string;
+  readonly label?: MessageKey;
+  readonly format?: 'challengeRating';
+  readonly showWhenEntered?: string;
 }
 
 export interface PresetStatPillsPiece {

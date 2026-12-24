@@ -9,6 +9,7 @@ import { configPathErrors } from '../sheet/preset/compose/config_paths';
 import { fifthStatBlockConfig } from '../sheet/preset/compose/configs/fifth_stat_block';
 import { PresetPlayView } from '../sheet/preset/play_view';
 import { presetFor } from '../sheet/preset/registry';
+import { NARROW_QUERY } from '../sheet/inline_edit';
 import { renderPreset } from './preset_fixtures';
 import statBlockGolden from '../../../testdata/templates/fifth_stat_block_v1.json';
 
@@ -18,7 +19,7 @@ const ACTION_ID = 'r0123456789abcdef0123456789abcdef';
 
 const template = parseTemplateDetail(statBlockGolden.data);
 
-function statBlockSheet() {
+function statBlockSheet(overrides: Record<string, unknown> = {}) {
   return parseSheet({
     id: SHEET_ID,
     template_id: TEMPLATE_ID,
@@ -98,21 +99,63 @@ function statBlockSheet() {
       reactions: {},
       legendaryActions: {},
       resources: {},
+      ...overrides,
     },
     created_at: '2026-11-20T10:00:00Z',
     updated_at: '2026-11-20T10:00:00Z',
   });
 }
 
-function play() {
+function play(sheet = statBlockSheet(), editing = true) {
   const preset = presetFromConfig(fifthStatBlockConfig);
   return renderPreset(
     <>
       <preset.Header />
       <PresetPlayView preset={preset} />
     </>,
-    { template, sheet: statBlockSheet() },
+    { template, sheet, editing },
   );
+}
+
+function stubNarrowViewport(narrow: boolean): () => void {
+  const original = window.matchMedia;
+  window.matchMedia = ((media: string) => ({
+    matches: narrow && media === NARROW_QUERY,
+    media,
+    addEventListener: () => undefined,
+    removeEventListener: () => undefined,
+  })) as unknown as typeof window.matchMedia;
+  return () => {
+    window.matchMedia = original;
+  };
+}
+
+function statusLabels(): string[] {
+  return Array.from(
+    screen.getByTestId('sheet-status-board').querySelectorAll('.lg-compose-stat__label'),
+    (label) => label.textContent ?? '',
+  );
+}
+
+function sectionOrder(): string[] {
+  return Array.from(
+    document.querySelectorAll('[data-preset-section]'),
+    (section) => section.getAttribute('data-preset-section') ?? '',
+  );
+}
+
+function columnSections(index: number): string[] {
+  const column = document.querySelectorAll('.lg-preset__column')[index];
+  return Array.from(
+    column?.querySelectorAll(':scope > [data-preset-section]') ?? [],
+    (section) => section.getAttribute('data-preset-section') ?? '',
+  );
+}
+
+function pillFor(label: string): HTMLElement {
+  return within(screen.getByTestId('sheet-status-board'))
+    .getByText(label, { selector: '.lg-compose-stat__label' })
+    .closest('li') as HTMLElement;
 }
 
 describe('the 5E Stat Block preset config', () => {
@@ -233,5 +276,144 @@ describe('the 5E Stat Block preset config', () => {
 
     expect(document.querySelector('.lg-dice-panel')).not.toBeNull();
     expect(roll).toHaveAttribute('aria-haspopup', 'dialog');
+  });
+});
+
+describe('the 5E Stat Block layout', () => {
+  it('Happy path: the status panel holds the vitals, then hit points', () => {
+    play();
+
+    expect(statusLabels()).toEqual([
+      'CR',
+      'Armor class',
+      'Initiative score',
+      'Walk',
+      'Proficiency bonus',
+      'Passive Perception',
+    ]);
+    expect(
+      within(screen.getByTestId('sheet-status-board')).getByTestId('compose-hit-points'),
+    ).toBeInTheDocument();
+  });
+
+  it('Edge: zero Fly, Swim, Climb and Burrow speeds hide their pills while Walk always shows', () => {
+    play();
+
+    const labels = statusLabels();
+    expect(labels).toContain('Walk');
+    for (const hidden of ['Fly', 'Swim', 'Climb', 'Burrow']) {
+      expect(labels).not.toContain(hidden);
+    }
+    expect(pillFor('Walk')).toHaveTextContent('10');
+  });
+
+  it('Edge: a speed reduced to 0 by exhaustion stays visible when the entered speed is above 0', () => {
+    play(
+      statBlockSheet({
+        speed: {
+          walk: 10,
+          walkTotal: 10,
+          fly: 30,
+          flyTotal: 0,
+          swim: 0,
+          swimTotal: 0,
+          climb: 0,
+          climbTotal: 0,
+          burrow: 0,
+          burrowTotal: 0,
+        },
+      }),
+    );
+
+    expect(statusLabels()).toContain('Fly');
+    expect(pillFor('Fly')).toHaveTextContent('0');
+  });
+
+  it.each([
+    [0.125, '1/8'],
+    [0.25, '1/4'],
+    [0.5, '1/2'],
+    [2, '2'],
+  ])('Edge: challenge rating %s reads %s in the status panel', (rating, text) => {
+    play(
+      statBlockSheet({
+        identity: { name: 'Gray Ooze', challengeRating: rating, proficiencyBonus: 2 },
+      }),
+    );
+
+    expect(pillFor('CR')).toHaveTextContent(text);
+  });
+
+  it('Edge: a creature without actions still starts the right column with Actions', () => {
+    play(statBlockSheet({ actions: {} }));
+
+    expect(columnSections(0)).toEqual(['abilities', 'saves', 'skills']);
+    expect(columnSections(1).slice(0, 2)).toEqual(['actions', 'bonusActions']);
+  });
+
+  it('Happy path: abilities, saves and skills share the left column and actions the right one', () => {
+    play();
+
+    expect(columnSections(0)).toEqual(['abilities', 'saves', 'skills']);
+    expect(columnSections(1)).toEqual([
+      'actions',
+      'bonusActions',
+      'reactions',
+      'legendaryActions',
+      'resources',
+      'conditions',
+      'traits',
+      'details',
+    ]);
+  });
+
+  it('Happy path: the setup groups come after every other section', () => {
+    play();
+
+    const order = sectionOrder();
+    const lastPlayed = Math.max(
+      ...['details', 'traits', 'conditions', 'skills'].map((key) => order.indexOf(key)),
+    );
+    const setups = [
+      'identity',
+      'combatSetup',
+      'movementSetup',
+      'hitPointsSetup',
+      'savesSetup',
+      'skillsSetup',
+      'diceFormulas',
+    ];
+    for (const setup of setups) {
+      expect(order.indexOf(setup)).toBeGreaterThan(lastPlayed);
+    }
+  });
+
+  it('Happy path: the roll mode sits in the header, not among the sections', () => {
+    play();
+
+    expect(screen.getByTestId('compose-roll-mode').closest('[data-preset-section]')).toBeNull();
+  });
+
+  it('Happy path: a phone puts the status panel first and Actions right after it', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play();
+
+      const order = sectionOrder();
+      expect(order.slice(0, 3)).toEqual(['combat', 'hitPoints', 'actions']);
+      expect(order.indexOf('traits')).toBeLessThan(order.indexOf('abilities'));
+      expect(order.indexOf('skills')).toBeLessThan(order.indexOf('details'));
+    } finally {
+      restore();
+    }
+  });
+
+  it('Edge: the locked read-only view draws the same order as the editable one', () => {
+    const { unmount } = play(statBlockSheet(), true);
+    const editable = sectionOrder();
+    unmount();
+
+    play(statBlockSheet(), false);
+    expect(sectionOrder()).toEqual(editable);
   });
 });
