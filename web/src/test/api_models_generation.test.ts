@@ -91,4 +91,62 @@ describe('parseGeneration kind (LGN-187)', () => {
       DefensiveParseFailure,
     );
   });
+
+  describe('parseGeneration job details (LGN-675)', () => {
+    it('Happy path: concept, finished_at, sheet_id, party level and threat are decoded', () => {
+      const generation = parseGeneration({
+        ...base,
+        status: 'accepted',
+        concept: 'A goblin raider',
+        finished_at: '2026-12-23T10:00:00Z',
+        sheet_id: '01a0f967-f42b-710e-851f-8f293a634922',
+        party_level: 5,
+        threat: 'strong',
+      });
+
+      expect(generation.concept).toBe('A goblin raider');
+      expect(generation.finishedAt?.toISOString()).toBe('2026-12-23T10:00:00.000Z');
+      expect(generation.sheetId).toBe('01a0f967-f42b-710e-851f-8f293a634922');
+      expect(generation.partyLevel).toBe(5);
+      expect(generation.threat).toBe('strong');
+    });
+
+    it('Edge: missing or null job details decode to undefined', () => {
+      const generation = parseGeneration({
+        ...base,
+        status: 'queued',
+        concept: null,
+        finished_at: null,
+        party_level: null,
+        threat: null,
+      });
+
+      expect(generation.concept).toBeUndefined();
+      expect(generation.finishedAt).toBeUndefined();
+      expect(generation.sheetId).toBeUndefined();
+      expect(generation.partyLevel).toBeUndefined();
+      expect(generation.threat).toBeUndefined();
+    });
+
+    it('Edge: an unparsable finished_at reads as undefined', () => {
+      const generation = parseGeneration({ ...base, status: 'failed', finished_at: 'not a date' });
+
+      expect(generation.finishedAt).toBeUndefined();
+    });
+
+    it('Error: a non-string concept is drift', () => {
+      expect(() => parseGeneration({ ...base, status: 'queued', concept: 42 })).toThrow(
+        DefensiveParseFailure,
+      );
+    });
+
+    it('Error: a non-integer party level is drift', () => {
+      expect(() => parseGeneration({ ...base, status: 'queued', party_level: '5' })).toThrow(
+        DefensiveParseFailure,
+      );
+      expect(() => parseGeneration({ ...base, status: 'queued', party_level: 2.5 })).toThrow(
+        DefensiveParseFailure,
+      );
+    });
+  });
 });

@@ -24,6 +24,7 @@ function plan(overrides: Partial<PlanUsage> = {}, billing: Partial<BillingStatus
     consentVersion: null,
     llmConsentRequired: false,
     activeGenerationId: null,
+    pendingGenerationId: null,
     billing: { ...BILLING, ...billing },
     ...overrides,
   };

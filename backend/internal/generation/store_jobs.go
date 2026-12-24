@@ -49,6 +49,7 @@ func (s *MongoStore) Complete(ctx context.Context, id string, values map[string]
 		}},
 		{Key: operatorUnset, Value: releaseFields()},
 	}
+	update = withFinishedAt(update, meta.FinishedAt)
 	res, err := s.generations.UpdateOne(ctx, filter, update)
 	if err != nil {
 		return false, fmt.Errorf("complete generation %s: %w", id, err)
@@ -67,7 +68,7 @@ func (s *MongoStore) FailExpired(ctx context.Context, id string, now time.Time, 
 		{Key: fieldStatus, Value: StatusRunning},
 		{Key: fieldLeaseUntil, Value: bson.D{{Key: operatorLte, Value: now}}},
 	}
-	return s.failWhere(ctx, filter, code, Metadata{})
+	return s.failWhere(ctx, filter, code, Metadata{FinishedAt: now})
 }
 
 func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, meta Metadata) (Document, bool, error) {
@@ -75,6 +76,7 @@ func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, 
 		{Key: operatorSet, Value: failFields(code, meta)},
 		{Key: operatorUnset, Value: releaseFields()},
 	}
+	update = withFinishedAt(update, meta.FinishedAt)
 	var before Document
 	err := s.generations.FindOneAndUpdate(ctx, filter, update,
 		options.FindOneAndUpdate().SetReturnDocument(options.Before)).Decode(&before)
@@ -85,6 +87,14 @@ func (s *MongoStore) failWhere(ctx context.Context, filter bson.D, code string, 
 		return Document{}, false, fmt.Errorf("fail generation: %w", err)
 	}
 	return before, true, nil
+}
+
+func withFinishedAt(update bson.D, finishedAt time.Time) bson.D {
+	if finishedAt.IsZero() {
+		return update
+	}
+	update[0].Value = append(update[0].Value.(bson.D), bson.E{Key: fieldFinishedAt, Value: finishedAt})
+	return update
 }
 
 func failFields(code string, meta Metadata) bson.D {
@@ -137,7 +147,7 @@ func (s *MongoStore) claimExpiredOne(ctx context.Context, now, reapUntil time.Ti
 		{Key: fieldStatus, Value: StatusRunning},
 		{Key: fieldLeaseUntil, Value: bson.D{{Key: operatorLte, Value: now}}},
 		{Key: "$or", Value: bson.A{
-			bson.D{{Key: fieldReapLease, Value: bson.D{{Key: "$exists", Value: false}}}},
+			bson.D{{Key: fieldReapLease, Value: bson.D{{Key: operatorExists, Value: false}}}},
 			bson.D{{Key: fieldReapLease, Value: bson.D{{Key: operatorLte, Value: now}}}},
 		}},
 	}

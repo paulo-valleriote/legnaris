@@ -103,6 +103,8 @@ type Document struct {
 	Threat            string         `bson:"threat,omitempty"`
 	Quota             Reservation    `bson:"quota"`
 	CreatedAt         time.Time      `bson:"created_at"`
+	FinishedAt        *time.Time     `bson:"finished_at,omitempty"`
+	DiscardedAt       *time.Time     `bson:"discarded_at,omitempty"`
 	ExpiresAt         time.Time      `bson:"expires_at"`
 }
 
@@ -111,10 +113,15 @@ type View struct {
 	Status        Status
 	Kind          string
 	TemplateID    string
+	Concept       string
 	Values        map[string]any
 	ErrorCode     string
 	SuggestedName *string
+	SheetID       string
+	PartyLevel    *int
+	Threat        string
 	CreatedAt     time.Time
+	FinishedAt    *time.Time
 }
 
 type Message struct {
@@ -128,6 +135,7 @@ type Metadata struct {
 	Model                string
 	MechanicalViolations int
 	Seed                 int64
+	FinishedAt           time.Time
 }
 
 const (
@@ -148,4 +156,5 @@ const (
 	MsgCapReached          = "the daily generation capacity is reached; try again tomorrow"
 	MsgOwnerNotProvided    = "authenticated user is required"
 	MsgPlanUpgradeRequired = "AI generation requires a paid plan"
+	MsgNotDiscardable      = "only a succeeded generation can be discarded"
 )

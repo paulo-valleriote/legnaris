@@ -24,9 +24,14 @@ import (
 const genUserID = "0196e4f2-6a1b-7c3d-8e4f-5a6b7c8d9e0f"
 
 type fakeGenerationService struct {
-	create func(cmd generation.CreateCommand) (string, error)
-	fetch  func(userID, id string) (generation.View, error)
-	accept func(cmd generation.AcceptCommand) (generation.AcceptResult, error)
+	create  func(cmd generation.CreateCommand) (string, error)
+	fetch   func(userID, id string) (generation.View, error)
+	accept  func(cmd generation.AcceptCommand) (generation.AcceptResult, error)
+	discard func(userID, id string) error
+}
+
+func (f fakeGenerationService) Discard(_ context.Context, userID, id string) error {
+	return f.discard(userID, id)
 }
 
 func (f fakeGenerationService) Create(_ context.Context, cmd generation.CreateCommand) (string, error) {
@@ -421,6 +426,91 @@ func TestGenerationController_Accept(t *testing.T) {
 				return
 			}
 			assert.Equal(t, tc.wantSheet, dataOf(t, rec)["sheet_id"])
+		})
+	}
+}
+
+func TestGenerationController_GetExposesJobDetails(t *testing.T) {
+	const id = "0196e4f2-0000-7000-8000-0000000000aa"
+	const sheetID = "0196e4f2-0000-7000-8000-0000000000bb"
+	finished := time.Date(2026, 12, 23, 10, 0, 0, 0, time.UTC)
+	level := 5
+	tests := []struct {
+		name        string
+		view        generation.View
+		wantConcept string
+		wantSheet   any
+		wantFinish  any
+		wantLevel   any
+		wantThreat  any
+	}{
+		{
+			name:        "Happy path: a succeeded draft exposes its concept, finish time, level and threat",
+			view:        generation.View{ID: id, Status: generation.StatusSucceeded, Kind: "enemy", Concept: "A goblin raider", FinishedAt: &finished, PartyLevel: &level, Threat: "strong"},
+			wantConcept: "A goblin raider",
+			wantSheet:   nil,
+			wantFinish:  "2026-12-23T10:00:00Z",
+			wantLevel:   float64(5),
+			wantThreat:  "strong",
+		},
+		{
+			name:        "Happy path: an accepted generation exposes its sheet id",
+			view:        generation.View{ID: id, Status: generation.StatusAccepted, Kind: "character", Concept: "A dwarf", SheetID: sheetID, FinishedAt: &finished},
+			wantConcept: "A dwarf",
+			wantSheet:   sheetID,
+			wantFinish:  "2026-12-23T10:00:00Z",
+		},
+		{
+			name:        "Edge: a job without a finish time omits finished_at, party level and threat",
+			view:        generation.View{ID: id, Status: generation.StatusQueued, Kind: "character", Concept: "A dwarf"},
+			wantConcept: "A dwarf",
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := fakeGenerationService{fetch: func(string, string) (generation.View, error) {
+				return tc.view, nil
+			}}
+			rec := doJSON(t, generationEngine(svc, genUserID, unlimited(), unlimited()), http.MethodGet, "/generations/"+id, "")
+
+			require.Equal(t, http.StatusOK, rec.Code)
+			data := dataOf(t, rec)
+			assert.Equal(t, tc.wantConcept, data["concept"])
+			assert.Equal(t, tc.wantSheet, data["sheet_id"])
+			assert.Equal(t, tc.wantFinish, data["finished_at"])
+			assert.Equal(t, tc.wantLevel, data["party_level"])
+			assert.Equal(t, tc.wantThreat, data["threat"])
+		})
+	}
+}
+
+func TestGenerationController_Discard(t *testing.T) {
+	const id = "0196e4f2-0000-7000-8000-0000000000aa"
+	tests := []struct {
+		name       string
+		userID     string
+		err        error
+		wantStatus int
+		wantCode   string
+	}{
+		{name: "Happy path: a discarded succeeded draft is 204 with no body", userID: genUserID, wantStatus: http.StatusNoContent},
+		{name: "Error: a missing or foreign generation is 404", userID: genUserID, err: apperr.NewError(apperr.CodeNotFound, generation.MsgNotFound, nil), wantStatus: http.StatusNotFound, wantCode: string(apperr.CodeNotFound)},
+		{name: "Error: a generation that is not succeeded is 409", userID: genUserID, err: apperr.NewError(apperr.CodeConflict, generation.MsgNotDiscardable, nil), wantStatus: http.StatusConflict, wantCode: string(apperr.CodeConflict)},
+		{name: "Error: an unauthenticated discard is 401", wantStatus: http.StatusUnauthorized, wantCode: string(apperr.CodeUnauthorized)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := fakeGenerationService{discard: func(userID, got string) error {
+				assert.Equal(t, genUserID, userID)
+				assert.Equal(t, id, got)
+				return tc.err
+			}}
+			rec := doJSON(t, generationEngine(svc, tc.userID, unlimited(), unlimited()), http.MethodDelete, "/generations/"+id, "")
+
+			require.Equal(t, tc.wantStatus, rec.Code)
+			if tc.wantCode != "" {
+				assert.Equal(t, tc.wantCode, errorCodeOf(t, rec))
+			}
 		})
 	}
 }

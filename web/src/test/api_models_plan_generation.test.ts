@@ -59,4 +59,17 @@ describe('parsePlanUsage generation fields (LGN-196, LGN-342)', () => {
       DefensiveParseFailure,
     );
   });
+
+  it('Happy path: a pending draft id is read as the pending generation', () => {
+    const plan = parsePlanUsage({ ...freePlan, pending_generation_id: 'gen-2' });
+
+    expect(plan.pendingGenerationId).toBe('gen-2');
+  });
+
+  it('Edge: an absent or null pending draft is no pending generation', () => {
+    expect(parsePlanUsage(freePlan).pendingGenerationId).toBeNull();
+    expect(
+      parsePlanUsage({ ...freePlan, pending_generation_id: null }).pendingGenerationId,
+    ).toBeNull();
+  });
 });
