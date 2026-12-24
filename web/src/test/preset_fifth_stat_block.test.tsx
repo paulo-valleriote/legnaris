@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
 import { parseSheet } from '../api/models/sheet';
@@ -415,5 +415,153 @@ describe('the 5E Stat Block layout', () => {
 
     play(statBlockSheet(), false);
     expect(sectionOrder()).toEqual(editable);
+  });
+});
+
+function actionRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    name: 'Pseudopod',
+    abilityStrength: 1,
+    abilityDexterity: 0,
+    abilityConstitution: 0,
+    abilityIntelligence: 0,
+    abilityWisdom: 0,
+    abilityCharisma: 0,
+    proficient: 1,
+    misc: 0,
+    toHit: 3,
+    damage: '1d6 + 1',
+    notes: '',
+    saveStrength: 0,
+    saveDexterity: 0,
+    saveConstitution: 0,
+    saveIntelligence: 0,
+    saveWisdom: 0,
+    saveCharisma: 0,
+    saveMisc: 0,
+    saveDC: 0,
+    position: 0,
+    ...overrides,
+  };
+}
+
+function actionsSheet(action: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  return statBlockSheet({ actions: { [ACTION_ID]: action }, ...extra });
+}
+
+function actionRow(): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Actions' })).getByTestId('compose-record-row');
+}
+
+describe('the 5E Stat Block records outside Edit sheet', () => {
+  it('Happy path: an action row shows name, to hit, damage and save in play', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13, notes: 'Reach 5 ft.' })), false);
+
+    const row = actionRow();
+    expect(within(row).getByDisplayValue('Pseudopod')).toBeInTheDocument();
+    expect(within(row).getByText('STR DC 13')).toBeInTheDocument();
+    expect(within(row).getByDisplayValue('Reach 5 ft.')).toBeInTheDocument();
+  });
+
+  it('Edge: an action with no save shows a dash and no empty notes line', () => {
+    play(actionsSheet(actionRecord({ saveDC: 0 })), false);
+
+    const row = actionRow();
+    expect(within(row).getByText(message('sheet.play.noValue'))).toBeInTheDocument();
+    expect(row.querySelector('.lg-compose-record__cell--full')).toBeNull();
+  });
+
+  it('Edge: a save with no ability selected shows a dash, not a DC', () => {
+    play(actionsSheet(actionRecord({ saveDC: 13 })), false);
+
+    expect(within(actionRow()).queryByText(/DC/)).toBeNull();
+  });
+
+  it('Edge: edit-only setup fields are hidden in play and kept in Edit sheet', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13 })), false);
+    expect(within(actionRow()).queryByText('Misc')).toBeNull();
+    expect(within(actionRow()).queryByText('Proficient')).toBeNull();
+    cleanup();
+
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13 })), true);
+    const row = actionRow();
+    expect(within(row).getByText('Misc')).toBeInTheDocument();
+    expect(within(row).getByText('Proficient')).toBeInTheDocument();
+    expect(within(row).getByText('Save misc')).toBeInTheDocument();
+  });
+
+  it('Edge: an empty trait list is hidden in play, but Actions keeps its heading', () => {
+    play(actionsSheet(actionRecord(), { traits: {} }), false);
+
+    expect(screen.queryByRole('group', { name: 'Traits' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Actions' })).toBeInTheDocument();
+  });
+
+  it('Edge: an empty trait list is still shown in Edit sheet', () => {
+    play(actionsSheet(actionRecord(), { traits: {} }), true);
+
+    expect(screen.getByRole('group', { name: 'Traits' })).toBeInTheDocument();
+  });
+
+  it('Happy path: a trait draws its name and text without a table header or row number', () => {
+    play(actionsSheet(actionRecord()), false);
+
+    const traits = screen.getByRole('group', { name: 'Traits' });
+    expect(traits.querySelector('.lg-compose-record__header')).toBeNull();
+    expect(within(traits).getByDisplayValue('Amorphous')).toBeInTheDocument();
+    expect(within(traits).getByDisplayValue(/narrow as 1 inch/)).toBeInTheDocument();
+    expect(within(traits).queryByText(/Traits 1/)).toBeNull();
+  });
+
+  it('Happy path: resources in play show name, used, max and recharge, not remaining', () => {
+    play(
+      actionsSheet(actionRecord(), {
+        resources: {
+          [ACTION_ID]: {
+            name: 'Cinder Breath',
+            max: 1,
+            used: 0,
+            remaining: 1,
+            recharge: 'Recharge 5-6',
+            position: 0,
+          },
+        },
+      }),
+      false,
+    );
+
+    const resources = screen.getByRole('group', { name: 'Resources' });
+    expect(within(resources).getByDisplayValue('Cinder Breath')).toBeInTheDocument();
+    expect(within(resources).getByDisplayValue('Recharge 5-6')).toBeInTheDocument();
+    expect(within(resources).queryByText('Remaining')).toBeNull();
+    expect(within(resources).getByDisplayValue('0')).toBeInTheDocument();
+  });
+
+  it('Edge: an empty resource list is hidden in play', () => {
+    play(actionsSheet(actionRecord()), false);
+
+    expect(screen.queryByRole('group', { name: 'Resources' })).toBeNull();
+  });
+
+  it('Happy path: Edit sheet keeps five resource columns including remaining', () => {
+    play(
+      actionsSheet(actionRecord(), {
+        resources: {
+          [ACTION_ID]: {
+            name: 'Cinder Breath',
+            max: 1,
+            used: 0,
+            remaining: 1,
+            recharge: 'Recharge 5-6',
+            position: 0,
+          },
+        },
+      }),
+      true,
+    );
+
+    const resources = screen.getByRole('group', { name: 'Resources' });
+    expect(within(resources).getAllByText('Remaining').length).toBeGreaterThan(0);
+    expect(within(resources).getAllByText('Max').length).toBeGreaterThan(0);
   });
 });

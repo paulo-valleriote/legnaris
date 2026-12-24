@@ -41,8 +41,19 @@ function knownTemplate(template: TemplateDetail): KnownTemplate {
   return { paths, rows, sections };
 }
 
+const EXCLUSIVE_OR_SYNTHETIC_COLUMNS = new Set([
+  'save',
+  'actionAbility',
+  'saveAbility',
+  'attackAbility',
+  'resourceRecharge',
+]);
+
 function columnPaths(piece: Extract<PresetPiece, { kind: 'recordTable' }>): readonly string[] {
-  return (piece.columns ?? []).map((column) => `${piece.list}.${column}`);
+  const names = new Set([...(piece.columns ?? []), ...(piece.editColumns ?? [])]);
+  return [...names]
+    .filter((column) => !EXCLUSIVE_OR_SYNTHETIC_COLUMNS.has(column))
+    .map((column) => `${piece.list}.${column}`);
 }
 
 function piecePaths(piece: PresetPiece): readonly string[] {

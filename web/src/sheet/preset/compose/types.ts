@@ -124,6 +124,10 @@ export interface PresetRecordTablePiece {
   readonly key: string;
   readonly list: string;
   readonly columns?: readonly string[];
+  readonly editColumns?: readonly string[];
+  readonly tracks?: readonly string[];
+  readonly stacked?: true;
+  readonly hideWhenEmpty?: true;
   readonly playColumns?: readonly string[];
   readonly nameColumn?: string;
   readonly rollColumn?: string;
