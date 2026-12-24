@@ -1937,39 +1937,31 @@
     row-gap: var(--lg-space-32);
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__header,
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) .lg-compose-record__row {
+  .lg-compose-record--tuned .lg-compose-record__header,
+  .lg-compose-record--tuned .lg-compose-record__row {
     grid-template-columns: minmax(0, 1fr) calc(3 * var(--lg-size-control));
     column-gap: var(--lg-space-12);
   }
 
-  .lg-preset--locked
-    :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__header,
-  .lg-preset--locked
-    :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__row {
+  .lg-preset--locked .lg-compose-record--tuned .lg-compose-record__header,
+  .lg-preset--locked .lg-compose-record--tuned .lg-compose-record__row {
     grid-template-columns: minmax(0, 1fr);
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__row:nth-child(even of .lg-compose-record__row) {
+  .lg-compose-record--tuned .lg-compose-record__row:nth-child(even of .lg-compose-record__row) {
     background-color: var(--lg-color-surface);
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) .lg-compose-record__lead {
+  .lg-compose-record--tuned .lg-compose-record__lead {
     order: 2;
     justify-content: flex-end;
   }
 
-  .lg-preset--locked
-    :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__lead {
+  .lg-preset--locked .lg-compose-record--tuned .lg-compose-record__lead {
     display: none;
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) .lg-compose-record__name {
+  .lg-compose-record--tuned .lg-compose-record__name {
     position: absolute;
     inline-size: var(--lg-size-hairline);
     block-size: var(--lg-size-hairline);
@@ -1978,21 +1970,7 @@
     white-space: nowrap;
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cells {
-    grid-template-columns:
-      minmax(8rem, 1.4fr) 7.5rem 5.5rem 4.5rem 4.5rem 6rem 7.5rem
-      minmax(8rem, 2fr);
-    column-gap: var(--lg-space-8);
-  }
-
-  [data-preset-section='resources'] .lg-compose-record__cells {
-    grid-template-columns: minmax(10rem, 2fr) 5rem 5rem minmax(9rem, 1.2fr);
-    column-gap: var(--lg-space-8);
-  }
-
-  :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__header
-    .lg-compose-record__label {
+  .lg-compose-record--tuned .lg-compose-record__header .lg-compose-record__label {
     overflow: hidden;
     padding-inline: 0;
     font-size: var(--lg-type-11);
@@ -2003,71 +1981,122 @@
     color: var(--lg-color-text-muted);
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) .lg-compose-record__cell {
+  .lg-compose-record--tuned .lg-compose-record__cell {
     min-inline-size: 0;
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources'])
-    .lg-compose-record__row
-    .lg-field__readonly--derived {
+  .lg-compose-record--tuned .lg-compose-record__row .lg-field__readonly--derived {
     background-color: transparent;
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) textarea.lg-field {
+  .lg-compose-record--tuned textarea.lg-field {
     block-size: var(--lg-size-control-compact);
     resize: none;
   }
 
-  :is([data-preset-section='attacks'], [data-preset-section='resources']) textarea.lg-field:focus {
+  .lg-compose-record--tuned textarea.lg-field:focus {
     block-size: auto;
     min-block-size: calc(3 * var(--lg-size-control-compact));
   }
+}
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(1) {
-    order: 1;
+@media (min-width: 40.01rem) {
+  .lg-compose-record--tuned .lg-compose-record__cells {
+    column-gap: var(--lg-space-8);
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(6) {
-    order: 2;
+  .lg-compose-record__cell--full {
+    grid-column: 1 / -1;
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(8) {
-    order: 3;
+  .lg-compose-record--stacked .lg-compose-record__lead {
+    display: none;
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(7) {
-    order: 4;
+  .lg-compose-record--stacked .lg-compose-record__row {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(2) {
-    order: 5;
+  .lg-compose-record--stacked .lg-compose-record__cells {
+    grid-template-columns: minmax(0, 1fr);
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(4) {
-    order: 6;
+  .lg-compose-record--stacked .lg-compose-record__cell:not(.lg-compose-record__cell--full) {
+    font-weight: var(--lg-font-weight-medium);
+  }
+}
+
+.lg-compose-record__save {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 40rem) {
+  .lg-compose-record--spanned .lg-compose-record__cells {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--lg-space-8) var(--lg-space-12);
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(3) {
-    order: 7;
+  .lg-compose-record--spanned
+    .lg-compose-record__cells
+    > .lg-compose-record__cell:not(.lg-compose-record__cell--full) {
+    flex: 1 1 0;
   }
 
-  [data-preset-section='attacks'] .lg-compose-record__cell:nth-child(5) {
-    order: 8;
+  .lg-compose-record--spanned .lg-compose-record__cells > .lg-compose-record__cell:first-child {
+    flex: 1 1 100%;
   }
 
-  [data-preset-section='resources'] .lg-compose-record__cell:nth-child(1) {
-    order: 1;
+  .lg-compose-record__cells > .lg-compose-record__cell--full {
+    flex: 1 1 100%;
   }
+}
 
-  [data-preset-section='resources'] .lg-compose-record__cell:nth-child(3) {
-    order: 2;
-  }
+.lg-compose-record__text {
+  display: block;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--lg-color-text);
+}
 
-  [data-preset-section='resources'] .lg-compose-record__cell:nth-child(2) {
-    order: 3;
-  }
+.lg-compose-record--compact .lg-compose-record__lead {
+  display: none;
+}
 
-  [data-preset-section='resources'] .lg-compose-record__cell:nth-child(4) {
-    order: 4;
+.lg-compose-record--compact .lg-compose-record__text--name {
+  font-weight: var(--lg-font-weight-semibold);
+}
+
+.lg-compose-record--compact .lg-compose-record__cell {
+  align-items: flex-start;
+  text-align: start;
+}
+
+.lg-compose-record--compact .lg-compose-record__cell--number {
+  text-align: start;
+}
+
+.lg-compose-record--compact .lg-compose-record__control {
+  justify-content: flex-start;
+}
+
+.lg-compose-record--compact .lg-compose-record__control > :first-child {
+  flex: none;
+}
+
+.lg-compose-record--compact
+  .lg-compose-record__cell:has(> .lg-compose-record__text--name)
+  > .lg-compose-record__label {
+  display: none;
+}
+
+.lg-compose-record--stacked .lg-compose-record__label {
+  display: none;
+}
+
+@media (min-width: 40.01rem) {
+  .lg-compose-record__cells > .lg-compose-record__cell:not(.lg-compose-record__cell--full) {
+    order: var(--lg-cell-slot, 0);
   }
 }

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
-import { act, screen, within } from '@testing-library/react';
+import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
 import { parseSheet } from '../api/models/sheet';
@@ -14,7 +14,9 @@ import { PresetProvider } from '../sheet/preset/preset_context';
 import { DiceProvider } from '../sheet/dice_row';
 import { presetFor } from '../sheet/preset/registry';
 import { NARROW_QUERY } from '../sheet/inline_edit';
-import { renderPreset } from './preset_fixtures';
+import { createPresetRuntime, renderPreset } from './preset_fixtures';
+import type { Sheet } from '../api/models/sheet';
+import type { TemplateDetail } from '../api/models/template';
 import statBlockGolden from '../../../testdata/templates/fifth_stat_block_v1.json';
 
 const TEMPLATE_ID = 'fifth_stat_block_v1';
@@ -714,3 +716,252 @@ describe('the 5E Stat Block setup in Edit sheet', () => {
     }
   });
 });
+
+function actionRecord(overrides: Record<string, unknown> = {}) {
+  return {
+    name: 'Pseudopod',
+    abilityStrength: 1,
+    abilityDexterity: 0,
+    abilityConstitution: 0,
+    abilityIntelligence: 0,
+    abilityWisdom: 0,
+    abilityCharisma: 0,
+    proficient: 1,
+    misc: 0,
+    toHit: 3,
+    damage: '1d6 + 1',
+    notes: '',
+    saveStrength: 0,
+    saveDexterity: 0,
+    saveConstitution: 0,
+    saveIntelligence: 0,
+    saveWisdom: 0,
+    saveCharisma: 0,
+    saveMisc: 0,
+    saveDC: 0,
+    position: 0,
+    ...overrides,
+  };
+}
+
+function actionsSheet(action: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  return statBlockSheet({ actions: { [ACTION_ID]: action }, ...extra });
+}
+
+function actionRow(): HTMLElement {
+  return within(screen.getByRole('group', { name: 'Actions' })).getByTestId('compose-record-row');
+}
+
+describe('the 5E Stat Block records outside Edit sheet', () => {
+  it('Happy path: an action row shows name, to hit, damage and save in play', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13, notes: 'Reach 5 ft.' })), false);
+
+    const row = actionRow();
+    expect(within(row).getByText('Pseudopod')).toBeInTheDocument();
+    expect(within(row).getByText('STR DC 13')).toBeInTheDocument();
+    expect(within(row).getByText('Reach 5 ft.')).toBeInTheDocument();
+  });
+
+  it('Edge: an action with no save shows a dash and no empty notes line', () => {
+    play(actionsSheet(actionRecord({ saveDC: 0 })), false);
+
+    const row = actionRow();
+    expect(within(row).getByText(message('sheet.play.noValue'))).toBeInTheDocument();
+    expect(row.querySelector('.lg-compose-record__cell--full')).toBeNull();
+  });
+
+  it('Edge: a save with no ability selected shows a dash, not a DC', () => {
+    play(actionsSheet(actionRecord({ saveDC: 13 })), false);
+
+    expect(within(actionRow()).queryByText(/DC/)).toBeNull();
+  });
+
+  it('Edge: edit-only setup fields are hidden in play and kept in Edit sheet', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13 })), false);
+    expect(within(actionRow()).queryByText('Misc')).toBeNull();
+    expect(within(actionRow()).queryByText('Proficient')).toBeNull();
+    cleanup();
+
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13 })), true);
+    const row = actionRow();
+    expect(within(row).getByText('Misc')).toBeInTheDocument();
+    expect(within(row).getByText('Proficient')).toBeInTheDocument();
+    expect(within(row).getByText('Save misc')).toBeInTheDocument();
+  });
+
+  it('Edge: an empty trait list is hidden in play, but Actions keeps its heading', () => {
+    play(actionsSheet(actionRecord(), { traits: {} }), false);
+
+    expect(screen.queryByRole('group', { name: 'Traits' })).toBeNull();
+    expect(screen.getByRole('group', { name: 'Actions' })).toBeInTheDocument();
+  });
+
+  it('Edge: an empty trait list is still shown in Edit sheet', () => {
+    play(actionsSheet(actionRecord(), { traits: {} }), true);
+
+    expect(screen.getByRole('group', { name: 'Traits' })).toBeInTheDocument();
+  });
+
+  it('Happy path: a trait draws its name and text without a table header or row number', () => {
+    play(actionsSheet(actionRecord()), false);
+
+    const traits = screen.getByRole('group', { name: 'Traits' });
+    expect(traits.querySelector('.lg-compose-record__header')).toBeNull();
+    expect(within(traits).getByText('Amorphous')).toBeInTheDocument();
+    expect(within(traits).getByText(/narrow as 1 inch/)).toBeInTheDocument();
+    expect(within(traits).queryByText(/Traits 1/)).toBeNull();
+  });
+
+  it('Happy path: resources in play show name, used, max and recharge, not remaining', () => {
+    play(
+      actionsSheet(actionRecord(), {
+        resources: {
+          [ACTION_ID]: {
+            name: 'Cinder Breath',
+            max: 1,
+            used: 0,
+            remaining: 1,
+            recharge: 'Recharge 5-6',
+            position: 0,
+          },
+        },
+      }),
+      false,
+    );
+
+    const resources = screen.getByRole('group', { name: 'Resources' });
+    expect(within(resources).getByText('Cinder Breath')).toBeInTheDocument();
+    expect(within(resources).getByText('Recharge 5-6')).toBeInTheDocument();
+    expect(within(resources).queryByText('Remaining')).toBeNull();
+    expect(within(resources).getByDisplayValue('0')).toBeInTheDocument();
+  });
+
+  it('Edge: an empty resource list is hidden in play', () => {
+    play(actionsSheet(actionRecord()), false);
+
+    expect(screen.queryByRole('group', { name: 'Resources' })).toBeNull();
+  });
+
+  it('Happy path: Edit sheet keeps five resource columns including remaining', () => {
+    play(
+      actionsSheet(actionRecord(), {
+        resources: {
+          [ACTION_ID]: {
+            name: 'Cinder Breath',
+            max: 1,
+            used: 0,
+            remaining: 1,
+            recharge: 'Recharge 5-6',
+            position: 0,
+          },
+        },
+      }),
+      true,
+    );
+
+    const resources = screen.getByRole('group', { name: 'Resources' });
+    expect(within(resources).getAllByText('Remaining').length).toBeGreaterThan(0);
+    expect(within(resources).getAllByText('Max').length).toBeGreaterThan(0);
+  });
+});
+
+function playWith(detail: TemplateDetail, sheet: Sheet, editing: boolean, readOnly = false) {
+  const preset = presetFromConfig(fifthStatBlockConfig);
+  const runtime = createPresetRuntime(detail, sheet);
+  return render(
+    <PresetProvider {...runtime.preset} editing={editing} readOnly={readOnly}>
+      <DiceProvider value={runtime.dice}>
+        <preset.Header />
+        <PresetPlayView preset={preset} />
+      </DiceProvider>
+    </PresetProvider>,
+  );
+}
+
+function templateWithSaveNone(): TemplateDetail {
+  const clone = structuredClone(statBlockGolden.data);
+  const shape = clone.fields.actions.list.shape as Record<string, { schema: object }>;
+  const charisma = shape['saveCharisma'] as { schema: Record<string, unknown> };
+  shape['saveNone'] = { schema: { ...charisma.schema, label: 'Save', option_label: 'No save' } };
+  return parseTemplateDetail(clone);
+}
+
+const LONG_NAME = 'Breath of the Ancient Drake Sovereigns of the Sunken Coast K';
+const LONG_NOTE =
+  'Recharges when the drake lands on a hoard of gold, and every creature within 30 feet must make the save or be burned. ok';
+
+describe('the 5E Stat Block records: saves, read-only and long text', () => {
+  it('Happy path: an action with a save reads STR DC 15 in play', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 15 })), false);
+
+    expect(within(actionRow()).getByText('STR DC 15')).toBeInTheDocument();
+  });
+
+  it('Edge: a saveNone record shows the dash and never NONE DC', () => {
+    playWith(
+      templateWithSaveNone(),
+      actionsSheet(actionRecord({ saveNone: 1, saveDC: 13 })),
+      false,
+    );
+
+    const row = actionRow();
+    expect(within(row).getByText(message('sheet.play.noValue'))).toBeInTheDocument();
+    expect(within(row).queryByText(/DC/)).toBeNull();
+  });
+
+  it('Edge: Edit sheet shows one no-save choice, not a second None', () => {
+    playWith(templateWithSaveNone(), actionsSheet(actionRecord()), true);
+
+    expect(screen.queryByText('No save')).toBeNull();
+  });
+
+  it('Edge: an old record without any save field shows the dash', () => {
+    const old = {
+      name: 'Pseudopod',
+      toHit: 3,
+      damage: '1d6 + 1',
+      notes: '',
+      position: 0,
+    };
+    play(actionsSheet(old), false);
+
+    expect(within(actionRow()).getByText(message('sheet.play.noValue'))).toBeInTheDocument();
+  });
+
+  it('Happy path: the read-only sheet shows the action rows with no roll or edit control', () => {
+    playWith(
+      fifthStatBlockTemplateDetail(),
+      actionsSheet(actionRecord({ saveStrength: 1, saveDC: 15, notes: 'Reach 5 ft.' })),
+      false,
+      true,
+    );
+
+    const row = actionRow();
+    expect(within(row).getByText('STR DC 15')).toBeInTheDocument();
+    expect(within(row).queryAllByRole('button')).toHaveLength(0);
+    expect(within(row).queryAllByRole('textbox')).toHaveLength(0);
+  });
+
+  it('Edge: a 60-character name and a 120-character note draw in full as wrapping text', () => {
+    play(actionsSheet(actionRecord({ name: LONG_NAME, notes: LONG_NOTE })), false);
+
+    const row = actionRow();
+    const name = within(row).getByText(LONG_NAME);
+    expect(name).toHaveClass('lg-compose-record__text');
+    expect(name.textContent).toHaveLength(60);
+    expect(within(row).getByText(LONG_NOTE)).toHaveClass('lg-compose-record__text');
+    expect(LONG_NOTE).toHaveLength(120);
+  });
+
+  it('Edge: play draws no Add button under an empty Actions list', () => {
+    play(actionsSheet(actionRecord(), { actions: {} }), false);
+
+    expect(
+      screen.getByRole('group', { name: 'Actions' }).querySelector('.lg-compose-record__add'),
+    ).toBeNull();
+  });
+});
+
+function fifthStatBlockTemplateDetail(): TemplateDetail {
+  return template;
+}

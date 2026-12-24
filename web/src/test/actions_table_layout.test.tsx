@@ -22,28 +22,19 @@ function renderActions(editing: boolean) {
   openTab(message('sheet.tabs.actions'));
 }
 
-function rowLabels(section: string): string[] {
-  const firstRow = document.querySelector(
-    `[data-preset-section="${section}"] .lg-compose-record__row`,
-  );
-  return [...(firstRow?.querySelectorAll('.lg-compose-record__label') ?? [])].map(
-    (label) => label.textContent ?? '',
-  );
-}
-
-function orderOf(section: string, child: number): number | undefined {
-  const match = new RegExp(
-    String.raw`\[data-preset-section='${section}'\] \.lg-compose-record__cell:nth-child\(${child}\) \{\s*order: (\d+);`,
-  ).exec(compose);
-  return match === null ? undefined : Number(match[1]);
-}
-
 function visualOrder(section: string): string[] {
-  const labels = rowLabels(section);
-  return labels
-    .map((label, index) => ({ label, order: orderOf(section, index + 1) }))
-    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
-    .map((entry) => entry.label);
+  const headers = [
+    ...(document.querySelectorAll(
+      `[data-preset-section="${section}"] .lg-compose-record__header .lg-compose-record__cell`,
+    ) ?? []),
+  ] as HTMLElement[];
+  return headers
+    .sort(
+      (a, b) =>
+        Number(a.style.getPropertyValue('--lg-cell-slot')) -
+        Number(b.style.getPropertyValue('--lg-cell-slot')),
+    )
+    .map((cell) => cell.querySelector('.lg-compose-record__label')?.textContent ?? '');
 }
 
 describe('Actions as tables (desktop)', () => {
@@ -66,14 +57,18 @@ describe('Actions as tables (desktop)', () => {
     expect(visualOrder('resources')).toEqual(['Name', 'Used', 'Max', 'Resource recharge']);
   });
 
-  it('Edge: every template column has an order, so a new column cannot land unplaced', () => {
+  it('Edge: every header column has a cell in each row, so a new column cannot land unplaced', () => {
     renderActions(false);
     for (const section of ['attacks', 'resources']) {
-      const labels = rowLabels(section);
-      expect(labels.length).toBeGreaterThan(0);
-      labels.forEach((_label, index) => {
-        expect(orderOf(section, index + 1)).toBeDefined();
-      });
+      const table = document.querySelector(`[data-preset-section="${section}"]`);
+      const headerCells = table?.querySelectorAll(
+        '.lg-compose-record__header .lg-compose-record__cell',
+      );
+      const row = table?.querySelector('.lg-compose-record__row');
+      expect(headerCells?.length ?? 0).toBeGreaterThan(0);
+      expect(row?.querySelectorAll('.lg-compose-record__cell')).toHaveLength(
+        headerCells?.length ?? 0,
+      );
     }
   });
 
@@ -85,7 +80,7 @@ describe('Actions as tables (desktop)', () => {
 
   it('Edge: in play mode the row actions column and its lead are gone', () => {
     expect(compose).toMatch(
-      /\.lg-preset--locked\s*:is\(\[data-preset-section='attacks'\], \[data-preset-section='resources'\]\)\s*\.lg-compose-record__lead \{\s*display: none;/,
+      /\.lg-preset--locked\s*\.lg-compose-record--tuned\s*\.lg-compose-record__lead \{\s*display: none;/,
     );
   });
 
