@@ -21,12 +21,6 @@ describe('page rhythm under the page title', () => {
       expected: /margin-bottom:\s*var\(--lg-space-32\)/,
     },
     {
-      name: 'Edge: the catalog column gap already spaces the header',
-      file: 'catalog/catalog.css',
-      selector: '.lg-catalog > .lg-page-header',
-      expected: /margin-bottom:\s*0/,
-    },
-    {
       name: 'Edge: the generate column gap already spaces the header',
       file: 'generate/generate.css',
       selector: '.lg-generate > .lg-page-header',
@@ -39,9 +33,9 @@ describe('page rhythm under the page title', () => {
       expected: /margin-bottom:\s*var\(--lg-space-16\)/,
     },
     {
-      name: 'Happy path: the Your sheet name uses the list item scale',
-      file: 'sheet/your_sheet.css',
-      selector: '.lg-yoursheet__name',
+      name: 'Happy path: the Sheets list name uses the list item scale',
+      file: 'sheet/sheets.css',
+      selector: '.lg-sheets__name',
       expected: /font-size:\s*var\(--lg-type-18\)/,
     },
   ];

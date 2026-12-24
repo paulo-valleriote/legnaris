@@ -6,13 +6,13 @@ import {
   FORGOT_PASSWORD_PATH,
   LANDING_PATH,
   RESET_PASSWORD_PATH,
+  SHEETS_PATH,
   SIGN_IN_PATH,
   SIGN_UP_PATH,
 } from '../app/routes';
 import { message } from '../l10n/strings';
 import { LandingScreen } from '../landing/landing_screen';
-import { readStartIntent, startTemplateId } from '../landing/start_intent';
-import { StartSheet } from '../landing/start_sheet';
+import { readStartIntent } from '../landing/start_intent';
 import { Toast } from '../ui/toast';
 import '../ui/ui.css';
 import { AuthBusy } from './auth_busy';
@@ -106,9 +106,9 @@ export function AuthGate() {
       )}
       {AUTH_PATHS.has(location.pathname) ? (
         startIntent !== null && next === null ? (
-          <StartSheet templateId={startTemplateId(startIntent)} />
+          <Navigate to={`${SHEETS_PATH}?new=1`} replace />
         ) : (
-          <Navigate to={next ?? LANDING_PATH} replace />
+          <Navigate to={next ?? SHEETS_PATH} replace />
         )
       ) : (
         <Outlet />

@@ -10,6 +10,12 @@ export interface DeclaredRoute {
 
 export const LANDING_PATH = '/';
 
+export const SHEETS_PATH = '/sheets';
+
+export const CATALOG_PATH = '/catalog';
+
+export const OWN_SHEET_PATH = '/your-sheet';
+
 export const DEMO_PATH = '/demo';
 
 export const SIGN_IN_PATH = '/sign-in';
@@ -36,11 +42,19 @@ export const LEGAL_PATH = '/legal';
 export const NOT_FOUND_PATH = '*';
 
 export const DECLARED_ROUTES: readonly DeclaredRoute[] = [
-  { path: '/', label: 'Catalog', audience: 'session', deepLink: true, notFound: false },
+  { path: LANDING_PATH, label: 'Home', audience: 'session', deepLink: true, notFound: false },
+  { path: SHEETS_PATH, label: 'Sheets', audience: 'session', deepLink: true, notFound: false },
   { path: '/sheets/:id', label: 'Sheet', audience: 'session', deepLink: true, notFound: false },
   {
-    path: '/your-sheet',
-    label: 'Your sheet',
+    path: OWN_SHEET_PATH,
+    label: 'Your sheet (redirect)',
+    audience: 'session',
+    deepLink: true,
+    notFound: false,
+  },
+  {
+    path: CATALOG_PATH,
+    label: 'Catalog (redirect)',
     audience: 'session',
     deepLink: true,
     notFound: false,

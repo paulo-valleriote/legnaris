@@ -1,22 +1,13 @@
 import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { act, renderHook, screen, waitFor } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { AppProviders } from '../app/providers';
 import { createApiClient } from '../api/client';
 import type { Transport } from '../api/transport';
 import type { TemplateSummary } from '../api/models/template';
-import { message } from '../l10n/strings';
 import { useCatalog } from '../catalog/queries';
-import {
-  createDeferredTransport,
-  createFakeTransport,
-  errorOutcome,
-  successOutcome,
-  withPlanUsage,
-} from './fake_transport';
-import { renderApp } from './render';
+import { createDeferredTransport, successOutcome, withPlanUsage } from './fake_transport';
 
 const BASE_URL = 'http://api.test';
 
@@ -46,55 +37,6 @@ function freshQueryClient() {
 }
 
 describe('catalog query policy', () => {
-  it('Happy path: the first mount issues exactly one request', async () => {
-    const fake = createFakeTransport(successOutcome(TWO_TEMPLATES));
-    renderApp('/', { client: clientWith(fake.transport) });
-
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(fake.attempts).toBe(1);
-  });
-
-  it('Edge: remounting the route and firing focus, visibility and reconnect issue no further request', async () => {
-    const fake = createFakeTransport(successOutcome(TWO_TEMPLATES));
-    const client = clientWith(fake.transport);
-    const queryClient = freshQueryClient();
-
-    const first = renderApp('/', { client, queryClient });
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(fake.attempts).toBe(1);
-
-    first.unmount();
-    renderApp('/', { client, queryClient });
-
-    act(() => {
-      window.dispatchEvent(new Event('focus'));
-      window.dispatchEvent(new Event('visibilitychange'));
-      window.dispatchEvent(new Event('online'));
-    });
-
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(fake.attempts).toBe(1);
-  });
-
-  it('Happy path: Retry from the error state issues exactly one further request', async () => {
-    const fake = createFakeTransport(
-      errorOutcome('INTERNAL_ERROR', 'boom', 500),
-      successOutcome(TWO_TEMPLATES),
-    );
-    const user = userEvent.setup();
-    renderApp('/', { client: clientWith(fake.transport) });
-
-    await waitFor(() =>
-      expect(screen.getByRole('button', { name: message('common.retry') })).toBeInTheDocument(),
-    );
-    expect(fake.attempts).toBe(1);
-
-    await user.click(screen.getByRole('button', { name: message('common.retry') }));
-
-    await waitFor(() => expect(screen.getAllByRole('listitem')).toHaveLength(2));
-    expect(fake.attempts).toBe(2);
-  });
-
   it('Edge: a second trigger while a request is in flight is joined, not duplicated', async () => {
     const deferred = createDeferredTransport();
     const client = clientWith(deferred.transport);

@@ -47,8 +47,7 @@ function withDistinctCopy(keysToCheck: readonly MessageKey[]): MessageKey[] {
 }
 
 const catalogFeatureKeys: readonly MessageKey[] = [
-  'nav.catalog',
-  'catalog.title',
+  'nav.sheets',
   'catalog.loading',
   'catalog.empty',
   'sheet.dialogTitle',
@@ -420,7 +419,7 @@ const authFeatureKeys: readonly MessageKey[] = [
   'auth.codeResendSent',
   'auth.codeBackRegister',
   'auth.codeBackLogin',
-  'nav.ownSheet',
+  'nav.sheets',
   'nav.logout',
   'sheet.ownTitle',
   'sheet.ownLoading',

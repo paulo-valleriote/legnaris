@@ -78,7 +78,7 @@ describe('demo page', () => {
     await visitDemo('authenticated');
 
     expect(screen.getByTestId('landing-demo-sheet')).toBeInTheDocument();
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
   });
 
   it.each([

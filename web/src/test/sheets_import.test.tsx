@@ -114,7 +114,7 @@ describe('catalog import action (LGN-451)', () => {
     await user.click(within(done).getByRole('button', { name: message('import.goToSheets') }));
 
     await vi.waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/your-sheet'),
+      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets'),
     );
   });
 
