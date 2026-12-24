@@ -3,6 +3,7 @@ package generation
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"legnaris/backend/internal/plan"
@@ -404,22 +405,20 @@ func statBlockActionSaveIssues(name string, row map[string]any, abilityMod, prof
 		issues = append(issues, newViolation(fmt.Sprintf("actions.%s.saveDC", name), fmt.Sprintf("%d should be %d", sheetNumber(row["saveDC"]), expectedDC)))
 	}
 	for _, stated := range statBlockNotesSaveDCs(sheetText(row["notes"])) {
-		if stated != expectedDC {
-			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.notes", name), fmt.Sprintf("DC %d in notes should be %d", stated, expectedDC)))
+		if stated != strconv.Itoa(expectedDC) {
+			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.notes", name), fmt.Sprintf("DC %s in notes should be %d", stated, expectedDC)))
 		}
 	}
 	return issues
 }
 
-func statBlockNotesSaveDCs(notes string) []int {
-	var dcs []int
+func statBlockNotesSaveDCs(notes string) []string {
+	var dcs []string
 	for _, index := range statBlockNotesDCPattern.FindAllStringSubmatchIndex(notes, -1) {
 		if statBlockEscapePattern.MatchString(notes[:index[0]]) {
 			continue
 		}
-		var stated int
-		_, _ = fmt.Sscanf(notes[index[2]:index[3]], "%d", &stated)
-		dcs = append(dcs, stated)
+		dcs = append(dcs, notes[index[2]:index[3]])
 	}
 	return dcs
 }
