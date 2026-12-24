@@ -260,6 +260,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   the muted "Not set" as its placeholder (`--lg-color-text-muted`, full opacity, so it clears AA): a
   hint about the value, never the label, which stays permanent and is the field's accessible name.
   A textarea reuses `.lg-form-field__input` (`.lg-form-field__textarea`) without a second contract.
+- **Radio cards.** `RadioCards` (`web/src/ui/radio_cards.tsx`) is a choice between a few options that each need a title and a sentence, such as how to start a sheet. It is a real `role="radiogroup"` labelled by a permanent group label, built on native `<input type="radio">` elements that share one generated name, so the browser owns the arrow keys, Space and the single tab stop. The inputs are visually hidden inside each card `<label>`; the card draws the focus ring through `:has(:focus-visible)`, a filled accent ring when checked, and a `--lg-color-accent` badge (for example `Pro`) beside the title. A disabled option keeps its text and explains why in its body. Only `--lg-*` tokens are used.
 - **Data.** Tables and aligned rows over cards; tabular figures; a header row in muted text; a
   hairline divider between groups. No zebra striping.
 - **Navigation.** A persistent left region opening with a brand lockup (sigil, tracked wordmark
