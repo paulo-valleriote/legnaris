@@ -67,6 +67,47 @@ registration, copy the 6-digit code from the `[worker]` lines into the web form.
 No mailbox is needed. The dev sender refuses to start when `APP_ENV=production`,
 so the code-in-logs behavior cannot reach production.
 
+### `make dev-ai`: sheet generation with a local model
+
+Generation is off in `make dev`. `make dev-ai` is the same stack with it on,
+answered by a model on this machine: no API key, no cost, and the concept never
+leaves the computer.
+
+1. Install [Ollama](https://ollama.com/download) and open it (or run `ollama serve`).
+2. `make dev-ai`. The first run detects the GPU or RAM, picks a model, downloads it
+   and checks that it answers with valid JSON. `make local-ai` does only this step.
+3. Sign up at <http://localhost:5173>, then, in a second terminal, put the account
+   on the paid plan, which generation requires. The database is wiped on every
+   run, so repeat it after a restart:
+
+   ```bash
+   make dev-paid EMAIL=you@example.com
+   ```
+
+4. Reload the page and generate a sheet. The consent dialog still names OpenRouter,
+   because its text is the production disclosure; nothing is sent there.
+
+| Memory the model can use | Model | Download |
+| --- | --- | --- |
+| GPU with 22 GB or more | `qwen3.8:27b` | about 18 GB |
+| GPU with 10 GB or more | `qwen3.5:9b` | about 6.6 GB |
+| GPU with 5.5 GB or more, or no GPU and 11 GB of RAM | `qwen3.5:4b` | about 3.4 GB |
+| Less than that | `qwen3.5:2b` | about 2.7 GB |
+
+Qwen 3.8 has no version below 27B, hence Qwen 3.5 on smaller machines. Apple
+Silicon counts two thirds of its shared memory as GPU memory.
+
+| Variable | Purpose |
+| --- | --- |
+| `LOCAL_AI_MODEL` | Any other Ollama model, e.g. `LOCAL_AI_MODEL=qwen3.5:9b make dev-ai` |
+| `LOCAL_AI_URL` | Ollama address (default `http://localhost:11434`) |
+| `LOCAL_AI_TIMEOUT` | Limit per model call (default `9m`) |
+
+Without a GPU expect about one minute for a character and four or more for an NPC
+or enemy. The web client stops waiting after two minutes; press "Check again", the
+job goes on in the worker. Small models also need more repair attempts than the
+production one, so do not judge prompt quality by them.
+
 ### Changing ports
 
 ```bash

@@ -689,6 +689,7 @@ A Record list carries `MaxRecords`, the generation cap that is separate from its
 ## Tools & dependencies
 
 - **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge and production both send temperature 1.0 from `generation.Temperature`.
+- **Ollama** (development only, `make dev-ai`): the `openrouter` adapter pointed at `http://localhost:11434/v1`, whose chat endpoint honours the same strict `json_schema` and `reasoning.effort: none` and ignores the `provider` block. `LLM_TIMEOUT` is 9 m there, so three attempts stay below RabbitMQ's 30 m consumer acknowledgement limit. It reports no cost, so `legnaris_gen_ai_cost_unknown_total` grows and `geneval` aborts against it.
 - **promptfoo** 0.126.0 via `npx`, only in the manual/monthly eval workflow and the local wrapper.
 - **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`), the pinned paid model.
 - **RabbitMQ** topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`, publisher confirms and unroutable detection.

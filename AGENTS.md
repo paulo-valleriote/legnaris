@@ -17,6 +17,7 @@ make fmt                 # Format code
 |------|---------|
 | Enable git hooks (once per clone) | `make setup` |
 | Run everything locally (clean DB + API + web) | `make dev` |
+| Run everything with AI generation on a local model (Ollama) | `make dev-ai` |
 | Run server | `make run` |
 | Build | `make build` |
 | Test (race) | `make test-race` |
