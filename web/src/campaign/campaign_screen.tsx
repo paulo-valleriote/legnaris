@@ -15,7 +15,7 @@ import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
 import { Select } from '../ui/select';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
-import { PLAN_QUERY_KEY, useTemplateDetails } from '../catalog/queries';
+import { PLAN_QUERY_KEY, ownedSheetsKey, useTemplateDetails } from '../catalog/queries';
 import { CreateSheetDialog } from '../catalog/create_sheet_dialog';
 import { INVITE_PANEL_ID, InvitePanel } from './invite_panel';
 import { CampaignSettings, SETTINGS_PANEL_ID } from './campaign_settings';
@@ -25,7 +25,6 @@ import {
   campaignKey,
   campaignSheetsKey,
   npcLinksKey,
-  ownedSheetsKey,
   seedCampaign,
   useCampaign,
   useCampaignSheets,

@@ -85,7 +85,7 @@ type DeleteSheetCommand struct {
 type Service interface {
 	Create(ctx context.Context, cmd CreateSheetCommand) (*Sheet, error)
 	FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error)
-	ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error)
+	ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]OwnedSheet, error)
 	FetchByID(ctx context.Context, id string, ownerID string) (*Sheet, error)
 	Export(ctx context.Context, ownerID, sheetID string) (ExportDocument, error)
 	Import(ctx context.Context, cmd ImportCommand) (*Sheet, error)
@@ -255,7 +255,7 @@ func translateCreateErr(err error, kind plan.SheetKind, limit int) error {
 	return translateRepoErr("create", err)
 }
 
-func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error) {
+func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.SheetKind) ([]OwnedSheet, error) {
 	if err := requireOwner(ownerID); err != nil {
 		return nil, err
 	}
@@ -265,7 +265,39 @@ func (s *ServiceImpl) ListMine(ctx context.Context, ownerID string, kind plan.Sh
 		return nil, translateRepoErr("list", err)
 	}
 
-	return found, nil
+	var owned []OwnedSheet
+	templates := make(map[string]*template.Template, len(found))
+	for i := range found {
+		templateID := found[i].TemplateID
+		tmpl, resolved := templates[templateID]
+		if !resolved {
+			tmpl = s.summaryTemplate(ctx, templateID)
+			templates[templateID] = tmpl
+		}
+		owned = append(owned, OwnedSheet{Sheet: found[i], Summary: summaryOf(tmpl, found[i].Data)})
+	}
+	return owned, nil
+}
+
+func (s *ServiceImpl) summaryTemplate(ctx context.Context, templateID string) *template.Template {
+	tmpl, err := s.templateService.FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: templateID})
+	if err != nil {
+		if !errors.Is(err, template.ErrTemplateNotFound) {
+			s.log.Warn(ctx, "sheet summary template lookup failed",
+				logger.Attribute{Key: detailTemplateIDKey, Value: templateID},
+				logger.Attribute{Key: "error", Value: err.Error()},
+			)
+		}
+		return nil
+	}
+	return tmpl
+}
+
+func summaryOf(tmpl *template.Template, data map[string]any) string {
+	if tmpl == nil {
+		return ""
+	}
+	return Summary(tmpl, data)
 }
 
 func (s *ServiceImpl) FetchMySheet(ctx context.Context, ownerID string) (*Sheet, error) {

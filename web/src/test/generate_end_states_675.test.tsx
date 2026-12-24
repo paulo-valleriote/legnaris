@@ -258,7 +258,7 @@ describe('already saved (LGN-675)', () => {
     return user;
   }
 
-  it('Happy path: a named sheet opens its sheet, offers Generate another and Back to catalog', async () => {
+  it('Happy path: a named sheet opens its sheet, offers Generate another and Back to sheets', async () => {
     await startSaved(
       savedRoutes({
         sheet_id: 'sheet-9',
@@ -278,7 +278,7 @@ describe('already saved (LGN-675)', () => {
     );
     expect(screen.getByRole('button', { name: 'Generate another' })).toBeInTheDocument();
     expect(
-      within(screen.getByRole('status')).getByRole('link', { name: 'Back to catalog' }),
+      within(screen.getByRole('status')).getByRole('link', { name: 'Back to sheets' }),
     ).toBeInTheDocument();
   });
 

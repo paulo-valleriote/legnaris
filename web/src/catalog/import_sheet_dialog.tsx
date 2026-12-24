@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import { DomainFailure } from '../api/errors';
 import type { Sheet } from '../api/models/sheet';
 import { useApiClient } from '../app/providers';
+import { SHEETS_PATH } from '../app/routes';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -128,7 +129,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
               label={message('import.goToSheets')}
               onClick={() => {
                 onClose();
-                navigate('/your-sheet');
+                navigate(SHEETS_PATH);
               }}
             />
             <Button

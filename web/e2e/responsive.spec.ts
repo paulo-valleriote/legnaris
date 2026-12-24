@@ -114,8 +114,7 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
       const panelId = await trigger.getAttribute('aria-controls');
       const panel = page.locator(`[id="${panelId}"]`);
       for (const control of [
-        panel.getByRole('link', { name: 'Catalog' }),
-        panel.getByRole('link', { name: 'Your sheet' }),
+        panel.getByRole('link', { name: 'Sheets' }),
         panel.getByRole('button', { name: 'Sign out' }),
       ]) {
         await expect(control).toBeVisible();
@@ -140,18 +139,11 @@ test.describe('narrow viewport (the top bar and full-width content)', () => {
 
     test(`the creation dialog fits ${phone.name} with a clickable action`, async ({ page }) => {
       await page.setViewportSize({ width: phone.width, height: phone.height });
-      await page.goto('/');
-      await page.getByRole('button', { name: /Fantasy/ }).click();
+      await page.goto('/sheets?new=1');
 
-      const dialog = page.getByRole('dialog');
+      const dialog = page.getByRole('dialog', { name: 'New sheet' });
       await expect(dialog).toBeVisible();
       await page.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
-
-      const entry = dialog.getByRole('button', { name: 'Generate with AI' });
-      await expect(entry.getByText('Pro')).toBeVisible();
-      const entryBox = await entry.boundingBox();
-      expect(entryBox!.x).toBeGreaterThanOrEqual(0);
-      expect(entryBox!.x + entryBox!.width).toBeLessThanOrEqual(phone.width);
 
       const box = await dialog.boundingBox();
       expect(box!.x).toBeGreaterThanOrEqual(0);

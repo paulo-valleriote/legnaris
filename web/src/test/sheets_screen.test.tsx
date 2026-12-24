@@ -85,11 +85,11 @@ function scripted(
   };
 }
 
-describe('the "Your sheet" destination (LGN-547)', () => {
+describe('the Sheets destination (LGN-547)', () => {
   it('Happy path: groups by kind with the newest first and opens a row', async () => {
     const script = scripted();
     const user = userEvent.setup();
-    renderApp('/your-sheet', { client: script.client });
+    renderApp('/sheets', { client: script.client });
 
     expect(
       await screen.findByRole('heading', { level: 1, name: message('sheet.ownListTitle') }),
@@ -99,7 +99,7 @@ describe('the "Your sheet" destination (LGN-547)', () => {
       name: message('sheet.ownCharacters'),
     });
     const names = within(characters)
-      .getAllByRole('button')
+      .getAllByRole('link')
       .map((button) => button.getAttribute('aria-label') ?? '');
     expect(names.filter((name) => name === 'Aragorn' || name === 'Brenna')).toEqual([
       'Brenna',
@@ -110,33 +110,33 @@ describe('the "Your sheet" destination (LGN-547)', () => {
     );
     expect(screen.queryByRole('region', { name: message('sheet.ownEnemies') })).toBeNull();
 
-    await user.click(screen.getByRole('button', { name: 'Brenna' }));
+    await user.click(screen.getByRole('link', { name: 'Brenna' }));
     await waitFor(() =>
       expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
   });
 
-  it('Edge: a single sheet opens directly, without the list', async () => {
+  it('Edge: a single sheet still shows the list, not the sheet', async () => {
     const script = scripted([SHEETS[0]!]);
-    renderApp('/your-sheet', { client: script.client });
+    renderApp('/sheets', { client: script.client });
 
-    await waitFor(() =>
-      expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
-    );
-    expect(screen.queryByTestId('your-sheet-screen')).toBeNull();
+    expect(await screen.findByText('Brenna')).toBeInTheDocument();
+    expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets');
+    expect(screen.queryByTestId('sheet-screen')).toBeNull();
   });
 
   it('Edge: no sheets shows the empty state', async () => {
     const script = scripted([]);
-    renderApp('/your-sheet', { client: script.client });
+    renderApp('/sheets', { client: script.client });
 
-    expect(await screen.findByTestId('your-sheet-empty')).toHaveTextContent(
+    expect(await screen.findByTestId('sheets-empty')).toHaveTextContent(
       message('sheet.ownListEmpty'),
     );
-    expect(screen.getByRole('link', { name: message('sheet.ownGoCatalog') })).toHaveAttribute(
-      'href',
-      '/',
-    );
+    expect(
+      within(screen.getByTestId('sheets-empty')).getByRole('button', {
+        name: message('sheets.newSheet'),
+      }),
+    ).toBeInTheDocument();
   });
 
   it('Error: a failed list shows the copy and a retry that reads again', async () => {
@@ -151,19 +151,19 @@ describe('the "Your sheet" destination (LGN-547)', () => {
       }
       return Promise.resolve(errorOutcome('INTERNAL_ERROR', 'boom', 500));
     };
-    renderApp('/your-sheet', { client: createApiClient({ baseUrl: BASE_URL, transport }) });
+    renderApp('/sheets', { client: createApiClient({ baseUrl: BASE_URL, transport }) });
 
     expect(await screen.findByText(message('api.error.serverError'))).toBeInTheDocument();
     online = true;
     await user.click(screen.getByRole('button', { name: message('common.retry') }));
 
-    expect(await screen.findByRole('button', { name: 'Brenna' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Brenna' })).toBeInTheDocument();
   });
 
   it('Edge: deleting a row confirms, sends one delete and refreshes the lists', async () => {
     const script = scripted();
     const user = userEvent.setup();
-    renderApp('/your-sheet', { client: script.client });
+    renderApp('/sheets', { client: script.client });
 
     await user.click(
       await screen.findByRole('button', {
@@ -192,7 +192,7 @@ describe('the "Your sheet" destination (LGN-547)', () => {
   it('Error: a failed delete stays in the dialog with the copy and keeps the sheet', async () => {
     const script = scripted(SHEETS, errorOutcome('INTERNAL_ERROR', 'boom', 500));
     const user = userEvent.setup();
-    renderApp('/your-sheet', { client: script.client });
+    renderApp('/sheets', { client: script.client });
 
     await user.click(
       await screen.findByRole('button', {
@@ -212,6 +212,84 @@ describe('the "Your sheet" destination (LGN-547)', () => {
         name: message('sheet.ownDeleteLabel').replace('{name}', 'Brenna'),
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Brenna' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Brenna' })).toBeInTheDocument();
+  });
+});
+
+describe('the Sheets header, New sheet modal and footer', () => {
+  it('Happy path: the header New sheet action opens the modal and adds new=1', async () => {
+    const script = scripted();
+    const user = userEvent.setup();
+    renderApp('/sheets', { client: script.client });
+
+    await user.click(await screen.findByRole('button', { name: message('sheets.newSheet') }));
+
+    expect(await screen.findByRole('dialog', { name: message('sheet.dialogTitle') })).toBeVisible();
+    expect(screen.getByTestId('location-query')).toHaveTextContent('?new=1');
+  });
+
+  it('Happy path: closing the modal removes new=1 and keeps other parameters', async () => {
+    const script = scripted();
+    const user = userEvent.setup();
+    renderApp('/sheets?new=1&view=compact', { client: script.client });
+
+    const dialog = await screen.findByRole('dialog', { name: message('sheet.dialogTitle') });
+    await user.click(within(dialog).getByRole('button', { name: message('common.cancel') }));
+
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: message('sheet.dialogTitle') })).toBeNull(),
+    );
+    expect(screen.getByTestId('location-query')).toHaveTextContent('?view=compact');
+    expect(screen.getByTestId('location-query')).not.toHaveTextContent('new=');
+  });
+
+  it('Edge: new=1 on load opens the modal over the list', async () => {
+    const script = scripted();
+    renderApp('/sheets?new=1', { client: script.client });
+
+    expect(await screen.findByRole('dialog', { name: message('sheet.dialogTitle') })).toBeVisible();
+    expect(await screen.findByText('Brenna')).toBeInTheDocument();
+  });
+
+  it('Edge: new=0 or another value does not open the modal', async () => {
+    const script = scripted();
+    renderApp('/sheets?new=0', { client: script.client });
+
+    expect(await screen.findByText('Brenna')).toBeInTheDocument();
+    expect(screen.queryByRole('dialog', { name: message('sheet.dialogTitle') })).toBeNull();
+  });
+
+  it('Edge: the empty list action opens the same modal', async () => {
+    const script = scripted([]);
+    const user = userEvent.setup();
+    renderApp('/sheets', { client: script.client });
+
+    await user.click(
+      within(await screen.findByTestId('sheets-empty')).getByRole('button', {
+        name: message('sheets.newSheet'),
+      }),
+    );
+
+    expect(await screen.findByRole('dialog', { name: message('sheet.dialogTitle') })).toBeVisible();
+  });
+
+  it('Happy path: Import JSON opens the import dialog from the Sheets header', async () => {
+    const script = scripted();
+    const user = userEvent.setup();
+    renderApp('/sheets', { client: script.client });
+
+    await user.click(await screen.findByRole('button', { name: message('catalog.import') }));
+
+    expect(await screen.findByRole('dialog', { name: message('import.title') })).toBeVisible();
+  });
+
+  it('Happy path: the footer links the SRD page', async () => {
+    const script = scripted();
+    renderApp('/sheets', { client: script.client });
+
+    const footer = await screen.findByRole('contentinfo', { name: message('landing.footerLabel') });
+    expect(
+      within(footer).getByRole('link', { name: message('landing.footer.srd') }),
+    ).toHaveAttribute('href', '/srd');
   });
 });

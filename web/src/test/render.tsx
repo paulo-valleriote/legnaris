@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient } from '@tanstack/react-query';
 import { MemoryRouter, useLocation } from 'react-router-dom';
@@ -70,10 +71,23 @@ function initialEntry(path: string, state: unknown) {
 
 function LocationProbe() {
   const location = useLocation();
-  return <div data-testid="location-pathname">{location.pathname}</div>;
+  return (
+    <>
+      <div data-testid="location-pathname">{location.pathname}</div>
+      <div data-testid="location-query">{location.search}</div>
+    </>
+  );
 }
 
 export function renderApp(path = '/', options: RenderAppOptions = {}) {
+  return renderWithProviders(<AppRoutes />, path, options);
+}
+
+export function renderWithProviders(
+  content: ReactNode,
+  path = '/',
+  options: RenderAppOptions = {},
+) {
   const queryClient =
     options.queryClient ??
     new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: 0 } } });
@@ -98,7 +112,7 @@ export function renderApp(path = '/', options: RenderAppOptions = {}) {
         {...(options.adsDocument === undefined ? {} : { adsDocument: options.adsDocument })}
         {...(options.adsWindow === undefined ? {} : { adsWindow: options.adsWindow })}
       >
-        <AppRoutes />
+        {content}
       </AppProviders>
     </MemoryRouter>,
   );

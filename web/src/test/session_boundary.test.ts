@@ -57,7 +57,9 @@ describe('session boundary', () => {
       await session.logout();
     });
 
-    await waitFor(() => expect(screen.getByTestId('landing')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByLabelText(message('auth.emailLabel'))).toBeInTheDocument(),
+    );
     expect(session.getSnapshot()).toMatchObject({ state: 'unauthenticated', accessToken: null });
     expect(store.records()).toEqual([]);
     await expect(store.readSheet(SHEET.id)).resolves.toBeNull();
@@ -92,7 +94,9 @@ describe('session boundary', () => {
     });
 
     expect(session.getSnapshot().state).toBe('unauthenticated');
-    await waitFor(() => expect(screen.getByTestId('landing')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByLabelText(message('auth.emailLabel'))).toBeInTheDocument(),
+    );
   });
 
   it('Edge: a transient refresh failure is not a boundary and leaves the cached sheet and the draft in place', async () => {
@@ -130,7 +134,7 @@ describe('session boundary', () => {
 
     renderApp('/', { session });
 
-    await waitFor(() => expect(screen.getByTestId('catalog')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('sheets-screen')).toBeInTheDocument());
     expect(fake.requests.filter((request) => request.url.endsWith('/auth/refresh'))).toHaveLength(
       1,
     );
@@ -142,7 +146,7 @@ describe('session boundary', () => {
     await waitFor(() =>
       expect(screen.getByLabelText(message('auth.codeLabel'))).toBeInTheDocument(),
     );
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
     expect(session.getSnapshot()).toMatchObject({ state: 'pendingCode', accessToken: null });
     expect(session.currentAccessToken()).toBeNull();
     expect(fake.requests.filter((request) => request.url.endsWith('/auth/refresh'))).toHaveLength(

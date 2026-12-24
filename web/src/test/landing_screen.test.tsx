@@ -24,7 +24,7 @@ describe('landing screen', () => {
     expect(
       screen.getByRole('heading', { level: 1, name: message('landing.heroTitle') }),
     ).toBeInTheDocument();
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
     expect(screen.queryByLabelText(message('auth.passwordLabel'))).not.toBeInTheDocument();
   });
 
@@ -276,7 +276,7 @@ describe('landing screen', () => {
     await visit('/');
 
     expect(message('landing.faq4Answer')).toBe(
-      'Yes. Export JSON on a sheet downloads it as a file; Import JSON in the catalog creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
+      'Yes. Export JSON on a sheet downloads it as a file; Import JSON on the Sheets page creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
     );
     expect(message('landing.faq5Answer')).toBe(
       'Yes, through a Campaign. Your game master shares an invite code, you join and link one character, and the game master reads it without editing it.',
@@ -343,17 +343,17 @@ describe('landing screen', () => {
     expect(screen.queryByTestId('landing')).not.toBeInTheDocument();
   });
 
-  it('Edge: a signed-in person on an auth path is handed to the catalog', () => {
+  it('Edge: a signed-in person on an auth path is handed to Sheets', () => {
     renderApp('/sign-in', { session: 'authenticated' });
 
-    expect(screen.getByTestId('catalog')).toBeInTheDocument();
+    expect(screen.getByTestId('sheets-screen')).toBeInTheDocument();
     expect(screen.queryByTestId('landing')).not.toBeInTheDocument();
   });
 
   it('Edge: a signed-in person on the root never sees the landing', () => {
     renderApp('/', { session: 'authenticated' });
 
-    expect(screen.getByTestId('catalog')).toBeInTheDocument();
+    expect(screen.getByTestId('sheets-screen')).toBeInTheDocument();
     expect(screen.queryByTestId('landing')).not.toBeInTheDocument();
   });
 });

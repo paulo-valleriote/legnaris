@@ -91,10 +91,9 @@ test.describe('sheet accessibility', () => {
   test('the creation surface is free of critical violations and names every control', async ({
     page,
   }) => {
-    await page.goto('/');
-    await page.getByRole('button', { name: /Fantasy/ }).click();
+    await page.goto('/sheets?new=1');
 
-    await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog', { name: 'New sheet' })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Sheet name' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Create sheet' })).toBeVisible();
 
@@ -142,7 +141,7 @@ test.describe('sheet accessibility', () => {
     const level = page.getByRole('textbox', { name: 'Level' });
     await expect(level).toBeVisible();
     await level.fill('4');
-    await page.getByRole('link', { name: 'Catalog' }).click();
+    await page.getByRole('link', { name: 'Sheets' }).click();
 
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('button', { name: 'Keep editing' })).toBeVisible();

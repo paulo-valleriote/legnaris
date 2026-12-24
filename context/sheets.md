@@ -130,7 +130,7 @@ sequenceDiagram
   Screen->>Screen: seed edit store, cache, restore draft
 ```
 
-A sheet created from the catalog is seeded into the `['sheet', id]` query, so opening it makes no
+A sheet created from the New sheet modal or a Campaign dialog is seeded into the `['sheet', id]` query, so opening it makes no
 second sheet fetch. A 404 evicts the cached sheet and its drafts; a restored draft is laid over
 stored values and filtered to editable leaves.
 
@@ -214,7 +214,7 @@ never marks values as unsaved and `Ctrl+S` saves nothing.
 
 ## Contracts
 
-- **Ad slot on the catalog.** The catalog (`catalog_screen.tsx`, the sheet list) ends with an `AdSlot` (`catalog` surface) shown only to Free accounts; the sheet screen, dice and Arrange mode never show ads (see web-client Ads).
+- **Ad slot on Sheets.** The Sheets list (`sheet/sheets_screen.tsx`, `/sheets`) ends with an `AdSlot` (`catalog` surface, LGN-679) shown only to Free accounts; the sheet screen, dice and Arrange mode never show ads (see web-client Ads).
 
 ### Formula functions
 
@@ -721,7 +721,7 @@ never exposed.
 | Method and path                     | Body                                            | Success                        |
 | ----------------------------------- | ----------------------------------------------- | ------------------------------ |
 | `POST /sheets`                      | `{template_id, kind, sheet_name, campaign_id?}` | 201 sheet                      |
-| `GET /sheets/owned?kind=character`  | —                                               | 200 array, most recently updated first |
+| `GET /sheets/owned?kind=character`  | —                                               | 200 array of sheets plus `summary`, most recently updated first |
 | `GET /sheets/:id`                   | —                                               | 200 sheet                      |
 | `PATCH /sheets/:id`                 | `{data?, dice?}`                                | 200 cascade                    |
 | `POST /sheets/:id/preview`          | `{data}`                                        | 200 cascade, no write          |
@@ -1267,7 +1267,7 @@ envelope.
 validates the envelope, schema version (only 1), the available Template, the accepted kind, the name, the
 data through the create DAG, and the optional layout and dice, then reserves the kind slot; timestamps,
 `exported_at`, and any owner or campaign in the file are ignored, derived values are recalculated, and the
-external name wins over the name leaf. The catalog header offers `Import JSON`, which opens a dialog with a
+external name wins over the name leaf. The Sheets header offers `Import JSON`, which opens a dialog with a
 `.json` file field: the 1 MiB cap, the extension and the JSON syntax are checked before the request, the
 chosen name and size are shown, and on success the dialog stays with a confirmation carrying the sheet name and two ways out, `Open the sheet` and `Go to my sheets` (nothing pending, nothing auto-opened). A rejection keeps the dialog with its
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file
@@ -1281,6 +1281,9 @@ creates another sheet.
 
 Backend:
 
+- `backend/internal/sheet/summary.go` — the owned-list `summary` (`Summary`), class/level and CR
+  rules; `template/summary.go` — `ClassLevelPaths` and `ChallengeRatingPath`, the Template shape
+  it reads.
 - `backend/internal/sheet/template/template.go` — `Template`, `FieldGroup`, `FieldNode`,
   `FieldSchema`, seed values; `dag.go` — DAG build, topological order, cycle detection,
   exclusive normalization, change detection and the one-lock `CalculateSave`; `list.go` —
@@ -1312,14 +1315,12 @@ Backend:
 
 Web:
 
-- `web/src/catalog/catalog_screen.tsx`, `create_sheet_dialog.tsx`, `queries.ts` — catalog, create dialog (a caller that passes `onCreated` keeps it open and receives the created Sheet; otherwise it opens `/sheets/:id`),
+- `web/src/sheet/new_sheet_dialog.tsx` (`NewSheetDialog({ onClose })`, styles in `new_sheet_dialog.css`) — the single New sheet modal (LGN-682), mounted by `/sheets?new=1` (LGN-679): it reads `useCatalog()` (the list payload carries `kinds`, `license` and `game_system`, so no detail query), defaults to `fifth_character_v1` when listed, else the first template, and derives the kind from the template (a kind the new template does not accept falls back to its first kind; a single kind is plain text). The name error shows only after the typed name is cleared (focus and blur alone show nothing), Enter in a valid name creates once, and a created Blank sheet replaces the `?new=1` entry so Back lands on the list. The start cards are `RadioCards` (`web/src/ui/radio_cards.tsx`): Blank sheet (default, name field, `Create sheet`) and Generate with AI (no name field, `Continue` to `/generate/:templateId?kind=:kind`). The AI card carries the `Pro` badge on Free before any click; a Free user choosing it gets `See plans` and the `UpgradeDialog` instead of Continue. AI is disabled when the template accepts no kind (the list omits `kinds`), since the list does not expose per-kind generatability; a listed template is otherwise generatable (Retired templates are never listed). At the plan limit for the kind the primary action is disabled with the reason, and the notice links `/plans` only on Free. An unknown plan does not block Blank. Create and the cache seeding, plan and `['ownedSheets']` invalidation and navigation to `/sheets/:id` live in `web/src/catalog/create_sheet_shared.ts`, shared with the campaign dialog.
+- `web/src/catalog/create_sheet_dialog.tsx`, `queries.ts` — the Campaign create-and-link dialog (LGN-679 removed the non-campaign path; `onCreated` is required, keeps the dialog open and receives the created Sheet; `campaignId` is optional for the join flow),
   creation surface and query keys; the surface offers only the Template's `kinds`, preselects the
-  first and shows a single kind without a choice, with the limit, Generate link and submit
-  following the selected kind; at the limit the notice carries a `Compare plans` link to `/plans`
+  first and shows a single kind without a choice, with the limit and submit following the selected kind; at the limit the notice carries a `Compare plans` link to `/plans`
   and the Create action stays disabled (LGN-564); a Template with a Game system shows its compatibility label as plain
-  text in the catalog entry and the dialog, with no attribution link. On Free the dialog's
-  `Generate with AI` entry carries a Pro badge and opens the upgrade dialog (see
-  [web-client](web-client.md)). The same dialog serves the Campaign screen through optional
+  text in the catalog entry and the dialog, with no attribution link. The AI entry is in the New sheet modal (LGN-682). The same dialog serves the Campaign screen through optional
   `campaignId`, `allowedKinds`, `replaceWarning` and `onCreated`: it filters the Template kinds to
   the role's, hides the generation entry, sends `campaign_id`, keeps the created Sheet when the
   caller's link fails and lets the caller link and navigate; `useTemplateDetails` reads every
@@ -1363,7 +1364,7 @@ Web:
   coerces numeric types. Formulas compile once per template at boot.
 - **MongoDB** stores `sheets` and the `sheet_counts` plan counters; a conditional
   `FindOneAndUpdate` is the only concurrency control for values.
-- **React, TanStack Query and React Router** drive the catalog and sheet screens; query keys are
+- **React, TanStack Query and React Router** drive the Sheets and sheet screens; query keys are
   `['templates']`, `['template', id]` and `['sheet', id]`.
 - **idb** is the only IndexedDB dependency (imported only by `idb_sheet_store.ts`);
   **@dnd-kit core, sortable and utilities** are the only drag dependency, mounted only while
@@ -1414,13 +1415,30 @@ Web:
   engine, and it is not a second template registry.
 - A preset sheet has no Arrange mode, pins, section collapse or pinned filter, and ignores a stored
   layout. Collapsed `fields` disclosures hide their controls but not the pending bar.
-- `/your-sheet` lists the owned sheets in three groups, Characters, NPCs and Enemies, from
-  `GET /sheets/owned` per kind, newest first; a person with exactly one sheet opens it directly
-  instead of seeing the list, and each row opens the sheet and can be deleted behind the existing
+- Each `GET /sheets/owned` item carries a server-computed `summary` (LGN-680), always present and
+  empty when unknown: `<Class> <level>` for a Template with a class leaf and a level leaf
+  (`ClassSubclass`), `CR <value>` for a Template with `identity.challengeRating` (0.125 → `1/8`,
+  0.25 → `1/4`, 0.5 → `1/2`, whole 0..30). Class is trimmed and verbatim (one free-text leaf, no
+  multiclass); a blank or missing class, a level that is missing, fractional or outside 1..20, or
+  a CR outside the SRD values gives `""`, never an error. Templates come from the in-memory
+  registry (retired ones included), an unresolved Template gives `""`, and no sheet costs an extra
+  query. `summary` is not on other SheetDTO responses. The web decodes it as optional
+  (`parseOwnedSheet`, absent is undefined, non-string is drift).
+- `/sheets` lists the owned sheets in three groups, Characters, NPCs and Enemies, from
+  `GET /sheets/owned` per kind, newest first; a person with exactly one sheet still sees the list (no shortcut opens it), and each row opens the sheet and can be deleted behind the existing
   confirmation. `GET /sheets` still returns the most recently updated owned sheet for legacy
   callers; both sorts are `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
   `sheets {owner_id, updated_at, _id}` and `{owner_id, kind, updated_at, _id}`; the campaign
   sheet picker shares the list and inherits the same order.
+- The Sheets home (LGN-681) renders a group only when it has sheets. The group heading shows the plan
+  count from `GET /me/plan` (`sheets[kind]`) as `used of limit`, and no count while the plan is
+  loading, failed or lacks the kind. The plan has no unlimited value (every limit is an integer, and
+  the free and paid limits are positive), so a non-positive limit shows `N sheets` (`1 sheet`) instead
+  of `of 0`. Each row is a real link to `/sheets/:id` (`Button` with `to`) whose accessible name is the
+  sheet name; the second line reads `<template name> · <summary>`, the separator and summary dropped
+  when the summary is empty. Names come from `useCatalog()`; a Retired template is not listed, so each
+  distinct unknown `template_id` is fetched once with `useTemplateDetails` and falls back to the id
+  when that fails. Deleting a sheet invalidates `['ownedSheets']` and `PLAN_QUERY_KEY`.
 - Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are
   read through the campaign routes and rendered read-only there; see [campaigns](campaigns.md).
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and

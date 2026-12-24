@@ -2,15 +2,13 @@ import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
 import { useAuthSession } from '../app/providers';
-import { CAMPAIGNS_PATH, PLANS_PATH } from '../app/routes';
+import { CAMPAIGNS_PATH, PLANS_PATH, SHEETS_PATH } from '../app/routes';
 import { message } from '../l10n/strings';
 import { ChevronRightIcon, MenuIcon } from '../ui/icons';
 import { BrandMark } from './brand_mark';
 import { useCompactNav } from './compact_nav';
 import { leaveIsGuarded, requestLeave } from './leave_guard';
 
-const CATALOG_PATH = '/';
-const OWN_SHEET_PATH = '/your-sheet';
 const ACCOUNT_PATH = '/account';
 
 function PlansIcon() {
@@ -44,23 +42,6 @@ function CampaignsIcon() {
       <path d="M3 19c0-3 2.7-5 6-5s6 2 6 5" />
       <path d="M16 5.5a3 3 0 0 1 0 5.5" />
       <path d="M18 14c2 .7 3 2.4 3 5" />
-    </svg>
-  );
-}
-
-function CatalogIcon() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-    >
-      <path d="M12 3 20 7l-8 4-8-4 8-4Z" />
-      <path d="m4 12 8 4 8-4" />
-      <path d="m4 17 8 4 8-4" />
     </svg>
   );
 }
@@ -219,16 +200,10 @@ export function LeftNav() {
     <>
       <div className="lg-nav__group">
         <p className="lg-nav__group-label">{message('nav.sectionWorkspace')}</p>
-        <NavEntry
-          path={CATALOG_PATH}
-          label={message('nav.catalog')}
-          icon={<CatalogIcon />}
-          onActivate={closeMenu}
-        />
         {snapshot.state === 'authenticated' && (
           <NavEntry
-            path={OWN_SHEET_PATH}
-            label={message('nav.ownSheet')}
+            path={SHEETS_PATH}
+            label={message('nav.sheets')}
             icon={<SheetIcon />}
             onActivate={closeMenu}
           />

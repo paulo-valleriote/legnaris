@@ -1,24 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import {
-  FIFTH_TEMPLATE_ID,
-  readStartIntent,
-  signUpCtaPath,
-  startTemplateId,
-} from '../landing/start_intent';
+import { readStartIntent, signUpCtaPath } from '../landing/start_intent';
 
 describe('home start intent', () => {
   it('Happy path: the fifth CTA keeps the sign-up path and carries the intent', () => {
     expect(signUpCtaPath('fifth')).toBe('/sign-up?start=fifth');
   });
 
-  it('Happy path: the fifth intent names the 5E Character template', () => {
-    expect(startTemplateId('fifth')).toBe(FIFTH_TEMPLATE_ID);
-    expect(startTemplateId('fifth')).toBe('fifth_character_v1');
-  });
-
   it('Happy path: fantasy stays accepted as an alias of the fifth intent', () => {
     expect(signUpCtaPath('fantasy')).toBe('/sign-up?start=fantasy');
-    expect(startTemplateId('fantasy')).toBe(FIFTH_TEMPLATE_ID);
   });
 
   it('Happy path: a carried intent is read back from the query', () => {

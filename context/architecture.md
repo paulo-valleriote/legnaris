@@ -105,6 +105,10 @@ the stored assigned and derived values with no write and no event.
 drops every identifier and campaign link; the import revalidates the versioned envelope, Template, kind,
 name, data, layout and dice before reserving a slot, so a refused file writes nothing.
 
+`GET /sheets/owned` answers `OwnedSheetDTO`: the Sheet fields plus a server-computed `summary`, which no
+other Sheet response carries. `sheet.Service.ListMine` resolves each distinct Template once per call from
+the in-memory registry; a failed lookup leaves the `summary` empty instead of failing the list.
+
 ### Transaction with pending work
 
 ```mermaid

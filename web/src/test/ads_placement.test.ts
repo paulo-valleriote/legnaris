@@ -6,7 +6,7 @@ import { describe, expect, it } from 'vitest';
 const here = path.dirname(fileURLToPath(import.meta.url));
 const srcRoot = path.resolve(here, '..');
 
-const ALLOWED = ['catalog/catalog_screen.tsx', 'campaign/campaigns_screen.tsx'];
+const ALLOWED = ['sheet/sheets_screen.tsx', 'campaign/campaigns_screen.tsx'];
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir).flatMap((entry) => {
@@ -32,14 +32,14 @@ function surfaces(file: string): string[] {
 }
 
 describe('ad placement', () => {
-  it('Happy path: only the catalog and campaign screens import AdSlot', () => {
+  it('Happy path: only the Sheets and campaign screens import AdSlot', () => {
     const importers = sourceFiles(srcRoot).filter(importing).map(relative).sort();
 
     expect(importers).toEqual([...ALLOWED].sort());
   });
 
   it('Happy path: each allowed screen mounts its own surface at the bottom of the page', () => {
-    expect(surfaces(path.resolve(srcRoot, 'catalog/catalog_screen.tsx'))).toEqual(['catalog']);
+    expect(surfaces(path.resolve(srcRoot, 'sheet/sheets_screen.tsx'))).toEqual(['catalog']);
     expect(surfaces(path.resolve(srcRoot, 'campaign/campaigns_screen.tsx'))).toEqual(['campaigns']);
   });
 

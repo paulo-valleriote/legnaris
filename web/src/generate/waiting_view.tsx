@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { SHEETS_PATH } from '../app/routes';
 import { generationCopy, message } from '../l10n/strings';
 import type { SheetKind } from '../api/models/plan';
 import { Button } from '../ui/button';
@@ -63,7 +64,7 @@ export function WaitingView({
         <p className="lg-waiting__help">{message('generate.progressHelp')}</p>
       </div>
       <div className="lg-generate__actions">
-        <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+        <Button variant="ghost" label={message('generate.backToSheets')} to={SHEETS_PATH} />
       </div>
     </section>
   );
@@ -94,7 +95,7 @@ export function PollErrorView({
       </div>
       <div className="lg-generate__actions">
         <Button variant="primary" label={message('generate.checkAgain')} onClick={onCheckAgain} />
-        <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+        <Button variant="ghost" label={message('generate.backToSheets')} to={SHEETS_PATH} />
       </div>
     </section>
   );
@@ -118,7 +119,7 @@ export function TimedOutView({
       </div>
       <div className="lg-generate__actions">
         <Button variant="primary" label={message('generate.checkAgain')} onClick={onCheckAgain} />
-        <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
+        <Button variant="ghost" label={message('generate.backToSheets')} to={SHEETS_PATH} />
       </div>
     </section>
   );

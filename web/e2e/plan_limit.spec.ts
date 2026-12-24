@@ -69,10 +69,12 @@ test.describe('the free plan limit', () => {
   test('the creation surface offers the plans page and creates nothing', async ({ page }) => {
     const { creates } = await seedLimit(page);
 
-    await page.goto('/');
-    await page.getByRole('button', { name: /Fantasy/ }).click();
+    await page.goto('/sheets');
+    await page.getByRole('button', { name: 'New sheet' }).first().click();
 
-    const notice = page.getByText('You have reached the limit for this kind on your plan.');
+    const notice = page
+      .locator('.lg-notice')
+      .getByText('You have reached the limit for this kind on your plan.');
     await expect(notice).toBeVisible();
     await expect(page.getByRole('button', { name: 'Create sheet' })).toHaveAttribute(
       'aria-disabled',
@@ -83,6 +85,20 @@ test.describe('the free plan limit', () => {
 
     await expect(page).toHaveURL(/\/plans$/);
     expect(creates).toHaveLength(0);
+  });
+
+  test('one click on Cancel closes the freshly opened modal', async ({ page }) => {
+    await seedLimit(page);
+
+    await page.goto('/sheets');
+    await page.getByRole('button', { name: 'New sheet' }).first().click();
+    const dialog = page.getByRole('dialog', { name: 'New sheet' });
+    await expect(dialog).toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+
+    await expect(dialog).toHaveCount(0);
+    await expect(page).toHaveURL(/\/sheets(?!.*new=1)/);
   });
 
   test('the import closes on the limit and the upgrade window leads to the plans', async ({

@@ -59,7 +59,7 @@ describe('auth gate', () => {
       expect(screen.getByRole('button', { name: message('auth.submitLogin') })).toBeInTheDocument(),
     );
     expect(session.getSnapshot().state).toBe('unauthenticated');
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
   });
 
   it('Edge: a transient restore failure shows the sign-in form and keeps the session-local data', async () => {
@@ -92,7 +92,7 @@ describe('auth gate', () => {
     await waitFor(() =>
       expect(screen.getByRole('button', { name: message('auth.submitLogin') })).toBeInTheDocument(),
     );
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
     expect(screen.queryByTestId('sheet-screen')).not.toBeInTheDocument();
     expect(screen.queryByTestId('your-sheet-screen')).not.toBeInTheDocument();
     expect(screen.queryByRole('navigation', { name: 'Primary' })).not.toBeInTheDocument();
@@ -120,7 +120,7 @@ describe('auth gate', () => {
     catalog.resolve(successOutcome([]));
 
     await waitFor(() => expect(screen.getByTestId('sheet-screen')).toBeInTheDocument());
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
   });
 
   it('Edge: a hostile next parameter is ignored and sign-in lands on the catalog', async () => {
@@ -142,7 +142,7 @@ describe('auth gate', () => {
     sessionTransport.resolve(successOutcome(SESSION_BODY));
     catalog.resolve(successOutcome([]));
 
-    await waitFor(() => expect(screen.getByTestId('catalog')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('sheets-screen')).toBeInTheDocument());
   });
 
   it('Happy path: a sheet destination changes the sign-in subtitle', async () => {
@@ -176,7 +176,7 @@ describe('auth gate', () => {
     sessionTransport.resolve(successOutcome(SESSION_BODY));
     catalog.resolve(successOutcome([]));
 
-    await waitFor(() => expect(screen.getByTestId('catalog')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('sheets-screen')).toBeInTheDocument());
     expect(screen.queryByLabelText(message('auth.codeLabel'))).not.toBeInTheDocument();
   });
 
@@ -196,7 +196,7 @@ describe('auth gate', () => {
 
     deferred.resolve(successOutcome(SESSION_BODY));
 
-    await waitFor(() => expect(screen.getByTestId('catalog')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByTestId('sheets-screen')).toBeInTheDocument());
     expect(screen.queryByTestId('auth-restoring')).not.toBeInTheDocument();
     expect(
       deferred.requests.filter((request) => request.url.endsWith('/auth/refresh')),
@@ -224,7 +224,7 @@ describe('auth gate', () => {
       expect(screen.getByLabelText(message('auth.codeLabel'))).toBeInTheDocument(),
     );
     expect(screen.queryByLabelText(message('auth.emailLabel'))).not.toBeInTheDocument();
-    expect(screen.queryByTestId('catalog')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('sheets-screen')).not.toBeInTheDocument();
     expect(session.getSnapshot().state).toBe('pendingCode');
     expect(session.getSnapshot().accessToken).toBeNull();
     expect(session.currentAccessToken()).toBeNull();

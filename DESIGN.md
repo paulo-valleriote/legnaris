@@ -137,7 +137,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   viewport-high sticky rail keeps the links and Sign out in place on a page taller than the viewport.
 - **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
   the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
-  (`aria-expanded`, `aria-controls`). Its destinations (Catalog, Your sheet, Plans, Campaigns,
+  (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,
   Account and Sign out) open in one floating panel on the surface layer, `--lg-space-16` in from
   each edge, just under the bar, with `--lg-radius-md`, `--lg-shadow-2` and a `70dvh` scroll cap.
   The panel is the only overlay the shell draws; the bar stays a grid row above the content, so
@@ -260,6 +260,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   the muted "Not set" as its placeholder (`--lg-color-text-muted`, full opacity, so it clears AA): a
   hint about the value, never the label, which stays permanent and is the field's accessible name.
   A textarea reuses `.lg-form-field__input` (`.lg-form-field__textarea`) without a second contract.
+- **Radio cards.** `RadioCards` (`web/src/ui/radio_cards.tsx`) is a choice between a few options that each need a title and a sentence, such as how to start a sheet. It is a real `role="radiogroup"` labelled by a permanent group label, built on native `<input type="radio">` elements that share one generated name, so the browser owns the arrow keys, Space and the single tab stop. The inputs are visually hidden inside each card `<label>`; the card draws the focus ring through `:has(:focus-visible)`, a filled accent ring when checked, and a `--lg-color-accent` badge (for example `Pro`) beside the title. A disabled option keeps its text and explains why in its body. Only `--lg-*` tokens are used.
 - **Data.** Tables and aligned rows over cards; tabular figures; a header row in muted text; a
   hairline divider between groups. No zebra striping.
 - **Navigation.** A persistent left region opening with a brand lockup (sigil, tracked wordmark
@@ -430,7 +431,10 @@ route, dialog, portaled panel or control carries its own colour for this world.
   `--lg-type-30` with `--lg-tracking-display` and `--lg-line-display`, list-row and card names use
   `--lg-type-18` semibold per the heading scale; there is no photograph and no section-scale display
   type.
-- **Rows, not boxes.** Catalog and own-sheet entries are hairline-divided rows; the trailing arrow
+- **Rows, not boxes.** Sheets list entries are hairline-divided rows inside one bordered group per
+  kind (Characters, NPCs, Enemies). The group heading is `--lg-type-15` semibold in the text colour,
+  with the plan count (`2 of 10`) right-aligned in muted text; the row name is `--lg-type-15`
+  semibold and its template and summary line is `--lg-type-13` muted. The trailing arrow
   and the accent mark hover and focus only.
 - **Navigation.** The current item sits on the raised layer with the accent on its icon; the
   accent fill is reserved for actions.
@@ -725,13 +729,13 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
 
 ## Per-screen patterns
 
-- **Catalog / list.** A page title, a hairline-divided list or table, an empty state in muted text,
+- **Sheets / list.** A page title, a hairline-divided list or table, an empty state in muted text,
   and an inline retry on failure.
 - **Detail / form.** A header with the record's identity, aligned labelled fields, a sticky footer
   bar anchored to the page end carrying the dirty state and the primary action, and inline
   validation.
 - **Landing.** Public `/` for visitors; see the Landing surface section. Sign-in and registration
-  live on `/sign-in` and `/sign-up`, and a signed-in person on either is sent to `/`.
+  live on `/sign-in` and `/sign-up`, and a signed-in person on either is sent to `/sheets`.
 - **Auth.** The landing's world, always dark: the photograph with the brand lockup on one side
   (a short band above the panel on a narrow viewport) and a flat panel of `--lg-size-auth-panel`
   beside it holding the title, the mode switch, the fields and the one primary action. The mode
@@ -758,7 +762,7 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
   `--lg-radius-sm`; a counter `104/1000` in tabular figures trails the helper text and turns
   danger once it is too long; it is not a live region. A `Try:` row of pills (44px, wrapping)
   sits under the field, and a click on typed text asks "Replace what you wrote?" inline. A resumable generation is a
-  Notice strip: the info tone while it is still being made (`Open`, no Discard), and once it is ready the title line, one excerpt-and-age line, a ghost `Discard` and a primary `Review it`. Discard opens a danger dialog with `Keep it` focused. A failed generation is a danger-toned strip (`We couldn't generate it`, with the refund line only for the generic failure) above a bordered `Your concept is kept` card, with `Try again` primary and `Edit concept` secondary. An already-saved draft is a plain status block: a semibold heading naming the sheet, one line, then `Open sheet` primary (or `Generate another` primary without a sheet), `Generate another` and a ghost `Back to catalog`. Consent is a definition list of muted points under one intro, and the privacy
+  Notice strip: the info tone while it is still being made (`Open`, no Discard), and once it is ready the title line, one excerpt-and-age line, a ghost `Discard` and a primary `Review it`. Discard opens a danger dialog with `Keep it` focused. A failed generation is a danger-toned strip (`We couldn't generate it`, with the refund line only for the generic failure) above a bordered `Your concept is kept` card, with `Try again` primary and `Edit concept` secondary. An already-saved draft is a plain status block: a semibold heading naming the sheet, one line, then `Open sheet` primary (or `Generate another` primary without a sheet), `Generate another` and a ghost `Back to sheets`. Consent is a definition list of muted points under one intro, and the privacy
   policy opens in the Document dialog. On Free the AI entry carries a Pro badge and opens the
   upgrade dialog, which lists the paid limits as hairline-bordered rows with the AI allowance on
   the surface layer and an accent border.

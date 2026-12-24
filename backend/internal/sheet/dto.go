@@ -41,3 +41,17 @@ func cloneString(v *string) *string {
 	out := *v
 	return &out
 }
+
+type OwnedSheet struct {
+	Sheet   Sheet
+	Summary string
+}
+
+type OwnedSheetDTO struct {
+	SheetDTO
+	Summary string `json:"summary"`
+}
+
+func (o OwnedSheet) ToDTO() OwnedSheetDTO {
+	return OwnedSheetDTO{SheetDTO: o.Sheet.ToDTO(), Summary: o.Summary}
+}

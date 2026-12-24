@@ -62,8 +62,6 @@ export const landingMessages = {
   'preset.conditions.hide': 'Show active only',
   'preset.conditions.none': 'No active conditions',
   'landing.create': 'Create your character sheet',
-  'landing.startSheetName': 'New character',
-  'landing.startSheetPreparing': 'Preparing your sheet',
   'landing.heroTitle': 'Change one number. Watch the rest follow.',
   'landing.badge': '5E compatible',
   'landing.tryDemo': 'Try the live sheet',
@@ -131,7 +129,7 @@ export const landingMessages = {
     'Your pending edits are kept as a local draft and restored the next time you open the sheet.',
   'landing.faq4Question': 'Can I export or import my sheet?',
   'landing.faq4Answer':
-    'Yes. Export JSON on a sheet downloads it as a file; Import JSON in the catalog creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
+    'Yes. Export JSON on a sheet downloads it as a file; Import JSON on the Sheets page creates a new sheet from that file. Imports take up to 1 MiB and use one slot of your plan.',
   'landing.faq5Question': 'Can I share a sheet with my table?',
   'landing.faq5Answer':
     'Yes, through a Campaign. Your game master shares an invite code, you join and link one character, and the game master reads it without editing it.',
