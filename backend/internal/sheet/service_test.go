@@ -1868,29 +1868,58 @@ func TestService_ListMine(t *testing.T) {
 		{ID: fetchSheetID, TemplateID: "fantasy_v1", OwnerID: ownerUserID, Kind: plan.KindCharacter},
 		{ID: "0190c5a0-0000-7000-8000-000000000009", TemplateID: "fantasy_v1", OwnerID: ownerUserID, Kind: plan.KindCharacter},
 	}
+	mineOwned := []sheet.OwnedSheet{{Sheet: mine[0]}, {Sheet: mine[1]}}
+	classTemplate := &template.Template{
+		Fields: template.FieldGroup{
+			"identity": {Children: template.FieldGroup{
+				"class": {Schema: &template.FieldSchema{Type: "text"}},
+				"level": {Schema: &template.FieldSchema{Type: "number"}},
+			}},
+		},
+		ClassSubclass: &template.ClassSubclassRule{
+			Class: []string{"identity", "class"},
+			Level: []string{"identity", "level"},
+		},
+	}
+	withClass := []sheet.Sheet{
+		{ID: fetchSheetID, TemplateID: "fifth_character_v1", OwnerID: ownerUserID, Kind: plan.KindCharacter,
+			Data: map[string]any{"identity": map[string]any{"class": "Wizard", "level": int32(3)}}},
+	}
 
 	tests := []struct {
 		name    string
 		owner   string
 		kind    plan.SheetKind
-		setup   func(repo *mocks.MockRepository)
-		want    []sheet.Sheet
+		setup   func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService)
+		want    []sheet.OwnedSheet
 		wantErr apperr.Code
 	}{
 		{
-			name:  "Happy path: returns every sheet of the kind the owner holds",
+			name:  "Happy path: returns every sheet of the kind the owner holds, with a summary from its template",
 			owner: ownerUserID,
 			kind:  plan.KindCharacter,
-			setup: func(repo *mocks.MockRepository) {
-				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(mine, nil).Once()
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
+				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(withClass, nil).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fifth_character_v1"}).Return(classTemplate, nil).Once()
 			},
-			want: mine,
+			want: []sheet.OwnedSheet{{Sheet: withClass[0], Summary: "Wizard 3"}},
+		},
+		{
+			name:  "Happy path: a sheet whose template is unknown keeps an empty summary and is still listed",
+			owner: ownerUserID,
+			kind:  plan.KindCharacter,
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
+				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(mine, nil).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fantasy_v1"}).Return(nil, template.ErrTemplateNotFound).Once()
+				tmplSvc.EXPECT().FetchTemplate(context.Background(), &template.FetchTemplateByIDCommand{ID: "fantasy_v1"}).Return(nil, template.ErrTemplateNotFound).Once()
+			},
+			want: mineOwned,
 		},
 		{
 			name:  "Edge: an owner with no sheet of the kind gets an empty list, not an error",
 			owner: ownerUserID,
 			kind:  plan.KindNPC,
-			setup: func(repo *mocks.MockRepository) {
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
 				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindNPC).Return(nil, nil).Once()
 			},
 			want: nil,
@@ -1899,14 +1928,14 @@ func TestService_ListMine(t *testing.T) {
 			name:    "Error: a missing owner is 401 before the repository",
 			owner:   "",
 			kind:    plan.KindCharacter,
-			setup:   func(repo *mocks.MockRepository) {},
+			setup:   func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {},
 			wantErr: apperr.CodeUnauthorized,
 		},
 		{
 			name:  "Error: a repository failure is an internal error",
 			owner: ownerUserID,
 			kind:  plan.KindCharacter,
-			setup: func(repo *mocks.MockRepository) {
+			setup: func(repo *mocks.MockRepository, tmplSvc *templatemocks.MockService) {
 				repo.EXPECT().ListByOwnerKind(context.Background(), ownerUserID, plan.KindCharacter).Return(nil, fmt.Errorf("boom")).Once()
 			},
 			wantErr: apperr.CodeInternal,
@@ -1916,8 +1945,9 @@ func TestService_ListMine(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			repo := mocks.NewMockRepository(t)
-			tc.setup(repo)
-			svc := sheet.NewService(repo, templatemocks.NewMockService(t), sheettest.DAGMap{}, testLog, events.NoOp{}, limitOpts(t))
+			tmplSvc := templatemocks.NewMockService(t)
+			tc.setup(repo, tmplSvc)
+			svc := sheet.NewService(repo, tmplSvc, sheettest.DAGMap{}, testLog, events.NoOp{}, limitOpts(t))
 
 			got, err := svc.ListMine(context.Background(), tc.owner, tc.kind)
 			if tc.wantErr != "" {

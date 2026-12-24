@@ -20,6 +20,10 @@ export interface Sheet {
   readonly updatedAt: string;
 }
 
+export interface OwnedSheet extends Sheet {
+  readonly summary?: string;
+}
+
 function parseData(value: unknown): Record<string, unknown> {
   if (value === null || value === undefined) {
     return {};
@@ -71,6 +75,18 @@ export function parseSheet(payload: unknown): Sheet {
   };
 }
 
+export function parseOwnedSheet(payload: unknown): OwnedSheet {
+  const sheet = parseSheet(payload);
+  if (!isPlainObject(payload)) {
+    throw drift('sheet payload is not an object');
+  }
+  const summary = payload['summary'];
+  if (summary !== undefined && typeof summary !== 'string') {
+    throw drift('sheet "summary" is not a string');
+  }
+  return summary === undefined ? sheet : { ...sheet, summary };
+}
+
 export function valueAtPath(data: Record<string, unknown>, path: string): unknown {
   const segments = path.split('.');
 
@@ -102,4 +118,11 @@ export function parseSheetList(payload: unknown): Sheet[] {
     throw drift('sheet list is not an array');
   }
   return payload.map(parseSheet);
+}
+
+export function parseOwnedSheetList(payload: unknown): OwnedSheet[] {
+  if (!Array.isArray(payload)) {
+    throw drift('sheet list is not an array');
+  }
+  return payload.map(parseOwnedSheet);
 }

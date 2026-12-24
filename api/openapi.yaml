@@ -3739,7 +3739,7 @@ paths:
                   data:
                     type: array
                     items:
-                      $ref: "#/components/schemas/SheetDTO"
+                      $ref: "#/components/schemas/OwnedSheetDTO"
         "400":
           description: Error
           content:
@@ -4657,6 +4657,30 @@ components:
         row:
           type: object
           additionalProperties: {type: [string, "null"]}
+    OwnedSheetDTO:
+      description: A SheetDTO plus a server-computed summary. The summary is "<Class> <level>" for a character, "CR <value>" for a stat block, and empty when unknown.
+      type: object
+      required: [id, template_id, kind, name, data, dice, created_at, updated_at, summary]
+      properties:
+        id: {type: string}
+        template_id: {type: string}
+        kind: {type: string, enum: [character, npc, enemy]}
+        name: {type: string}
+        data:
+          $ref: "#/components/schemas/SheetData"
+        layout:
+          oneOf:
+            - $ref: "#/components/schemas/Layout"
+            - type: "null"
+        dice:
+          $ref: "#/components/schemas/Dice"
+        campaign_id:
+          type: [string, "null"]
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+        summary:
+          type: string
+          description: Empty when the class, level or challenge rating is missing or invalid, or the template is unknown or generic.
     SheetDTO:
       type: object
       required: [id, template_id, kind, name, data, dice, created_at, updated_at]

@@ -40,7 +40,7 @@ import type { PlanUsage, SheetKind } from './models/plan';
 import { parsePlanUsage } from './models/plan';
 import { exportFileNameFromDisposition } from './models/sheet_export';
 import type { Sheet } from './models/sheet';
-import { parseSheet, parseSheetList } from './models/sheet';
+import { parseOwnedSheetList, parseSheet } from './models/sheet';
 import type { SheetCampaign } from './models/sheet_campaign';
 import { parseSheetCampaigns } from './models/sheet_campaign';
 import type { LicenseSection } from './models/license';
@@ -439,7 +439,7 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
         'GET',
         `/sheets/owned?kind=${encodeURIComponent(kind)}`,
         undefined,
-        parseSheetList,
+        parseOwnedSheetList,
       ),
     joinCampaign: (input) =>
       caller.call('POST', '/campaigns/join', JSON.stringify(joinBody(input)), parseJoinedCampaign),
