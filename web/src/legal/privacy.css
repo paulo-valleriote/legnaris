@@ -56,7 +56,6 @@
   display: flex;
   flex-direction: column;
   width: min(100%, var(--lg-size-dialog-max));
-  max-height: calc(100dvh - var(--lg-space-32));
   padding: 0;
   overflow: hidden;
 }
@@ -74,11 +73,8 @@
 }
 
 .lg-privacy-dialog__scroll {
-  min-height: 0;
-  overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--lg-space-16) var(--lg-space-24) var(--lg-space-32);
-  scrollbar-color: var(--lg-color-border-strong) transparent;
 }
 
 .lg-privacy-dialog__scroll:focus-visible {

@@ -13,7 +13,7 @@ import { PLAN_QUERY_KEY, usePlanUsage, useTemplateDetail } from '../catalog/quer
 import { setPathValue } from '../engine/sheet_defaults';
 import { SheetForm } from '../engine/sheet_form';
 import { PrivacyDialog } from '../legal/privacy_dialog';
-import { generationCopy, message, messageWith } from '../l10n/strings';
+import { generationCopy, message } from '../l10n/strings';
 import { registerLeaveGuard, requestLeave } from '../shell/leave_guard';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
@@ -25,7 +25,6 @@ import { ErrorState } from '../ui/state';
 import { TemplateName } from '../catalog/template_name';
 import {
   POLL_INTERVAL_MS,
-  conceptLength,
   conceptState,
   decideWait,
   generationKind,
@@ -34,6 +33,7 @@ import {
   previewDelay,
   trimConcept,
 } from './generation_flow';
+import { ConceptFields } from './concept_fields';
 import { CONSENT_VERSION, consentDisclosure } from './llm_consent';
 import type { ConsentDisclosure } from './llm_consent';
 import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './party_level_store';
@@ -450,7 +450,6 @@ export function GenerateScreen() {
   }
 
   const state = conceptState(concept);
-  const length = conceptLength(concept);
   const canSubmit = state === 'ok' && !submitting;
   const activeId = plan.data?.activeGenerationId ?? null;
   const copyKind: SheetKind =
@@ -459,12 +458,6 @@ export function GenerateScreen() {
       : step.kind === 'concept'
         ? queryKind
         : knownKind;
-  const counterTone =
-    state === 'tooLong'
-      ? ' lg-generate__counter--danger'
-      : state === 'tooShort' && length > 0
-        ? ' lg-generate__counter--warning'
-        : '';
   const submitBlockedReason =
     submitting || state === 'tooLong'
       ? undefined
@@ -527,34 +520,7 @@ export function GenerateScreen() {
               </div>
             </div>
           )}
-          <div className="lg-generate__field">
-            <Field
-              label={generationCopy('generate.conceptLabel', copyKind)}
-              id="generate-concept"
-              multiline
-              rows={6}
-              value={concept}
-              onChange={setConcept}
-              hint={generationCopy('generate.conceptExample', copyKind)}
-              error={state === 'tooLong' ? message('generate.tooLong') : undefined}
-              describedBy="generate-concept-language generate-concept-count"
-            />
-            <div className="lg-generate__meta">
-              <div className="lg-generate__helpers">
-                <p id="generate-concept-language" className="lg-generate__helper">
-                  {message('generate.languageNote')}
-                </p>
-              </div>
-              <p
-                id="generate-concept-count"
-                className={`lg-generate__counter${counterTone}`}
-                data-testid="generate-concept-count"
-              >
-                {messageWith('generate.counter', { count: length })}
-                {state === 'tooShort' && length > 0 && ` ${message('generate.tooShort')}`}
-              </p>
-            </div>
-          </div>
+          <ConceptFields kind={queryKind} concept={concept} onConcept={setConcept} />
           {submitError !== undefined && (
             <p role="alert" className="lg-generate__error">
               {submitError}

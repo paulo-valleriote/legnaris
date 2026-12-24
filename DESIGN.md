@@ -280,6 +280,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   to `Esc`, so a document opened over a consent dialog closes alone. Focus returns to the element
   that opened the dialog when it closes or unmounts, and a parent that recreates `onClose` on every
   render never re-runs the focus effect or steals focus.
+  The panel is capped at the viewport minus the scrim's `--lg-space-16` inset on every side (`dvh`, with a `vh` fallback). Its header and actions stay fixed and its description and children scroll inside `.lg-dialog__body`; a short dialog keeps its paddings and gaps.
 - **Select.** `Select` (`web/src/ui/select.tsx`) renders a native `<select>` with the `Field` label/hint/error contract and
   the identical control styling (`.lg-form-field__input lg-form-field__select`); it is a field, not a menu.
 - **Notice strip.** A standing, non-blocking condition the person should act on (a payment issue,
@@ -750,8 +751,9 @@ Getting around a long sheet while playing (`web/src/sheet/section_index.tsx`, `w
   hairline, as plain text and one danger action, its outcome an inline status line. No comparison table, no "most popular" emphasis.
 - **Generate.** A single-column flow (prompt, consent, review) with prose capped at `65ch`. The
   prompt fields sit on the raised layer with a `--lg-color-border-strong` hairline and
-  `--lg-radius-sm`; a character counter in tabular figures trails the helper text and turns
-  warning while the text is too short and danger once it is too long. A resumable generation is a
+  `--lg-radius-sm`; a counter `104/1000` in tabular figures trails the helper text and turns
+  danger once it is too long; it is not a live region. A `Try:` row of pills (44px, wrapping)
+  sits under the field, and a click on typed text asks "Replace what you wrote?" inline. A resumable generation is a
   Notice strip. Consent is a definition list of muted points under one intro, and the privacy
   policy opens in the Document dialog. On Free the AI entry carries a Pro badge and opens the
   upgrade dialog, which lists the paid limits as hairline-bordered rows with the AI allowance on

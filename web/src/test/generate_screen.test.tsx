@@ -113,7 +113,7 @@ describe('generate concept step (LGN-196, LGN-177)', () => {
     }
   });
 
-  it('Happy path: the concept field is described by its example, language note and counter', async () => {
+  it('Happy path: the concept field is described by its language note and counter', async () => {
     renderGenerate({});
 
     const field = await screen.findByLabelText('Describe your character');
@@ -121,9 +121,9 @@ describe('generate concept step (LGN-196, LGN-177)', () => {
     expect(field).toHaveClass('lg-form-field__input', 'lg-form-field__textarea');
     expect(field).toHaveAttribute(
       'aria-describedby',
-      'generate-concept-hint generate-concept-language generate-concept-count',
+      'generate-concept-language generate-concept-count',
     );
-    expect(screen.getByText(/A soft-spoken ranger/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Ranger of a cold pass' })).toBeInTheDocument();
     expect(screen.getByText(/follows the language of your concept/)).toBeInTheDocument();
   });
 
@@ -431,7 +431,9 @@ describe('generate per Sheet kind (LGN-187)', () => {
 
     expect(await screen.findByRole('heading', { name: 'Generate an NPC' })).toBeInTheDocument();
     const field = await screen.findByLabelText('Describe your NPC');
-    expect(screen.getByText(/A no-nonsense innkeeper/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Innkeeper with a secret debt' }),
+    ).toBeInTheDocument();
     fireEvent.change(field, { target: { value: VALID_CONCEPT } });
     await user.click(generateButton());
 
@@ -459,7 +461,9 @@ describe('generate per Sheet kind (LGN-187)', () => {
     expect(await screen.findByRole('heading', { name: 'Generate an enemy' })).toBeInTheDocument();
     expect(screen.getByLabelText('Threat')).toHaveValue('standard');
     const field = await screen.findByLabelText('Describe your enemy');
-    expect(screen.getByText(/A bandit captain/)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Bandit captain of the east road' }),
+    ).toBeInTheDocument();
     fireEvent.change(field, { target: { value: VALID_CONCEPT } });
     await user.click(generateButton());
 
@@ -486,7 +490,7 @@ describe('generate per Sheet kind (LGN-187)', () => {
 
     const level = await screen.findByLabelText('Party level');
     expect(level).toHaveValue('1');
-    expect(screen.getByText(/A CR or a level written in the concept wins/)).toBeInTheDocument();
+    expect(screen.getByText('A CR or level in your concept wins.')).toBeInTheDocument();
 
     await user.selectOptions(level, '7');
     fireEvent.change(await screen.findByLabelText('Describe your NPC'), {
