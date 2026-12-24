@@ -669,6 +669,7 @@ and asserts `configPathErrors` is empty.
   `saveDC` = 8 + proficiency bonus + the modifier of the action's `actionAbility` (0 when none) + `saveMisc`,
   and 0 when no save ability is chosen. The proficiency bonus counts whether or not `proficient` is set. The
   save fields are not generatable yet (LGN-691 offers them to the model); the attack roll and `toHit` are unchanged.
+  A Sheet stored before the change has no such leaves: the DAG fills each missing static leaf and each missing Record shape leaf with its seed (`dag_seed.go`) before a save or recalculation, so conditions read off and `saveDC` reads 0.
 - **Records (stat block)** — `traits`, `bonusActions`, `reactions` and `legendaryActions` are
   name-and-text Record lists. `actions` holds a name, an `actionAbility` exclusive group of
   numeric choices (one per ability), the `proficient` flag, `misc`, a derived
