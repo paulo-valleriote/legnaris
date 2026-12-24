@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { TrailLabels, TrailNames } from '../shell/trail_model';
-import { switchableEntity, trailFor } from '../shell/trail_model';
+import { campaignOfSheet, switchableEntity, trailFor } from '../shell/trail_model';
 
 const labels: TrailLabels = {
   sheets: 'Sheets',
@@ -225,10 +225,19 @@ describe('switchableEntity: which level gets a chevron', () => {
     expect(switchableEntity([campaigns, campaign], 1)).toEqual({ kind: 'campaign', id: 'c1' });
   });
 
-  it('Happy path: a campaign parent in a nested path is switchable, the child sheet is not', () => {
+  it('Happy path: a campaign parent and the sheet under it in a nested path are switchable', () => {
     const levels = [campaigns, parent, child];
     expect(switchableEntity(levels, 1)).toEqual({ kind: 'campaign', id: 'c1' });
-    expect(switchableEntity(levels, 2)).toBeUndefined();
+    expect(switchableEntity(levels, 2)).toEqual(child.entity);
+    expect(campaignOfSheet(levels, 2)).toBe('c1');
+    expect(campaignOfSheet(levels, 1)).toBeUndefined();
+  });
+
+  it('Edge: a sheet under a non-campaign parent, or a deeper path, has no switcher', () => {
+    expect(switchableEntity([sheets, sheet, { label: 'x' }], 2)).toBeUndefined();
+    expect(switchableEntity([sheets, { label: 'x' }, child], 2)).toBeUndefined();
+    expect(campaignOfSheet([sheets, sheet, child], 2)).toBeUndefined();
+    expect(switchableEntity([campaigns, parent, child, child], 2)).toBeUndefined();
   });
 
   it('Edge: root links, generate and single pages have no switcher', () => {
