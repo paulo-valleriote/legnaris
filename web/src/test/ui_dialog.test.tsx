@@ -199,4 +199,72 @@ describe('dialog primitive', () => {
     expect(outer).toHaveBeenCalledTimes(1);
     expect(inner).toHaveBeenCalledTimes(1);
   });
+
+  it('Happy path: description and children sit in the one scroll body, header and actions outside it', () => {
+    const { container } = render(
+      <Dialog
+        open
+        title="Consent"
+        description="Read before you continue"
+        closeLabel="Close"
+        error="Try again"
+        actions={<button type="button">Allow</button>}
+        onClose={() => {}}
+      >
+        <p>Long body</p>
+      </Dialog>,
+    );
+    const body = container.querySelector('.lg-dialog__body');
+    expect(body).not.toBeNull();
+    expect(body).toContainElement(screen.getByText('Read before you continue'));
+    expect(body).toContainElement(screen.getByText('Long body'));
+    expect(body).not.toContainElement(screen.getByRole('heading', { name: 'Consent' }));
+    expect(body).not.toContainElement(screen.getByRole('alert'));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Allow' }));
+    expect(body).not.toContainElement(screen.getByRole('button', { name: 'Close' }));
+  });
+
+  it('Edge: an empty dialog still renders the body wrapper without a tab stop', () => {
+    const { container } = render(<Dialog open title="Empty" onClose={() => {}} />);
+    const body = container.querySelector('.lg-dialog__body');
+    expect(body).not.toBeNull();
+    expect(body).not.toHaveAttribute('tabindex');
+    expect(body?.childElementCount).toBe(0);
+  });
+
+  it('Happy path: an overflowing body becomes a keyboard tab stop', () => {
+    const heights = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    try {
+      const { container } = render(
+        <Dialog open title="Long" onClose={() => {}}>
+          <p>Lots of text</p>
+        </Dialog>,
+      );
+      expect(container.querySelector('.lg-dialog__body')).toHaveAttribute('tabindex', '0');
+    } finally {
+      heights.mockRestore();
+      client.mockRestore();
+    }
+  });
+
+  it('Edge: a body that fits is not a tab stop, and a resize re-measures it', () => {
+    const heights = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(200);
+    const client = vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+    try {
+      const { container } = render(
+        <Dialog open title="Short" onClose={() => {}}>
+          <p>Brief</p>
+        </Dialog>,
+      );
+      const body = container.querySelector('.lg-dialog__body');
+      expect(body).not.toHaveAttribute('tabindex');
+      heights.mockReturnValue(900);
+      fireEvent(window, new Event('resize'));
+      expect(body).toHaveAttribute('tabindex', '0');
+    } finally {
+      heights.mockRestore();
+      client.mockRestore();
+    }
+  });
 });

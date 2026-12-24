@@ -280,6 +280,7 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   to `Esc`, so a document opened over a consent dialog closes alone. Focus returns to the element
   that opened the dialog when it closes or unmounts, and a parent that recreates `onClose` on every
   render never re-runs the focus effect or steals focus.
+  The panel is capped at the viewport minus the scrim's `--lg-space-16` inset on every side (`dvh`, with a `vh` fallback). Its header and actions stay fixed and its description and children scroll inside `.lg-dialog__body`; a short dialog keeps its paddings and gaps.
 - **Select.** `Select` (`web/src/ui/select.tsx`) renders a native `<select>` with the `Field` label/hint/error contract and
   the identical control styling (`.lg-form-field__input lg-form-field__select`); it is a field, not a menu.
 - **Notice strip.** A standing, non-blocking condition the person should act on (a payment issue,

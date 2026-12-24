@@ -1,4 +1,12 @@
-import { useEffect, useId, useLayoutEffect, useRef, type ReactNode, type RefObject } from 'react';
+import {
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { focusTrap } from './focus_trap';
 import { CloseIcon } from './icons';
 
@@ -53,6 +61,8 @@ export function Dialog({
   const resolvedTitleId = titleId ?? generatedTitleId;
   const onCloseRef = useRef(onClose);
   const restoreRef = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const [bodyOverflows, setBodyOverflows] = useState(false);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -62,6 +72,17 @@ export function Dialog({
 
   useEffect(() => {
     onCloseRef.current = onClose;
+  });
+
+  useLayoutEffect(() => {
+    if (!open) return undefined;
+    const measure = () => {
+      const body = bodyRef.current;
+      setBodyOverflows(body !== null && body.scrollHeight > body.clientHeight);
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
   });
 
   useEffect(() => {
@@ -150,8 +171,15 @@ export function Dialog({
             </button>
           )}
         </div>
-        {description ? <p className="lg-dialog__desc">{description}</p> : null}
-        {children}
+        <div
+          ref={bodyRef}
+          className="lg-dialog__body"
+          // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
+          tabIndex={bodyOverflows ? 0 : undefined}
+        >
+          {description ? <p className="lg-dialog__desc">{description}</p> : null}
+          {children}
+        </div>
         {error === undefined ? null : (
           <p className="lg-dialog__error" role="alert">
             {error}
