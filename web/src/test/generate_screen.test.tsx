@@ -150,14 +150,24 @@ describe('generate page landmarks', () => {
 describe('generate resume notice (LGN-187)', () => {
   it('Happy path: an active generation is a kind-aware status notice with one way forward', async () => {
     renderGenerate(
-      { 'GET /me/plan': ok(planWith({ active_generation_id: GENERATION_ID })) },
-      `${ROUTE}?kind=enemy`,
+      {
+        'GET /me/plan': ok(planWith({ active_generation_id: GENERATION_ID })),
+        [`GET /generations/${GENERATION_ID}`]: ok({
+          id: GENERATION_ID,
+          status: 'running',
+          kind: 'enemy',
+          template_id: TEMPLATE_ID,
+          concept: VALID_CONCEPT,
+        }),
+      },
+      `${ROUTE}?kind=npc`,
     );
 
-    const text = await screen.findByText('A generated enemy is waiting for you.');
+    const text = await screen.findByText('Your enemy is still being made');
     const notice = text.closest('.lg-notice');
     expect(notice).toHaveAttribute('role', 'status');
     expect(within(notice as HTMLElement).getByRole('button', { name: 'Open' })).toBeInTheDocument();
+    expect(within(notice as HTMLElement).queryByRole('button', { name: 'Discard' })).toBeNull();
   });
 });
 
@@ -247,10 +257,11 @@ describe('generate flow (LGN-196)', () => {
 
     await user.click(generateButton());
 
-    expect(await screen.findByText(/We couldn't generate it/)).toBeInTheDocument();
-    const alert = screen.getByRole('alert');
-    expect(within(alert).getByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(within(alert).getAllByRole('button')).toHaveLength(1);
+    expect(await screen.findByText("We couldn't generate it")).toBeInTheDocument();
+    expect(screen.getByText('Your generation was refunded.')).toBeInTheDocument();
+    expect(screen.getByText('Your concept is kept')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Edit concept' })).toBeInTheDocument();
   });
 
   it('Error: PLAN_UPGRADE_REQUIRED opens the upgrade dialog instead of an inline refusal', async () => {
@@ -303,7 +314,7 @@ describe('generate flow (LGN-196)', () => {
     await user.click(generateButton());
 
     expect(
-      await screen.findByText('This character was already saved to your sheets.'),
+      await screen.findByText('This character is already in your sheets.'),
     ).toBeInTheDocument();
   });
 
@@ -342,7 +353,7 @@ describe('generate flow (LGN-196)', () => {
     });
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Review it' }));
 
     expect(
       await screen.findByRole('heading', { name: 'Review your character' }),
@@ -596,30 +607,36 @@ describe('generate per Sheet kind (LGN-187)', () => {
     );
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(await screen.findByRole('button', { name: 'Review it' }));
 
     expect(await screen.findByRole('heading', { name: 'Review your enemy' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Review your NPC' })).toBeNull();
   });
 
   it('Edge: an accepted resume shows the already-saved copy of its own kind', async () => {
-    renderGenerate({
-      'GET /me/plan': ok(planWith({ active_generation_id: GENERATION_ID })),
-      [`GET /generations/${GENERATION_ID}`]: ok({
-        id: GENERATION_ID,
-        status: 'accepted',
-        kind: 'enemy',
-        template_id: TEMPLATE_ID,
-        created_at: '2026-11-14T10:00:00Z',
-      }),
-    });
+    renderGenerate(
+      {
+        'POST /generations': fail('GENERATION_IN_PROGRESS', 409),
+        'GET /me/plan': ok(planWith({ active_generation_id: GENERATION_ID })),
+        [`GET /generations/${GENERATION_ID}`]: ok({
+          id: GENERATION_ID,
+          status: 'accepted',
+          kind: 'enemy',
+          template_id: TEMPLATE_ID,
+          created_at: '2026-11-14T10:00:00Z',
+        }),
+      },
+      `${ROUTE}?kind=enemy`,
+    );
     const user = userEvent.setup();
+    await screen.findByLabelText('Describe your enemy');
+    fireEvent.change(screen.getByLabelText('Describe your enemy'), {
+      target: { value: VALID_CONCEPT },
+    });
 
-    await user.click(await screen.findByRole('button', { name: 'Open' }));
+    await user.click(screen.getByRole('button', { name: 'Generate' }));
 
-    expect(
-      await screen.findByText('This enemy was already saved to your sheets.'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('This enemy is already in your sheets.')).toBeInTheDocument();
   });
 });
 
