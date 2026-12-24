@@ -157,9 +157,35 @@ func (d *DAG) recordEngineEnv(base map[string]any, list ListSchema, record map[s
 		if !node.IsLeaf() {
 			continue
 		}
-		env["record_"+name] = record[name]
+		value, present := record[name]
+		if !present {
+			value = missingRecordFieldValue(list, record, node)
+		}
+		env["record_"+name] = value
 	}
 	return env
+}
+
+func missingRecordFieldValue(list ListSchema, record map[string]any, node FieldNode) any {
+	if node.Schema == nil || node.Schema.Formula != "" {
+		return nil
+	}
+	if group := node.Schema.ExclusiveGroup; group != "" && exclusiveGroupHasPresentMember(list, record, group) {
+		return 0.0
+	}
+	return node.Schema.SeedValue()
+}
+
+func exclusiveGroupHasPresentMember(list ListSchema, record map[string]any, group string) bool {
+	for name, node := range list.Shape {
+		if !node.IsLeaf() || node.Schema == nil || node.Schema.ExclusiveGroup != group {
+			continue
+		}
+		if _, present := record[name]; present {
+			return true
+		}
+	}
+	return false
 }
 
 func buildListExclusiveGroups(list ListSchema) map[string][]string {

@@ -7,6 +7,9 @@ import (
 	"legnaris/backend/internal/plan"
 )
 
+const fifthStatBlockSaveGuidance = `Set saveAbility for an action to the one ability whose saving throw the action forces; set it to saveNone when the action forces no save.
+Do not write a save DC in the notes; the sheet derives it.`
+
 var fifthStatBlockPromptGuidance = map[plan.SheetKind]string{
 	plan.KindNPC: `The subject is a non-player character that the game master controls.
 Take the stat block from an SRD non-player character when the concept fits one.
@@ -14,14 +17,14 @@ An out-of-SRD concept uses the closest SRD option instead.
 A monster outside the SRD becomes an original creature.
 Name a creature with an SRD name or an original name.
 The code sets the challenge rating and the proficiency bonus; the resolved values state the challenge rating and the ranges to fit.
-Write trait and action text as a short paraphrase of at most about 300 runes.`,
+Write trait and action text as a short paraphrase of at most about 300 runes.` + "\n" + fifthStatBlockSaveGuidance,
 	plan.KindEnemy: `The subject is an enemy that the game master controls.
 Take the stat block from an SRD monster when the concept fits one.
 An out-of-SRD concept uses the closest SRD option instead.
 A monster outside the SRD becomes an original creature.
 Name a creature with an SRD name or an original name.
 The code sets the challenge rating and the proficiency bonus; the resolved values state the challenge rating and the ranges to fit.
-Write trait and action text as a short paraphrase of at most about 300 runes.`,
+Write trait and action text as a short paraphrase of at most about 300 runes.` + "\n" + fifthStatBlockSaveGuidance,
 }
 
 var fifthStatBlockTemplate = Template{
@@ -39,6 +42,7 @@ var fifthStatBlockTemplate = Template{
 		fifthSavesSection:                     {Children: fifthSavesGroup(), Order: fifthAbilitiesOrder()},
 		fifthSkillsSection:                    {Children: fifthSkillsGroup(false), Order: fifthSkillKeys()},
 		fifthExhaustionSection:                {Children: fifthExhaustionGroup(), Order: fifthExhaustionOrder},
+		fifthStatBlockConditionsSection:       {Children: fifthConditionFlags(), Order: fifthConditionOrder()},
 		fifthPassiveSection:                   {Children: fifthPassiveGroup(), Order: fifthPassiveOrder},
 		fifthArmorSection:                     {Children: fifthArmorGroup(true), Order: fifthArmorOrder(true)},
 		fifthStatBlockExperienceSection:       {Children: fifthStatBlockExperienceGroup(), Order: fifthStatBlockExperienceOrder},
@@ -55,7 +59,7 @@ var fifthStatBlockTemplate = Template{
 	},
 	SectionOrder: []string{
 		fifthIdentitySection, fifthAbilitiesSection, fifthSavesSection,
-		fifthSkillsSection, fifthExhaustionSection, fifthPassiveSection, fifthArmorSection,
+		fifthSkillsSection, fifthExhaustionSection, fifthStatBlockConditionsSection, fifthPassiveSection, fifthArmorSection,
 		fifthStatBlockExperienceSection, fifthStatBlockHitPointsSection, fifthStatBlockInitiativeSection, fifthStatBlockSpeedSection,
 		fifthStatBlockDetailsSection, fifthStatBlockTraitsSection, fifthStatBlockActionsSection, fifthStatBlockBonusActionsSection,
 		fifthStatBlockReactionsSection, fifthStatBlockLegendaryActionsSection, fifthStatBlockResourcesSection,

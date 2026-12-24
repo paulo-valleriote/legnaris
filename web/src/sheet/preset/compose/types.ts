@@ -11,6 +11,9 @@ export interface PresetIdentityHeader {
 export interface PresetStatPill {
   readonly path: string;
   readonly row?: string;
+  readonly label?: MessageKey;
+  readonly format?: 'challengeRating';
+  readonly showWhenEntered?: string;
 }
 
 export interface PresetStatPillsPiece {
@@ -121,6 +124,13 @@ export interface PresetRecordTablePiece {
   readonly key: string;
   readonly list: string;
   readonly columns?: readonly string[];
+  readonly editColumns?: readonly string[];
+  readonly editRows?: readonly (readonly string[])[];
+  readonly tracks?: readonly string[];
+  readonly slots?: readonly number[];
+  readonly compact?: true;
+  readonly stacked?: true;
+  readonly hideWhenEmpty?: true;
   readonly playColumns?: readonly string[];
   readonly nameColumn?: string;
   readonly rollColumn?: string;
@@ -235,6 +245,7 @@ export interface PresetConfig {
   readonly pieces: readonly PresetPiece[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
+  readonly narrowBelowWidth?: number;
   readonly tabs?: readonly PresetTab[];
   readonly defaultTab?: string;
   readonly helpBoxed?: MessageKey;

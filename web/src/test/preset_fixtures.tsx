@@ -324,12 +324,20 @@ export interface PresetRenderOptions {
   readonly sheet?: Sheet;
   readonly reset?: PresetResetBinding;
   readonly editing?: boolean;
+  readonly readOnly?: boolean;
+  readonly review?: boolean;
 }
 
 export function renderPreset(ui: ReactNode, options: PresetRenderOptions = {}) {
   const runtime = createPresetRuntime(options.template, options.sheet);
   const result = render(
-    <PresetProvider {...runtime.preset} reset={options.reset} editing={options.editing}>
+    <PresetProvider
+      {...runtime.preset}
+      reset={options.reset}
+      editing={options.editing}
+      readOnly={options.readOnly}
+      review={options.review}
+    >
       <DiceProvider value={runtime.dice}>{ui}</DiceProvider>
     </PresetProvider>,
   );

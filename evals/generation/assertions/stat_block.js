@@ -1,7 +1,18 @@
 const ABILITIES = ['strength', 'dexterity', 'constitution', 'intelligence', 'wisdom', 'charisma'];
+const SAVE_FLAGS = ABILITIES.map((ability) => `save${ability.charAt(0).toUpperCase()}${ability.slice(1)}`);
+const DC_BASE = 8;
+const NOTES_DC = /(?<!\bescape\s*\(?\s*)\bDC\s*([0-9]+)\b/gi;
 
 function isObject(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function records(value) {
+  if (!isObject(value)) {
+    return [];
+  }
+  const items = isObject(value.list) ? Object.values(value.list) : Object.values(value);
+  return items.filter(isObject);
 }
 
 function recordCount(value) {
@@ -90,6 +101,47 @@ module.exports = (output, context) => {
   const armorClass = isObject(sheet.armor) ? sheet.armor.armorClass : undefined;
   if (typeof armorClass !== 'number' || !Number.isFinite(armorClass) || armorClass < 1) {
     problems.push('armor.armorClass is not a positive number');
+  }
+
+  const proficiency = isObject(identity) ? identity.proficiencyBonus : undefined;
+  let withSave = 0;
+  for (const action of records(sheet.actions)) {
+    const name = typeof action.name === 'string' ? action.name : '(unnamed)';
+    const saves = SAVE_FLAGS.filter((flag) => action[flag] === 1);
+    const flagged = SAVE_FLAGS.filter((flag) => action[flag] !== 0 && action[flag] !== undefined && action[flag] !== 1);
+    if (flagged.length > 0) {
+      problems.push(`${name}: save flag ${flagged[0]} must be 0 or 1`);
+    }
+    if (saves.length > 1) {
+      problems.push(`${name}: ${saves.length} save abilities should be at most 1`);
+    }
+    if (saves.length === 1) {
+      withSave += 1;
+    }
+    let expectedDC = 0;
+    if (saves.length === 1 && isObject(abilities)) {
+      let modifier = 0;
+      for (const ability of ABILITIES) {
+        if (action[`ability${ability.charAt(0).toUpperCase()}${ability.slice(1)}`] === 1 && isObject(abilities[ability])) {
+          modifier += abilities[ability].mod;
+        }
+      }
+      const misc = typeof action.saveMisc === 'number' ? action.saveMisc : 0;
+      expectedDC = DC_BASE + (typeof proficiency === 'number' ? proficiency : 0) + modifier + misc;
+    }
+    if (action.saveDC !== expectedDC) {
+      problems.push(`${name}: save DC ${JSON.stringify(action.saveDC)} should be ${expectedDC}`);
+    }
+    if (typeof action.notes === 'string') {
+      for (const match of action.notes.matchAll(NOTES_DC)) {
+        if (Number(match[1]) !== expectedDC) {
+          problems.push(`${name}: DC ${match[1]} in notes should be ${expectedDC}`);
+        }
+      }
+    }
+  }
+  if (expected.requiresActionSave === true && withSave === 0) {
+    problems.push('at least one action must force a save');
   }
 
   const traits = recordCount(sheet.traits);
