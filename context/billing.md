@@ -202,7 +202,7 @@ Provider rejections on checkout or portal surface as `500 INTERNAL_ERROR`; timeo
 - `backend/internal/app/billing.go`, `billing_portal.go` — `/billing/*` and webhook controllers; `plan.go` — `/me/plan` billing fields; `router.go`, `bootstrap.go` — wiring and provider selection.
 - `backend/internal/accountdeletion` — deletion queue that calls billing settlement.
 - `backend/shared/db/indexes.go` — live-subscription, provider-ID, refund, event and TTL indexes.
-- `web/src/plans` — Plan cards, checkout, return-from-checkout confirmation and polling, portal, cancellation notice, refund dialog and polling; `web/src/billing/redirect.ts` — provider redirect.
+- `web/src/plans` — Plan cards, checkout, return-from-checkout confirmation and polling, portal, cancellation notice, refund dialog and polling; `web/src/billing/redirect.ts` — provider redirect. The screen title is the current level of the top bar, not a heading in the page.
 - `web/src/api/models/billing.ts`, `plan.ts` — parsing; `client.ts`, `error_mapper.ts` — calls and error copy; `web/src/shell/payment_banner.tsx` — payment-issue banner.
 
 ## Tools & dependencies
