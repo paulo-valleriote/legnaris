@@ -336,7 +336,6 @@ export const fifthStatBlockConfig: PresetConfig = {
     },
     {
       editOnly: true,
-      proportions: [1, 1],
       columns: [
         ['identity', 'combatSetup', 'hitPointsSetup'],
         ['movementSetup', 'savesSetup', 'skillsSetup', 'diceFormulas'],

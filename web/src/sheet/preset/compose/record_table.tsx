@@ -733,6 +733,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
   const columns = displayCells(list, piece, editing);
   const tuned = columns.some((cell) => cell.track !== undefined);
   const stacked = piece.stacked === true && !editing;
+  const formRows = editing ? piece.editRows : undefined;
   const compact = piece.compact === true && !editing;
   const spanned = columns.some((cell) => cell.track === FULL_ROW);
   const sectionKey = info?.section ?? sectionKeyOfRow(list.path);
@@ -768,7 +769,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
         <p className="lg-compose-record__empty">{message('record.empty')}</p>
       ) : (
         <>
-          {stacked || piece.editRows !== undefined ? null : <RecordHeader cells={columns} />}
+          {stacked || formRows !== undefined ? null : <RecordHeader cells={columns} />}
           {recordIDs.map((recordID, index) => (
             <RecordRowView
               key={recordID}
@@ -784,7 +785,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
               playColumns={piece.playColumns ?? []}
               attack={attack}
               onMove={readOnly || store.moveRecord === undefined ? undefined : move}
-              formRows={editing ? piece.editRows : undefined}
+              formRows={formRows}
             />
           ))}
         </>

@@ -796,6 +796,21 @@ describe('the 5E Stat Block records outside Edit sheet', () => {
     expect(screen.getByRole('group', { name: 'Actions' })).toBeInTheDocument();
   });
 
+  it('Happy path: play labels the action columns and Edit sheet labels each field instead', () => {
+    const { unmount } = play(actionsSheet(actionRecord()), false);
+    const header = () =>
+      [
+        ...screen
+          .getByRole('group', { name: 'Actions' })
+          .querySelectorAll('.lg-compose-record__header .lg-compose-record__label'),
+      ].map((label) => label.textContent);
+    expect(header()).toEqual(['Name', 'To hit', 'Damage', 'Save', '']);
+    unmount();
+
+    play(actionsSheet(actionRecord()), true);
+    expect(header()).toEqual([]);
+  });
+
   it('Edge: an empty trait list is still shown in Edit sheet', () => {
     play(actionsSheet(actionRecord(), { traits: {} }), true);
 
