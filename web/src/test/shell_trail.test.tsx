@@ -320,12 +320,12 @@ describe('trail bar styles', () => {
 });
 
 describe('trail bar: the levels truncate and never wrap', () => {
-  it('Edge: a 100-character level title ellipses on one line and its parents shrink first', () => {
+  it('Edge: a 100-character level title ellipses on one line and its parents keep their width', () => {
     const title = ruleBody(shellCss, '.lg-trail__title');
     expect(title).toContain('white-space: nowrap');
     expect(title).toContain('overflow: hidden');
     expect(title).toContain('text-overflow: ellipsis');
-    expect(ruleBody(shellCss, '.lg-trail__parent')).toContain('flex: 0 100 auto');
+    expect(ruleBody(shellCss, '.lg-trail__parent')).toContain('flex: 0 0 auto');
     expect(ruleBody(shellCss, '.lg-trail__level--current')).toContain('flex: 0 1 auto');
   });
 });
@@ -510,5 +510,17 @@ describe('trail bar: a screen title appears once, in the bar', () => {
     expect(headings).toHaveLength(1);
     expect(headings[0]).toHaveTextContent(message('notFound.title'));
     expect(headings[0]).toHaveClass('lg-nav__title');
+  });
+});
+
+describe('chat dock under the bar', () => {
+  it('Edge: the docked chat starts under the bar and sits below the menus that open from it', () => {
+    const chatCss = readFileSync(path.resolve(here, '../chat/chat.css'), 'utf8');
+    const chat = ruleBody(chatCss, '.lg-chat');
+    expect(chat).toContain('inset-block-start: var(--lg-nav-offset)');
+    expect(chat).toContain('block-size: calc(100dvh - var(--lg-nav-offset))');
+    expect(chat).toContain('z-index: 18');
+    expect(ruleBody(shellCss, '.lg-nav')).toContain('z-index: 20');
+    expect(ruleBody(shellCss, '.lg-trail__menu')).toContain('z-index: 30');
   });
 });

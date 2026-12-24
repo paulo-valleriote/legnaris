@@ -34,6 +34,7 @@ describe('player NPC and Enemy route (LGN-527)', () => {
     expect(
       screen.getByRole('heading', { name: message('campaign.npcLinkLabel') }),
     ).toBeInTheDocument();
+    expect(document.querySelectorAll('h1')).toHaveLength(1);
     expect(script.calls('GET', NPC)).toHaveLength(0);
     expect(document.querySelector(`.lg-trail a[href="${DETAIL}"]`)).not.toBeNull();
   });

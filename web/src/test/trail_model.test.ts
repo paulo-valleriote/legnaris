@@ -183,3 +183,27 @@ describe('trailFor: Generate uses the live title of the kind being generated', (
     });
   });
 });
+
+describe('trailFor: ids in the path are decoded once and encoded in links', () => {
+  it('Edge: a bare percent sign in an id is matched without throwing and keeps the router id', () => {
+    expect(() => trailFor('/sheets/100%', none, labels)).not.toThrow();
+    expect(trailFor('/sheets/100%', none, labels)).toMatchObject({
+      kind: 'path',
+      levels: [{}, { entity: { kind: 'sheet', id: '100%' } }],
+    });
+  });
+
+  it('Edge: a double-encoded id is passed through exactly as the router matches it', () => {
+    expect(trailFor('/sheets/%2525', none, labels)).toMatchObject({
+      kind: 'path',
+      levels: [{}, { entity: { kind: 'sheet', id: '%2525' } }],
+    });
+  });
+
+  it('Edge: a campaign id with a slash is encoded in the parent link', () => {
+    expect(trailFor('/campaigns/a%2Fb/sheets/s1', none, labels)).toMatchObject({
+      kind: 'path',
+      levels: [{}, { to: '/campaigns/a%2Fb' }, {}],
+    });
+  });
+});

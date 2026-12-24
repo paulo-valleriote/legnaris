@@ -214,7 +214,7 @@
 
 .lg-review__bar {
   position: sticky;
-  inset-block-start: 0;
+  inset-block-start: var(--lg-nav-offset);
   z-index: 15;
   display: flex;
   flex-wrap: wrap;
@@ -276,7 +276,7 @@
 .lg-review .lg-preset__band,
 .lg-review .lg-sectionbar {
   position: sticky;
-  inset-block-start: var(--lg-review-bar-height);
+  inset-block-start: calc(var(--lg-nav-offset) + var(--lg-review-bar-height));
 }
 
 @media (max-width: 40rem) {

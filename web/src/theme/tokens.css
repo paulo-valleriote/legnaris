@@ -42,6 +42,7 @@
   --lg-tracking-widest: 0.14em;
   --lg-underline-offset: 0.25em;
 
+  --lg-space-0: 0px;
   --lg-space-2: 2px;
   --lg-space-4: 4px;
   --lg-space-8: 8px;
@@ -64,6 +65,8 @@
   --lg-size-row: 32px;
   --lg-size-control: 44px;
   --lg-size-control-compact: 40px;
+  --lg-size-nav-bar: calc(var(--lg-size-control) + 2 * var(--lg-space-8));
+  --lg-nav-offset: var(--lg-size-nav-bar);
   --lg-size-ad-slot: 90px;
   --lg-size-ad-slot-narrow: 100px;
   --lg-size-nav-min: 200px;
@@ -202,6 +205,12 @@
   --lg-shadow-1: 0 1px 2px rgba(42, 33, 24, 0.08);
   --lg-shadow-2: 0 4px 12px rgba(42, 33, 24, 0.12);
   --lg-shadow-3: 0 12px 32px rgba(42, 33, 24, 0.18);
+}
+
+@media (max-width: 39.99rem) {
+  :root {
+    --lg-nav-offset: var(--lg-space-0);
+  }
 }
 
 [data-theme='dark'] {

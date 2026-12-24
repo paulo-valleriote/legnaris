@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { ReactNode } from 'react';
 import { useLocation } from 'react-router-dom';
@@ -51,21 +51,25 @@ export function TrailNamesProvider({ children }: { readonly children: ReactNode 
     () => ({ node: slotNode, setNode: setSlotNode, claimed, setClaimed }),
     [slotNode, claimed],
   );
+  const publish = useCallback<Publish>(
+    (kind, live) =>
+      setNames((current) => {
+        const previous = current[kind];
+        if (previous?.id === live?.id && previous?.name === live?.name) {
+          return current;
+        }
+        return { ...current, [kind]: live };
+      }),
+    [],
+  );
   const value = useMemo<TrailNamesState>(
     () => ({
       names,
       nameSlot,
       shape: trailFor(pathname, names, trailLabels()),
-      publish: (kind, live) =>
-        setNames((current) => {
-          const previous = current[kind];
-          if (previous?.id === live?.id && previous?.name === live?.name) {
-            return current;
-          }
-          return { ...current, [kind]: live };
-        }),
+      publish,
     }),
-    [names, pathname, nameSlot],
+    [names, pathname, nameSlot, publish],
   );
   return (
     <TrailNamesContext.Provider value={value}>

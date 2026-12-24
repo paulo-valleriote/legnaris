@@ -67,8 +67,7 @@ function liveLevel(
 
 function paramOf(pathname: string, pattern: string, param: string): string | undefined {
   const match = matchPath(pattern, pathname);
-  const value = match?.params[param];
-  return value === undefined ? undefined : decodeURIComponent(value);
+  return match?.params[param];
 }
 
 const SHEET_PATTERN = '/sheets/:id';
@@ -123,7 +122,7 @@ export function trailFor(pathname: string, names: TrailNames, labels: TrailLabel
         campaignsLevel,
         {
           ...parent,
-          to: `${CAMPAIGNS_PATH}/${parentId}`,
+          to: `${CAMPAIGNS_PATH}/${encodeURIComponent(parentId)}`,
           entity: { kind: 'campaign', id: parentId },
         },
         { ...child, entity: { kind: 'sheet', id: childId } },

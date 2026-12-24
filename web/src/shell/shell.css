@@ -6,6 +6,10 @@
   background-color: var(--lg-color-bg);
 }
 
+html {
+  scroll-padding-top: var(--lg-nav-offset);
+}
+
 .lg-nav {
   position: sticky;
   top: 0;
@@ -13,6 +17,8 @@
   display: flex;
   flex-wrap: nowrap;
   align-items: center;
+  box-sizing: border-box;
+  block-size: var(--lg-size-nav-bar);
   min-width: 0;
   padding: var(--lg-space-8) var(--lg-space-24);
   background-color: var(--lg-color-surface);
@@ -125,7 +131,8 @@
 }
 
 .lg-trail__parent {
-  flex: 0 100 auto;
+  flex: 0 0 auto;
+  max-width: 40%;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -142,6 +149,37 @@
   font-weight: var(--lg-font-weight-semibold);
   line-height: var(--lg-line-tight);
   color: var(--lg-color-text);
+}
+
+.lg-trail__name-slot {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.lg-trail__name-slot .lg-inline-edit {
+  display: block;
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: var(--lg-size-control);
+  max-width: 100%;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--lg-type-15);
+  font-weight: var(--lg-font-weight-semibold);
+  line-height: var(--lg-line-tight);
+}
+
+.lg-trail__name-slot .lg-inline-edit--locked {
+  padding: 0;
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.lg-trail__name-slot .lg-inline-edit:not(.lg-inline-edit--locked) {
+  padding: var(--lg-space-2) var(--lg-space-8);
 }
 
 .lg-trail__name {

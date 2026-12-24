@@ -58,6 +58,7 @@ export function IdentityHeader({ header, level = 1, trailing }: IdentityHeaderPr
                 value={name}
                 fallback={sheet.name}
                 locked={!editing}
+                bare
                 onCommit={commitName}
               />,
               portalTarget,
