@@ -45,20 +45,21 @@ type planGenerationsView struct {
 }
 
 type planView struct {
-	Plan               string                   `json:"plan"`
-	Generations        *planGenerationsView     `json:"generations,omitempty"`
-	Sheets             map[string]planSheetView `json:"sheets,omitempty"`
-	OwnedCampaigns     *planOwnedCampaignsView  `json:"owned_campaigns,omitempty"`
-	LLMConsentRequired bool                     `json:"llm_consent_required"`
-	ActiveGenerationID *string                  `json:"active_generation_id"`
-	LLMConsentAt       *time.Time               `json:"llm_consent_at"`
-	LLMConsentVersion  *string                  `json:"llm_consent_version"`
-	SubscriptionStatus *string                  `json:"subscription_status,omitempty"`
-	CurrentPeriodEnd   *time.Time               `json:"current_period_end,omitempty"`
-	CancelAtPeriodEnd  *bool                    `json:"cancel_at_period_end,omitempty"`
-	PaymentIssue       *bool                    `json:"payment_issue,omitempty"`
-	RefundEligible     *bool                    `json:"refund_eligible,omitempty"`
-	RefundState        *string                  `json:"refund_state,omitempty"`
+	Plan                string                   `json:"plan"`
+	Generations         *planGenerationsView     `json:"generations,omitempty"`
+	Sheets              map[string]planSheetView `json:"sheets,omitempty"`
+	OwnedCampaigns      *planOwnedCampaignsView  `json:"owned_campaigns,omitempty"`
+	LLMConsentRequired  bool                     `json:"llm_consent_required"`
+	ActiveGenerationID  *string                  `json:"active_generation_id"`
+	PendingGenerationID *string                  `json:"pending_generation_id"`
+	LLMConsentAt        *time.Time               `json:"llm_consent_at"`
+	LLMConsentVersion   *string                  `json:"llm_consent_version"`
+	SubscriptionStatus  *string                  `json:"subscription_status,omitempty"`
+	CurrentPeriodEnd    *time.Time               `json:"current_period_end,omitempty"`
+	CancelAtPeriodEnd   *bool                    `json:"cancel_at_period_end,omitempty"`
+	PaymentIssue        *bool                    `json:"payment_issue,omitempty"`
+	RefundEligible      *bool                    `json:"refund_eligible,omitempty"`
+	RefundState         *string                  `json:"refund_state,omitempty"`
 }
 
 type BillingSummarizer interface {
@@ -91,6 +92,7 @@ type ConsentChecker interface {
 
 type ActiveGenerationReader interface {
 	ActiveGenerationID(ctx context.Context, userID string) (string, bool, error)
+	PendingGenerationID(ctx context.Context, userID string) (string, bool, error)
 }
 
 type planSheetView struct {
@@ -205,6 +207,16 @@ func (pc *PlanController) fillGenerationStatus(ctx context.Context, userID strin
 	}
 	if active {
 		view.ActiveGenerationID = &id
+	}
+	if !canGenerate {
+		return nil
+	}
+	pendingID, pending, err := pc.active.PendingGenerationID(ctx, userID)
+	if err != nil {
+		return apperr.NewError(apperr.CodeInternal, MsgPlanUnavailable, err)
+	}
+	if pending {
+		view.PendingGenerationID = &pendingID
 	}
 	return nil
 }

@@ -423,6 +423,7 @@ func problemsOf(err error) []string {
 }
 
 func (w *Worker) succeed(ctx context.Context, doc Document, values map[string]any, meta Metadata, claimedAt time.Time) error {
+	meta.FinishedAt = w.now()
 	landed, err := w.jobs.Complete(ctx, doc.ID, values, meta)
 	if err != nil {
 		return fmt.Errorf("complete generation %s: %w", doc.ID, err)
@@ -438,6 +439,7 @@ func (w *Worker) succeed(ctx context.Context, doc Document, values map[string]an
 }
 
 func (w *Worker) fail(ctx context.Context, doc Document, code string, meta Metadata, claimedAt time.Time) error {
+	meta.FinishedAt = w.now()
 	var settled bool
 	err := w.tx.WithTransaction(ctx, func(txCtx context.Context) error {
 		before, failed, err := w.jobs.FailRunning(txCtx, doc.ID, code, meta)

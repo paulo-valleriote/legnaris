@@ -20,6 +20,11 @@ export interface Generation {
   readonly values: Record<string, unknown> | undefined;
   readonly errorCode: string | undefined;
   readonly suggestedName: string | undefined;
+  readonly concept: string | undefined;
+  readonly finishedAt: Date | undefined;
+  readonly sheetId: string | undefined;
+  readonly partyLevel: number | undefined;
+  readonly threat: string | undefined;
 }
 
 export interface AcceptedGeneration {
@@ -58,6 +63,37 @@ function decodeSuggestedName(source: Record<string, unknown>): string | undefine
   return name;
 }
 
+function decodeConcept(source: Record<string, unknown>): string | undefined {
+  const concept = source['concept'];
+  if (concept === undefined || concept === null) {
+    return undefined;
+  }
+  if (typeof concept !== 'string') {
+    throw drift('generation concept is not a string');
+  }
+  return concept;
+}
+
+function decodeFinishedAt(source: Record<string, unknown>): Date | undefined {
+  const raw = optionalString(source, 'finished_at');
+  if (raw === undefined) {
+    return undefined;
+  }
+  const time = Date.parse(raw);
+  return Number.isNaN(time) ? undefined : new Date(time);
+}
+
+function decodePartyLevel(source: Record<string, unknown>): number | undefined {
+  const level = source['party_level'];
+  if (level === undefined || level === null) {
+    return undefined;
+  }
+  if (typeof level !== 'number' || !Number.isInteger(level)) {
+    throw drift('generation party_level is not an integer');
+  }
+  return level;
+}
+
 export function parseGeneration(data: unknown): Generation {
   if (!isPlainObject(data)) {
     throw drift('generation payload is not an object');
@@ -75,6 +111,11 @@ export function parseGeneration(data: unknown): Generation {
     values: decodeValues(data),
     errorCode: optionalString(data, 'error_code'),
     suggestedName: decodeSuggestedName(data),
+    concept: decodeConcept(data),
+    finishedAt: decodeFinishedAt(data),
+    sheetId: optionalString(data, 'sheet_id'),
+    partyLevel: decodePartyLevel(data),
+    threat: optionalString(data, 'threat'),
   };
 }
 
