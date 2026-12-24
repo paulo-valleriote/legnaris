@@ -41,8 +41,8 @@ export type GenerationCopyKey =
   | 'generate.title'
   | 'generate.conceptLabel'
   | 'generation.resumeNotice'
-  | 'generate.waiting'
-  | 'generate.timedOut'
+  | 'generate.generating'
+  | 'generate.stillWorkingBody'
   | 'generate.alreadySaved'
   | 'generate.previewTitle'
   | 'generate.previewNote';

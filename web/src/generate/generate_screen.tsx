@@ -32,6 +32,7 @@ import { browserPartyLevelStorage, readPartyLevel, writePartyLevel } from './par
 import { ReviewSheet } from './review_sheet';
 import type { ReviewSaveInput } from './review_sheet';
 import { UpgradeDialog } from './upgrade_dialog';
+import { TimedOutView, WaitingView } from './waiting_view';
 import './generate.css';
 
 const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
@@ -54,10 +55,21 @@ interface PreviewState {
   readonly dirty: boolean;
 }
 
+interface WaitClock {
+  readonly since: number;
+  readonly sinceFixed: boolean;
+  readonly concept: string | undefined;
+}
+
 type Step =
   | { readonly kind: 'concept' }
-  | { readonly kind: 'waiting'; readonly generationId: string; readonly startedAt: number }
-  | { readonly kind: 'timedOut'; readonly generationId: string }
+  | {
+      readonly kind: 'waiting';
+      readonly generationId: string;
+      readonly startedAt: number;
+      readonly clock: WaitClock;
+    }
+  | { readonly kind: 'timedOut'; readonly generationId: string; readonly clock: WaitClock }
   | { readonly kind: 'failed'; readonly copy: string }
   | { readonly kind: 'alreadyAccepted'; readonly sheetKind: SheetKind }
   | { readonly kind: 'error'; readonly copy: string }
@@ -79,6 +91,37 @@ function stepForGeneration(generation: Generation): Step {
     suggestedName: generation.suggestedName ?? '',
     dirty: false,
   };
+}
+
+function resumeClock(): WaitClock {
+  return { since: Date.now(), sinceFixed: false, concept: undefined };
+}
+
+function observeWait(clock: WaitClock, generation: Generation, now: number): WaitClock {
+  const created = generation.createdAt;
+  const useCreated = !clock.sinceFixed && created !== undefined && created.getTime() <= now;
+  return {
+    since: useCreated ? created.getTime() : clock.since,
+    sinceFixed: clock.sinceFixed || useCreated,
+    concept: clock.concept ?? generation.concept,
+  };
+}
+
+function liveCopy(kind: Step['kind']): string {
+  switch (kind) {
+    case 'waiting':
+      return message('generate.live.started');
+    case 'timedOut':
+      return message('generate.live.stillWorking');
+    case 'preview':
+      return message('generate.live.ready');
+    case 'failed':
+      return message('generate.live.failed');
+    case 'concept':
+    case 'alreadyAccepted':
+    case 'error':
+      return '';
+  }
 }
 
 function generationIdFromState(state: unknown): string | undefined {
@@ -167,7 +210,7 @@ export function GenerateScreen() {
     const handedOver = generationIdFromState(location.state);
     return handedOver === undefined
       ? { kind: 'concept' }
-      : { kind: 'waiting', generationId: handedOver, startedAt: Date.now() };
+      : { kind: 'waiting', generationId: handedOver, startedAt: Date.now(), clock: resumeClock() };
   });
   const [concept, setConcept] = useState('');
   const [levelStorage] = useState(() => browserPartyLevelStorage());
@@ -226,9 +269,22 @@ export function GenerateScreen() {
       setKnownKind(generation.kind);
       const outcome = decideWait(generation, Date.now() - waitingStart);
       if (outcome === 'keepWaiting') {
+        setStep((current) =>
+          current.kind === 'waiting'
+            ? { ...current, clock: observeWait(current.clock, generation, Date.now()) }
+            : current,
+        );
         timer = setTimeout(() => void poll(), POLL_INTERVAL_MS);
       } else if (outcome === 'timedOut') {
-        setStep({ kind: 'timedOut', generationId: waitingId });
+        setStep((current) => ({
+          kind: 'timedOut',
+          generationId: waitingId,
+          clock: observeWait(
+            current.kind === 'waiting' ? current.clock : resumeClock(),
+            generation,
+            Date.now(),
+          ),
+        }));
       } else {
         setStep(stepForGeneration(generation));
       }
@@ -243,9 +299,9 @@ export function GenerateScreen() {
     };
   }, [client, waitingId, waitingStart]);
 
-  function startWaiting(generationId: string) {
+  function startWaiting(generationId: string, clock: WaitClock = resumeClock()) {
     setKnownKind(queryKind);
-    setStep({ kind: 'waiting', generationId, startedAt: Date.now() });
+    setStep({ kind: 'waiting', generationId, startedAt: Date.now(), clock });
   }
 
   async function handleSubmitFailure(error: unknown) {
@@ -280,16 +336,17 @@ export function GenerateScreen() {
   async function submitConcept() {
     setSubmitting(true);
     setSubmitError(undefined);
+    const submitted = trimConcept(concept);
     try {
       const generationId = await client.createGeneration({
         templateId,
         kind: queryKind,
-        concept: trimConcept(concept),
+        concept: submitted,
         ...(queryKind === 'character' ? {} : { partyLevel, threat }),
       });
       setSubmitting(false);
       void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
-      startWaiting(generationId);
+      startWaiting(generationId, { since: Date.now(), sinceFixed: true, concept: submitted });
     } catch (error: unknown) {
       setSubmitting(false);
       await handleSubmitFailure(error);
@@ -356,6 +413,9 @@ export function GenerateScreen() {
         backTo="/"
         backLabel={message('generate.backToCatalog')}
       />
+      <p className="lg-generate__sr-only" aria-live="polite">
+        {liveCopy(step.kind)}
+      </p>
       {step.kind === 'concept' && (
         <section
           className="lg-generate__step"
@@ -423,25 +483,14 @@ export function GenerateScreen() {
         </section>
       )}
       {step.kind === 'waiting' && (
-        <section role="status" className="lg-generate__state">
-          <p className="lg-generate__state-text">{generationCopy('generate.waiting', copyKind)}</p>
-          <div className="lg-generate__actions">
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
-          </div>
-        </section>
+        <WaitingView kind={copyKind} concept={step.clock.concept} since={step.clock.since} />
       )}
       {step.kind === 'timedOut' && (
-        <section role="status" className="lg-generate__state">
-          <p className="lg-generate__state-text">{generationCopy('generate.timedOut', copyKind)}</p>
-          <div className="lg-generate__actions">
-            <Button
-              variant="secondary"
-              label={message('generate.keepWaiting')}
-              onClick={() => startWaiting(step.generationId)}
-            />
-            <Button variant="ghost" label={message('generate.backToCatalog')} to="/" />
-          </div>
-        </section>
+        <TimedOutView
+          kind={copyKind}
+          concept={step.clock.concept}
+          onCheckAgain={() => startWaiting(step.generationId, step.clock)}
+        />
       )}
       {step.kind === 'failed' && (
         <section className="lg-generate__state">

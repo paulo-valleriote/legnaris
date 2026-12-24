@@ -134,6 +134,28 @@ describe('parseGeneration kind (LGN-187)', () => {
       expect(generation.finishedAt).toBeUndefined();
     });
 
+    it('Happy path: created_at decodes to a Date', () => {
+      const generation = parseGeneration({
+        ...base,
+        status: 'running',
+        created_at: '2026-12-23T09:30:00Z',
+      });
+
+      expect(generation.createdAt?.toISOString()).toBe('2026-12-23T09:30:00.000Z');
+    });
+
+    it('Edge: a missing, null or unparsable created_at reads as undefined', () => {
+      expect(
+        parseGeneration({ ...base, status: 'running', created_at: undefined }).createdAt,
+      ).toBeUndefined();
+      expect(
+        parseGeneration({ ...base, status: 'running', created_at: null }).createdAt,
+      ).toBeUndefined();
+      expect(
+        parseGeneration({ ...base, status: 'running', created_at: 'not a date' }).createdAt,
+      ).toBeUndefined();
+    });
+
     it('Error: a non-string concept is drift', () => {
       expect(() => parseGeneration({ ...base, status: 'queued', concept: 42 })).toThrow(
         DefensiveParseFailure,

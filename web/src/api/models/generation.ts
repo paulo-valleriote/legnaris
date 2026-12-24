@@ -21,6 +21,7 @@ export interface Generation {
   readonly errorCode: string | undefined;
   readonly suggestedName: string | undefined;
   readonly concept: string | undefined;
+  readonly createdAt: Date | undefined;
   readonly finishedAt: Date | undefined;
   readonly sheetId: string | undefined;
   readonly partyLevel: number | undefined;
@@ -74,6 +75,15 @@ function decodeConcept(source: Record<string, unknown>): string | undefined {
   return concept;
 }
 
+function decodeCreatedAt(source: Record<string, unknown>): Date | undefined {
+  const raw = optionalString(source, 'created_at');
+  if (raw === undefined) {
+    return undefined;
+  }
+  const time = Date.parse(raw);
+  return Number.isNaN(time) ? undefined : new Date(time);
+}
+
 function decodeFinishedAt(source: Record<string, unknown>): Date | undefined {
   const raw = optionalString(source, 'finished_at');
   if (raw === undefined) {
@@ -112,6 +122,7 @@ export function parseGeneration(data: unknown): Generation {
     errorCode: optionalString(data, 'error_code'),
     suggestedName: decodeSuggestedName(data),
     concept: decodeConcept(data),
+    createdAt: decodeCreatedAt(data),
     finishedAt: decodeFinishedAt(data),
     sheetId: optionalString(data, 'sheet_id'),
     partyLevel: decodePartyLevel(data),
