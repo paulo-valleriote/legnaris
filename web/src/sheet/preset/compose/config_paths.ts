@@ -28,6 +28,7 @@ function knownTemplate(template: TemplateDetail): KnownTemplate {
         if (column.kind === 'field') {
           paths.add(`${list.path}.${column.name}`);
         } else {
+          paths.add(`${list.path}.${column.id}`);
           for (const option of column.options) {
             paths.add(`${list.path}.${option.name}`);
           }
@@ -41,18 +42,12 @@ function knownTemplate(template: TemplateDetail): KnownTemplate {
   return { paths, rows, sections };
 }
 
-const EXCLUSIVE_OR_SYNTHETIC_COLUMNS = new Set([
-  'save',
-  'actionAbility',
-  'saveAbility',
-  'attackAbility',
-  'resourceRecharge',
-]);
+const SYNTHETIC_COLUMN = 'save';
 
 function columnPaths(piece: Extract<PresetPiece, { kind: 'recordTable' }>): readonly string[] {
   const names = new Set([...(piece.columns ?? []), ...(piece.editColumns ?? [])]);
   return [...names]
-    .filter((column) => !EXCLUSIVE_OR_SYNTHETIC_COLUMNS.has(column))
+    .filter((column) => column !== SYNTHETIC_COLUMN)
     .map((column) => `${piece.list}.${column}`);
 }
 

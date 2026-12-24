@@ -56,6 +56,7 @@ interface DisplayCell {
   readonly name: string;
   readonly column?: ListColumn;
   readonly track?: string;
+  readonly slot?: number;
 }
 
 function matchesColumn(column: ListColumn, name: string): boolean {
@@ -78,13 +79,15 @@ function displayCells(
     }));
   }
   const tracks = useEdit ? undefined : piece.tracks;
+  const slots = useEdit ? undefined : piece.slots;
   return names.flatMap((name, index) => {
     const track = tracks?.[index];
+    const slot = slots?.[index];
     if (name === SAVE_CELL) {
-      return [{ name, track }];
+      return [{ name, track, slot }];
     }
     const column = list.columns.find((entry) => matchesColumn(entry, name));
-    return column === undefined ? [] : [{ name, column, track }];
+    return column === undefined ? [] : [{ name, column, track, slot }];
   });
 }
 
@@ -151,9 +154,22 @@ function columnTrack(column: ListColumn): string {
 
 function recordTemplate(cells: readonly DisplayCell[]): CSSProperties {
   const tracks = cells
-    .filter((cell) => cell.track !== FULL_ROW)
-    .map((cell) => cell.track ?? cellTrack(cell));
+    .map((cell, index) => ({
+      slot: cell.slot ?? index + 1,
+      track: cell.track ?? cellTrack(cell),
+      full: cell.track === FULL_ROW,
+    }))
+    .filter((entry) => !entry.full)
+    .sort((a, b) => a.slot - b.slot)
+    .map((entry) => entry.track);
   return { '--lg-record-template': tracks.join(' ') } as CSSProperties;
+}
+
+function cellPlacement(cell: DisplayCell): CSSProperties | undefined {
+  if (cell.track === FULL_ROW) {
+    return { gridColumn: '1 / -1' };
+  }
+  return cell.slot === undefined ? undefined : { gridColumn: cell.slot };
 }
 
 function isEmptyText(value: unknown): boolean {
@@ -376,7 +392,9 @@ function RecordCell({
       <>
         <span className="lg-compose-record__label">{columnLabel(column)}</span>
         <span className="lg-compose-record__control">
-          {isRoll && attack !== undefined ? (
+          {isRoll && attack !== undefined && readOnly ? (
+            <PlainModifier path={`${recordKey}.${column.name}`} label={columnLabel(column)} />
+          ) : isRoll && attack !== undefined ? (
             <AttackRollValue
               recordKey={recordKey}
               rowKey={rowKey}
@@ -419,10 +437,26 @@ interface RecordRowProps {
   readonly sectionKey: string;
   readonly rowDefault: boolean;
   readonly stacked: boolean;
+  readonly compact: boolean;
   readonly count: number;
   readonly playColumns: readonly string[];
   readonly attack?: AttackColumns;
   readonly onMove?: (recordID: string, direction: -1 | 1) => void;
+}
+
+function PlainText({ path, className }: { readonly path: string; readonly className: string }) {
+  return <span className={className}>{textValue(usePresetValue(path))}</span>;
+}
+
+function PlainModifier({ path, label }: { readonly path: string; readonly label: string }) {
+  const modifier = numberValue(usePresetValue(path));
+  const text =
+    modifier === undefined ? message('sheet.play.noValue') : formatAttackModifier(modifier);
+  return (
+    <span className="lg-compose-record__roll" aria-label={label}>
+      {text}
+    </span>
+  );
 }
 
 function CellSlot({
@@ -434,6 +468,7 @@ function CellSlot({
   sectionKey,
   fallbackName,
   saveGroup,
+  compact,
 }: {
   readonly cell: DisplayCell;
   readonly recordKey: string;
@@ -443,21 +478,33 @@ function CellSlot({
   readonly sectionKey: string;
   readonly fallbackName: string;
   readonly saveGroup: Extract<ListColumn, { kind: 'exclusive' }> | undefined;
+  readonly compact: boolean;
 }) {
-  const { editing } = usePresetContext();
+  const { editing, readOnly } = usePresetContext();
   const hidesEmpty = cell.track === FULL_ROW && !editing && cell.column?.kind === 'field';
   const empty = isEmptyText(usePresetValue(`${recordKey}.${cell.name}`));
   if (hidesEmpty && empty) {
     return null;
   }
+  const wraps =
+    compact &&
+    !editing &&
+    cell.column?.kind === 'field' &&
+    cell.column.schema.type === 'text' &&
+    (cell.name !== attack?.damage || readOnly);
   return (
-    <span className={cellClassName(cell)}>
+    <span className={cellClassName(cell)} style={cellPlacement(cell)}>
       {cell.name === SAVE_CELL ? (
         <>
-          <span className="lg-compose-record__label">{message('record.saveLabel')}</span>
+          <span className="lg-compose-record__label">{message('sheet.save')}</span>
           <SaveValue recordKey={recordKey} group={saveGroup} />
         </>
-      ) : cell.column === undefined ? null : (
+      ) : cell.column === undefined ? null : wraps ? (
+        <PlainText
+          path={`${recordKey}.${cell.name}`}
+          className={`lg-compose-record__text${cell.name === 'name' ? ' lg-compose-record__text--name' : ''}`}
+        />
+      ) : (
         <RecordCell
           column={cell.column}
           recordKey={recordKey}
@@ -480,6 +527,7 @@ function RecordRowView({
   sectionKey,
   rowDefault,
   stacked,
+  compact,
   count,
   playColumns,
   attack,
@@ -560,6 +608,7 @@ function RecordRowView({
             sectionKey={sectionKey}
             fallbackName={label}
             saveGroup={saveGroup}
+            compact={compact}
           />
         ))}
       </span>
@@ -572,28 +621,25 @@ function cellClassName(cell: DisplayCell): string {
   return cell.track === FULL_ROW ? `${base} lg-compose-record__cell--full` : base;
 }
 
-function headerLabel(cell: DisplayCell, list: SheetList): string {
+function headerLabel(cell: DisplayCell): string {
   if (cell.name === SAVE_CELL) {
-    const dc = list.columns.find((column) => column.kind === 'field' && column.name === SAVE_DC);
-    return dc === undefined ? message('record.saveLabel') : columnLabel(dc);
+    return message('sheet.save');
   }
   return cell.column === undefined || cell.track === FULL_ROW ? '' : columnLabel(cell.column);
 }
 
-function RecordHeader({
-  cells,
-  list,
-}: {
-  readonly cells: readonly DisplayCell[];
-  readonly list: SheetList;
-}) {
+function RecordHeader({ cells }: { readonly cells: readonly DisplayCell[] }) {
   return (
     <div className="lg-compose-record__header" aria-hidden="true">
       <span className="lg-compose-record__lead" />
       <span className="lg-compose-record__cells">
         {cells.map((cell, index) => (
-          <span className={cellClassName(cell)} key={`${cell.name}-${index}`}>
-            <span className="lg-compose-record__label">{headerLabel(cell, list)}</span>
+          <span
+            className={cellClassName(cell)}
+            style={cellPlacement(cell)}
+            key={`${cell.name}-${index}`}
+          >
+            <span className="lg-compose-record__label">{headerLabel(cell)}</span>
           </span>
         ))}
       </span>
@@ -643,6 +689,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
   const columns = displayCells(list, piece, editing);
   const tuned = columns.some((cell) => cell.track !== undefined);
   const stacked = piece.stacked === true && !editing;
+  const compact = piece.compact === true && !editing;
   const spanned = columns.some((cell) => cell.track === FULL_ROW);
   const sectionKey = info?.section ?? sectionKeyOfRow(list.path);
   const rowDefault = info?.dice !== undefined;
@@ -666,7 +713,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
       ref={root}
       className={`lg-compose-record${tuned ? ' lg-compose-record--tuned' : ''}${
         stacked ? ' lg-compose-record--stacked' : ''
-      }${spanned ? ' lg-compose-record--spanned' : ''}`}
+      }${spanned ? ' lg-compose-record--spanned' : ''}${compact ? ' lg-compose-record--compact' : ''}`}
       role="group"
       aria-label={list.label}
       data-testid="compose-record-table"
@@ -677,7 +724,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
         <p className="lg-compose-record__empty">{message('record.empty')}</p>
       ) : (
         <>
-          {stacked ? null : <RecordHeader cells={columns} list={list} />}
+          {stacked ? null : <RecordHeader cells={columns} />}
           {recordIDs.map((recordID, index) => (
             <RecordRowView
               key={recordID}
@@ -688,6 +735,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
               sectionKey={sectionKey}
               rowDefault={rowDefault}
               stacked={stacked}
+              compact={compact}
               count={recordIDs.length}
               playColumns={piece.playColumns ?? []}
               attack={attack}
@@ -699,7 +747,7 @@ export function RecordTable({ piece }: { readonly piece: PresetRecordTablePiece 
       <p className="lg-visually-hidden" role="status" aria-live="polite">
         {notice}
       </p>
-      {readOnly || store.addRecord === undefined ? null : (
+      {readOnly || compact || store.addRecord === undefined ? null : (
         <div className="lg-compose-record__add">
           <Button
             variant="ghost"

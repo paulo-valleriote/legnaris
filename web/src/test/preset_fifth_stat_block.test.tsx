@@ -458,9 +458,9 @@ describe('the 5E Stat Block records outside Edit sheet', () => {
     play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 13, notes: 'Reach 5 ft.' })), false);
 
     const row = actionRow();
-    expect(within(row).getByDisplayValue('Pseudopod')).toBeInTheDocument();
+    expect(within(row).getByText('Pseudopod')).toBeInTheDocument();
     expect(within(row).getByText('STR DC 13')).toBeInTheDocument();
-    expect(within(row).getByDisplayValue('Reach 5 ft.')).toBeInTheDocument();
+    expect(within(row).getByText('Reach 5 ft.')).toBeInTheDocument();
   });
 
   it('Edge: an action with no save shows a dash and no empty notes line', () => {
@@ -508,8 +508,8 @@ describe('the 5E Stat Block records outside Edit sheet', () => {
 
     const traits = screen.getByRole('group', { name: 'Traits' });
     expect(traits.querySelector('.lg-compose-record__header')).toBeNull();
-    expect(within(traits).getByDisplayValue('Amorphous')).toBeInTheDocument();
-    expect(within(traits).getByDisplayValue(/narrow as 1 inch/)).toBeInTheDocument();
+    expect(within(traits).getByText('Amorphous')).toBeInTheDocument();
+    expect(within(traits).getByText(/narrow as 1 inch/)).toBeInTheDocument();
     expect(within(traits).queryByText(/Traits 1/)).toBeNull();
   });
 
@@ -531,8 +531,8 @@ describe('the 5E Stat Block records outside Edit sheet', () => {
     );
 
     const resources = screen.getByRole('group', { name: 'Resources' });
-    expect(within(resources).getByDisplayValue('Cinder Breath')).toBeInTheDocument();
-    expect(within(resources).getByDisplayValue('Recharge 5-6')).toBeInTheDocument();
+    expect(within(resources).getByText('Cinder Breath')).toBeInTheDocument();
+    expect(within(resources).getByText('Recharge 5-6')).toBeInTheDocument();
     expect(within(resources).queryByText('Remaining')).toBeNull();
     expect(within(resources).getByDisplayValue('0')).toBeInTheDocument();
   });

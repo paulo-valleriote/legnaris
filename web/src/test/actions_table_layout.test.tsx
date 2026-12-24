@@ -23,16 +23,22 @@ function renderActions(editing: boolean) {
 }
 
 function rowLabels(section: string): string[] {
-  const firstRow = document.querySelector(
-    `[data-preset-section="${section}"] .lg-compose-record__row`,
-  );
-  return [...(firstRow?.querySelectorAll('.lg-compose-record__label') ?? [])].map(
-    (label) => label.textContent ?? '',
-  );
+  return [
+    ...(document
+      .querySelectorAll(`[data-preset-section="${section}"] .lg-compose-record__row`)[0]
+      ?.querySelectorAll('.lg-compose-record__cell') ?? []),
+  ].map((cell) => cell.querySelector('.lg-compose-record__label')?.textContent ?? '');
 }
 
 function visualOrder(section: string): string[] {
-  return rowLabels(section);
+  const headers = [
+    ...(document.querySelectorAll(
+      `[data-preset-section="${section}"] .lg-compose-record__header .lg-compose-record__cell`,
+    ) ?? []),
+  ] as HTMLElement[];
+  return headers
+    .sort((a, b) => Number(a.style.gridColumn) - Number(b.style.gridColumn))
+    .map((cell) => cell.querySelector('.lg-compose-record__label')?.textContent ?? '');
 }
 
 describe('Actions as tables (desktop)', () => {
