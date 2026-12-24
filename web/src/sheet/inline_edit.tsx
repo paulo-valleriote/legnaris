@@ -36,6 +36,7 @@ export interface InlineEditProps {
   readonly display?: ReactNode;
   readonly editLabel?: string;
   readonly locked?: boolean;
+  readonly bare?: boolean;
   readonly invalid?: boolean;
   readonly describedBy?: string;
   readonly onRejectedChange?: (rejected: boolean) => void;
@@ -74,6 +75,7 @@ export function InlineEdit({
   display,
   editLabel,
   locked = false,
+  bare = false,
   invalid = false,
   describedBy,
   onRejectedChange,
@@ -130,7 +132,9 @@ export function InlineEdit({
   if (locked) {
     return (
       <span className={`${classes} lg-inline-edit--locked`} data-edit-path={path}>
-        <span className="lg-visually-hidden">{messageWith('sheet.lockedValue', { label })}</span>
+        {bare ? null : (
+          <span className="lg-visually-hidden">{messageWith('sheet.lockedValue', { label })}</span>
+        )}
         {display ?? (value.trim() === '' ? (fallback ?? message('sheet.play.noValue')) : value)}
       </span>
     );

@@ -92,10 +92,7 @@ describe('GM read-only sheet view (LGN-218)', () => {
     renderApp(GM, { client: clientFor(script.transport) });
 
     expect(await screen.findByText(templateLine('Fantasy Template'))).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: message('campaign.back') })).toHaveAttribute(
-      'href',
-      `/campaigns/${CAMPAIGN_ID}`,
-    );
+    expect(document.querySelector(`.lg-trail a[href="/campaigns/${CAMPAIGN_ID}"]`)).not.toBeNull();
     expect(screen.getByRole('heading', { name: 'Brenna', level: 1 })).toBeInTheDocument();
   });
 

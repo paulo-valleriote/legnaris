@@ -6,16 +6,19 @@ interface NavEntryProps {
   readonly path: string;
   readonly className: string;
   readonly onActivate?: () => void;
+  readonly title?: string;
   readonly children: ReactNode;
 }
 
-export function NavEntry({ path, className, onActivate, children }: NavEntryProps) {
+export function NavEntry({ path, className, onActivate, title, children }: NavEntryProps) {
   const navigate = useNavigate();
 
   return (
     <NavLink
+      end
       className={className}
       to={path}
+      title={title}
       onClick={(event) => {
         onActivate?.();
         if (!leaveIsGuarded()) {

@@ -55,7 +55,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
     expect(
       await screen.findByRole('heading', { name: 'Ember Coast', level: 1 }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: message('campaign.back') })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: message('nav.campaigns') })).toHaveAttribute(
       'href',
       '/campaigns',
     );

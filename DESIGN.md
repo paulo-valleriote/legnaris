@@ -138,6 +138,15 @@ No screen invents its own heading size; a smaller voice is a step of this list, 
   name (Account when there is none) is truncated at `--lg-size-nav-max` and opens a menu with Account,
   Plans and Sign out. Menus open on the surface layer under their trigger, with `--lg-radius-md`,
   `--lg-shadow-2` and `--lg-size-hairline` borders.
+- **Bar height and the sticky offset.** The top bar is `--lg-size-nav-bar` high (one `--lg-size-control`
+  row plus `--lg-space-8` above and below) and every element that sticks under it, or that scrolls to a
+  target beneath it, starts at `--lg-nav-offset`: the bar's own height from 640 px inside the shell, `0px` below that width
+  and on pages without the shell (the compact bar sits in the flow there, so it adds no height above the sticky sheet bands). The section bar, the
+  preset band, the review bar, the campaign member rail, the dice panel room, the scroll padding of the
+  page and the scroll margin of a sheet row all add it, and the preset band and review companion add
+  their own band heights below it. The campaign chat docks from `--lg-nav-offset` to the bottom edge, so
+  the bar stays whole across the page; its layer (18) sits under the bar (20), so the workspace and name
+  menus paint over it, and dialogs stay above both.
 - **Below 640 px the navigation is a compact top bar.** The same `nav` becomes a single row above
   the content: the brand mark, then a `--lg-size-control` menu button at the trailing edge
   (`aria-expanded`, `aria-controls`). Its destinations (Sheets, Plans, Campaigns,

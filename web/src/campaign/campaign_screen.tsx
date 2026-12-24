@@ -13,6 +13,7 @@ import { Dialog } from '../ui/dialog';
 import { ChevronRightIcon } from '../ui/icons';
 import { Notice } from '../ui/notice';
 import { PageHeader } from '../ui/page_header';
+import { useTrailName } from '../shell/trail_names';
 import { Select } from '../ui/select';
 import { EmptyState, ErrorState, LoadingState } from '../ui/state';
 import { PLAN_QUERY_KEY, ownedSheetsKey, useTemplateDetails } from '../catalog/queries';
@@ -733,8 +734,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
     <>
       <PageHeader
         title={campaign.name}
-        backTo="/campaigns"
-        backLabel={message('campaign.back')}
+        inTrail
         meta={
           <>
             <span className="lg-campaign__meta" data-testid="campaign-scope">
@@ -997,6 +997,7 @@ function dialogConfirm(pending: Pending): string {
 export function CampaignScreen() {
   const { id = '' } = useParams();
   const campaign = useCampaign(id);
+  useTrailName('campaign', id, campaign.data?.name);
 
   if (campaign.isPending) {
     return <LoadingState label={message('campaign.loading')} />;

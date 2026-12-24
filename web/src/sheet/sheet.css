@@ -11,7 +11,7 @@
 
 .lg-sheet--editor {
   flex: 1;
-  padding-top: var(--lg-space-48);
+  padding-top: var(--lg-space-24);
   padding-bottom: 0;
 }
 
@@ -210,7 +210,9 @@
 }
 
 .lg-sheet [data-row-key] {
-  scroll-margin-block: var(--lg-space-128);
+  scroll-margin-block: calc(
+    var(--lg-nav-offset) + var(--lg-preset-band-height, var(--lg-space-0)) + var(--lg-space-24)
+  );
 }
 
 .lg-sheet [data-row-key][data-revealed],

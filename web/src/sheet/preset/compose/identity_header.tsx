@@ -1,4 +1,7 @@
+import { useEffect } from 'react';
 import type { ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { useSheetNameInTrail, useTrailNameSlot } from '../../../shell/trail_names';
 import { InlineEdit } from '../../inline_edit';
 import {
   usePresetCommit,
@@ -19,6 +22,18 @@ export interface IdentityHeaderProps {
 
 export function IdentityHeader({ header, level = 1, trailing }: IdentityHeaderProps) {
   const { sheet, editing } = usePresetContext();
+  const inTrail = useSheetNameInTrail();
+  const nameSlot = useTrailNameSlot();
+  const portalTarget = inTrail ? (nameSlot?.node ?? null) : null;
+  const claim = nameSlot?.setClaimed;
+  const claimed = portalTarget !== null;
+  useEffect(() => {
+    if (!claimed || claim === undefined) {
+      return;
+    }
+    claim(true);
+    return () => claim(false);
+  }, [claimed, claim]);
   const name = textValue(usePresetValue(header.name));
   const subtitle = textValue(usePresetValue(header.subtitle ?? header.name));
   const nameLabel = usePresetLabel(header.name);
@@ -32,18 +47,37 @@ export function IdentityHeader({ header, level = 1, trailing }: IdentityHeaderPr
   return (
     <div className="lg-compose-header">
       <div className="lg-compose-header__identity">
-        <Heading className="lg-compose-header__name" data-testid="sheet-name">
-          <InlineEdit
-            className="lg-compose-header__title"
-            label={nameLabel}
-            path={header.name}
-            schema={nameSchema}
-            value={name}
-            fallback={sheet.name}
-            locked={!editing}
-            onCommit={commitName}
-          />
-        </Heading>
+        {inTrail ? (
+          portalTarget === null ? null : (
+            createPortal(
+              <InlineEdit
+                className="lg-compose-header__title"
+                label={nameLabel}
+                path={header.name}
+                schema={nameSchema}
+                value={name}
+                fallback={sheet.name}
+                locked={!editing}
+                bare
+                onCommit={commitName}
+              />,
+              portalTarget,
+            )
+          )
+        ) : (
+          <Heading className="lg-compose-header__name" data-testid="sheet-name">
+            <InlineEdit
+              className="lg-compose-header__title"
+              label={nameLabel}
+              path={header.name}
+              schema={nameSchema}
+              value={name}
+              fallback={sheet.name}
+              locked={!editing}
+              onCommit={commitName}
+            />
+          </Heading>
+        )}
         {header.subtitle === undefined ? null : (
           <p className="lg-compose-header__subtitle">
             <InlineEdit

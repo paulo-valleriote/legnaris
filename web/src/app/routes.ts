@@ -25,6 +25,8 @@ export const RESET_PASSWORD_PATH = '/reset-password';
 
 export const PLANS_PATH = '/plans';
 
+export const JOIN_PATH = '/join/:code';
+
 export const CAMPAIGNS_PATH = '/campaigns';
 
 export const CAMPAIGN_DETAIL_PATH = '/campaigns/:id';
@@ -61,7 +63,7 @@ export const DECLARED_ROUTES: readonly DeclaredRoute[] = [
   },
   { path: '/account', label: 'Account', audience: 'session', deepLink: true, notFound: false },
   {
-    path: '/join/:code',
+    path: JOIN_PATH,
     label: 'Join campaign',
     audience: 'session',
     deepLink: true,

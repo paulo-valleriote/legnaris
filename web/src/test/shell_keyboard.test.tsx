@@ -53,10 +53,11 @@ describe('shell keyboard access', () => {
     const user = userEvent.setup();
     renderApp('/unknown');
 
-    for (let step = 0; step < 5; step += 1) {
+    const link = screen.getByRole('link', { name: /Return to the workspace/i });
+    for (let step = 0; step < 10 && !link.matches(':focus'); step += 1) {
       await user.tab();
     }
 
-    expect(screen.getByRole('link', { name: /Return to the workspace/i })).toHaveFocus();
+    expect(link).toHaveFocus();
   });
 });
