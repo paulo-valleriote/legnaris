@@ -23,6 +23,7 @@ import {
   decideWait,
   generationKind,
   isFreePlan,
+  isTransientFailure,
   trimConcept,
 } from './generation_flow';
 import { ConceptFields } from './concept_fields';
@@ -34,7 +35,7 @@ import { alreadyInCopy } from './pending_copy';
 import { ReviewSheet } from './review_sheet';
 import type { ReviewSaveInput } from './review_sheet';
 import { UpgradeDialog } from './upgrade_dialog';
-import { TimedOutView, WaitingView } from './waiting_view';
+import { PollErrorView, TimedOutView, WaitingView } from './waiting_view';
 import './generate.css';
 
 const PARTY_LEVELS = Array.from({ length: 20 }, (_, index) => ({
@@ -85,6 +86,12 @@ type Step =
       readonly clock: WaitClock;
     }
   | { readonly kind: 'timedOut'; readonly generationId: string; readonly clock: WaitClock }
+  | {
+      readonly kind: 'pollError';
+      readonly generationId: string;
+      readonly clock: WaitClock;
+      readonly copy: string;
+    }
   | { readonly kind: 'failed'; readonly body: string; readonly prefill: Prefill | undefined }
   | {
       readonly kind: 'alreadyAccepted';
@@ -186,6 +193,7 @@ function liveCopy(kind: Step['kind']): string {
       return message('generate.live.failed');
     case 'concept':
     case 'alreadyAccepted':
+    case 'pollError':
     case 'error':
       return '';
   }
@@ -292,6 +300,7 @@ export function GenerateScreen() {
   const [pendingSubmission, setPendingSubmission] = useState<Submission | undefined>(undefined);
   const [leaveProceed, setLeaveProceed] = useState<(() => void) | undefined>(undefined);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
+  const [draftGone, setDraftGone] = useState(false);
 
   const dirtyRef = useRef(false);
   const reviewDirty = step.kind === 'preview' && step.dirty;
@@ -329,8 +338,22 @@ export function GenerateScreen() {
       try {
         generation = await client.getGeneration(waitingId);
       } catch (error: unknown) {
-        if (!cancelled) {
-          setStep({ kind: 'error', copy: failureCopy(error) });
+        if (!cancelled && error instanceof DomainFailure && error.kind === 'notFound') {
+          setStep({ kind: 'concept' });
+          setDraftGone(true);
+          void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+        } else if (!cancelled) {
+          const copy = failureCopy(error);
+          setStep((current) =>
+            isTransientFailure(error)
+              ? {
+                  kind: 'pollError',
+                  generationId: waitingId,
+                  clock: current.kind === 'waiting' ? current.clock : resumeClock(),
+                  copy,
+                }
+              : { kind: 'error', copy },
+          );
         }
         return;
       }
@@ -376,8 +399,18 @@ export function GenerateScreen() {
     };
   }, [client, queryClient, waitingId, waitingStart]);
 
+  useEffect(() => {
+    if (generationIdFromState(location.state) !== undefined) {
+      navigate(
+        { pathname: location.pathname, search: location.search },
+        { replace: true, state: null },
+      );
+    }
+  }, [location.pathname, location.search, location.state, navigate]);
+
   const startWaiting = useCallback(
     (generationId: string, clock: WaitClock = resumeClock()) => {
+      setDraftGone(false);
       setKnownKind(queryKind);
       setStep({ kind: 'waiting', generationId, startedAt: Date.now(), clock });
     },
@@ -554,6 +587,11 @@ export function GenerateScreen() {
           className="lg-generate__step"
           aria-label={generationCopy('generate.title', copyKind)}
         >
+          {draftGone ? (
+            <Notice tone="info" live="polite">
+              {message('generate.draftGone')}
+            </Notice>
+          ) : null}
           <PendingGenerationNotice
             here={{ templateId, kind: queryKind }}
             onOpenHere={(generationId) => startWaiting(generationId)}
@@ -606,6 +644,14 @@ export function GenerateScreen() {
       )}
       {step.kind === 'waiting' && (
         <WaitingView kind={copyKind} concept={step.clock.concept} since={step.clock.since} />
+      )}
+      {step.kind === 'pollError' && (
+        <PollErrorView
+          concept={step.clock.concept}
+          since={step.clock.since}
+          copy={step.copy}
+          onCheckAgain={() => startWaiting(step.generationId, step.clock)}
+        />
       )}
       {step.kind === 'timedOut' && (
         <TimedOutView

@@ -83,6 +83,7 @@ export const generationMessages = {
   'generate.progressHelp': "Usually under a minute. You can leave: we'll keep it ready.",
   'generate.yourConcept': 'Your concept',
   'generate.checkAgain': 'Check again',
+  'generate.draftGone': 'That draft is no longer available.',
   'generate.stillWorkingTitle': 'Still working after 2 minutes',
   'generate.stillWorkingBody.character':
     "Your character is still being made. Check again now, or leave: we'll keep it ready.",
