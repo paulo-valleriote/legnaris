@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { failureCopy, generationErrorKind } from '../api/error_mapper';
@@ -226,7 +226,10 @@ export function GenerateScreen() {
   const [upgradeOpen, setUpgradeOpen] = useState(false);
 
   const dirtyRef = useRef(false);
-  dirtyRef.current = step.kind === 'preview' && step.dirty;
+  const reviewDirty = step.kind === 'preview' && step.dirty;
+  useLayoutEffect(() => {
+    dirtyRef.current = reviewDirty;
+  }, [reviewDirty]);
 
   useEffect(
     () =>
