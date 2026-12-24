@@ -174,7 +174,7 @@ describe('the 5E Stat Block preset config', () => {
     expect(screen.getByText('Challenge rating')).toBeInTheDocument();
     expect(screen.getByText('Experience points')).toBeInTheDocument();
     expect(screen.getAllByText('Armor class').length).toBeGreaterThan(0);
-    expect(screen.getAllByText('Passive Perception').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('Passive').length).toBeGreaterThan(0);
     expect(screen.getByTestId('compose-fields-identity')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-combatSetup')).toBeInTheDocument();
     expect(screen.getByTestId('compose-fields-hitPointsSetup')).toBeInTheDocument();
@@ -286,10 +286,10 @@ describe('the 5E Stat Block layout', () => {
     expect(statusLabels()).toEqual([
       'CR',
       'Armor class',
-      'Initiative score',
-      'Walk',
-      'Proficiency bonus',
-      'Passive Perception',
+      'Initiative',
+      'Speed',
+      'Proficiency',
+      'Passive',
     ]);
     expect(
       within(screen.getByTestId('sheet-status-board')).getByTestId('compose-hit-points'),
@@ -300,11 +300,11 @@ describe('the 5E Stat Block layout', () => {
     play();
 
     const labels = statusLabels();
-    expect(labels).toContain('Walk');
+    expect(labels).toContain('Speed');
     for (const hidden of ['Fly', 'Swim', 'Climb', 'Burrow']) {
       expect(labels).not.toContain(hidden);
     }
-    expect(pillFor('Walk')).toHaveTextContent('10');
+    expect(pillFor('Speed')).toHaveTextContent('10');
   });
 
   it('Edge: a speed reduced to 0 by exhaustion stays visible when the entered speed is above 0', () => {
@@ -388,6 +388,37 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
+  it('Happy path: the fourteen conditions draw in the conditions section with exhaustion', () => {
+    play();
+
+    const section = screen.getByTestId('compose-conditions');
+    expect(section.querySelectorAll('.lg-compose-conditions__item')).toHaveLength(14);
+    expect(section).toHaveTextContent('Exhaustion level');
+  });
+
+  it('Happy path: an active condition appears in the phone summary right after the status panel', () => {
+    const restore = stubNarrowViewport(true);
+    try {
+      play(statBlockSheet({ conditions: { blinded: 1 } }));
+
+      const summary = document.querySelector('.lg-compose-conditions-summary');
+      expect(summary).toHaveTextContent('Blinded');
+      expect(summary?.closest('[data-preset-section]')?.getAttribute('data-preset-section')).toBe(
+        'activeConditions',
+      );
+    } finally {
+      restore();
+    }
+  });
+
+  it('Happy path: the columns use a 5 to 7 proportion with a 32 pixel gap', () => {
+    play();
+
+    const columns = document.querySelector<HTMLElement>('.lg-preset__columns');
+    expect(columns?.style.gridTemplateColumns).toBe('minmax(0, 5fr) minmax(0, 7fr)');
+    expect(columns?.style.columnGap).toBe('var(--lg-space-32)');
+  });
+
   it('Happy path: the roll mode sits in the header, not among the sections', () => {
     play();
 
@@ -400,7 +431,7 @@ describe('the 5E Stat Block layout', () => {
       play();
 
       const order = sectionOrder();
-      expect(order.slice(0, 3)).toEqual(['combat', 'hitPoints', 'actions']);
+      expect(order.slice(0, 4)).toEqual(['combat', 'hitPoints', 'activeConditions', 'actions']);
       expect(order.indexOf('traits')).toBeLessThan(order.indexOf('abilities'));
       expect(order.indexOf('skills')).toBeLessThan(order.indexOf('details'));
     } finally {

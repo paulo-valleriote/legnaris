@@ -1,4 +1,12 @@
-import { Fragment, useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react';
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ComponentType,
+  type CSSProperties,
+  type ReactNode,
+} from 'react';
 import { message, messageWith } from '../../l10n/strings';
 import { TabBar, TabPanel } from '../../ui/tab_bar';
 import { useNarrowViewport } from '../inline_edit';
@@ -58,6 +66,16 @@ function SectionList({
   );
 }
 
+function proportionStyle(proportions: readonly number[] | undefined): CSSProperties | undefined {
+  if (proportions === undefined) {
+    return undefined;
+  }
+  return {
+    gridTemplateColumns: proportions.map((fraction) => `minmax(0, ${fraction}fr)`).join(' '),
+    columnGap: 'var(--lg-space-32)',
+  };
+}
+
 function LayoutBlock({
   block,
   components,
@@ -72,7 +90,7 @@ function LayoutBlock({
       .filter((entry): entry is string => entry !== undefined)
       .join(' ');
     const columns = (
-      <div className={className}>
+      <div className={className} style={proportionStyle(block.proportions)}>
         {block.columns.map((column, position) => (
           <div className="lg-preset__column" key={`column-${position}`}>
             <SectionList keys={column} components={components} />
