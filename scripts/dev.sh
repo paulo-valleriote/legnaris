@@ -4,7 +4,8 @@
 # reachable on http://localhost:<port>. No Traefik, no OAuth. The email worker
 # runs the dev sender, which logs each message body (OTP codes included) so a
 # sign-up can be completed locally. Containers are recreated on every run and
-# removed on exit.
+# removed on exit. LOCAL_AI=1 (`make dev-ai`) also turns sheet generation on,
+# answered by a model running on this machine through Ollama.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -133,6 +134,22 @@ provision_broker() {
 		|| die "could not grant $RABBIT_USER its rights on the $RABBIT_VHOST vhost"
 }
 
+# enable_local_ai prepares the model and points the worker at it. Ollama speaks
+# the protocol of the openrouter adapter, whose API key is mandatory but which
+# Ollama ignores. A CPU needs minutes per sheet; three attempts at 9m stay below
+# the 30m RabbitMQ gives a consumer to acknowledge the job.
+enable_local_ai() {
+	scripts/local-ai.sh || die "the local model is not ready"
+	export GENERATION_ENABLED=true
+	export GENERATION_TOOLS_ENABLED=false
+	export LLM_PROVIDER=openrouter
+	export LLM_BASE_URL="${LOCAL_AI_URL:-http://localhost:11434}/v1"
+	export LLM_API_KEY=local
+	export LLM_MODEL=legnaris-local
+	export LLM_REASONING_EFFORT=none
+	export LLM_TIMEOUT="${LOCAL_AI_TIMEOUT:-9m}"
+}
+
 # prefixed runs a command with its output labelled, in the background, and
 # records the PID of the command itself (not of the labelling filter). The API
 # logs one warning per unset optional variable; they are dropped as noise.
@@ -153,6 +170,7 @@ trap 'exit 130' INT TERM
 workdir=$(mktemp -d)
 
 load_dotenv
+if [ "${LOCAL_AI:-0}" = 1 ]; then enable_local_ai; fi
 start_mongo
 start_broker
 
@@ -187,6 +205,9 @@ prefixed web bash -c 'cd web && exec node_modules/.bin/vite --host localhost --p
 log "web  http://localhost:$WEB_PORT"
 log "api  http://localhost:$API_PORT"
 log "mail codes are printed by the [worker] lines (dev sender)"
+if [ "${LOCAL_AI:-0}" = 1 ]; then
+	log "ai   $LLM_BASE_URL; after signing up: make dev-paid EMAIL=<your e-mail>"
+fi
 log "db   localhost:$MONGO_PORT replica set rs0, authenticated, retryable writes (wiped on exit; Ctrl-C to stop)"
 
 wait -n || true

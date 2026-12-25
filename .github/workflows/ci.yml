@@ -159,6 +159,9 @@ jobs:
       - name: Coverage gate script
         run: scripts/coverage_test.sh
 
+      - name: Local AI setup script
+        run: scripts/local-ai_test.sh
+
       - name: shellcheck
         run: shellcheck deploy/vps/*.sh deploy/cd/*.sh scripts/*.sh scripts/hooks/*.sh .githooks/pre-commit
 

@@ -99,6 +99,12 @@ sender prints one-time codes, and every run starts from empty data.
 Templates visible and creatable there; production sets no `APP_ENV` on the API,
 so Drafts stay hidden.
 
+`make dev-ai` runs the same script with `LOCAL_AI=1`: `scripts/local-ai.sh` picks a
+Qwen model for this machine's memory, downloads it through Ollama and derives
+`legnaris-local` with a 16384-token context, and `scripts/dev.sh` enables
+generation against it. `make dev-paid EMAIL=...` writes a comp subscription into
+the development container, because generation is paid-only.
+
 ## Contracts
 
 - **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
@@ -227,7 +233,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `deploy/cd/` | Ancestry, image, environment-key and probe helpers. |
 | `deploy/.env.example` | The key contract checked against the production environment. |
 | `Dockerfile`, `web/Dockerfile` | The application image (five binaries, distroless) and the nginx web image. |
-| `Makefile`, `scripts/dev.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
+| `Makefile`, `scripts/dev.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, rate limiting, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
