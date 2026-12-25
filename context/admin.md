@@ -218,7 +218,7 @@ resolved client address. There is no update or delete path; boot indexes
 
 The CI race job writes `coverage.out` and `scripts/coverage-gate.sh` enforces at least 80% of real
 backend statements, excluding generated `mocks/` packages and `billingtest/` helpers;
-`scripts/coverage_test.sh` covers the gate itself. The November 2026 baseline was 87.5% real; after #325/#329 the gate measures 87.1%
+`scripts/coverage_test.sh` covers the gate itself. The same `go-lint` job runs `scripts/local-ai_test.sh`, which covers the local model setup of `make dev-ai` with stubbed hardware probes and a stub Ollama server. The November 2026 baseline was 87.5% real; after #325/#329 the gate measures 87.1%
 (60.6% counting generated mocks naively in either tree); `make coverage` reproduces it with `DATABASE_URI`.
 Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().isWritablePrimary`; the
 race job raises the ping, server-selection and connect timeouts, so a transient election or a loaded
