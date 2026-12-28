@@ -1,0 +1,95 @@
+# Checks that depend on the pull request's title, labels and base branch, kept
+# apart from the code suites in ci.yml so that editing them re-runs only these
+# cheap jobs. The ruleset on `main` must require `policy-gate` (here) and `gate`
+# (ci.yml). `policy-gate` always runs and passes only when every job passed;
+# `dependabot[bot]` alone may skip the context and title jobs.
+name: PR policy
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-policy-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  context-docs:
+    name: context docs updated
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Require a context update for every mapped change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no-context-change') && 'no-context-change' || '' }}
+        run: |
+          git fetch --no-tags origin "$BASE_REF"
+          git diff --name-only "origin/$BASE_REF...HEAD" | go run ./backend/cmd/context-check -base "origin/$BASE_REF" -label "$LABEL" -summary "$GITHUB_STEP_SUMMARY"
+
+  # The ruleset requires `policy-gate`, so a pull request whose title names no
+  # Jira card cannot merge: the key is what links the change back to the board.
+  # It runs on every event, including a title edit.
+  pr-title:
+    name: PR title carries a Jira key
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Title names an LGN-<number> card
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: go run ./scripts/ci/cmd/pr-title-check
+
+  # A behaviour change without a test is the review signal this job automates:
+  # it pairs every changed Go package with a changed test in the same package and
+  # every changed web source with a change under web/src/test/. The
+  # `no-tests:refactor` label is the escape hatch for a change that keeps the
+  # contract; it skips the check and records itself in the step summary.
+  tests-required:
+    name: changed code ships tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Every changed package ships a test change
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+        run: |
+          git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
+          git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" | go run ./scripts/ci/cmd/tests-required
+
+  policy-gate:
+    name: policy-gate
+    needs: [context-docs, pr-title, tests-required]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Every policy check passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          SKIPPABLE: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'context-docs pr-title' || '' }}
+        run: go run ./scripts/ci/cmd/gate-check

@@ -41,10 +41,13 @@ scanner or a new CI job is documented here in the same pull request.
   means editing and reloading the file, and one unsupported option disables
   every route.
 - **Path-filtered CI on a metered plan.** A `changes` job decides whether the
-  Go, web or image suites are needed, and the only required check is a `gate`
-  that always runs; a skipped suite counts as passed, so a docs-only pull
-  request spends almost nothing. Cost: a filter that misses a dependency can
-  skip a suite, so the list is reviewed like code.
+  Go, web or image suites are needed, and an always-running `gate` accepts a
+  skip only for a suite whose filter is false, so a docs-only pull request
+  spends almost nothing. Cost: a filter that misses a dependency can skip a
+  suite, so the list is reviewed like code.
+- **Title and label checks live apart from the suites (LGN-697).** A required
+  check is read by name from the head commit, so an event that runs no suite
+  must not report `gate`. Cost: a second required check, `policy-gate`.
 - **Actions pinned by commit, Dependabot monthly.** A retagged action cannot
   execute in the pipeline, and Dependabot proposes the bumps instead of a
   floating major tag doing it silently. Cost: bumps are manual and batched.
@@ -65,15 +68,17 @@ flowchart LR
   CH --> L[go-lint and go-race]
   CH --> W[web-quality and web-e2e]
   CH --> I[images-build]
+  PR --> POL[pr-title, context-docs, tests-required] --> PG[policy-gate]
   L --> GATE[gate]
   W --> GATE
   I --> GATE
+  PG --> IMG
   GATE --> IMG[Merge to main, then Images: publish sha tags]
   IMG --> CD[Deploy VPS: checks, SSH, up --wait, probe]
   CD -->|startup fails| R[Rollback previous sha]
 ```
 
-A pull request runs only the suites its diff needs, plus the gate; the merge runs
+A pull request runs only the suites its diff needs, plus the two gates; the merge runs
 no new tests because the tree already passed it. The merge publishes the images,
 and that is what triggers the deploy.
 
@@ -102,14 +107,19 @@ so Drafts stay hidden.
 ## Contracts
 
 - **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
-- **Required check.** Branch protection on `main` requires the `gate` job only.
-  `gate` runs even when every other job is skipped and fails when any job that
-  ran failed or was cancelled; skipped suites count as passed.
+- **Required checks.** The `main` ruleset must require exactly `gate`
+  (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
+  suite the diff needs ran and passed; a skip is accepted only for a suite whose
+  path filter is false. Label events never report it, and a title or body edit
+  reports `gate (title or body edit)` without cancelling the code run.
+  Retargeting the base re-runs the suites. `policy-gate` covers the title,
+  context and tests-required checks and re-runs on titles, labels and base
+  changes.
 - **Path filters.** The `changes` job classifies the diff as `go` (Go files,
   `backend/**`, `testdata/**`, `deploy/**`, `scripts/**`, `.githooks/**`, the
-  module and lint files, the workflow), `web` (`web/**` and the workflow) or
+  module and lint files, `ci.yml`, `pr-policy.yml`), `web` (`web/**` and `ci.yml`) or
   `images` (both Dockerfiles and ignore files, `deploy/rabbitmq/**`, the module
-  files, the workflow). A new path a suite must see goes into the filter.
+  files, `ci.yml`). A new path a suite must see goes into the filter.
 - **Image identity.** Published images are `ghcr.io/<owner>/legnaris-app`,
   `legnaris-web` and `legnaris-rabbitmq`. The immutable tag is
   `sha-<full 40-hex commit>`; `v*` tags add a version. The VPS override requires
@@ -310,6 +320,12 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   bumped in its Dockerfile and nowhere else.
 
 ## Known limits
+
+- **A stale `gate` after a retarget.** The gate's check run appears only when its
+  suites finish, so a previous success for the same head stays visible while the
+  retargeted run is in progress.
+- **Checks belong to the commit, not the pull request.** A second pull request
+  from the same head into another base reports the same check names.
 
 - One host and one database member: no failover, no horizontal scaling and no
   maintenance window without downtime, so a host failure takes the site,

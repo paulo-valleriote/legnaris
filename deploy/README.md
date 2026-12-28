@@ -234,6 +234,8 @@ automatic security updates are turned on.
 
 - Branch protection on `main`: require a pull request and forbid force-pushes
   (Settings → Branches, or the branch protection API).
+- In the `main` ruleset, require the status checks `gate` and `policy-gate`
+  from GitHub Actions.
 - Revoke the old registry PAT and run `docker logout ghcr.io` on the VPS.
 - Delete the leftover wizard environment file from the deploy user's home once
   its values are in `PRODUCTION_ENV`.

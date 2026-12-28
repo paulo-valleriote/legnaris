@@ -1,33 +1,35 @@
 name: CI
 
-# One pipeline for every pull request. The `changes` job decides which suites
-# the diff needs, so a docs-only PR spends no minutes on Go or the browser (the
-# repository is on a metered free plan). Branch protection requires only the
-# final `gate` job: it always runs, so a required check never hangs as
-# "pending" when a path filter skips a suite, and it fails when any suite that
-# did run failed or was cancelled. A merge to main re-runs nothing new, since
-# the PR already passed this exact tree. Label events re-run only `changes` and
-# `context-docs`: the label is an input of the context check, and re-running the
-# expensive suites for a label change would waste minutes.
+# The code pipeline for every pull request. The `changes` job decides which
+# suites the diff needs, so a docs-only PR spends no minutes on Go or the browser
+# (the repository is on a metered free plan).
+#
+# The ruleset on `main` must require two checks, both reported by GitHub Actions:
+# `gate` (this workflow) and `policy-gate` (pr-policy.yml). Both always run, so a
+# required check never hangs as "pending" when a suite is skipped.
+#
+# `gate` passes only when every suite the diff needs ran and passed; a suite may
+# be skipped only when its path filter is false. Nothing that leaves the diff
+# untouched may report it: label events are not listened to, and a title or body
+# edit reports under another name, in its own concurrency group, so it neither
+# replaces a `gate` result nor cancels a running suite. Retargeting the base
+# branch is also an `edited` event, but it changes the diff, so it runs in full.
+# A merge to main re-runs nothing, since the PR already passed this exact tree.
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened, labeled, unlabeled]
-  workflow_dispatch:
+    types: [opened, edited, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || 'code' }}
   cancel-in-progress: true
 
 jobs:
-  # A title edit re-runs the workflow to re-check the title alone: the diff is
-  # unchanged, so the path filter and every suite it feeds are skipped and only
-  # `pr-title` and the gate spend a runner.
   changes:
     name: detect changed areas
-    if: github.event.action != 'edited'
+    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -63,6 +65,7 @@ jobs:
               - 'go.sum'
               - '.golangci.yml'
               - '.github/workflows/ci.yml'
+              - '.github/workflows/pr-policy.yml'
             web:
               - 'web/**'
               # The web image test compares the vendored 5E template with this
@@ -79,48 +82,10 @@ jobs:
               - 'go.sum'
               - '.github/workflows/ci.yml'
 
-  context-docs:
-    name: context docs updated
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: go.mod
-      - name: Require a context update for every mapped change
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'no-context-change') && 'no-context-change' || '' }}
-        run: |
-          git fetch --no-tags origin "$BASE_REF"
-          git diff --name-only "origin/$BASE_REF...HEAD" | go run ./backend/cmd/context-check -base "origin/$BASE_REF" -label "$LABEL" -summary "$GITHUB_STEP_SUMMARY"
-
-  # Branch protection requires the gate, so a pull request whose title names no
-  # Jira card cannot merge: the key is what links the change back to the board.
-  # It runs on every event, including a title edit that skips the diff suites.
-  pr-title:
-    name: PR title carries a Jira key
-    if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: go.mod
-      - name: Title names an LGN-<number> card
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: go run ./scripts/ci/cmd/pr-title-check
-
   go-lint:
     name: golangci-lint, tidy, mocks, shellcheck, deploy stack config
     needs: changes
-    if: needs.changes.outputs.go == 'true' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -205,7 +170,7 @@ jobs:
   go-race:
     name: Go tests (race detector)
     needs: changes
-    if: needs.changes.outputs.go == 'true' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    if: needs.changes.outputs.go == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -251,34 +216,10 @@ jobs:
           REDIS_URL: ''
         run: go test -timeout 20m ./...
 
-  # A behaviour change without a test is the review signal this job automates:
-  # it pairs every changed Go package with a changed test in the same package and
-  # every changed web source with a change under web/src/test/. The
-  # `no-tests:refactor` label is the escape hatch for a change that keeps the
-  # contract; it skips the check and records itself in the step summary.
-  tests-required:
-    name: changed code ships tests
-    if: github.event_name == 'pull_request' && github.event.action != 'edited'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        with:
-          go-version-file: go.mod
-      - name: Every changed package ships a test change
-        env:
-          BASE_REF: ${{ github.base_ref }}
-          PR_LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
-        run: |
-          git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
-          git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" | go run ./scripts/ci/cmd/tests-required
-
   web-quality:
     name: web format, lint, typecheck, tests, build
     needs: changes
-    if: needs.changes.outputs.web == 'true' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -312,7 +253,7 @@ jobs:
   web-e2e:
     name: web browser end-to-end
     needs: changes
-    if: needs.changes.outputs.web == 'true' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    if: needs.changes.outputs.web == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -346,7 +287,7 @@ jobs:
   images-build:
     name: image build (${{ matrix.name }})
     needs: changes
-    if: needs.changes.outputs.images == 'true' && github.event.action != 'labeled' && github.event.action != 'unlabeled'
+    if: needs.changes.outputs.images == 'true'
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -369,27 +310,33 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
 
   gate:
-    name: gate
-    needs: [changes, pr-title, context-docs, go-lint, go-race, go-test-nodb, tests-required, web-quality, web-e2e, images-build]
+    name: ${{ (github.event.action == 'edited' && !github.event.changes.base) && 'gate (title or body edit)' || 'gate' }}
+    needs: [changes, go-lint, go-race, go-test-nodb, web-quality, web-e2e, images-build]
     if: always()
     runs-on: ubuntu-latest
+    env:
+      TITLE_ONLY: ${{ github.event.action == 'edited' && !github.event.changes.base }}
     steps:
+      - name: Nothing to check for a title or body edit
+        if: env.TITLE_ONLY == 'true'
+        run: echo "the diff is unchanged; the gate of the code run stands"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        if: env.TITLE_ONLY != 'true'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: env.TITLE_ONLY != 'true'
         with:
           go-version-file: go.mod
-      # Runs on every event, so no path filter can skip the gate that keeps
+      # Runs for every diff, so no path filter can skip the check that keeps
       # scattered docs out of the tree.
       - name: Tracked markdown is on the versioned allow-list
+        if: env.TITLE_ONLY != 'true'
         run: go run ./backend/cmd/markdown-check
-      - name: Every required suite passed or was skipped
+      - name: Every suite the diff needs ran and passed
+        if: env.TITLE_ONLY != 'true'
         env:
-          RESULTS: ${{ join(needs.*.result, ' ') }}
-        run: |
-          echo "results: $RESULTS"
-          for result in $RESULTS; do
-            case "$result" in
-              success|skipped) ;;
-              *) echo "a suite ended as '$result'"; exit 1 ;;
-            esac
-          done
+          NEEDS: ${{ toJSON(needs) }}
+          SKIPPABLE: >-
+            ${{ needs.changes.outputs.go == 'false' && 'go-lint go-race go-test-nodb' || '' }}
+            ${{ needs.changes.outputs.web == 'false' && 'web-quality web-e2e' || '' }}
+            ${{ needs.changes.outputs.images == 'false' && 'images-build' || '' }}
+        run: go run ./scripts/ci/cmd/gate-check
