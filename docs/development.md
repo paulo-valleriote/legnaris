@@ -182,6 +182,14 @@ Local: `make setup` points `core.hooksPath` at `.githooks/`, whose `pre-commit`
 formats staged Go and web files and re-stages them. The spec lint scripts under
 `scripts/` (`check_*.py`) no longer run in CI.
 
+Claude Code: a session starts by listing the local checks that cannot run, such
+as a missing `golangci-lint` or a skipped `make setup`. The committed rules deny
+file-tool reads of dotenv files, but a script can still open one. To close that
+gap, install `bubblewrap` and `socat` (Linux and WSL2) and run `/sandbox` in
+Claude Code: sandboxed commands then honour the same rules. The sandbox is a
+per-machine choice, because MongoDB drivers ignore its network proxy and the
+integration tests then need to run outside it.
+
 ## Web client
 
 The client is a React + Vite + TypeScript PWA; its platform — shell, routing,

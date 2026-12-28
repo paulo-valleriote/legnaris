@@ -161,7 +161,8 @@ resolved client address. There is no update or delete path; boot indexes
   `backend/cmd/markdown-check`; the same command backs the Claude Code
   `PreToolUse` hook in `.claude/settings.json` on `Write`, `Edit` and
   `MultiEdit`. Its `go-lint` job also runs every hook test suite under
-  `scripts/hooks/`. Its `web` path filter includes `testdata/templates/**`,
+  `scripts/hooks/`, including the session check that reports missing local
+  tools. Its `web` path filter includes `testdata/templates/**`,
   because the web image test compares the vendored 5E template with that golden.
   Pull requests authored by `dependabot[bot]` skip only the `context docs
   updated` and `PR title carries a Jira key` jobs; the gate and every code suite

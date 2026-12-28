@@ -2,13 +2,15 @@
 # Claude Code PreToolUse guard for Bash. Reads the hook payload on stdin and
 # denies commands that print .env or expand OPENCODE_PR into output, so a
 # secret never reaches the transcript. Exit 2 blocks the tool call and shows
-# stderr to the agent. Wired in the versioned .claude/settings.json.
+# stderr to the agent. It catches accidents, not intent: an interpreter that
+# opens the file itself gets through. The Read deny rules in
+# .claude/settings.json and the Bash sandbox are the enforcement layer.
 set -euo pipefail
 
 readonly SANCTIONED="Read OPENCODE_PR only into an Authorization header or a push URL, never into output."
 
 readonly READER_COMMANDS=" cat bat batcat less more head tail nl tac xxd od strings grep rg egrep fgrep awk sed cut base64 sort uniq wc file "
-readonly WRAPPER_COMMANDS=" sudo doas command nohup exec time env "
+readonly WRAPPER_COMMANDS=" sudo doas command nohup exec time env bash sh zsh dash eval xargs "
 
 deny() {
   printf 'guard-secrets: %s\n' "$1" >&2
@@ -35,6 +37,10 @@ is_dotenv_file() {
     .env) return 0 ;;
     .env.example | .env.sample | .env.template | .env.dist | .env.defaults) return 1 ;;
     .env.*) return 0 ;;
+    .*[*?[]*)
+      # shellcheck disable=SC2053
+      [[ .env == $base || .env.local == $base ]] && return 0
+      ;;
   esac
   return 1
 }
@@ -134,6 +140,40 @@ unquote() {
   word=${word//\"/}
   word=${word//\'/}
   printf '%s' "$word"
+}
+
+check_input_redirect() {
+  local rest=$1 word
+  local -r pattern='(^|[^<])<[[:space:]]*([^[:space:]<>&]+)(.*)$'
+  while [[ $rest =~ $pattern ]]; do
+    rest=${BASH_REMATCH[3]}
+    word=$(unquote "${BASH_REMATCH[2]}")
+    if is_dotenv_file "$word"; then
+      deny "refusing to redirect $word into a command: it holds live secrets"
+    fi
+  done
+}
+
+check_nested_reader() {
+  local -a words
+  local word cmd="" dotenv=""
+  read -r -a words <<< "$1"
+  for word in "${words[@]}"; do
+    word=$(unquote "$word")
+    if [[ -z $cmd ]]; then
+      [[ $word =~ ^[A-Za-z_][A-Za-z0-9_]*= ]] && continue
+      cmd=${word##*/}
+    elif [[ -z $dotenv ]] && is_dotenv_file "$word"; then
+      dotenv=$word
+    fi
+  done
+  if [[ -z $dotenv ]] || ! is_reader "$cmd"; then
+    return 0
+  fi
+  if counts_matches_only "$cmd" && has_count_flag "${words[@]}"; then
+    return 0
+  fi
+  deny "refusing to read $dotenv: it holds live secrets"
 }
 
 check_environment_dump() {
@@ -324,6 +364,15 @@ while IFS= read -r segment; do
   [[ -n ${segment//[[:space:]]/} ]] || continue
   segments+=("$segment")
 done < <(split_segments "$cmd")
+
+for segment in "${segments[@]}"; do
+  check_input_redirect "$segment"
+  while IFS= read -r nested; do
+    [[ -n ${nested//[[:space:]]/} ]] || continue
+    check_input_redirect "$nested"
+    check_nested_reader "$nested"
+  done < <(printf '%s\n' "$segment" | sed -E 's/[()`]/\n/g')
+done
 
 for index in "${!segments[@]}"; do
   if ((index == ${#segments[@]} - 1)); then

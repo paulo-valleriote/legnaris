@@ -72,7 +72,8 @@ fmt:            ## Format code
 english:        ## Fail when a Go, TS/TSX or web/src/l10n source holds non-English text
 	@go run ./backend/cmd/english-check
 
-hooks-test:     ## Exercise the versioned Claude Code hooks (guards, pre-commit, stop verification, context reminder)
+hooks-test:     ## Exercise the versioned Claude Code hooks (session check, guards, pre-commit, stop verification, context reminder)
+	@scripts/hooks/session-check_test.sh
 	@scripts/hooks/guard-secrets_test.sh
 	@scripts/hooks/guard-mocks_test.sh
 	@scripts/hooks/post-edit_test.sh
