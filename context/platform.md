@@ -232,7 +232,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, rate limiting, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
-| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/` | The authoring hooks and the Jira skill. |
+| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/` | The dotenv read denials, the authoring hooks and the Jira skill. |
 
 ## Tools & dependencies
 
@@ -289,10 +289,15 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   and re-stages them. A missing gitleaks fails the commit with the pinned
   install command instead of skipping the scan.
 - **Claude tooling.** The repository commits the Jira skill and the Claude Code
-  hooks: the secret guard over Bash, Read and Grep, the generated-mock guard,
-  the markdown allow-list guard, the post-edit formatter and comment check, the
-  stop verification of touched packages with its success cache, and the
-  non-blocking context reminder.
+  hooks: the session check that reports missing local tools, the secret guard
+  over Bash, Read and Grep, the generated-mock guard, the markdown allow-list
+  guard, the post-edit formatter and comment check, the stop verification of
+  touched packages with its success cache, and the context reminder. The stop
+  verification blocks up to three times per turn, then lets go and warns the
+  user; the context reminder blocks once per distinct set of missing updates.
+  The secret guard only catches accidents: `permissions.deny` in
+  `.claude/settings.json` blocks file-tool reads of dotenv files, and the Bash
+  sandbox, enabled per machine, extends that to every sandboxed command.
 - **Local security scan.** `make sec-scan` runs `npm audit`, signature and
   lockfile integrity checks and, when installed, gitleaks. It is a developer
   command, not CI: the metered plan runs no SCA, SAST, DAST, Lighthouse or image

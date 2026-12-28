@@ -29,7 +29,7 @@ make fmt                 # Format code
 ## Environment
 
 - `PORT`, `APP_NAME`, `DATABASE_URI`, `CORS_ALLOWED_ORIGINS` — defaults in `backend/shared/env/env.go`
-- **GitHub token:** `OPENCODE_PR` in repo-root `.env`; use it only in an `Authorization` header or push URL (`scripts/hooks/guard-secrets.sh` and gitleaks enforce the rest)
+- **GitHub token:** `OPENCODE_PR` in repo-root `.env`; use it only in an `Authorization` header or push URL (`.claude/settings.json`, `scripts/hooks/guard-secrets.sh` and gitleaks catch mistakes; none of them makes reading it another way acceptable)
 
 ## Conventions (Repo-wide)
 

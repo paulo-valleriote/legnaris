@@ -58,8 +58,9 @@ expect "skips: no changes at all" \
 expect "skips: only unrelated files" \
   '{}' $'README.md\ndocs/TDD.md\nscripts/dev.sh' ""
 
-expect "skips: stop_hook_active already true" \
-  '{"stop_hook_active": true}' $'backend/api/handler.go\nweb/src/App.tsx' ""
+expect "plans: stop_hook_active still verifies" \
+  '{"stop_hook_active": true}' 'backend/api/handler.go' \
+  $'golangci-lint run --new-from-rev=origin/main\ngo test ./backend/api/...\n'"$english"
 
 expect "skips: stop_hook_active with an empty file list" \
   '{"stop_hook_active": true}' "" ""
@@ -121,7 +122,7 @@ make_bin() {
   local dir=$1
   mkdir -p "$dir"
   local tool tool_path
-  for tool in bash sh git awk sort sha256sum shasum cat mkdir dirname; do
+  for tool in bash sh git awk sort sha256sum shasum cat mkdir dirname rm python3 jq; do
     tool_path=$(command -v "$tool" 2>/dev/null || true)
     [[ -n $tool_path ]] && ln -s "$tool_path" "$dir/$tool"
   done
@@ -229,6 +230,57 @@ if [[ $status -eq 0 && ! -s $work/stdout ]] && grep -qF 'unchanged since last su
   pass "cache: dry-run with STOP_VERIFY_CACHE reads the matching hash"
 else
   fail "cache: dry-run with STOP_VERIFY_CACHE must read the matching hash (exit $status)"
+fi
+
+bin_failing=$work/bin-failing
+make_bin "$bin_failing"
+printf '#!/usr/bin/env bash\necho lint-broke\nexit 1\n' > "$bin_failing/golangci-lint"
+chmod +x "$bin_failing/golangci-lint"
+printf 'package pkg\n\nvar x = 3\n' > "$repo/pkg/a.go"
+
+stop_with() {
+  local bin=$1 active=$2
+  status=0
+  output=$(printf '{"stop_hook_active": %s}' "$active" |
+    env -u STOP_VERIFY_DRY_RUN STOP_VERIFY_CACHE="$work/attempts.sha" CLAUDE_PROJECT_DIR="$repo" PATH="$bin" "$hook" 2>/dev/null) || status=$?
+}
+
+expect_stop() {
+  local name=$1 bin=$2 active=$3 want=$4 reject=${5:-}
+  stop_with "$bin" "$active"
+  checks=$((checks + 1))
+  if [[ $status -eq 0 && $output == *"$want"* ]] && [[ -z $reject || $output != *"$reject"* ]]; then
+    pass "$name"
+  else
+    fail "$name (exit $status, output: $output)"
+  fi
+}
+
+expect_stop "attempts: the first failure blocks" "$bin_failing" false '"decision": "block"' "last automatic retry"
+expect_stop "attempts: the second failure blocks" "$bin_failing" true '"decision": "block"' "last automatic retry"
+expect_stop "attempts: the third failure asks for a report" "$bin_failing" true "last automatic retry"
+expect_stop "attempts: the fourth failure lets go and warns the user" "$bin_failing" true '"systemMessage"' '"decision"'
+expect_stop "attempts: a new turn starts over" "$bin_failing" false '"decision": "block"' "last automatic retry"
+printf 'garbage\n' > "$repo/.git/stop-verify.attempts"
+expect_stop "attempts: an unreadable counter lets go" "$bin_failing" true '"systemMessage"' '"decision"'
+stop_with "$bin_with_lint" true
+checks=$((checks + 1))
+if [[ $status -eq 0 && -z $output ]]; then
+  pass "attempts: a fixed change stops cleanly"
+else
+  fail "attempts: a fixed change must stop cleanly (exit $status, output: $output)"
+fi
+
+printf 'go.sum\n' > "$repo/.git/info/exclude"
+printf 'one\n' > "$repo/go.sum"
+run_repo "$bin_with_lint" "$cache_b" 0 >/dev/null
+printf 'two\n' > "$repo/go.sum"
+status=$(run_repo "$bin_with_lint" "$cache_b" 0)
+checks=$((checks + 1))
+if [[ $status -eq 0 ]] && ! grep -qF 'unchanged since last successful run' "$work/stderr"; then
+  pass "cache: a go.sum change invalidates the cache"
+else
+  fail "cache: a go.sum change must invalidate the cache (exit $status)"
 fi
 
 if ((failures > 0)); then

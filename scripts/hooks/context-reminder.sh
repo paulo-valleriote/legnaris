@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Claude Code Stop hook: remind the agent when changed areas have no matching
-# context/<feature>.md update. It never blocks: it prints a systemMessage and
-# always exits 0. Wired in the versioned .claude/settings.json.
+# context/<feature>.md update, in commits since the merge base or in the
+# working tree. It blocks the stop once per distinct set of missing updates. Wired in the versioned .claude/settings.json.
 set -uo pipefail
 
 payload=""
@@ -38,6 +38,11 @@ fi
 [[ -n $root ]] || root=$PWD
 cd "$root" 2>/dev/null || exit 0
 
+base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null || true)
+if [[ -z $base ]]; then
+  base=$(git rev-parse --verify --quiet HEAD 2>/dev/null || true)
+fi
+
 files=()
 if [[ -n ${CONTEXT_REMINDER_FILES+x} ]]; then
   while IFS= read -r line; do
@@ -45,6 +50,11 @@ if [[ -n ${CONTEXT_REMINDER_FILES+x} ]]; then
     [[ -n $line ]] && files+=("$line")
   done < <(printf '%s\n' "${CONTEXT_REMINDER_FILES}")
 else
+  if [[ -n $base ]]; then
+    while IFS= read -r line; do
+      [[ -n $line ]] && files+=("$line")
+    done < <(git diff --name-only "$base"...HEAD 2>/dev/null || true)
+  fi
   while IFS= read -r line; do
     [[ -n $line ]] || continue
     path=${line:3}
@@ -61,8 +71,8 @@ fi
 command -v go >/dev/null 2>&1 || exit 0
 
 base_args=()
-if git rev-parse --verify --quiet HEAD >/dev/null 2>&1; then
-  base_args=(-base HEAD)
+if [[ -n $base ]]; then
+  base_args=(-base "$base")
 fi
 
 runner=(go run ./backend/cmd/context-check -root .)
@@ -75,16 +85,23 @@ status=${status:-0}
 ((status == 1)) || exit 0
 [[ $output == *"Missing context updates:"* ]] || exit 0
 
-message=$'The changed areas have no matching context update yet.\n\n'"$output"
+marker=${CONTEXT_REMINDER_MARKER:-$(git rev-parse --git-path context-reminder.seen 2>/dev/null || true)}
+[[ -n $marker ]] || exit 0
+seen=$base$'\n'$output
+if [[ -f $marker && $(cat "$marker" 2>/dev/null) == "$seen" ]]; then
+  exit 0
+fi
+printf '%s\n' "$seen" 2>/dev/null > "$marker" || exit 0
+
+message=$'The changed areas have no matching context update yet. Update the owning context file, or tell the user why this change has no context impact.\n\n'"$output"
 
 if command -v python3 >/dev/null 2>&1; then
-  MESSAGE=$message python3 -c 'import json, os; print(json.dumps({"systemMessage": os.environ["MESSAGE"]}))'
+  MESSAGE=$message python3 -c 'import json, os; print(json.dumps({"decision": "block", "reason": os.environ["MESSAGE"]}))'
 elif command -v jq >/dev/null 2>&1; then
-  printf '%s' "$message" | jq -Rsc '{systemMessage: .}'
+  printf '%s' "$message" | jq -Rsc '{decision: "block", reason: .}'
 else
-  printf '{"systemMessage":"'
-  printf '%s' "$message" | awk 'BEGIN { ORS = "" } NR > 1 { print "\\n" } { gsub(/\\/, "\\\\"); gsub(/"/, "\\\""); print }'
-  printf '"}\n'
+  printf '%s\n' "$message" >&2
+  exit 2
 fi
 
 exit 0
