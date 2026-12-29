@@ -9,6 +9,7 @@ context.md
 context/*.md
 context/sheets/*.md
 context/web-client/*.md
+context/generation/*.md
 README.md
 PRODUCT.md
 deploy/README.md

@@ -79,7 +79,7 @@ remains informational and uncalibrated. No further iteration was run.
 On 2026-12-05 the user accepted v3 for fidelity, coherence and language. Specificity is
 informational only: 60.0% exact on tuning and 80.0% on reserved. `report.mjs` has no
 calibrated-criteria flag and still prints the threshold result for all four criteria; the
-acceptance is recorded here and in `context/generation.md`.
+acceptance is recorded here and in `context/generation/evals.md`.
 
 ## Spend
 
