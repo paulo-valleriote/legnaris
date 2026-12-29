@@ -24,6 +24,15 @@ Ask too when the card does not say what is wanted or how it will be proved (`Wan
 - The `no-tests:refactor` and `no-context-change` labels are the owner's to apply: say why one fits and ask.
 - End every report with what was not verified: checks not run, behaviour not exercised.
 
+## Scorecard
+
+When a pull request is merged or closed, comment on its card, in one entry:
+
+- **Outcome:** `merged` or `discarded`, the pull request number, and `reverted: yes` or `no` (edit the entry if it is reverted later).
+- **Owner interventions:** how many times the owner had to decide, correct or act by hand, and on what.
+- **Cost:** model, changed lines, review rounds and hours from In Progress to merge.
+- **Failure:** `none`, or what failed (red `main`, revert, defect found after merge, owner correction), the step that should have caught it, and the test, risk rule or agent rule added there.
+
 ## Commands
 
 ```bash
