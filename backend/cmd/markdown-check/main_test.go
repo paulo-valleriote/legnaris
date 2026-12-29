@@ -264,3 +264,61 @@ func TestRunHookIgnoresMalformedPayloads(t *testing.T) {
 		})
 	}
 }
+
+func TestRunSizeLimit(t *testing.T) {
+	limit := int(contextdocs.DocumentSizeLimit)
+	tests := []struct {
+		name       string
+		exceptions string
+		size       int
+		wantCode   int
+		contains   string
+	}{
+		{name: "Edge: exactly the limit", size: limit, wantCode: 0, contains: "versioned allow-list"},
+		{name: "Error: above the limit names the document", size: limit + 1, wantCode: 1, contains: `document "context/dice.md" is`},
+		{name: "Error: malformed exception list", exceptions: "context/dice.md\n", size: 10, wantCode: 2},
+		{name: "Happy path: a listed exception at its size", exceptions: "context/dice.md 20481\n", size: limit + 1, wantCode: 0, contains: "versioned allow-list"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := testRepo(t)
+			require.NoError(t, os.WriteFile(filepath.Join(root, "context", "dice.md"), bytes.Repeat([]byte("a"), tc.size), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(root, contextdocs.SizeAllowlistPath), []byte(tc.exceptions), 0o644))
+
+			code, stdout, stderr := runCLI(t, root, "", "context/dice.md")
+			dotted, _, _ := runCLI(t, root, "", "./context/dice.md")
+			assert.Equal(t, code, dotted, "a dotted path is checked the same way")
+
+			assert.Equal(t, tc.wantCode, code, stderr)
+			assert.Contains(t, stdout, tc.contains)
+		})
+	}
+}
+
+func TestRunTrackedDocumentSizes(t *testing.T) {
+	big := int(contextdocs.DocumentSizeLimit) + 1
+	tests := []struct {
+		name       string
+		file       string
+		size       int
+		exceptions string
+		contains   string
+	}{
+		{name: "Edge: a name outside ASCII is still limited", file: "context/r\u00e9sum\u00e9.md", size: big, contains: "above its limit"},
+		{name: "Error: an exception without a document", file: "context/dice.md", size: 10, exceptions: "context/auth.md 30000\n", contains: "is not a tracked document"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := testRepo(t)
+			require.NoError(t, os.WriteFile(filepath.Join(root, tc.file), bytes.Repeat([]byte("a"), tc.size), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(root, contextdocs.SizeAllowlistPath), []byte(tc.exceptions), 0o644))
+			initGit(t, root)
+			git(t, root, "add", tc.file)
+
+			code, stdout, stderr := runCLI(t, root, "")
+
+			assert.Equal(t, 1, code, stderr)
+			assert.Contains(t, stdout, tc.contains)
+		})
+	}
+}
