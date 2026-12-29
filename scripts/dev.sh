@@ -139,6 +139,13 @@ provision_broker() {
 # Ollama ignores. A CPU needs minutes per sheet; three attempts at 9m stay below
 # the 30m RabbitMQ gives a consumer to acknowledge the job.
 enable_local_ai() {
+	local timeout="${LOCAL_AI_TIMEOUT:-9m}" seconds=0
+	if [[ "$timeout" =~ ^([1-9][0-9]{0,2})([sm])$ ]]; then
+		seconds="${BASH_REMATCH[1]}"
+		[ "${BASH_REMATCH[2]}" = m ] && seconds=$((seconds * 60))
+	fi
+	[ "$seconds" -ge 1 ] && [ "$seconds" -le 540 ] \
+		|| die "LOCAL_AI_TIMEOUT must be seconds or minutes up to 9m, such as 300s or 5m"
 	scripts/local-ai.sh || die "the local model is not ready"
 	export GENERATION_ENABLED=true
 	export GENERATION_TOOLS_ENABLED=false
@@ -147,7 +154,7 @@ enable_local_ai() {
 	export LLM_API_KEY=local
 	export LLM_MODEL=legnaris-local
 	export LLM_REASONING_EFFORT=none
-	export LLM_TIMEOUT="${LOCAL_AI_TIMEOUT:-9m}"
+	export LLM_TIMEOUT="$timeout"
 }
 
 # prefixed runs a command with its output labelled, in the background, and

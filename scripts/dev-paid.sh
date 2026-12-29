@@ -6,6 +6,7 @@
 set -euo pipefail
 
 readonly MONGO_CONTAINER="legnaris-mongo"
+readonly DATABASE="${DATABASE_NAME:-legnaris}"
 email="${1:-}"
 
 if [ -z "$email" ]; then
@@ -15,7 +16,7 @@ fi
 
 # shellcheck disable=SC2016 # the script is JavaScript; nothing expands in the shell
 docker exec -e "ACCOUNT_EMAIL=$email" "$MONGO_CONTAINER" mongosh --quiet \
-	"mongodb://root:legnaris-dev-only@localhost:27017/legnaris?replicaSet=rs0&retryWrites=true&authSource=admin&directConnection=true" --eval '
+	"mongodb://root:legnaris-dev-only@localhost:27017/$DATABASE?replicaSet=rs0&retryWrites=true&authSource=admin&directConnection=true" --eval '
 	const email = process.env.ACCOUNT_EMAIL.trim().toLowerCase();
 	const user = db.users.findOne({ email });
 	if (!user) {

@@ -101,7 +101,7 @@ Silicon counts two thirds of its shared memory as GPU memory.
 | --- | --- |
 | `LOCAL_AI_MODEL` | Any other Ollama model, e.g. `LOCAL_AI_MODEL=qwen3.5:9b make dev-ai` |
 | `LOCAL_AI_URL` | Ollama address (default `http://localhost:11434`) |
-| `LOCAL_AI_TIMEOUT` | Limit per model call (default `9m`) |
+| `LOCAL_AI_TIMEOUT` | Limit per model call, in seconds or minutes, at most `9m` (default `9m`) |
 
 Without a GPU expect about one minute for a character and four or more for an NPC
 or enemy. The web client stops waiting after two minutes; press "Check again", the

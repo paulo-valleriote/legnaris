@@ -113,6 +113,8 @@ main() {
 	command -v curl >/dev/null 2>&1 || die "'curl' is required but not installed"
 	command -v node >/dev/null 2>&1 || die "'node' is required but not installed"
 
+	[[ "$OLLAMA_URL" =~ ^https?:// ]] || die "LOCAL_AI_URL must start with http:// or https://"
+
 	base="${LOCAL_AI_MODEL:-}"
 	if [ -z "$base" ]; then
 		read -r device mib < <(detect_memory)

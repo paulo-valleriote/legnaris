@@ -123,6 +123,14 @@ touch "$dir/prose"
 if setup present:1b; then fail "a model that ignores the schema must fail the setup"; fi
 rm "$dir/prose"
 
+if setup present:1b 127.0.0.1:1; then fail "an Ollama address without a scheme must be refused"; fi
+grep -q 'must start with http' "$dir/err" || fail "a bad address must name the expected form"
+
+: >"$dir/calls"
+PATH="$dir/nvidia:$dir/bin" LOCAL_AI_URL="$stub_url" LOCAL_AI_MODEL="" scripts/local-ai.sh 2>"$dir/err" \
+	|| fail "a detected model must be set up: $(cat "$dir/err")"
+grep -q '^/api/create .*"from":"qwen3.8:27b"' "$dir/calls" || fail "the detected memory must pick the model"
+
 if setup present:1b http://127.0.0.1:1; then fail "a stopped Ollama must fail the setup"; fi
 grep -q 'ollama.com/download' "$dir/err" || fail "a stopped Ollama must point to the installer"
 
@@ -150,6 +158,14 @@ for want in GENERATION_ENABLED=true GENERATION_TOOLS_ENABLED=false LLM_PROVIDER=
 	LLM_REASONING_EFFORT=none LLM_TIMEOUT=9m; do
 	grep -qx "$want" "$dir/env" || fail "dev-ai must export $want"
 done
+
+for bad in 600 15m 10m 541s 0s 1h; do
+	if LOCAL_AI_TIMEOUT="$bad" dev_ai 0; then fail "LOCAL_AI_TIMEOUT=$bad must be refused"; fi
+	grep -q 'LOCAL_AI_TIMEOUT must be' "$dir/dev.log" || fail "LOCAL_AI_TIMEOUT=$bad must be refused by name"
+	[ ! -s "$dir/docker" ] || fail "a bad timeout must not touch a running stack"
+done
+LOCAL_AI_TIMEOUT=540s dev_ai 0 || true
+grep -qx LLM_TIMEOUT=540s "$dir/env" || fail "a valid LOCAL_AI_TIMEOUT must be exported"
 
 # The stub runs the mongosh script of dev-paid.sh against an in-memory database.
 cat >"$dir/mongosh.js" <<'MONGOSH'
@@ -181,7 +197,7 @@ new Function('db', 'print', 'quit', 'NumberLong', 'require', process.argv[2])(
 save();
 MONGOSH
 # shellcheck disable=SC2016 # expanded by the stub
-stub "$dir/devbin/docker" 'while [ "$1" != --eval ]; do shift; done; ACCOUNT_EMAIL="$MAIL" exec node "$STUB_DIR/mongosh.js" "$2"'
+stub "$dir/devbin/docker" 'echo "$*" >"$STUB_DIR/docker"; while [ "$1" != --eval ]; do shift; done; ACCOUNT_EMAIL="$MAIL" exec node "$STUB_DIR/mongosh.js" "$2"'
 dev_paid() {
 	STUB_DIR="$dir" MAIL="$1" PATH="$dir/devbin:$PATH" scripts/dev-paid.sh "$1" >"$dir/paid.log" 2>&1
 }
@@ -193,6 +209,9 @@ expect "dev-paid without an e-mail" 2 "$code"
 if dev_paid b@x.test; then fail "an unknown account must fail"; fi
 dev_paid ' A@x.test ' || fail "dev-paid must succeed: $(cat "$dir/paid.log")"
 dev_paid a@x.test || fail "a second dev-paid must succeed"
+grep -q '/legnaris?' "$dir/docker" || fail "dev-paid must default to the legnaris database"
+DATABASE_NAME=other dev_paid a@x.test || fail "dev-paid must accept another database name"
+grep -q '/other?' "$dir/docker" || fail "dev-paid must follow DATABASE_NAME"
 node -e '
 	const { users, subscriptions } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
 	const [user] = users;
