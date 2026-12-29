@@ -25,6 +25,8 @@ services:
       AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS: "100000"
       AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS: "100000"
       AUTH_DISPOSABLE_EMAIL_CHECK: "false"
+      # The base file says production, which forces the check above back on.
+      APP_ENV: loadtest
 
   prometheus:
     command:

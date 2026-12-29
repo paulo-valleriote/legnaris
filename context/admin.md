@@ -60,7 +60,7 @@ sequenceDiagram
 
 - **The apex domain is not served here.** `paulovalleriote.io` and `www` point at GitHub Pages, so Traefik defines no router for them and requests no certificate for them. AdSense reads `ads.txt` from the apex, so that file belongs to the apex site and must list the same publisher id as `ADSENSE_CLIENT`; AdSense also reviews whatever the apex serves. A commented `ROOT_DOMAIN` stays in `deploy/.env.example` so an environment that still sets it passes the CD key check.
 
-- **The API runs as production (LGN-720).** `deploy/docker-compose.yml` sets `APP_ENV=production` on `app`, and staging inherits it, so both refuse `STEPUP_ENABLED=false` and force the disposable e-mail check on.
+- **The API runs as production (LGN-720).** `deploy/docker-compose.yml` sets `APP_ENV=production` on `app`, and staging inherits it, so both refuse `STEPUP_ENABLED=false` and force the disposable e-mail check on. The load-test overlay sets `APP_ENV=loadtest` so it can turn that check off.
 
 - **Deploy health gate excludes Prometheus.** `deploy/vps/deploy.sh` runs `up --wait --wait-timeout 180` on every service except `prometheus`, then starts `prometheus` without waiting: its WAL replay can outlast the gate, and monitoring must not roll back a healthy release.
 - **Resource ceilings on every service.** Each service in `deploy/docker-compose.yml` declares `mem_limit` and `cpus`, sized from the observed peaks with headroom (Go processes under 60 MB RSS, broker about 170 MB); MongoDB pins `--wiredTigerCacheSizeGB` below its limit and RabbitMQ sets an absolute `vm_memory_high_watermark`, because both size themselves from the host RAM otherwise. `deploy/staging_test.go` fails when a service lacks them.
