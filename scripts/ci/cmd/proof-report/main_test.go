@@ -146,3 +146,17 @@ func TestRunWritesTheVerdict(t *testing.T) {
 		})
 	}
 }
+
+func TestRunRerunsTestsAPanicSkipped(t *testing.T) {
+	repo := newRepo(t)
+	commit(t, repo, map[string]string{
+		"a/a.go":      "package a\n\nfunc Answer() int { return 2 }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestPanics(t *testing.T) {\n\tif Answer() != 2 {\n\t\tpanic(\"wrong\")\n\t}\n}\n\nfunc TestUnproven(t *testing.T) {}\n",
+	})
+	var stdout, stderr bytes.Buffer
+
+	code := run(context.Background(), repo, "base", "", &stdout, &stderr)
+
+	require.Zero(t, code, stderr.String())
+	assert.Contains(t, stdout.String(), "| `TestUnproven` | `a` | passed | passed | does not prove the change |")
+}

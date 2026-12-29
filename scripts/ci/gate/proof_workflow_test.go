@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -15,12 +16,15 @@ import (
 type scopedWorkflow struct {
 	Permissions map[string]string `yaml:"permissions"`
 	Jobs        map[string]struct {
-		If          string            `yaml:"if"`
-		Permissions map[string]string `yaml:"permissions"`
-		Steps       []struct {
+		If              string            `yaml:"if"`
+		ContinueOnError bool              `yaml:"continue-on-error"`
+		Permissions     map[string]string `yaml:"permissions"`
+		Steps           []struct {
 			Uses string            `yaml:"uses"`
 			Run  string            `yaml:"run"`
 			With map[string]string `yaml:"with"`
+
+			ContinueOnError bool `yaml:"continue-on-error"`
 		} `yaml:"steps"`
 	} `yaml:"jobs"`
 }
@@ -71,10 +75,20 @@ func TestProofWorkflow(t *testing.T) {
 				`-verdict "$GITHUB_OUTPUT"`,
 				"blocked: ${{ steps.report.outputs.blocked }}",
 				"BLOCKED: ${{ needs.prove.outputs.blocked }}",
-				"needs: prove",
 			} {
 				assert.Contains(t, string(raw), wire)
 			}
+			assert.Equal(t, []string{"prove"}, strs(readWorkflow(t, "proof.yml").Jobs["verdict"].Needs))
+		}},
+		{name: "Edge: neither a failed comment nor a failed report skips the verdict", check: func(t *testing.T) {
+			assert.True(t, doc.Jobs["comment"].ContinueOnError)
+			var report bool
+			for _, step := range doc.Jobs["prove"].Steps {
+				if strings.Contains(step.Run, "./scripts/ci/cmd/proof-report") {
+					report = step.ContinueOnError
+				}
+			}
+			assert.True(t, report)
 		}},
 		{name: "Edge: the code gate waits for the proof", check: func(t *testing.T) {
 			ci := readWorkflow(t, ciFile)

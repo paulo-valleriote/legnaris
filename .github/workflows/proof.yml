@@ -33,8 +33,12 @@ jobs:
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
         run: make dev-db
+      # A report that fails or times out leaves no verdict, which `verdict`
+      # blocks unless the label lifts it.
       - name: Run the changed tests on the base and on the branch
         id: report
+        continue-on-error: true
+        timeout-minutes: 25
         env:
           BASE_REF: ${{ github.base_ref }}
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
@@ -55,7 +59,7 @@ jobs:
   comment:
     name: publish the test proof
     needs: prove
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    if: needs.prove.outputs.report != '' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     continue-on-error: true
@@ -99,5 +103,5 @@ jobs:
             echo "Test proof lifted by the no-tests:refactor label." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
-          echo "::error::A new or changed test passes without the change; see the test proof comment."
+          echo "::error::A changed test passes without the change, or the report did not finish; see the test proof comment and the prove job."
           exit 1

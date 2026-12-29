@@ -91,6 +91,7 @@ func build(ctx context.Context, repo, base string) ([]proof.Result, []string, er
 		names := tests[dir]
 		before := runTests(ctx, baseDir, dir, names)
 		after := runTests(ctx, headDir, dir, names)
+		rerunMissing(ctx, baseDir, dir, before)
 		for _, name := range names {
 			results = append(results, proof.Result{Package: dir, Test: name, Base: before[name], Head: after[name]})
 		}
@@ -230,6 +231,14 @@ func runTests(ctx context.Context, root, dir string, names []string) map[string]
 	return proof.Outcomes(output, names)
 }
 
+func rerunMissing(ctx context.Context, root, dir string, outcomes map[string]proof.Outcome) {
+	for _, name := range sortedKeys(outcomes) {
+		if outcomes[name] == proof.NotRun {
+			outcomes[name] = runTests(ctx, root, dir, []string{name})[name]
+		}
+	}
+}
+
 func uncovered(changes []change) []string {
 	for _, c := range changes {
 		if strings.HasPrefix(c.path, "web/src/") {
@@ -239,7 +248,7 @@ func uncovered(changes []change) []string {
 	return nil
 }
 
-func sortedKeys(m map[string][]string) []string {
+func sortedKeys[V any](m map[string]V) []string {
 	keys := make([]string, 0, len(m))
 	for key := range m {
 		keys = append(keys, key)
