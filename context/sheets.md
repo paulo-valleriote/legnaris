@@ -34,7 +34,7 @@ A numeric field in a preset row shows sign, minus and plus (44 px each) inside i
   everything the rules derive from the Sheet is derived; `fifth_stat_block_v1` "5E Stat Block"
   (`npc`, `enemy`) derives the proficiency bonus and the XP from the challenge rating, and the code
   sets that rating (not the model): an explicit CR in the concept, otherwise the party level and
-  threat tier on the SRD XP budget (LGN-640, see [generation](generation.md)). Both are
+  threat tier on the SRD XP budget (LGN-640, see [generation](generation/rules.md)). Both are
   `active` Templates of the `fifth` Game system, and `fifth_character_v1` is the catalog default.
   Both play through the composable
   `fifth_character` and `fifth_stat_block` configs (LGN-417, LGN-418); the character draws every
