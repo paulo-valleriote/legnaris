@@ -3,9 +3,11 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"io/fs"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,8 +60,21 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 	}
 
+	sizes, err := documentSizes(*root, files)
+	if err != nil {
+		printError(stderr, err)
+		return 2
+	}
+	oversized := contextdocs.CheckSizes(sizes)
+	for _, violation := range oversized {
+		_, _ = fmt.Fprintln(stdout, violation.String())
+	}
+
 	unlisted := contextdocs.UnlistedMarkdown(allowlist, files)
 	if len(unlisted) == 0 {
+		if len(oversized) > 0 {
+			return 1
+		}
 		_, _ = io.WriteString(stdout, "Every tracked markdown file is on the versioned allow-list.\n")
 		return 0
 	}
@@ -80,6 +95,24 @@ func loadAllowlist(root, allowlistPath string) (*contextdocs.MarkdownAllowlist, 
 		return nil, fmt.Errorf("%s: %w", allowlistPath, err)
 	}
 	return allowlist, nil
+}
+
+func documentSizes(root string, files []string) (map[string]int64, error) {
+	sizes := make(map[string]int64)
+	for _, file := range files {
+		if !contextdocs.IsSizedDocument(file) {
+			continue
+		}
+		info, err := os.Stat(filepath.Join(root, file))
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		sizes[file] = info.Size()
+	}
+	return sizes, nil
 }
 
 func trackedMarkdown(root string) ([]string, error) {
