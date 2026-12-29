@@ -5,7 +5,9 @@
 # cannot reach another database.
 set -euo pipefail
 
-readonly MONGO_CONTAINER="legnaris-mongo"
+# shellcheck source=scripts/dev-env.sh
+. "$(dirname "$0")/dev-env.sh"
+dev_env "$(cd "$(dirname "$0")/.." && pwd -P)"
 readonly DATABASE="${DATABASE_NAME:-legnaris}"
 email="${1:-}"
 
@@ -14,9 +16,12 @@ if [ -z "$email" ]; then
 	exit 2
 fi
 
+# The port the stack was started with, which MONGO_PORT may have changed.
+port=$(docker port "$MONGO_CONTAINER" 2>/dev/null | sed -nE 's#^([0-9]+)/tcp.*#\1#p' | head -n1 || true)
+
 # shellcheck disable=SC2016 # the script is JavaScript; nothing expands in the shell
 docker exec -e "ACCOUNT_EMAIL=$email" "$MONGO_CONTAINER" mongosh --quiet \
-	"mongodb://root:legnaris-dev-only@localhost:27017/$DATABASE?replicaSet=rs0&retryWrites=true&authSource=admin&directConnection=true" --eval '
+	"mongodb://root:legnaris-dev-only@localhost:${port:-27017}/$DATABASE?replicaSet=rs0&retryWrites=true&authSource=admin&directConnection=true" --eval '
 	const email = process.env.ACCOUNT_EMAIL.trim().toLowerCase();
 	const user = db.users.findOne({ email });
 	if (!user) {

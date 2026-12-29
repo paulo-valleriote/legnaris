@@ -99,8 +99,8 @@ flowchart LR
   S --> C[Ctrl-C: remove containers and volumes]
 ```
 
-Local development starts no Traefik, OAuth proxy or observability stack. The dev
-sender prints one-time codes, and every run starts from empty data.
+No Traefik, OAuth or observability. Codes are printed and data starts empty.
+A linked worktree has its own names and ports (`scripts/dev-env.sh`).
 `scripts/dev.sh` exports `APP_ENV=development`, which is what makes Draft
 Templates visible and creatable there; production sets no `APP_ENV` on the API,
 so Drafts stay hidden.
@@ -247,7 +247,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `deploy/cd/` | Ancestry, image, environment-key and probe helpers. |
 | `deploy/.env.example` | The key contract checked against the production environment. |
 | `Dockerfile`, `web/Dockerfile` | The application image (five binaries, distroless) and the nginx web image. |
-| `Makefile`, `scripts/dev.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
+| `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, rate limiting, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
