@@ -86,6 +86,7 @@ func TestPathFiltersCoverOutsideReads(t *testing.T) {
 		{name: "Edge: the env example is read by deploy tests", file: ".env.example", wants: []string{"go"}},
 		{name: "Edge: the mockery settings drive mocks-check", file: ".mockery.yaml", wants: []string{"go"}},
 		{name: "Edge: the API description is read by app tests", file: "api/openapi.yaml", wants: []string{"go"}},
+		{name: "Edge: the proof workflow is read by its permission test", file: ".github/workflows/proof.yml", wants: []string{"go"}},
 		{name: "Edge: the prompt eval workflow is read by geneval", file: ".github/workflows/prompt-evals.yml", wants: []string{"go"}},
 		{name: "Edge: eval suites are read by geneval", file: "evals/generation/suites/fifth_enemy_v1/suite.json", wants: []string{"go"}},
 		{name: "Edge: eval traces are read by generation tests", file: "evals/generation/baselines/standard/round-1/trace-fifth_character_v1.jsonl", wants: []string{"go"}},

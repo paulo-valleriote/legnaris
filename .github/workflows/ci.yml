@@ -58,6 +58,7 @@ jobs:
               # Read by Go tests and mocks-check from outside their own trees;
               # `scripts/ci/gate` guards this list.
               - '.env.example'
+              - '.github/workflows/proof.yml'
               - '.github/workflows/prompt-evals.yml'
               - '.mockery.yaml'
               - 'Makefile'
