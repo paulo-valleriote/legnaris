@@ -10,6 +10,10 @@
 - **After:**
 - **Not verified:**
 
+## Review
+
+<!-- The reviewer agent's result: rounds, what was fixed, what is left open. -->
+
 ## Risk
 
 <!-- Keep one level and say what breaks, and for whom, if this is wrong.
