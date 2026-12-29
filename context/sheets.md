@@ -223,11 +223,11 @@ The contracts live in one file per subject. Read the one that covers the change,
 | [templates](sheets/templates.md) | Formula functions, Template DTO, Game system, Template lifecycle, Horror (BRP) |
 | [catalog](sheets/catalog.md) | Content catalog |
 | [fifth-edition](sheets/fifth-edition.md) | Fifth-edition field paths and Sections |
-| [fifth-edition-2](sheets/fifth-edition-2.md) | Fifth-edition generation metadata, composition and stat block |
+| [fifth-edition-2](sheets/fifth-edition-2.md) | Fifth-edition generation metadata, composition, stat block panel and setup |
 | [api](sheets/api.md) | Sheet DTO and endpoints, PATCH and preview, optimistic locking, errors, export, import |
-| [records](sheets/records.md) | Record lists, formulas, reset actions, layout, row keys, generic form |
-| [presentation](sheets/presentation.md) | Sheet presentation: layout and compose pieces |
-| [presentation-2](sheets/presentation-2.md) | Sheet presentation: preset configs, editing, demo and review |
+| [records](sheets/records.md) | Record lists, record tables and edit form, formulas, reset actions, layout, row keys, generic form |
+| [presentation](sheets/presentation.md) | Sheet presentation: layout, compose pieces, play feedback, preset tabs, status board |
+| [presentation-2](sheets/presentation-2.md) | Sheet presentation: preset configs, editing, demo, tab layouts, toolbar and review |
 | [web-local](sheets/web-local.md) | Web local records |
 
 ## Code map

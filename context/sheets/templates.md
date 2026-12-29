@@ -46,7 +46,7 @@ path or an out-of-range capacity. `dice` is `{section?, row?, not_d20?}`; it is 
 Template has no defaults and no marking, and `not_d20` is `{section: [...], row: [...]}` naming the
 Rows and Sections whose dice are not d20 tests (see [dice](../dice.md)). `actions` is omitted when the
 Template declares none and is otherwise a list of `{id, label, assignments}`, where each assignment
-is `{target, expression, filter?}` (see Reset actions). Sections follow the template's
+is `{target, expression, filter?}` (see Reset actions in [records](records.md)). Sections follow the template's
 `SectionOrder` and children their declared `Order`;
 unlisted keys are alphabetical. Template IDs passed to the API are slugs (`^[a-z][a-z0-9_]*$`); a malformed ID is
 400, an unknown one 404. A shipped template id is `<slug>_v<N>`, immutable after publication; an

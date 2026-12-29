@@ -32,7 +32,7 @@ Part of [Sheets](../sheets.md).
   one to all of its distinct flagged paths, a proficiency rule without a bounded level or number
   path, and a class-save table that does not cover every class with two distinct abilities.
 
-The character's Record Sections use the generic list contract below: one Record Row per
+The character's Record Sections use the generic list contract in [records](records.md): one Record Row per
 `<list>.<id>`, a flat shape and the per-Record exclusive groups. The Template Section dice are the
 three d20 checks only; `attacks.list` carries its own Row default.
 
@@ -126,3 +126,9 @@ pinned by
 `GET /templates/:id` bodies that a Go test compares to the registry's DTO and the web suite
 decodes with `parseTemplateDetail`; a DTO change moves the goldens deliberately. Their ids,
 names, labels, option and column labels and action labels stay SRD-only.
+
+A whole-number field refuses a fraction on the screen too (LGN-654): the ability score keeps the typed fraction so the store refuses it with `<label> must be a whole number.`, Preview and Save block, and the notice sits under the field. The vendored template copy now matches the server's whole-number declarations.
+
+**Stat block status panel and columns (LGN-692).** The 5E Stat Block (`web/src/sheet/preset/compose/configs/fifth_stat_block.ts`) sets `header.trailing: 'rollMode'`, so Roll mode sits in the header as on the character. Desktop: a status board (`statusBoard`) holds the `combat` pills (CR, armor class, initiative, walk, fly, swim, climb, burrow, proficiency, passive Perception) and then `hitPoints`; below it two columns, left `abilities`, `saves`, `skills`, right `actions`, `bonusActions`, `reactions`, `legendaryActions`, `resources`, `conditions`, `traits`, `details`. The setup groups and `identity` follow after every other section so their fields stay reachable until the edit-only setup (LGN-694). Phone: the status board, then the lists in the same order as the right column, then the left column, then the setup groups. Pill options in `compose/types.ts`: `label` is a short l10n key (`preset.vitals.*`, the Template label is not renamed), `format: 'challengeRating'` reads 1/8, 1/4 and 1/2 (`compose/challenge_rating.ts`), and `showWhenEntered` draws the pill only while the entered speed above it is above 0, so a speed that exhaustion takes to 0 stays visible. Walk always shows.
+
+**Stat block setup in Edit sheet (LGN-694).** The seven setup groups (`identity`, `combatSetup`, `movementSetup`, `hitPointsSetup`, `savesSetup`, `skillsSetup`, `diceFormulas`) are not drawn in play or on the read-only campaign sheet; they sit in a layout block with `editOnly: true` (`PresetLayoutBlock` in `web/src/sheet/preset/types.ts`), last in `layout` in two columns (`proportions: [1, 1]`) and last in `narrowLayout` as one column. `play_view.tsx` drops an edit-only block unless `editing && !readOnly`, so the generation review (editing and review) shows it. Their config pieces keep `openWide` (open on wide sheets, closed on phones). `config_paths.ts` still counts them, because the layout keys are read from both layouts whatever the mode. Focus: a blur whose element is still connected clears the remembered field after the microtask, so a field left on purpose never takes focus back; a field removed with the groups is restored when they return. The width used for the first paint is measured synchronously (`useLayoutEffect`, when the element has a width), so a sheet narrowed by the chat never flashes the wide layout. Focus restore picks a tab stop (`TAB_STOP`), not the non-tab sign toggle.

@@ -129,3 +129,17 @@ version and the supported one), `UNKNOWN_FIELD` (naming the data path), `TEMPLAT
 import and opens the same upgrade dialog the create flow uses; that dialog's `See plans` button leads to
 `/plans` (LGN-564). There is no merge or idempotency: every import
 creates another sheet.
+
+`GET /sheets/:id/export` returns the owner's sheet as a self-contained document:
+`{schema_version:1, exported_at, sheet:{template_id, kind, name, data, layout?, dice, created_at, updated_at}}`.
+It never carries the id, owner, campaign, version, layout version or reset marker; NPCs and campaign sheets
+export the content without the link. The download name is an ASCII slug plus an RFC 5987 `filename*` with
+the original UTF-8 name, and CORS exposes `Content-Disposition`.
+
+`POST /sheets/import` accepts that document as-is. It validates the envelope and schema version (only 1;
+another value is 422 `SHEET_IMPORT_SCHEMA_UNSUPPORTED`), the available Template and accepted kind, the name,
+the data through the same DAG as a create, and the optional layout and dice through the PATCH validators
+(400 `INVALID_REQUEST`), then reserves the kind slot and creates the sheet for the session owner. Timestamps
+and `exported_at` are ignored; the external name wins over the name leaf inside `data`; derived values are
+recalculated; an unknown data path is 400 `UNKNOWN_FIELD`; the plan limit is 409 `SHEET_LIMIT_REACHED` with
+`{kind, limit}`. There is no idempotency or merge: every import creates a new sheet.
