@@ -222,6 +222,7 @@ Provider rejections on checkout or portal surface as `500 INTERNAL_ERROR`; timeo
 - The charged amount comes from `STRIPE_PRICE_ID_USD`, while the web independently displays USD 6.79 per month; nothing keeps the two in sync.
 - Dashboard setup is required: a recurring monthly Price, an endpoint subscribed to checkout and subscription events, and cancellation enabled in the portal. A missing secret key or Price ID makes checkout and portal answer `503`; a missing webhook secret makes verification answer `503`, and an unconfigured relay leaves refunds requested but unprocessed.
 - BRL and currency logic are post-MVP; USD, card and monthly only, with no proration, paid-to-paid switching or partial refunds.
+- `POST /billing/portal` asks for no step-up, an accepted risk (LGN-738): a stolen access token, valid for `JWT_ACCESS_TTL` (default 15 minutes), can open the portal and cancel. This holds only while the portal cancels at the end of the period; immediate cancellation in the portal settings reopens the decision.
 - The web offers cancellation only through the portal. `POST /billing/cancel` has no web control, so cancellation depends on the portal being enabled.
 - Failed renewals have no grace period; the account is Free at `past_due`, and a banner is the only in-product warning.
 - Refunds cover the latest paid payment and are anchored to the first paid date. If the refund succeeds but the immediate cancellation keeps failing, the refund is marked dead with `refund_state=refunded`: the money is returned but the subscription must be canceled manually.

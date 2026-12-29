@@ -124,6 +124,20 @@ func TestAppServiceProvidesRequiredEnv(t *testing.T) {
 	})
 }
 
+func TestAppServiceRefusesToDisableStepUp(t *testing.T) {
+	app, ok := readCompose(t).Services["app"]
+	require.True(t, ok, "the stack must define an app service")
+
+	t.Run("Error: the deployed API refuses to start with step-up disabled", func(t *testing.T) {
+		t.Setenv("APP_ENV", app.Environment["APP_ENV"])
+		t.Setenv("STEPUP_ENABLED", "false")
+
+		err := env.NewEnv(logger.NewLogger(slog.LevelError)).Validate()
+
+		require.ErrorContains(t, err, "STEPUP_ENABLED cannot be disabled")
+	})
+}
+
 func TestWebServiceReadsApiOriginAtRuntime(t *testing.T) {
 	doc := readCompose(t)
 

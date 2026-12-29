@@ -235,3 +235,102 @@ func TestHandlerError(t *testing.T) {
 		assert.Equal(t, "request failed", body["error"])
 	})
 }
+
+func performRequestFrom(t *testing.T, handler http.Handler, remoteAddr, token string) *httptest.ResponseRecorder {
+	t.Helper()
+	request := httptest.NewRequestWithContext(context.Background(), http.MethodGet, "/internal/analytics/adoption", nil)
+	request.RemoteAddr = remoteAddr
+	if token != "" {
+		request.Header.Set(aggregates.TokenHeader, token)
+	}
+	recorder := httptest.NewRecorder()
+	handler.ServeHTTP(recorder, request)
+	return recorder
+}
+
+func TestHandlerFailedTokenLimit(t *testing.T) {
+	const attacker = "10.0.0.1:40000"
+	const failures = 10
+
+	exhaust := func(t *testing.T, handler http.Handler, token string) {
+		t.Helper()
+		for range failures {
+			require.Equal(t, http.StatusNotFound, performRequestFrom(t, handler, attacker, token).Code)
+		}
+	}
+
+	tests := []struct {
+		name       string
+		tried      string
+		remoteAddr string
+		sent       string
+		wantStatus int
+	}{
+		{name: "Error: repeated wrong tokens are throttled", tried: "wrong", remoteAddr: attacker, sent: "wrong", wantStatus: http.StatusTooManyRequests},
+		{name: "Error: repeated missing tokens are throttled", tried: "", remoteAddr: attacker, sent: "", wantStatus: http.StatusTooManyRequests},
+		{name: "Error: a throttled address is refused even with the right token", tried: "wrong", remoteAddr: attacker, sent: "test-token", wantStatus: http.StatusTooManyRequests},
+		{name: "Edge: a new source port does not reset the limit", tried: "wrong", remoteAddr: "10.0.0.1:40001", sent: "wrong", wantStatus: http.StatusTooManyRequests},
+		{name: "Edge: another address keeps its access", tried: "wrong", remoteAddr: "10.0.0.2:40000", sent: "test-token", wantStatus: http.StatusOK},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			handler := newHandler(&fakeStore{}, aggregates.Options{})
+			exhaust(t, handler, test.tried)
+
+			recorder := performRequestFrom(t, handler, test.remoteAddr, test.sent)
+
+			assert.Equal(t, test.wantStatus, recorder.Code)
+			if test.wantStatus == http.StatusTooManyRequests {
+				assert.Equal(t, "60", recorder.Header().Get("Retry-After"))
+			}
+		})
+	}
+
+	t.Run("Edge: a concurrent burst compares no more tokens than the limit", func(t *testing.T) {
+		const burst = 500
+		handler := newHandler(&fakeStore{}, aggregates.Options{})
+		codes := make([]int, burst)
+		start := make(chan struct{})
+		var wait sync.WaitGroup
+		for i := range codes {
+			wait.Go(func() {
+				<-start
+				codes[i] = performRequestFrom(t, handler, attacker, "wrong").Code
+			})
+		}
+		close(start)
+		wait.Wait()
+
+		seen := map[int]int{}
+		for _, code := range codes {
+			seen[code]++
+		}
+		assert.Equal(t, map[int]int{http.StatusNotFound: failures, http.StatusTooManyRequests: burst - failures}, seen)
+	})
+
+	t.Run("Edge: a disabled endpoint never throttles", func(t *testing.T) {
+		handler := aggregates.NewHandler(&fakeStore{}, aggregates.Options{Token: ""})
+
+		for range failures + 1 {
+			require.Equal(t, http.StatusNotFound, performRequestFrom(t, handler, attacker, "wrong").Code)
+		}
+	})
+
+	t.Run("Edge: the limit frees after the window", func(t *testing.T) {
+		now := fixedNow()
+		handler := newHandler(&fakeStore{}, aggregates.Options{Now: func() time.Time { return now }})
+		exhaust(t, handler, "wrong")
+
+		now = now.Add(time.Minute + time.Second)
+
+		assert.Equal(t, http.StatusOK, performRequestFrom(t, handler, attacker, "test-token").Code)
+	})
+
+	t.Run("Edge: accepted requests do not count as failures", func(t *testing.T) {
+		handler := newHandler(&fakeStore{}, aggregates.Options{})
+
+		for range failures + 1 {
+			require.Equal(t, http.StatusOK, performRequestFrom(t, handler, attacker, "test-token").Code)
+		}
+	})
+}
