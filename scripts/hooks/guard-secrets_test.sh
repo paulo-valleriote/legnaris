@@ -94,6 +94,12 @@ allowed=(
   "allows: grepping the repo root|grep -r foo ."
   "allows: copying the example over a dotenv|cp .env.example .env.local"
   "allows: copying the example into a target directory|cp -t /tmp .env.example"
+  "allows: a nested shell on unrelated files|bash -c \"cat README.md\""
+  "allows: a substitution that reads the example|echo \$(cat .env.example)"
+  "allows: a substitution that counts matches|echo \$(grep -c KEY .env)"
+  "allows: an example redirected into a command|wc -l < .env.example"
+  "allows: a heredoc|cat <<EOF"
+  "allows: a glob that cannot reach a dotenv|cat *.md .git*"
 )
 
 denied=(
@@ -140,6 +146,21 @@ denied=(
   "denies: copying a dotenv variant as the source|cp .env.local .env.example"
   "denies: copying a dotenv after the option terminator|cp -- .env /tmp/backup"
   "denies: copying a dotenv into a target directory|cp -t /tmp .env"
+  "denies: a nested shell|bash -c \"cat .env\""
+  "denies: a nested shell by path|/bin/sh -c 'head .env'"
+  "denies: eval of a reader|eval \"cat .env\""
+  "denies: xargs with a reader|echo x | xargs cat .env"
+  "denies: a command substitution|echo \$(cat .env)"
+  "denies: a quoted command substitution|echo \"\$(cat .env)\""
+  "denies: a backtick substitution|echo \`cat .env\`"
+  "denies: a subshell|(cat .env)"
+  "denies: a redirect shorthand|echo \$(< .env)"
+  "denies: an input redirect|while read -r l; do echo x; done < .env"
+  "denies: an unspaced input redirect|cat <config/.env"
+  "denies: a glob that expands to a dotenv|cat .en*"
+  "denies: a trailing glob on a dotenv|cat .env*"
+  "denies: a single-character glob|cat .en?"
+  "denies: copying a dotenv glob|cp .en* /tmp"
 )
 
 for entry in "${allowed[@]}"; do

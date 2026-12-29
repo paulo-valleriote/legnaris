@@ -1,11 +1,13 @@
 #!/usr/bin/env bash
 # Claude Code Stop hook: lint and test the packages touched since the merge
 # base with origin/main, and block the stop with the failure output so the
-# agent keeps working. A successful run is cached by a hash of the plan and the
+# agent keeps working. After MAX_ATTEMPTS blocks in one turn the stop goes
+# through and the user is told the checks still fail. A successful run is cached by a hash of the plan and the
 # relevant file contents. Wired in the versioned .claude/settings.json.
 set -uo pipefail
 
 readonly LIMIT=4000
+readonly MAX_ATTEMPTS=3
 readonly DRY_RUN=${STOP_VERIFY_DRY_RUN:-0}
 HOOK_PATH=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")
 
@@ -32,16 +34,26 @@ print("true" if data.get("stop_hook_active") is True else "false")' 2>/dev/null)
   [[ $parsed == true ]] && stop_hook_active=true
 fi
 
-if [[ $stop_hook_active == true ]]; then
-  exit 0
-fi
-
 root=${CLAUDE_PROJECT_DIR:-}
 if [[ -z $root ]]; then
   root=$(git rev-parse --show-toplevel 2>/dev/null || true)
 fi
 [[ -n $root ]] || root=$PWD
 cd "$root" || exit 0
+
+attempts_file=""
+attempts=0
+if [[ $DRY_RUN != 1 ]]; then
+  attempts_file=$(git rev-parse --git-path stop-verify.attempts 2>/dev/null || true)
+  if [[ $stop_hook_active == true ]]; then
+    if [[ -n $attempts_file && -f $attempts_file ]]; then
+      attempts=$(cat "$attempts_file" 2>/dev/null || true)
+      [[ $attempts =~ ^[0-9]$ ]] || attempts=$MAX_ATTEMPTS
+    fi
+  elif [[ -n $attempts_file ]]; then
+    rm -f -- "$attempts_file"
+  fi
+fi
 
 files=()
 base=""
@@ -169,7 +181,7 @@ elif command -v shasum >/dev/null 2>&1; then
   hasher=(shasum -a 256)
 fi
 
-cache_files=("${files[@]}" go.modgo.sum web/package.json web/package-lock.json .golangci.yml)
+cache_files=("${files[@]}" go.mod go.sum web/package.json web/package-lock.json .golangci.yml)
 
 file_digest() {
   local path=$1 digest
@@ -293,6 +305,15 @@ if ((${#failures[@]} > 0)); then
   reason=${reason%$'\n'}
   if ((${#reason} > LIMIT)); then
     reason="...${reason: -LIMIT}"
+  fi
+
+  attempts=$((attempts + 1))
+  if ((attempts > MAX_ATTEMPTS)) || [[ -z $attempts_file ]] || ! printf '%s\n' "$attempts" 2>/dev/null > "$attempts_file"; then
+    printf '{"systemMessage":"stop-verify: lint or tests still fail; the agent stopped without a green run."}\n'
+    exit 0
+  fi
+  if ((attempts == MAX_ATTEMPTS)); then
+    reason+=$'\n\n'"This is the last automatic retry. If you cannot fix it, tell the user exactly which checks still fail and why; do not weaken a test or a lint rule to pass."
   fi
 
   if command -v python3 >/dev/null 2>&1; then
