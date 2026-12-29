@@ -286,6 +286,8 @@ func TestRunSizeLimit(t *testing.T) {
 			require.NoError(t, os.WriteFile(filepath.Join(root, contextdocs.SizeAllowlistPath), []byte(tc.exceptions), 0o644))
 
 			code, stdout, stderr := runCLI(t, root, "", "context/dice.md")
+			dotted, _, _ := runCLI(t, root, "", "./context/dice.md")
+			assert.Equal(t, code, dotted, "a dotted path is checked the same way")
 
 			assert.Equal(t, tc.wantCode, code, stderr)
 			assert.Contains(t, stdout, tc.contains)

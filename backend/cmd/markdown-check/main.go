@@ -55,6 +55,11 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 
 	files := flags.Args()
 	wholeTree := len(files) == 0
+	for i, file := range files {
+		if relative, ok := contextdocs.RepoRelativePath(*root, *root, file); ok {
+			files[i] = relative
+		}
+	}
 	if wholeTree {
 		files, err = trackedMarkdown(*root)
 		if err != nil {
