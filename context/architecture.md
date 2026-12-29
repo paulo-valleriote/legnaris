@@ -272,7 +272,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/canonicalize-emails/main.go` | One-off migration that reports and optionally applies email canonicalisation. |
 | `backend/cmd/migrate-sheet-kinds/main.go` | One-off migration for sheet kinds, pending event payloads and counters. |
 | `backend/cmd/markdown-check/main.go` | Markdown list and size check (CI); `Write` hook: list only. |
-| `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers. |
+| `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters, realtime disconnects and closers. |
 | `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers and metric. |
 | `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml` without the admin paths or the components only they use. |
 | `api/openapi.yaml` | hand-written OpenAPI 3.1 contract, version 1.0.0. |
@@ -283,8 +283,8 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning; the Campaign chat uses the `chat_message` 10-per-30-seconds bucket. |
 | `backend/internal/app/errors.go` | Decode and template errors mapped to typed application errors. |
 | `backend/internal/app/campaign_scope.go` | Campaign scope resolution over the Template registry: creation refusals, Game system `template_ids` and the tolerant stored-scope read. |
-| `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share the join IP and per-user guards; leave and removal disconnect the member's realtime subscription; it also serves `GET /sheets/:id/campaigns` over the Campaign service. |
-| `backend/internal/app/realtime.go` | One-time ticket endpoint, WebSocket upgrade with Origin/subprotocol checks and the Campaign membership adapter. |
+| `backend/internal/app/campaign.go` | Campaign HTTP handlers; invite preview and join share IP and per-user guards; leave and removal disconnect the member's realtime subscription; also serves `GET /sheets/:id/campaigns`. |
+| `backend/internal/app/realtime.go` | One-time ticket endpoint, WebSocket upgrade with Origin/subprotocol checks, Campaign membership adapter. |
 | `backend/internal/app/chat.go` | Campaign chat history endpoint, membership/user adapters with the `Ex-member` fallback and the chat module wiring. |
 | `backend/internal/app/admin.go` | Operator routes: the two account reads, the daily quota reset, the comp grant/revoke and the refund request, all behind the `ADMIN_USER_IDS` gate and the `admin_write` step-up. |
 | `backend/internal/app/licenses.go` | Public `GET /licenses`: the CC-BY-4.0 and ORC sections from the single Go source. |
