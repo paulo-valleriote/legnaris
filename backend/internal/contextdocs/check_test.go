@@ -132,6 +132,32 @@ func TestAnalyze(t *testing.T) {
 			required:     []string{"context/auth.md"},
 		},
 		{
+			name:         "Happy path: a detail file counts as its context file",
+			changed:      []string{"backend/internal/auth/oauth/token.go", "context/auth/sessions.md"},
+			wantTriggers: 1,
+			required:     []string{"context/auth.md"},
+		},
+		{
+			name:         "Edge: a deeper detail file counts as its context file",
+			changed:      []string{"backend/internal/auth/oauth/token.go", "context/auth/oauth/google.md"},
+			wantTriggers: 1,
+			required:     []string{"context/auth.md"},
+		},
+		{
+			name:         "Error: a detail file of another context does not count",
+			changed:      []string{"backend/internal/auth/oauth/token.go", "context/admin/panel.md"},
+			wantTriggers: 1,
+			required:     []string{"context/auth.md"},
+			missing:      []string{"context/auth.md"},
+		},
+		{
+			name:         "Error: a non-Markdown file in the detail folder does not count",
+			changed:      []string{"backend/internal/auth/oauth/token.go", "context/auth/notes.txt"},
+			wantTriggers: 1,
+			required:     []string{"context/auth.md"},
+			missing:      []string{"context/auth.md"},
+		},
+		{
 			name:         "Error: route registration without architecture",
 			changed:      []string{"backend/internal/app/router.go"},
 			wantTriggers: 1,

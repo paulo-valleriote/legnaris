@@ -104,7 +104,7 @@ request reserves nothing. A Retired Template, including `fantasy_v1`, is 400 too
 reservation, with its own message saying it is retired and cannot start new generations. Accepting
 a succeeded job runs the same Sheet-create gate: a Draft job is accepted only in development,
 while a job whose Template was retired after it succeeded still accepts, so the player can turn
-that draft into a Sheet. The state is not exposed to the client; see [sheets](sheets.md).
+that draft into a Sheet. The state is not exposed to the client; see [sheets](sheets/templates.md).
 
 ### Statuses and errors
 

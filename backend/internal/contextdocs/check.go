@@ -56,7 +56,7 @@ func Analyze(pathMap *PathMap, changed []string, delta EnvDelta, exempt bool) Re
 	for _, file := range normalizePaths(changed) {
 		if IsContextPath(file) {
 			if strings.HasPrefix(file, ContextDirectory) {
-				touched[file] = struct{}{}
+				touched[owningContextFile(file)] = struct{}{}
 			}
 			continue
 		}
@@ -89,6 +89,14 @@ func Analyze(pathMap *PathMap, changed []string, delta EnvDelta, exempt bool) Re
 		}
 	}
 	return report
+}
+
+func owningContextFile(file string) string {
+	feature, rest, nested := strings.Cut(strings.TrimPrefix(file, ContextDirectory), "/")
+	if !nested || !strings.HasSuffix(rest, ".md") {
+		return file
+	}
+	return ContextFile(feature)
 }
 
 func ContextOwner(pathMap *PathMap, file string) (string, bool) {

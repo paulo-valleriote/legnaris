@@ -6,7 +6,8 @@ depends on, and what it cannot do yet. They are written for a person (or an
 agent) about to change that area, not as API documentation.
 
 Read the owning file before changing code, and update it in the same pull
-request when behaviour, contracts, boundaries or dependencies move. The
+request when behaviour, contracts, boundaries or dependencies move. A context
+file may keep detail in `context/<feature>/`; updating a file there counts. The
 machine-readable owners are in [`context/paths.yaml`](context/paths.yaml);
 `backend/internal/contextdocs` enforces the map and the template in
 `go test ./...`.
