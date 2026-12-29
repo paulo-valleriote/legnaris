@@ -67,6 +67,37 @@ describe('design guidelines', () => {
     expect(missingSections(read(designPath), MANDATORY_SECTIONS)).toEqual([]);
   });
 
+  it('Happy path: every file DESIGN.md points to exists and has content', () => {
+    const targets = [...read(designPath).matchAll(/\]\((docs\/design\/[^)#]+\.md)\)/g)].map(
+      (match) => match[1],
+    );
+
+    expect(targets.length).toBeGreaterThan(0);
+    expect(
+      targets.filter((target) => read(path.resolve(webRoot, '..', target)).trim() === ''),
+    ).toEqual([]);
+  });
+
+  it('Happy path: a section that moved keeps its heading in the file it points to', () => {
+    const lost = read(designPath)
+      .split(/^(?=## )/m)
+      .filter((section) => section.startsWith('## '))
+      .filter((section) => {
+        const heading = section.split('\n', 1)[0];
+        const targets = [...section.matchAll(/\]\((docs\/design\/[^)#]+\.md)\)/g)];
+        return (
+          targets.length > 0 &&
+          !targets.some((match) =>
+            read(path.resolve(webRoot, '..', match[1]))
+              .split('\n')
+              .includes(heading),
+          )
+        );
+      });
+
+    expect(lost.map((section) => section.split('\n', 1)[0])).toEqual([]);
+  });
+
   it('Happy path: AGENTS.md points to DESIGN.md', () => {
     expect(read(agentsPath)).toContain('DESIGN.md');
   });

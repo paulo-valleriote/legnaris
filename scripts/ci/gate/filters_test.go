@@ -74,6 +74,7 @@ func TestPathFiltersCoverOutsideReads(t *testing.T) {
 		{name: "Edge: the privacy policy sources are read by web tests", file: "docs/legal/privacy-policy.en.md", wants: []string{"web"}},
 		{name: "Edge: the edge headers are read by a web test", file: "deploy/traefik/dynamic.yml", wants: []string{"go", "web"}},
 		{name: "Edge: the design rules are read by a web test", file: "DESIGN.md", wants: []string{"web"}},
+		{name: "Edge: the design detail files are read by a web test", file: "docs/design/sheet.md", wants: []string{"web"}},
 		{name: "Edge: dice vectors are shared with the web client", file: "testdata/dice/vectors.json", wants: []string{"go", "web"}},
 		{name: "Edge: error codes are shared with the web client", file: "testdata/apperr/codes.json", wants: []string{"go", "web"}},
 		{name: "Edge: row identity vectors are shared with the web client", file: "testdata/records/row_identity.json", wants: []string{"go", "web"}},
