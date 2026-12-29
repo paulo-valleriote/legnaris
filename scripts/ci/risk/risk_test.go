@@ -44,6 +44,14 @@ func TestAssess(t *testing.T) {
 		"a CI check":             "backend/cmd/testnames/main.go",
 		"security scan rules":    ".zap/rules.tsv",
 		"web scripts":            "web/package.json",
+		"paid generation gate":   "backend/internal/generation/service.go",
+		"account state":          "backend/internal/user/user.go",
+		"payment banner":         "web/src/shell/payment_banner.tsx",
+		"campaign password":      "backend/internal/campaign/password.go",
+		"allowed origins":        "backend/internal/platform/cors/cors.go",
+		"classifier decoder":     "backend/shared/json/decode.go",
+		"classifier build":       "go.mod",
+		"image contents":         "web/.dockerignore",
 	}
 	for area, file := range high {
 		t.Run("Happy path: high for "+area, func(t *testing.T) {
@@ -67,6 +75,7 @@ func TestAssess(t *testing.T) {
 		{"Edge: removed empty test file", []risk.File{{Filename: "web/src/test/a.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: test renamed to source", []risk.File{{Filename: "web/src/sheet/a.ts", PreviousFilename: "web/src/test/a.ts", Deletions: 3}}, risk.High},
 		{"Edge: test file disabled by a rename", []risk.File{{Filename: "backend/internal/dice/a_test.go.disabled", PreviousFilename: "backend/internal/dice/a_test.go", Status: "renamed"}}, risk.High},
+		{"Edge: test renamed out of the runner's pattern", []risk.File{{Filename: "web/src/test/a.ts", PreviousFilename: "web/src/test/a.test.ts", Status: "renamed"}}, risk.High},
 		{"Edge: added test lines only", []risk.File{{Filename: "backend/internal/dice/a_test.go", Status: "added"}}, risk.Low},
 		{"Edge: removed source lines", []risk.File{{Filename: "backend/internal/dice/a.go", Deletions: 900}}, risk.Low},
 		{"Edge: context document of a sensitive area", changed("context/billing.md"), risk.Low},

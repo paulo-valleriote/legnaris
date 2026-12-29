@@ -29,11 +29,11 @@ jobs:
     steps:
       - name: Assume high until classified
         run: |
-          gh api --method POST "$LABELS" -f "labels[]=risk:high" --silent
           present=$(gh api "$LABELS" --jq '.[].name')
           if grep -qx 'risk:low' <<< "$present"; then
             gh api --method DELETE "$LABELS/risk:low" --silent
           fi
+          gh api --method POST "$LABELS" -f "labels[]=risk:high" --silent
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false

@@ -23,9 +23,9 @@ type File struct {
 
 var areaWords = []string{
 	"accountdeletion", "admin", "auth", "authenticated", "authentication", "authorization", "billing",
-	"consent", "csrf", "deletion", "jwt", "licence", "licences", "license", "licenses", "limiters",
-	"limits", "llmconsent", "middleware", "origin", "plan", "plans", "quota", "ratelimit", "session",
-	"sessions", "stripe",
+	"consent", "cors", "csrf", "deletion", "jwt", "licence", "licences", "license", "licenses", "limiters",
+	"limits", "llmconsent", "middleware", "origin", "password", "payment", "plan", "plans", "quota",
+	"ratelimit", "session", "sessions", "stripe", "upgrade",
 }
 
 var listWords = []string{"allowlist", "denylist"}
@@ -35,12 +35,14 @@ var guardedTrees = []string{
 	"backend/cmd/context-check/", "backend/cmd/markdown-check/", "backend/cmd/nocomments/",
 	"backend/internal/contextdocs/", "backend/shared/db/", "backend/tools/rules/", "web/docker-entrypoint.d/",
 	".zap/", "backend/cmd/english-check/", "backend/cmd/testnames/", "backend/internal/app/router.go",
+	"backend/internal/app/bootstrap.go", "backend/internal/app/generation.go", "backend/internal/app/realtime.go",
+	"backend/internal/generation/", "backend/internal/user/", "backend/shared/json/", "web/src/api/models/step_up.ts",
 	"web/lighthouserc.json", "web/package.json", "web/playwright.config.ts", "web/src/account/", "web/vite.config.ts",
 }
 
 var guardedNames = []string{
-	".env.example", ".gitleaks.toml", ".golangci.yml", ".mockery.yaml", ".prettierignore", ".prettierrc.json",
-	"Dockerfile", "Makefile", "eslint.config.js", "nginx.conf", "osv-scanner.toml", "paths.yaml",
+	".dockerignore", ".env.example", ".gitleaks.toml", ".golangci.yml", ".mockery.yaml", ".prettierignore", ".prettierrc.json",
+	"Dockerfile", "Makefile", "eslint.config.js", "go.mod", "go.sum", "nginx.conf", "osv-scanner.toml", "paths.yaml",
 }
 
 func Assess(files []File) (string, []string) {
@@ -63,8 +65,8 @@ func Assess(files []File) (string, []string) {
 }
 
 func reasonFor(f File) string {
-	if f.PreviousFilename != "" && isTest(f.PreviousFilename) && !isTest(f.Filename) {
-		return fmt.Sprintf("%s stops being a test file", f.PreviousFilename)
+	if isTest(f.PreviousFilename) {
+		return fmt.Sprintf("%s is a renamed test file", f.PreviousFilename)
 	}
 	for _, p := range []string{f.Filename, f.PreviousFilename} {
 		if p == "" {

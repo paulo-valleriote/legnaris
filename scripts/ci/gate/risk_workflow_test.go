@@ -3,6 +3,7 @@ package gate_test
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -37,6 +38,16 @@ func TestRiskWorkflow(t *testing.T) {
 			require.NotEmpty(t, job.Steps)
 			assert.Empty(t, job.Steps[0].Uses)
 			assert.Contains(t, job.Steps[0].Run, "labels[]=risk:high")
+		}},
+		{name: "Edge: low is set only when the classifier says so", check: func(t *testing.T) {
+			script := job.Steps[len(job.Steps)-1].Run
+			guard := strings.Index(script, `== "risk:low" ]]; then`)
+			require.NotEqual(t, -1, guard)
+			assert.Greater(t, strings.Index(script, "labels[]=risk:low"), guard)
+		}},
+		{name: "Edge: a new push is classified again", check: func(t *testing.T) {
+			event, _ := readWorkflow(t, "risk.yml").On["pull_request_target"].(map[string]any)
+			assert.ElementsMatch(t, []string{"opened", "synchronize", "reopened", "edited"}, strs(event["types"]))
 		}},
 		{name: "Edge: the only write permission is on pull requests", check: func(t *testing.T) {
 			assert.Empty(t, doc.Permissions)
