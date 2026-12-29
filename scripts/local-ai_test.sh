@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests scripts/local-ai.sh without Ollama or a GPU: the hardware probes are
 # stubbed and a small HTTP server plays Ollama and records what it was asked.
+# The LOCAL_AI wiring of dev.sh and dev-paid.sh run against a stubbed docker.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -124,5 +125,82 @@ rm "$dir/prose"
 
 if setup present:1b http://127.0.0.1:1; then fail "a stopped Ollama must fail the setup"; fi
 grep -q 'ollama.com/download' "$dir/err" || fail "a stopped Ollama must point to the installer"
+
+mkdir -p "$dir/repo/scripts" "$dir/devbin"
+cp scripts/dev.sh "$dir/repo/scripts/dev.sh"
+# shellcheck disable=SC2016 # expanded by the stub
+stub "$dir/devbin/docker" 'echo "$*" >>"$STUB_DIR/docker"'
+# shellcheck disable=SC2016 # expanded by the stub
+stub "$dir/devbin/go" 'env >"$STUB_DIR/env"; exit 1'
+stub "$dir/devbin/npm" 'exit 0'
+dev_ai() {
+	stub "$dir/repo/scripts/local-ai.sh" "exit $1"
+	: >"$dir/docker"
+	STUB_DIR="$dir" PATH="$dir/devbin:$PATH" LOCAL_AI=1 LOCAL_AI_URL=http://ai.test:1 LLM_API_KEY=paid-key \
+		"$dir/repo/scripts/dev.sh" >"$dir/dev.log" 2>&1
+}
+
+if dev_ai 1; then fail "dev-ai must stop when the model is not ready"; fi
+[ ! -s "$dir/docker" ] || fail "a failed model setup must not touch a running stack: $(cat "$dir/docker")"
+
+if dev_ai 0; then fail "the stubbed build must stop dev.sh"; fi
+[ -f "$dir/env" ] || fail "dev-ai must reach the build: $(cat "$dir/dev.log")"
+for want in GENERATION_ENABLED=true GENERATION_TOOLS_ENABLED=false LLM_PROVIDER=openrouter \
+	LLM_BASE_URL=http://ai.test:1/v1 LLM_API_KEY=local LLM_MODEL=legnaris-local \
+	LLM_REASONING_EFFORT=none LLM_TIMEOUT=9m; do
+	grep -qx "$want" "$dir/env" || fail "dev-ai must export $want"
+done
+
+# The stub runs the mongosh script of dev-paid.sh against an in-memory database.
+cat >"$dir/mongosh.js" <<'MONGOSH'
+const fs = require('fs');
+const dir = process.env.STUB_DIR;
+const state = JSON.parse(fs.readFileSync(`${dir}/db.json`, 'utf8'));
+const match = (row, query) => Object.entries(query).every(([key, want]) => {
+  if (want && want.$in) return want.$in.includes(row[key]);
+  if (want && want.$ne !== undefined) return row[key] !== want.$ne;
+  return row[key] === want;
+});
+const collection = (rows) => ({
+  findOne: (query) => rows.find((row) => match(row, query)) || null,
+  deleteMany: (query) => {
+    for (let i = rows.length - 1; i >= 0; i--) if (match(rows[i], query)) rows.splice(i, 1);
+  },
+  insertOne: (row) => rows.push(row),
+  updateOne: (query, update) => {
+    const row = rows.find((candidate) => match(candidate, query));
+    if (!row) return;
+    Object.assign(row, update.$set);
+    for (const [key, by] of Object.entries(update.$inc)) row[key] = (row[key] || 0) + by;
+  },
+});
+const db = { users: collection(state.users), subscriptions: collection(state.subscriptions) };
+const save = () => fs.writeFileSync(`${dir}/db.json`, JSON.stringify(state));
+new Function('db', 'print', 'quit', 'NumberLong', 'require', process.argv[2])(
+  db, console.log, (code) => { save(); process.exit(code); }, Number, require);
+save();
+MONGOSH
+# shellcheck disable=SC2016 # expanded by the stub
+stub "$dir/devbin/docker" 'while [ "$1" != --eval ]; do shift; done; ACCOUNT_EMAIL="$MAIL" exec node "$STUB_DIR/mongosh.js" "$2"'
+dev_paid() {
+	STUB_DIR="$dir" MAIL="$1" PATH="$dir/devbin:$PATH" scripts/dev-paid.sh "$1" >"$dir/paid.log" 2>&1
+}
+
+printf '%s' '{"users":[{"_id":"u1","email":"a@x.test","plan":"free"}],"subscriptions":[{"user_id":"u1","status":"pending"}]}' >"$dir/db.json"
+code=0
+dev_paid "" || code=$?
+expect "dev-paid without an e-mail" 2 "$code"
+if dev_paid b@x.test; then fail "an unknown account must fail"; fi
+dev_paid ' A@x.test ' || fail "dev-paid must succeed: $(cat "$dir/paid.log")"
+dev_paid a@x.test || fail "a second dev-paid must succeed"
+node -e '
+	const { users, subscriptions } = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8"));
+	const [user] = users;
+	const [sub] = subscriptions;
+	const ok = user.plan === "paid" && user.plan_version === 1 && subscriptions.length === 1
+		&& sub.user_id === "u1" && sub.plan_id === "paid" && sub.provider === "comp" && sub.status === "active"
+		&& /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/.test(sub._id);
+	process.exit(ok ? 0 : 1);
+' "$dir/db.json" || fail "dev-paid must grant the paid plan once: $(cat "$dir/db.json")"
 
 echo "local-ai_test: ok"

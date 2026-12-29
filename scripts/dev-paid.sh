@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Puts one account of the running `make dev` stack on the paid plan, which AI
-# generation requires. It writes the same rows as an operator comp grant, straight
-# into the throwaway development container, so it cannot reach another database.
+# generation requires. It writes the comp subscription and the user's plan, without the
+# plan.changed event, straight into the throwaway development container, so it
+# cannot reach another database.
 set -euo pipefail
 
 readonly MONGO_CONTAINER="legnaris-mongo"

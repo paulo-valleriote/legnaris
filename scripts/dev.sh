@@ -165,12 +165,13 @@ require go
 require node
 require npm
 
+if [ "${LOCAL_AI:-0}" = 1 ]; then enable_local_ai; fi
+
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 workdir=$(mktemp -d)
 
 load_dotenv
-if [ "${LOCAL_AI:-0}" = 1 ]; then enable_local_ai; fi
 start_mongo
 start_broker
 
