@@ -286,6 +286,28 @@ func TestHandlerFailedTokenLimit(t *testing.T) {
 		})
 	}
 
+	t.Run("Edge: a concurrent burst compares no more tokens than the limit", func(t *testing.T) {
+		const burst = 500
+		handler := newHandler(&fakeStore{}, aggregates.Options{})
+		codes := make([]int, burst)
+		start := make(chan struct{})
+		var wait sync.WaitGroup
+		for i := range codes {
+			wait.Go(func() {
+				<-start
+				codes[i] = performRequestFrom(t, handler, attacker, "wrong").Code
+			})
+		}
+		close(start)
+		wait.Wait()
+
+		seen := map[int]int{}
+		for _, code := range codes {
+			seen[code]++
+		}
+		assert.Equal(t, map[int]int{http.StatusNotFound: failures, http.StatusTooManyRequests: burst - failures}, seen)
+	})
+
 	t.Run("Edge: a disabled endpoint never throttles", func(t *testing.T) {
 		handler := aggregates.NewHandler(&fakeStore{}, aggregates.Options{Token: ""})
 
