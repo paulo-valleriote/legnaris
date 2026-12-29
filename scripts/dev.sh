@@ -150,7 +150,8 @@ enable_local_ai() {
 	export GENERATION_ENABLED=true
 	export GENERATION_TOOLS_ENABLED=false
 	export LLM_PROVIDER=openrouter
-	export LLM_BASE_URL="${LOCAL_AI_URL:-http://localhost:11434}/v1"
+	local url="${LOCAL_AI_URL:-http://localhost:11434}"
+	export LLM_BASE_URL="${url%/}/v1"
 	export LLM_API_KEY=local
 	export LLM_MODEL=legnaris-local
 	export LLM_REASONING_EFFORT=none

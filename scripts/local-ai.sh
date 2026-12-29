@@ -11,7 +11,8 @@ set -euo pipefail
 
 readonly MODEL_ALIAS="legnaris-local"
 readonly CONTEXT_TOKENS=16384
-readonly OLLAMA_URL="${LOCAL_AI_URL:-http://localhost:11434}"
+url="${LOCAL_AI_URL:-http://localhost:11434}"
+readonly OLLAMA_URL="${url%/}"
 
 log() { printf '[local-ai] %s\n' "$*" >&2; }
 

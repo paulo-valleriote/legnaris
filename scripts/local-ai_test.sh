@@ -123,6 +123,9 @@ touch "$dir/prose"
 if setup present:1b; then fail "a model that ignores the schema must fail the setup"; fi
 rm "$dir/prose"
 
+setup present:1b "$stub_url/" || fail "a trailing slash must be accepted"
+grep -q '^/api/version ' "$dir/calls" || fail "a trailing slash must not double the path: $(cat "$dir/calls")"
+
 if setup present:1b 127.0.0.1:1; then fail "an Ollama address without a scheme must be refused"; fi
 grep -q 'must start with http' "$dir/err" || fail "a bad address must name the expected form"
 
@@ -144,7 +147,7 @@ stub "$dir/devbin/npm" 'exit 0'
 dev_ai() {
 	stub "$dir/repo/scripts/local-ai.sh" "exit $1"
 	: >"$dir/docker"
-	STUB_DIR="$dir" PATH="$dir/devbin:$PATH" LOCAL_AI=1 LOCAL_AI_URL=http://ai.test:1 LLM_API_KEY=paid-key \
+	STUB_DIR="$dir" PATH="$dir/devbin:$PATH" LOCAL_AI=1 LOCAL_AI_URL=http://ai.test:1/ LLM_API_KEY=paid-key \
 		"$dir/repo/scripts/dev.sh" >"$dir/dev.log" 2>&1
 }
 
