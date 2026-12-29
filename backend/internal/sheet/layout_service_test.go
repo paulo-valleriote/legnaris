@@ -369,7 +369,7 @@ func TestService_SetLayout(t *testing.T) {
 				}
 			}
 			if tc.wantUpdate {
-				repo.EXPECT().UpdateLayout(mock.Anything, tc.sheetID, mock.Anything, tc.wantStored).Return(tc.updateErr).Once()
+				repo.EXPECT().UpdateLayout(mock.Anything, tc.sheetID, ownerUserID, tc.wantStored).Return(tc.updateErr).Once()
 			}
 
 			got, err := svc.SetLayout(context.Background(), sheet.SetLayoutCommand{
@@ -404,7 +404,7 @@ func TestService_SetLayout_ReturnedLayoutDoesNotAliasTheCommand(t *testing.T) {
 
 	repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(layoutStoredSheet(ownerUserID), nil).Once()
 	templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
-	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, mock.Anything, mock.Anything).Return(nil).Once()
+	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, ownerUserID, mock.Anything).Return(nil).Once()
 
 	cmdLayout := &sheet.Layout{Pinned: []string{"stats.strength"}}
 	got, err := svc.SetLayout(context.Background(), sheet.SetLayoutCommand{SheetID: fetchSheetID, OwnerID: ownerUserID, Layout: cmdLayout})
@@ -423,7 +423,7 @@ func TestService_SetLayout_IsIdempotent(t *testing.T) {
 	layout := &sheet.Layout{SectionOrder: []string{"config"}, Pinned: []string{"stats.strength"}}
 	repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(layoutStoredSheet(ownerUserID), nil).Twice()
 	templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Twice()
-	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, mock.Anything, layout).Return(nil).Twice()
+	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, ownerUserID, layout).Return(nil).Twice()
 
 	cmd := sheet.SetLayoutCommand{SheetID: fetchSheetID, OwnerID: ownerUserID, Layout: layout}
 	first, err := svc.SetLayout(context.Background(), cmd)
@@ -452,7 +452,7 @@ func TestService_SetLayout_LeavesRecalculationUntouched(t *testing.T) {
 
 	repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(stored, nil).Once()
 	templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
-	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, mock.Anything, mock.Anything).Return(nil).Once()
+	repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, ownerUserID, mock.Anything).Return(nil).Once()
 
 	_, err = svc.SetLayout(context.Background(), sheet.SetLayoutCommand{
 		SheetID: fetchSheetID,
