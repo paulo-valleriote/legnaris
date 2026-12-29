@@ -107,7 +107,7 @@ c. Create the issue:
      projectKey="{PROJECT_KEY}",
      issueTypeName="Task",
      summary="Brief task description",
-     description="## Context\n..."
+     description="## Now\n..."
    )
 ```
 
@@ -148,37 +148,31 @@ addCommentToJiraIssue(cloudId, issueKey, comment)
 **ALWAYS use this template** in the `description` field when creating issues:
 
 ```markdown
-## Context
+## Now
 
-[Brief explanation of the problem or need]
+[What can be observed today: the behaviour, the output or the gap]
 
-## Objective
+## Want
 
-[What needs to be accomplished]
+[What must be true afterwards, at a high level, without naming files or classes]
 
-## Technical Requirements
+## Proof
 
-[This is high level, it doesn't mention which class or file, but the technical high level objective]
+[How each part of Want will be shown: a test, a command and its output, a screenshot]
 
-- [ ] Requirement 1
-- [ ] Requirement 2
-- [ ] Requirement 3
+- [ ] Proof 1
+- [ ] Proof 2
 
-## Acceptance Criteria
+## Out of scope
 
-- [ ] Criteria 1
-- [ ] Criteria 2
-- [ ] Criteria 3
+[What must not change, and what is left for another card]
 
-## Technical Notes
+## Size
 
-[Don't include file paths as they can change overtime]
-[Technical considerations, dependencies, relevant links]
-
-## Estimate
-
-[Time estimate or story points, if applicable]
+[Expected changed lines, for one pull request. Above 400, split the card or say why it cannot be split]
 ```
+
+Fill all five sections. `Want` and `Proof` come from the user: when the request does not give them, ask before creating the card. A section with nothing to say states "None".
 
 ## Best Practices
 
@@ -212,29 +206,21 @@ createJiraIssue(
   projectKey="{PROJECT_KEY}",
   issueTypeName="Task",
   summary="Implement user authentication endpoint",
-  description="## Context
-We need to secure our API endpoints with user authentication.
+  description="## Now
+API endpoints answer any caller, without authentication.
 
-## Objective
-Implement JWT-based authentication for API access.
+## Want
+Only signed-in users reach protected endpoints.
 
-## Technical Requirements
-- [ ] Create authentication middleware
-- [ ] Implement JWT token generation
-- [ ] Add token validation
-- [ ] Secure existing endpoints
+## Proof
+- [ ] A test shows a valid sign-in returns a token
+- [ ] A test shows a protected endpoint answers 401 to an invalid token
 
-## Acceptance Criteria
-- [ ] Users can login with credentials
-- [ ] JWT tokens are generated on successful login
-- [ ] Protected endpoints validate tokens
-- [ ] Invalid tokens return 401
+## Out of scope
+Password reset and second factors.
 
-## Technical Notes
-Use bcrypt for password hashing, JWT for tokens, and implement refresh token logic.
-
-## Estimate
-5 story points"
+## Size
+About 300 changed lines."
 )
 ```
 
@@ -253,7 +239,7 @@ User: "Find my in-progress tasks and update the first one"
 2. editJiraIssue(
      cloudId="{CLOUD_ID}",
      issueKey="{PROJECT_KEY}-123",
-     fields={ "description": "## Context\nUpdated context..." }
+     fields={ "description": "## Now\nUpdated behaviour..." }
    )
 ```
 
@@ -286,7 +272,7 @@ createJiraIssue(
   issueTypeName="Subtask",
   parent="{PROJECT_KEY}-789",
   summary="Implement validation logic",
-  description="## Context\nSubtask for implementing input validation..."
+  description="## Now\nThe endpoint accepts any input...\n\n## Want\n..."
 )
 ```
 
@@ -326,5 +312,4 @@ project = {PROJECT_KEY} AND updated >= startOfWeek()
 - **Follow the template** - Maintains consistency across issues
 - **Natural language search first** - Use JQL only when needed
 - **Avoid file paths** - They change and become outdated
-- **Keep technical notes high-level** - Focus on approach, not implementation details
-- **Story points are optional** - Include estimates when relevant
+- **Keep `Want` high-level** - State the outcome, not implementation details

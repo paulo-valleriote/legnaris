@@ -17,7 +17,7 @@ Ask the owner and wait for the answer before editing when the change needs any o
 - a change to authentication or billing
 - a change to deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
 
-Ask too when the same failure happens twice.
+Ask too when the card does not say what is wanted or how it will be proved (`Want` and `Proof`; Objective and Acceptance Criteria on older cards), and when the same failure happens twice.
 
 - Fix a red check in the code it checks. Change a test, lint rule or allow-list only when the intended behaviour changes, never to get a pass, and say so in the pull request.
 - The `no-tests:refactor` and `no-context-change` labels are the owner's to apply: say why one fits and ask.
