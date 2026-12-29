@@ -91,7 +91,7 @@ func TestMarkdown(t *testing.T) {
 		want      []string
 	}{
 		{"Happy path: table and count", []proof.Result{{Package: "p", Test: "TestA", Base: proof.Failed, Head: proof.Passed}}, nil, []string{"**1 of 1**", "| `TestA` | `p` | failed | passed | proved |"}},
-		{"Edge: nothing to run", nil, []string{"web changes."}, []string{"no new or changed Go test", "**Not covered:** web changes."}},
+		{"Edge: nothing to run", nil, []string{"web changes."}, []string{"blocks the merge", "no new or changed Go test", "**Not covered:** web changes."}},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
@@ -100,6 +100,27 @@ func TestMarkdown(t *testing.T) {
 			for _, fragment := range tc.want {
 				assert.Contains(t, report, fragment)
 			}
+		})
+	}
+}
+
+func TestBlocks(t *testing.T) {
+	result := func(base, head proof.Outcome) proof.Result { return proof.Result{Base: base, Head: head} }
+	tests := []struct {
+		name    string
+		results []proof.Result
+		want    bool
+	}{
+		{name: "Edge: no changed test"},
+		{name: "Edge: a new symbol is inconclusive", results: []proof.Result{result(proof.NoCompile, proof.Passed)}},
+		{name: "Edge: a skipped test is not verified", results: []proof.Result{result(proof.Passed, proof.Skipped)}},
+		{name: "Edge: a broken test is for the test suite", results: []proof.Result{result(proof.Passed, proof.Failed)}},
+		{name: "Error: one unproven test among proven ones", results: []proof.Result{result(proof.Failed, proof.Passed), result(proof.Passed, proof.Passed)}, want: true},
+		{name: "Happy path: every test proves the change", results: []proof.Result{result(proof.Failed, proof.Passed)}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, proof.Blocks(tc.results))
 		})
 	}
 }

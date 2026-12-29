@@ -315,9 +315,18 @@ jobs:
           push: false
           cache-from: type=gha,scope=${{ matrix.name }}
 
+  proof:
+    name: test proof
+    needs: changes
+    if: needs.changes.outputs.go == 'true'
+    permissions:
+      contents: read
+      pull-requests: write
+    uses: ./.github/workflows/proof.yml
+
   gate:
     name: ${{ github.base_ref == 'main' && 'gate' || 'gate (stacked)' }}
-    needs: [changes, go-lint, go-race, go-test-nodb, web-quality, web-e2e, images-build]
+    needs: [changes, go-lint, go-race, go-test-nodb, web-quality, web-e2e, images-build, proof]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -356,7 +365,7 @@ jobs:
         env:
           NEEDS: ${{ toJSON(needs) }}
           SKIPPABLE: >-
-            ${{ needs.changes.outputs.go == 'false' && 'go-lint go-race go-test-nodb' || '' }}
+            ${{ needs.changes.outputs.go == 'false' && 'go-lint go-race go-test-nodb proof' || '' }}
             ${{ needs.changes.outputs.web == 'false' && 'web-quality web-e2e' || '' }}
             ${{ needs.changes.outputs.images == 'false' && 'images-build' || '' }}
         run: go run ./scripts/ci/cmd/gate-check

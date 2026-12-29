@@ -175,11 +175,10 @@ resolved client address. There is no update or delete path; boot indexes
   by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
   first two; both gates still run, and a human PR missing either check still
   fails.
-- `.github/workflows/proof.yml` — report only, outside both required checks:
-  `scripts/ci/cmd/proof-report` runs each new or changed Go test on the merge
-  base (with the branch's test files) and on the branch, and posts one comment
-  on the pull request. Only the job that comments can write, and it checks out
-  nothing. A test that uses a new symbol is `inconclusive`.
+- `.github/workflows/proof.yml` — called by `ci.yml` for Go changes, feeds `gate`:
+  `proof-report` runs each changed Go test on the merge base and the branch. One
+  that passes on both blocks; `no-tests:refactor` plus a re-run lifts it. A new
+  symbol makes its package's tests `inconclusive`, which pass; web tests are not run.
 - `.github/workflows/risk.yml` — labels each pull request `risk:high` or
   `risk:low` through `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
   sensitive areas. It runs on `pull_request_target`, so the base branch decides,
