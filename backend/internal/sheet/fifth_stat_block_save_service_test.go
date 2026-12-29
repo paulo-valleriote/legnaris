@@ -145,7 +145,7 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 	t.Run("Happy path: a PATCH of an unrelated field and of the action saves on the old sheet", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
 		svc := limitsSheetService(t, repo, dags)
 
 		saved, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
@@ -163,8 +163,8 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 		var written map[string]any
-		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).RunAndReturn(
-			func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, stored.Version, mock.Anything).RunAndReturn(
+			func(_ context.Context, _, _ string, _ int64, updates map[string]any) (int64, error) {
 				written = updates
 				return stored.Version + 1, nil
 			}).Once()
@@ -275,7 +275,7 @@ func TestFifthStatBlockSaveLimits(t *testing.T) {
 			repo := mocks.NewMockRepository(t)
 			repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 			if !tc.wantErr {
-				repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
+				repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
 			}
 			svc := limitsSheetService(t, repo, dags)
 			_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
@@ -306,7 +306,7 @@ func TestFifthStatBlockSaveDCRecalculates(t *testing.T) {
 	t.Run("Happy path: a challenge rating change recalculates saveDC in preview and save", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Twice()
-		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
 		svc := limitsSheetService(t, repo, dags)
 		cmd := sheet.PartialUpdateSheetCommand{
 			SheetID: stored.ID, OwnerID: ownerUserID,
@@ -325,7 +325,7 @@ func TestFifthStatBlockSaveDCRecalculates(t *testing.T) {
 	t.Run("Happy path: an ability change recalculates saveDC in preview and save", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Twice()
-		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, stored.Version, mock.Anything).Return(stored.Version+1, nil).Once()
 		svc := limitsSheetService(t, repo, dags)
 		cmd := sheet.PartialUpdateSheetCommand{
 			SheetID: stored.ID, OwnerID: ownerUserID,

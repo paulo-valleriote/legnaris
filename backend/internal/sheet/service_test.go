@@ -136,7 +136,7 @@ func TestService_PartialUpdate(t *testing.T) {
 					Once()
 
 				m.EXPECT().
-					PartialUpdate(context.Background(), sheetID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+					PartialUpdate(context.Background(), sheetID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 						data, ok := update["data"].(map[string]any)
 						if !ok {
 							return false
@@ -177,7 +177,7 @@ func TestService_PartialUpdate(t *testing.T) {
 					Once()
 
 				m.EXPECT().
-					PartialUpdate(context.Background(), sheetID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+					PartialUpdate(context.Background(), sheetID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 						data, ok := update["data"].(map[string]any)
 						if !ok {
 							return false
@@ -273,7 +273,7 @@ func TestService_PartialUpdate(t *testing.T) {
 					Once()
 
 				m.EXPECT().
-					PartialUpdate(context.Background(), sheetID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+					PartialUpdate(context.Background(), sheetID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 						data, ok := update["data"].(map[string]any)
 						if !ok {
 							return false
@@ -367,7 +367,7 @@ func TestService_PartialUpdate_NoOpDeltaPersistsAndReturnsEmptyCascade(t *testin
 		Return(stored, nil).
 		Once()
 	mockRepo.EXPECT().
-		PartialUpdate(context.Background(), updateSheetID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+		PartialUpdate(context.Background(), updateSheetID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 			data, ok := update["data"].(map[string]any)
 			if !ok {
 				return false
@@ -526,7 +526,7 @@ func TestService_PartialUpdate_ExclusiveGroups(t *testing.T) {
 
 			if tc.expectStore {
 				mockRepo.EXPECT().
-					PartialUpdate(context.Background(), sheetID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+					PartialUpdate(context.Background(), sheetID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 						data, ok := update["data"].(map[string]any)
 						if !ok {
 							return false
@@ -696,7 +696,7 @@ func TestService_Preview(t *testing.T) {
 
 		patchRepo := mocks.NewMockRepository(t)
 		patchRepo.EXPECT().FetchByID(ctx, updateSheetID).Return(storedSheet(), nil).Once()
-		patchRepo.EXPECT().PartialUpdate(ctx, updateSheetID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+		patchRepo.EXPECT().PartialUpdate(ctx, updateSheetID, mock.Anything, int64(0), mock.Anything).Return(int64(1), nil).Once()
 		patchSvc := sheet.NewService(patchRepo, templatemocks.NewMockService(t), dagCache, testLog, events.NoOp{})
 
 		delta := map[string]any{"stats": map[string]any{"dexterity": 16.0}}
@@ -1765,7 +1765,7 @@ func TestService_OwnershipGuardOnRecalculation(t *testing.T) {
 
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(context.Background(), updateSheetID).Return(owned, nil).Once()
-		repo.EXPECT().PartialUpdate(context.Background(), updateSheetID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+		repo.EXPECT().PartialUpdate(context.Background(), updateSheetID, mock.Anything, int64(0), mock.Anything).Return(int64(1), nil).Once()
 		svc := sheet.NewService(repo, templatemocks.NewMockService(t), dagCache, testLog, events.NoOp{}, limitOpts(t))
 
 		cascades, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
@@ -1782,7 +1782,7 @@ func TestService_Delete(t *testing.T) {
 	t.Run("Happy path: the owner's sheet is deleted", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(context.Background(), updateSheetID).Return(owned, nil).Once()
-		repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(nil).Once()
+		repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, ownerUserID).Return(nil).Once()
 		repo.EXPECT().ReleaseSlot(mock.Anything, ownerUserID, plan.SheetKind("")).Return(nil).Once()
 
 		svc := sheet.NewService(repo, templatemocks.NewMockService(t), sheettest.DAGMap{}, testLog, events.NoOp{}, limitOpts(t))

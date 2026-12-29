@@ -35,7 +35,7 @@ func deletePublishService(t *testing.T, repo *mocks.MockRepository, cleaner shee
 	t.Helper()
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).
 		Return(&sheet.Sheet{ID: updateSheetID, OwnerID: ownerUserID, Kind: plan.KindNPC}, nil).Once()
-	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(nil).Maybe()
+	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(nil).Maybe()
 	return sheet.NewService(repo, templatemocks.NewMockService(t), sheettest.DAGMap{}, testLog, events.NoOp{},
 		sheet.WithPlanLimits(planFor(t, ownerUserID, plan.Free), tx),
 		sheet.WithLinkCleaner(cleaner),

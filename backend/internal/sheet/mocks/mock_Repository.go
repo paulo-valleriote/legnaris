@@ -129,17 +129,17 @@ func (_c *MockRepository_Create_Call) RunAndReturn(run func(context.Context, *sh
 	return _c
 }
 
-// DeleteByID provides a mock function with given fields: ctx, id
-func (_m *MockRepository) DeleteByID(ctx context.Context, id string) error {
-	ret := _m.Called(ctx, id)
+// DeleteByID provides a mock function with given fields: ctx, id, ownerID
+func (_m *MockRepository) DeleteByID(ctx context.Context, id string, ownerID string) error {
+	ret := _m.Called(ctx, id, ownerID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for DeleteByID")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(context.Context, string) error); ok {
-		r0 = rf(ctx, id)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) error); ok {
+		r0 = rf(ctx, id, ownerID)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -155,13 +155,14 @@ type MockRepository_DeleteByID_Call struct {
 // DeleteByID is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
-func (_e *MockRepository_Expecter) DeleteByID(ctx interface{}, id interface{}) *MockRepository_DeleteByID_Call {
-	return &MockRepository_DeleteByID_Call{Call: _e.mock.On("DeleteByID", ctx, id)}
+//   - ownerID string
+func (_e *MockRepository_Expecter) DeleteByID(ctx interface{}, id interface{}, ownerID interface{}) *MockRepository_DeleteByID_Call {
+	return &MockRepository_DeleteByID_Call{Call: _e.mock.On("DeleteByID", ctx, id, ownerID)}
 }
 
-func (_c *MockRepository_DeleteByID_Call) Run(run func(ctx context.Context, id string)) *MockRepository_DeleteByID_Call {
+func (_c *MockRepository_DeleteByID_Call) Run(run func(ctx context.Context, id string, ownerID string)) *MockRepository_DeleteByID_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
 	})
 	return _c
 }
@@ -171,7 +172,7 @@ func (_c *MockRepository_DeleteByID_Call) Return(_a0 error) *MockRepository_Dele
 	return _c
 }
 
-func (_c *MockRepository_DeleteByID_Call) RunAndReturn(run func(context.Context, string) error) *MockRepository_DeleteByID_Call {
+func (_c *MockRepository_DeleteByID_Call) RunAndReturn(run func(context.Context, string, string) error) *MockRepository_DeleteByID_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -294,9 +295,9 @@ func (_c *MockRepository_FetchByOwnerID_Call) RunAndReturn(run func(context.Cont
 	return _c
 }
 
-// LinkCampaign provides a mock function with given fields: ctx, id, expectedCampaignID, campaignID
-func (_m *MockRepository) LinkCampaign(ctx context.Context, id string, expectedCampaignID *string, campaignID string) (bool, error) {
-	ret := _m.Called(ctx, id, expectedCampaignID, campaignID)
+// LinkCampaign provides a mock function with given fields: ctx, id, ownerID, expectedCampaignID, campaignID
+func (_m *MockRepository) LinkCampaign(ctx context.Context, id string, ownerID string, expectedCampaignID *string, campaignID string) (bool, error) {
+	ret := _m.Called(ctx, id, ownerID, expectedCampaignID, campaignID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for LinkCampaign")
@@ -304,17 +305,17 @@ func (_m *MockRepository) LinkCampaign(ctx context.Context, id string, expectedC
 
 	var r0 bool
 	var r1 error
-	if rf, ok := ret.Get(0).(func(context.Context, string, *string, string) (bool, error)); ok {
-		return rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, *string, string) (bool, error)); ok {
+		return rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	}
-	if rf, ok := ret.Get(0).(func(context.Context, string, *string, string) bool); ok {
-		r0 = rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, *string, string) bool); ok {
+		r0 = rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 
-	if rf, ok := ret.Get(1).(func(context.Context, string, *string, string) error); ok {
-		r1 = rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, *string, string) error); ok {
+		r1 = rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -330,15 +331,16 @@ type MockRepository_LinkCampaign_Call struct {
 // LinkCampaign is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
+//   - ownerID string
 //   - expectedCampaignID *string
 //   - campaignID string
-func (_e *MockRepository_Expecter) LinkCampaign(ctx interface{}, id interface{}, expectedCampaignID interface{}, campaignID interface{}) *MockRepository_LinkCampaign_Call {
-	return &MockRepository_LinkCampaign_Call{Call: _e.mock.On("LinkCampaign", ctx, id, expectedCampaignID, campaignID)}
+func (_e *MockRepository_Expecter) LinkCampaign(ctx interface{}, id interface{}, ownerID interface{}, expectedCampaignID interface{}, campaignID interface{}) *MockRepository_LinkCampaign_Call {
+	return &MockRepository_LinkCampaign_Call{Call: _e.mock.On("LinkCampaign", ctx, id, ownerID, expectedCampaignID, campaignID)}
 }
 
-func (_c *MockRepository_LinkCampaign_Call) Run(run func(ctx context.Context, id string, expectedCampaignID *string, campaignID string)) *MockRepository_LinkCampaign_Call {
+func (_c *MockRepository_LinkCampaign_Call) Run(run func(ctx context.Context, id string, ownerID string, expectedCampaignID *string, campaignID string)) *MockRepository_LinkCampaign_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(*string), args[3].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*string), args[4].(string))
 	})
 	return _c
 }
@@ -348,7 +350,7 @@ func (_c *MockRepository_LinkCampaign_Call) Return(_a0 bool, _a1 error) *MockRep
 	return _c
 }
 
-func (_c *MockRepository_LinkCampaign_Call) RunAndReturn(run func(context.Context, string, *string, string) (bool, error)) *MockRepository_LinkCampaign_Call {
+func (_c *MockRepository_LinkCampaign_Call) RunAndReturn(run func(context.Context, string, string, *string, string) (bool, error)) *MockRepository_LinkCampaign_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -472,9 +474,9 @@ func (_c *MockRepository_ListByOwnerKind_Call) RunAndReturn(run func(context.Con
 	return _c
 }
 
-// PartialUpdate provides a mock function with given fields: ctx, id, expectedVersion, dbUpdates
-func (_m *MockRepository) PartialUpdate(ctx context.Context, id string, expectedVersion int64, dbUpdates map[string]any) (int64, error) {
-	ret := _m.Called(ctx, id, expectedVersion, dbUpdates)
+// PartialUpdate provides a mock function with given fields: ctx, id, ownerID, expectedVersion, dbUpdates
+func (_m *MockRepository) PartialUpdate(ctx context.Context, id string, ownerID string, expectedVersion int64, dbUpdates map[string]any) (int64, error) {
+	ret := _m.Called(ctx, id, ownerID, expectedVersion, dbUpdates)
 
 	if len(ret) == 0 {
 		panic("no return value specified for PartialUpdate")
@@ -482,17 +484,17 @@ func (_m *MockRepository) PartialUpdate(ctx context.Context, id string, expected
 
 	var r0 int64
 	var r1 error
-	if rf, ok := ret.Get(0).(func(context.Context, string, int64, map[string]any) (int64, error)); ok {
-		return rf(ctx, id, expectedVersion, dbUpdates)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, int64, map[string]any) (int64, error)); ok {
+		return rf(ctx, id, ownerID, expectedVersion, dbUpdates)
 	}
-	if rf, ok := ret.Get(0).(func(context.Context, string, int64, map[string]any) int64); ok {
-		r0 = rf(ctx, id, expectedVersion, dbUpdates)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, int64, map[string]any) int64); ok {
+		r0 = rf(ctx, id, ownerID, expectedVersion, dbUpdates)
 	} else {
 		r0 = ret.Get(0).(int64)
 	}
 
-	if rf, ok := ret.Get(1).(func(context.Context, string, int64, map[string]any) error); ok {
-		r1 = rf(ctx, id, expectedVersion, dbUpdates)
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, int64, map[string]any) error); ok {
+		r1 = rf(ctx, id, ownerID, expectedVersion, dbUpdates)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -508,15 +510,16 @@ type MockRepository_PartialUpdate_Call struct {
 // PartialUpdate is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
+//   - ownerID string
 //   - expectedVersion int64
 //   - dbUpdates map[string]any
-func (_e *MockRepository_Expecter) PartialUpdate(ctx interface{}, id interface{}, expectedVersion interface{}, dbUpdates interface{}) *MockRepository_PartialUpdate_Call {
-	return &MockRepository_PartialUpdate_Call{Call: _e.mock.On("PartialUpdate", ctx, id, expectedVersion, dbUpdates)}
+func (_e *MockRepository_Expecter) PartialUpdate(ctx interface{}, id interface{}, ownerID interface{}, expectedVersion interface{}, dbUpdates interface{}) *MockRepository_PartialUpdate_Call {
+	return &MockRepository_PartialUpdate_Call{Call: _e.mock.On("PartialUpdate", ctx, id, ownerID, expectedVersion, dbUpdates)}
 }
 
-func (_c *MockRepository_PartialUpdate_Call) Run(run func(ctx context.Context, id string, expectedVersion int64, dbUpdates map[string]any)) *MockRepository_PartialUpdate_Call {
+func (_c *MockRepository_PartialUpdate_Call) Run(run func(ctx context.Context, id string, ownerID string, expectedVersion int64, dbUpdates map[string]any)) *MockRepository_PartialUpdate_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(int64), args[3].(map[string]any))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(int64), args[4].(map[string]any))
 	})
 	return _c
 }
@@ -526,7 +529,7 @@ func (_c *MockRepository_PartialUpdate_Call) Return(_a0 int64, _a1 error) *MockR
 	return _c
 }
 
-func (_c *MockRepository_PartialUpdate_Call) RunAndReturn(run func(context.Context, string, int64, map[string]any) (int64, error)) *MockRepository_PartialUpdate_Call {
+func (_c *MockRepository_PartialUpdate_Call) RunAndReturn(run func(context.Context, string, string, int64, map[string]any) (int64, error)) *MockRepository_PartialUpdate_Call {
 	_c.Call.Return(run)
 	return _c
 }
@@ -744,17 +747,17 @@ func (_c *MockRepository_UnlinkOwnerCampaign_Call) RunAndReturn(run func(context
 	return _c
 }
 
-// UpdateLayout provides a mock function with given fields: ctx, id, layout
-func (_m *MockRepository) UpdateLayout(ctx context.Context, id string, layout *sheet.Layout) error {
-	ret := _m.Called(ctx, id, layout)
+// UpdateLayout provides a mock function with given fields: ctx, id, ownerID, layout
+func (_m *MockRepository) UpdateLayout(ctx context.Context, id string, ownerID string, layout *sheet.Layout) error {
+	ret := _m.Called(ctx, id, ownerID, layout)
 
 	if len(ret) == 0 {
 		panic("no return value specified for UpdateLayout")
 	}
 
 	var r0 error
-	if rf, ok := ret.Get(0).(func(context.Context, string, *sheet.Layout) error); ok {
-		r0 = rf(ctx, id, layout)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, *sheet.Layout) error); ok {
+		r0 = rf(ctx, id, ownerID, layout)
 	} else {
 		r0 = ret.Error(0)
 	}
@@ -770,14 +773,15 @@ type MockRepository_UpdateLayout_Call struct {
 // UpdateLayout is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
+//   - ownerID string
 //   - layout *sheet.Layout
-func (_e *MockRepository_Expecter) UpdateLayout(ctx interface{}, id interface{}, layout interface{}) *MockRepository_UpdateLayout_Call {
-	return &MockRepository_UpdateLayout_Call{Call: _e.mock.On("UpdateLayout", ctx, id, layout)}
+func (_e *MockRepository_Expecter) UpdateLayout(ctx interface{}, id interface{}, ownerID interface{}, layout interface{}) *MockRepository_UpdateLayout_Call {
+	return &MockRepository_UpdateLayout_Call{Call: _e.mock.On("UpdateLayout", ctx, id, ownerID, layout)}
 }
 
-func (_c *MockRepository_UpdateLayout_Call) Run(run func(ctx context.Context, id string, layout *sheet.Layout)) *MockRepository_UpdateLayout_Call {
+func (_c *MockRepository_UpdateLayout_Call) Run(run func(ctx context.Context, id string, ownerID string, layout *sheet.Layout)) *MockRepository_UpdateLayout_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(*sheet.Layout))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*sheet.Layout))
 	})
 	return _c
 }
@@ -787,7 +791,7 @@ func (_c *MockRepository_UpdateLayout_Call) Return(_a0 error) *MockRepository_Up
 	return _c
 }
 
-func (_c *MockRepository_UpdateLayout_Call) RunAndReturn(run func(context.Context, string, *sheet.Layout) error) *MockRepository_UpdateLayout_Call {
+func (_c *MockRepository_UpdateLayout_Call) RunAndReturn(run func(context.Context, string, string, *sheet.Layout) error) *MockRepository_UpdateLayout_Call {
 	_c.Call.Return(run)
 	return _c
 }

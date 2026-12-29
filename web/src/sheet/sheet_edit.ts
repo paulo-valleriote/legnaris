@@ -850,8 +850,17 @@ export function createSheetEditStore(seed: SheetEditSeed, deps: SheetEditDeps): 
 
       const writes = new Map<string, unknown>();
       for (const path of flattenPaths(draft.delta)) {
-        if (isWritablePath(path)) {
-          writes.set(path, readPath(draft.delta, path));
+        if (!isWritablePath(path)) {
+          continue;
+        }
+        const value = readPath(draft.delta, path);
+        if (schemaForPath(path)?.type !== 'number' || typeof value !== 'string') {
+          writes.set(path, value);
+          continue;
+        }
+        const parsed = Number(value.trim());
+        if (value.trim() !== '' && Number.isFinite(parsed)) {
+          writes.set(path, parsed);
         }
       }
       if (writes.size > 0) {

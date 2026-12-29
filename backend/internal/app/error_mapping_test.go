@@ -757,7 +757,7 @@ func TestErrorMapping_PatchVersionConflictReturns409(t *testing.T) {
 	t.Run("Error: a lost race returns 409 CONFLICT with Retry-After and no internal retry", func(t *testing.T) {
 		mockRepo := mocks.NewMockRepository(t)
 		mockRepo.EXPECT().FetchByID(mock.Anything, sheetStubID).Return(storedSheet(0), nil).Once()
-		mockRepo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, int64(0), mock.Anything).Return(0, sheeterr.ErrVersionConflict).Once()
+		mockRepo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, mock.Anything, int64(0), mock.Anything).Return(0, sheeterr.ErrVersionConflict).Once()
 
 		h, _ := newSheetErrorRouter(t, mockRepo, newErrorTestDAG(t))
 
