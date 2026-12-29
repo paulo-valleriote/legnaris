@@ -84,3 +84,25 @@ modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency 
 record mentions an Initiative bonus. Empty feature text is exposed by
 `CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
 catalog stores no feature prose.
+
+### Telemetry and circuit breaker
+
+Every provider call records `legnaris_gen_ai_client_operation_duration_seconds`,
+`legnaris_gen_ai_client_token_usage` and, on success, the provider-reported cost.
+The worker labels them by the response model and prompt version, never by sheet,
+user or generation, so the series stay bounded.
+Tokens come from the provider's `usage.prompt_tokens` and `usage.completion_tokens`;
+cost is the `usage.cost` the provider returns, and a response without it increments
+`legnaris_gen_ai_cost_unknown_total` instead of adding zero. Invalid outputs and the
+schema retries scheduled after them have their own counters, so their share is
+readable against the successful calls. The circuit breaker opens after
+`LLM_BREAKER_THRESHOLD` consecutive outages (default 5), admits one probe after
+`LLM_BREAKER_PROBE_INTERVAL` (default 60 s) and closes on its success; while open,
+generation fails fast with `provider_unavailable`. It exports
+`legnaris_gen_ai_breaker_open` and `legnaris_gen_ai_breaker_opened_total`. The
+dashboard is `deploy/grafana/dashboards/llm-generation.json`, provisioned by both the
+production stack and the dev observability stack.
+
+`MongoStore.ListBySheet(sheetID, from, to)` returns the non-user-facing documents for
+a Sheet and period; the compound sparse index `{sheet_id, created_at}` backs it. `GET
+/generations/{id}` and the rest of the user surface never expose either field.
