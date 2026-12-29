@@ -10,7 +10,7 @@
 
 **A living 5E character sheet for players at the table.** Change one value and the rest follows: you read, roll and update your character mid-play without doing arithmetic.
 
-**Live demo:** [legnaris.paulovalleriote.io/demo](https://legnaris.paulovalleriote.io/demo), no account needed.
+**Live demo:** [legnaris.paulovalleriote.io/demo](https://legnaris.paulovalleriote.io/demo), no account required.
 
 <p align="center"><img src="docs/assets/hld.png" alt="High-level design: the player uses an installable React web app that talks to a Go API. The API stores sheets and pending work in MongoDB. A relay and a worker pick up that work through RabbitMQ, send sign-up codes with Resend and send generation prompts to OpenRouter. The services run with Docker Compose on one VPS." width="100%"></p>
 
