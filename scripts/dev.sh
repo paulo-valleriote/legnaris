@@ -11,7 +11,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/dev-env.sh
 . scripts/dev-env.sh
-dev_env "$(pwd -P)" || exit 1
+copy_dir=$(pwd -P)
+readonly copy_dir
+dev_env "$copy_dir" || exit 1
 
 readonly MONGO_CONTAINER MONGO_KEYFILE_VOLUME MONGO_PORT RABBIT_CONTAINER RABBIT_PORT API_PORT WEB_PORT
 readonly MONGO_IMAGE="mongo:7.0"
@@ -44,6 +46,18 @@ die() {
 
 require() {
 	command -v "$1" >/dev/null 2>&1 || die "'$1' is required but not installed"
+}
+
+# refuse_foreign_stack stops before anything is removed when a running container
+# of this name was started from another folder, a second clone for example. It
+# runs before the EXIT trap, which would remove that stack.
+refuse_foreign_stack() {
+	local container owner
+	for container in "$MONGO_CONTAINER" "$RABBIT_CONTAINER"; do
+		owner=$(docker inspect -f '{{index .Config.Labels "legnaris.dev.dir"}}' "$container" 2>/dev/null || true)
+		[ -z "$owner" ] || [ "$owner" = "$copy_dir" ] \
+			|| die "$container belongs to the stack of $owner; set DEV_INSTANCE=<name> to run both, or remove it: docker rm -fv $container"
+	done
 }
 
 # shellcheck disable=SC2329 # invoked through the EXIT trap
@@ -82,7 +96,7 @@ start_mongo() {
 		/provision/keyfile.sh /etc/mongo-keyfile >/dev/null || die "could not provision the MongoDB keyfile"
 
 	log "starting a clean MongoDB replica set on :$MONGO_PORT"
-	docker run -d --rm --name "$MONGO_CONTAINER" -p "$MONGO_PORT:$MONGO_PORT" \
+	docker run -d --rm --name "$MONGO_CONTAINER" --label "legnaris.dev.dir=$copy_dir" -p "$MONGO_PORT:$MONGO_PORT" \
 		-v "$MONGO_KEYFILE_VOLUME:/etc/mongo-keyfile:ro" \
 		-v "$PWD/deploy/mongodb:/provision:ro" \
 		"$MONGO_IMAGE" --replSet rs0 --keyFile /etc/mongo-keyfile/keyfile --port "$MONGO_PORT" >/dev/null
@@ -109,7 +123,7 @@ start_mongo() {
 start_broker() {
 	docker rm -fv "$RABBIT_CONTAINER" >/dev/null 2>&1 || true
 	log "starting a clean RabbitMQ on :$RABBIT_PORT"
-	docker run -d --rm --name "$RABBIT_CONTAINER" \
+	docker run -d --rm --name "$RABBIT_CONTAINER" --label "legnaris.dev.dir=$copy_dir" \
 		-e "RABBITMQ_DEFAULT_USER=$RABBIT_USER" \
 		-e "RABBITMQ_DEFAULT_PASS=$RABBIT_PASSWORD" \
 		-p "$RABBIT_PORT:5672" "$RABBIT_IMAGE" >/dev/null
@@ -171,6 +185,7 @@ require node
 require npm
 
 if [ "${LOCAL_AI:-0}" = 1 ]; then enable_local_ai; fi
+refuse_foreign_stack
 
 trap cleanup EXIT
 trap 'exit 130' INT TERM

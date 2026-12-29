@@ -120,9 +120,10 @@ dev-server CSP from those values, so nothing else needs editing.
 ### Two working copies at once
 
 A linked git worktree gets its own containers, volume and ports, so `make dev` in
-it leaves the main checkout running. `make dev` prints the addresses. **A second
-clone is not detected:** without `DEV_INSTANCE`, its `make dev` removes the first
-stack's containers. Give `make dev-paid` the same `DEV_INSTANCE`. Stopping one
+it leaves the main checkout running. `make dev` prints the addresses. A second
+clone is not named automatically: while the first stack runs, its `make dev` stops
+with the folder that owns the containers. Set `DEV_INSTANCE` there, and give
+`make dev-paid` the same value. Stopping one
 copy removes only its own containers and volume.
 
 | Variable | Purpose |
@@ -134,8 +135,8 @@ copy removes only its own containers and volume.
 - Cookies on `localhost` ignore the port: in one browser profile, signing in to
   one copy replaces the session of the other. Use a second profile or a private
   window.
-- `make dev-db` and `make dev-observability` are not per copy. `make loadtest`
-  and `make loadtest-seed` target port 8080: in a worktree, pass `BASE_URL`.
+- `make loadtest` and `make loadtest-seed` target the API of the copy they run in.
+  `make dev-db` and `make dev-observability` are not per copy.
 - Two copies can draw the same ports (about 1 chance in 89); the second then
   fails to start, and `DEV_INSTANCE` picks another set.
 

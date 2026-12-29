@@ -190,6 +190,74 @@ func TestASymlinkedWorktreeKeepsItsIdentity(t *testing.T) {
 	assert.Equal(t, containers[0], containers[1], "Edge: the real path names the copy")
 }
 
+func TestDevRefusesAStackStartedElsewhere(t *testing.T) {
+	root := workingCopy(t, "legnaris", false)
+	real, err := filepath.EvalSymlinks(root)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name    string
+		owner   string
+		refused bool
+	}{
+		{name: "Edge: an unlabelled container is replaced", owner: ""},
+		{name: "Edge: a container this folder started is replaced", owner: real},
+		{name: "Error: a container of another folder is left alone", owner: "/elsewhere/my clone", refused: true},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			path, calls := stubs(t)
+			dir, _, _ := strings.Cut(strings.TrimPrefix(path, "PATH="), string(os.PathListSeparator))
+			docker := "#!/bin/sh\necho \"$*\" >>\"" + calls + "\"\n[ \"$1\" = inspect ] && echo '" + tc.owner + "'\nexit 0\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "docker"), []byte(docker), 0o755))
+
+			output, err := bash(t, []string{path}, filepath.Join(root, "scripts", "dev.sh"))
+			require.Error(t, err, output)
+			data, err := os.ReadFile(calls)
+			require.NoError(t, err, output)
+
+			if tc.refused {
+				assert.Contains(t, output, "belongs to the stack of /elsewhere/my clone")
+				assert.NotContains(t, string(data), "rm ")
+				assert.NotContains(t, string(data), "run ")
+				return
+			}
+			assert.Contains(t, string(data), "--label legnaris.dev.dir="+real+" ", output)
+		})
+	}
+}
+
+func TestLoadTestsTargetTheCopyTheyRunIn(t *testing.T) {
+	tests := []struct {
+		name   string
+		env    []string
+		target string
+		want   string
+	}{
+		{name: "Edge: an explicit BASE_URL wins", env: []string{"DEV_INSTANCE=b", "BASE_URL=http://api.test"}, target: "loadtest", want: "BASE_URL=http://api.test "},
+		{name: "Happy path: the main checkout", target: "loadtest-seed", want: "BASE_URL=http://localhost:8080 "},
+		{name: "Happy path: a named copy", env: []string{"DEV_INSTANCE=b", "PORT=9000"}, target: "loadtest", want: "BASE_URL=http://localhost:9000 "},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := workingCopy(t, "legnaris", false)
+			makefile, err := os.ReadFile(filepath.Join("..", "..", "..", "Makefile"))
+			require.NoError(t, err)
+			require.NoError(t, os.WriteFile(filepath.Join(root, "Makefile"), makefile, 0o644))
+			path, calls := stubs(t)
+
+			cmd := exec.CommandContext(context.Background(), "make", "-C", root, tc.target)
+			cmd.Env = append([]string{path, "TMPDIR=" + t.TempDir()}, tc.env...)
+			output, err := cmd.CombinedOutput()
+			require.NoError(t, err, string(output))
+			data, err := os.ReadFile(calls)
+			require.NoError(t, err)
+
+			assert.Contains(t, string(data), tc.want)
+		})
+	}
+}
+
 func TestDevPaidUsesTheContainerAndPortOfItsCopy(t *testing.T) {
 	path, calls := stubs(t)
 	output, err := bash(t, []string{path, "DEV_INSTANCE=b"}, filepath.Join(workingCopy(t, "legnaris", false), "scripts", "dev-paid.sh"), "you@example.com")
