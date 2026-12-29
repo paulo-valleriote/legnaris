@@ -332,6 +332,15 @@ func TestInitVariablesScopedRateLimits(t *testing.T) {
 			defaultWindow:  time.Minute,
 		},
 		{
+			name:           "Happy path: campaign join password",
+			attemptsKey:    "CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_ATTEMPTS",
+			windowKey:      "CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_WINDOW",
+			attempts:       func(v Variables) int { return v.CampaignJoinPasswordRateLimitAttempts },
+			window:         func(v Variables) time.Duration { return v.CampaignJoinPasswordRateLimitWindow },
+			defaultAttempt: 50,
+			defaultWindow:  10 * time.Minute,
+		},
+		{
 			name:           "Happy path: user",
 			attemptsKey:    "USER_RATE_LIMIT_ATTEMPTS",
 			windowKey:      "USER_RATE_LIMIT_WINDOW",

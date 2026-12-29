@@ -411,14 +411,13 @@ func (m *Manager) dropSubscriptionLocked(client *Client, campaignID string) {
 }
 
 func (m *Manager) remove(client *Client) {
+	m.mu.Lock()
 	client.subsMu.RLock()
 	campaignIDs := make([]string, 0, len(client.subs))
 	for campaignID := range client.subs {
 		campaignIDs = append(campaignIDs, campaignID)
 	}
 	client.subsMu.RUnlock()
-
-	m.mu.Lock()
 	delete(m.clients, client)
 	if clients := m.byUser[client.userID]; clients != nil {
 		delete(clients, client)
