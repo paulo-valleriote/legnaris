@@ -2,7 +2,7 @@
 
 ## Work flow
 
-1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it.
+1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it. Move it to In Progress when work starts.
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
@@ -26,12 +26,12 @@ Ask too when the card does not say what is wanted or how it will be proved (`Wan
 
 ## Scorecard
 
-When a pull request is merged or closed, comment on its card, in one entry:
+When the owner reports a merge or a closure, and before starting a new card, comment one entry on each card whose pull request was merged or closed without one:
 
-- **Outcome:** `merged` or `discarded`, the pull request number, and `reverted: yes` or `no` (edit the entry if it is reverted later).
+- **Outcome:** `merged` or `discarded`, the pull request number, and `reverted: yes` or `no` (edit the entry when a revert or another failure shows up later).
 - **Owner interventions:** how many times the owner had to decide, correct or act by hand, and on what.
-- **Cost:** model, changed lines, review rounds and hours from In Progress to merge.
-- **Failure:** `none`, or what failed (red `main`, revert, defect found after merge, owner correction), the step that should have caught it, and the test, risk rule or agent rule added there.
+- **Cost:** model, changed lines, review rounds and hours from In Progress to merge or closure.
+- **Failure:** `none`, or what failed (red `main`, revert, defect found after merge, owner correction), and the step that should have caught it. Add the test, risk rule or agent rule to that step, on a card of its own, and name it here.
 
 ## Commands
 
