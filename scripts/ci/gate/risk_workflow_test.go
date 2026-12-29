@@ -1,0 +1,49 @@
+package gate_test
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
+)
+
+func TestRiskWorkflow(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "risk.yml"))
+	require.NoError(t, err)
+	var doc scopedWorkflow
+	require.NoError(t, yaml.Unmarshal(raw, &doc))
+	job := doc.Jobs["label"]
+
+	tests := []struct {
+		name  string
+		check func(t *testing.T)
+	}{
+		{name: "Edge: the pull request is never checked out", check: func(t *testing.T) {
+			assert.NotContains(t, string(raw), "pull_request.head")
+			for _, step := range job.Steps {
+				assert.NotContains(t, step.With, "ref")
+				assert.NotContains(t, step.With, "repository")
+				assert.NotContains(t, step.Run, "${{")
+			}
+		}},
+		{name: "Edge: the only write permission is on pull requests", check: func(t *testing.T) {
+			assert.Empty(t, doc.Permissions)
+			assert.Equal(t, map[string]string{"contents": "read", "pull-requests": "write"}, job.Permissions)
+		}},
+		{name: "Happy path: the classifier of the base branch runs", check: func(t *testing.T) {
+			assert.Contains(t, readWorkflow(t, "risk.yml").On, "pull_request_target")
+			var script string
+			for _, step := range job.Steps {
+				script += step.Run
+			}
+			assert.Contains(t, script, "go run ./scripts/ci/cmd/risk-label")
+		}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, tc.check)
+	}
+}

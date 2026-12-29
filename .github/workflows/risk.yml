@@ -1,0 +1,47 @@
+# Labels each pull request `risk:high` or `risk:low`. `pull_request_target` runs
+# this file and the classifier as they are on the base branch, so a pull request
+# cannot loosen them. It holds a write token: never check out or run anything
+# from the pull request here.
+name: Risk label
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited]
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: risk-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  label:
+    name: label the risk
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Label from the changed files
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files" --jq '.[] | {filename, previous_filename, status, deletions} | @json' > "$RUNNER_TEMP/files"
+          go run ./scripts/ci/cmd/risk-label < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/risk"
+          cat "$RUNNER_TEMP/risk" >> "$GITHUB_STEP_SUMMARY"
+          label=$(head -n 1 "$RUNNER_TEMP/risk")
+          gh api --method POST "repos/$REPOSITORY/issues/$NUMBER/labels" -f "labels[]=$label" --silent
+          for other in $(gh api "repos/$REPOSITORY/issues/$NUMBER/labels" --jq ".[].name | select(startswith(\"risk:\") and . != \"$label\")"); do
+            gh api --method DELETE "repos/$REPOSITORY/issues/$NUMBER/labels/$other" --silent
+          done
