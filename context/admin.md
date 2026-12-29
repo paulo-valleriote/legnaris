@@ -4,7 +4,8 @@
 
 The backoffice is the operator-only, API-only surface under `/admin/*`: read an
 account's plan, subscription and quotas, grant or revoke a comp, reset today's
-generation counter, queue a refund. Every write appends an `admin_audit` row.
+generation counter, queue a refund. Every write, and every read that finds a
+user, appends an `admin_audit` row.
 
 ## Why
 
@@ -38,7 +39,8 @@ generation counter, queue a refund. Every write appends an `admin_audit` row.
 The gate is the same for every route: an unmatched method or path, a missing or
 invalid bearer token, an id outside `ADMIN_USER_IDS` and a missing or deleting
 admin all answer `404 NOT_FOUND`. Only a store failure (500) and the per-user
-limiter (429) answer differently. Reads write no audit row.
+limiter (429) answer differently. A read that finds a user writes a `user.view`
+row after the view loads, and answers 500 if that insert fails.
 
 ```mermaid
 sequenceDiagram
@@ -112,7 +114,7 @@ normal access token in `Authorization: Bearer`, not the cookie session.
 
 | Status | Code | When |
 | --- | --- | --- |
-| 400 | `INVALID_REQUEST` | malformed id, blank reason, reason over 500 runes or with control/format characters, free or unknown plan, expiry under an hour ahead, missing or malformed e-mail |
+| 400 | `INVALID_REQUEST` | malformed id, blank reason, reason over 500 runes or with control/format characters, free or unknown plan, expiry under an hour or over 365 days ahead, missing or malformed e-mail |
 | 400 | `INVALID_JSON` / `UNKNOWN_FIELD` | unreadable body or unknown body field |
 | 404 | `NOT_FOUND` | bad or missing token, id outside the allow-list, missing or deleting admin, unknown user, no live comp, unknown `/admin` path, wrong method, any `OPTIONS` |
 | 409 | `CONFLICT` | target deleting, live subscription in `pending`/`active`/`past_due`, live subscription not a comp, comp changed concurrently |
@@ -120,7 +122,7 @@ normal access token in `Authorization: Bearer`, not the cookie session.
 | 429 | `RATE_LIMITED` | `/admin/*` shares the other user routes' per-user budget |
 | 500 | `INTERNAL_ERROR` | store, plan-sync or transaction failure; nothing committed |
 
-**Reason.** Mandatory on every write, trimmed, one to 500 runes, no control or
+**Reason.** Mandatory on every write (reads store it empty), trimmed, one to 500 runes, no control or
 format characters, stored verbatim.
 
 **View.** `user{id,email}`, `plan` from `users.plan` (the single source of truth),
@@ -130,14 +132,15 @@ remaining; AI generation is paid-only. The e-mail lookup tries the canonical
 lowercase address, then the parsed spelling.
 
 **Operations.** `planId` must be a real non-free plan and `expiresAt` at least one
-hour ahead; an expired comp is CAS-canceled before the new one is inserted.
+hour and at most 365 days (of 24 h) ahead (older comps are untouched); an expired comp is CAS-canceled before the new one is inserted.
 Revoke cancels the live comp immediately, and repeating it after a concurrent
 cancel still answers 200 with a fresh audit row. Quota reset deletes today's
 counter (idempotent). `override` skips only the refund window,
 never a second refund, a missing paid subscription or a comp.
 
 **Audit.** `_id` (UUID v7), `actor_user_id`, `action` (`comp.grant`,
-`comp.revoke`, `quota.reset`, `refund.request`), `target_user_id`, `payload`,
+`comp.revoke`, `quota.reset`, `refund.request`, `user.view`), `target_user_id`,
+`payload` (`user.view`: only the lookup, `id` or `email`),
 `reason`, `request_id`, `client_ip`, `created_at`. `request_id` is the
 server-generated `X-Request-ID` (a client value is ignored) and `client_ip` the
 resolved client address. There is no update or delete path; boot indexes
@@ -203,10 +206,6 @@ resolved client address. There is no update or delete path; boot indexes
 
 ## Known limits
 
-- The six routes are now live: the gate, the two reads, `quota/reset`, `comp`,
-  `comp/revoke` and `refund`; `refund` accepts `override` and `reason`, writes
-  `refund.request` and never overrides a used refund, a missing paid
-  subscription or a comp.
 - Production exposure still relies on the operator network; the per-admin
   step-up is implemented for every write with the single `admin_write` action.
   The controller consumes the grant only after the admin gate, request
@@ -215,8 +214,7 @@ resolved client address. There is no update or delete path; boot indexes
   comp-changed race after the consume may still burn the grant, because the
   consume stays before the mutation; the transaction re-checks the target
   optimistically. The route middleware no longer consumes the grant.
-- No role model, per-action permission or read auditing; the allow-list is
-  all-or-nothing and only changes on restart.
+- No role model or per-action permission.
 - Raw database reads go through Mongo Express at `ops/mongo`, read-only on
   `legnaris` as `legnaris_view` with admin mode off: no server stats and no
   other databases (LGN-321).

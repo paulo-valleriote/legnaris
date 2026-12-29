@@ -1244,3 +1244,11 @@ func TestProductionTraefikIsConfiguredOnlyByFlags(t *testing.T) {
 		}
 	})
 }
+
+func TestProductionTraefikAccessLogHoldsNoRequestPath(t *testing.T) {
+	traefik := readCompose(t).Services["traefik"]
+
+	t.Run("Edge: the request path, which can carry invite codes and e-mails, is dropped", func(t *testing.T) {
+		assert.Contains(t, traefik.Command, "--accesslog.fields.names.RequestPath=drop")
+	})
+}

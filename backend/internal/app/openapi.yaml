@@ -5437,7 +5437,10 @@ components:
       required: [planId, expiresAt, reason]
       properties:
         planId: {type: string}
-        expiresAt: {type: string, format: date-time}
+        expiresAt:
+          type: string
+          format: date-time
+          description: More than one hour and at most 365 days ahead
         reason: {type: string}
     AdminReasonRequest:
       type: object

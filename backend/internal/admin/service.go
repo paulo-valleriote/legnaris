@@ -80,23 +80,52 @@ func NewService(
 	return service
 }
 
-func (s *Service) ViewByID(ctx context.Context, userID string) (View, error) {
-	if err := idgen.Validate(userID); err != nil {
+func (s *Service) ViewByID(ctx context.Context, command ViewByIDCommand) (View, error) {
+	if err := idgen.Validate(command.TargetUserID); err != nil {
 		return View{}, userNotFound()
 	}
-	account, err := s.accounts.FetchByID(ctx, userID)
+	account, err := s.accounts.FetchByID(ctx, command.TargetUserID)
 	if err != nil {
 		return View{}, accountError(err)
 	}
-	return s.view(ctx, account)
+	return s.auditedView(ctx, account, AuditEntry{
+		ActorUserID: command.ActorUserID,
+		Payload:     map[string]any{"lookup": lookupByID},
+		RequestID:   command.RequestID,
+		ClientIP:    command.ClientIP,
+	})
 }
 
-func (s *Service) ViewByEmail(ctx context.Context, email string) (View, error) {
-	account, err := s.findByEmail(ctx, email)
+func (s *Service) ViewByEmail(ctx context.Context, command ViewByEmailCommand) (View, error) {
+	account, err := s.findByEmail(ctx, command.Email)
 	if err != nil {
 		return View{}, accountError(err)
 	}
-	return s.view(ctx, account)
+	return s.auditedView(ctx, account, AuditEntry{
+		ActorUserID: command.ActorUserID,
+		Payload:     map[string]any{"lookup": lookupByEmail},
+		RequestID:   command.RequestID,
+		ClientIP:    command.ClientIP,
+	})
+}
+
+func (s *Service) auditedView(ctx context.Context, account *user.User, entry AuditEntry) (View, error) {
+	view, err := s.view(ctx, account)
+	if err != nil {
+		return View{}, err
+	}
+	entryID, err := s.newID()
+	if err != nil {
+		return View{}, internalError(err)
+	}
+	entry.ID = entryID
+	entry.Action = ActionUserView
+	entry.TargetUserID = account.ID
+	entry.CreatedAt = s.now().UTC()
+	if err := s.audit.Insert(ctx, entry); err != nil {
+		return View{}, internalError(err)
+	}
+	return view, nil
 }
 
 func (s *Service) ResetQuota(ctx context.Context, command ResetQuotaCommand) (ResetQuotaResult, error) {
@@ -162,8 +191,8 @@ func (s *Service) PrecheckGrantComp(ctx context.Context, command GrantCompComman
 		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompPlanInvalid, nil)
 	}
 	now := s.now().UTC()
-	if !command.ExpiresAt.UTC().After(now.Add(compMinimumExpiry)) {
-		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooSoon, nil)
+	if err := validateCompExpiry(command.ExpiresAt.UTC(), now); err != nil {
+		return err
 	}
 	if err := s.precheckTarget(ctx, command.TargetUserID); err != nil {
 		return err
@@ -328,7 +357,20 @@ func internalError(err error) error {
 	return apperr.NewError(apperr.CodeInternal, MsgAdminUnavailable, err)
 }
 
-const compMinimumExpiry = time.Hour
+const (
+	compMinimumExpiry = time.Hour
+	compMaximumExpiry = 365 * 24 * time.Hour
+)
+
+func validateCompExpiry(expiresAt, now time.Time) error {
+	if !expiresAt.After(now.Add(compMinimumExpiry)) {
+		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooSoon, nil)
+	}
+	if expiresAt.After(now.Add(compMaximumExpiry)) {
+		return apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooFar, nil)
+	}
+	return nil
+}
 
 func (s *Service) GrantComp(ctx context.Context, command GrantCompCommand) (GrantCompResult, error) {
 	if err := idgen.Validate(command.TargetUserID); err != nil {
@@ -343,8 +385,8 @@ func (s *Service) GrantComp(ctx context.Context, command GrantCompCommand) (Gran
 	}
 	now := s.now().UTC()
 	expiresAt := command.ExpiresAt.UTC()
-	if !expiresAt.After(now.Add(compMinimumExpiry)) {
-		return GrantCompResult{}, apperr.NewError(apperr.CodeInvalidRequest, MsgCompExpiryTooSoon, nil)
+	if err := validateCompExpiry(expiresAt, now); err != nil {
+		return GrantCompResult{}, err
 	}
 	subID, err := s.newID()
 	if err != nil {

@@ -15,8 +15,8 @@ import (
 )
 
 type AdminService interface {
-	ViewByID(ctx context.Context, userID string) (admin.View, error)
-	ViewByEmail(ctx context.Context, email string) (admin.View, error)
+	ViewByID(ctx context.Context, command admin.ViewByIDCommand) (admin.View, error)
+	ViewByEmail(ctx context.Context, command admin.ViewByEmailCommand) (admin.View, error)
 	PrecheckResetQuota(ctx context.Context, command admin.ResetQuotaCommand) error
 	PrecheckGrantComp(ctx context.Context, command admin.GrantCompCommand) error
 	PrecheckRevokeComp(ctx context.Context, command admin.RevokeCompCommand) error
@@ -73,7 +73,13 @@ func NewAdminController(service AdminService) *AdminController {
 }
 
 func (c *AdminController) ViewByID(ec *echo.Context) error {
-	view, err := c.service.ViewByID(ec.Request().Context(), ec.Param("id"))
+	actor, _ := auth.UserID(ec)
+	view, err := c.service.ViewByID(ec.Request().Context(), admin.ViewByIDCommand{
+		ActorUserID:  actor,
+		TargetUserID: ec.Param("id"),
+		RequestID:    ec.Response().Header().Get(echo.HeaderXRequestID),
+		ClientIP:     ec.RealIP(),
+	})
 	if err != nil {
 		return err
 	}
@@ -81,7 +87,13 @@ func (c *AdminController) ViewByID(ec *echo.Context) error {
 }
 
 func (c *AdminController) ViewByEmail(ec *echo.Context) error {
-	view, err := c.service.ViewByEmail(ec.Request().Context(), ec.QueryParam("email"))
+	actor, _ := auth.UserID(ec)
+	view, err := c.service.ViewByEmail(ec.Request().Context(), admin.ViewByEmailCommand{
+		ActorUserID: actor,
+		Email:       ec.QueryParam("email"),
+		RequestID:   ec.Response().Header().Get(echo.HeaderXRequestID),
+		ClientIP:    ec.RealIP(),
+	})
 	if err != nil {
 		return err
 	}
