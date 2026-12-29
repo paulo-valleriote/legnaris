@@ -43,6 +43,8 @@ const dedicated: ReadonlyArray<readonly [string, FailureKind]> = [
   ['STEP_UP_INVALID', 'stepUpInvalid'],
   ['SHEET_IMPORT_SCHEMA_UNSUPPORTED', 'sheetImportSchemaUnsupported'],
   ['PASSWORD_TOO_LONG', 'passwordTooLong'],
+  ['PAYLOAD_TOO_LARGE', 'clientFault'],
+  ['UNSUPPORTED_MEDIA_TYPE', 'clientFault'],
   ['CAMPAIGN_NOT_FOUND', 'campaignNotFound'],
   ['CAMPAIGN_FULL', 'campaignFull'],
   ['CAMPAIGN_FORBIDDEN', 'campaignForbidden'],
