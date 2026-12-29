@@ -207,7 +207,7 @@ The web list at `/campaigns` orders owned Campaigns first, then GM roles, then P
 
 ## Contracts
 
-- **Ad slot on the campaign list.** The campaign list (`campaigns_screen.tsx`) ends with an `AdSlot` (`campaigns` surface) shown only to Free accounts; the campaign detail, play session and shared sheets never show ads (see web-client Ads).
+- **Ad slot on the campaign list.** The campaign list (`campaigns_screen.tsx`) ends with an `AdSlot` (`campaigns` surface) shown only to Free accounts; the campaign detail, play session and shared sheets never show ads (see [web-client Ads](web-client/public-pages.md)).
 
 All Campaign routes are under `/campaigns` behind authentication, an active account and the per-user rate limit. `POST /campaigns/join`, `GET /campaigns/invite/:code` and `POST /campaigns/invite/:code/preview` also have an IP limiter middleware and share the per-Campaign join budget.
 
