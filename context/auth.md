@@ -172,7 +172,7 @@ Every success body wraps its payload in `{"data": ...}`; every failure is `{"err
 | `POST /auth/challenge/resend` | none | `202 {resend_after}`; indistinguishable for unknown, consumed or expired handles |
 | `POST /auth/step-up` | Bearer | `202 {challenge_id, expires_in, resend_after, email_masked}`; `400 VALIDATION` for an unknown action; `403 FORBIDDEN` for a deleting account |
 | `POST /auth/step-up/verify` | Bearer | `200 {step_up_token, expires_in}`; `401 OTP_INVALID` for every code failure |
-| `POST /auth/password/forgot` | none | `202 {delivery:"email"}` always; `400` for a blank email; `429` inside the per-email cooldown |
+| `POST /auth/password/forgot` | none | `202 {delivery:"email"}` always; `400` for a blank email; `413` for a body over 16 KiB; `429` inside the per-email cooldown |
 | `POST /auth/password/reset` | none | `200` session and cookies; `400` for a missing field or a password under 8 bytes; `422 PASSWORD_TOO_LONG` over 72 bytes; `401 OTP_INVALID` for a wrong, expired, used or absent code; `429` |
 | `POST /auth/refresh` | refresh cookie, CSRF, origin | `200` session and rotated cookies |
 | `GET /auth/csrf` | refresh cookie, origin | `200 {csrf_token}`, `Cache-Control: no-store` |
@@ -209,6 +209,8 @@ A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a 
 | `401` | `UNAUTHORIZED` (credential, token, refresh), `OTP_INVALID` (any code failure) |
 | `403` | `FORBIDDEN` (CSRF, origin, account deleting) |
 | `409` | `CONFLICT` (taken username, other registration collision) |
+| `413` | `PAYLOAD_TOO_LARGE` for a register, login or forgot body over 16 KiB |
+| `415` | `UNSUPPORTED_MEDIA_TYPE` for a register or login that is not `application/json` |
 | `422` | `PASSWORD_TOO_LONG` for a password over 72 bytes, with `details.max_bytes` |
 | `429` | `RATE_LIMITED` with `Retry-After` |
 | `503` | `EMAIL_UNAVAILABLE` with `Retry-After` until the UTC day resets |
@@ -216,19 +218,31 @@ A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a 
 
 Registration validates a canonical address (at most 254 bytes), a username of 1–50 characters matching `^[a-zA-Z0-9_-]+$`, and a password of 8–72 bytes; a password over 72 bytes answers `422 PASSWORD_TOO_LONG` with `details.max_bytes = 72`, and the minimum keeps the generic `400 INVALID_REQUEST`. Every wrong-password or unknown-address answer costs one bcrypt comparison, and `AUTH_REGISTER_MIN_DURATION` pads the registration path to a floor.
 
+### Public endpoint guards
+
+`/auth/register` and `/auth/login` set cookies without a CSRF token, so before any limiter they
+refuse an `Origin` outside `CORS_ALLOWED_ORIGINS` (`403`) and a content type other than
+`application/json` (`415`). A request with no `Origin` is accepted: browsers send it on every
+cross-site `POST`, and scripts such as the load tests do not. Register, login and forgot read at most
+16 KiB of the body to find the e-mail, after the address limiter, and answer `413` past it.
+
 ### Rate-limit scopes
 
 | Scope | Key | Default |
 | --- | --- | --- |
-| register | client IP / canonical email | 5/h / 3/h |
+| register | client IP / canonical email and IP / canonical email | 5/h / 3/h / 15/h |
 | login, challenge verify and resend | client IP | 30/1m |
-| login | canonical email | 10/1m |
+| login | canonical email and IP / canonical email | 10/1m / 50/1m |
 | password forgot | client IP / canonical email | 30/1m / 1 per `AUTH_OTP_RESEND_COOLDOWN` |
 | password reset | client IP | 30/1m |
 | refresh, csrf, logout | client IP | 120/1m |
 | most authenticated routes (generation has its own buckets) | user id | 80/1m |
 | code issuance per account | user id | 10/h |
 | email sends | global, per UTC day | 80; resends capped at 30% |
+
+An e-mail budget per address keeps a third party from locking the owner out; the global one still
+bounds guessing and sends, and a client refused by its own budget does not spend it. Forgot keeps one
+budget for all addresses, so a third party can take the resend window; the code reaches the owner.
 
 The limits are shared through Redis when `REDIS_URL` is set and fall back to a per-process counter (with a warning) when it is not. For a rate-limit refusal, `Retry-After` is the remaining window.
 
@@ -249,6 +263,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 | `AUTH_REGISTER_MIN_DURATION`, `AUTH_DISPOSABLE_EMAIL_CHECK` | 500ms, on | registration timing floor; disposable-address refusal, forced on in production |
 | `AUTH_RATE_LIMIT_*`, `SESSION_RATE_LIMIT_*`, `AUTH_ACCOUNT_RATE_LIMIT_*` | 30/1m, 120/1m, 10/1m | credential, session and account buckets |
 | `AUTH_REGISTER_IP_RATE_LIMIT_*`, `AUTH_REGISTER_EMAIL_RATE_LIMIT_*` | 5/1h, 3/1h | registration buckets |
+| `AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`, `AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS` | 50, 15 | e-mail buckets across all addresses, over the window of the matching per-address bucket |
 
 ## Code map
 

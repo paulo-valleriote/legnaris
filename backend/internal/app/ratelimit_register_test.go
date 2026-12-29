@@ -34,7 +34,7 @@ func newRegisterHarness(ip, email ratelimit.Allower) *registerHarness {
 
 	e := echo.New()
 	e.HTTPErrorHandler = HTTPErrorHandler
-	e.POST("/register", handler, registerRateLimit(ip, email, observer))
+	e.POST("/register", handler, rateLimit(ip, emailLimiters{global: email}, observer))
 
 	return &registerHarness{echo: e, calls: &calls, observer: observer}
 }

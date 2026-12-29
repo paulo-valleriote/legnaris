@@ -95,8 +95,9 @@ func TestRouterRateLimit_SessionBucketExhaustion(t *testing.T) {
 
 func TestRouterRateLimit_LoginAccountBucketIsIndependent(t *testing.T) {
 	h, _ := newWiringRouterWithEnv(t, map[string]string{
-		"AUTH_RATE_LIMIT_ATTEMPTS":         "100",
-		"AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS": "1",
+		"AUTH_RATE_LIMIT_ATTEMPTS":                "100",
+		"AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS":        "1",
+		"AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS": "1",
 	})
 
 	loginBody := func(email string) string {
@@ -126,4 +127,32 @@ func TestRouterRateLimit_ChallengeVerifyUsesTheAuthBucket(t *testing.T) {
 	require.Equal(t, http.StatusBadRequest, first.Code, first.Body.String())
 
 	requireRateLimited(t, routeRequest(t, h, http.MethodPost, "/auth/challenge/verify", `{"challenge_id":`, "", "198.51.100.63:1"))
+}
+
+func TestRouterRateLimit_PerClientEmailBudgetsDoNotBlockOtherAddresses(t *testing.T) {
+	h, _ := newWiringRouterWithEnv(t, map[string]string{
+		"AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS":        "1",
+		"AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS": "1",
+	})
+
+	tests := []struct {
+		name string
+		path string
+	}{
+		{name: "Happy path: login", path: "/auth/login"},
+		{name: "Happy path: register", path: "/auth/register"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := `{"email":"victim@example.com","unknown":true}`
+
+			first := routeRequest(t, h, http.MethodPost, tc.path, body, "", "203.0.113.80:1")
+			require.Equal(t, http.StatusBadRequest, first.Code, first.Body.String())
+			requireRateLimited(t, routeRequest(t, h, http.MethodPost, tc.path, body, "", "203.0.113.80:1"))
+
+			other := routeRequest(t, h, http.MethodPost, tc.path, body, "", "203.0.113.81:1")
+			assert.Equal(t, http.StatusBadRequest, other.Code, other.Body.String())
+		})
+	}
 }

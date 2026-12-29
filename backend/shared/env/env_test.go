@@ -919,3 +919,38 @@ func TestInitVariablesDisposableEmailCheck(t *testing.T) {
 		})
 	}
 }
+
+func TestLoad_GlobalEmailRateLimits(t *testing.T) {
+	tests := []struct {
+		name     string
+		key      string
+		value    func(Variables) int
+		fallback int
+	}{
+		{
+			name:     "Happy path: auth account",
+			key:      "AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS",
+			value:    func(v Variables) int { return v.AuthAccountGlobalRateLimitAttempts },
+			fallback: 50,
+		},
+		{
+			name:     "Happy path: register email",
+			key:      "AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS",
+			value:    func(v Variables) int { return v.RegisterEmailGlobalRateLimitAttempts },
+			fallback: 15,
+		},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			unsetEnv(t, tc.key)
+			require.Equal(t, tc.fallback, tc.value(newTestEnv().Variables))
+
+			t.Setenv(tc.key, "7")
+			require.Equal(t, 7, tc.value(newTestEnv().Variables))
+
+			t.Setenv(tc.key, "not-a-number")
+			require.Equal(t, tc.fallback, tc.value(newTestEnv().Variables))
+		})
+	}
+}

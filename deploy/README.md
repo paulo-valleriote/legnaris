@@ -158,7 +158,8 @@ forwarding header is read; a forged chain from any other address is ignored.
 
 The rate limiters count attempts in the Redis named by `REDIS_URL`
 (`redis://redis:6379/0` in the compose stack), so the configured caps
-(`AUTH_RATE_LIMIT_*`, `AUTH_ACCOUNT_RATE_LIMIT_*`, `SESSION_RATE_LIMIT_*`,
+(`AUTH_RATE_LIMIT_*`, `AUTH_ACCOUNT_RATE_LIMIT_*`,
+`AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`, `SESSION_RATE_LIMIT_*`,
 `USER_RATE_LIMIT_*`, `CSP_REPORT_RATE_LIMIT_*`) hold across
 every replica. Without `REDIS_URL` each replica counts alone and the effective
 cap is N times the configured one. If Redis is unreachable the API keeps serving
@@ -695,8 +696,10 @@ digest, consumed at most once and never logged.
   and `AUTH_OTP_USER_LIMIT`
   (`10` challenges per account per window).
 - **Registration** (optional, app defaults): `AUTH_REGISTER_IP_RATE_LIMIT_ATTEMPTS`
-  (`5`) and `AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS` (`3`) per
-  `..._WINDOW` (`1h`), and `AUTH_DISPOSABLE_EMAIL_CHECK` (`true`). Production
+  (`5`) and `AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS` (`3`, per e-mail and
+  address) per `..._WINDOW` (`1h`),
+  `AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS` (`15`, per e-mail across all
+  addresses), and `AUTH_DISPOSABLE_EMAIL_CHECK` (`true`). Production
   always keeps the disposable-domain check on, whatever the value says; a
   `false` outside production boots with a warning. Dev (`make dev`), the CI
   stack and the load-test overlays turn the check off and lift the register
