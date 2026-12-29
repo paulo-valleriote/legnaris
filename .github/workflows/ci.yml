@@ -88,6 +88,7 @@ jobs:
               - 'web/**'
               # Read by web tests from outside `web/`.
               - 'DESIGN.md'
+              - 'docs/design/**'
               - 'deploy/traefik/dynamic.yml'
               - 'docs/legal/**'
               - 'testdata/**'
