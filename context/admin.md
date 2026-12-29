@@ -165,7 +165,8 @@ resolved client address. There is no update or delete path; boot indexes
   `MultiEdit`. Its `go-lint` job also runs every hook test suite under
   `scripts/hooks/`, including the session check that reports missing local
   tools. Its path filters
-  include the files each suite reads from outside its own tree.
+  include the files each suite reads from outside its own tree. That covers `proof.yml`
+  and `risk.yml`, whose permission tests live under `scripts/ci/gate`.
 - `.github/workflows/pr-policy.yml` — the `context docs updated`,
   `PR title carries a Jira key` and `changed code ships tests` jobs, aggregated
   by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
