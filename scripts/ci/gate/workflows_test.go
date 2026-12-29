@@ -17,8 +17,6 @@ import (
 const (
 	ciFile     = "ci.yml"
 	policyFile = "pr-policy.yml"
-
-	titleOnlyEdit = "github.event.action == 'edited' && !github.event.changes.base"
 )
 
 type workflowStep struct {
@@ -105,24 +103,34 @@ func TestCodeGate(t *testing.T) {
 		name  string
 		check func(t *testing.T)
 	}{
-		{name: "Edge: no label event or manual run can report the gate", check: func(t *testing.T) {
+		{name: "Edge: only events that change the code can start a run", check: func(t *testing.T) {
 			assert.Equal(t, []string{"pull_request"}, slices.Collect(maps.Keys(ci.On)))
-			assert.ElementsMatch(t, []string{"opened", "edited", "synchronize", "reopened"}, eventTypes(ci))
+			assert.ElementsMatch(t, []string{"opened", "synchronize", "reopened"}, eventTypes(ci))
 		}},
-		{name: "Edge: a title or body edit does not report a check named gate", check: func(t *testing.T) {
-			assert.Equal(t, "${{ ("+titleOnlyEdit+") && 'gate (title or body edit)' || 'gate' }}", ci.Jobs["gate"].Name)
-		}},
-		{name: "Edge: a title or body edit cannot cancel a running suite", check: func(t *testing.T) {
-			assert.Equal(t, "ci-${{ github.ref }}-${{ "+titleOnlyEdit+" && github.run_id || 'code' }}", ci.Concurrency.Group)
+		{name: "Edge: a newer run of the pull request replaces the older one", check: func(t *testing.T) {
+			assert.Equal(t, "ci-${{ github.ref }}", ci.Concurrency.Group)
 			assert.True(t, ci.Concurrency.CancelInProgress)
 		}},
-		{name: "Edge: retargeting the base runs the path filter again", check: func(t *testing.T) {
-			assert.Equal(t, "github.event.action != 'edited' || github.event.changes.base", ci.Jobs["changes"].If)
+		{name: "Edge: the path filter and the gate run for every event", check: func(t *testing.T) {
+			assert.Empty(t, ci.Jobs["changes"].If)
+			for _, step := range ci.Jobs["gate"].Steps {
+				assert.Emptyf(t, step.If, "step %s%s", step.ID, step.Run)
+			}
 		}},
-		{name: "Edge: the gate is only silenced for a title or body edit", check: func(t *testing.T) {
-			job := ci.Jobs["gate"]
-			assert.Equal(t, "${{ "+titleOnlyEdit+" }}", job.Env["TITLE_ONLY"])
-			assert.Equal(t, "env.TITLE_ONLY != 'true'", gateStep(t, job).If)
+		{name: "Edge: whole-tree checks run inside the gate", check: func(t *testing.T) {
+			var runs []string
+			for _, step := range ci.Jobs["gate"].Steps {
+				runs = append(runs, step.Run)
+			}
+			script := strings.Join(runs, "\n")
+			for _, command := range []string{
+				"go run ./backend/cmd/markdown-check",
+				"go test ./backend/internal/contextdocs ./scripts/ci/mongouri",
+				"make english",
+				"gitleaks\" dir",
+			} {
+				assert.Contains(t, script, command)
+			}
 		}},
 		{name: "Edge: every suite depends on its path filter alone", check: func(t *testing.T) {
 			for id, job := range ci.Jobs {
@@ -174,6 +182,48 @@ func TestCodeGate(t *testing.T) {
 	}
 }
 
+func TestRequiredCheckNames(t *testing.T) {
+	baseName := regexp.MustCompile(`^\$\{\{ github\.base_ref == 'main' && '([^']+)' \|\| '([^']+)' \}\}$`)
+	workflows := map[string]workflow{"gate": readWorkflow(t, ciFile), "policy-gate": readWorkflow(t, policyFile)}
+
+	names := func(t *testing.T, required string) (string, string) {
+		t.Helper()
+		match := baseName.FindStringSubmatch(workflows[required].Jobs[required].Name)
+		require.Lenf(t, match, 3, "job %s must be named after the base branch", required)
+		return match[1], match[2]
+	}
+
+	tests := []struct {
+		name  string
+		check func(t *testing.T, required string)
+	}{
+		{name: "Edge: a pull request into another base cannot report the required name", check: func(t *testing.T, required string) {
+			_, other := names(t, required)
+			assert.NotContains(t, slices.Collect(maps.Keys(workflows)), other)
+		}},
+		{name: "Edge: no other job can report the required name", check: func(t *testing.T, required string) {
+			for _, w := range workflows {
+				for id, job := range w.Jobs {
+					if id != required {
+						assert.NotEqual(t, required, id)
+						assert.NotEqual(t, required, job.Name)
+					}
+				}
+			}
+		}},
+		{name: "Happy path: a pull request into main reports the required name", check: func(t *testing.T, required string) {
+			main, _ := names(t, required)
+			assert.Equal(t, required, main)
+		}},
+	}
+
+	for _, tc := range tests {
+		for required := range workflows {
+			t.Run(tc.name+" ("+required+")", func(t *testing.T) { tc.check(t, required) })
+		}
+	}
+}
+
 func TestPolicyGate(t *testing.T) {
 	policy := readWorkflow(t, policyFile)
 	ci := readWorkflow(t, ciFile)
@@ -210,7 +260,6 @@ func TestPolicyGate(t *testing.T) {
 		}},
 		{name: "Happy path: the policy gate aggregates every job of the workflow", check: func(t *testing.T) {
 			assertAggregates(t, policy, "policy-gate")
-			assert.Equal(t, "policy-gate", policy.Jobs["policy-gate"].Name)
 		}},
 	}
 

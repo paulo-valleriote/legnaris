@@ -9,27 +9,31 @@ name: CI
 # required check never hangs as "pending" when a suite is skipped.
 #
 # `gate` passes only when every suite the diff needs ran and passed; a suite may
-# be skipped only when its path filter is false. Nothing that leaves the diff
-# untouched may report it: label events are not listened to, and a title or body
-# edit reports under another name, in its own concurrency group, so it neither
-# replaces a `gate` result nor cancels a running suite. Retargeting the base
-# branch is also an `edited` event, but it changes the diff, so it runs in full.
+# be skipped only when its path filter is false. Checks that read the whole tree
+# run inside `gate` itself, for every diff.
+#
+# GitHub reads a required check from the latest run of its workflow on the head
+# commit, so every run of this workflow must report the suites' real verdict:
+# only events that change the code are listened to. A check is named `gate` only
+# for a pull request into `main`, so a second pull request from the same head
+# into another base cannot report it. Retargeting a base to `main` therefore
+# leaves `gate` missing until a push, or until the pull request is closed and
+# reopened.
 # A merge to main re-runs nothing, since the PR already passed this exact tree.
 on:
   pull_request:
-    types: [opened, edited, synchronize, reopened]
+    types: [opened, synchronize, reopened]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}-${{ github.event.action == 'edited' && !github.event.changes.base && github.run_id || 'code' }}
+  group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   changes:
     name: detect changed areas
-    if: github.event.action != 'edited' || github.event.changes.base
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -51,6 +55,20 @@ jobs:
               - 'backend/**'
               - 'testdata/**'
               - 'deploy/**'
+              # Read by Go tests and mocks-check from outside their own trees;
+              # `scripts/ci/gate` guards this list.
+              - '.env.example'
+              - '.github/workflows/prompt-evals.yml'
+              - '.mockery.yaml'
+              - 'Makefile'
+              - 'api/**'
+              - 'context/analytics.md'
+              - 'context/catalog-provenance.md'
+              - 'context/paths.yaml'
+              - 'context/product-metrics.md'
+              - 'docs/legal/**'
+              - 'evals/**'
+              - 'loadtest/**'
               - 'scripts/**'
               - '.githooks/**'
               # The versioned Claude Code settings wire the secret, mock and
@@ -58,8 +76,6 @@ jobs:
               # the scan. All are gated here.
               - '.claude/**'
               - '.gitleaks.toml'
-              # The English-only scanner reads the client's l10n catalogue and
-              # is gated by the go-lint job; a pt-BR string added there must run it.
               - 'web/src/l10n/**'
               - 'go.mod'
               - 'go.sum'
@@ -68,9 +84,11 @@ jobs:
               - '.github/workflows/pr-policy.yml'
             web:
               - 'web/**'
-              # The web image test compares the vendored 5E template with this
-              # golden, so a golden-only change must run the web suites too.
-              - 'testdata/templates/**'
+              # Read by web tests from outside `web/`.
+              - 'DESIGN.md'
+              - 'deploy/traefik/dynamic.yml'
+              - 'docs/legal/**'
+              - 'testdata/**'
               - '.github/workflows/ci.yml'
             images:
               - 'Dockerfile'
@@ -139,24 +157,6 @@ jobs:
           scripts/hooks/pre-commit_test.sh
           scripts/hooks/stop-verify_test.sh
           scripts/hooks/context-reminder_test.sh
-
-      # English is the only language in code and UI copy (AGENTS.md). The
-      # scanner reads every Go, TS/TSX and web/src/l10n source in the tracked
-      # tree; a file is allow-listed only with a written reason.
-      - name: English-only sources
-        run: make english
-
-      # Pinned release binary, checksum-verified, scanning the pull request's
-      # working tree with the committed allow-list for fixture values.
-      - name: Secret scan (gitleaks)
-        env:
-          GITLEAKS_VERSION: 8.30.1
-          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
-        run: |
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
-          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
-          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
-          "$RUNNER_TEMP/gitleaks" dir --no-banner --redact --config .gitleaks.toml .
 
       # Interpolate the whole stack against the committed .env.example (every
       # required variable is a non-empty placeholder), so a required var that
@@ -310,29 +310,43 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.name }}
 
   gate:
-    name: ${{ (github.event.action == 'edited' && !github.event.changes.base) && 'gate (title or body edit)' || 'gate' }}
+    name: ${{ github.base_ref == 'main' && 'gate' || 'gate (stacked)' }}
     needs: [changes, go-lint, go-race, go-test-nodb, web-quality, web-e2e, images-build]
     if: always()
     runs-on: ubuntu-latest
-    env:
-      TITLE_ONLY: ${{ github.event.action == 'edited' && !github.event.changes.base }}
     steps:
-      - name: Nothing to check for a title or body edit
-        if: env.TITLE_ONLY == 'true'
-        run: echo "the diff is unchanged; the gate of the code run stands"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-        if: env.TITLE_ONLY != 'true'
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
-        if: env.TITLE_ONLY != 'true'
         with:
           go-version-file: go.mod
       # Runs for every diff, so no path filter can skip the check that keeps
       # scattered docs out of the tree.
       - name: Tracked markdown is on the versioned allow-list
-        if: env.TITLE_ONLY != 'true'
         run: go run ./backend/cmd/markdown-check
+      # These read the whole tree (folder map, context files, every tracked
+      # configuration and source), so no path filter can stand for their inputs.
+      - name: Context map and tracked configuration
+        run: go test ./backend/internal/contextdocs ./scripts/ci/mongouri
+
+      # English is the only language in code and UI copy (AGENTS.md). The
+      # scanner reads every Go, TS/TSX and web/src/l10n source in the tracked
+      # tree; a file is allow-listed only with a written reason.
+      - name: English-only sources
+        run: make english
+
+      # Pinned release binary, checksum-verified, scanning the pull request's
+      # working tree with the committed allow-list for fixture values.
+      - name: Secret scan (gitleaks)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" -o "$RUNNER_TEMP/gitleaks.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" dir --no-banner --redact --config .gitleaks.toml .
+
       - name: Every suite the diff needs ran and passed
-        if: env.TITLE_ONLY != 'true'
         env:
           NEEDS: ${{ toJSON(needs) }}
           SKIPPABLE: >-

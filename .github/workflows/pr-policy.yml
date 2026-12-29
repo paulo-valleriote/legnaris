@@ -2,7 +2,8 @@
 # apart from the code suites in ci.yml so that editing them re-runs only these
 # cheap jobs. The ruleset on `main` must require `policy-gate` (here) and `gate`
 # (ci.yml). `policy-gate` always runs and passes only when every job passed;
-# `dependabot[bot]` alone may skip the context and title jobs.
+# `dependabot[bot]` alone may skip the context and title jobs. As in ci.yml, the
+# required name is reported only for a pull request into `main`.
 name: PR policy
 
 on:
@@ -79,7 +80,7 @@ jobs:
           git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" | go run ./scripts/ci/cmd/tests-required
 
   policy-gate:
-    name: policy-gate
+    name: ${{ github.base_ref == 'main' && 'policy-gate' || 'policy-gate (stacked)' }}
     needs: [context-docs, pr-title, tests-required]
     if: always()
     runs-on: ubuntu-latest

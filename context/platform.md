@@ -45,9 +45,10 @@ scanner or a new CI job is documented here in the same pull request.
   skip only for a suite whose filter is false, so a docs-only pull request
   spends almost nothing. Cost: a filter that misses a dependency can skip a
   suite, so the list is reviewed like code.
-- **Title and label checks live apart from the suites (LGN-697).** A required
-  check is read by name from the head commit, so an event that runs no suite
-  must not report `gate`. Cost: a second required check, `policy-gate`.
+- **Title and label checks live apart from the suites (LGN-697).** GitHub reads
+  a required check from the latest run of its workflow on the head commit, so
+  every run of `ci.yml` must report the suites' verdict, and it listens only to
+  events that change code. Cost: a second required check, `policy-gate`.
 - **Actions pinned by commit, Dependabot monthly.** A retagged action cannot
   execute in the pipeline, and Dependabot proposes the bumps instead of a
   floating major tag doing it silently. Cost: bumps are manual and batched.
@@ -110,16 +111,19 @@ so Drafts stay hidden.
 - **Required checks.** The `main` ruleset must require exactly `gate`
   (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
   suite the diff needs ran and passed; a skip is accepted only for a suite whose
-  path filter is false. Label events never report it, and a title or body edit
-  reports `gate (title or body edit)` without cancelling the code run.
-  Retargeting the base re-runs the suites. `policy-gate` covers the title,
-  context and tests-required checks and re-runs on titles, labels and base
-  changes.
-- **Path filters.** The `changes` job classifies the diff as `go` (Go files,
-  `backend/**`, `testdata/**`, `deploy/**`, `scripts/**`, `.githooks/**`, the
-  module and lint files, `ci.yml`, `pr-policy.yml`), `web` (`web/**` and `ci.yml`) or
-  `images` (both Dockerfiles and ignore files, `deploy/rabbitmq/**`, the module
-  files, `ci.yml`). A new path a suite must see goes into the filter.
+  path filter is false. Both names are reported only for a pull request into
+  `main`; other bases report `gate (stacked)` and `policy-gate (stacked)`.
+  `ci.yml` ignores title, body, label and base edits. After retargeting a pull
+  request to `main`, push or close and reopen it, or `gate` stays missing.
+  `policy-gate` covers the title, context and tests-required checks and re-runs
+  on titles, labels and base changes.
+- **Whole-tree checks.** The context map and context files, tracked MongoDB
+  URIs, the markdown allow-list, English-only sources and the secret scan run
+  inside `gate` for every diff.
+- **Path filters.** The `changes` job classifies the diff as `go`, `web` or
+  `images`; the lists live in `ci.yml`. Each includes the files its suites read
+  from outside their own trees, and `scripts/ci/gate` guards the known ones. A
+  new outside read goes into both.
 - **Image identity.** Published images are `ghcr.io/<owner>/legnaris-app`,
   `legnaris-web` and `legnaris-rabbitmq`. The immutable tag is
   `sha-<full 40-hex commit>`; `v*` tags add a version. The VPS override requires
@@ -321,12 +325,11 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 
 ## Known limits
 
-- **A stale `gate` after a retarget.** The gate's check run appears only when its
-  suites finish, so a previous success for the same head stays visible while the
-  retargeted run is in progress.
-- **Checks belong to the commit, not the pull request.** A second pull request
-  from the same head into another base reports the same check names.
-
+- **A newer run hides an older one.** A second pull request from the same head
+  into another base can leave the required check waiting on the `main` pull
+  request until its run is re-run.
+- **The filter guard lists known reads.** A new test that reads outside its
+  filter is not detected on its own.
 - One host and one database member: no failover, no horizontal scaling and no
   maintenance window without downtime, so a host failure takes the site,
   observability and data together.

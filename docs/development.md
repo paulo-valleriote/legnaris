@@ -170,7 +170,9 @@ and [`.github/workflows/pr-policy.yml`](../.github/workflows/pr-policy.yml):
 | `policy-gate` | Required; aggregates `context-docs`, `pr-title` and `tests-required` |
 
 The ruleset on `main` must require `gate` and `policy-gate`. Both always run, so
-a skipped suite never leaves a required check pending.
+a skipped suite never leaves a required check pending. They carry those names
+only for a pull request into `main`: after retargeting one to `main`, push or
+close and reopen it so `gate` is reported.
 
 Two more workflows run outside pull requests:
 [`.github/workflows/ci-images.yml`](../.github/workflows/ci-images.yml) publishes
