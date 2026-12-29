@@ -152,8 +152,8 @@ func TestCSPReport(t *testing.T) {
 		assert.Equal(t, "script-src", infos[0].attrs["effective_directive"])
 		assert.Equal(t, "enforce", infos[0].attrs["disposition"])
 		assert.Equal(t, "2026-10-18T12:00:00Z", infos[0].attrs["timestamp"])
-		assert.Equal(t, "https://evil.example.com/track", infos[0].attrs["blocked_uri"])
-		assert.Equal(t, "https://legnaris.paulovalleriote.io/sheets/1", infos[0].attrs["document_uri"])
+		assert.Equal(t, "https://evil.example.com", infos[0].attrs["blocked_uri"])
+		assert.Equal(t, "https://legnaris.paulovalleriote.io", infos[0].attrs["document_uri"])
 
 		assert.False(t, h.log.containsAny(func(entry logEntry) bool {
 			return strings.Contains(entry.attrs["blocked_uri"], "u=1") ||
@@ -293,7 +293,7 @@ func TestCSPReport(t *testing.T) {
 			`legnaris_csp_reports_total{disposition="unknown",effective_directive="unknown"} 1`)
 	})
 
-	t.Run("Edge: a relative blocked-uri is sanitised", func(t *testing.T) {
+	t.Run("Edge: a relative blocked-uri is dropped", func(t *testing.T) {
 		h := newCSPHarness(30)
 
 		rec := h.post(t, "application/csp-report",
@@ -303,8 +303,36 @@ func TestCSPReport(t *testing.T) {
 
 		infos := h.log.byLevel("info")
 		require.Len(t, infos, 1)
-		assert.Equal(t, "/static/app.js", infos[0].attrs["blocked_uri"])
+		assert.Empty(t, infos[0].attrs["blocked_uri"])
 	})
+
+	origins := []struct {
+		name string
+		uri  string
+		want string
+	}{
+		{name: "Edge: an invite page is logged by origin", uri: "https://legnaris.paulovalleriote.io/join/s3cretcode", want: "https://legnaris.paulovalleriote.io"},
+		{name: "Edge: an invite API call is logged by origin", uri: "https://api.example.com/v1/campaigns/invite/s3cretcode", want: "https://api.example.com"},
+		{name: "Edge: user information is dropped", uri: "https://s3cretcode@example.com/x", want: "https://example.com"},
+		{name: "Edge: a data URI keeps only its scheme", uri: "data:text/plain,s3cretcode", want: "data"},
+		{name: "Edge: a relative invite path is dropped", uri: "join/s3cretcode", want: ""},
+		{name: "Error: an unparseable URI is dropped", uri: "https://exa mple.com/join/s3cretcode", want: ""},
+		{name: "Happy path: a keyword value is kept", uri: "eval", want: "eval"},
+	}
+	for _, tc := range origins {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newCSPHarness(30)
+
+			rec := h.post(t, "application/csp-report",
+				`{"csp-report":{"document-uri":"`+tc.uri+`","blocked-uri":"`+tc.uri+`","effective-directive":"script-src"}}`, "10.0.0.1:1")
+
+			require.Equal(t, http.StatusNoContent, rec.Code)
+			infos := h.log.byLevel("info")
+			require.Len(t, infos, 1)
+			assert.Equal(t, tc.want, infos[0].attrs["document_uri"])
+			assert.Equal(t, tc.want, infos[0].attrs["blocked_uri"])
+		})
+	}
 
 	t.Run("Error: the report past the address cap is 429 with Retry-After", func(t *testing.T) {
 		h := newCSPHarness(1)

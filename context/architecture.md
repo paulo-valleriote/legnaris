@@ -272,12 +272,12 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/cmd/canonicalize-emails/main.go` | One-off migration that reports and optionally applies email canonicalisation. |
 | `backend/cmd/migrate-sheet-kinds/main.go` | One-off migration for sheet kinds, pending event payloads and counters. |
 | `backend/cmd/markdown-check/main.go` | Markdown list and size check (CI); `Write` hook: list only. |
-| `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers; it wires no email-verification hook since the Free trial was removed. |
+| `backend/internal/app/bootstrap.go` | Composition root that builds repositories, services, controllers, limiters and closers. |
 | `backend/internal/app/versioning.go` | `/v1` and unversioned alias registration, deprecation headers and metric. |
 | `backend/internal/app/openapi.go` | serves the embedded OpenAPI document at `GET /v1/openapi.yaml` without the admin paths or the components only they use. |
 | `api/openapi.yaml` | hand-written OpenAPI 3.1 contract, version 1.0.0. |
-| `backend/internal/app/openapi.yaml` | embedded copy of `api/openapi.yaml`; a test keeps the bytes identical. |
-| `backend/internal/app/router.go` | Process-wide middleware, route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |
+| `backend/internal/app/openapi.yaml` | embedded `api/openapi.yaml`; a test keeps the bytes identical. |
+| `backend/internal/app/router.go` | Process-wide middleware (request logs: route pattern, never the URL), route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |
 | `backend/internal/app/funnel.go` | Public home funnel handler: validates the `visit` or `cta_click` event and increments the aggregated counter, with no cookie, identifier or stored record. |
 | `backend/internal/app/ratelimit.go` | Per-route guard middleware: keys, body cap and refusal. |
 | `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning; the Campaign chat uses the `chat_message` 10-per-30-seconds bucket. |

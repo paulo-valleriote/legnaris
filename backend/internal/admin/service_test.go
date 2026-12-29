@@ -133,11 +133,19 @@ func viewService(t *testing.T) (*admin.Service, *fakeAccounts) {
 	return service, accounts
 }
 
+func viewByID(id string) admin.ViewByIDCommand {
+	return admin.ViewByIDCommand{ActorUserID: adminID, TargetUserID: id, RequestID: "req-view", ClientIP: "203.0.113.7"}
+}
+
+func viewByEmail(email string) admin.ViewByEmailCommand {
+	return admin.ViewByEmailCommand{ActorUserID: adminID, Email: email, RequestID: "req-view", ClientIP: "203.0.113.7"}
+}
+
 func TestService_ViewByID(t *testing.T) {
 	t.Run("Happy path: a target view carries the user, plan, subscription and quota", func(t *testing.T) {
 		service, _ := viewService(t)
 
-		view, err := service.ViewByID(context.Background(), targetID)
+		view, err := service.ViewByID(context.Background(), viewByID(targetID))
 
 		require.NoError(t, err)
 		assert.Equal(t, admin.UserView{ID: targetID, Email: "target@example.com"}, view.User)
@@ -151,7 +159,7 @@ func TestService_ViewByID(t *testing.T) {
 		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: {ID: targetID, Email: "target@example.com", Plan: plan.IDFree}}}
 		service := newService(t, accounts, fakeSubscriptions{}, fakeQuota{status: quota.DailyStatus{Limit: 30, Used: 2, Remaining: 28}}, &fakeResetter{}, &fakeAudit{}, &fakeTransactor{})
 
-		view, err := service.ViewByID(context.Background(), targetID)
+		view, err := service.ViewByID(context.Background(), viewByID(targetID))
 
 		require.NoError(t, err)
 		assert.Equal(t, plan.IDFree, view.Plan)
@@ -162,7 +170,7 @@ func TestService_ViewByID(t *testing.T) {
 	t.Run("Error: a malformed or unknown id is a not found", func(t *testing.T) {
 		service, _ := viewService(t)
 
-		_, err := service.ViewByID(context.Background(), "not-an-id")
+		_, err := service.ViewByID(context.Background(), viewByID("not-an-id"))
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeNotFound, appErr.Code)
@@ -173,7 +181,7 @@ func TestService_ViewByEmail(t *testing.T) {
 	t.Run("Happy path: a canonical address is looked up first", func(t *testing.T) {
 		service, accounts := viewService(t)
 
-		view, err := service.ViewByEmail(context.Background(), " Target@Example.com ")
+		view, err := service.ViewByEmail(context.Background(), viewByEmail(" Target@Example.com "))
 
 		require.NoError(t, err)
 		assert.Equal(t, targetID, view.User.ID)
@@ -184,7 +192,7 @@ func TestService_ViewByEmail(t *testing.T) {
 		accounts := &fakeAccounts{byEmail: map[string]*user.User{"spelled <spelled@example.com>": {ID: targetID, Email: "spelled@example.com", Plan: plan.IDFree}}}
 		service := newService(t, accounts, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, &fakeAudit{}, &fakeTransactor{})
 
-		_, err := service.ViewByEmail(context.Background(), "Spelled <spelled@example.com>")
+		_, err := service.ViewByEmail(context.Background(), viewByEmail("Spelled <spelled@example.com>"))
 
 		require.NoError(t, err)
 		require.Len(t, accounts.emailLog, 2)
@@ -194,12 +202,12 @@ func TestService_ViewByEmail(t *testing.T) {
 	t.Run("Error: an unknown or empty address is a not found", func(t *testing.T) {
 		service, _ := viewService(t)
 
-		_, err := service.ViewByEmail(context.Background(), "missing@example.com")
+		_, err := service.ViewByEmail(context.Background(), viewByEmail("missing@example.com"))
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeNotFound, appErr.Code)
 
-		_, err = service.ViewByEmail(context.Background(), "  ")
+		_, err = service.ViewByEmail(context.Background(), viewByEmail("  "))
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeNotFound, appErr.Code)
 	})
@@ -415,6 +423,40 @@ func TestService_GrantComp(t *testing.T) {
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
 	})
+
+	limits := []struct {
+		name    string
+		expiry  time.Time
+		wantErr string
+	}{
+		{name: "Edge: an expiry exactly 365 days ahead is accepted", expiry: time.Date(2027, 11, 30, 12, 0, 0, 0, time.UTC)},
+		{name: "Error: an expiry one second past 365 days is a bad request", expiry: time.Date(2027, 11, 30, 12, 0, 1, 0, time.UTC), wantErr: admin.MsgCompExpiryTooFar},
+		{name: "Error: an expiry in the far future is a bad request", expiry: time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC), wantErr: admin.MsgCompExpiryTooFar},
+	}
+	for _, tc := range limits {
+		t.Run(tc.name, func(t *testing.T) {
+			comps := &fakeComps{}
+			service := newCompService(t, &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}, comps, &fakePlanSync{}, &fakeAudit{}, &fakeTransactor{})
+			command := admin.GrantCompCommand{ActorUserID: adminID, TargetUserID: targetID, PlanID: plan.IDPaid, ExpiresAt: tc.expiry, Reason: "x"}
+
+			precheckErr := service.PrecheckGrantComp(context.Background(), command)
+			_, grantErr := service.GrantComp(context.Background(), command)
+
+			if tc.wantErr == "" {
+				require.NoError(t, precheckErr)
+				require.NoError(t, grantErr)
+				assert.Len(t, comps.inserted, 1)
+				return
+			}
+			for _, err := range []error{precheckErr, grantErr} {
+				var appErr *apperr.Error
+				require.ErrorAs(t, err, &appErr)
+				assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+				assert.Equal(t, tc.wantErr, appErr.Message)
+			}
+			assert.Empty(t, comps.inserted)
+		})
+	}
 
 	t.Run("Error: a live paid subscription is a conflict", func(t *testing.T) {
 		accounts := &fakeAccounts{byID: map[string]*user.User{targetID: paidAccount()}}
@@ -685,5 +727,89 @@ func TestService_Prechecks(t *testing.T) {
 		var appErr *apperr.Error
 		require.ErrorAs(t, err, &appErr)
 		assert.Equal(t, map[string]any{"reason": billing.ReasonNotSubscribed}, appErr.Details)
+	})
+}
+
+func TestService_ViewAudit(t *testing.T) {
+	reads := []struct {
+		name   string
+		lookup string
+		read   func(*admin.Service) (admin.View, error)
+	}{
+		{
+			name:   "by id",
+			lookup: "id",
+			read: func(s *admin.Service) (admin.View, error) {
+				return s.ViewByID(context.Background(), viewByID(targetID))
+			},
+		},
+		{
+			name:   "by e-mail",
+			lookup: "email",
+			read: func(s *admin.Service) (admin.View, error) {
+				return s.ViewByEmail(context.Background(), viewByEmail("target@example.com"))
+			},
+		},
+	}
+	accounts := func() *fakeAccounts {
+		return &fakeAccounts{
+			byID:    map[string]*user.User{targetID: paidAccount()},
+			byEmail: map[string]*user.User{"target@example.com": paidAccount()},
+		}
+	}
+
+	for _, tc := range reads {
+		t.Run("Error: a failed audit write refuses the read "+tc.name, func(t *testing.T) {
+			audit := &fakeAudit{err: errors.New("insert failed")}
+			service := newService(t, accounts(), fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, &fakeTransactor{})
+
+			view, err := tc.read(service)
+
+			var appErr *apperr.Error
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, apperr.CodeInternal, appErr.Code)
+			assert.Equal(t, admin.View{}, view)
+		})
+
+		t.Run("Edge: a view that fails to load writes no audit row "+tc.name, func(t *testing.T) {
+			audit := &fakeAudit{}
+			service := newService(t, accounts(), fakeSubscriptions{err: errors.New("down")}, fakeQuota{}, &fakeResetter{}, audit, &fakeTransactor{})
+
+			_, err := tc.read(service)
+
+			require.Error(t, err)
+			assert.Empty(t, audit.entries)
+		})
+
+		t.Run("Happy path: a read records who read whom and when "+tc.name, func(t *testing.T) {
+			audit := &fakeAudit{}
+			service := newService(t, accounts(), fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, &fakeTransactor{})
+
+			_, err := tc.read(service)
+
+			require.NoError(t, err)
+			assert.Equal(t, []admin.AuditEntry{{
+				ID:           "01900000-0000-7000-8000-00000000c001",
+				ActorUserID:  adminID,
+				Action:       admin.ActionUserView,
+				TargetUserID: targetID,
+				Payload:      map[string]any{"lookup": tc.lookup},
+				RequestID:    "req-view",
+				ClientIP:     "203.0.113.7",
+				CreatedAt:    time.Date(2026, 11, 30, 12, 0, 0, 0, time.UTC),
+			}}, audit.entries)
+		})
+	}
+
+	t.Run("Edge: a user that is not found writes no audit row", func(t *testing.T) {
+		audit := &fakeAudit{}
+		service := newService(t, &fakeAccounts{}, fakeSubscriptions{}, fakeQuota{}, &fakeResetter{}, audit, &fakeTransactor{})
+
+		_, idErr := service.ViewByID(context.Background(), viewByID(targetID))
+		_, emailErr := service.ViewByEmail(context.Background(), viewByEmail("missing@example.com"))
+
+		require.Error(t, idErr)
+		require.Error(t, emailErr)
+		assert.Empty(t, audit.entries)
 	})
 }

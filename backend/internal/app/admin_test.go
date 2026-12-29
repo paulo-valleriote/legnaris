@@ -50,27 +50,31 @@ func (s *adminTestStepUp) ConsumeStepUp(_ context.Context, _, _, token string) e
 }
 
 type adminTestService struct {
-	view         admin.View
-	viewErr      error
-	resetResult  admin.ResetQuotaResult
-	resetErr     error
-	resetCmd     admin.ResetQuotaCommand
-	grantResult  admin.GrantCompResult
-	grantErr     error
-	grantCmd     admin.GrantCompCommand
-	revokeResult admin.RevokeCompResult
-	revokeErr    error
-	revokeCmd    admin.RevokeCompCommand
-	refundResult admin.RefundResult
-	refundErr    error
-	refundCmd    admin.RefundCommand
+	view           admin.View
+	viewByIDCmd    admin.ViewByIDCommand
+	viewByEmailCmd admin.ViewByEmailCommand
+	viewErr        error
+	resetResult    admin.ResetQuotaResult
+	resetErr       error
+	resetCmd       admin.ResetQuotaCommand
+	grantResult    admin.GrantCompResult
+	grantErr       error
+	grantCmd       admin.GrantCompCommand
+	revokeResult   admin.RevokeCompResult
+	revokeErr      error
+	revokeCmd      admin.RevokeCompCommand
+	refundResult   admin.RefundResult
+	refundErr      error
+	refundCmd      admin.RefundCommand
 }
 
-func (s *adminTestService) ViewByID(context.Context, string) (admin.View, error) {
+func (s *adminTestService) ViewByID(_ context.Context, command admin.ViewByIDCommand) (admin.View, error) {
+	s.viewByIDCmd = command
 	return s.view, s.viewErr
 }
 
-func (s *adminTestService) ViewByEmail(context.Context, string) (admin.View, error) {
+func (s *adminTestService) ViewByEmail(_ context.Context, command admin.ViewByEmailCommand) (admin.View, error) {
+	s.viewByEmailCmd = command
 	return s.view, s.viewErr
 }
 
@@ -420,4 +424,47 @@ func TestAdminRoutes_Refund(t *testing.T) {
 		assert.True(t, service.refundCmd.Override)
 		assert.Equal(t, "goodwill", service.refundCmd.Reason)
 	})
+}
+
+func TestAdminReadsCarryTheAuditContext(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		got  func(*adminTestService) []string
+		want string
+	}{
+		{
+			name: "Happy path: the read by id names the actor and the target",
+			path: "/admin/users/" + adminTestTargetID,
+			got: func(s *adminTestService) []string {
+				return []string{s.viewByIDCmd.ActorUserID, s.viewByIDCmd.TargetUserID, s.viewByIDCmd.RequestID, s.viewByIDCmd.ClientIP}
+			},
+			want: adminTestTargetID,
+		},
+		{
+			name: "Happy path: the read by e-mail names the actor and the address",
+			path: "/admin/users?email=target%40example.com",
+			got: func(s *adminTestService) []string {
+				return []string{s.viewByEmailCmd.ActorUserID, s.viewByEmailCmd.Email, s.viewByEmailCmd.RequestID, s.viewByEmailCmd.ClientIP}
+			},
+			want: "target@example.com",
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			service := &adminTestService{}
+			router, tokens, _ := newAdminTestRouter(t, service, adminTestActive{})
+			request := httptest.NewRequestWithContext(t.Context(), http.MethodGet, tc.path, http.NoBody)
+			request.Header.Set(echo.HeaderAuthorization, "Bearer "+adminToken(t, tokens, adminTestAdminID))
+			recorder := httptest.NewRecorder()
+
+			router.ServeHTTP(recorder, request)
+
+			require.Equal(t, http.StatusOK, recorder.Code)
+			requestID := recorder.Header().Get(echo.HeaderXRequestID)
+			require.NotEmpty(t, requestID)
+			assert.Equal(t, []string{adminTestAdminID, tc.want, requestID, "192.0.2.1"}, tc.got(service))
+		})
+	}
 }

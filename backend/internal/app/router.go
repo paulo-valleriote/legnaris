@@ -27,7 +27,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	router.Use(cors.Middleware(deps.Variables.CORSOrigins))
 	router.Use(adminOptionsMask)
 	router.Use(httpMetrics.Middleware)
-	router.Use(middleware.RequestLogger())
+	router.Use(requestLogger())
 	router.Use(middleware.Recover())
 
 	httpMetrics.Register(router)

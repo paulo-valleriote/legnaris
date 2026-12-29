@@ -14,6 +14,10 @@ const (
 	ActionCompGrant     = "comp.grant"
 	ActionCompRevoke    = "comp.revoke"
 	ActionRefundRequest = "refund.request"
+	ActionUserView      = "user.view"
+
+	lookupByID    = "id"
+	lookupByEmail = "email"
 
 	auditCollection = "admin_audit"
 
@@ -24,6 +28,7 @@ const (
 
 	MsgCompPlanInvalid   = "plan must be a paid plan"
 	MsgCompExpiryTooSoon = "expiry must be at least one hour ahead"
+	MsgCompExpiryTooFar  = "expiry must be at most 365 days ahead"
 	MsgCompLiveExists    = "a live subscription already exists"
 	MsgCompNotFound      = "no comp subscription was found"
 	MsgCompChanged       = "the comp subscription changed concurrently"
@@ -107,6 +112,20 @@ type QuotaView struct {
 	Used      int       `json:"used"`
 	Remaining int       `json:"remaining"`
 	ResetsAt  time.Time `json:"resets_at"`
+}
+
+type ViewByIDCommand struct {
+	ActorUserID  string
+	TargetUserID string
+	RequestID    string
+	ClientIP     string
+}
+
+type ViewByEmailCommand struct {
+	ActorUserID string
+	Email       string
+	RequestID   string
+	ClientIP    string
 }
 
 type ResetQuotaCommand struct {

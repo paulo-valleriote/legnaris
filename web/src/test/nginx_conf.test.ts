@@ -66,3 +66,12 @@ describe('nginx caching rules for the static host', () => {
     }
   });
 });
+
+describe('nginx logs for the static host', () => {
+  it('Edge: no request line or referrer is logged, since either can carry an invite code', () => {
+    const server = conf.slice(0, conf.indexOf('location'));
+    expect(server).toMatch(/^\s*access_log\s+off\s*;/m);
+    expect(server).toMatch(/^\s*log_not_found\s+off\s*;/m);
+    expect(conf).not.toMatch(/access_log\s+(?!off\s*;)/);
+  });
+});
