@@ -120,7 +120,9 @@ dev-server CSP from those values, so nothing else needs editing.
 ### Two working copies at once
 
 A linked git worktree gets its own containers, volume and ports, so `make dev` in
-it leaves the main checkout running. `make dev` prints the addresses. Stopping one
+it leaves the main checkout running. `make dev` prints the addresses. **A second
+clone is not detected:** without `DEV_INSTANCE`, its `make dev` removes the first
+stack's containers. Give `make dev-paid` the same `DEV_INSTANCE`. Stopping one
 copy removes only its own containers and volume.
 
 | Variable | Purpose |

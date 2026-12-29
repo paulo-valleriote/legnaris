@@ -212,7 +212,7 @@ log "web  http://localhost:$WEB_PORT"
 log "api  http://localhost:$API_PORT"
 log "mail codes are printed by the [worker] lines (dev sender)"
 if [ "${LOCAL_AI:-0}" = 1 ]; then
-	log "ai   $LLM_BASE_URL; after signing up: make dev-paid EMAIL=<your e-mail>"
+	log "ai   $LLM_BASE_URL; after signing up: ${DEV_INSTANCE:+DEV_INSTANCE=$DEV_INSTANCE }make dev-paid EMAIL=<your e-mail>"
 fi
 log "db   localhost:$MONGO_PORT replica set rs0, authenticated, retryable writes (wiped on exit; Ctrl-C to stop)"
 
