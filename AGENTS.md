@@ -6,7 +6,7 @@
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
-5. **Pull request** — into `main`, then stop: merging is the owner's decision, and a merge deploys to production.
+5. **Pull request** — into `main`, filling every field of `.github/pull_request_template.md`, then stop: merging is the owner's decision, and a merge deploys to production.
 
 ## Stop and ask
 

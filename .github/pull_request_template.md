@@ -1,10 +1,29 @@
-## Summary
+## Why
 
-## Context
+<!-- One or two sentences: the problem, and the card link. -->
+
+## Proof
+
+<!-- Show it, do not claim it: test output, command output or screenshots. -->
+
+- **Before:**
+- **After:**
+- **Not verified:**
+
+## Risk
+
+<!-- Keep one level and say what breaks, and for whom, if this is wrong.
+High: authentication, billing, stored data or deployment. -->
+
+**Low / Medium / High:**
+
+## How to undo
+
+<!-- Reverting the code does not undo stored data changes. If this writes, migrates
+or deletes data, or changes something outside the repository, say how to restore it. -->
+
+## Checks
 
 - [ ] `context/` updated or not needed
-
-## Checklist
-
 - [ ] Tests cover the behaviour change
 - [ ] `make fmt && make lint && make vet` pass
