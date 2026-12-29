@@ -565,6 +565,9 @@ docker compose logs -f analytics
   not route it. Send `X-Analytics-Token`; a missing or wrong token is 404, an
   empty `ANALYTICS_AGGREGATES_TOKEN` disables every route with a boot warning,
   and the limiter answers 429 with `Retry-After` after 60 requests/minute.
+  After 10 refused tokens in a minute, every request from that address is 429,
+  correct token included: if Grafana shows 429, check that it holds the same
+  token as the service and wait a minute.
   Successful answers are cached for 60 seconds. Grouped cells below 5 accounts
   are suppressed (plan, template, error code, cohort, quota day and
   campaign/chat week). An activation plan or template cell is also omitted when

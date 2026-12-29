@@ -57,6 +57,7 @@ func TestLoadtestOverlay(t *testing.T) {
 			assert.Equal(t, "100000", env["AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS"])
 			assert.Equal(t, "100000", env["AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS"])
 			assert.Equal(t, "false", env["AUTH_DISPOSABLE_EMAIL_CHECK"])
+			assert.Equal(t, "loadtest", env["APP_ENV"], "production forces the disposable check back on")
 		}},
 		{"Edge: prometheus keeps the base flags and accepts remote writes", func(t *testing.T) {
 			command := strings.Join(doc.Services["prometheus"].Command, " ")
