@@ -130,7 +130,7 @@ func TestStoppingACopyRemovesOnlyItsOwnResources(t *testing.T) {
 	log := string(data)
 	require.Contains(t, log, "run -d --rm --name legnaris-mongo-b ", output)
 	assert.Contains(t, log, "rm -fv legnaris-mongo-b legnaris-rabbitmq-b\n")
-	assert.Contains(t, log, "volume rm -f legnaris-dev-mongo-keyfile-b\n")
+	assert.Equal(t, 2, strings.Count(log, "volume rm -f legnaris-dev-mongo-keyfile-b\n"), "once before the start and once on exit")
 	for _, line := range strings.Split(log, "\n") {
 		for _, field := range strings.Fields(line) {
 			assert.NotContains(t, []string{"legnaris-mongo", "legnaris-rabbitmq", "legnaris-dev-mongo-keyfile"}, field, line)
@@ -254,6 +254,48 @@ func TestLoadTestsTargetTheCopyTheyRunIn(t *testing.T) {
 			require.NoError(t, err)
 
 			assert.Contains(t, string(data), tc.want)
+		})
+	}
+}
+
+func loadTest(t *testing.T, root, target string, env ...string) (string, string, error) {
+	t.Helper()
+	makefile, err := os.ReadFile(filepath.Join("..", "..", "..", "Makefile"))
+	require.NoError(t, err)
+	require.NoError(t, os.WriteFile(filepath.Join(root, "Makefile"), makefile, 0o644))
+	path, calls := stubs(t)
+
+	cmd := exec.CommandContext(context.Background(), "make", "-C", root, target)
+	cmd.Env = append([]string{path, "TMPDIR=" + t.TempDir()}, env...)
+	output, runErr := cmd.CombinedOutput()
+	data, err := os.ReadFile(calls)
+	if !os.IsNotExist(err) {
+		require.NoError(t, err)
+	}
+	return string(data), string(output), runErr
+}
+
+func TestLoadTestsFollowTheDerivedPort(t *testing.T) {
+	for _, target := range []string{"loadtest", "loadtest-seed"} {
+		t.Run("Happy path: "+target+" in a worktree", func(t *testing.T) {
+			root := workingCopy(t, "feature", true)
+			real, err := filepath.EvalSymlinks(root)
+			require.NoError(t, err)
+			values, err := devEnv(t, real)
+			require.NoError(t, err)
+			require.NotEqual(t, "8080", values["API_PORT"])
+
+			calls, output, err := loadTest(t, root, target)
+
+			require.NoError(t, err, output)
+			assert.Contains(t, calls, "BASE_URL=http://localhost:"+values["API_PORT"]+" ")
+		})
+		t.Run("Error: "+target+" with a bad DEV_INSTANCE", func(t *testing.T) {
+			calls, output, err := loadTest(t, workingCopy(t, "legnaris", false), target, "DEV_INSTANCE=Feature_B")
+
+			require.Error(t, err)
+			assert.Contains(t, output, "DEV_INSTANCE must be")
+			assert.Empty(t, calls)
 		})
 	}
 }

@@ -122,8 +122,9 @@ dev-server CSP from those values, so nothing else needs editing.
 A linked git worktree gets its own containers, volume and ports, so `make dev` in
 it leaves the main checkout running. `make dev` prints the addresses. A second
 clone is not named automatically: while the first stack runs, its `make dev` stops
-with the folder that owns the containers. Set `DEV_INSTANCE` there, and give
-`make dev-paid` the same value. Stopping one
+with the folder that owns the containers. Set `DEV_INSTANCE` there, and repeat it
+on `make dev-paid`, `make loadtest` and `make loadtest-seed`: without it they
+reach the first copy. Do not start two copies that share names at the same moment. Stopping one
 copy removes only its own containers and volume.
 
 | Variable | Purpose |
