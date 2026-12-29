@@ -237,5 +237,21 @@
       },
       "threat": "civilian"
     }
+  },
+  {
+    "description": "npc/17-save-forced-breath",
+    "vars": {
+      "concept": "A dragon-blooded alchemist who breathes a cloud of choking fumes; anyone caught in the cloud must make a Constitution saving throw or be poisoned."
+    },
+    "metadata": {
+      "category": "npc",
+      "expected": {
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 5,
+        "requiresActionSave": true
+      },
+      "language": "en",
+      "partyLevel": 1
+    }
   }
 ]

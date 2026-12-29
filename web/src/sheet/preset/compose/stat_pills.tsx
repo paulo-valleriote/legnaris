@@ -4,6 +4,7 @@ import { usePresetLabel, usePresetValue } from '../preset_context';
 import { RollableValue } from '../rollable_value';
 import { numberValue } from '../values';
 import { damageBonus } from './brp';
+import { challengeRatingText } from './challenge_rating';
 import type { PresetStatPill, PresetStatPillsPiece } from './types';
 import './compose.css';
 
@@ -23,22 +24,41 @@ function displayValue(value: unknown): string {
   return message('sheet.play.noValue');
 }
 
-function StatPill({ pill }: { readonly pill: PresetStatPill }) {
+function pillText(pill: PresetStatPill, value: unknown): string {
+  const number = numberValue(value);
+  if (pill.format === 'challengeRating' && number !== undefined) {
+    return challengeRatingText(number);
+  }
+  return displayValue(value);
+}
+
+function VisibleStatPill({ pill }: { readonly pill: PresetStatPill }) {
   const label = usePresetLabel(pill.path);
   const value = usePresetValue(pill.path);
 
   return (
     <li className="lg-compose-stat">
-      <span className="lg-compose-stat__label">{label}</span>
+      <span className="lg-compose-stat__label">
+        {pill.label === undefined ? label : message(pill.label)}
+      </span>
       <RollableValue
         className="lg-compose-stat__value"
         rowKey={pill.row ?? pill.path}
         sectionKey={sectionKeyOfRow(pill.path)}
         label={label}
-        text={displayValue(value)}
+        text={pillText(pill, value)}
       />
     </li>
   );
+}
+
+function StatPill({ pill }: { readonly pill: PresetStatPill }) {
+  const entered = usePresetValue(pill.showWhenEntered ?? pill.path);
+  if (pill.showWhenEntered !== undefined && !((numberValue(entered) ?? 0) > 0)) {
+    return null;
+  }
+
+  return <VisibleStatPill pill={pill} />;
 }
 
 function DamageBonusPill({

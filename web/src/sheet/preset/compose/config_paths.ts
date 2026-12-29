@@ -1,6 +1,7 @@
 import { buildSections, rowKey } from '../../../engine/field_grouping';
 import type { TemplateDetail } from '../../../api/models/template';
 import type { PresetConfig, PresetPiece } from './types';
+import { SAVE_COLUMN } from './save_column';
 
 interface KnownTemplate {
   readonly paths: ReadonlySet<string>;
@@ -28,6 +29,7 @@ function knownTemplate(template: TemplateDetail): KnownTemplate {
         if (column.kind === 'field') {
           paths.add(`${list.path}.${column.name}`);
         } else {
+          paths.add(`${list.path}.${column.id}`);
           for (const option of column.options) {
             paths.add(`${list.path}.${option.name}`);
           }
@@ -42,7 +44,10 @@ function knownTemplate(template: TemplateDetail): KnownTemplate {
 }
 
 function columnPaths(piece: Extract<PresetPiece, { kind: 'recordTable' }>): readonly string[] {
-  return (piece.columns ?? []).map((column) => `${piece.list}.${column}`);
+  const names = new Set([...(piece.columns ?? []), ...(piece.editColumns ?? [])]);
+  return [...names]
+    .filter((column) => column !== SAVE_COLUMN)
+    .map((column) => `${piece.list}.${column}`);
 }
 
 function piecePaths(piece: PresetPiece): readonly string[] {

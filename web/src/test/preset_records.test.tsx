@@ -198,6 +198,30 @@ describe('the record table piece', () => {
     ).toBe('minmax(0, 2fr) minmax(6.5rem, 1fr)');
   });
 
+  it('Edge: a full-width track leaves the grid template and marks the table tuned', () => {
+    renderPreset(
+      <RecordTable piece={{ ...recordTable(['name', 'uses']), tracks: ['full', '6rem'] }} />,
+      {
+        sheet: recordSheet({ [RECORD_A]: { name: 'Sword', uses: 2, position: 1 } }),
+      },
+    );
+
+    const table = screen.getByTestId('compose-record-table');
+    expect(table.style.getPropertyValue('--lg-record-template')).toBe('6rem');
+    expect(table).toHaveClass('lg-compose-record--tuned');
+    expect(table).toHaveClass('lg-compose-record--spanned');
+  });
+
+  it('Edge: a table without tracks keeps the computed template and is not tuned', () => {
+    renderPreset(<RecordTable piece={recordTable(['name', 'uses'])} />, {
+      sheet: recordSheet({ [RECORD_A]: { name: 'Sword', uses: 2, position: 1 } }),
+    });
+
+    const table = screen.getByTestId('compose-record-table');
+    expect(table).not.toHaveClass('lg-compose-record--tuned');
+    expect(table).not.toHaveClass('lg-compose-record--spanned');
+  });
+
   it('Happy path: one column header covers every Record in the run', () => {
     renderPreset(<RecordTable piece={recordTable(['name', 'uses'])} />, {
       sheet: recordSheet({

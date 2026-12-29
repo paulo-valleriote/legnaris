@@ -78,10 +78,10 @@ func TestEvalSuites(t *testing.T) {
 	character := datasetByName(t, suitesDir, "fifth_character_v1")
 	assert.Len(t, character, 79)
 	statBlock := datasetByName(t, suitesDir, "fifth_stat_block_v1")
-	assert.Len(t, statBlock, 16)
+	assert.Len(t, statBlock, 17)
 	assertChallengeRatingExpectations(t, statBlock)
 	enemy := datasetByName(t, suitesDir, "fifth_enemy_v1")
-	assert.Len(t, enemy, 12)
+	assert.Len(t, enemy, 13)
 	assertChallengeRatingExpectations(t, enemy)
 	statBlockTemplate, _, err := loadTemplate("fifth_stat_block_v1")
 	require.NoError(t, err)
@@ -97,7 +97,7 @@ func TestEvalSuites(t *testing.T) {
 	}
 	assert.Equal(t, 4, categories["srd"])
 	assert.Equal(t, 4, categories["nonsrd"])
-	assert.Equal(t, 4, categories["original"])
+	assert.Equal(t, 5, categories["original"])
 }
 
 func datasetByName(t *testing.T, suitesDir, name string) []map[string]any {

@@ -226,6 +226,7 @@ export function presetFromConfig(config: PresetConfig): SheetPreset {
       .map((piece) => ({ key: piece.key, Component: pieceComponent(piece) })),
     ...(config.layout === undefined ? {} : { layout: config.layout }),
     ...(config.narrowLayout === undefined ? {} : { narrowLayout: config.narrowLayout }),
+    ...(config.narrowBelowWidth === undefined ? {} : { narrowBelowWidth: config.narrowBelowWidth }),
     ...(config.tabs === undefined ? {} : { tabs: config.tabs }),
     ...(config.tabs === undefined
       ? {}

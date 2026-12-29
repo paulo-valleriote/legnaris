@@ -175,5 +175,21 @@
       },
       "partyLevel": 3
     }
+  },
+  {
+    "description": "enemy/16-save-forced-spit",
+    "vars": {
+      "concept": "A swamp lizard that spits a burning venom; each creature in the spray must make a Dexterity saving throw or take fire damage."
+    },
+    "metadata": {
+      "category": "original",
+      "language": "en",
+      "expected": {
+        "challengeRatingMin": 0,
+        "challengeRatingMax": 5,
+        "requiresActionSave": true
+      },
+      "threat": "standard"
+    }
   }
 ]

@@ -3,6 +3,7 @@ package generation
 import (
 	"fmt"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"legnaris/backend/internal/plan"
@@ -356,6 +357,7 @@ func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficienc
 				abilityMod += mods[ability]
 			}
 		}
+		issues = append(issues, statBlockActionSaveIssues(name, row, abilityMod, proficiency)...)
 		expectedDie := statBlockWeaponDamage(name, sheetText(row["damage"]), sheetText(row["notes"]))
 		if !selected && expectedDie == "" {
 			continue
@@ -378,6 +380,50 @@ func statBlockActionIssues(sheet map[string]any, mods map[string]int, proficienc
 	}
 	return issues
 }
+
+var (
+	statBlockNotesDCPattern = regexp.MustCompile(`(?i)\bDC\s*([0-9]+)\b`)
+	statBlockEscapePattern  = regexp.MustCompile(`(?i)\bescape\s*\(?\s*$`)
+)
+
+func statBlockActionSaveIssues(name string, row map[string]any, abilityMod, proficiency int) []Violation {
+	var issues []Violation
+	saves := 0
+	for _, ability := range characterAbilities {
+		if sheetNumber(row["save"+characterUpperFirst(ability)]) != 0 {
+			saves++
+		}
+	}
+	if saves > 1 {
+		issues = append(issues, newViolation(fmt.Sprintf("actions.%s.saveAbility", name), fmt.Sprintf("%d save abilities should be at most 1", saves)))
+	}
+	expectedDC := 0
+	if saves == 1 {
+		expectedDC = statBlockSaveDCBase + proficiency + abilityMod + sheetNumber(row["saveMisc"])
+	}
+	if sheetNumber(row["saveDC"]) != expectedDC {
+		issues = append(issues, newViolation(fmt.Sprintf("actions.%s.saveDC", name), fmt.Sprintf("%d should be %d", sheetNumber(row["saveDC"]), expectedDC)))
+	}
+	for _, stated := range statBlockNotesSaveDCs(sheetText(row["notes"])) {
+		if stated != strconv.Itoa(expectedDC) {
+			issues = append(issues, newViolation(fmt.Sprintf("actions.%s.notes", name), fmt.Sprintf("DC %s in notes should be %d", stated, expectedDC)))
+		}
+	}
+	return issues
+}
+
+func statBlockNotesSaveDCs(notes string) []string {
+	var dcs []string
+	for _, index := range statBlockNotesDCPattern.FindAllStringSubmatchIndex(notes, -1) {
+		if statBlockEscapePattern.MatchString(notes[:index[0]]) {
+			continue
+		}
+		dcs = append(dcs, notes[index[2]:index[3]])
+	}
+	return dcs
+}
+
+const statBlockSaveDCBase = 8
 
 var damagePattern = regexp.MustCompile(`(?i)([0-9]+d[0-9]+)(?:\s*([+-])\s*([0-9]+))?`)
 

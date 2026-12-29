@@ -1917,6 +1917,136 @@
           }
         }
       },
+      "conditions": {
+        "children": {
+          "blinded": {
+            "schema": {
+              "type": "number",
+              "label": "Blinded: can't see and automatically fails ability checks that require sight",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "charmed": {
+            "schema": {
+              "type": "number",
+              "label": "Charmed: can't attack the charmer or target it with harmful abilities or magical effects",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "deafened": {
+            "schema": {
+              "type": "number",
+              "label": "Deafened: can't hear and automatically fails ability checks that require hearing",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "frightened": {
+            "schema": {
+              "type": "number",
+              "label": "Frightened: has Disadvantage on ability checks and attacks while the source of fear is in sight",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "grappled": {
+            "schema": {
+              "type": "number",
+              "label": "Grappled: Speed is 0 and can't benefit from bonuses to Speed",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "incapacitated": {
+            "schema": {
+              "type": "number",
+              "label": "Incapacitated: can't take actions, Bonus Actions or Reactions",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "invisible": {
+            "schema": {
+              "type": "number",
+              "label": "Invisible: attacks against the creature have Disadvantage, and its attacks have Advantage",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "paralyzed": {
+            "schema": {
+              "type": "number",
+              "label": "Paralyzed: Incapacitated and can't move or speak; attacks against the creature have Advantage",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "petrified": {
+            "schema": {
+              "type": "number",
+              "label": "Petrified: transformed into a solid substance, Incapacitated and unaware of its surroundings",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "poisoned": {
+            "schema": {
+              "type": "number",
+              "label": "Poisoned: has Disadvantage on attack rolls and ability checks",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "prone": {
+            "schema": {
+              "type": "number",
+              "label": "Prone: can only crawl or stand up; attacks have Disadvantage unless the attacker is within 5 feet",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "restrained": {
+            "schema": {
+              "type": "number",
+              "label": "Restrained: Speed is 0, attacks against it have Advantage, and its attacks have Disadvantage",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "stunned": {
+            "schema": {
+              "type": "number",
+              "label": "Stunned: Incapacitated, can't move and speaks only falteringly",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          },
+          "unconscious": {
+            "schema": {
+              "type": "number",
+              "label": "Unconscious: Incapacitated and unaware of its surroundings; attacks against it have Advantage",
+              "is_editable": true,
+              "default": 0,
+              "flag": true
+            }
+          }
+        }
+      },
       "passive": {
         "children": {
           "choiceNone": {
@@ -2733,6 +2863,201 @@
                 "is_editable": true,
                 "default": 0,
                 "flag": true
+              }
+            },
+            "saveCharisma": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Charisma",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveConstitution": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Constitution",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveDC": {
+              "schema": {
+                "type": "number",
+                "label": "Save DC",
+                "formula": "(record_saveStrength + record_saveDexterity + record_saveConstitution + record_saveIntelligence + record_saveWisdom + record_saveCharisma) \u003e 0 ? 8 + identity_proficiencyBonus + record_abilityStrength * abilities_strength_mod + record_abilityDexterity * abilities_dexterity_mod + record_abilityConstitution * abilities_constitution_mod + record_abilityIntelligence * abilities_intelligence_mod + record_abilityWisdom * abilities_wisdom_mod + record_abilityCharisma * abilities_charisma_mod + record_saveMisc : 0",
+                "depends_on": [
+                  [
+                    "saveStrength"
+                  ],
+                  [
+                    "saveDexterity"
+                  ],
+                  [
+                    "saveConstitution"
+                  ],
+                  [
+                    "saveIntelligence"
+                  ],
+                  [
+                    "saveWisdom"
+                  ],
+                  [
+                    "saveCharisma"
+                  ],
+                  [
+                    "saveMisc"
+                  ],
+                  [
+                    "identity",
+                    "proficiencyBonus"
+                  ],
+                  [
+                    "abilityStrength"
+                  ],
+                  [
+                    "abilities",
+                    "strength",
+                    "mod"
+                  ],
+                  [
+                    "abilityDexterity"
+                  ],
+                  [
+                    "abilities",
+                    "dexterity",
+                    "mod"
+                  ],
+                  [
+                    "abilityConstitution"
+                  ],
+                  [
+                    "abilities",
+                    "constitution",
+                    "mod"
+                  ],
+                  [
+                    "abilityIntelligence"
+                  ],
+                  [
+                    "abilities",
+                    "intelligence",
+                    "mod"
+                  ],
+                  [
+                    "abilityWisdom"
+                  ],
+                  [
+                    "abilities",
+                    "wisdom",
+                    "mod"
+                  ],
+                  [
+                    "abilityCharisma"
+                  ],
+                  [
+                    "abilities",
+                    "charisma",
+                    "mod"
+                  ]
+                ],
+                "is_editable": false,
+                "default": 0,
+                "column_label": "Save DC"
+              }
+            },
+            "saveDexterity": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Dexterity",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveIntelligence": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Intelligence",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveMisc": {
+              "schema": {
+                "type": "number",
+                "label": "Save DC misc",
+                "is_editable": true,
+                "default": 0,
+                "column_label": "Save misc",
+                "min": -20,
+                "max": 20,
+                "integer": true
+              }
+            },
+            "saveNone": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "None",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveStrength": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Strength",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
+              }
+            },
+            "saveWisdom": {
+              "schema": {
+                "type": "number",
+                "label": "Save",
+                "is_editable": true,
+                "default": 0,
+                "exclusive_group": "saveAbility",
+                "option_label": "Wisdom",
+                "generatable": true,
+                "min": 0,
+                "max": 1,
+                "integer": true
               }
             },
             "toHit": {

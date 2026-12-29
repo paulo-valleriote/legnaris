@@ -195,13 +195,6 @@ func fifthCharacterStatusGroup() FieldGroup {
 	inspiration := numField("Heroic Inspiration", 0)
 	inspiration.Schema.Flag = true
 
-	conditions := make(FieldGroup, len(fifthConditions))
-	for _, condition := range fifthConditions {
-		node := numField(condition.label, 0)
-		node.Schema.Flag = true
-		conditions[condition.key] = node
-	}
-
 	successes := fifthBoundedNumber("Death save successes", 0, 0, 3)
 	successes.Schema.ColumnLabel = "Successes"
 	failures := fifthBoundedNumber("Death save failures", 0, 0, 3)
@@ -212,7 +205,7 @@ func fifthCharacterStatusGroup() FieldGroup {
 		fifthInspirationKey: inspiration,
 		fifthConditionsKey: FieldNode{
 			Label:    "Conditions",
-			Children: conditions,
+			Children: fifthConditionFlags(),
 			Order:    fifthConditionOrder(),
 		},
 		fifthDeathSavesKey: FieldNode{
@@ -244,6 +237,16 @@ func fifthCharacterCoinsGroup() FieldGroup {
 
 func fifthBoundedNumber(label string, def, lo, hi float64) FieldNode {
 	return wholeRange(numField(label, def), lo, hi)
+}
+
+func fifthConditionFlags() FieldGroup {
+	conditions := make(FieldGroup, len(fifthConditions))
+	for _, condition := range fifthConditions {
+		node := numField(condition.label, 0)
+		node.Schema.Flag = true
+		conditions[condition.key] = node
+	}
+	return conditions
 }
 
 func fifthConditionOrder() []string {
