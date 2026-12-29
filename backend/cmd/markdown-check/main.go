@@ -63,26 +63,10 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		}
 	}
 
-	sizes, err := documentSizes(*root, files)
+	problems, err := sizeProblems(*root, files, wholeTree)
 	if err != nil {
 		printError(stderr, err)
 		return 2
-	}
-	exceptions, err := loadSizeExceptions(*root)
-	if err != nil {
-		printError(stderr, err)
-		return 2
-	}
-	var problems []string
-	for _, violation := range contextdocs.CheckSizes(sizes, exceptions) {
-		problems = append(problems, violation.String())
-	}
-	if wholeTree {
-		for _, path := range slices.Sorted(maps.Keys(exceptions)) {
-			if _, ok := sizes[path]; !ok {
-				problems = append(problems, fmt.Sprintf("%s lists %q, which is not a tracked document: remove it.", contextdocs.SizeAllowlistPath, path))
-			}
-		}
 	}
 	for _, problem := range problems {
 		_, _ = fmt.Fprintln(stdout, problem)
@@ -113,6 +97,30 @@ func loadAllowlist(root, allowlistPath string) (*contextdocs.MarkdownAllowlist, 
 		return nil, fmt.Errorf("%s: %w", allowlistPath, err)
 	}
 	return allowlist, nil
+}
+
+func sizeProblems(root string, files []string, wholeTree bool) ([]string, error) {
+	sizes, err := documentSizes(root, files)
+	if err != nil {
+		return nil, err
+	}
+	exceptions, err := loadSizeExceptions(root)
+	if err != nil {
+		return nil, err
+	}
+	var problems []string
+	for _, violation := range contextdocs.CheckSizes(sizes, exceptions) {
+		problems = append(problems, violation.String())
+	}
+	if !wholeTree {
+		return problems, nil
+	}
+	for _, path := range slices.Sorted(maps.Keys(exceptions)) {
+		if _, ok := sizes[path]; !ok {
+			problems = append(problems, fmt.Sprintf("%s lists %q, which is not a tracked document: remove it.", contextdocs.SizeAllowlistPath, path))
+		}
+	}
+	return problems, nil
 }
 
 func loadSizeExceptions(root string) (map[string]int64, error) {
