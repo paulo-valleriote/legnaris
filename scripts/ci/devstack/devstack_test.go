@@ -32,7 +32,7 @@ func workingCopy(t *testing.T, name string, linked bool) string {
 func bash(t *testing.T, env []string, args ...string) (string, error) {
 	t.Helper()
 	cmd := exec.CommandContext(context.Background(), "bash", args...)
-	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, env...)
+	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH"), "TMPDIR=" + t.TempDir()}, env...)
 	output, err := cmd.CombinedOutput()
 	return string(output), err
 }
@@ -127,6 +127,7 @@ func TestStoppingACopyRemovesOnlyItsOwnResources(t *testing.T) {
 	require.NoError(t, err, output)
 
 	log := string(data)
+	require.Contains(t, log, "run -d --rm --name legnaris-mongo-b ", output)
 	assert.Contains(t, log, "rm -fv legnaris-mongo-b legnaris-rabbitmq-b\n")
 	assert.Contains(t, log, "volume rm -f legnaris-dev-mongo-keyfile-b\n")
 	for _, line := range strings.Split(log, "\n") {
@@ -134,6 +135,58 @@ func TestStoppingACopyRemovesOnlyItsOwnResources(t *testing.T) {
 			assert.NotContains(t, []string{"legnaris-mongo", "legnaris-rabbitmq", "legnaris-dev-mongo-keyfile"}, field, line)
 		}
 	}
+}
+
+func TestMongoListensOnTheChosenPort(t *testing.T) {
+	path, calls := stubs(t)
+	output, err := bash(t, []string{path, "MONGO_PORT=28000"}, filepath.Join(workingCopy(t, "legnaris", false), "scripts", "dev.sh"))
+	require.Error(t, err, output)
+	data, err := os.ReadFile(calls)
+	require.NoError(t, err, output)
+
+	for _, want := range []string{
+		"-p 28000:28000",
+		"--keyFile /etc/mongo-keyfile/keyfile --port 28000\n",
+		"legnaris-mongo mongosh --quiet --port 28000 --eval",
+		"-e MONGO_RS_MEMBER=localhost:28000 -e MONGO_PORT=28000",
+	} {
+		assert.Contains(t, string(data), want, output)
+	}
+}
+
+func TestDevPaidLetsDockerReportAStoppedStack(t *testing.T) {
+	dir := t.TempDir()
+	docker := "#!/bin/sh\necho \"No such container: $2\" >&2\nexit 1\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "docker"), []byte(docker), 0o755))
+	path := "PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH")
+
+	output, err := bash(t, []string{path}, filepath.Join(workingCopy(t, "legnaris", false), "scripts", "dev-paid.sh"), "you@example.com")
+
+	require.Error(t, err)
+	assert.Contains(t, output, "No such container")
+}
+
+func TestASymlinkedWorktreeKeepsItsIdentity(t *testing.T) {
+	root := workingCopy(t, "feature", true)
+	link := filepath.Join(t.TempDir(), "link")
+	require.NoError(t, os.Symlink(root, link))
+	path, calls := stubs(t)
+
+	for _, dir := range []string{root, link} {
+		output, err := bash(t, []string{path}, filepath.Join(dir, "scripts", "dev-paid.sh"), "you@example.com")
+		require.NoError(t, err, output)
+	}
+	data, err := os.ReadFile(calls)
+	require.NoError(t, err)
+
+	var containers []string
+	for _, line := range strings.Split(string(data), "\n") {
+		if name, ok := strings.CutPrefix(line, "port "); ok {
+			containers = append(containers, name)
+		}
+	}
+	require.Len(t, containers, 2)
+	assert.Equal(t, containers[0], containers[1], "Edge: the real path names the copy")
 }
 
 func TestDevPaidUsesTheContainerAndPortOfItsCopy(t *testing.T) {

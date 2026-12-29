@@ -127,8 +127,8 @@ copy removes only its own containers and volume.
 | --- | --- |
 | `DEV_INSTANCE` | Names a copy by hand, for a second clone for example (`a-z`, `0-9`, `-`). `main` forces the usual names and ports |
 
-- A port set in the environment or in the copy's `.env` wins, so do not copy a
-  `.env` that sets `PORT` into a second copy.
+- A port variable set in the environment wins. So does `PORT` in the copy's
+  `.env`: do not copy a `.env` that sets it into a second copy.
 - Cookies on `localhost` ignore the port: in one browser profile, signing in to
   one copy replaces the session of the other. Use a second profile or a private
   window.

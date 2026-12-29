@@ -11,7 +11,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 # shellcheck source=scripts/dev-env.sh
 . scripts/dev-env.sh
-dev_env "$PWD" || exit 1
+dev_env "$(pwd -P)" || exit 1
 
 readonly MONGO_CONTAINER MONGO_KEYFILE_VOLUME MONGO_PORT RABBIT_CONTAINER RABBIT_PORT API_PORT WEB_PORT
 readonly MONGO_IMAGE="mongo:7.0"

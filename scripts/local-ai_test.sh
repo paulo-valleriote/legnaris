@@ -138,7 +138,7 @@ if setup present:1b http://127.0.0.1:1; then fail "a stopped Ollama must fail th
 grep -q 'ollama.com/download' "$dir/err" || fail "a stopped Ollama must point to the installer"
 
 mkdir -p "$dir/repo/scripts" "$dir/devbin"
-cp scripts/dev.sh "$dir/repo/scripts/dev.sh"
+cp scripts/dev.sh scripts/dev-env.sh "$dir/repo/scripts/"
 # shellcheck disable=SC2016 # expanded by the stub
 stub "$dir/devbin/docker" 'echo "$*" >>"$STUB_DIR/docker"'
 # shellcheck disable=SC2016 # expanded by the stub
@@ -200,7 +200,7 @@ new Function('db', 'print', 'quit', 'NumberLong', 'require', process.argv[2])(
 save();
 MONGOSH
 # shellcheck disable=SC2016 # expanded by the stub
-stub "$dir/devbin/docker" 'echo "$*" >"$STUB_DIR/docker"; while [ "$1" != --eval ]; do shift; done; ACCOUNT_EMAIL="$MAIL" exec node "$STUB_DIR/mongosh.js" "$2"'
+stub "$dir/devbin/docker" '[ "$1" = port ] && exit 0; echo "$*" >"$STUB_DIR/docker"; while [ "$1" != --eval ]; do shift; done; ACCOUNT_EMAIL="$MAIL" exec node "$STUB_DIR/mongosh.js" "$2"'
 dev_paid() {
 	STUB_DIR="$dir" MAIL="$1" PATH="$dir/devbin:$PATH" scripts/dev-paid.sh "$1" >"$dir/paid.log" 2>&1
 }

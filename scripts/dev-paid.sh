@@ -7,7 +7,7 @@ set -euo pipefail
 
 # shellcheck source=scripts/dev-env.sh
 . "$(dirname "$0")/dev-env.sh"
-dev_env "$(cd "$(dirname "$0")/.." && pwd)"
+dev_env "$(cd "$(dirname "$0")/.." && pwd -P)"
 readonly DATABASE="${DATABASE_NAME:-legnaris}"
 email="${1:-}"
 
@@ -17,7 +17,7 @@ if [ -z "$email" ]; then
 fi
 
 # The port the stack was started with, which MONGO_PORT may have changed.
-port=$(docker port "$MONGO_CONTAINER" 2>/dev/null | sed -nE 's#^([0-9]+)/tcp.*#\1#p' | head -n1)
+port=$(docker port "$MONGO_CONTAINER" 2>/dev/null | sed -nE 's#^([0-9]+)/tcp.*#\1#p' | head -n1 || true)
 
 # shellcheck disable=SC2016 # the script is JavaScript; nothing expands in the shell
 docker exec -e "ACCOUNT_EMAIL=$email" "$MONGO_CONTAINER" mongosh --quiet \
