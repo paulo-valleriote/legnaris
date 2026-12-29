@@ -37,13 +37,20 @@ func TestRiskWorkflow(t *testing.T) {
 		{name: "Edge: a run that stops early leaves the pull request at high", check: func(t *testing.T) {
 			require.NotEmpty(t, job.Steps)
 			assert.Empty(t, job.Steps[0].Uses)
-			assert.Contains(t, job.Steps[0].Run, "labels[]=risk:high")
+			first, _, _ := strings.Cut(job.Steps[0].Run, "\n")
+			assert.Contains(t, first, "labels[]=risk:high")
 		}},
 		{name: "Edge: low is set only when the classifier says so", check: func(t *testing.T) {
-			script := job.Steps[len(job.Steps)-1].Run
-			guard := strings.Index(script, `== "risk:low" ]]; then`)
-			require.NotEqual(t, -1, guard)
-			assert.Greater(t, strings.Index(script, "labels[]=risk:low"), guard)
+			_, guarded, found := strings.Cut(job.Steps[len(job.Steps)-1].Run, `== "risk:low" ]]; then`)
+			require.True(t, found)
+			inside, outside, found := strings.Cut(guarded, "\nfi")
+			require.True(t, found)
+			assert.Contains(t, inside, `--method POST "$LABELS" -f "labels[]=risk:low"`)
+			assert.Contains(t, inside, `--method DELETE "$LABELS/risk:high"`)
+			assert.NotContains(t, outside, "gh api")
+		}},
+		{name: "Edge: the classifier gets every file and the fields it reads", check: func(t *testing.T) {
+			assert.Contains(t, job.Steps[len(job.Steps)-1].Run, `gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json'`)
 		}},
 		{name: "Edge: a new push is classified again", check: func(t *testing.T) {
 			event, _ := readWorkflow(t, "risk.yml").On["pull_request_target"].(map[string]any)

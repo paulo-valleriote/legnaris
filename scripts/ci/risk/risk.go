@@ -37,7 +37,9 @@ var guardedTrees = []string{
 	".zap/", "backend/cmd/english-check/", "backend/cmd/testnames/", "backend/internal/app/router.go",
 	"backend/internal/app/bootstrap.go", "backend/internal/app/generation.go", "backend/internal/app/realtime.go",
 	"backend/internal/generation/", "backend/internal/user/", "backend/shared/json/", "web/src/api/models/step_up.ts",
-	"web/lighthouserc.json", "web/package.json", "web/playwright.config.ts", "web/src/account/", "web/vite.config.ts",
+	"backend/internal/app/campaign_scope.go", "backend/internal/campaign/join.go", "backend/internal/campaign/rules.go",
+	"backend/internal/campaign/settle.go", "backend/internal/platform/clientip/", "backend/internal/sheet/service.go",
+	"backend/shared/env/", "web/lighthouserc.json", "web/package.json", "web/playwright.config.ts", "web/src/account/", "web/vite.config.ts",
 }
 
 var guardedNames = []string{
@@ -105,7 +107,8 @@ func sensitive(p string) bool {
 
 func isTest(p string) bool {
 	segments := strings.Split(p, "/")
-	if slices.Contains(segments, "testdata") || strings.HasPrefix(p, "web/src/test/") || strings.HasPrefix(p, "web/e2e/") {
+	fixtures := slices.ContainsFunc(segments[:len(segments)-1], func(s string) bool { return strings.HasSuffix(s, "test") })
+	if fixtures || slices.Contains(segments, "testdata") || strings.HasPrefix(p, "web/src/test/") || strings.HasPrefix(p, "web/e2e/") {
 		return true
 	}
 	base := path.Base(p)
