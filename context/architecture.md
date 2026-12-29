@@ -172,7 +172,7 @@ and `failed_total`, labelled by queue, are the operational contract.
   the cost is that a new verb or header is a deliberate edit on both sides.
 - **HTTP shape** — success is `{"data": ...}`; failure is
   `{"error": {"code", "message", "details?"}}`. Request bodies are capped at
-  1 MiB, unknown fields and trailing data are rejected, and malformed JSON is
+  1 MiB (less on auth), unknown fields and trailing data are rejected, and malformed JSON is
   `INVALID_JSON` rather than a controller-specific error. Linked-sheet reads
   expose the sheet version as `ETag` and answer `If-None-Match` with `304`.
   Generations queue with `202 {id}` and accept idempotently: `201` when it
@@ -279,7 +279,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/internal/app/openapi.yaml` | embedded copy of `api/openapi.yaml`; a test keeps the bytes identical. |
 | `backend/internal/app/router.go` | Process-wide middleware, route groups, guards and the HTTP error handler; the public `POST /funnel/home` and `POST /csp-report` routes sit behind address-keyed `PublicLimiter` guards. |
 | `backend/internal/app/funnel.go` | Public home funnel handler: validates the `visit` or `cta_click` event and increments the aggregated counter, with no cookie, identifier or stored record. |
-| `backend/internal/app/ratelimit.go` | Per-route guard middleware: address, account and user keys, refusal and metric hook. |
+| `backend/internal/app/ratelimit.go` | Per-route guard middleware: keys, body cap and refusal. |
 | `backend/internal/app/limiters.go` | Builds an in-process or Redis-backed limiter and the throttled store-failure warning; the Campaign chat uses the `chat_message` 10-per-30-seconds bucket. |
 | `backend/internal/app/errors.go` | Decode and template errors mapped to typed application errors. |
 | `backend/internal/app/campaign_scope.go` | Campaign scope resolution over the Template registry: creation refusals, Game system `template_ids` and the tolerant stored-scope read. |

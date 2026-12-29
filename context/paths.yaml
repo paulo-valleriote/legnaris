@@ -242,6 +242,8 @@ env:
     context: platform
   - key: APP_NAME
     context: platform
+  - key: AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS
+    context: auth
   - key: AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS
     context: auth
   - key: AUTH_ACCOUNT_RATE_LIMIT_WINDOW
@@ -271,6 +273,8 @@ env:
   - key: AUTH_RATE_LIMIT_WINDOW
     context: auth
   - key: AUTH_REFRESH_TTL
+    context: auth
+  - key: AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS
     context: auth
   - key: AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS
     context: auth

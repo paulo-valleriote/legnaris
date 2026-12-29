@@ -31,6 +31,8 @@ func TestNewError_StatusMapping(t *testing.T) {
 		{CodeDisposableEmail, 400},
 		{CodeSheetLimitReached, 409},
 		{CodeRateLimited, 429},
+		{CodePayloadTooLarge, 413},
+		{CodeUnsupportedMediaType, 415},
 		{CodeEmailUnavailable, 503},
 		{CodeNotReady, 503},
 		{CodeOTPInvalid, 401},

@@ -47,7 +47,7 @@ func TestLoadtestOverlay(t *testing.T) {
 	}{
 		{"Happy path: every rate limiter is lifted on the app", func(t *testing.T) {
 			env := doc.Services["app"].Environment
-			for _, key := range []string{"AUTH_RATE_LIMIT_ATTEMPTS", "AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS", "SESSION_RATE_LIMIT_ATTEMPTS", "USER_RATE_LIMIT_ATTEMPTS"} {
+			for _, key := range []string{"AUTH_RATE_LIMIT_ATTEMPTS", "AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS", "AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS", "SESSION_RATE_LIMIT_ATTEMPTS", "USER_RATE_LIMIT_ATTEMPTS"} {
 				assert.NotEmpty(t, env[key], "%s must be raised or 100 req/s trips the limiter", key)
 			}
 		}},
@@ -55,6 +55,7 @@ func TestLoadtestOverlay(t *testing.T) {
 			env := doc.Services["app"].Environment
 			assert.Equal(t, "100000", env["AUTH_REGISTER_IP_RATE_LIMIT_ATTEMPTS"])
 			assert.Equal(t, "100000", env["AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS"])
+			assert.Equal(t, "100000", env["AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS"])
 			assert.Equal(t, "false", env["AUTH_DISPOSABLE_EMAIL_CHECK"])
 		}},
 		{"Edge: prometheus keeps the base flags and accepts remote writes", func(t *testing.T) {

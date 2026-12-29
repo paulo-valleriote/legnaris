@@ -42,10 +42,10 @@ func newScopedRateLimitHarness(authLimiter, accountLimiter, sessionLimiter ratel
 
 	e := echo.New()
 	e.HTTPErrorHandler = HTTPErrorHandler
-	e.POST("/login", handler, rateLimit(authLimiter, accountLimiter, observer))
-	e.POST("/register", handler, rateLimit(authLimiter, accountLimiter, observer))
-	e.POST("/refresh", handler, rateLimit(sessionLimiter, nil, observer))
-	e.GET("/csrf", handler, rateLimit(sessionLimiter, nil, observer))
+	e.POST("/login", handler, rateLimit(authLimiter, emailLimiters{global: accountLimiter}, observer))
+	e.POST("/register", handler, rateLimit(authLimiter, emailLimiters{global: accountLimiter}, observer))
+	e.POST("/refresh", handler, rateLimit(sessionLimiter, emailLimiters{}, observer))
+	e.GET("/csrf", handler, rateLimit(sessionLimiter, emailLimiters{}, observer))
 
 	return &rateLimitHarness{echo: e, calls: &calls, session: observer}
 }

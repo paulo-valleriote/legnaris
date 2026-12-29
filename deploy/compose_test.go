@@ -354,6 +354,7 @@ func TestChallengeConfigurationIsRequiredAndDocumented(t *testing.T) {
 			"AUTH_REGISTER_IP_RATE_LIMIT_ATTEMPTS", "AUTH_REGISTER_IP_RATE_LIMIT_WINDOW",
 			"AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS", "AUTH_REGISTER_EMAIL_RATE_LIMIT_WINDOW",
 			"AUTH_DISPOSABLE_EMAIL_CHECK",
+			"AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS", "AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS",
 		} {
 			value, present := app.Environment[key]
 			require.Truef(t, present, "app.environment must pass %s through", key)

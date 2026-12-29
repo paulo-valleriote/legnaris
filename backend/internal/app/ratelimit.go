@@ -2,6 +2,7 @@ package app
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"math"
 	"net/http"
@@ -17,41 +18,39 @@ import (
 	sharedjson "legnaris/backend/shared/json"
 )
 
-const MsgRateLimited = "too many attempts; retry later"
+const (
+	MsgRateLimited     = "too many attempts; retry later"
+	MsgPayloadTooLarge = "request body is too large"
+)
+
+const authMaxBody = 16 << 10
 
 type Observer interface {
 	RateLimitBlocked()
 }
 
-func rateLimit(ipLimiter, accountLimiter ratelimit.Allower, observer Observer) echo.MiddlewareFunc {
-	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c *echo.Context) error {
-			if allowed, retryAfter := ipLimiter.Allow(ipKey(c), ipLimiter.Now()); !allowed {
-				return rateLimited(c, observer, retryAfter)
-			}
-
-			if accountLimiter != nil {
-				if email := peekEmail(c.Request()); email != "" {
-					if allowed, retryAfter := accountLimiter.Allow(accountKey(email), accountLimiter.Now()); !allowed {
-						return rateLimited(c, observer, retryAfter)
-					}
-				}
-			}
-
-			return next(c)
-		}
-	}
+type emailLimiters struct {
+	perClient ratelimit.Allower
+	global    ratelimit.Allower
 }
 
-func registerRateLimit(ipLimiter, emailLimiter ratelimit.Allower, observer Observer) echo.MiddlewareFunc {
+func rateLimit(ipLimiter ratelimit.Allower, emails emailLimiters, observer Observer) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c *echo.Context) error {
 			if allowed, retryAfter := ipLimiter.Allow(ipKey(c), ipLimiter.Now()); !allowed {
 				return rateLimited(c, observer, retryAfter)
 			}
 
-			if email := peekEmail(c.Request()); email != "" {
-				if allowed, retryAfter := emailLimiter.Allow(accountKey(email), emailLimiter.Now()); !allowed {
+			if emails.perClient == nil && emails.global == nil {
+				return next(c)
+			}
+
+			email, err := peekEmail(c)
+			if err != nil {
+				return err
+			}
+			if email != "" {
+				if allowed, retryAfter := emails.allow(accountKey(email), ipKey(c)); !allowed {
 					return rateLimited(c, observer, retryAfter)
 				}
 			}
@@ -59,6 +58,18 @@ func registerRateLimit(ipLimiter, emailLimiter ratelimit.Allower, observer Obser
 			return next(c)
 		}
 	}
+}
+
+func (l emailLimiters) allow(account, client string) (bool, time.Duration) {
+	if l.perClient != nil {
+		if allowed, retryAfter := l.perClient.Allow(account+"|"+client, l.perClient.Now()); !allowed {
+			return false, retryAfter
+		}
+	}
+	if l.global != nil {
+		return l.global.Allow(account, l.global.Now())
+	}
+	return true, 0
 }
 
 func rateLimited(c *echo.Context, observer Observer, retryAfter time.Duration) error {
@@ -93,14 +104,19 @@ func canonicalAccountEmail(email string) string {
 	return canonical
 }
 
-func peekEmail(r *http.Request) string {
+func peekEmail(c *echo.Context) (string, error) {
+	r := c.Request()
 	if r.Body == nil {
-		return ""
+		return "", nil
 	}
 
-	body, err := io.ReadAll(r.Body)
+	body, err := io.ReadAll(http.MaxBytesReader(c.Response(), r.Body, authMaxBody))
+	var tooLarge *http.MaxBytesError
+	if errors.As(err, &tooLarge) {
+		return "", apperr.NewError(apperr.CodePayloadTooLarge, MsgPayloadTooLarge, nil)
+	}
 	if err != nil {
-		return ""
+		return "", nil
 	}
 	r.Body = io.NopCloser(bytes.NewReader(body))
 
@@ -108,9 +124,9 @@ func peekEmail(r *http.Request) string {
 		Email string `json:"email"`
 	}
 	if err := sharedjson.DecodeBytes(body, &payload); err != nil {
-		return ""
+		return "", nil
 	}
-	return strings.TrimSpace(payload.Email)
+	return strings.TrimSpace(payload.Email), nil
 }
 
 func userRateLimit(limiter ratelimit.Allower) echo.MiddlewareFunc {

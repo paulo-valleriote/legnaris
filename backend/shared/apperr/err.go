@@ -54,6 +54,8 @@ const (
 	CodePlanLimitReached             Code = "PLAN_LIMIT_REACHED"
 	CodePasswordRequired             Code = "PASSWORD_REQUIRED"
 	CodePasswordTooLong              Code = "PASSWORD_TOO_LONG"
+	CodePayloadTooLarge              Code = "PAYLOAD_TOO_LARGE"
+	CodeUnsupportedMediaType         Code = "UNSUPPORTED_MEDIA_TYPE"
 )
 
 type Error struct {
@@ -93,6 +95,10 @@ func NewError(code Code, message string, err error) *Error {
 	case CodeConflict, CodeSheetLimitReached, CodeGenerationInProgress, CodeAlreadySubscribed, CodeRefundNotEligible,
 		CodeCampaignFull, CodeSheetAlreadyLinked:
 		httpStatus = 409
+	case CodePayloadTooLarge:
+		httpStatus = 413
+	case CodeUnsupportedMediaType:
+		httpStatus = 415
 	case CodeTemplateMismatch, CodeSheetKindMismatch, CodeSheetNameInvalid, CodeSheetNameTooLong, CodeSheetImportSchemaUnsupported,
 		CodePasswordTooLong:
 		httpStatus = 422

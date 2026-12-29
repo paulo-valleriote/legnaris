@@ -63,7 +63,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	})
 
 	versions.register("/campaigns", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
-		modules.Campaign.Controller.RegisterRoutes(group, rateLimit(modules.Campaign.JoinIPLimiter, nil, httpMetrics))
+		modules.Campaign.Controller.RegisterRoutes(group, rateLimit(modules.Campaign.JoinIPLimiter, emailLimiters{}, httpMetrics))
 		group.GET("/:id/chat/messages", modules.Chat.Controller.History)
 	})
 
@@ -122,31 +122,38 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 	authLimiter := modules.Auth.RateLimiter
 	sessionLimiter := modules.Auth.SessionLimiter
 	challengeController := NewChallengeController(modules.Auth.Service, observer)
+	crossSite := requireSameSiteJSON(origins)
 
-	group.POST("/register", modules.Auth.Controller.Register, registerRateLimit(modules.Auth.RegisterIPLimiter, modules.Auth.RegisterEmailLimiter, observer))
-	group.POST("/login", modules.Auth.Controller.Login, rateLimit(authLimiter, modules.Auth.AccountLimiter, observer))
-	group.POST("/refresh", modules.Auth.Controller.Refresh, rateLimit(sessionLimiter, nil, observer), requireAllowedOrigin(origins))
-	group.GET("/csrf", modules.Auth.Controller.CSRF, rateLimit(sessionLimiter, nil, observer), requireAllowedOrigin(origins))
-	group.POST("/logout", modules.Auth.Controller.Logout, rateLimit(sessionLimiter, nil, observer), requireAllowedOrigin(origins))
+	group.POST("/register", modules.Auth.Controller.Register, crossSite, rateLimit(modules.Auth.RegisterIPLimiter, emailLimiters{
+		perClient: modules.Auth.RegisterEmailLimiter,
+		global:    modules.Auth.RegisterEmailGlobalLimiter,
+	}, observer))
+	group.POST("/login", modules.Auth.Controller.Login, crossSite, rateLimit(authLimiter, emailLimiters{
+		perClient: modules.Auth.AccountLimiter,
+		global:    modules.Auth.AccountGlobalLimiter,
+	}, observer))
+	group.POST("/refresh", modules.Auth.Controller.Refresh, rateLimit(sessionLimiter, emailLimiters{}, observer), requireAllowedOrigin(origins))
+	group.GET("/csrf", modules.Auth.Controller.CSRF, rateLimit(sessionLimiter, emailLimiters{}, observer), requireAllowedOrigin(origins))
+	group.POST("/logout", modules.Auth.Controller.Logout, rateLimit(sessionLimiter, emailLimiters{}, observer), requireAllowedOrigin(origins))
 
-	group.POST("/challenge/verify", challengeController.Verify, rateLimit(authLimiter, nil, observer))
-	group.POST("/challenge/resend", challengeController.Resend, rateLimit(authLimiter, nil, observer))
+	group.POST("/challenge/verify", challengeController.Verify, crossSite, rateLimit(authLimiter, emailLimiters{}, observer))
+	group.POST("/challenge/resend", challengeController.Resend, rateLimit(authLimiter, emailLimiters{}, observer))
 
 	group.POST("/step-up", modules.Auth.Controller.IssueStepUp,
 		auth.Middleware(modules.Auth.TokenManager),
 		auth.RejectDeleting(modules.activeAccounts()),
 		userRateLimit(modules.UserLimiter),
-		rateLimit(authLimiter, nil, observer),
+		rateLimit(authLimiter, emailLimiters{}, observer),
 	)
 	group.POST("/step-up/verify", modules.Auth.Controller.VerifyStepUp,
 		auth.Middleware(modules.Auth.TokenManager),
 		auth.RejectDeleting(modules.activeAccounts()),
 		userRateLimit(modules.UserLimiter),
-		rateLimit(authLimiter, nil, observer),
+		rateLimit(authLimiter, emailLimiters{}, observer),
 	)
 
-	group.POST("/password/forgot", modules.Auth.Controller.ForgotPassword, registerRateLimit(authLimiter, modules.Auth.PasswordResetEmailLimiter, observer))
-	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, rateLimit(authLimiter, nil, observer))
+	group.POST("/password/forgot", modules.Auth.Controller.ForgotPassword, rateLimit(authLimiter, emailLimiters{global: modules.Auth.PasswordResetEmailLimiter}, observer))
+	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, crossSite, rateLimit(authLimiter, emailLimiters{}, observer))
 
 	group.GET("/me", modules.Auth.Controller.Me, auth.Middleware(modules.Auth.TokenManager), userRateLimit(modules.UserLimiter))
 

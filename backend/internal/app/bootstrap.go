@@ -90,16 +90,18 @@ type noopCapObserver struct{}
 func (noopCapObserver) GenerationCapUsage(int, int) {}
 
 type AuthModule struct {
-	Controller                *AuthController
-	Service                   auth.Service
-	TokenManager              auth.TokenManager
-	RateLimiter               ratelimit.Allower
-	SessionLimiter            ratelimit.Allower
-	AccountLimiter            ratelimit.Allower
-	RegisterIPLimiter         ratelimit.Allower
-	RegisterEmailLimiter      ratelimit.Allower
-	PasswordResetEmailLimiter ratelimit.Allower
-	StepUpEnabled             bool
+	Controller                 *AuthController
+	Service                    auth.Service
+	TokenManager               auth.TokenManager
+	RateLimiter                ratelimit.Allower
+	SessionLimiter             ratelimit.Allower
+	AccountLimiter             ratelimit.Allower
+	RegisterIPLimiter          ratelimit.Allower
+	RegisterEmailLimiter       ratelimit.Allower
+	AccountGlobalLimiter       ratelimit.Allower
+	RegisterEmailGlobalLimiter ratelimit.Allower
+	PasswordResetEmailLimiter  ratelimit.Allower
+	StepUpEnabled              bool
 }
 
 type RealtimeModule struct {
@@ -312,12 +314,14 @@ func NewModules(
 	authLimiter := limiter("auth", cfg.Variables.AuthRateLimitAttempts, cfg.Variables.AuthRateLimitWindow)
 	sessionLimiter := limiter("session", cfg.Variables.SessionRateLimitAttempts, cfg.Variables.SessionRateLimitWindow)
 	accountLimiter := limiter("auth_account", cfg.Variables.AuthAccountRateLimitAttempts, cfg.Variables.AuthAccountRateLimitWindow)
+	accountGlobalLimiter := limiter("auth_account_global", cfg.Variables.AuthAccountGlobalRateLimitAttempts, cfg.Variables.AuthAccountRateLimitWindow)
 	userLimiter := limiter("user", cfg.Variables.UserRateLimitAttempts, cfg.Variables.UserRateLimitWindow)
 	generationCreateLimiter := limiter("generation_create", cfg.Variables.GenerationCreateRateLimitAttempts, cfg.Variables.GenerationCreateRateLimitWindow)
 	generationReadLimiter := limiter("generation_read", cfg.Variables.GenerationReadRateLimitAttempts, cfg.Variables.GenerationReadRateLimitWindow)
 	publicLimiter := limiter("public", cfg.Variables.CSPReportRateLimitAttempts, cfg.Variables.CSPReportRateLimitWindow)
 	registerIPLimiter := limiter("register_ip", cfg.Variables.RegisterIPRateLimitAttempts, cfg.Variables.RegisterIPRateLimitWindow)
 	registerEmailLimiter := limiter("register_email", cfg.Variables.RegisterEmailRateLimitAttempts, cfg.Variables.RegisterEmailRateLimitWindow)
+	registerEmailGlobalLimiter := limiter("register_email_global", cfg.Variables.RegisterEmailGlobalRateLimitAttempts, cfg.Variables.RegisterEmailRateLimitWindow)
 	passwordResetEmailLimiter := limiter("password_reset_email", 1, cfg.Variables.AuthOTPResendCooldown)
 	campaignHasher, err := campaign.NewArgon2Hasher()
 	if err != nil {
@@ -399,10 +403,12 @@ func NewModules(
 			SessionLimiter: sessionLimiter,
 			AccountLimiter: accountLimiter,
 
-			RegisterIPLimiter:         registerIPLimiter,
-			RegisterEmailLimiter:      registerEmailLimiter,
-			PasswordResetEmailLimiter: passwordResetEmailLimiter,
-			StepUpEnabled:             cfg.Variables.StepUpEnabled,
+			RegisterIPLimiter:          registerIPLimiter,
+			RegisterEmailLimiter:       registerEmailLimiter,
+			AccountGlobalLimiter:       accountGlobalLimiter,
+			RegisterEmailGlobalLimiter: registerEmailGlobalLimiter,
+			PasswordResetEmailLimiter:  passwordResetEmailLimiter,
+			StepUpEnabled:              cfg.Variables.StepUpEnabled,
 		},
 		Generation: GenerationModule{
 			Controller:    NewGenerationController(generationService),

@@ -114,6 +114,10 @@
       "status": 422
     },
     {
+      "code": "PAYLOAD_TOO_LARGE",
+      "status": 413
+    },
+    {
       "code": "PLAN_LIMIT_REACHED",
       "status": 403
     },
@@ -180,6 +184,10 @@
     {
       "code": "UNKNOWN_FIELD",
       "status": 400
+    },
+    {
+      "code": "UNSUPPORTED_MEDIA_TYPE",
+      "status": 415
     },
     {
       "code": "VALIDATION",

@@ -209,6 +209,7 @@ export APP_ENV=development
 export AUTH_DISPOSABLE_EMAIL_CHECK=false
 export AUTH_REGISTER_IP_RATE_LIMIT_ATTEMPTS=100000
 export AUTH_REGISTER_EMAIL_RATE_LIMIT_ATTEMPTS=100000
+export AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS=100000
 
 log "building the API, the relay and the worker"
 go build -o "$workdir/api" ./backend/cmd/api.go
