@@ -9,25 +9,22 @@
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
+# shellcheck source=scripts/dev-env.sh
+. scripts/dev-env.sh
+dev_env "$PWD" || exit 1
 
-readonly MONGO_CONTAINER="legnaris-mongo"
+readonly MONGO_CONTAINER MONGO_KEYFILE_VOLUME MONGO_PORT RABBIT_CONTAINER RABBIT_PORT API_PORT WEB_PORT
 readonly MONGO_IMAGE="mongo:7.0"
-readonly MONGO_PORT="${MONGO_PORT:-27017}"
-readonly MONGO_KEYFILE_VOLUME="legnaris-dev-mongo-keyfile"
 # Development-only root account; the database is published on localhost only.
 readonly MONGO_ROOT_USER="root"
 readonly MONGO_ROOT_PASSWORD="legnaris-dev-only"
-readonly RABBIT_CONTAINER="legnaris-rabbitmq"
 # The pinned broker release of deploy/rabbitmq/Dockerfile, so dev matches prod.
 readonly RABBIT_IMAGE="rabbitmq:4.4.0"
-readonly RABBIT_PORT="${RABBITMQ_PORT:-5672}"
 readonly RABBIT_VHOST="legnaris"
 readonly RABBIT_USER="legnaris"
 # Development-only broker password; the broker is published on localhost only.
 readonly RABBIT_PASSWORD="legnaris-dev-only"
 readonly BROKER_READY_TIMEOUT=60
-readonly API_PORT="${PORT:-8080}"
-readonly WEB_PORT="${WEB_PORT:-5173}"
 
 # Development-only fallbacks so the stack boots without a .env. Real values in
 # the environment or in the root .env win. EMAIL_CODE_SECRET must be >= 32 bytes
@@ -85,16 +82,16 @@ start_mongo() {
 		/provision/keyfile.sh /etc/mongo-keyfile >/dev/null || die "could not provision the MongoDB keyfile"
 
 	log "starting a clean MongoDB replica set on :$MONGO_PORT"
-	docker run -d --rm --name "$MONGO_CONTAINER" -p "$MONGO_PORT:27017" \
+	docker run -d --rm --name "$MONGO_CONTAINER" -p "$MONGO_PORT:$MONGO_PORT" \
 		-v "$MONGO_KEYFILE_VOLUME:/etc/mongo-keyfile:ro" \
 		-v "$PWD/deploy/mongodb:/provision:ro" \
-		"$MONGO_IMAGE" --replSet rs0 --keyFile /etc/mongo-keyfile/keyfile >/dev/null
+		"$MONGO_IMAGE" --replSet rs0 --keyFile /etc/mongo-keyfile/keyfile --port "$MONGO_PORT" >/dev/null
 
 	for _ in $(seq 1 60); do
-		if docker exec "$MONGO_CONTAINER" mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok' >/dev/null 2>&1; then
+		if docker exec "$MONGO_CONTAINER" mongosh --quiet --port "$MONGO_PORT" --eval 'db.adminCommand({ping: 1}).ok' >/dev/null 2>&1; then
 			MONGO_INITDB_ROOT_USERNAME="$MONGO_ROOT_USER" MONGO_INITDB_ROOT_PASSWORD="$MONGO_ROOT_PASSWORD" \
 				docker exec -e MONGO_INITDB_ROOT_USERNAME -e MONGO_INITDB_ROOT_PASSWORD \
-				-e "MONGO_RS_MEMBER=localhost:$MONGO_PORT" \
+				-e "MONGO_RS_MEMBER=localhost:$MONGO_PORT" -e "MONGO_PORT=$MONGO_PORT" \
 				"$MONGO_CONTAINER" sh /provision/bootstrap.sh /provision/init/00-replset.js >/dev/null \
 				|| die "could not bootstrap the rs0 replica set"
 			return 0

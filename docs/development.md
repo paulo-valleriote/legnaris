@@ -117,6 +117,25 @@ PORT=9000 WEB_PORT=3000 MONGO_PORT=27018 make dev
 The script derives `CORS_ALLOWED_ORIGINS`, `VITE_API_BASE_URL` and the Vite
 dev-server CSP from those values, so nothing else needs editing.
 
+### Two working copies at once
+
+A linked git worktree gets its own containers, volume and ports, so `make dev` in
+it leaves the main checkout running. `make dev` prints the addresses. Stopping one
+copy removes only its own containers and volume.
+
+| Variable | Purpose |
+| --- | --- |
+| `DEV_INSTANCE` | Names a copy by hand, for a second clone for example (`a-z`, `0-9`, `-`). `main` forces the usual names and ports |
+
+- A port set in the environment or in the copy's `.env` wins, so do not copy a
+  `.env` that sets `PORT` into a second copy.
+- Cookies on `localhost` ignore the port: in one browser profile, signing in to
+  one copy replaces the session of the other. Use a second profile or a private
+  window.
+- `make dev-db` and `make dev-observability` are not per copy.
+- Two copies can draw the same ports (about 1 chance in 89); the second then
+  fails to start, and `DEV_INSTANCE` picks another set.
+
 ### What does not run in development
 
 Traefik, oauth2-proxy, the real email provider (Resend) and the observability
@@ -145,7 +164,8 @@ cd web && npm ci && npm run dev   # web only (API at http://localhost:8080)
 - **Signed out right after signing in** — the browser rejected the `Secure`
   cookie; use Chrome, Edge or Firefox on `http://localhost` (not an IP address or
   a LAN hostname).
-- **`legnaris-mongo` name conflict** — `docker rm -fv legnaris-mongo`.
+- **`legnaris-mongo` name conflict** — `docker rm -fv legnaris-mongo` (a worktree
+  adds a suffix to the name).
 
 ## Tests
 

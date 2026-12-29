@@ -1,0 +1,148 @@
+package devstack_test
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func workingCopy(t *testing.T, name string, linked bool) string {
+	t.Helper()
+	root := filepath.Join(t.TempDir(), name)
+	require.NoError(t, os.MkdirAll(filepath.Join(root, "scripts"), 0o755))
+	for _, script := range []string{"dev.sh", "dev-env.sh", "dev-paid.sh"} {
+		data, err := os.ReadFile(filepath.Join("..", "..", script))
+		require.NoError(t, err)
+		require.NoError(t, os.WriteFile(filepath.Join(root, "scripts", script), data, 0o755))
+	}
+	if linked {
+		require.NoError(t, os.WriteFile(filepath.Join(root, ".git"), []byte("gitdir: elsewhere\n"), 0o644))
+		return root
+	}
+	require.NoError(t, os.Mkdir(filepath.Join(root, ".git"), 0o755))
+	return root
+}
+
+func bash(t *testing.T, env []string, args ...string) (string, error) {
+	t.Helper()
+	cmd := exec.CommandContext(context.Background(), "bash", args...)
+	cmd.Env = append([]string{"PATH=" + os.Getenv("PATH")}, env...)
+	output, err := cmd.CombinedOutput()
+	return string(output), err
+}
+
+func devEnv(t *testing.T, root string, env ...string) (map[string]string, error) {
+	t.Helper()
+	output, err := bash(t, env, "-c", `. "$1/scripts/dev-env.sh"; dev_env "$1" || exit 1
+for key in MONGO_CONTAINER RABBIT_CONTAINER MONGO_KEYFILE_VOLUME API_PORT WEB_PORT MONGO_PORT RABBIT_PORT EMAIL_RELAY_METRICS_ADDR EMAIL_WORKER_METRICS_ADDR; do printf '%s=%s\n' "$key" "${!key:-}"; done`, "_", root)
+	values := map[string]string{}
+	for _, line := range strings.Split(strings.TrimSpace(output), "\n") {
+		key, value, _ := strings.Cut(line, "=")
+		values[key] = value
+	}
+	return values, err
+}
+
+func TestDevEnv(t *testing.T) {
+	usual := map[string]string{
+		"MONGO_CONTAINER": "legnaris-mongo", "RABBIT_CONTAINER": "legnaris-rabbitmq",
+		"MONGO_KEYFILE_VOLUME": "legnaris-dev-mongo-keyfile",
+		"API_PORT":             "8080", "WEB_PORT": "5173", "MONGO_PORT": "27017", "RABBIT_PORT": "5672",
+		"EMAIL_RELAY_METRICS_ADDR": "", "EMAIL_WORKER_METRICS_ADDR": "",
+	}
+	tests := []struct {
+		name    string
+		linked  bool
+		env     []string
+		want    map[string]string
+		wantErr bool
+	}{
+		{name: "Edge: a worktree forced to the usual names", linked: true, env: []string{"DEV_INSTANCE=main"}, want: usual},
+		{name: "Edge: explicit ports win", env: []string{"DEV_INSTANCE=b", "PORT=9000", "WEB_PORT=3000", "MONGO_PORT=28000", "RABBITMQ_PORT=6000", "EMAIL_RELAY_METRICS_ADDR=:1", "EMAIL_WORKER_METRICS_ADDR=:2"}, want: map[string]string{"API_PORT": "9000", "WEB_PORT": "3000", "MONGO_PORT": "28000", "RABBIT_PORT": "6000", "EMAIL_RELAY_METRICS_ADDR": ":1", "EMAIL_WORKER_METRICS_ADDR": ":2", "MONGO_CONTAINER": "legnaris-mongo-b"}},
+		{name: "Error: an instance name with a space", env: []string{"DEV_INSTANCE=a b"}, wantErr: true},
+		{name: "Error: an instance name that is too long", env: []string{"DEV_INSTANCE=" + strings.Repeat("a", 41)}, wantErr: true},
+		{name: "Happy path: the main checkout keeps the usual names and ports", want: usual},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, err := devEnv(t, workingCopy(t, "legnaris", tc.linked), tc.env...)
+			if tc.wantErr {
+				require.Error(t, err)
+				return
+			}
+			require.NoError(t, err)
+			for key, value := range tc.want {
+				assert.Equal(t, value, got[key], key)
+			}
+		})
+	}
+}
+
+func TestDevEnvOfWorktrees(t *testing.T) {
+	root := workingCopy(t, "My Feature_X", true)
+	first, err := devEnv(t, root)
+	require.NoError(t, err)
+	again, err := devEnv(t, root)
+	require.NoError(t, err)
+	other, err := devEnv(t, workingCopy(t, "My Feature_X", true))
+	require.NoError(t, err)
+
+	t.Run("Edge: the same copy always gets the same values", func(t *testing.T) {
+		assert.Equal(t, first, again)
+	})
+	t.Run("Edge: copies with the same folder name get different names", func(t *testing.T) {
+		assert.NotEqual(t, first["MONGO_CONTAINER"], other["MONGO_CONTAINER"])
+		assert.NotEqual(t, first["MONGO_KEYFILE_VOLUME"], other["MONGO_KEYFILE_VOLUME"])
+	})
+	t.Run("Happy path: the name is valid for Docker and the ports move", func(t *testing.T) {
+		assert.Regexp(t, `^legnaris-mongo-my-feature-x-[0-9]+$`, first["MONGO_CONTAINER"])
+		assert.NotEqual(t, "8080", first["API_PORT"])
+		assert.NotEqual(t, "5173", first["WEB_PORT"])
+		assert.Regexp(t, `^:19[0-9]{3}$`, first["EMAIL_WORKER_METRICS_ADDR"])
+	})
+}
+
+func stubs(t *testing.T) (string, string) {
+	t.Helper()
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	docker := "#!/bin/sh\necho \"$*\" >>\"" + calls + "\"\n[ \"$1\" = port ] && echo '27999/tcp -> 0.0.0.0:27999'\nexit 0\n"
+	for name, body := range map[string]string{"docker": docker, "go": "#!/bin/sh\nexit 1\n", "node": "#!/bin/sh\n", "npm": "#!/bin/sh\n"} {
+		require.NoError(t, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o755))
+	}
+	return "PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH"), calls
+}
+
+func TestStoppingACopyRemovesOnlyItsOwnResources(t *testing.T) {
+	path, calls := stubs(t)
+	output, err := bash(t, []string{path, "DEV_INSTANCE=b"}, filepath.Join(workingCopy(t, "legnaris", false), "scripts", "dev.sh"))
+	require.Error(t, err, output)
+	data, err := os.ReadFile(calls)
+	require.NoError(t, err, output)
+
+	log := string(data)
+	assert.Contains(t, log, "rm -fv legnaris-mongo-b legnaris-rabbitmq-b\n")
+	assert.Contains(t, log, "volume rm -f legnaris-dev-mongo-keyfile-b\n")
+	for _, line := range strings.Split(log, "\n") {
+		for _, field := range strings.Fields(line) {
+			assert.NotContains(t, []string{"legnaris-mongo", "legnaris-rabbitmq", "legnaris-dev-mongo-keyfile"}, field, line)
+		}
+	}
+}
+
+func TestDevPaidUsesTheContainerAndPortOfItsCopy(t *testing.T) {
+	path, calls := stubs(t)
+	output, err := bash(t, []string{path, "DEV_INSTANCE=b"}, filepath.Join(workingCopy(t, "legnaris", false), "scripts", "dev-paid.sh"), "you@example.com")
+	require.NoError(t, err, output)
+	data, err := os.ReadFile(calls)
+	require.NoError(t, err)
+
+	assert.Contains(t, string(data), "legnaris-mongo-b mongosh")
+	assert.Contains(t, string(data), "@localhost:27999/")
+}
