@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
@@ -342,6 +343,42 @@ func TestActiveGate(t *testing.T) {
 				require.NoError(t, json.Unmarshal(rec.Body.Bytes(), &body))
 				assert.Equal(t, tc.wantCode, body.Error.Code)
 			}
+		})
+	}
+}
+
+func TestDeleteAccount_DisconnectsRealtime(t *testing.T) {
+	tokens, err := auth.NewTokenManager("deletion-test-secret", 15*time.Minute, time.Now)
+	require.NoError(t, err)
+	access, err := tokens.Issue(deletionTestUserID)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name string
+		err  error
+		want []string
+	}{
+		{name: "Happy path: an accepted deletion disconnects the account", want: []string{deletionTestUserID}},
+		{name: "Error: a refused deletion keeps the connection", err: apperr.NewError(apperr.CodeOTPInvalid, auth.MsgOTPInvalid, nil)},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			service := authmocks.NewMockService(t)
+			service.EXPECT().DeleteAccount(mock.Anything, mock.Anything).Return(tc.err).Once()
+			var disconnected []string
+			controller := app.NewAuthController(service).WithRealtimeDisconnect(func(userID string) {
+				disconnected = append(disconnected, userID)
+			})
+			e := echo.New()
+			e.HTTPErrorHandler = app.HTTPErrorHandler
+			e.DELETE("/me", controller.DeleteAccount, auth.Middleware(tokens))
+
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodDelete, "/me", strings.NewReader(deletionBody))
+			req.Header.Set("Authorization", "Bearer "+access.Value)
+			req.Header.Set("Content-Type", "application/json")
+			e.ServeHTTP(httptest.NewRecorder(), req)
+
+			assert.Equal(t, tc.want, disconnected)
 		})
 	}
 }

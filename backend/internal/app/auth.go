@@ -20,6 +20,7 @@ const bearerTokenType = "Bearer"
 type AuthController struct {
 	service       auth.Service
 	stepUpEnabled bool
+	disconnect    func(userID string)
 }
 
 func NewAuthController(service auth.Service) *AuthController {
@@ -27,6 +28,11 @@ func NewAuthController(service auth.Service) *AuthController {
 		service:       service,
 		stepUpEnabled: true,
 	}
+}
+
+func (ac *AuthController) WithRealtimeDisconnect(disconnect func(userID string)) *AuthController {
+	ac.disconnect = disconnect
+	return ac
 }
 
 func (ac *AuthController) WithStepUpEnabled(enabled bool) *AuthController {
@@ -269,6 +275,9 @@ func (ac *AuthController) DeleteAccount(c *echo.Context) error {
 		Code:        request.Code,
 	}); err != nil {
 		return err
+	}
+	if ac.disconnect != nil {
+		ac.disconnect(userID)
 	}
 
 	return response.JSON(c, http.StatusAccepted, accountDeletionDTO{Status: user.StatusDeleting})

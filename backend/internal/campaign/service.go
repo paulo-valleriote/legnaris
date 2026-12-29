@@ -158,9 +158,11 @@ type ServiceImpl struct {
 	guard      CreateGuard
 	hasher     PasswordHasher
 	joinLimit  JoinLimiter
-	releaser   OwnershipReleaser
-	scopes     ScopeResolver
-	now        func() time.Time
+
+	passwordLimit JoinLimiter
+	releaser      OwnershipReleaser
+	scopes        ScopeResolver
+	now           func() time.Time
 }
 
 type ServiceOption func(*ServiceImpl)
@@ -197,6 +199,10 @@ func WithPasswordHasher(h PasswordHasher) ServiceOption {
 	return func(s *ServiceImpl) { s.hasher = h }
 }
 
+func WithJoinPasswordLimiter(l JoinLimiter) ServiceOption {
+	return func(s *ServiceImpl) { s.passwordLimit = l }
+}
+
 func WithJoinLimiter(l JoinLimiter) ServiceOption {
 	return func(s *ServiceImpl) { s.joinLimit = l }
 }
@@ -218,8 +224,10 @@ func NewService(repository Repository, tx TransactionRunner, publisher events.Pu
 		links:      noLinks{},
 		hasher:     unavailableHasher{},
 		joinLimit:  allowAllJoins{},
-		scopes:     noScopeResolver{},
-		now:        time.Now,
+
+		passwordLimit: allowAllJoins{},
+		scopes:        noScopeResolver{},
+		now:           time.Now,
 	}
 	for _, opt := range opts {
 		opt(svc)

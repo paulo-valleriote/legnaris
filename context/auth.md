@@ -152,7 +152,7 @@ sequenceDiagram
   R->>R: settle billing and campaigns, then cascade and emit user.deleted
 ```
 
-A deletion code of another purpose or account is refused without being consumed, and it can never sign in through `/auth/challenge/verify`. Once marked, the routes with the active gate answer `403` and renewal revokes the family.
+A deletion code of another purpose or account is refused without being consumed, and it can never sign in through `/auth/challenge/verify`. Once marked, the routes with the active gate answer `403`, renewal revokes the family and the API closes the account's realtime sockets and refuses new ones.
 
 ## Contracts
 

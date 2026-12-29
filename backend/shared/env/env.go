@@ -105,10 +105,14 @@ type Variables struct {
 	CampaignJoinIPRateLimitWindow        time.Duration
 	CampaignJoinRateLimitAttempts        int
 	CampaignJoinRateLimitWindow          time.Duration
-	GenerationReadRateLimitWindow        time.Duration
-	AnalyticsMetricsAddr                 string
-	AnalyticsPrefetch                    int
-	AnalyticsAggregatesToken             string
+
+	CampaignJoinPasswordRateLimitAttempts int
+	CampaignJoinPasswordRateLimitWindow   time.Duration
+
+	GenerationReadRateLimitWindow time.Duration
+	AnalyticsMetricsAddr          string
+	AnalyticsPrefetch             int
+	AnalyticsAggregatesToken      string
 }
 
 const (
@@ -145,14 +149,18 @@ const (
 	defaultCampaignJoinIPWindow                 = 10 * time.Minute
 	defaultCampaignJoinAttempts                 = 10
 	defaultCampaignJoinWindow                   = 10 * time.Minute
-	defaultEmailProvider                        = "log"
-	defaultEmailSendTimeout                     = 10 * time.Second
-	defaultEmailRelayPollInterval               = 1 * time.Second
-	defaultEmailRelayLease                      = 30 * time.Second
-	defaultEmailRelayBatch                      = 25
-	defaultEmailRelayConfirmTimeout             = 5 * time.Second
-	defaultEmailRelayMaxAttempts                = 5
-	defaultEmailRelayMetricsAddr                = ":9100"
+
+	defaultCampaignJoinPasswordAttempts = 50
+	defaultCampaignJoinPasswordWindow   = 10 * time.Minute
+
+	defaultEmailProvider            = "log"
+	defaultEmailSendTimeout         = 10 * time.Second
+	defaultEmailRelayPollInterval   = 1 * time.Second
+	defaultEmailRelayLease          = 30 * time.Second
+	defaultEmailRelayBatch          = 25
+	defaultEmailRelayConfirmTimeout = 5 * time.Second
+	defaultEmailRelayMaxAttempts    = 5
+	defaultEmailRelayMetricsAddr    = ":9100"
 
 	defaultEmailWorkerPrefetch     = 10
 	defaultEmailWorkerMaxAttempts  = 5
@@ -351,60 +359,64 @@ func (e *Env) buildVariables() Variables {
 		CampaignJoinIPRateLimitWindow:        e.lookupDurationEnv("CAMPAIGN_JOIN_IP_RATE_LIMIT_WINDOW", defaultCampaignJoinIPWindow),
 		CampaignJoinRateLimitAttempts:        e.lookupIntEnv("CAMPAIGN_JOIN_RATE_LIMIT_ATTEMPTS", defaultCampaignJoinAttempts),
 		CampaignJoinRateLimitWindow:          e.lookupDurationEnv("CAMPAIGN_JOIN_RATE_LIMIT_WINDOW", defaultCampaignJoinWindow),
-		TrustedProxyCIDRs:                    e.lookupTrustedProxyCIDRs(),
-		RedisURL:                             e.lookupStringEnv(keyRedisURL, ""),
-		AppEnv:                               e.lookupStringEnv(keyAppEnv, ""),
-		EmailProvider:                        e.lookupStringEnv("EMAIL_PROVIDER", defaultEmailProvider),
-		ResendAPIKey:                         e.lookupStringEnv("RESEND_API_KEY", ""),
-		StripeSecretKey:                      e.lookupStringEnv("STRIPE_SECRET_KEY", ""),
-		StripeWebhookSecret:                  e.lookupStringEnv("STRIPE_WEBHOOK_SECRET", ""),
-		StripePriceIDUSD:                     e.lookupStringEnv("STRIPE_PRICE_ID_USD", ""),
-		BillingSuccessURL:                    e.lookupStringEnv("BILLING_SUCCESS_URL", ""),
-		BillingCancelURL:                     e.lookupStringEnv("BILLING_CANCEL_URL", ""),
-		EmailFrom:                            e.lookupStringEnv("EMAIL_FROM", ""),
-		EmailSendTimeout:                     e.lookupDurationEnv("EMAIL_SEND_TIMEOUT", defaultEmailSendTimeout),
-		RabbitMQURL:                          e.lookupStringEnv("RABBITMQ_URL", ""),
-		EmailRelayPollInterval:               e.lookupDurationEnv("EMAIL_RELAY_POLL_INTERVAL", defaultEmailRelayPollInterval),
-		EmailRelayLease:                      e.lookupDurationEnv("EMAIL_RELAY_LEASE", defaultEmailRelayLease),
-		EmailRelayBatch:                      e.lookupIntEnv("EMAIL_RELAY_BATCH", defaultEmailRelayBatch),
-		EmailRelayConfirmTimeout:             e.lookupDurationEnv("EMAIL_RELAY_CONFIRM_TIMEOUT", defaultEmailRelayConfirmTimeout),
-		EmailRelayMaxAttempts:                e.lookupIntEnv("EMAIL_RELAY_MAX_ATTEMPTS", defaultEmailRelayMaxAttempts),
-		EmailOutboxRetention:                 e.lookupDurationEnv("EMAIL_OUTBOX_RETENTION", DefaultEmailOutboxRetention),
-		EmailRelayMetricsAddr:                e.lookupStringEnv("EMAIL_RELAY_METRICS_ADDR", defaultEmailRelayMetricsAddr),
-		EmailRetryDelayFirst:                 e.lookupDurationEnv("EMAIL_RETRY_DELAY_FIRST", 0),
-		EmailRetryDelaySecond:                e.lookupDurationEnv("EMAIL_RETRY_DELAY_SECOND", 0),
-		EmailRetryDelayLater:                 e.lookupDurationEnv("EMAIL_RETRY_DELAY_LATER", 0),
-		EmailWorkerPrefetch:                  e.lookupIntEnv("EMAIL_WORKER_PREFETCH", defaultEmailWorkerPrefetch),
-		EmailWorkerMaxAttempts:               e.lookupIntEnv("EMAIL_WORKER_MAX_ATTEMPTS", defaultEmailWorkerMaxAttempts),
-		EmailWorkerMetricsAddr:               e.lookupStringEnv("EMAIL_WORKER_METRICS_ADDR", defaultEmailWorkerMetricsAddr),
-		EmailCodeSecret:                      e.lookupRequiredStringEnv(keyEmailCodeSecret),
-		AuthOTPTTL:                           e.lookupDurationEnv("AUTH_OTP_TTL", defaultAuthOTPTTL),
-		AuthOTPCeiling:                       e.lookupDurationEnv("AUTH_OTP_CEILING", defaultAuthOTPCeiling),
-		AuthOTPResendCooldown:                e.lookupDurationEnv("AUTH_OTP_RESEND_COOLDOWN", defaultAuthOTPResendCooldown),
-		AuthOTPMaxAttempts:                   e.lookupIntEnv("AUTH_OTP_MAX_ATTEMPTS", defaultAuthOTPMaxAttempts),
-		AuthOTPDailySendCap:                  e.lookupIntEnv("AUTH_OTP_DAILY_SEND_CAP", defaultAuthOTPDailySendCap),
-		AuthOTPResendCapRatio:                e.lookupRatioEnv("AUTH_OTP_RESEND_CAP_RATIO", defaultAuthOTPResendCapRatio),
-		AuthOTPUserWindow:                    e.lookupDurationEnv("AUTH_OTP_USER_WINDOW", defaultAuthOTPUserWindow),
-		AuthRegisterMinDuration:              e.lookupDurationEnv("AUTH_REGISTER_MIN_DURATION", defaultAuthRegisterMinDuration),
-		AuthOTPUserLimit:                     e.lookupIntEnv("AUTH_OTP_USER_LIMIT", defaultAuthOTPUserLimit),
-		LLMProvider:                          e.lookupStringEnv("LLM_PROVIDER", defaultLLMProvider),
-		LLMBaseURL:                           e.lookupStringEnv("LLM_BASE_URL", defaultLLMBaseURL),
-		LLMAPIKey:                            e.lookupStringEnv("LLM_API_KEY", ""),
-		LLMModel:                             e.lookupStringEnv("LLM_MODEL", defaultLLMModel),
-		LLMReasoningEffort:                   reasoningEffort,
-		LLMTimeout:                           e.lookupDurationEnv("LLM_TIMEOUT", DefaultLLMTimeout),
-		LLMBreakerThreshold:                  e.lookupIntEnv(keyLLMBreakerThreshold, defaultLLMBreakerThreshold),
-		LLMBreakerProbeInterval:              e.lookupDurationEnv(keyLLMBreakerInterval, defaultLLMBreakerProbeInterval),
-		GenerationEnabled:                    e.lookupBoolEnv("GENERATION_ENABLED", defaultGenerationEnabled),
-		GenerationToolsEnabled:               e.lookupBoolEnv("GENERATION_TOOLS_ENABLED", defaultGenerationToolsEnabled),
-		GenerationDailyCap:                   e.lookupIntEnv("GENERATION_DAILY_CAP", defaultGenerationDailyCap),
-		GenerationCreateRateLimitAttempts:    e.lookupIntEnv("GENERATION_CREATE_RATE_LIMIT_ATTEMPTS", defaultGenerationCreateAttempts),
-		GenerationCreateRateLimitWindow:      e.lookupDurationEnv("GENERATION_CREATE_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
-		GenerationReadRateLimitAttempts:      e.lookupIntEnv("GENERATION_READ_RATE_LIMIT_ATTEMPTS", defaultGenerationReadAttempts),
-		GenerationReadRateLimitWindow:        e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
-		AnalyticsMetricsAddr:                 e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
-		AnalyticsPrefetch:                    e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
-		AnalyticsAggregatesToken:             e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),
+
+		CampaignJoinPasswordRateLimitAttempts: e.lookupIntEnv("CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_ATTEMPTS", defaultCampaignJoinPasswordAttempts),
+		CampaignJoinPasswordRateLimitWindow:   e.lookupDurationEnv("CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_WINDOW", defaultCampaignJoinPasswordWindow),
+
+		TrustedProxyCIDRs:                 e.lookupTrustedProxyCIDRs(),
+		RedisURL:                          e.lookupStringEnv(keyRedisURL, ""),
+		AppEnv:                            e.lookupStringEnv(keyAppEnv, ""),
+		EmailProvider:                     e.lookupStringEnv("EMAIL_PROVIDER", defaultEmailProvider),
+		ResendAPIKey:                      e.lookupStringEnv("RESEND_API_KEY", ""),
+		StripeSecretKey:                   e.lookupStringEnv("STRIPE_SECRET_KEY", ""),
+		StripeWebhookSecret:               e.lookupStringEnv("STRIPE_WEBHOOK_SECRET", ""),
+		StripePriceIDUSD:                  e.lookupStringEnv("STRIPE_PRICE_ID_USD", ""),
+		BillingSuccessURL:                 e.lookupStringEnv("BILLING_SUCCESS_URL", ""),
+		BillingCancelURL:                  e.lookupStringEnv("BILLING_CANCEL_URL", ""),
+		EmailFrom:                         e.lookupStringEnv("EMAIL_FROM", ""),
+		EmailSendTimeout:                  e.lookupDurationEnv("EMAIL_SEND_TIMEOUT", defaultEmailSendTimeout),
+		RabbitMQURL:                       e.lookupStringEnv("RABBITMQ_URL", ""),
+		EmailRelayPollInterval:            e.lookupDurationEnv("EMAIL_RELAY_POLL_INTERVAL", defaultEmailRelayPollInterval),
+		EmailRelayLease:                   e.lookupDurationEnv("EMAIL_RELAY_LEASE", defaultEmailRelayLease),
+		EmailRelayBatch:                   e.lookupIntEnv("EMAIL_RELAY_BATCH", defaultEmailRelayBatch),
+		EmailRelayConfirmTimeout:          e.lookupDurationEnv("EMAIL_RELAY_CONFIRM_TIMEOUT", defaultEmailRelayConfirmTimeout),
+		EmailRelayMaxAttempts:             e.lookupIntEnv("EMAIL_RELAY_MAX_ATTEMPTS", defaultEmailRelayMaxAttempts),
+		EmailOutboxRetention:              e.lookupDurationEnv("EMAIL_OUTBOX_RETENTION", DefaultEmailOutboxRetention),
+		EmailRelayMetricsAddr:             e.lookupStringEnv("EMAIL_RELAY_METRICS_ADDR", defaultEmailRelayMetricsAddr),
+		EmailRetryDelayFirst:              e.lookupDurationEnv("EMAIL_RETRY_DELAY_FIRST", 0),
+		EmailRetryDelaySecond:             e.lookupDurationEnv("EMAIL_RETRY_DELAY_SECOND", 0),
+		EmailRetryDelayLater:              e.lookupDurationEnv("EMAIL_RETRY_DELAY_LATER", 0),
+		EmailWorkerPrefetch:               e.lookupIntEnv("EMAIL_WORKER_PREFETCH", defaultEmailWorkerPrefetch),
+		EmailWorkerMaxAttempts:            e.lookupIntEnv("EMAIL_WORKER_MAX_ATTEMPTS", defaultEmailWorkerMaxAttempts),
+		EmailWorkerMetricsAddr:            e.lookupStringEnv("EMAIL_WORKER_METRICS_ADDR", defaultEmailWorkerMetricsAddr),
+		EmailCodeSecret:                   e.lookupRequiredStringEnv(keyEmailCodeSecret),
+		AuthOTPTTL:                        e.lookupDurationEnv("AUTH_OTP_TTL", defaultAuthOTPTTL),
+		AuthOTPCeiling:                    e.lookupDurationEnv("AUTH_OTP_CEILING", defaultAuthOTPCeiling),
+		AuthOTPResendCooldown:             e.lookupDurationEnv("AUTH_OTP_RESEND_COOLDOWN", defaultAuthOTPResendCooldown),
+		AuthOTPMaxAttempts:                e.lookupIntEnv("AUTH_OTP_MAX_ATTEMPTS", defaultAuthOTPMaxAttempts),
+		AuthOTPDailySendCap:               e.lookupIntEnv("AUTH_OTP_DAILY_SEND_CAP", defaultAuthOTPDailySendCap),
+		AuthOTPResendCapRatio:             e.lookupRatioEnv("AUTH_OTP_RESEND_CAP_RATIO", defaultAuthOTPResendCapRatio),
+		AuthOTPUserWindow:                 e.lookupDurationEnv("AUTH_OTP_USER_WINDOW", defaultAuthOTPUserWindow),
+		AuthRegisterMinDuration:           e.lookupDurationEnv("AUTH_REGISTER_MIN_DURATION", defaultAuthRegisterMinDuration),
+		AuthOTPUserLimit:                  e.lookupIntEnv("AUTH_OTP_USER_LIMIT", defaultAuthOTPUserLimit),
+		LLMProvider:                       e.lookupStringEnv("LLM_PROVIDER", defaultLLMProvider),
+		LLMBaseURL:                        e.lookupStringEnv("LLM_BASE_URL", defaultLLMBaseURL),
+		LLMAPIKey:                         e.lookupStringEnv("LLM_API_KEY", ""),
+		LLMModel:                          e.lookupStringEnv("LLM_MODEL", defaultLLMModel),
+		LLMReasoningEffort:                reasoningEffort,
+		LLMTimeout:                        e.lookupDurationEnv("LLM_TIMEOUT", DefaultLLMTimeout),
+		LLMBreakerThreshold:               e.lookupIntEnv(keyLLMBreakerThreshold, defaultLLMBreakerThreshold),
+		LLMBreakerProbeInterval:           e.lookupDurationEnv(keyLLMBreakerInterval, defaultLLMBreakerProbeInterval),
+		GenerationEnabled:                 e.lookupBoolEnv("GENERATION_ENABLED", defaultGenerationEnabled),
+		GenerationToolsEnabled:            e.lookupBoolEnv("GENERATION_TOOLS_ENABLED", defaultGenerationToolsEnabled),
+		GenerationDailyCap:                e.lookupIntEnv("GENERATION_DAILY_CAP", defaultGenerationDailyCap),
+		GenerationCreateRateLimitAttempts: e.lookupIntEnv("GENERATION_CREATE_RATE_LIMIT_ATTEMPTS", defaultGenerationCreateAttempts),
+		GenerationCreateRateLimitWindow:   e.lookupDurationEnv("GENERATION_CREATE_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
+		GenerationReadRateLimitAttempts:   e.lookupIntEnv("GENERATION_READ_RATE_LIMIT_ATTEMPTS", defaultGenerationReadAttempts),
+		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
+		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
+		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
+		AnalyticsAggregatesToken:          e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),
 	}
 }
 

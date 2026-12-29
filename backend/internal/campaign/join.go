@@ -58,6 +58,29 @@ func campaignJoinKey(campaignID string) string {
 	return campaignJoinKeyPrefix + campaignID
 }
 
+func userJoinKey(campaignID, userID string) string {
+	return campaignJoinKey(campaignID) + ":user:" + userID
+}
+
+func (s *ServiceImpl) admitToInvite(stored *Campaign, userID, password string, now time.Time) error {
+	if allowed, _ := s.joinLimit.Allow(userJoinKey(stored.ID, userID), now); !allowed {
+		return apperr.NewError(apperr.CodeRateLimited, MsgRateLimited, nil)
+	}
+	if stored.PasswordHash == "" {
+		return nil
+	}
+	if password == "" {
+		return apperr.NewError(apperr.CodePasswordRequired, MsgPasswordRequired, nil)
+	}
+	if allowed, _ := s.passwordLimit.Allow(campaignJoinKey(stored.ID), now); !allowed {
+		return apperr.NewError(apperr.CodeRateLimited, MsgRateLimited, nil)
+	}
+	if !s.hasher.Verify(stored.PasswordHash, password) {
+		return invalidInvite()
+	}
+	return nil
+}
+
 func (s *ServiceImpl) JoinByCode(ctx context.Context, cmd JoinCommand) (View, error) {
 	if err := requireUser(cmd.UserID); err != nil {
 		return View{}, err
@@ -78,19 +101,11 @@ func (s *ServiceImpl) JoinByCode(ctx context.Context, cmd JoinCommand) (View, er
 	if err != nil {
 		return View{}, err
 	}
-	if allowed, _ := s.joinLimit.Allow(campaignJoinKey(stored.ID), now); !allowed {
-		return View{}, apperr.NewError(apperr.CodeRateLimited, MsgRateLimited, nil)
-	}
-	if stored.PasswordHash != "" {
-		if cmd.Password == "" {
-			return View{}, apperr.NewError(apperr.CodePasswordRequired, MsgPasswordRequired, nil)
-		}
-		if !s.hasher.Verify(stored.PasswordHash, cmd.Password) {
-			return View{}, invalidInvite()
-		}
-	}
 	if _, ok := stored.MemberOf(cmd.UserID); ok {
 		return s.view(ctx, stored, cmd.UserID), nil
+	}
+	if err := s.admitToInvite(stored, cmd.UserID, cmd.Password, now); err != nil {
+		return View{}, err
 	}
 	out, err := s.joinCampaign(ctx, stored, cmd, now)
 	if err != nil {
@@ -136,15 +151,10 @@ func (s *ServiceImpl) PreviewInvite(ctx context.Context, cmd PreviewInviteComman
 	if err != nil {
 		return InvitePreview{}, err
 	}
-	if allowed, _ := s.joinLimit.Allow(campaignJoinKey(stored.ID), now); !allowed {
-		return InvitePreview{}, apperr.NewError(apperr.CodeRateLimited, MsgRateLimited, nil)
-	}
-	if stored.PasswordHash != "" {
-		if cmd.Password == "" {
-			return InvitePreview{}, apperr.NewError(apperr.CodePasswordRequired, MsgPasswordRequired, nil)
-		}
-		if !s.hasher.Verify(stored.PasswordHash, cmd.Password) {
-			return InvitePreview{}, invalidInvite()
+	_, alreadyMember := stored.MemberOf(cmd.UserID)
+	if !alreadyMember {
+		if err := s.admitToInvite(stored, cmd.UserID, cmd.Password, now); err != nil {
+			return InvitePreview{}, err
 		}
 	}
 	scope := s.scopeOf(ctx, stored)
@@ -155,7 +165,6 @@ func (s *ServiceImpl) PreviewInvite(ctx context.Context, cmd PreviewInviteComman
 			break
 		}
 	}
-	_, alreadyMember := stored.MemberOf(cmd.UserID)
 	return InvitePreview{
 		Name:             stored.Name,
 		GMUsername:       s.usernameOf(ctx, ownerID),

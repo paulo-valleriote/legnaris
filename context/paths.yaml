@@ -294,6 +294,10 @@ env:
     context: campaigns
   - key: CAMPAIGN_JOIN_IP_RATE_LIMIT_WINDOW
     context: campaigns
+  - key: CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_ATTEMPTS
+    context: campaigns
+  - key: CAMPAIGN_JOIN_PASSWORD_RATE_LIMIT_WINDOW
+    context: campaigns
   - key: CAMPAIGN_JOIN_RATE_LIMIT_ATTEMPTS
     context: campaigns
   - key: CAMPAIGN_JOIN_RATE_LIMIT_WINDOW
