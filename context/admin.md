@@ -175,8 +175,8 @@ resolved client address. There is no update or delete path; boot indexes
   fails.
 - `.github/workflows/proof.yml` — called by `ci.yml` for Go changes, feeds `gate`:
   `proof-report` runs each changed Go test on the merge base and the branch. One
-  that passes on both blocks; `no-tests:refactor` plus a re-run lifts it. New
-  symbols are `inconclusive`; web tests are not run.
+  that passes on both blocks; `no-tests:refactor` plus a re-run lifts it. A new
+  symbol makes its package's tests `inconclusive`, which pass; web tests are not run.
 - `.github/workflows/risk.yml` — labels each pull request `risk:high` or
   `risk:low` through `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
   sensitive areas. It runs on `pull_request_target`, so the base branch decides,

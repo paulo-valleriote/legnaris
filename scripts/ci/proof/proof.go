@@ -142,7 +142,7 @@ func Outcomes(output []byte, names []string) map[string]Outcome {
 
 func Markdown(results []Result, uncovered []string) string {
 	var out strings.Builder
-	out.WriteString("## Test proof\n\nA new or changed test that passes without the change blocks the merge; the `no-tests:refactor` label lifts that.\n\n")
+	out.WriteString("## Test proof\n\nA new or changed test that passes without the change blocks the merge; the `no-tests:refactor` label, followed by a re-run of the failed jobs, lifts that.\n\n")
 	if len(results) == 0 {
 		out.WriteString("**Not covered:** no new or changed Go test function.\n")
 	} else {

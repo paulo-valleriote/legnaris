@@ -64,6 +64,18 @@ func TestProofWorkflow(t *testing.T) {
 			assert.Empty(t, job.Steps[0].Uses)
 			assert.NotContains(t, job.Steps[0].Run, "${{")
 		}},
+		{name: "Edge: the verdict travels from the report to the blocking job", check: func(t *testing.T) {
+			raw, err := os.ReadFile(filepath.Join("..", "..", "..", ".github", "workflows", "proof.yml"))
+			require.NoError(t, err)
+			for _, wire := range []string{
+				`-verdict "$GITHUB_OUTPUT"`,
+				"blocked: ${{ steps.report.outputs.blocked }}",
+				"BLOCKED: ${{ needs.prove.outputs.blocked }}",
+				"needs: prove",
+			} {
+				assert.Contains(t, string(raw), wire)
+			}
+		}},
 		{name: "Edge: the code gate waits for the proof", check: func(t *testing.T) {
 			ci := readWorkflow(t, ciFile)
 			assert.Contains(t, strs(ci.Jobs["gate"].Needs), "proof")
