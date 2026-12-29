@@ -1,6 +1,8 @@
 package app
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"strings"
 
@@ -252,6 +254,15 @@ type deleteAccountRequest struct {
 	Code        string `json:"code"`
 }
 
+func (ac *AuthController) deletionCommitted(ctx context.Context, userID string, cause error) bool {
+	var appErr *apperr.Error
+	if !errors.As(cause, &appErr) || appErr.Code != apperr.CodeInternal {
+		return false
+	}
+	state := ac.service.EnsureActive(context.WithoutCancel(ctx), userID)
+	return errors.As(state, &appErr) && appErr.Code == apperr.CodeForbidden
+}
+
 func (ac *AuthController) DeleteAccount(c *echo.Context) error {
 	userID, ok := auth.UserID(c)
 	if !ok {
@@ -269,15 +280,16 @@ func (ac *AuthController) DeleteAccount(c *echo.Context) error {
 		return apperr.NewError(apperr.CodeInvalidRequest, auth.MsgCodeRequired, nil)
 	}
 
-	if err := ac.service.DeleteAccount(c.Request().Context(), auth.DeleteAccountCommand{
+	err := ac.service.DeleteAccount(c.Request().Context(), auth.DeleteAccountCommand{
 		UserID:      userID,
 		ChallengeID: request.ChallengeID,
 		Code:        request.Code,
-	}); err != nil {
-		return err
-	}
-	if ac.disconnect != nil {
+	})
+	if ac.disconnect != nil && (err == nil || ac.deletionCommitted(c.Request().Context(), userID, err)) {
 		ac.disconnect(userID)
+	}
+	if err != nil {
+		return err
 	}
 
 	return response.JSON(c, http.StatusAccepted, accountDeletionDTO{Status: user.StatusDeleting})

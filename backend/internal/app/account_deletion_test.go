@@ -353,11 +353,15 @@ func TestDeleteAccount_DisconnectsRealtime(t *testing.T) {
 	access, err := tokens.Issue(deletionTestUserID)
 	require.NoError(t, err)
 
+	lostReply := apperr.NewError(apperr.CodeInternal, auth.MsgInternal, nil)
 	tests := []struct {
-		name string
-		err  error
-		want []string
+		name  string
+		err   error
+		state error
+		want  []string
 	}{
+		{name: "Edge: a committed deletion whose reply was lost still disconnects", err: lostReply, state: apperr.NewError(apperr.CodeForbidden, auth.MsgAccountDeleting, nil), want: []string{deletionTestUserID}},
+		{name: "Error: a store failure that left the account active keeps the connection", err: lostReply},
 		{name: "Happy path: an accepted deletion disconnects the account", want: []string{deletionTestUserID}},
 		{name: "Error: a refused deletion keeps the connection", err: apperr.NewError(apperr.CodeOTPInvalid, auth.MsgOTPInvalid, nil)},
 	}
@@ -365,6 +369,9 @@ func TestDeleteAccount_DisconnectsRealtime(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			service := authmocks.NewMockService(t)
 			service.EXPECT().DeleteAccount(mock.Anything, mock.Anything).Return(tc.err).Once()
+			if errors.Is(tc.err, lostReply) {
+				service.EXPECT().EnsureActive(mock.Anything, deletionTestUserID).Return(tc.state).Once()
+			}
 			var disconnected []string
 			controller := app.NewAuthController(service).WithRealtimeDisconnect(func(userID string) {
 				disconnected = append(disconnected, userID)

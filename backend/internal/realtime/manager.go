@@ -27,6 +27,14 @@ var (
 	errSlowConsumer = errors.New("realtime client is too slow")
 )
 
+type subscribeResult int
+
+const (
+	subscribeAdded subscribeResult = iota + 1
+	subscribeRevoked
+	subscribeDropped
+)
+
 type Option func(*Manager)
 
 func WithNow(now func() time.Time) Option {
@@ -360,18 +368,18 @@ func (m *Manager) removalCount(client *Client, campaignID string) uint64 {
 	return client.removals[campaignID]
 }
 
-func (m *Manager) addSubscription(client *Client, campaignID string, member Member, removals uint64) bool {
+func (m *Manager) addSubscription(client *Client, campaignID string, member Member, removals uint64) subscribeResult {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	if m.closed || client.removals[campaignID] != removals {
-		return false
+	if client.removals[campaignID] != removals {
+		return subscribeRevoked
 	}
-	if _, blocked := m.blocked[client.userID]; blocked {
-		return false
+	if _, blocked := m.blocked[client.userID]; blocked || m.closed {
+		return subscribeDropped
 	}
 	select {
 	case <-client.done:
-		return false
+		return subscribeDropped
 	default:
 	}
 	client.subsMu.Lock()
@@ -381,7 +389,7 @@ func (m *Manager) addSubscription(client *Client, campaignID string, member Memb
 		m.byCampaign[campaignID] = map[*Client]struct{}{}
 	}
 	m.byCampaign[campaignID][client] = struct{}{}
-	return true
+	return subscribeAdded
 }
 
 func (m *Manager) removeSubscription(client *Client, campaignID string) {
@@ -538,8 +546,11 @@ func (c *Client) subscribe(ctx context.Context, message ClientEnvelope) {
 		c.sendError(CodeCampaignNotFound, "campaign not found", campaignID, message.ClientID, 0)
 		return
 	}
-	if !c.manager.addSubscription(c, campaignID, member, removals) {
+	switch c.manager.addSubscription(c, campaignID, member, removals) {
+	case subscribeRevoked:
 		c.sendMembershipEnded(campaignID)
+		return
+	case subscribeDropped:
 		return
 	}
 	_ = c.Send(SubscribedEvent{

@@ -139,3 +139,47 @@ func TestManager_MessageRateLimit(t *testing.T) {
 		}
 	})
 }
+
+func TestManager_SubscribeDroppedIsSilent(t *testing.T) {
+	tests := []struct {
+		name string
+		drop func(m *Manager)
+	}{
+		{name: "Edge: an account deleted during subscribe is not registered", drop: func(m *Manager) {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			m.blocked["user-1"] = struct{}{}
+		}},
+		{name: "Edge: a shutdown during subscribe does not end the membership", drop: func(m *Manager) {
+			m.mu.Lock()
+			defer m.mu.Unlock()
+			m.closed = true
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			var manager *Manager
+			membership := MembershipFunc(func(_ context.Context, _, userID string) (Member, bool, error) {
+				tc.drop(manager)
+				return Member{UserID: userID, Role: "player"}, true, nil
+			})
+			stack := startTestServer(t, membership)
+			manager = stack.manager
+			t.Cleanup(func() {
+				manager.mu.Lock()
+				defer manager.mu.Unlock()
+				manager.closed = false
+			})
+			conn := dialTest(t, stack.server, "user-1")
+			_ = readJSON[ReadyEvent](t, conn, 2*time.Second)
+
+			writeJSON(t, conn, ClientEnvelope{Type: ClientSubscribe, CampaignID: "campaign-1"})
+			writeJSON(t, conn, ClientEnvelope{Type: ClientPing})
+
+			assert.Equal(t, EventPong, readJSON[PongEvent](t, conn, 2*time.Second).Type)
+			manager.mu.Lock()
+			defer manager.mu.Unlock()
+			assert.Empty(t, manager.byCampaign["campaign-1"])
+		})
+	}
+}

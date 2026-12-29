@@ -4,15 +4,15 @@ Part of [Campaigns](../campaigns.md).
 
 - **Ad slot on the campaign list.** The campaign list (`campaigns_screen.tsx`) ends with an `AdSlot` (`campaigns` surface) shown only to Free accounts; the campaign detail, play session and shared sheets never show ads (see [web-client Ads](../web-client/public-pages.md)).
 
-All Campaign routes are under `/campaigns` behind authentication, an active account and the per-user rate limit. `POST /campaigns/join`, `GET /campaigns/invite/:code` and `POST /campaigns/invite/:code/preview` also have an IP limiter middleware and share the per-Campaign join budget.
+All Campaign routes are under `/campaigns` behind authentication, an active account and the per-user rate limit. `POST /campaigns/join`, `GET /campaigns/invite/:code` and `POST /campaigns/invite/:code/preview` also have an IP limiter middleware and share the join budgets described under Invite preview.
 
 | Method and path | Caller | Result |
 | --- | --- | --- |
 | `POST /campaigns` | any user | `201` Campaign view; name is 1–80 runes and exactly one of `game_system` or `template_id` is set |
 | `GET /campaigns` | any user | active Campaigns where the caller is a member, oldest first |
 | `GET /campaigns/:id` | member | `200` Campaign view; `404` when missing, deleting, dead or not a member |
-| `GET /campaigns/invite/:code` | any user | full invite preview when no password is set; `403 PASSWORD_REQUIRED` when a password is set |
-| `POST /campaigns/invite/:code/preview` | any user | body `{password?}`; full invite preview after the password check, or `403 PASSWORD_REQUIRED` / `404 INVALID_INVITE`; a blank code is `400 INVALID_REQUEST` before the lookup |
+| `GET /campaigns/invite/:code` | any user | full invite preview when no password is set or the caller is a member; otherwise `403 PASSWORD_REQUIRED` |
+| `POST /campaigns/invite/:code/preview` | any user | body `{password?}`; full invite preview after the password check (skipped for a member), or `403 PASSWORD_REQUIRED` / `404 INVALID_INVITE`; a blank code is `400 INVALID_REQUEST` before the lookup |
 | `POST /campaigns/join` | any user | `200` Campaign view as Player; body `{code, password?, sheet_id?}`; a blank or whitespace-only code is `400 INVALID_REQUEST`, a malformed non-blank code keeps the uniform `404 INVALID_INVITE`; with `sheet_id`, joins and links atomically; an existing member gets the current view unchanged, with no password or join budget |
 | `POST /campaigns/:id/leave` | non-owner member | `204`; unlinks the character and deletes the GM's NPC links |
 | `DELETE /campaigns/:id` | Owner | `202 {"status":"deleting"}` |
