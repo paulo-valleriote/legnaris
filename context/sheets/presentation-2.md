@@ -31,7 +31,7 @@ Enter/Space operation and the reduced-motion CSS block.
 
 The `fifth_character_v1` config (`compose/configs/fifth_character.ts`) and the
 `fifth_stat_block_v1` config (`compose/configs/fifth_stat_block.ts`) are the two Fifth-edition
-data-only presets, described under Fifth-edition Templates in [fifth-edition](fifth-edition.md). The third is `horror_v1`
+data-only presets, described under Fifth-edition Templates in [fifth-edition-2](fifth-edition-2.md). The third is `horror_v1`
 (`compose/configs/horror.ts`), described under the horror Template in [templates](templates.md): its skills and weapons pieces are
 the only ones that roll an explicit `1d100`, and `compose/brp.ts` holds its pure outcome and damage
 bonus rules. Together the pieces bind every editable leaf of their Template, and none needs

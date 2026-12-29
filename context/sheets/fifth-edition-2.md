@@ -65,7 +65,7 @@ and asserts `configPathErrors` is empty.
 
 `fifth_stat_block_v1` keeps the seven shared Sections as a prefix and appends `experience`,
 `hitPoints`, `initiative`, `speed`, `details`, `traits`, `actions`, `bonusActions`, `reactions`,
-`legendaryActions` and `resources`; `fifth_character_v1` appends its own Record Sections above.
+`legendaryActions` and `resources`; `fifth_character_v1` appends its own Record Sections listed in [fifth-edition](fifth-edition.md).
 
 - **Experience (stat block)** — `experience.xp` is the SRD XP of `identity.challengeRating` by
   `lookup` over the whole table: CR 0 gives 10, the fractional CRs `0.125`, `0.25` and `0.5`

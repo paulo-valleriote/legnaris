@@ -93,7 +93,7 @@ Web:
 - Users cannot create or edit templates; the registry is frozen at boot. The two fifth-edition
   Templates are `active` and `fifth_character_v1` is the default, `fantasy_v1` is retired, and
   only the `fifth` Game system ships. Both 5E Templates draw through their composable presets and
-  read their declared generation metadata (see Fifth-edition Templates in [fifth-edition](fifth-edition.md)); a Template without a
+  read their declared generation metadata (see Fifth-edition Templates in [fifth-edition-2](fifth-edition-2.md)); a Template without a
   config keeps the generic form and its footer. A template change
   requires a deploy and, if incompatible, a new ID, and a Template bound to a Game system keeps it
   for the life of its slug.
