@@ -171,6 +171,11 @@ resolved client address. There is no update or delete path; boot indexes
   by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
   first two; both gates still run, and a human PR missing either check still
   fails.
+- `.github/workflows/proof.yml` — report only, outside both required checks:
+  `scripts/ci/cmd/proof-report` runs each new or changed Go test on the merge
+  base (with the branch's test files) and on the branch, and posts one comment
+  on the pull request. Only the job that comments can write, and it checks out
+  nothing. A test that uses a new symbol is `inconclusive`.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
   monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
   refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
