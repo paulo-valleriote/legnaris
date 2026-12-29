@@ -28,6 +28,10 @@ func TestRouterPublicAuthGuards(t *testing.T) {
 		{name: "Error: register refuses a foreign origin", path: "/v1/auth/register", body: `{}`, origin: "https://evil.example.com", contentType: "application/json", want: http.StatusForbidden},
 		{name: "Error: login refuses a form content type", path: "/auth/login", body: `{}`, contentType: "text/plain", want: http.StatusUnsupportedMediaType},
 		{name: "Error: register refuses a form content type", path: "/auth/register", body: `{}`, contentType: "application/x-www-form-urlencoded", want: http.StatusUnsupportedMediaType},
+		{name: "Error: challenge verify refuses a foreign origin", path: "/auth/challenge/verify", body: `{}`, origin: "https://evil.example.com", contentType: "application/json", want: http.StatusForbidden},
+		{name: "Error: challenge verify refuses a form content type", path: "/auth/challenge/verify", body: `{}`, contentType: "text/plain", want: http.StatusUnsupportedMediaType},
+		{name: "Error: password reset refuses a foreign origin", path: "/auth/password/reset", body: `{}`, origin: "https://evil.example.com", contentType: "application/json", want: http.StatusForbidden},
+		{name: "Error: password reset refuses a form content type", path: "/auth/password/reset", body: `{}`, contentType: "text/plain", want: http.StatusUnsupportedMediaType},
 	}
 
 	for _, tc := range tests {

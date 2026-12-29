@@ -122,8 +122,8 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 	authLimiter := modules.Auth.RateLimiter
 	sessionLimiter := modules.Auth.SessionLimiter
 	challengeController := NewChallengeController(modules.Auth.Service, observer)
-
 	crossSite := requireSameSiteJSON(origins)
+
 	group.POST("/register", modules.Auth.Controller.Register, crossSite, rateLimit(modules.Auth.RegisterIPLimiter, emailLimiters{
 		perClient: modules.Auth.RegisterEmailLimiter,
 		global:    modules.Auth.RegisterEmailGlobalLimiter,
@@ -136,7 +136,7 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 	group.GET("/csrf", modules.Auth.Controller.CSRF, rateLimit(sessionLimiter, emailLimiters{}, observer), requireAllowedOrigin(origins))
 	group.POST("/logout", modules.Auth.Controller.Logout, rateLimit(sessionLimiter, emailLimiters{}, observer), requireAllowedOrigin(origins))
 
-	group.POST("/challenge/verify", challengeController.Verify, rateLimit(authLimiter, emailLimiters{}, observer))
+	group.POST("/challenge/verify", challengeController.Verify, crossSite, rateLimit(authLimiter, emailLimiters{}, observer))
 	group.POST("/challenge/resend", challengeController.Resend, rateLimit(authLimiter, emailLimiters{}, observer))
 
 	group.POST("/step-up", modules.Auth.Controller.IssueStepUp,
@@ -153,7 +153,7 @@ func registerAuthRoutes(group *echo.Group, modules *Modules, origins []string, o
 	)
 
 	group.POST("/password/forgot", modules.Auth.Controller.ForgotPassword, rateLimit(authLimiter, emailLimiters{global: modules.Auth.PasswordResetEmailLimiter}, observer))
-	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, rateLimit(authLimiter, emailLimiters{}, observer))
+	group.POST("/password/reset", modules.Auth.Controller.ResetPassword, crossSite, rateLimit(authLimiter, emailLimiters{}, observer))
 
 	group.GET("/me", modules.Auth.Controller.Me, auth.Middleware(modules.Auth.TokenManager), userRateLimit(modules.UserLimiter))
 

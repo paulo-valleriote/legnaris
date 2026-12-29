@@ -215,8 +215,8 @@ Registration validates a canonical address (at most 254 bytes), a username of 1â
 
 ### Public endpoint guards
 
-Register and login refuse a foreign `Origin` (`403`) and a non-JSON body (`415`) before any
-limiter; no `Origin` is accepted, for scripts. Those two and forgot read at most 16 KiB (`413`).
+Register, login, challenge verify and reset refuse a foreign `Origin` (`403`) and a non-JSON body (`415`) before any
+limiter; no `Origin` is accepted, for scripts. Register, login and forgot read at most 16 KiB (`413`).
 
 ### Rate-limit scopes
 
@@ -283,7 +283,6 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 ## Known limits
 
 - Mandatory email 2FA on every sign-in is not implemented; only an unverified account goes through a code, and a verified account is password-only.
-- Challenge verify and password reset set cookies without the register and login guards.
 - No email change, TOTP or backup codes, device/session list, account switcher, or admin role. Access control is owner-only plus campaign roles.
 - The web client reads only `username` from `GET /auth/me`, for the name menu of the top bar; verification state is not rendered.
 - No web surface for account deletion or for starting the deletion challenge; both endpoints exist and are only exercised by API tests.

@@ -2,6 +2,6 @@
 # Lower a number when its document shrinks; drop the line once it is within the limit.
 context/admin.md 23110
 context/architecture.md 24697
-context/auth.md 25449
+context/auth.md 25391
 context/platform.md 27441
 context/product.md 24920
