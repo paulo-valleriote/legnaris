@@ -26,11 +26,11 @@ Ask too when the card does not say what is wanted or how it will be proved (`Wan
 
 ## Scorecard
 
-When the owner reports a merge or a closure, and before starting a new card, comment one entry on each card whose pull request was merged or closed without one:
+When opening a pull request, note on its card the model and every owner intervention so far. When the owner reports a merge or a closure, and before starting a new card, add the missing entries: one comment on the card for each pull request merged or closed from #556 on, and one for a card dropped after work started. A value nobody recorded is `unknown`, never a guess.
 
 - **Outcome:** `merged` or `discarded`, the pull request number, and `reverted: yes` or `no` (edit the entry when a revert or another failure shows up later).
 - **Owner interventions:** how many times the owner had to decide, correct or act by hand, and on what.
-- **Cost:** model, changed lines, review rounds and hours from In Progress to merge or closure.
+- **Cost:** model, tokens or money if a tool reports them, changed lines, review rounds and hours from In Progress to merge or closure.
 - **Failure:** `none`, or what failed (red `main`, revert, defect found after merge, owner correction), and the step that should have caught it. Add the test, risk rule or agent rule to that step, on a card of its own, and name it here.
 
 ## Commands
