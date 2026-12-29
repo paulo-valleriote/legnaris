@@ -29,7 +29,7 @@ The contracts live in one file per subject. Read the one that covers the change,
 
 | File | Covers |
 | --- | --- |
-| [flows](campaigns/flows.md) | Invite, join and link a character, create from the Campaign screen, reveal an NPC or Enemy, switch Sheets |
+| [flows](campaigns/flows.md) | Invite, join and link a character, create from the Campaign screen, reveal an NPC or Enemy, switch Sheets, web screens |
 | [chat](campaigns/chat.md) | Campaign chat flow, realtime transport, limits, surface and message shape |
 | [deletion](campaigns/deletion.md) | Account deletion settling Campaigns, deletion states |
 | [contracts](campaigns/contracts.md) | Routes and results, scope, roles, caps, invites, links, states, errors, events, views and persisted shapes |
