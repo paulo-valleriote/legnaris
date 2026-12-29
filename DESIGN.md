@@ -89,7 +89,8 @@ See [docs/design/screens.md](docs/design/screens.md).
 
 ## Signed-in app
 
-See [docs/design/app.md](docs/design/app.md); the sheet surface is in [docs/design/sheet.md](docs/design/sheet.md).
+See [docs/design/app.md](docs/design/app.md), which also covers Campaign chat, Arrange mode and sheet navigation; the sheet surface is in
+[docs/design/sheet.md](docs/design/sheet.md).
 
 ---
 

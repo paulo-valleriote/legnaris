@@ -78,6 +78,26 @@ describe('design guidelines', () => {
     ).toEqual([]);
   });
 
+  it('Happy path: a section that moved keeps its heading in the file it points to', () => {
+    const lost = read(designPath)
+      .split(/^(?=## )/m)
+      .filter((section) => section.startsWith('## '))
+      .filter((section) => {
+        const heading = section.split('\n', 1)[0];
+        const targets = [...section.matchAll(/\]\((docs\/design\/[^)#]+\.md)\)/g)];
+        return (
+          targets.length > 0 &&
+          !targets.some((match) =>
+            read(path.resolve(webRoot, '..', match[1]))
+              .split('\n')
+              .includes(heading),
+          )
+        );
+      });
+
+    expect(lost.map((section) => section.split('\n', 1)[0])).toEqual([]);
+  });
+
   it('Happy path: AGENTS.md points to DESIGN.md', () => {
     expect(read(agentsPath)).toContain('DESIGN.md');
   });
