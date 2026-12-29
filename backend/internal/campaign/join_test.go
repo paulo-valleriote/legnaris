@@ -893,6 +893,14 @@ func TestInviteBudgets(t *testing.T) {
 		require.NoError(t, preview(svc, campaigntest.NewID(t), ""))
 	})
 
+	t.Run("Edge: a request refused for one user spends no campaign ceiling", func(t *testing.T) {
+		svc := newService(t, protected, 1, 2)
+		first := campaigntest.NewID(t)
+		requireAppErr(t, preview(svc, first, "wrong horse"), apperr.CodeInvalidInvite)
+		requireAppErr(t, preview(svc, first, "wrong horse"), apperr.CodeRateLimited)
+		require.NoError(t, preview(svc, campaigntest.NewID(t), "correct horse"))
+	})
+
 	t.Run("Error: guessing from many accounts hits the campaign ceiling", func(t *testing.T) {
 		svc := newService(t, protected, 10, 2)
 		requireAppErr(t, preview(svc, campaigntest.NewID(t), "wrong horse"), apperr.CodeInvalidInvite)
