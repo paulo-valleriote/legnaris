@@ -8,9 +8,11 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"legnaris/backend/internal/contextdocs"
@@ -52,7 +54,8 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 	}
 
 	files := flags.Args()
-	if len(files) == 0 {
+	wholeTree := len(files) == 0
+	if wholeTree {
 		files, err = trackedMarkdown(*root)
 		if err != nil {
 			printError(stderr, err)
@@ -70,14 +73,24 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		printError(stderr, err)
 		return 2
 	}
-	oversized := contextdocs.CheckSizes(sizes, exceptions)
-	for _, violation := range oversized {
-		_, _ = fmt.Fprintln(stdout, violation.String())
+	var problems []string
+	for _, violation := range contextdocs.CheckSizes(sizes, exceptions) {
+		problems = append(problems, violation.String())
+	}
+	if wholeTree {
+		for _, path := range slices.Sorted(maps.Keys(exceptions)) {
+			if _, ok := sizes[path]; !ok {
+				problems = append(problems, fmt.Sprintf("%s lists %q, which is not a tracked document: remove it.", contextdocs.SizeAllowlistPath, path))
+			}
+		}
+	}
+	for _, problem := range problems {
+		_, _ = fmt.Fprintln(stdout, problem)
 	}
 
 	unlisted := contextdocs.UnlistedMarkdown(allowlist, files)
 	if len(unlisted) == 0 {
-		if len(oversized) > 0 {
+		if len(problems) > 0 {
 			return 1
 		}
 		_, _ = io.WriteString(stdout, "Every tracked markdown file is on the versioned allow-list.\n")
@@ -136,14 +149,14 @@ func documentSizes(root string, files []string) (map[string]int64, error) {
 }
 
 func trackedMarkdown(root string) ([]string, error) {
-	output, err := exec.CommandContext(context.Background(), "git", "-C", root, "ls-files", "--", "*.md").Output()
+	output, err := exec.CommandContext(context.Background(), "git", "-C", root, "ls-files", "-z", "--", "*.md").Output()
 	if err != nil {
 		return nil, fmt.Errorf("git ls-files: %w", err)
 	}
-	lines := strings.Split(string(output), "\n")
+	lines := strings.Split(string(output), "\x00")
 	files := make([]string, 0, len(lines))
 	for _, line := range lines {
-		if file := strings.TrimSpace(line); file != "" {
+		if file := line; file != "" {
 			files = append(files, file)
 		}
 	}

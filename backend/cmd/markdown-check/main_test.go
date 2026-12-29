@@ -292,3 +292,31 @@ func TestRunSizeLimit(t *testing.T) {
 		})
 	}
 }
+
+func TestRunTrackedDocumentSizes(t *testing.T) {
+	big := int(contextdocs.DocumentSizeLimit) + 1
+	tests := []struct {
+		name       string
+		file       string
+		size       int
+		exceptions string
+		contains   string
+	}{
+		{name: "Edge: a name outside ASCII is still limited", file: "context/r\u00e9sum\u00e9.md", size: big, contains: "above its limit"},
+		{name: "Error: an exception without a document", file: "context/dice.md", size: 10, exceptions: "context/auth.md 30000\n", contains: "is not a tracked document"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			root := testRepo(t)
+			require.NoError(t, os.WriteFile(filepath.Join(root, tc.file), bytes.Repeat([]byte("a"), tc.size), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(root, contextdocs.SizeAllowlistPath), []byte(tc.exceptions), 0o644))
+			initGit(t, root)
+			git(t, root, "add", tc.file)
+
+			code, stdout, stderr := runCLI(t, root, "")
+
+			assert.Equal(t, 1, code, stderr)
+			assert.Contains(t, stdout, tc.contains)
+		})
+	}
+}
