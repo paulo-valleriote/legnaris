@@ -286,6 +286,14 @@ func TestHandlerFailedTokenLimit(t *testing.T) {
 		})
 	}
 
+	t.Run("Edge: a disabled endpoint never throttles", func(t *testing.T) {
+		handler := aggregates.NewHandler(&fakeStore{}, aggregates.Options{Token: ""})
+
+		for range failures + 1 {
+			require.Equal(t, http.StatusNotFound, performRequestFrom(t, handler, attacker, "wrong").Code)
+		}
+	})
+
 	t.Run("Edge: the limit frees after the window", func(t *testing.T) {
 		now := fixedNow()
 		handler := newHandler(&fakeStore{}, aggregates.Options{Now: func() time.Time { return now }})

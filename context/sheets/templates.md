@@ -96,9 +96,9 @@ server-side: it is not in `TemplateDTO`.
 The inventory and the denylist rules live in [catalog provenance](../catalog-provenance.md).
 
 Drafts are visible only when `APP_ENV`, trimmed and compared case-insensitively, is `development`.
-An empty value, `production`, `staging` or anything else fails closed; the production API
-deliberately carries no `APP_ENV` (only the worker sets `production`), so a bare `go run` without
-the variable hides Drafts, while `scripts/dev.sh` exports `development`.
+An empty value, `production`, `staging` or anything else fails closed; the deployed API and
+worker set `production`, a bare `go run` without the variable hides Drafts, and
+`scripts/dev.sh` exports `development`.
 
 | Path                                                | active | draft in development | draft elsewhere | retired                                                                                                              |
 | --------------------------------------------------- | ------ | -------------------- | --------------- | -------------------------------------------------------------------------------------------------------------------- |

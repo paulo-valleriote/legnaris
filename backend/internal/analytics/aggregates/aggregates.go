@@ -11,6 +11,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"legnaris/backend/internal/platform/ratelimit"
@@ -109,6 +110,7 @@ type Handler struct {
 	token    string
 	limiter  *ratelimit.Limiter
 	failures *ratelimit.Limiter
+	gate     sync.Mutex
 	cache    *responseCache
 	now      func() time.Time
 }
@@ -145,16 +147,11 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 		http.NotFound(writer, request)
 		return
 	}
-	source := sourceAddress(request)
-	if exhausted, retryAfter := h.failures.Exhausted(source, h.now()); exhausted {
+	switch allowed, retryAfter := h.admit(request); {
+	case retryAfter > 0:
 		writeThrottled(writer, retryAfter)
 		return
-	}
-	if !h.authorized(request) {
-		if allowed, retryAfter := h.failures.Allow(source, h.now()); !allowed {
-			writeThrottled(writer, retryAfter)
-			return
-		}
+	case !allowed:
 		http.NotFound(writer, request)
 		return
 	}
@@ -199,6 +196,21 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	}
 	h.cache.set(parsed.cacheKey(), body, now)
 	writeJSON(writer, http.StatusOK, body)
+}
+
+func (h *Handler) admit(request *http.Request) (bool, time.Duration) {
+	h.gate.Lock()
+	defer h.gate.Unlock()
+
+	source, now := sourceAddress(request), h.now()
+	if exhausted, retryAfter := h.failures.Exhausted(source, now); exhausted {
+		return false, retryAfter
+	}
+	if h.authorized(request) {
+		return true, 0
+	}
+	h.failures.Allow(source, now)
+	return false, 0
 }
 
 func (h *Handler) authorized(request *http.Request) bool {
