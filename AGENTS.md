@@ -1,30 +1,37 @@
 # AGENTS.md — Legnaris
 
-## Quick Start
+## Work flow
 
-```bash
-make setup               # Enable the pre-commit hook (formats staged Go and web files)
-make dev                 # Clean MongoDB + API + web, one command (see docs/development.md)
-go run ./backend/cmd/api.go  # Run API alone (MongoDB required; no Mongo yet? `make dev-db`)
-go test ./...            # Run tests
-make mocks               # Generate mocks (after interface changes)
-make fmt                 # Format code
-```
+1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it.
+2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
+3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
+4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
+5. **Pull request** — into `main`, then stop: merging is the owner's decision, and a merge deploys to production.
+
+## Stop and ask
+
+Ask the owner and wait for the answer before editing when the change needs any of these. A card or request that names one is not yet the approval: say what will change.
+
+- a new dependency
+- a change to persisted data
+- a change to authentication or billing
+- a change to deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
+
+Ask too when the same failure happens twice.
+
+- Fix a red check in the code it checks. Change a test, lint rule or allow-list only when the intended behaviour changes, never to get a pass, and say so in the pull request.
+- The `no-tests:refactor` and `no-context-change` labels are the owner's to apply: say why one fits and ask.
+- End every report with what was not verified: checks not run, behaviour not exercised.
 
 ## Commands
 
-| Task | Command |
-|------|---------|
-| Enable git hooks (once per clone) | `make setup` |
-| Run everything locally (clean DB + API + web) | `make dev` |
-| Run server | `make run` |
-| Build | `make build` |
-| Test (race) | `make test-race` |
-| Lint | `make lint` |
-| Vet | `make vet` |
-| Run local MongoDB (dev only) | `make dev-db` |
-| Deploy (production) | `make deploy-up` |
-| Stop deploy | `make deploy-down` |
+```bash
+make setup     # once per clone: pre-commit hook
+make dev       # clean MongoDB + API + web (docs/development.md)
+make dev-db    # MongoDB alone, for `go run ./backend/cmd/api.go`
+make mocks     # after interface changes
+make fmt
+```
 
 ## Environment
 
@@ -39,10 +46,6 @@ make fmt                 # Format code
 - **English only** — identifiers, comments, logs and user-facing strings. Heuristic check: `make english` (allow-list in `scripts/ci/english-allowlist.txt`)
 
 ## Testing
-
-**Never commit code without tests.** Any change that adds or modifies behavior ships
-tests in the same commit. Exceptions (generated code, docs/CI-only changes, pure
-refactors) need the `no-tests:refactor` PR label; the `tests-required` CI job checks it.
 
 Every test suite must cover, in this order of priority:
 
@@ -64,22 +67,10 @@ Every test suite must cover, in this order of priority:
 - Unit tests need no external services; integration tests self-skip without MongoDB (the `go-test-nodb` CI job proves it).
 - Run: `go test ./...` · single test: `go test -run TestName ./pkg/path` · `make test-race`.
 
-## Comments
-
-No comments in source code (Go, TS/TSX): names, small functions and tests carry intent;
-Git history and Jira carry rationale. Only functional directives are allowed; the list
-lives in `backend/cmd/nocomments` (`make nocomments`, also run by CI, pre-commit and a
-Claude hook). An intentionally empty `catch {}` needs no comment.
-
-## PR Checklist
-
-The CI `gate` job must be green; run `make lint test-race` locally (a Claude Stop hook
-runs lint and tests for touched packages).
-
 ## References
 
 Read `context.md` to find the context for the area you change; update the owning `context/<feature>.md` with the change.
 
-Do not create markdown files without clear, explicit authorization (enforced by the allow-list check).
+Do not create markdown files without clear, explicit authorization.
 
 Package working rules live in the nested `AGENTS.md` files next to the code: `backend/internal/AGENTS.md`, `backend/internal/sheet/template/AGENTS.md`, `backend/internal/engine/AGENTS.md`, `backend/internal/dice/AGENTS.md`, `backend/shared/apperr/AGENTS.md`, `backend/shared/idgen/AGENTS.md`, `backend/shared/db/AGENTS.md`, `web/AGENTS.md`.
