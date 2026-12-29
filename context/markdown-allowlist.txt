@@ -10,6 +10,7 @@ context/*.md
 context/sheets/*.md
 context/web-client/*.md
 context/generation/*.md
+context/campaigns/*.md
 README.md
 PRODUCT.md
 deploy/README.md

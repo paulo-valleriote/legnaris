@@ -148,7 +148,7 @@ See [code-map](web-client/code-map.md).
 
 ## Known limits
 
-- A Campaign sheet's switcher shows no detail on NPC and enemy rows, because the Campaign sheet and NPC lists carry no summary (see [campaigns.md](campaigns.md)).
+- A Campaign sheet's switcher shows no detail on NPC and enemy rows, because the Campaign sheet and NPC lists carry no summary (see [campaigns.md](campaigns/flows.md)).
 - Product data is not available offline. The shell and assets load, but opening a sheet still requires the API; cached sheet records are written but no screen reads them, and there is no Background Sync or offline write queue. An offline save keeps the draft and waits for a manual retry.
 - The service worker registers with a prompt strategy but exposes no update prompt. A new build waits until the old clients close instead of applying on acceptance.
 - Only in-app navigation runs through the leave guard. A manual reload or the browser-back gesture can discard work that has not reached the 60 s draft cadence.
