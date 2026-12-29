@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { valueAtPath } from '../api/models/sheet';
 import { message, messageWith } from '../l10n/strings';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { horrorConfig } from '../sheet/preset/compose/configs/horror';
@@ -152,5 +153,28 @@ describe('the horror preset (LGN-453)', () => {
     expect(within(list).queryByRole('button', { name: /Roll/ })).toBeNull();
     expect(screen.queryByTestId('compose-reset-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
+  });
+
+  it.each([
+    { field: 'skills.spot' },
+    { field: 'weapons.weapon1.skill' },
+    { field: 'identity.age' },
+  ])('Edge: an inline edit of $field stores a number', async ({ field }) => {
+    const user = userEvent.setup();
+    const { store } = renderHorror(true);
+    const trigger = document.querySelector<HTMLElement>(`[data-edit-path="${field}"]`);
+    if (trigger === null) {
+      throw new Error(`no inline edit for ${field}`);
+    }
+
+    await user.click(trigger);
+    const input = document.querySelector<HTMLInputElement>(`input[data-edit-path="${field}"]`);
+    if (input === null) {
+      throw new Error(`no input for ${field}`);
+    }
+    await user.clear(input);
+    await user.type(input, '60{Enter}');
+
+    expect(valueAtPath(store.getState().data, field)).toBe(60);
   });
 });
