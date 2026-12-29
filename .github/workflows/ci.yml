@@ -60,6 +60,7 @@ jobs:
               - '.env.example'
               - '.github/workflows/proof.yml'
               - '.github/workflows/prompt-evals.yml'
+              - '.github/workflows/risk.yml'
               - '.mockery.yaml'
               - 'Makefile'
               - 'api/**'
