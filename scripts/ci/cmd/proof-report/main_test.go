@@ -83,7 +83,7 @@ func TestRed(t *testing.T) { t.Fatal("no") }
 	})
 	var stdout, stderr bytes.Buffer
 
-	code := run(context.Background(), repo, "base", &stdout, &stderr)
+	code := run(context.Background(), repo, "base", "", &stdout, &stderr)
 
 	require.Zero(t, code, stderr.String())
 	for _, row := range []string{
@@ -102,7 +102,7 @@ func TestRunWithoutTests(t *testing.T) {
 	commit(t, repo, map[string]string{"web/src/app.ts": "export {}\n"})
 	var stdout, stderr bytes.Buffer
 
-	code := run(context.Background(), repo, "base", &stdout, &stderr)
+	code := run(context.Background(), repo, "base", "", &stdout, &stderr)
 
 	require.Zero(t, code, stderr.String())
 	assert.Contains(t, stdout.String(), "no new or changed Go test")
@@ -112,8 +112,51 @@ func TestRunWithoutTests(t *testing.T) {
 func TestRunUnknownBase(t *testing.T) {
 	var stdout, stderr bytes.Buffer
 
-	code := run(context.Background(), newRepo(t), "missing", &stdout, &stderr)
+	code := run(context.Background(), newRepo(t), "missing", "", &stdout, &stderr)
 
 	assert.Equal(t, 2, code)
 	assert.Contains(t, stderr.String(), "merge-base")
+}
+
+func TestRunWritesTheVerdict(t *testing.T) {
+	tests := []struct {
+		name string
+		body string
+		want string
+	}{
+		{name: "Error: a test that passes without the change blocks", body: "func TestA(t *testing.T) {}", want: "blocked=true\n"},
+		{name: "Happy path: a test that fails without the change", body: "func TestA(t *testing.T) {\n\tif Answer() != 2 {\n\t\tt.Fatal(\"wrong\")\n\t}\n}", want: "blocked=false\n"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := newRepo(t)
+			commit(t, repo, map[string]string{
+				"a/a.go":      "package a\n\nfunc Answer() int { return 2 }\n",
+				"a/a_test.go": "package a\n\nimport \"testing\"\n\n" + tc.body + "\n",
+			})
+			verdict := filepath.Join(t.TempDir(), "verdict")
+			var stdout, stderr bytes.Buffer
+
+			code := run(context.Background(), repo, "base", verdict, &stdout, &stderr)
+
+			require.Zero(t, code, stderr.String())
+			data, err := os.ReadFile(verdict)
+			require.NoError(t, err)
+			assert.Equal(t, tc.want, string(data))
+		})
+	}
+}
+
+func TestRunRerunsTestsAPanicSkipped(t *testing.T) {
+	repo := newRepo(t)
+	commit(t, repo, map[string]string{
+		"a/a.go":      "package a\n\nfunc Answer() int { return 2 }\n",
+		"a/a_test.go": "package a\n\nimport \"testing\"\n\nfunc TestPanics(t *testing.T) {\n\tif Answer() != 2 {\n\t\tpanic(\"wrong\")\n\t}\n}\n\nfunc TestUnproven(t *testing.T) {}\n",
+	})
+	var stdout, stderr bytes.Buffer
+
+	code := run(context.Background(), repo, "base", "", &stdout, &stderr)
+
+	require.Zero(t, code, stderr.String())
+	assert.Contains(t, stdout.String(), "| `TestUnproven` | `a` | passed | passed | does not prove the change |")
 }

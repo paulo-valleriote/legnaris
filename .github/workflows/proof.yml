@@ -1,19 +1,15 @@
-# Report only: says whether each new or changed Go test fails on the base and
-# passes on the branch. Not part of `gate` or `policy-gate`. `prove` runs pull
-# request code with read access; `comment` holds the only write permission and
-# checks out nothing.
+# Says whether each new or changed Go test fails on the base and passes on the
+# branch, and fails when one passes without the change. ci.yml calls it, so the
+# verdict feeds `gate`. `prove` runs pull request code with read access;
+# `comment` holds the only write permission; neither it nor `verdict` checks out
+# anything. The `no-tests:refactor` label lifts the block: add it, then re-run
+# the failed jobs, which reads the labels again.
 name: Test proof
 
 on:
-  pull_request:
-    types: [opened, synchronize, reopened]
-    branches: [main]
+  workflow_call:
 
 permissions: {}
-
-concurrency:
-  group: proof-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
 
 jobs:
   prove:
@@ -24,6 +20,7 @@ jobs:
       contents: read
     outputs:
       report: ${{ steps.report.outputs.body }}
+      blocked: ${{ steps.report.outputs.blocked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -36,8 +33,12 @@ jobs:
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
         run: make dev-db
+      # A report that fails or times out leaves no verdict, which `verdict`
+      # blocks unless the label lifts it.
       - name: Run the changed tests on the base and on the branch
         id: report
+        continue-on-error: true
+        timeout-minutes: 25
         env:
           BASE_REF: ${{ github.base_ref }}
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
@@ -45,7 +46,7 @@ jobs:
           DATABASE_SERVER_SELECTION_TIMEOUT: 30s
           DATABASE_CONNECT_TIMEOUT: 15s
         run: |
-          go run ./scripts/ci/cmd/proof-report -base "origin/$BASE_REF" > "$RUNNER_TEMP/proof.md"
+          go run ./scripts/ci/cmd/proof-report -base "origin/$BASE_REF" -verdict "$GITHUB_OUTPUT" > "$RUNNER_TEMP/proof.md"
           cat "$RUNNER_TEMP/proof.md" >> "$GITHUB_STEP_SUMMARY"
           delimiter="proof-$(openssl rand -hex 16)"
           {
@@ -58,9 +59,10 @@ jobs:
   comment:
     name: publish the test proof
     needs: prove
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
+    if: needs.prove.outputs.report != '' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.login != 'dependabot[bot]'
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    continue-on-error: true
     permissions:
       pull-requests: write
     steps:
@@ -80,3 +82,26 @@ jobs:
           else
             gh api --method POST "repos/$REPOSITORY/issues/$NUMBER/comments" -F body=@comment.md --silent
           fi
+
+  verdict:
+    name: every changed test proves the change
+    needs: prove
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      pull-requests: read
+    steps:
+      - name: Block a test that passes without the change
+        env:
+          BLOCKED: ${{ needs.prove.outputs.blocked }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          [[ "$BLOCKED" == "false" ]] && exit 0
+          if gh api "repos/$REPOSITORY/issues/$NUMBER/labels" --jq '.[].name' | grep -qx 'no-tests:refactor'; then
+            echo "Test proof lifted by the no-tests:refactor label." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "::error::A changed test passes without the change, or the report did not finish; see the test proof comment and the prove job."
+          exit 1
