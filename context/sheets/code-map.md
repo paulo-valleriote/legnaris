@@ -150,7 +150,7 @@ Web:
   distinct unknown `template_id` is fetched once with `useTemplateDetails` and falls back to the id
   when that fails. Deleting a sheet invalidates `['ownedSheets']` and `PLAN_QUERY_KEY`.
 - Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are
-  read through the campaign routes and rendered read-only there; see [campaigns](../campaigns.md).
+  read through the campaign routes and rendered read-only there; see [campaigns](../campaigns/contracts.md).
 - Template state is code with no admin surface, so moving a Template between `draft`, `active` and
   `retired` is a deploy. A Retired Template's Sheet is creatable only from inside an active Campaign
   that includes it, and that request stores no link.

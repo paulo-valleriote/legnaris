@@ -143,7 +143,7 @@ Without a `campaign_id`, a request naming a Retired Template falls back to the c
 Template that accepts the kind (today `fifth_character_v1`, and only for `character`); when none
 accepts it, the request is the same 400 retired refusal. The fallback applies to `POST /sheets`
 only, never to the generation accept path. Creation stores no `campaign_id` and publishes no link
-event; the client links the Sheet afterwards. See [campaigns](../campaigns.md) for the Campaign side.
+event; the client links the Sheet afterwards. See [campaigns](../campaigns/contracts.md) for the Campaign side.
 
 ### Horror (BRP)
 
