@@ -162,7 +162,7 @@ the F2 client and the F4 engine and owns no wire model.
   advantage/disadvantage from Shift-click, Alt-click, a long press or the Context Menu key /
   Shift+F10 through `src/sheet/roll_mode.tsx`; a Row or Section the Template marks as not a d20 test
   offers no mode and throws one die. Piece-by-piece detail lives in
-  [../context/sheets.md](../context/sheets.md).
+  [../context/sheets/presentation.md](../context/sheets/presentation.md).
 - `src/shell/shortcut_registry.ts` — the one action → key map (`Ctrl+S`/`Cmd+S` save, `F5`
   refresh), with the mounted screen registering and unregistering its handlers;
   `src/shell/leave_guard.ts` — the shell-level leave registry the navigation asks before it

@@ -7,6 +7,7 @@ AGENTS.md
 **/AGENTS.md
 context.md
 context/*.md
+context/sheets/*.md
 README.md
 PRODUCT.md
 deploy/README.md

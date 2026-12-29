@@ -307,7 +307,7 @@ and `failed_total`, labelled by queue, are the operational contract.
 | `backend/shared/env` | Environment parsing, defaults and validation. |
 | `backend/shared/maputils` | Nested map access, flattening and numeric equality. |
 | `backend/shared/requestcache` | Per-request memo scope, opened by the auth middleware and used by the cached user repository. |
-| `backend/internal/contextdocs` | Test-enforced context file template, path map and markdown allow-list. |
+| `backend/internal/contextdocs` | Test-enforced context file template, path map and markdown allow-list. A change under `context/<feature>/` counts as updating `context/<feature>.md`. |
 
 ## Tools & dependencies
 

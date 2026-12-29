@@ -75,7 +75,7 @@ served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-ide
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
-- `context/sheets.md` — the shipped-template ID table and the lifecycle contract.
+- `context/sheets/templates.md` — the shipped-template ID table and the lifecycle contract.
 
 ## Tools & dependencies
 
