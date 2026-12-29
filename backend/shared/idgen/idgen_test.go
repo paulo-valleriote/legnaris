@@ -60,6 +60,7 @@ func TestValidate(t *testing.T) {
 		{name: "Edge: urn:uuid: encoding rejected", id: "urn:uuid:01900000-0000-7000-8000-000000000001", wantErr: true},
 		{name: "Edge: braced encoding rejected", id: "{01900000-0000-7000-8000-000000000001}", wantErr: true},
 		{name: "Edge: missing-hyphens encoding rejected", id: "01900000000070008000000000000001", wantErr: true},
+		{name: "Edge: surrounding spaces rejected", id: " 01900000-0000-7000-8000-000000000001 ", wantErr: true},
 	}
 
 	for _, tc := range tests {
