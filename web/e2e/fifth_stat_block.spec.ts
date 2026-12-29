@@ -147,6 +147,38 @@ for (const width of [320, 390, 768]) {
   });
 }
 
+for (const width of [320, 390, 1024]) {
+  test(`Edge: damage written as long text wraps inside its cell at ${width}px`, async ({
+    page,
+  }) => {
+    const damage = '1d8 + 4 slashing plus 2d6 fire damage to every creature in a line';
+    await page.setViewportSize({ width, height: 900 });
+    await mockApi(page);
+    await page.route('**/sheets/*', (route) =>
+      route.request().resourceType() === 'document'
+        ? route.fallback()
+        : route.fulfill({
+            json: {
+              data: {
+                ...SHEET,
+                data: { ...DATA, actions: { [RECORD_ID]: { ...DATA.actions[RECORD_ID], damage } } },
+              },
+            },
+          }),
+    );
+    await page.goto(`/sheets/${SHEET_ID}`);
+
+    const text = page.getByRole('group', { name: 'Actions', exact: true }).getByText(damage);
+    await expect(text).toBeVisible();
+    const spill = await text.evaluate((node) => {
+      const cell = node.closest('.lg-compose-record__cell');
+      return node.getBoundingClientRect().right - (cell?.getBoundingClientRect().right ?? 0);
+    });
+    expect(spill).toBeLessThanOrEqual(1);
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+  });
+}
+
 test('Happy path: Edit sheet keeps to hit on the line of the fields beside it', async ({
   page,
 }) => {

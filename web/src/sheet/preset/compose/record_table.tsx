@@ -392,9 +392,7 @@ function RecordCell({
       <>
         <span className="lg-compose-record__label">{columnLabel(column)}</span>
         <span className="lg-compose-record__control">
-          {isRoll && attack !== undefined && readOnly ? (
-            <PlainModifier path={`${recordKey}.${column.name}`} />
-          ) : isRoll && attack !== undefined ? (
+          {isRoll && attack !== undefined ? (
             <AttackRollValue
               recordKey={recordKey}
               rowKey={rowKey}
@@ -447,13 +445,6 @@ interface RecordRowProps {
 
 function PlainText({ path, className }: { readonly path: string; readonly className: string }) {
   return <span className={className}>{textValue(usePresetValue(path))}</span>;
-}
-
-function PlainModifier({ path }: { readonly path: string }) {
-  const modifier = numberValue(usePresetValue(path));
-  const text =
-    modifier === undefined ? message('sheet.play.noValue') : formatAttackModifier(modifier);
-  return <span className="lg-compose-record__roll">{text}</span>;
 }
 
 function CellSlot({

@@ -3,15 +3,21 @@ package generation_test
 import (
 	"context"
 	"encoding/json"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"testing"
 
 	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/sheet"
+	sheetmocks "legnaris/backend/internal/sheet/mocks"
+	"legnaris/backend/internal/sheet/sheettest"
 	"legnaris/backend/internal/sheet/template"
+	templatemocks "legnaris/backend/internal/sheet/template/mocks"
+	"legnaris/backend/shared/logger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -21,7 +27,6 @@ import (
 const (
 	statBlockSaveTemplateID = "fifth_stat_block_v1"
 	statBlockSaveJobID      = "0190a1b2-0000-7000-8000-0000000000aa"
-	statBlockSaveSheetID    = "0190a1b2-0000-7000-8000-0000000000bb"
 	statBlockSaveConcept    = "A clockwork sentry, a brass guardian with a spinning blade and a cracked crystal core, built to protect a sealed archive."
 )
 
@@ -95,53 +100,41 @@ func statBlockSaveCopy(values map[string]any) map[string]any {
 	return out
 }
 
-func statBlockSaveAsList(values map[string]any) map[string]any {
-	out := make(map[string]any, len(values))
-	for key, value := range values {
-		out[key] = value
-	}
-	records, ok := values["actions"].(map[string]any)
-	if !ok {
-		return out
-	}
-	items := make([]map[string]any, 0, len(records))
-	for _, raw := range records {
-		record := make(map[string]any, len(raw.(map[string]any)))
-		for key, value := range raw.(map[string]any) {
-			if key != "position" && key != "toHit" && key != "saveDC" {
-				record[key] = value
-			}
-		}
-		items = append(items, record)
-	}
-	list := make([]any, 0, len(items))
-	for _, item := range items {
-		list = append(list, item)
-	}
-	out["actions"] = list
-	return out
+func statBlockSaveSheets(t *testing.T, tmpl *template.Template, saved *map[string]any) sheet.Service {
+	t.Helper()
+	dag, err := template.BuildDAGWithActions(tmpl.ID, tmpl.Fields, tmpl.Actions, engine.NewFormulaEngine())
+	require.NoError(t, err)
+
+	active := *tmpl
+	active.State = template.StateActive
+	templates := templatemocks.NewMockService(t)
+	templates.EXPECT().FetchTemplate(mock.Anything, &template.FetchTemplateByIDCommand{ID: tmpl.ID}).Return(&active, nil).Once()
+
+	repo := sheetmocks.NewMockRepository(t)
+	repo.EXPECT().ReserveSlot(mock.Anything, userID, plan.KindEnemy, mock.Anything).Return(nil).Once()
+	repo.EXPECT().Create(mock.Anything, mock.Anything).RunAndReturn(func(_ context.Context, created *sheet.Sheet) error {
+		*saved = created.Data
+		return nil
+	}).Once()
+
+	plans := sheetmocks.NewMockPlanSource(t)
+	plans.EXPECT().PlanOf(mock.Anything, userID).Return(plan.Free, nil).Once()
+	tx := sheetmocks.NewMockTransactionRunner(t)
+	tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(
+		func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
+
+	return sheet.NewService(repo, templates, sheettest.DAGMap{tmpl.ID: dag}, logger.NewLogger(slog.LevelError),
+		events.NoOp{}, sheet.WithPlanLimits(plans, tx))
 }
 
-func statBlockSaveAccept(t *testing.T, doc generation.Document, tmpl *template.Template, dag *template.DAG) (generation.AcceptResult, map[string]any) {
+func statBlockSaveAccept(t *testing.T, doc generation.Document, tmpl *template.Template) (generation.AcceptResult, map[string]any) {
 	t.Helper()
 	f := newFixture(t, defaultCfg())
 	f.store.EXPECT().FindOwned(mock.Anything, userID, statBlockSaveJobID).Return(doc, nil).Once()
 	var saved map[string]any
-	f.sheets.EXPECT().CreateWithValues(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
-		func(ctx context.Context, cmd sheet.CreateWithValuesCommand, hook sheet.AfterInsertHook) (*sheet.Sheet, error) {
-			assert.Equal(t, statBlockSaveTemplateID, cmd.TemplateID)
-			merged, err := generation.Assemble(tmpl, dag, plan.SheetKind(cmd.Kind), statBlockSaveAsList(cmd.Values))
-			if err != nil {
-				return nil, err
-			}
-			saved = merged
-			created := &sheet.Sheet{ID: statBlockSaveSheetID}
-			if err := hook(ctx, created); err != nil {
-				return nil, err
-			}
-			return created, nil
-		}).Once()
-	f.store.EXPECT().MarkAccepted(mock.Anything, userID, statBlockSaveJobID, statBlockSaveSheetID).Return(true, nil).Once()
+	sheets := statBlockSaveSheets(t, tmpl, &saved)
+	f.sheets.EXPECT().CreateWithValues(mock.Anything, mock.Anything, mock.Anything).RunAndReturn(sheets.CreateWithValues).Once()
+	f.store.EXPECT().MarkAccepted(mock.Anything, userID, statBlockSaveJobID, mock.Anything).Return(true, nil).Once()
 
 	result, err := f.svc.Accept(context.Background(), generation.AcceptCommand{
 		UserID: userID, ID: statBlockSaveJobID, SheetName: "Clockwork Sentry", Values: statBlockSaveCopy(doc.Values),
@@ -175,7 +168,7 @@ func TestStatBlockSaveService_ReviewDCMatchesSavedSheet(t *testing.T) {
 				ID: statBlockSaveJobID, UserID: userID, TemplateID: statBlockSaveTemplateID,
 				Kind: string(plan.KindEnemy), Status: generation.StatusSucceeded, Values: review,
 			}
-			result, saved := statBlockSaveAccept(t, doc, tmpl, dag)
+			result, saved := statBlockSaveAccept(t, doc, tmpl)
 			assert.True(t, result.Created)
 			assert.InDelta(t, reviewDC, statBlockSaveActionDC(t, saved), 1e-9)
 		})
@@ -219,9 +212,9 @@ func TestStatBlockSaveService_GenerationBeforeDeployStillSaves(t *testing.T) {
 			ID: statBlockSaveJobID, UserID: userID, TemplateID: statBlockSaveTemplateID,
 			Kind: string(plan.KindEnemy), Status: generation.StatusSucceeded, Values: review,
 		}
-		result, saved := statBlockSaveAccept(t, doc, tmpl, dag)
+		result, saved := statBlockSaveAccept(t, doc, tmpl)
 		assert.True(t, result.Created)
-		assert.Equal(t, statBlockSaveSheetID, result.SheetID)
+		assert.NotEmpty(t, result.SheetID)
 		assert.InDelta(t, 0.0, statBlockSaveActionDC(t, saved), 1e-9)
 	})
 }

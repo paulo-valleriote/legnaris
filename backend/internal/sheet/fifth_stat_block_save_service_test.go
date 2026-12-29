@@ -28,7 +28,7 @@ const (
 
 var saveStatBlockLegacyKeys = []string{
 	"saveStrength", "saveDexterity", "saveConstitution", "saveIntelligence",
-	"saveWisdom", "saveCharisma", "saveMisc", "saveDC",
+	"saveWisdom", "saveCharisma", "saveNone", "saveMisc", "saveDC",
 }
 
 func saveStatBlockFixture(t *testing.T, updates map[string]any) (template.Template, sheettest.DAGMap, map[string]any) {
@@ -128,14 +128,18 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 		opened, err := svc.FetchByID(context.Background(), stored.ID, ownerUserID)
 		require.NoError(t, err)
 		require.NotNil(t, opened)
+		assertStatBlockReadsOff(t, opened.Data, "conditions", "poisoned")
+		assertStatBlockReadsOff(t, opened.Data, saveStatBlockRecordPath(saveStatBlockDCPath)...)
 
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 		preview, err := svc.Preview(context.Background(), sheet.PartialUpdateSheetCommand{
 			SheetID: stored.ID, OwnerID: ownerUserID,
-			Data: map[string]any{"identity": map[string]any{"challengeRating": 5.0}},
+			Data: map[string]any{"abilities": map[string]any{"strength": map[string]any{"score": 18.0}}},
 		})
 		require.NoError(t, err)
-		assert.NotNil(t, preview)
+		assert.InDelta(t, wantToHit+1, statBlockValue(t, preview, saveStatBlockRecordPath("toHit")...), 1e-9)
+		assertStatBlockReadsOff(t, preview, "conditions", "poisoned")
+		assertStatBlockReadsOff(t, preview, saveStatBlockRecordPath(saveStatBlockDCPath)...)
 	})
 
 	t.Run("Happy path: a PATCH of an unrelated field and of the action saves on the old sheet", func(t *testing.T) {
@@ -152,7 +156,28 @@ func TestFifthStatBlockLegacySheetLifecycle(t *testing.T) {
 			},
 		})
 		require.NoError(t, err)
-		assert.NotNil(t, saved)
+		assertStatBlockReadsOff(t, saved, saveStatBlockRecordPath(saveStatBlockDCPath)...)
+	})
+
+	t.Run("Edge: a condition can be turned on in a sheet that never stored conditions", func(t *testing.T) {
+		repo := mocks.NewMockRepository(t)
+		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
+		var written map[string]any
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, stored.Version, mock.Anything).RunAndReturn(
+			func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+				written = updates
+				return stored.Version + 1, nil
+			}).Once()
+		svc := limitsSheetService(t, repo, dags)
+
+		_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
+			SheetID: stored.ID, OwnerID: ownerUserID,
+			Data: map[string]any{"conditions": map[string]any{"poisoned": 1.0}},
+		})
+		require.NoError(t, err)
+		data, ok := written["data"].(map[string]any)
+		require.True(t, ok)
+		assert.InDelta(t, 1.0, statBlockValue(t, data, "conditions", "poisoned"), 1e-9)
 	})
 
 	t.Run("Happy path: a duplicate of the old sheet keeps the action and its to-hit", func(t *testing.T) {

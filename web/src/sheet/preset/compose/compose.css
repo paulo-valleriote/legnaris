@@ -2082,7 +2082,9 @@
 }
 
 .lg-compose-record--compact .lg-compose-record__control > :first-child {
-  flex: none;
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
 }
 
 .lg-compose-record--compact
