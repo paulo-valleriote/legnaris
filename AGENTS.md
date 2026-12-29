@@ -38,6 +38,7 @@ Note on the card the model and any reported tokens or money when opening a pull 
 ```bash
 make setup     # once per clone: pre-commit hook
 make dev       # clean MongoDB + API + web (docs/development.md)
+make dev-ai    # make dev with generation on a local model (Ollama)
 make dev-db    # MongoDB alone, for `go run ./backend/cmd/api.go`
 make mocks     # after interface changes
 make fmt

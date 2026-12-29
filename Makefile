@@ -15,7 +15,7 @@ export $(APP_ENV_KEYS)
 # origin. `env -u` on every key leaves deploy/.env authoritative.
 COMPOSE_ENV_UNSET = $(foreach k,$(APP_ENV_KEYS),-u $(k))
 
-.PHONY: setup dev run relay worker build test test-race eval-generation vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
+.PHONY: setup dev dev-ai local-ai local-ai-test dev-paid run relay worker build test test-race eval-generation vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
 
 ## --- Development ------------------------------------------------------------
 
@@ -24,6 +24,18 @@ setup:          ## Enable the versioned git hooks (gitleaks required: go install
 
 dev:            ## Run a clean MongoDB, the API and the web client with one command (http://localhost:5173)
 	@scripts/dev.sh
+
+dev-ai:         ## `make dev` with sheet generation answered by a local model (needs Ollama; LOCAL_AI_MODEL, LOCAL_AI_TIMEOUT)
+	@LOCAL_AI=1 scripts/dev.sh
+
+local-ai:       ## Only pick, download and check the local model `make dev-ai` uses
+	@scripts/local-ai.sh
+
+local-ai-test:  ## Test the local model setup script (no Ollama or GPU needed)
+	@scripts/local-ai_test.sh
+
+dev-paid:       ## Put an account of the running dev stack on the paid plan, which generation needs (EMAIL=you@example.com)
+	@scripts/dev-paid.sh "$(EMAIL)"
 
 run:            ## Run the API locally
 	@go run ./backend/cmd/api.go
