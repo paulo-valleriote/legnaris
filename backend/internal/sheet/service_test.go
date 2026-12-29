@@ -1782,7 +1782,7 @@ func TestService_Delete(t *testing.T) {
 	t.Run("Happy path: the owner's sheet is deleted", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(context.Background(), updateSheetID).Return(owned, nil).Once()
-		repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(nil).Once()
+		repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, ownerUserID).Return(nil).Once()
 		repo.EXPECT().ReleaseSlot(mock.Anything, ownerUserID, plan.SheetKind("")).Return(nil).Once()
 
 		svc := sheet.NewService(repo, templatemocks.NewMockService(t), sheettest.DAGMap{}, testLog, events.NoOp{}, limitOpts(t))

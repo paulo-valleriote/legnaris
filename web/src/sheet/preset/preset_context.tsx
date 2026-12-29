@@ -167,14 +167,7 @@ export function usePresetCommit(path: string): (value: unknown) => void {
   const numeric = usePresetSchema(path)?.type === 'number';
   return useCallback(
     (value: unknown) => {
-      if (!numeric || typeof value !== 'string') {
-        store.setPath(path, value);
-        return;
-      }
-      const parsed = Number(value.trim());
-      if (value.trim() !== '' && Number.isFinite(parsed)) {
-        store.setPath(path, parsed);
-      }
+      store.setPath(path, numeric ? Number(value) : value);
     },
     [store, path, numeric],
   );

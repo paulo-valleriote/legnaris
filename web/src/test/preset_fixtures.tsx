@@ -270,7 +270,7 @@ export function presetConfig(overrides: Partial<PresetConfig> = {}): PresetConfi
   };
 }
 
-function presetClient() {
+export function presetClient() {
   const fake = createFakeTransport(successOutcome({}));
   return createApiClient({ baseUrl: 'http://api.test', transport: fake.transport });
 }
