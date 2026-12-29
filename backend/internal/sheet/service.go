@@ -477,7 +477,7 @@ func (s *ServiceImpl) PartialUpdate(ctx context.Context, cmd PartialUpdateSheetC
 		dbUpdates[diceField] = block
 	}
 
-	newVersion, err := s.repository.PartialUpdate(ctx, cmd.SheetID, result.version, dbUpdates)
+	newVersion, err := s.repository.PartialUpdate(ctx, cmd.SheetID, cmd.OwnerID, result.version, dbUpdates)
 	if err == nil {
 		s.log.Info(ctx, "sheet patched", append(
 			patchLogFields(cmd.SheetID, cmd.RequestID, result.templateID, result.version, result.delta, result.cascade),
@@ -534,7 +534,7 @@ func (s *ServiceImpl) Reset(ctx context.Context, cmd ResetActionCommand) (map[st
 		"data":                  calculation.Merged,
 		lastResetRequestIDField: cmd.RequestID,
 	}
-	newVersion, err := s.repository.PartialUpdate(ctx, cmd.SheetID, storedSheet.Version, dbUpdates)
+	newVersion, err := s.repository.PartialUpdate(ctx, cmd.SheetID, cmd.OwnerID, storedSheet.Version, dbUpdates)
 	if err != nil {
 		if !errors.Is(err, sheeterr.ErrVersionConflict) {
 			return nil, translateRepoErr("update", err)
@@ -738,7 +738,7 @@ func (s *ServiceImpl) SetLayout(ctx context.Context, cmd SetLayoutCommand) (*Lay
 		layout = cmd.Layout.Clone()
 	}
 
-	if err := s.repository.UpdateLayout(ctx, cmd.SheetID, layout); err != nil {
+	if err := s.repository.UpdateLayout(ctx, cmd.SheetID, cmd.OwnerID, layout); err != nil {
 		return nil, translateRepoErr("update", err)
 	}
 	s.publishSheetUpdated(cmd.OwnerID, cmd.SheetID, []string{layoutChangedKey}, stored.Version)
@@ -778,7 +778,7 @@ func (s *ServiceImpl) Delete(ctx context.Context, cmd DeleteSheetCommand) error 
 	var removed []RemovedLink
 	remove := func(txCtx context.Context) error {
 		removed = nil
-		if err := s.repository.DeleteByID(txCtx, cmd.SheetID); err != nil {
+		if err := s.repository.DeleteByID(txCtx, cmd.SheetID, cmd.OwnerID); err != nil {
 			return err
 		}
 		if s.linkCleaner != nil {
@@ -927,6 +927,10 @@ func translateTemplateTypedErr(err error) error {
 	var tooLong *template.TextTooLongError
 	if errors.As(err, &tooLong) {
 		return apperr.NewError(apperr.CodeInvalidRequest, tooLong.Error(), err)
+	}
+	var wrongType *template.FieldTypeError
+	if errors.As(err, &wrongType) {
+		return apperr.NewError(apperr.CodeInvalidRequest, wrongType.Error(), err)
 	}
 	var invalidFlag *template.FlagValueError
 	if errors.As(err, &invalidFlag) {

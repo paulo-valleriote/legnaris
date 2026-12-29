@@ -162,6 +162,15 @@ func (e *ValueNotAllowedError) Error() string {
 	return fmt.Sprintf("field '%s' must be one of %s", e.Key, strings.Join(options, ", "))
 }
 
+type FieldTypeError struct {
+	Key  string
+	Type string
+}
+
+func (e *FieldTypeError) Error() string {
+	return fmt.Sprintf("field '%s' must be a %s value", e.Key, e.Type)
+}
+
 type TextTooLongError struct {
 	Key    string
 	Length int
@@ -357,6 +366,10 @@ func ErrValueNotWhole(key string) error {
 
 func ErrValueNotAllowed(key string, allowed []float64) error {
 	return &ValueNotAllowedError{Key: key, Allowed: allowed}
+}
+
+func ErrFieldType(key, fieldType string) error {
+	return &FieldTypeError{Key: key, Type: fieldType}
 }
 
 func ErrTextTooLong(key string, length, maxLength int) error {

@@ -1,12 +1,15 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { valueAtPath } from '../api/models/sheet';
 import { message, messageWith } from '../l10n/strings';
+import { createMemorySheetStore } from '../library/sheet_store';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { horrorConfig } from '../sheet/preset/compose/configs/horror';
+import { createSheetEditStore } from '../sheet/sheet_edit';
 import { PresetPlayView } from '../sheet/preset/play_view';
 import { horrorSheet, horrorTemplate } from './horror_fixtures';
-import { renderPreset } from './preset_fixtures';
+import { presetClient, renderPreset } from './preset_fixtures';
 
 function forceRoll(value: number): void {
   vi.spyOn(globalThis.crypto, 'getRandomValues').mockImplementation(((array: Uint32Array) => {
@@ -152,5 +155,58 @@ describe('the horror preset (LGN-453)', () => {
     expect(within(list).queryByRole('button', { name: /Roll/ })).toBeNull();
     expect(screen.queryByTestId('compose-reset-bar')).toBeNull();
     expect(screen.queryByRole('button', { name: /Reset/ })).toBeNull();
+  });
+
+  it.each([
+    { field: 'skills.spot' },
+    { field: 'weapons.weapon1.skill' },
+    { field: 'identity.age' },
+  ])('Edge: an inline edit of $field stores a number', async ({ field }) => {
+    const user = userEvent.setup();
+    const { store } = renderHorror(true);
+    const trigger = document.querySelector<HTMLElement>(`[data-edit-path="${field}"]`);
+    if (trigger === null) {
+      throw new Error(`no inline edit for ${field}`);
+    }
+
+    await user.click(trigger);
+    const input = document.querySelector<HTMLInputElement>(`input[data-edit-path="${field}"]`);
+    if (input === null) {
+      throw new Error(`no input for ${field}`);
+    }
+    await user.clear(input);
+    await user.type(input, '60{Enter}');
+
+    expect(valueAtPath(store.getState().data, field)).toBe(60);
+  });
+
+  it.each(['', 'abc'])('Edge: an inline edit of "%s" keeps the stored number', async (typed) => {
+    const user = userEvent.setup();
+    const { store } = renderHorror(true);
+    const field = 'skills.spot';
+
+    await user.click(document.querySelector<HTMLElement>(`[data-edit-path="${field}"]`)!);
+    const input = document.querySelector<HTMLInputElement>(`input[data-edit-path="${field}"]`)!;
+    await user.clear(input);
+    await user.type(input, `${typed}{Enter}`);
+
+    expect(valueAtPath(store.getState().data, field)).toBe(25);
+  });
+
+  it.each([
+    { name: 'Happy path: a draft holding numeric text restores a number', typed: '60', want: 60 },
+    { name: 'Edge: a draft holding other text keeps the stored number', typed: 'abc', want: 25 },
+  ])('$name', async ({ typed, want }) => {
+    const sheetStore = createMemorySheetStore();
+    const sheet = horrorSheet();
+    await sheetStore.writeDraft(sheet.id, { skills: { spot: typed } });
+    const store = createSheetEditStore(
+      { template: horrorTemplate(), sheet },
+      { client: presetClient(), store: sheetStore },
+    );
+
+    await store.restore();
+
+    expect(valueAtPath(store.getState().data, 'skills.spot')).toBe(want);
   });
 });

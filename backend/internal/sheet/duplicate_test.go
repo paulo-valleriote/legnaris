@@ -325,7 +325,7 @@ func TestService_Delete_RemovesLinksAndSlotInOneTransaction(t *testing.T) {
 	removed := []sheet.RemovedLink{{CampaignID: "01900000-0000-7000-8000-0000000000aa", SheetID: updateSheetID, OwnerID: ownerUserID}}
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).
 		Return(&sheet.Sheet{ID: updateSheetID, OwnerID: ownerUserID, Kind: plan.KindNPC}, nil).Once()
-	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(nil).Once()
+	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(nil).Once()
 	cleaner.EXPECT().DeleteForSheet(mock.Anything, updateSheetID).Return(removed, nil).Once()
 	repo.EXPECT().ReleaseSlot(mock.Anything, ownerUserID, plan.KindNPC).Return(nil).Once()
 	cleaner.EXPECT().PublishSheetUnlinked(plan.KindNPC, removed).Once()
@@ -342,7 +342,7 @@ func TestService_Delete_LinkCleanupFailureAbortsTheDelete(t *testing.T) {
 	cleaner := mocks.NewMockLinkCleaner(t)
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).
 		Return(&sheet.Sheet{ID: updateSheetID, OwnerID: ownerUserID, Kind: plan.KindNPC}, nil).Once()
-	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(nil).Once()
+	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(nil).Once()
 	cleaner.EXPECT().DeleteForSheet(mock.Anything, updateSheetID).Return(nil, errors.New("link store down")).Once()
 	svc := sheet.NewService(repo, templatemocks.NewMockService(t), sheettest.DAGMap{}, testLog, events.NoOp{},
 		sheet.WithPlanLimits(planFor(t, ownerUserID, plan.Free), runInline(t)),

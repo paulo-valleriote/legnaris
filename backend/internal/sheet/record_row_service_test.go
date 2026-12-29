@@ -102,7 +102,7 @@ func TestService_SetLayout_RecordRowPin(t *testing.T) {
 			repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(recordRowStoredSheet(ownerUserID), nil).Once()
 			templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
 			if !tc.wantErr {
-				repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, layout).Return(nil).Once()
+				repo.EXPECT().UpdateLayout(mock.Anything, fetchSheetID, mock.Anything, layout).Return(nil).Once()
 			}
 
 			got, err := svc.SetLayout(context.Background(), sheet.SetLayoutCommand{
@@ -159,7 +159,7 @@ func TestService_PartialUpdate_RecordRowDice(t *testing.T) {
 			repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(recordRowStoredSheet(ownerUserID), nil).Once()
 			templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
 			if !tc.wantErr {
-				repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, int64(0), diceOnlyUpdate(dice)).
+				repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, mock.Anything, int64(0), diceOnlyUpdate(dice)).
 					Return(int64(1), nil).Once()
 			}
 

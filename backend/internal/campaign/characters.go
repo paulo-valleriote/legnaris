@@ -14,7 +14,7 @@ import (
 
 type CharacterStore interface {
 	FetchByID(ctx context.Context, id string) (*sheet.Sheet, error)
-	LinkCampaign(ctx context.Context, id string, expectedCampaignID *string, campaignID string) (bool, error)
+	LinkCampaign(ctx context.Context, id, ownerID string, expectedCampaignID *string, campaignID string) (bool, error)
 	UnlinkOwnerCampaign(ctx context.Context, ownerID, campaignID string) (int64, error)
 	ListByCampaignID(ctx context.Context, campaignID string) ([]sheet.Sheet, error)
 }
@@ -71,7 +71,7 @@ func (noCharacters) FetchByID(context.Context, string) (*sheet.Sheet, error) {
 	return nil, sheeterr.ErrSheetNotFound
 }
 
-func (noCharacters) LinkCampaign(context.Context, string, *string, string) (bool, error) {
+func (noCharacters) LinkCampaign(context.Context, string, string, *string, string) (bool, error) {
 	return false, nil
 }
 
@@ -162,7 +162,7 @@ func (s *ServiceImpl) claimSheet(txCtx context.Context, c *Campaign, userID, she
 	if err != nil {
 		return 0, internalError(MsgCharacterWrite, err)
 	}
-	linked, err := s.sheets.LinkCampaign(txCtx, stored.ID, stored.CampaignID, c.ID)
+	linked, err := s.sheets.LinkCampaign(txCtx, stored.ID, userID, stored.CampaignID, c.ID)
 	if err != nil {
 		return 0, internalError(MsgCharacterWrite, err)
 	}

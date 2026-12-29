@@ -81,7 +81,7 @@ func TestService_PartialUpdateFollowsOrPreservesHitPoints(t *testing.T) {
 			repo := mocks.NewMockRepository(t)
 			repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 			var updated map[string]any
-			repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(1), mock.Anything).RunAndReturn(func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+			repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, int64(1), mock.Anything).RunAndReturn(func(_ context.Context, _, _ string, _ int64, updates map[string]any) (int64, error) {
 				updated, _ = updates["data"].(map[string]any)
 				return 2, nil
 			}).Once()
@@ -152,7 +152,7 @@ func TestService_PartialUpdateKeepsExplicitHitPointDamage(t *testing.T) {
 			repo := mocks.NewMockRepository(t)
 			repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
 			var updated map[string]any
-			repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(1), mock.Anything).RunAndReturn(func(_ context.Context, _ string, _ int64, updates map[string]any) (int64, error) {
+			repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, int64(1), mock.Anything).RunAndReturn(func(_ context.Context, _, _ string, _ int64, updates map[string]any) (int64, error) {
 				updated, _ = updates["data"].(map[string]any)
 				return 2, nil
 			}).Once()

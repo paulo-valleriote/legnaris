@@ -145,7 +145,7 @@ func TestLink(t *testing.T) {
 			},
 			extra: func(h *harness) {
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, base.ID).Return(false, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, mock.Anything, base.ID).Return(false, nil).Once()
 			},
 			wantCode: apperr.CodeSheetAlreadyLinked,
 		},
@@ -157,7 +157,7 @@ func TestLink(t *testing.T) {
 			},
 			extra: func(h *harness) {
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 			},
 		},
 		{
@@ -169,7 +169,7 @@ func TestLink(t *testing.T) {
 			extra: func(h *harness) {
 				h.repo.EXPECT().FetchByID(mock.Anything, mock.Anything).Return(nil, campaign.ErrNotFound).Maybe()
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 			},
 		},
 		{
@@ -183,7 +183,7 @@ func TestLink(t *testing.T) {
 				deleting.Status = campaign.StatusDeleting
 				h.loadOther(deleting)
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(1), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 			},
 		},
 	}
@@ -266,7 +266,7 @@ func TestLink_HappyPathPublishesLinkAndSwapEvents(t *testing.T) {
 	h.withUsernames("someone", nil)
 	h.sheetReturns(sh)
 	h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(1), nil).Once()
-	h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, (*string)(nil), base.ID).Return(true, nil).Once()
+	h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, (*string)(nil), base.ID).Return(true, nil).Once()
 	h.expectSave(base.Version, nil)
 
 	view, err := h.service().Link(context.Background(), campaign.LinkCommand{CampaignID: base.ID, UserID: player, SheetID: sh.ID})

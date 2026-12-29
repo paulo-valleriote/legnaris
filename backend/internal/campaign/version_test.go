@@ -96,7 +96,7 @@ func successfulCampaignWrites(t *testing.T) []campaignWrite {
 				sh := sheetOf(t, player, base.TemplateID, plan.KindCharacter, nil)
 				h.sheets.EXPECT().FetchByID(mock.Anything, mock.Anything).Return(&sh, nil).Once()
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, (*string)(nil), base.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, mock.Anything, mock.Anything, (*string)(nil), base.ID).Return(true, nil).Once()
 				h.withUsernames("someone", nil)
 			},
 			run: func(ctx context.Context, h *harness, base campaign.Campaign) error {
@@ -382,7 +382,7 @@ func TestCampaignWrites_FailedWritesPersistNothing(t *testing.T) {
 				sh := sheetOf(t, player, base.TemplateID, plan.KindCharacter, nil)
 				h.sheetReturns(sh)
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(1), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, (*string)(nil), base.ID).Return(false, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, (*string)(nil), base.ID).Return(false, nil).Once()
 				_, err := h.service().Link(ctx, campaign.LinkCommand{CampaignID: base.ID, UserID: player, SheetID: sh.ID})
 				return err
 			},

@@ -69,7 +69,7 @@ func TestResets_Endpoint(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, sheetStubID).
 			Return(resetRouteSheet(5, errorTestOwnerID, "", 5), nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, int64(5), mock.Anything).
+		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, mock.Anything, int64(5), mock.Anything).
 			Return(int64(6), nil).Once()
 
 		rec := doRequest(t, newResetRouter(t, repo), http.MethodPost, path, body)
@@ -210,7 +210,7 @@ func TestResets_Endpoint(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, sheetStubID).
 			Return(resetRouteSheet(3, errorTestOwnerID, "", 1), nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, int64(3), mock.Anything).
+		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, mock.Anything, int64(3), mock.Anything).
 			Return(int64(0), sheeterr.ErrVersionConflict).Once()
 
 		rec := doRequest(t, newResetRouter(t, repo), http.MethodPost, path, body)
@@ -222,7 +222,7 @@ func TestResets_Endpoint(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, sheetStubID).
 			Return(resetRouteSheet(6, errorTestOwnerID, resetRouteRequestID, 4), nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, int64(6), mock.Anything).
+		repo.EXPECT().PartialUpdate(mock.Anything, sheetStubID, mock.Anything, int64(6), mock.Anything).
 			Return(int64(7), nil).Once()
 
 		rec := doRequest(t, newResetRouter(t, repo), http.MethodPost, path,
@@ -273,7 +273,7 @@ func TestResets_CapabilitiesFixture(t *testing.T) {
 				Data:       sheettest.CapabilitiesSeedData(),
 			}, nil).Once()
 		repo.EXPECT().
-			PartialUpdate(mock.Anything, sheetStubID, int64(4), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(mock.Anything, sheetStubID, mock.Anything, int64(4), mock.MatchedBy(func(updates map[string]any) bool {
 				merged, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false

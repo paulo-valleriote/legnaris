@@ -766,7 +766,7 @@ func TestJoinByCode_WithSheet(t *testing.T) {
 			setup: func(h *harness, sh sheet.Sheet) {
 				h.sheets.EXPECT().FetchByID(mock.Anything, sh.ID).Return(&sh, nil).Once()
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, userID, open.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, (*string)(nil), open.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, userID, (*string)(nil), open.ID).Return(true, nil).Once()
 				h.linked = []sheet.Sheet{sh}
 			},
 		},
@@ -809,7 +809,7 @@ func TestJoinByCode_WithSheet(t *testing.T) {
 			setup: func(h *harness, sh sheet.Sheet) {
 				h.sheets.EXPECT().FetchByID(mock.Anything, sh.ID).Return(&sh, nil).Once()
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, userID, open.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, (*string)(nil), open.ID).Return(false, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, userID, (*string)(nil), open.ID).Return(false, nil).Once()
 			},
 			wantErr: apperr.CodeSheetAlreadyLinked,
 		},

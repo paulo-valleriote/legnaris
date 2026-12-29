@@ -283,7 +283,7 @@ func TestLink_ScopeMembership(t *testing.T) {
 			h.sheetReturns(sh)
 			if tc.linkCalls {
 				h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, base.ID).Return(true, nil).Once()
+				h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 				h.expectSave(base.Version, nil)
 			}
 
@@ -318,7 +318,7 @@ func TestLink_TwoTemplatesOfOneGameSystemLinkToOneCampaign(t *testing.T) {
 		sh := sheetOf(t, player, templateID, plan.KindCharacter, nil)
 		h.sheetReturns(sh)
 		h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-		h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, base.ID).Return(true, nil).Once()
+		h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 		h.expectSave(base.Version, nil)
 
 		_, err := h.service(campaign.WithScopeResolver(resolver)).Link(context.Background(), campaign.LinkCommand{
@@ -439,7 +439,7 @@ func TestCreateAndLink_FantasyV1Regression(t *testing.T) {
 	sh := sheetOf(t, player, "fantasy_v1", plan.KindCharacter, nil)
 	h.sheetReturns(sh)
 	h.sheets.EXPECT().UnlinkOwnerCampaign(mock.Anything, player, base.ID).Return(int64(0), nil).Once()
-	h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, base.ID).Return(true, nil).Once()
+	h.sheets.EXPECT().LinkCampaign(mock.Anything, sh.ID, mock.Anything, mock.Anything, base.ID).Return(true, nil).Once()
 	h.expectSave(base.Version, nil)
 
 	_, err = h.service(campaign.WithScopeResolver(resolver)).Link(context.Background(), campaign.LinkCommand{

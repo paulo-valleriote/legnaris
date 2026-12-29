@@ -41,6 +41,8 @@ type Node struct {
 	IsEditable      bool
 	isFlag          bool
 	isNumber        bool
+	fieldType       string
+	exclusiveGroup  string
 	integer         bool
 	allowed         []float64
 	maxLength       int
@@ -63,6 +65,25 @@ func (n Node) checkFlagValue(value any) error {
 	number, ok := maputils.ToFloat64(value)
 	if !ok || (number != 0 && number != 1) {
 		return ErrFlagValue(n.MapKey())
+	}
+	return nil
+}
+
+func (n Node) checkType(value any) error {
+	matches := true
+	switch n.fieldType {
+	case fieldTypeNumber:
+		_, matches = maputils.ToFloat64(value)
+	case fieldTypeText:
+		_, matches = value.(string)
+	case fieldTypeBool:
+		_, matches = value.(bool)
+	}
+	if !matches {
+		if n.exclusiveGroup != "" {
+			return ErrExclusiveValueType(n.exclusiveGroup, n.MapKey())
+		}
+		return ErrFieldType(n.MapKey(), n.fieldType)
 	}
 	return nil
 }
@@ -318,11 +339,13 @@ func (d *DAG) compileNodeFormulas(schemas []*FieldSchema, paths []Path, compilat
 		key := path.String()
 
 		node := &Node{
-			Path:          path,
-			FormulaString: schema.Formula,
-			IsEditable:    schema.IsEditable,
-			isFlag:        schema.Flag,
-			isNumber:      schema.Type == fieldTypeNumber,
+			Path:           path,
+			FormulaString:  schema.Formula,
+			IsEditable:     schema.IsEditable,
+			isFlag:         schema.Flag,
+			isNumber:       schema.Type == fieldTypeNumber,
+			fieldType:      schema.Type,
+			exclusiveGroup: schema.ExclusiveGroup,
 		}
 
 		if schema.MaxLength != nil {
@@ -581,6 +604,9 @@ func (d *DAG) validateUpdateKeysLocked(updatedData map[string]any) error {
 
 func checkNodeValue(node *Node, value any) error {
 	if err := node.checkFlagValue(value); err != nil {
+		return err
+	}
+	if err := node.checkType(value); err != nil {
 		return err
 	}
 	return node.checkTextLength(value)

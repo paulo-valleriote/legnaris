@@ -164,5 +164,11 @@ export function usePresetCapped(path: string): number | undefined {
 
 export function usePresetCommit(path: string): (value: unknown) => void {
   const { store } = usePresetContext();
-  return useCallback((value: unknown) => store.setPath(path, value), [store, path]);
+  const numeric = usePresetSchema(path)?.type === 'number';
+  return useCallback(
+    (value: unknown) => {
+      store.setPath(path, numeric ? Number(value) : value);
+    },
+    [store, path, numeric],
+  );
 }

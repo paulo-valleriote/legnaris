@@ -279,7 +279,7 @@ func TestService_DeleteReleasesSlotInTransaction(t *testing.T) {
 	repo := mocks.NewMockRepository(t)
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).
 		Return(&sheet.Sheet{ID: updateSheetID, OwnerID: ownerUserID, Kind: plan.KindNPC}, nil).Once()
-	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(nil).Once()
+	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(nil).Once()
 	repo.EXPECT().ReleaseSlot(mock.Anything, ownerUserID, plan.KindNPC).Return(nil).Once()
 	svc := newLimitedService(repo, templatemocks.NewMockService(t), limitDAG(t), planFor(t, ownerUserID, plan.Free), runInline(t))
 
@@ -290,7 +290,7 @@ func TestService_DeleteFailureKeepsSlot(t *testing.T) {
 	repo := mocks.NewMockRepository(t)
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).
 		Return(&sheet.Sheet{ID: updateSheetID, OwnerID: ownerUserID, Kind: plan.KindCharacter}, nil).Once()
-	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(errors.New("write refused")).Once()
+	repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(errors.New("write refused")).Once()
 	svc := newLimitedService(repo, templatemocks.NewMockService(t), limitDAG(t), planFor(t, ownerUserID, plan.Free), runInline(t))
 
 	err := svc.Delete(context.Background(), sheet.DeleteSheetCommand{SheetID: updateSheetID, OwnerID: ownerUserID})

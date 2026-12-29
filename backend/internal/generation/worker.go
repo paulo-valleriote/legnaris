@@ -42,6 +42,7 @@ type WorkerDeps struct {
 	Client       llm.Client
 	Breaker      *breaker.Breaker
 	Quota        Quota
+	Consent      ConsentGate
 	Tx           Transactor
 	Events       events.Publisher
 	LLMTimeout   time.Duration
@@ -57,6 +58,7 @@ type Worker struct {
 	client   llm.Client
 	breaker  *breaker.Breaker
 	quota    Quota
+	consent  ConsentGate
 	tx       Transactor
 	events   events.Publisher
 	lease    time.Duration
@@ -81,6 +83,8 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		return nil, errors.New("generation worker: nil breaker")
 	case deps.Quota == nil:
 		return nil, errors.New("generation worker: nil quota")
+	case deps.Consent == nil:
+		return nil, errors.New("generation worker: nil consent gate")
 	case deps.Tx == nil:
 		return nil, errors.New("generation worker: nil transactor")
 	case deps.LLMTimeout <= 0:
@@ -99,6 +103,7 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		client:   deps.Client,
 		breaker:  deps.Breaker,
 		quota:    deps.Quota,
+		consent:  deps.Consent,
 		tx:       deps.Tx,
 		events:   eventPublisher(deps.Events),
 		lease:    LeaseDurationForCalls(deps.LLMTimeout, calls),
@@ -180,7 +185,7 @@ func (w *Worker) generate(ctx context.Context, doc Document) (map[string]any, st
 		Parse: func(output []byte) (map[string]any, error) {
 			return parseAndAssemble(tmpl, dag, kind, doc.Concept, output, selection)
 		},
-		Call:   w.providerCall(meta.PromptVersion),
+		Call:   w.providerCall(doc.UserID, meta.PromptVersion),
 		Budget: NewCallBudget(),
 		Report: w.reportAttempt(ctx, doc, &meta, false),
 	})
@@ -216,7 +221,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		Schema:    schema,
 		Template:  tmpl,
 		DAG:       dag,
-		Call:      w.providerCall(meta.PromptVersion),
+		Call:      w.providerCall(doc.UserID, meta.PromptVersion),
 		Tools:     tools,
 		Budget:    newCallBudget(w.calls),
 		Report:    w.reportAttempt(ctx, doc, &meta, true),
@@ -251,9 +256,9 @@ func promptVersionFor(system string, tools bool) string {
 	return version
 }
 
-func (w *Worker) providerCall(promptVersion string) ProviderCall {
+func (w *Worker) providerCall(userID, promptVersion string) ProviderCall {
 	return func(ctx context.Context, _ int, req llm.Request, budget *CallBudget) (llm.Response, error) {
-		resp, code := w.call(ctx, req, promptVersion, budget)
+		resp, code := w.call(ctx, userID, req, promptVersion, budget)
 		if code != "" {
 			return resp, &callFailure{code: code}
 		}
@@ -333,7 +338,21 @@ func (w *Worker) resolve(templateID string) (*template.Template, *template.DAG, 
 	return tmpl, dag, ""
 }
 
-func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string, budget *CallBudget) (llm.Response, string) {
+func (w *Worker) consented(ctx context.Context, userID string) bool {
+	err := w.consent.Gate(ctx, userID)
+	if err == nil {
+		return true
+	}
+	w.logger.Warn(ctx, "generation provider call refused: llm consent not confirmed",
+		logger.Attribute{Key: attrGenerationID, Value: llm.GenerationID(ctx)},
+		logger.Attribute{Key: attrError, Value: logger.Truncate(err.Error(), maxProblemsBytes)})
+	return false
+}
+
+func (w *Worker) call(ctx context.Context, userID string, req llm.Request, promptVersion string, budget *CallBudget) (llm.Response, string) {
+	if !w.consented(ctx, userID) {
+		return llm.Response{}, ErrorCodeProviderFailed
+	}
 	probe, admitted := w.admit()
 	if !admitted {
 		return llm.Response{}, ErrorCodeProviderUnavailable
@@ -360,7 +379,7 @@ func (w *Worker) call(ctx context.Context, req llm.Request, promptVersion string
 		case errors.Is(err, llm.ErrProviderUnavailable):
 			return llm.Response{}, ErrorCodeProviderUnavailable
 		case errors.Is(err, llm.ErrTransient) && transport < TransportRetries && !budget.Exhausted():
-			if !pause(ctx, w.backoff) {
+			if !pause(ctx, w.backoff) || !w.consented(ctx, userID) {
 				return llm.Response{}, ErrorCodeProviderFailed
 			}
 			if probe, admitted = w.admit(); !admitted {

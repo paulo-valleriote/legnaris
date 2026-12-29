@@ -331,7 +331,7 @@ func TestService_PartialUpdate_Dice(t *testing.T) {
 				}
 			}
 			if tc.wantUpdate {
-				repo.EXPECT().PartialUpdate(mock.Anything, tc.sheetID, int64(0), diceOnlyUpdate(tc.wantStored)).
+				repo.EXPECT().PartialUpdate(mock.Anything, tc.sheetID, mock.Anything, int64(0), diceOnlyUpdate(tc.wantStored)).
 					Return(int64(1), tc.updateErr).Once()
 			}
 
@@ -413,7 +413,7 @@ func TestService_PartialUpdate_DataAndDiceTogether(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		svc := layoutDAGService(t, repo, templatemocks.NewMockService(t))
 		repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(layoutStoredSheet(ownerUserID), nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+		repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 			_, hasDice := updates["dice"]
 			_, hasData := updates["data"]
 			return !hasDice && hasData
@@ -434,7 +434,7 @@ func TestService_PartialUpdate_DataAndDiceTogether(t *testing.T) {
 		stored.Version = 7
 		repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(stored, nil).Once()
 		templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, int64(7), mock.MatchedBy(func(updates map[string]any) bool {
+		repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, mock.Anything, int64(7), mock.MatchedBy(func(updates map[string]any) bool {
 			data, _ := updates["data"].(map[string]any)
 			stats, _ := data["stats"].(map[string]any)
 			dice, _ := updates["dice"].(*sheet.Dice)
@@ -494,8 +494,8 @@ func TestService_PartialUpdate_StoredDiceDoesNotAliasTheCommand(t *testing.T) {
 	repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(layoutStoredSheet(ownerUserID), nil).Once()
 	templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Once()
 	var stored *sheet.Dice
-	repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, int64(0), mock.Anything).
-		Run(func(_ context.Context, _ string, _ int64, updates map[string]any) {
+	repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, mock.Anything, int64(0), mock.Anything).
+		Run(func(_ context.Context, _, _ string, _ int64, updates map[string]any) {
 			stored = updates["dice"].(*sheet.Dice)
 		}).
 		Return(int64(1), nil).Once()
@@ -518,7 +518,7 @@ func TestService_PartialUpdate_ConcurrentDiceSavesEachWriteTheirOwnValidBlock(t 
 	shared := &sheet.Dice{Section: map[string]*string{"stats": text("1d20 + @")}, Row: map[string]*string{"stats.strength": nil}}
 	repo.EXPECT().FetchByID(mock.Anything, fetchSheetID).Return(layoutStoredSheet(ownerUserID), nil).Times(callers)
 	templateSvc.EXPECT().FetchTemplate(mock.Anything, mock.Anything).Return(&tmpl, nil).Times(callers)
-	repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, int64(0), diceOnlyUpdate(shared)).Return(int64(1), nil).Times(callers)
+	repo.EXPECT().PartialUpdate(mock.Anything, fetchSheetID, mock.Anything, int64(0), diceOnlyUpdate(shared)).Return(int64(1), nil).Times(callers)
 
 	var wg sync.WaitGroup
 	for range callers {
