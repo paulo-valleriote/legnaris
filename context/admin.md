@@ -176,10 +176,6 @@ resolved client address. There is no update or delete path; boot indexes
   base (with the branch's test files) and on the branch, and posts one comment
   on the pull request. Only the job that comments can write, and it checks out
   nothing. A test that uses a new symbol is `inconclusive`.
-- `.github/workflows/risk.yml` — labels each pull request `risk:high` or
-  `risk:low` through `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
-  sensitive areas. It runs on `pull_request_target`, so the base branch decides,
-  and it never checks out pull request code. Label only.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
   monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
   refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
