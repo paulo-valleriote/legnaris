@@ -8,7 +8,7 @@ The public page a visitor without a session sees on `/` is the one surface where
 restraint is relaxed, because its job is to persuade, not to operate. The exceptions below apply
 to `web/src/landing/` and to the auth surface in `web/src/auth/`, which the landing's actions lead into and
 which therefore keeps the landing's world. The signed-in app shares that world through the
-semantic layer (see "Signed-in app" in [app](app.md)) but keeps the rules above, so it takes no photograph and
+semantic layer (see "Signed-in app" in [app](app.md)) but keeps the rules above ([foundations](foundations.md) and [components](components.md)), so it takes no photograph and
 no display-scale heading.
 
 - **One photograph, in the hero and on the auth surface.** A self-hosted WebP under `web/public/images/` in two widths

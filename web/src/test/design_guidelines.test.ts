@@ -67,6 +67,17 @@ describe('design guidelines', () => {
     expect(missingSections(read(designPath), MANDATORY_SECTIONS)).toEqual([]);
   });
 
+  it('Happy path: every file DESIGN.md points to exists and has content', () => {
+    const targets = [...read(designPath).matchAll(/\]\((docs\/design\/[^)#]+\.md)\)/g)].map(
+      (match) => match[1],
+    );
+
+    expect(targets.length).toBeGreaterThan(0);
+    expect(
+      targets.filter((target) => read(path.resolve(webRoot, '..', target)).trim() === ''),
+    ).toEqual([]);
+  });
+
   it('Happy path: AGENTS.md points to DESIGN.md', () => {
     expect(read(agentsPath)).toContain('DESIGN.md');
   });
