@@ -152,7 +152,7 @@ sequenceDiagram
   R->>R: settle billing and campaigns, then cascade and emit user.deleted
 ```
 
-A deletion code of another purpose or account is refused without being consumed, and it can never sign in through `/auth/challenge/verify`. Once marked, the routes with the active gate answer `403` and renewal revokes the family.
+A deletion code of another purpose or account is refused without being consumed, and it can never sign in through `/auth/challenge/verify`. Once marked, gated routes answer `403`, renewal revokes the family and the API closes and refuses its realtime sockets.
 
 ## Contracts
 
@@ -239,7 +239,7 @@ The limits are shared through Redis when `REDIS_URL` is set and fall back to a p
 
 ### Ownership
 
-The bearer subject is the only identity: controllers copy `auth.UserID(c)` into the service command, and services never accept an owner from the body. The same middleware exposes the verified token expiry through `auth.Expiry(c)` to trusted handlers only; the realtime ticket uses it to bound the WebSocket session, and no client response carries it except the socket's own `ready` event. Every domain group (`/templates`, `/sheets`, `/campaigns`, `/generations`, `/me*`, `/billing`) requires the bearer middleware; the active-account gate and the per-user limiter are applied route by route, and generation uses its own buckets. A missing owner at a service boundary is `401`; a resource owned by another account is translated to `404 NOT_FOUND`, byte-identical to a missing one. Campaign membership follows the same invisibility rule (`404` for a non-member), while an insufficient role answers `403 CAMPAIGN_FORBIDDEN`. A deleting account is refused with `403` on the routes that carry the active gate.
+The bearer subject is the only identity: controllers copy `auth.UserID(c)` into the service command, and services never accept an owner from the body. It also exposes the verified token expiry through `auth.Expiry(c)` to trusted handlers only; the realtime ticket uses it to bound the WebSocket session, and no client response carries it except the socket's own `ready` event. Every domain group (`/templates`, `/sheets`, `/campaigns`, `/generations`, `/me*`, `/billing`) requires the bearer middleware; the active-account gate and the per-user limiter are applied route by route, and generation uses its own buckets. A missing owner at a service boundary is `401`; a resource owned by another account is translated to `404 NOT_FOUND`, byte-identical to a missing one. Campaign membership follows the same invisibility rule (`404` for a non-member), while an insufficient role answers `403 CAMPAIGN_FORBIDDEN`. A deleting account is refused with `403` on the routes that carry the active gate.
 
 ### Configuration
 
@@ -285,7 +285,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 - Mandatory email 2FA on every sign-in is not implemented; only an unverified account goes through a code, and a verified account is password-only.
 - No email change, TOTP or backup codes, device/session list, account switcher, or admin role. Access control is owner-only plus campaign roles.
 - The web client reads only `username` from `GET /auth/me`, for the name menu of the top bar; verification state is not rendered.
-- No web surface for account deletion or for starting the deletion challenge; both endpoints exist and are only exercised by API tests.
+- No web surface for account deletion or for starting the deletion challenge; only API tests exercise both endpoints.
 - A registration against a verified address leaves the person on a code step that cannot succeed; only the address owner learns of the attempt, and the anti-enumeration design accepts that dead end.
 - Deferred registration leaves an unverified account with no code until a later sign-in after the UTC reset; there is no automatic retry.
 - Deletion is asynchronous and cannot be cancelled. A cascade failure is retried with backoff and can end in `deletion_dead`, requiring operator attention.

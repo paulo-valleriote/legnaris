@@ -169,11 +169,11 @@ the development container, because generation is paid-only.
   is public and rate limited; `/ready` and `/metrics` are not publicly routed.
 - **Data services.** MongoDB provisions three least-privileged accounts on every
   start (`legnaris_app` read/write, `legnaris_exporter` server metrics,
-  `legnaris_view` read-only, used by Mongo Express with admin mode off so it
-  never needs server-wide privileges); no service connects as root. RabbitMQ keeps
+  `legnaris_view` read-only, used by Mongo Express with admin mode off needing
+  no server-wide privileges); no service connects as root. RabbitMQ keeps
   delivery queues in the `legnaris` vhost with an application account that
   cannot open the console and a separate operator account that can. Redis is
-  memory-only with `noeviction` and the limiters fall back to per-process
+  memory-only with `noeviction` and limiters fall back to per-process
   counting when it is unreachable. `backend/shared/db` ensures the indexes at
   boot, including `generations_user_id_newest` for the pending draft in `GET /me/plan` and the
   sparse `generations {sheet_id, created_at}` index used by
@@ -248,7 +248,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
-| `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, rate limiting, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
+| `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, HTTP and realtime limits, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
 | `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/`, `.claude/agents/` | The dotenv read denials, the authoring hooks, the Jira skill and the read-only `reviewer` agent run before a pull request. |
 

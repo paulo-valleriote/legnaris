@@ -417,7 +417,7 @@ func TestReadLinkedSheet(t *testing.T) {
 		{name: "Happy path: GM revalidates and gets 304 on matching ETag", viewer: gm, sheet: linked, ifNoneMatch: wantETag, wantNotMod: true, wantETag: wantETag},
 		{name: "Happy path: GM gets a full read on stale ETag", viewer: gm, sheet: linked, ifNoneMatch: `"3.2.gm"`, wantETag: wantETag},
 		{name: "Error: lost access (stranger) is 404 even with matching ETag", viewer: stranger, sheet: linked, ifNoneMatch: wantETag, wantCode: apperr.CodeCampaignNotFound},
-		{name: "Error: other player is forbidden even with matching ETag", viewer: otherPlayer, sheet: linked, ifNoneMatch: wantETag, wantCode: apperr.CodeCampaignForbidden},
+		{name: "Error: another player's sheet reads as not found even with matching ETag", viewer: otherPlayer, sheet: linked, ifNoneMatch: wantETag, wantCode: apperr.CodeNotFound},
 		{name: "Error: unlinked sheet reads as not found for GM", viewer: gm, sheet: unlinked, wantCode: apperr.CodeNotFound},
 		{name: "Error: sheet linked to another campaign reads as not found", viewer: gm, sheet: linkedToOther, wantCode: apperr.CodeNotFound},
 		{name: "Error: missing sheet row is not found", viewer: gm, sheet: linked, missingRow: true, wantCode: apperr.CodeNotFound},

@@ -338,6 +338,7 @@ func NewModules(
 		campaign.WithLinkStore(linkStore),
 		campaign.WithPasswordHasher(campaignHasher),
 		campaign.WithJoinLimiter(campaignJoinLimiter),
+		campaign.WithJoinPasswordLimiter(limiter("campaign_join_password", cfg.Variables.CampaignJoinPasswordRateLimitAttempts, cfg.Variables.CampaignJoinPasswordRateLimitWindow)),
 		campaign.WithScopeResolver(newCampaignScopeResolver(registry)),
 	)
 	scopeGate.bind(campaignService)
@@ -346,9 +347,11 @@ func NewModules(
 		campaignMembership{repository: campaign.NewRepository(mdb)},
 		realtime.WithConnectionTTL(cfg.Variables.JWTAccessTTL),
 		realtime.WithMaxConnectionsPerUser(5),
+		realtime.WithMessageLimiter(limiter("realtime_message", realtime.MessageRateLimit, realtime.MessageRateWindow)),
 	)
 	realtimeController := NewRealtimeController(realtime.NewTicketStore(realtime.TicketTTL, time.Now), realtimeManager, cfg.Variables.CORSOrigins, log)
 	campaignController.WithRealtimeDisconnect(realtimeManager.DisconnectMember)
+	authController.WithRealtimeDisconnect(realtimeManager.DisconnectUser)
 	chatMessageLimiter := limiter("chat_message", 10, 30*time.Second)
 	chatService := chat.NewService(
 		chat.NewMongoStore(mdb),

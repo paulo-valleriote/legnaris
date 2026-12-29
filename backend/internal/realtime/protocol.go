@@ -14,6 +14,8 @@ const (
 	WriteTimeout      = 10 * time.Second
 	ReadLimitBytes    = 16 * 1024
 	MaxMessageRunes   = 1000
+	MessageRateLimit  = 60
+	MessageRateWindow = 10 * time.Second
 )
 
 const (
@@ -70,6 +72,10 @@ type MembershipFunc func(ctx context.Context, campaignID, userID string) (Member
 
 func (f MembershipFunc) Lookup(ctx context.Context, campaignID, userID string) (Member, bool, error) {
 	return f(ctx, campaignID, userID)
+}
+
+type MessageLimiter interface {
+	Allow(key string, now time.Time) (bool, time.Duration)
 }
 
 type ClientEnvelope struct {

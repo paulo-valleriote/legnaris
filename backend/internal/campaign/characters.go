@@ -278,7 +278,7 @@ func (s *ServiceImpl) ReadLinkedSheet(ctx context.Context, q ReadLinkedSheetQuer
 		return LinkedSheetResult{}, sheetNotFound()
 	}
 	if member.Role != RoleGM && stored.OwnerID != member.UserID {
-		return LinkedSheetResult{}, forbidden(MsgForbidden)
+		return LinkedSheetResult{}, sheetNotFound()
 	}
 	etag := SheetETag(stored.Version, stored.LayoutVersion, member.Role)
 	if ETagMatches(q.IfNoneMatch, etag) {

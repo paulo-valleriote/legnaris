@@ -157,12 +157,12 @@ func TestCampaignRoutes_FetchLinkedSheet(t *testing.T) {
 		assert.Empty(t, rec.Header().Get("ETag"))
 	})
 
-	t.Run("Error: player reading another player's sheet is 403", func(t *testing.T) {
+	t.Run("Error: player reading another player's sheet is 404", func(t *testing.T) {
 		svc := campaignmocks.NewMockService(t)
 		svc.EXPECT().ReadLinkedSheet(mock.Anything, mock.Anything).
-			Return(campaign.LinkedSheetResult{}, apperr.NewError(apperr.CodeCampaignForbidden, "forbidden", nil)).Once()
+			Return(campaign.LinkedSheetResult{}, apperr.NewError(apperr.CodeNotFound, campaign.MsgSheetNotFound, nil)).Once()
 		rec := doCampaignRequest(t, newCampaignRouter(svc), http.MethodGet, path, "")
-		assert.Equal(t, http.StatusForbidden, rec.Code)
+		assert.Equal(t, http.StatusNotFound, rec.Code)
 	})
 }
 

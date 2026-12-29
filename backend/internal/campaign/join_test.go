@@ -14,6 +14,7 @@ import (
 	"legnaris/backend/internal/campaign"
 	"legnaris/backend/internal/campaign/campaigntest"
 	"legnaris/backend/internal/plan"
+	"legnaris/backend/internal/platform/ratelimit"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/shared/apperr"
 )
@@ -205,10 +206,10 @@ func TestJoinByCode(t *testing.T) {
 			idempotent: true,
 		},
 		{
-			name:       "Edge: an existing member of a protected campaign needs the password and joins idempotently",
+			name:       "Edge: an existing member of a protected campaign joins idempotently without the password",
 			stored:     protected,
 			asUser:     existing,
-			cmd:        campaign.JoinCommand{Code: testInviteCode, Password: "correct horse"},
+			cmd:        campaign.JoinCommand{Code: testInviteCode},
 			resolve:    true,
 			wantJoin:   true,
 			idempotent: true,
@@ -257,7 +258,7 @@ func TestJoinByCode(t *testing.T) {
 			if tc.resolve {
 				h.resolveCode(tc.cmd.Code, tc.stored)
 			}
-			if tc.resolve && tc.stored.Active() {
+			if tc.resolve && tc.stored.Active() && tc.asUser != existing {
 				allowed := true
 				if tc.limiterAllow != nil {
 					allowed = *tc.limiterAllow
@@ -712,7 +713,7 @@ func TestPreviewInvite(t *testing.T) {
 			if tc.resolve {
 				h.resolveCode(tc.cmd.Code, tc.stored)
 			}
-			if tc.resolve && tc.stored.Active() {
+			if tc.resolve && tc.stored.Active() && tc.asUser != existing {
 				allowed := true
 				if tc.limiterAllow != nil {
 					allowed = *tc.limiterAllow
@@ -857,4 +858,67 @@ func TestJoinByCode_RejectsMalformedSheetID(t *testing.T) {
 	requireAppErr(t, err, apperr.CodeInvalidRequest)
 	assert.Nil(t, h.saved)
 	assert.Empty(t, h.events)
+}
+
+func TestInviteBudgets(t *testing.T) {
+	protected := withPassword(t, withInvite(campaigntest.Build(t, 0, 2), testInviteCode), "correct horse")
+	open := withInvite(campaigntest.Build(t, 0, 2), testInviteCode)
+	member := campaigntest.MembersWithRole(protected, campaign.RolePlayer)[0]
+
+	newService := func(t *testing.T, stored campaign.Campaign, perUser, perCampaign int) campaign.Service {
+		t.Helper()
+		h := newHarness(t)
+		h.withUsernames("", nil)
+		h.repo.EXPECT().FetchByInviteCode(mock.Anything, testInviteCode).RunAndReturn(
+			func(context.Context, string) (*campaign.Campaign, error) {
+				cp := campaigntest.Copy(stored)
+				return &cp, nil
+			},
+		).Maybe()
+		return h.service(
+			campaign.WithJoinLimiter(ratelimit.New(perUser, time.Minute, campaigntest.Now)),
+			campaign.WithJoinPasswordLimiter(ratelimit.New(perCampaign, time.Minute, campaigntest.Now)),
+		)
+	}
+	preview := func(svc campaign.Service, userID, password string) error {
+		_, err := svc.PreviewInvite(context.Background(), campaign.PreviewInviteCommand{UserID: userID, Code: testInviteCode, Password: password})
+		return err
+	}
+
+	t.Run("Edge: one user's spent budget does not block another user", func(t *testing.T) {
+		svc := newService(t, open, 1, 1)
+		first := campaigntest.NewID(t)
+		require.NoError(t, preview(svc, first, ""))
+		requireAppErr(t, preview(svc, first, ""), apperr.CodeRateLimited)
+		require.NoError(t, preview(svc, campaigntest.NewID(t), ""))
+	})
+
+	t.Run("Edge: a request refused for one user spends no campaign ceiling", func(t *testing.T) {
+		svc := newService(t, protected, 1, 2)
+		first := campaigntest.NewID(t)
+		requireAppErr(t, preview(svc, first, "wrong horse"), apperr.CodeInvalidInvite)
+		requireAppErr(t, preview(svc, first, "wrong horse"), apperr.CodeRateLimited)
+		require.NoError(t, preview(svc, campaigntest.NewID(t), "correct horse"))
+	})
+
+	t.Run("Error: guessing from many accounts hits the campaign ceiling", func(t *testing.T) {
+		svc := newService(t, protected, 10, 2)
+		requireAppErr(t, preview(svc, campaigntest.NewID(t), "wrong horse"), apperr.CodeInvalidInvite)
+		requireAppErr(t, preview(svc, campaigntest.NewID(t), "wrong horse"), apperr.CodeInvalidInvite)
+		requireAppErr(t, preview(svc, campaigntest.NewID(t), "correct horse"), apperr.CodeRateLimited)
+	})
+
+	t.Run("Edge: a request without a password spends no campaign ceiling", func(t *testing.T) {
+		svc := newService(t, protected, 10, 1)
+		requireAppErr(t, preview(svc, campaigntest.NewID(t), ""), apperr.CodePasswordRequired)
+		require.NoError(t, preview(svc, campaigntest.NewID(t), "correct horse"))
+	})
+
+	t.Run("Happy path: a member spends no budget and needs no password", func(t *testing.T) {
+		svc := newService(t, protected, 1, 1)
+		for range 3 {
+			require.NoError(t, preview(svc, member, ""))
+		}
+		require.NoError(t, preview(svc, campaigntest.NewID(t), "correct horse"))
+	})
 }

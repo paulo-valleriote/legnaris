@@ -17,11 +17,22 @@ import (
 const (
 	DefaultConnectionTTL = 15 * time.Minute
 	defaultSendBuffer    = 32
+
+	reasonAccountUnavailable = "account unavailable"
+	reasonMessageRate        = "message rate limit"
 )
 
 var (
 	errClientClosed = errors.New("realtime client is closed")
 	errSlowConsumer = errors.New("realtime client is too slow")
+)
+
+type subscribeResult int
+
+const (
+	subscribeAdded subscribeResult = iota + 1
+	subscribeRevoked
+	subscribeDropped
 )
 
 type Option func(*Manager)
@@ -69,6 +80,14 @@ func WithMaxConnectionsPerUser(max int) Option {
 	}
 }
 
+func WithMessageLimiter(limiter MessageLimiter) Option {
+	return func(m *Manager) {
+		if limiter != nil {
+			m.messageLimiter = limiter
+		}
+	}
+}
+
 type Manager struct {
 	mu      sync.Mutex
 	handler Handler
@@ -78,6 +97,9 @@ type Manager struct {
 	clients    map[*Client]struct{}
 	byUser     map[string]map[*Client]struct{}
 	byCampaign map[string]map[*Client]struct{}
+	blocked    map[string]struct{}
+
+	messageLimiter MessageLimiter
 
 	maxPerUser        int
 	connectionTTL     time.Duration
@@ -96,6 +118,7 @@ func NewManager(membership Membership, opts ...Option) *Manager {
 		clients:           map[*Client]struct{}{},
 		byUser:            map[string]map[*Client]struct{}{},
 		byCampaign:        map[string]map[*Client]struct{}{},
+		blocked:           map[string]struct{}{},
 		connectionTTL:     DefaultConnectionTTL,
 		heartbeatInterval: HeartbeatInterval,
 		heartbeatTimeout:  HeartbeatTimeout,
@@ -142,6 +165,7 @@ func (m *Manager) Serve(_ context.Context, conn *websocket.Conn, userID string, 
 		done:      make(chan struct{}),
 		cancel:    cancel,
 		subs:      map[string]Member{},
+		removals:  map[string]uint64{},
 	}
 
 	m.mu.Lock()
@@ -149,6 +173,12 @@ func (m *Manager) Serve(_ context.Context, conn *websocket.Conn, userID string, 
 		m.mu.Unlock()
 		cancel()
 		_ = conn.Close(websocket.StatusGoingAway, "server shutting down")
+		return nil
+	}
+	if _, blocked := m.blocked[userID]; blocked {
+		m.mu.Unlock()
+		cancel()
+		_ = conn.Close(websocket.StatusPolicyViolation, reasonAccountUnavailable)
 		return nil
 	}
 	if m.maxPerUser > 0 && len(m.byUser[userID]) >= m.maxPerUser {
@@ -182,6 +212,10 @@ func (m *Manager) Serve(_ context.Context, conn *websocket.Conn, userID string, 
 	for {
 		messageType, data, err := conn.Read(clientCtx)
 		if err != nil {
+			break
+		}
+		if !m.allowMessage(userID) {
+			client.close(websocket.StatusPolicyViolation, reasonMessageRate)
 			break
 		}
 		if messageType != websocket.MessageText {
@@ -247,22 +281,53 @@ func (m *Manager) BroadcastRaw(campaignID string, payload []byte) {
 
 func (m *Manager) DisconnectMember(campaignID, userID string) {
 	m.mu.Lock()
-	subscribers := make([]*Client, 0, len(m.byCampaign[campaignID]))
-	for client := range m.byCampaign[campaignID] {
-		if client.userID == userID {
+	var subscribers []*Client
+	for client := range m.byUser[userID] {
+		client.removals[campaignID]++
+		if _, ok := m.byCampaign[campaignID][client]; ok {
+			m.dropSubscriptionLocked(client, campaignID)
 			subscribers = append(subscribers, client)
 		}
 	}
 	m.mu.Unlock()
 
 	for _, client := range subscribers {
-		m.removeSubscription(client, campaignID)
-		_ = client.Send(UnsubscribedEvent{
-			Type:       EventUnsubscribed,
-			CampaignID: campaignID,
-			Reason:     "membership_ended",
-		})
+		client.sendMembershipEnded(campaignID)
 	}
+}
+
+func (m *Manager) DisconnectUser(userID string) {
+	if userID == "" {
+		return
+	}
+	m.mu.Lock()
+	m.blocked[userID] = struct{}{}
+	clients := make([]*Client, 0, len(m.byUser[userID]))
+	for client := range m.byUser[userID] {
+		clients = append(clients, client)
+		client.subsMu.RLock()
+		campaignIDs := make([]string, 0, len(client.subs))
+		for campaignID := range client.subs {
+			campaignIDs = append(campaignIDs, campaignID)
+		}
+		client.subsMu.RUnlock()
+		for _, campaignID := range campaignIDs {
+			m.dropSubscriptionLocked(client, campaignID)
+		}
+	}
+	m.mu.Unlock()
+
+	for _, client := range clients {
+		go client.close(websocket.StatusPolicyViolation, reasonAccountUnavailable)
+	}
+}
+
+func (m *Manager) allowMessage(userID string) bool {
+	if m.messageLimiter == nil {
+		return true
+	}
+	allowed, _ := m.messageLimiter.Allow(userID, m.now())
+	return allowed
 }
 
 func (m *Manager) Close() error {
@@ -297,61 +362,62 @@ func (m *Manager) handlerSnapshot() Handler {
 	return m.handler
 }
 
-func (m *Manager) addSubscription(client *Client, campaignID string, member Member) {
-	client.subsMu.Lock()
-	client.subs[campaignID] = member
-	client.subsMu.Unlock()
-
+func (m *Manager) removalCount(client *Client, campaignID string) uint64 {
 	m.mu.Lock()
-	if m.closed {
-		m.mu.Unlock()
-		m.removeLocalSubscription(client, campaignID)
-		return
+	defer m.mu.Unlock()
+	return client.removals[campaignID]
+}
+
+func (m *Manager) addSubscription(client *Client, campaignID string, member Member, removals uint64) subscribeResult {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	if client.removals[campaignID] != removals {
+		return subscribeRevoked
+	}
+	if _, blocked := m.blocked[client.userID]; blocked || m.closed {
+		return subscribeDropped
 	}
 	select {
 	case <-client.done:
-		m.mu.Unlock()
-		m.removeLocalSubscription(client, campaignID)
-		return
+		return subscribeDropped
 	default:
 	}
+	client.subsMu.Lock()
+	client.subs[campaignID] = member
+	client.subsMu.Unlock()
 	if m.byCampaign[campaignID] == nil {
 		m.byCampaign[campaignID] = map[*Client]struct{}{}
 	}
 	m.byCampaign[campaignID][client] = struct{}{}
-	m.mu.Unlock()
-}
-
-func (m *Manager) removeLocalSubscription(client *Client, campaignID string) {
-	client.subsMu.Lock()
-	delete(client.subs, campaignID)
-	client.subsMu.Unlock()
+	return subscribeAdded
 }
 
 func (m *Manager) removeSubscription(client *Client, campaignID string) {
 	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.dropSubscriptionLocked(client, campaignID)
+}
+
+func (m *Manager) dropSubscriptionLocked(client *Client, campaignID string) {
 	if subscribers := m.byCampaign[campaignID]; subscribers != nil {
 		delete(subscribers, client)
 		if len(subscribers) == 0 {
 			delete(m.byCampaign, campaignID)
 		}
 	}
-	m.mu.Unlock()
-
 	client.subsMu.Lock()
 	delete(client.subs, campaignID)
 	client.subsMu.Unlock()
 }
 
 func (m *Manager) remove(client *Client) {
+	m.mu.Lock()
 	client.subsMu.RLock()
 	campaignIDs := make([]string, 0, len(client.subs))
 	for campaignID := range client.subs {
 		campaignIDs = append(campaignIDs, campaignID)
 	}
 	client.subsMu.RUnlock()
-
-	m.mu.Lock()
 	delete(m.clients, client)
 	if clients := m.byUser[client.userID]; clients != nil {
 		delete(clients, client)
@@ -390,6 +456,8 @@ type Client struct {
 
 	subsMu sync.RWMutex
 	subs   map[string]Member
+
+	removals map[string]uint64
 }
 
 func (c *Client) UserID() string {
@@ -467,6 +535,7 @@ func (c *Client) subscribe(ctx context.Context, message ClientEnvelope) {
 		c.sendError(CodeInternal, "realtime membership is unavailable", campaignID, message.ClientID, 0)
 		return
 	}
+	removals := c.manager.removalCount(c, campaignID)
 	member, ok, err := c.manager.membership.Lookup(ctx, campaignID, c.userID)
 	if err != nil {
 		c.sendError(CodeInternal, "realtime membership lookup failed", campaignID, message.ClientID, 0)
@@ -476,12 +545,26 @@ func (c *Client) subscribe(ctx context.Context, message ClientEnvelope) {
 		c.sendError(CodeCampaignNotFound, "campaign not found", campaignID, message.ClientID, 0)
 		return
 	}
-	c.manager.addSubscription(c, campaignID, member)
+	switch c.manager.addSubscription(c, campaignID, member, removals) {
+	case subscribeRevoked:
+		c.sendMembershipEnded(campaignID)
+		return
+	case subscribeDropped:
+		return
+	}
 	_ = c.Send(SubscribedEvent{
 		Type:       EventSubscribed,
 		CampaignID: campaignID,
 		Member:     member,
 		SyncedAt:   c.manager.now().UTC(),
+	})
+}
+
+func (c *Client) sendMembershipEnded(campaignID string) {
+	_ = c.Send(UnsubscribedEvent{
+		Type:       EventUnsubscribed,
+		CampaignID: campaignID,
+		Reason:     "membership_ended",
 	})
 }
 
