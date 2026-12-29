@@ -216,7 +216,7 @@ never marks values as unsaved and `Ctrl+S` saves nothing.
 
 The contracts live in one file per subject. Read the one that covers the change, and update it there.
 
-- **Ad slot on Sheets.** The Sheets list (`sheet/sheets_screen.tsx`, `/sheets`) ends with an `AdSlot` (`catalog` surface, LGN-679) shown only to Free accounts; the sheet screen, dice and Arrange mode never show ads (see web-client Ads).
+- **Ad slot on Sheets.** The Sheets list (`sheet/sheets_screen.tsx`, `/sheets`) ends with an `AdSlot` (`catalog` surface, LGN-679) shown only to Free accounts; the sheet screen, dice and Arrange mode never show ads (see [web-client Ads](web-client/public-pages.md)).
 
 | File | Covers |
 | --- | --- |
