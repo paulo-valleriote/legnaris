@@ -8,6 +8,7 @@ AGENTS.md
 context.md
 context/*.md
 context/sheets/*.md
+context/web-client/*.md
 README.md
 PRODUCT.md
 deploy/README.md
