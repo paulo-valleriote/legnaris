@@ -148,6 +148,13 @@ reused even if rows changed, and the cache is not shared between processes.
 Every query is bounded by the table window (12 months for retention); there is
 no offset, arbitrary aggregation or proxy parameter.
 
+Refused tokens (missing or wrong) have a second limit: 10 per minute for each
+source address. Past it, every request from that address is 429 with
+`Retry-After` until the window frees, the correct token included, so the
+answer then reveals that the endpoint exists. The address is the TCP peer;
+forwarding headers are ignored. With no configured token every route stays 404
+and nothing is counted. The counters are per process.
+
 **Suppression and fields.** Grouped cells with fewer than 5 accounts are
 omitted (or their optional field is absent): plan, template, error code, cohort,
 quota day and campaign/chat week. An activation plan or template cell is also

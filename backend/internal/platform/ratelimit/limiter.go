@@ -45,6 +45,19 @@ func (l *Limiter) Allow(key string, now time.Time) (bool, time.Duration) {
 	return true, 0
 }
 
+func (l *Limiter) Exhausted(key string, now time.Time) (bool, time.Duration) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+
+	l.dropExpired(now.Add(-l.window))
+
+	active := l.entries[key]
+	if len(active) < l.max {
+		return false, 0
+	}
+	return true, l.retryAfter(active, now)
+}
+
 func (l *Limiter) dropExpired(cutoff time.Time) {
 	for key, attempts := range l.entries {
 		if len(attempts) == 0 || !attempts[len(attempts)-1].After(cutoff) {

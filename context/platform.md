@@ -102,8 +102,8 @@ flowchart LR
 No Traefik, OAuth or observability. Codes are printed and data starts empty.
 A linked worktree has its own names and ports (`scripts/dev-env.sh`).
 `scripts/dev.sh` exports `APP_ENV=development`, which is what makes Draft
-Templates visible and creatable there; production sets no `APP_ENV` on the API,
-so Drafts stay hidden.
+Templates visible and creatable there; the deployed API sets
+`APP_ENV=production`, so Drafts stay hidden.
 
 `make dev-ai` runs the same script with `LOCAL_AI=1`: `scripts/local-ai.sh` picks a
 Qwen model for this machine's memory, downloads it through Ollama and derives
@@ -189,9 +189,11 @@ the development container, because generation is paid-only.
   defaults to `none`; an explicit value overrides it. `APP_ENV` is the one key that changes a domain rule: the API
   passes it as an explicit option into the Template registry and the Sheet and
   Generation services, and only a trimmed, case-insensitive `development` lets
-  Draft Templates through. The production API sets no `APP_ENV` and therefore
-  fails closed, the worker sets `production`, and `scripts/dev.sh` exports
-  `development`; a bare `go run` hides Drafts. `LLM_TIMEOUT` defaults to 120 s in
+  Draft Templates through. The deployed API and worker set `production`, so
+  both fail closed, and `scripts/dev.sh` exports
+  `development`; a bare `go run` hides Drafts. `APP_ENV` also guards settings:
+  `production` forces the disposable e-mail check on, and `production` or
+  `staging` refuses `STEPUP_ENABLED=false`. `LLM_TIMEOUT` defaults to 120 s in
   `backend/shared/env/env.go`, and the worker derives its job budget and claim
   lease from it. `LLM_BREAKER_THRESHOLD` (default 5) and
   `LLM_BREAKER_PROBE_INTERVAL` (default 60 s) must be positive and configure the

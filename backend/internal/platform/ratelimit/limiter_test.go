@@ -188,3 +188,41 @@ func TestLimiter_ExpiredAttemptsOfActiveKey(t *testing.T) {
 		assert.LessOrEqual(t, len(limiter.entries["user:bounded"]), 3)
 	})
 }
+
+func TestLimiter_Exhausted(t *testing.T) {
+	now := time.Unix(1_000, 0)
+	tests := []struct {
+		name      string
+		attempts  int
+		at        time.Time
+		want      bool
+		wantAfter time.Duration
+	}{
+		{name: "Edge: a fresh key is not exhausted", attempts: 0, at: now},
+		{name: "Edge: one below the cap is not exhausted", attempts: 1, at: now},
+		{name: "Happy path: a key at the cap is exhausted", attempts: 2, at: now.Add(30 * time.Second), want: true, wantAfter: 30 * time.Second},
+		{name: "Edge: the window frees an exhausted key", attempts: 2, at: now.Add(testWindow)},
+	}
+	for _, test := range tests {
+		t.Run(test.name, func(t *testing.T) {
+			limiter := New(2, testWindow, nil)
+			for range test.attempts {
+				limiter.Allow("ip:1", now)
+			}
+
+			exhausted, retryAfter := limiter.Exhausted("ip:1", test.at)
+
+			assert.Equal(t, test.want, exhausted)
+			assert.Equal(t, test.wantAfter, retryAfter)
+		})
+	}
+
+	t.Run("Edge: asking does not spend an attempt", func(t *testing.T) {
+		limiter := New(1, testWindow, nil)
+
+		limiter.Exhausted("ip:1", now)
+		allowed, _ := limiter.Allow("ip:1", now)
+
+		assert.True(t, allowed)
+	})
+}

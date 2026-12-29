@@ -5,6 +5,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"net"
 	"net/http"
 	"net/url"
 	"slices"
@@ -25,6 +26,8 @@ const (
 	defaultRateLimit  = 60
 	defaultRateWindow = time.Minute
 	defaultCacheTTL   = 60 * time.Second
+
+	failedTokenLimit = 10
 )
 
 var errInvalidRequest = errors.New("invalid analytics aggregate request")
@@ -102,11 +105,12 @@ type Options struct {
 }
 
 type Handler struct {
-	store   Querier
-	token   string
-	limiter *ratelimit.Limiter
-	cache   *responseCache
-	now     func() time.Time
+	store    Querier
+	token    string
+	limiter  *ratelimit.Limiter
+	failures *ratelimit.Limiter
+	cache    *responseCache
+	now      func() time.Time
 }
 
 func NewHandler(store Querier, options Options) *Handler {
@@ -127,16 +131,30 @@ func NewHandler(store Querier, options Options) *Handler {
 		cacheTTL = defaultCacheTTL
 	}
 	return &Handler{
-		store:   store,
-		token:   options.Token,
-		limiter: ratelimit.New(rateLimit, rateWindow, now),
-		cache:   newResponseCache(cacheTTL),
-		now:     now,
+		store:    store,
+		token:    options.Token,
+		limiter:  ratelimit.New(rateLimit, rateWindow, now),
+		failures: ratelimit.New(failedTokenLimit, rateWindow, now),
+		cache:    newResponseCache(cacheTTL),
+		now:      now,
 	}
 }
 
 func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
+	if h.token == "" {
+		http.NotFound(writer, request)
+		return
+	}
+	source := sourceAddress(request)
+	if exhausted, retryAfter := h.failures.Exhausted(source, h.now()); exhausted {
+		writeThrottled(writer, retryAfter)
+		return
+	}
 	if !h.authorized(request) {
+		if allowed, retryAfter := h.failures.Allow(source, h.now()); !allowed {
+			writeThrottled(writer, retryAfter)
+			return
+		}
 		http.NotFound(writer, request)
 		return
 	}
@@ -160,8 +178,7 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 	}
 
 	if allowed, retryAfter := h.limiter.Allow("aggregates", now); !allowed {
-		writer.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(retryAfter)))
-		writeError(writer, http.StatusTooManyRequests)
+		writeThrottled(writer, retryAfter)
 		return
 	}
 
@@ -185,11 +202,21 @@ func (h *Handler) ServeHTTP(writer http.ResponseWriter, request *http.Request) {
 }
 
 func (h *Handler) authorized(request *http.Request) bool {
-	if h.token == "" {
-		return false
-	}
 	got := request.Header.Get(TokenHeader)
 	return subtle.ConstantTimeCompare([]byte(got), []byte(h.token)) == 1
+}
+
+func sourceAddress(request *http.Request) string {
+	host, _, err := net.SplitHostPort(request.RemoteAddr)
+	if err != nil {
+		return request.RemoteAddr
+	}
+	return host
+}
+
+func writeThrottled(writer http.ResponseWriter, retryAfter time.Duration) {
+	writer.Header().Set("Retry-After", strconv.Itoa(retryAfterSeconds(retryAfter)))
+	writeError(writer, http.StatusTooManyRequests)
 }
 
 func questionFromPath(path string) (Question, bool) {
