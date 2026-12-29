@@ -2,7 +2,7 @@
 
 ## Work flow
 
-1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it.
+1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it. Move it to In Progress when work starts.
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
@@ -23,6 +23,15 @@ Ask too when the card does not say what is wanted or how it will be proved (`Wan
 - Fix a red check in the code it checks. Change a test, lint rule or allow-list only when the intended behaviour changes, never to get a pass, and say so in the pull request.
 - The `no-tests:refactor` and `no-context-change` labels are the owner's to apply: say why one fits and ask.
 - End every report with what was not verified: checks not run, behaviour not exercised.
+
+## Scorecard
+
+Note on the card the model and any reported tokens or money when opening a pull request, and each owner intervention when it happens. When the owner reports a merge or a closure, and before starting a new card, add the missing entries, from #556 on: one comment starting with `Scorecard:` per merged or closed pull request that names an `LGN` card, and one per card dropped before its pull request. A value nobody recorded is `unknown`, never a guess.
+
+- **Outcome:** `merged` or `discarded`, the pull request number or `no pull request`, and `reverted: yes` or `no` (edit the entry when a revert or another failure shows up later).
+- **Owner interventions:** how many times the owner had to decide, correct or act by hand, and on what.
+- **Cost:** model, tokens or money if a tool reports them, changed lines, review rounds and hours from In Progress to merge or closure.
+- **Failure:** `none`, or what failed (red `main`, revert, defect found after merge, owner correction), and the step that should have caught it. Add the test, risk rule or agent rule to that step, on a card of its own, and name it here.
 
 ## Commands
 
