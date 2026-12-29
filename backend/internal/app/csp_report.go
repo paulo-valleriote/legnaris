@@ -202,23 +202,19 @@ func (b reportToBody) normalized(at time.Time) cspReport {
 }
 
 func sanitizeURI(raw string) string {
-	trimmed := strings.TrimSpace(raw)
-	if trimmed == "" {
+	parsed, err := url.Parse(strings.TrimSpace(raw))
+	switch {
+	case err != nil:
 		return ""
+	case parsed.Host != "":
+		return (&url.URL{Scheme: parsed.Scheme, Host: parsed.Host}).String()
+	case parsed.Scheme != "":
+		return parsed.Scheme
+	case strings.Contains(parsed.Path, "/"):
+		return ""
+	default:
+		return parsed.Path
 	}
-
-	if parsed, err := url.Parse(trimmed); err == nil {
-		parsed.RawQuery = ""
-		parsed.ForceQuery = false
-		parsed.Fragment = ""
-		parsed.RawFragment = ""
-		return parsed.String()
-	}
-
-	if cut := strings.IndexAny(trimmed, "?#"); cut >= 0 {
-		return trimmed[:cut]
-	}
-	return trimmed
 }
 
 func labelValue(value string) string {
