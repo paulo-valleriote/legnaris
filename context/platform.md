@@ -113,6 +113,7 @@ the development container, because generation is paid-only.
 
 ## Contracts
 
+- **E-mail caps.** Two global keys: see [auth](auth.md).
 - **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
 - **Required checks.** The `main` ruleset must require exactly `gate`
   (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
@@ -136,8 +137,7 @@ the development container, because generation is paid-only.
   `IMAGE_TAG` and drops every `build:` section, so an unset tag fails rather
   than falling back to `latest`.
 - **Deploy trigger and checks.** `Deploy VPS` runs when `Images` completes
-  successfully for a push to `main`, or by manual dispatch with a SHA; a failed
-  publication never reaches the host. It uses the `production` environment and
+  successfully for a push to `main`, or by manual dispatch with a SHA. It uses the `production` environment and
   the secrets `VPS_HOST`, `VPS_USER`, `VPS_SSH_KEY`, `VPS_KNOWN_HOSTS` and
   `PRODUCTION_ENV`, and proves before SSH that the SHA is an ancestor of `main`,
   that the three image manifests exist for `sha-<SHA>`, and that `PRODUCTION_ENV`
@@ -158,8 +158,7 @@ the development container, because generation is paid-only.
   previous SHA.
 - **Post-deploy probe.** The run checks
   `https://api-legnaris.paulovalleriote.io/health` and the web root with 12
-  attempts, 10 seconds apart and a 10-second timeout each, so a green run means
-  the public endpoints answered.
+  attempts, 10 seconds apart and a 10-second timeout each.
 - **Edge and topology.** `legnaris.paulovalleriote.io` serves the web client and
   `api-legnaris.paulovalleriote.io` the API, both public.
   `ops-legnaris.paulovalleriote.io` serves `/grafana`, `/prometheus`, `/mongo`,

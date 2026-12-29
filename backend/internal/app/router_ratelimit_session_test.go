@@ -156,3 +156,13 @@ func TestRouterRateLimit_PerClientEmailBudgetsDoNotBlockOtherAddresses(t *testin
 		})
 	}
 }
+
+func TestRouterRateLimit_GlobalRegisterEmailCapHoldsAcrossAddresses(t *testing.T) {
+	h, _ := newWiringRouterWithEnv(t, map[string]string{"AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS": "1"})
+	body := `{"email":"victim@example.com","unknown":true}`
+
+	first := routeRequest(t, h, http.MethodPost, "/auth/register", body, "", "203.0.113.90:1")
+	require.Equal(t, http.StatusBadRequest, first.Code, first.Body.String())
+
+	requireRateLimited(t, routeRequest(t, h, http.MethodPost, "/auth/register", body, "", "203.0.113.91:1"))
+}

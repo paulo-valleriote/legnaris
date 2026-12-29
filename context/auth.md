@@ -102,16 +102,12 @@ sequenceDiagram
   end
 ```
 
-The forgot answer never reveals whether the address exists: a known, unverified or missing
-address all get `202 {"delivery":"email"}`, and an unknown address spends the same bcrypt work.
-An unverified or deleting account receives no email. A second request inside the resend cooldown
+The forgot answer never reveals whether the address exists. An unverified or deleting account receives no email. A second request inside the resend cooldown
 is refused by the per-email limiter with `429` for known and unknown addresses alike. The reset
 finds the active `password_reset` challenge by account and purpose, so the code is never in a URL;
 it applies the same 5-attempt and 10-minute limits as any challenge, is single-use, and a deleting
 account is refused like the login (`401` invalid credentials). On success the password hash is
-replaced, every refresh token is revoked and a fresh session is issued; an old access token lives
-at most the 15-minute access TTL because there is no token version. The code never appears in a
-response, log line or URL. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown. Both the reset and the new-account password fields state the 8 to 72 byte limit before any error (`auth.passwordLimit`, a hint wired through `aria-describedby` together with the error, naming bytes and that accented letters and emoji count as more than one), and carry `maxLength` 72; sign-in has the same field but no limit to announce. The web checks the limit with `TextEncoder` (`web/src/auth/password.ts`): under 8 bytes or over 72 is refused before the request, since the server counts bytes, not characters. The server answers `422 PASSWORD_TOO_LONG` with `details.max_bytes` for a password over the byte cap on register and reset, and the web maps it to its own copy. A reset that succeeds carries the `passwordReset` notice into the new session, and the gate shows it as a toast once the person is inside.
+replaced, every refresh token is revoked and a fresh session is issued. The web screens are `/forgot-password` and `/reset-password`, with the email prefilled from the first step; the copy names the 6-digit code, and resending calls the forgot endpoint again behind a 60 s cooldown. Both the reset and the new-account password fields state the 8 to 72 byte limit before any error (`auth.passwordLimit`, a hint wired through `aria-describedby` together with the error, naming bytes and that accented letters and emoji count as more than one), and carry `maxLength` 72; sign-in has the same field but no limit to announce. The web checks the limit with `TextEncoder` (`web/src/auth/password.ts`): under 8 bytes or over 72 is refused before the request, since the server counts bytes, not characters. The web maps `422 PASSWORD_TOO_LONG` to its own copy. A reset that succeeds carries the `passwordReset` notice into the new session, and the gate shows it as a toast once the person is inside.
 
 On the sign-in form the `Forgot password?` link sits after the password field and before the submit, so the tab order is Email, Password, Show password, Forgot password?, Sign in; the new-account mode has no such link.
 
@@ -136,7 +132,7 @@ sequenceDiagram
   end
 ```
 
-The client calls `refresh()` single-flight: concurrent `401`s share one request, and a session-version bump makes a response from an ended session harmless. A replay of the old cookie after rotation revokes the family, so that session ends and the person must sign in again.
+The client calls `refresh()` single-flight: concurrent `401`s share one request, and a session-version bump makes a response from an ended session harmless.
 
 ### Account deletion
 
@@ -191,7 +187,7 @@ The session body is `{access_token, token_type:"Bearer", expires_in}`; the refre
 - `password_reset` — the password reset code; `/auth/challenge/verify` refuses it.
 - `account_exists` — a code-free notice sent when registration targets a verified address; it is never redeemable.
 
-A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a version marker, user id, purpose and code, keyed by `EMAIL_CODE_SECRET` (required, at least 32 bytes). By default one active challenge exists per user and purpose, with 5 attempts, a 10-minute lifetime capped at 30 minutes total; resend reuses the code, extends the deadline up to the ceiling and respects a 60-second cooldown. A code never appears in a response, log line or error; logs identify challenge and purpose and mask the address.
+A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a version marker, user id, purpose and code, keyed by `EMAIL_CODE_SECRET` (required, at least 32 bytes). By default one active challenge exists per user and purpose, with 5 attempts, a 10-minute lifetime capped at 30 minutes total; resend reuses the code, extends the deadline up to the ceiling and respects a 60-second cooldown. A code never appears in a response, URL, log line or error; logs identify challenge and purpose and mask the address.
 
 ### Cookies and CSRF
 
@@ -209,22 +205,18 @@ A code is six digits from `crypto/rand`, stored as an HMAC-SHA256 digest over a 
 | `401` | `UNAUTHORIZED` (credential, token, refresh), `OTP_INVALID` (any code failure) |
 | `403` | `FORBIDDEN` (CSRF, origin, account deleting) |
 | `409` | `CONFLICT` (taken username, other registration collision) |
-| `413` | `PAYLOAD_TOO_LARGE` for a register, login or forgot body over 16 KiB |
-| `415` | `UNSUPPORTED_MEDIA_TYPE` for a register or login that is not `application/json` |
+| `413`, `415` | `PAYLOAD_TOO_LARGE`, `UNSUPPORTED_MEDIA_TYPE` (public endpoint guards) |
 | `422` | `PASSWORD_TOO_LONG` for a password over 72 bytes, with `details.max_bytes` |
 | `429` | `RATE_LIMITED` with `Retry-After` |
 | `503` | `EMAIL_UNAVAILABLE` with `Retry-After` until the UTC day resets |
 | `500` | `INTERNAL_ERROR` |
 
-Registration validates a canonical address (at most 254 bytes), a username of 1–50 characters matching `^[a-zA-Z0-9_-]+$`, and a password of 8–72 bytes; a password over 72 bytes answers `422 PASSWORD_TOO_LONG` with `details.max_bytes = 72`, and the minimum keeps the generic `400 INVALID_REQUEST`. Every wrong-password or unknown-address answer costs one bcrypt comparison, and `AUTH_REGISTER_MIN_DURATION` pads the registration path to a floor.
+Registration validates a canonical address (at most 254 bytes), a username of 1–50 characters matching `^[a-zA-Z0-9_-]+$`, and a password of 8–72 bytes; the minimum keeps the generic `400 INVALID_REQUEST`. `AUTH_REGISTER_MIN_DURATION` pads the registration path to a floor.
 
 ### Public endpoint guards
 
-`/auth/register` and `/auth/login` set cookies without a CSRF token, so before any limiter they
-refuse an `Origin` outside `CORS_ALLOWED_ORIGINS` (`403`) and a content type other than
-`application/json` (`415`). A request with no `Origin` is accepted: browsers send it on every
-cross-site `POST`, and scripts such as the load tests do not. Register, login and forgot read at most
-16 KiB of the body to find the e-mail, after the address limiter, and answer `413` past it.
+Register and login refuse a foreign `Origin` (`403`) and a non-JSON body (`415`) before any
+limiter; no `Origin` is accepted, for scripts. Those two and forgot read at most 16 KiB (`413`).
 
 ### Rate-limit scopes
 
@@ -240,9 +232,8 @@ cross-site `POST`, and scripts such as the load tests do not. Register, login an
 | code issuance per account | user id | 10/h |
 | email sends | global, per UTC day | 80; resends capped at 30% |
 
-An e-mail budget per address keeps a third party from locking the owner out; the global one still
-bounds guessing and sends, and a client refused by its own budget does not spend it. Forgot keeps one
-budget for all addresses, so a third party can take the resend window; the code reaches the owner.
+A budget per e-mail and IP protects the owner; the global one bounds guessing. Forgot has only a
+global one: a third party can take the resend window, but the code reaches the owner.
 
 The limits are shared through Redis when `REDIS_URL` is set and fall back to a per-process counter (with a warning) when it is not. For a rate-limit refusal, `Retry-After` is the remaining window.
 
@@ -263,7 +254,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 | `AUTH_REGISTER_MIN_DURATION`, `AUTH_DISPOSABLE_EMAIL_CHECK` | 500ms, on | registration timing floor; disposable-address refusal, forced on in production |
 | `AUTH_RATE_LIMIT_*`, `SESSION_RATE_LIMIT_*`, `AUTH_ACCOUNT_RATE_LIMIT_*` | 30/1m, 120/1m, 10/1m | credential, session and account buckets |
 | `AUTH_REGISTER_IP_RATE_LIMIT_*`, `AUTH_REGISTER_EMAIL_RATE_LIMIT_*` | 5/1h, 3/1h | registration buckets |
-| `AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`, `AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS` | 50, 15 | e-mail buckets across all addresses, over the window of the matching per-address bucket |
+| `AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`, `AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS` | 50, 15 | global e-mail buckets |
 
 ## Code map
 
@@ -292,14 +283,14 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 ## Known limits
 
 - Mandatory email 2FA on every sign-in is not implemented; only an unverified account goes through a code, and a verified account is password-only.
-- No password reset, email change, TOTP or backup codes, device/session list, account switcher, or admin role. Access control is owner-only plus campaign roles.
+- Challenge verify and password reset set cookies without the register and login guards.
+- No email change, TOTP or backup codes, device/session list, account switcher, or admin role. Access control is owner-only plus campaign roles.
 - The web client reads only `username` from `GET /auth/me`, for the name menu of the top bar; verification state is not rendered.
 - No web surface for account deletion or for starting the deletion challenge; both endpoints exist and are only exercised by API tests.
 - A registration against a verified address leaves the person on a code step that cannot succeed; only the address owner learns of the attempt, and the anti-enumeration design accepts that dead end.
 - Deferred registration leaves an unverified account with no code until a later sign-in after the UTC reset; there is no automatic retry.
 - Deletion is asynchronous and cannot be cancelled. A cascade failure is retried with backoff and can end in `deletion_dead`, requiring operator attention.
 - A legitimate concurrent refresh loses the compare-and-set, gets `401` and revokes the family; client single-flight prevents the common case only.
-- Rate limits fall back to per-replica memory when Redis is unavailable, so the effective limit multiplies by the replica count.
 - A leaked access token stays valid until its expiry (15 minutes by default); logout and rotation only stop renewal. CSRF tokens are stateless and become useless with the refresh family, not on a timer.
 - The registration timing floor is padding, not a constant-time guarantee; the bcrypt comparison dominates but does not fully equalize server-side work.
 - Password hashing cost 12 costs about 230 ms per hash and caps the whole API at roughly 40 verifications per second on a 12-core host, so a login storm starves sheet traffic. The cost is not lowered to flatter a benchmark: the mitigation is bounding concurrent hashes and keeping the per-address and per-account limiters.
