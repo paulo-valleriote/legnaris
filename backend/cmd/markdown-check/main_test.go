@@ -108,11 +108,11 @@ func TestRunFailureSaysTheAllowlistEditIsTheAuthorization(t *testing.T) {
 func TestRunWithoutArgumentsChecksTrackedFiles(t *testing.T) {
 	root := testRepo(t)
 	require.NoError(t, os.MkdirAll(filepath.Join(root, "docs"), 0o755))
-	require.NoError(t, os.WriteFile(filepath.Join(root, "context", "dice.md"), []byte("# Dice\n"), 0o644))
+	require.NoError(t, os.WriteFile(filepath.Join(root, "context", "auth.md"), []byte("# Auth\n"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "docs", "notes.md"), []byte("# Notes\n"), 0o644))
 	require.NoError(t, os.WriteFile(filepath.Join(root, "scratch.md"), []byte("# Scratch\n"), 0o644))
 	initGit(t, root)
-	git(t, root, "add", "context/dice.md", "docs/notes.md")
+	git(t, root, "add", "context/auth.md", "docs/notes.md")
 	git(t, root, "-c", "user.name=Legnaris", "-c", "user.email=test@legnaris.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "tracked markdown")
 
 	code, stdout, stderr := runCLI(t, root, "")
@@ -268,23 +268,24 @@ func TestRunHookIgnoresMalformedPayloads(t *testing.T) {
 func TestRunSizeLimit(t *testing.T) {
 	limit := int(contextdocs.DocumentSizeLimit)
 	tests := []struct {
-		name     string
-		file     string
-		size     int
-		wantCode int
-		contains string
+		name       string
+		exceptions string
+		size       int
+		wantCode   int
+		contains   string
 	}{
-		{name: "Edge: exactly the limit", file: "context/dice.md", size: limit, wantCode: 0, contains: "versioned allow-list"},
-		{name: "Error: above the limit names the document", file: "context/dice.md", size: limit + 1, wantCode: 1, contains: `document "context/dice.md" is`},
-		{name: "Happy path: a small document", file: "context/auth_flows.md", size: 10, wantCode: 0, contains: "versioned allow-list"},
-		{name: "Error: a listed exception that fits the limit", file: "context/auth.md", size: 10, wantCode: 1, contains: "remove its size exception"},
+		{name: "Edge: exactly the limit", size: limit, wantCode: 0, contains: "versioned allow-list"},
+		{name: "Error: above the limit names the document", size: limit + 1, wantCode: 1, contains: `document "context/dice.md" is`},
+		{name: "Error: malformed exception list", exceptions: "context/dice.md\n", size: 10, wantCode: 2},
+		{name: "Happy path: a listed exception at its size", exceptions: "context/dice.md 20481\n", size: limit + 1, wantCode: 0, contains: "versioned allow-list"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			root := testRepo(t)
-			require.NoError(t, os.WriteFile(filepath.Join(root, tc.file), bytes.Repeat([]byte("a"), tc.size), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(root, "context", "dice.md"), bytes.Repeat([]byte("a"), tc.size), 0o644))
+			require.NoError(t, os.WriteFile(filepath.Join(root, contextdocs.SizeAllowlistPath), []byte(tc.exceptions), 0o644))
 
-			code, stdout, stderr := runCLI(t, root, "", tc.file)
+			code, stdout, stderr := runCLI(t, root, "", "context/dice.md")
 
 			assert.Equal(t, tc.wantCode, code, stderr)
 			assert.Contains(t, stdout, tc.contains)

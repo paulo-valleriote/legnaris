@@ -65,7 +65,12 @@ func run(args []string, stdin io.Reader, stdout, stderr io.Writer) int {
 		printError(stderr, err)
 		return 2
 	}
-	oversized := contextdocs.CheckSizes(sizes)
+	exceptions, err := loadSizeExceptions(*root)
+	if err != nil {
+		printError(stderr, err)
+		return 2
+	}
+	oversized := contextdocs.CheckSizes(sizes, exceptions)
 	for _, violation := range oversized {
 		_, _ = fmt.Fprintln(stdout, violation.String())
 	}
@@ -95,6 +100,21 @@ func loadAllowlist(root, allowlistPath string) (*contextdocs.MarkdownAllowlist, 
 		return nil, fmt.Errorf("%s: %w", allowlistPath, err)
 	}
 	return allowlist, nil
+}
+
+func loadSizeExceptions(root string) (map[string]int64, error) {
+	data, err := os.ReadFile(filepath.Join(root, contextdocs.SizeAllowlistPath))
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	exceptions, err := contextdocs.ParseSizeAllowlist(data)
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", contextdocs.SizeAllowlistPath, err)
+	}
+	return exceptions, nil
 }
 
 func documentSizes(root string, files []string) (map[string]int64, error) {
