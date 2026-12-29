@@ -143,6 +143,7 @@ interface PresetPlayViewProps {
 const FOCUS_IDENTITY_ATTRIBUTES = [
   'data-edit-path',
   'data-field-path',
+  'data-cell-path',
   'data-record-key',
   'data-row-key',
 ] as const;

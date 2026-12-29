@@ -52,6 +52,12 @@ describe('Actions as tables (desktop)', () => {
     ]);
   });
 
+  it('Edge: the slot of a cell only reorders it through the desktop order rule', () => {
+    expect(compose).toMatch(
+      /@media \(min-width: 40\.01rem\) \{\s*\.lg-compose-record__cells > \.lg-compose-record__cell:not\(\.lg-compose-record__cell--full\) \{\s*order: var\(--lg-cell-slot, 0\);/,
+    );
+  });
+
   it('Happy path: resources read Name, Used, Max, Resource recharge', () => {
     renderActions(true);
     expect(visualOrder('resources')).toEqual(['Name', 'Used', 'Max', 'Resource recharge']);

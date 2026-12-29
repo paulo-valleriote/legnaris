@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import path from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -24,7 +22,6 @@ const SHEET_ID = '01a14236-21c9-7546-945e-40c46d1fcd43';
 const ACTION_ID = 'r0123456789abcdef0123456789abcdef';
 
 const template = parseTemplateDetail(statBlockGolden.data);
-const PRESET_CSS = readFileSync(path.resolve(process.cwd(), 'src/sheet/preset/preset.css'), 'utf8');
 
 function statBlockSheet(overrides: Record<string, unknown> = {}) {
   return parseSheet({
@@ -522,11 +519,6 @@ describe('the 5E Stat Block layout', () => {
     }
   });
 
-  it('Edge: the preset CSS sets no container on the sheet root', () => {
-    expect(PRESET_CSS).not.toMatch(/container:\s*lg-preset/);
-    expect(PRESET_CSS).not.toMatch(/overflow-x:\s*auto/);
-  });
-
   it('Happy path: a phone puts the status panel first and Actions right after it', () => {
     const restore = stubNarrowViewport(true);
     try {
@@ -661,6 +653,24 @@ describe('the 5E Stat Block setup in Edit sheet', () => {
 
     expect(sectionOrder().filter((key) => SETUP_KEYS.includes(key))).toEqual([]);
     expect(document.querySelector('.lg-pending-card')).toHaveTextContent('Armor class misc');
+  });
+
+  it('Edge: focus stays on the damage of an action when the sheet crosses to the phone layout', () => {
+    const observers = stubSheetWidth(1000);
+    try {
+      play();
+      const damage = () =>
+        document.querySelector<HTMLElement>('[data-cell-path$=".damage"] :is(input, textarea)');
+
+      act(() => damage()?.focus());
+      expect(document.activeElement).toBe(damage());
+      observers.resize(600);
+
+      expect(damage()).not.toBeNull();
+      expect(document.activeElement).toBe(damage());
+    } finally {
+      observers.restore();
+    }
   });
 
   it('Happy path: focus returns to a setup field when Edit sheet draws the groups again', () => {
@@ -1039,6 +1049,28 @@ describe('the 5E Stat Block action save choice', () => {
 });
 
 describe('the 5E Stat Block edit form for records', () => {
+  it('Edge: an action with no save shows a dash under the save choice', () => {
+    play();
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+
+    expect(row.querySelector('.lg-compose-record__save')).toHaveTextContent(
+      message('sheet.play.noValue'),
+    );
+  });
+
+  it('Happy path: an action with a save shows its DC while editing', () => {
+    play(actionsSheet(actionRecord({ saveStrength: 1, saveDC: 15 })));
+
+    const row = within(screen.getByRole('group', { name: 'Actions' })).getByTestId(
+      'compose-record-row',
+    );
+
+    expect(within(row).getByText('STR DC 15')).toBeInTheDocument();
+  });
+
   it('Happy path: an action edits as name and damage with its save, then ability and to hit, then notes', () => {
     play();
 

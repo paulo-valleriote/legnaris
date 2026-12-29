@@ -480,8 +480,13 @@ function CellSlot({
     cell.column?.kind === 'field' &&
     cell.column.schema.type === 'text' &&
     (cell.name !== attack?.damage || readOnly);
+  const showsSaveDC = editing && cell.column?.kind === 'exclusive' && cell.column.id === SAVE_GROUP;
   return (
-    <span className={cellClassName(cell)} style={cellPlacement(cell)}>
+    <span
+      className={cellClassName(cell)}
+      style={cellPlacement(cell)}
+      data-cell-path={`${recordKey}.${cell.name}`}
+    >
       {cell.name === SAVE_COLUMN ? (
         <>
           <span className="lg-compose-record__label">{message('sheet.save')}</span>
@@ -503,6 +508,7 @@ function CellSlot({
           fallbackName={fallbackName}
         />
       )}
+      {showsSaveDC ? <SaveValue recordKey={recordKey} group={saveGroup} /> : null}
     </span>
   );
 }

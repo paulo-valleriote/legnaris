@@ -179,6 +179,61 @@ for (const width of [320, 390, 1024]) {
   });
 }
 
+test('Edge: the sheet root neither sizes as a container nor scrolls on its own', async ({
+  page,
+}) => {
+  await openSheet(page, 1440);
+
+  const style = await page.getByTestId('sheet-play').evaluate((node) => {
+    const computed = getComputedStyle(node);
+    return [computed.containerType, computed.overflowX, computed.overflowY];
+  });
+
+  expect(style).toEqual(['normal', 'visible', 'visible']);
+});
+
+test('Edge: resources stay inside their column at every width around the layout switch', async ({
+  page,
+}) => {
+  await openSheet(page, 1440);
+  await page.route('**/sheets/*', (route) =>
+    route.request().resourceType() === 'document'
+      ? route.fallback()
+      : route.fulfill({
+          json: {
+            data: {
+              ...SHEET,
+              data: {
+                ...DATA,
+                resources: {
+                  [RECORD_ID]: {
+                    name: 'Cinder Breath',
+                    max: 1,
+                    used: 0,
+                    rechargeLong: 1,
+                    position: 0,
+                  },
+                },
+              },
+            },
+          },
+        }),
+  );
+  await page.reload();
+  const resources = page.getByRole('group', { name: 'Resources', exact: true });
+  await expect(resources).toBeVisible();
+
+  for (let width = 860; width <= 1000; width += 4) {
+    await page.setViewportSize({ width, height: 900 });
+    const spill = await resources.evaluate((group) => {
+      const right = group.getBoundingClientRect().right;
+      const cells = [...group.querySelectorAll('.lg-compose-record__cell')];
+      return Math.max(...cells.map((cell) => cell.getBoundingClientRect().right - right));
+    });
+    expect(spill, `viewport ${width}`).toBeLessThanOrEqual(1);
+  }
+});
+
 test('Happy path: Edit sheet keeps to hit on the line of the fields beside it', async ({
   page,
 }) => {
@@ -211,6 +266,7 @@ for (const width of [390, 1440]) {
     await expect(actions.getByRole('combobox', { name: /Save ability/ })).toHaveValue(
       /\.saveStrength$/,
     );
+    await expect(actions.getByText('STR DC 15')).toBeVisible();
     await expect(page.getByText('Hit points and Hit Dice setup')).toBeVisible();
     expect(await overflow(page)).toBeLessThanOrEqual(0);
   });

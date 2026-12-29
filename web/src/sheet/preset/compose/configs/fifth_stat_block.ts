@@ -242,7 +242,7 @@ export const fifthStatBlockConfig: PresetConfig = {
         ['max', 'used', 'remaining'],
       ],
       compact: true,
-      tracks: ['minmax(10rem, 2fr)', '5rem', '5rem', 'minmax(9rem, 1.2fr)'],
+      tracks: ['minmax(8rem, 2fr)', '5rem', '5rem', 'minmax(9rem, 1.2fr)'],
       playColumns: ['used'],
       hideWhenEmpty: true,
     },
