@@ -59,6 +59,10 @@ func (r Result) Verdict() Verdict {
 	}
 }
 
+func Blocks(results []Result) bool {
+	return slices.ContainsFunc(results, func(r Result) bool { return r.Verdict() == NotProving })
+}
+
 func Tests(source []byte) (map[string]string, error) {
 	tests := map[string]string{}
 	if len(source) == 0 {
@@ -138,7 +142,7 @@ func Outcomes(output []byte, names []string) map[string]Outcome {
 
 func Markdown(results []Result, uncovered []string) string {
 	var out strings.Builder
-	out.WriteString("## Test proof\n\nReport only: this does not block the merge.\n\n")
+	out.WriteString("## Test proof\n\nA new or changed test that passes without the change blocks the merge; the `no-tests:refactor` label lifts that.\n\n")
 	if len(results) == 0 {
 		out.WriteString("**Not covered:** no new or changed Go test function.\n")
 	} else {

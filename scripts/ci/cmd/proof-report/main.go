@@ -18,18 +18,31 @@ import (
 
 func main() {
 	base := flag.String("base", "origin/main", "ref the branch is compared with")
+	verdict := flag.String("verdict", "", "file that receives blocked=true or blocked=false")
 	flag.Parse()
-	os.Exit(run(context.Background(), ".", *base, os.Stdout, os.Stderr))
+	os.Exit(run(context.Background(), ".", *base, *verdict, os.Stdout, os.Stderr))
 }
 
-func run(ctx context.Context, repo, base string, stdout, stderr io.Writer) int {
-	report, err := build(ctx, repo, base)
+func run(ctx context.Context, repo, base, verdict string, stdout, stderr io.Writer) int {
+	results, notes, err := build(ctx, repo, base)
+	if err == nil && verdict != "" {
+		err = writeVerdict(verdict, proof.Blocks(results))
+	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "proof-report:", err)
 		return 2
 	}
-	_, _ = io.WriteString(stdout, report)
+	_, _ = io.WriteString(stdout, proof.Markdown(results, notes))
 	return 0
+}
+
+func writeVerdict(file string, blocked bool) error {
+	out, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
+	if err != nil {
+		return err
+	}
+	_, err = fmt.Fprintf(out, "blocked=%t\n", blocked)
+	return errors.Join(err, out.Close())
 }
 
 type change struct {
@@ -37,40 +50,40 @@ type change struct {
 	path    string
 }
 
-func build(ctx context.Context, repo, base string) (string, error) {
+func build(ctx context.Context, repo, base string) ([]proof.Result, []string, error) {
 	root, err := filepath.Abs(repo)
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
 	mergeBase, err := git(ctx, root, "merge-base", base, "HEAD")
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
 	commit := strings.TrimSpace(string(mergeBase))
 	changes, err := diff(ctx, root, commit)
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
 
 	work, err := os.MkdirTemp("", "proof-")
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
 	defer func() { _ = os.RemoveAll(work) }()
 	baseDir, headDir := filepath.Join(work, "base"), filepath.Join(work, "head")
 	if err := checkout(ctx, root, baseDir, commit); err != nil {
-		return "", err
+		return nil, nil, err
 	}
 	if err := checkout(ctx, root, headDir, "HEAD"); err != nil {
-		return "", err
+		return nil, nil, err
 	}
 
 	tests, err := changedTests(baseDir, headDir, changes)
 	if err != nil {
-		return "", err
+		return nil, nil, err
 	}
 	if err := overlay(baseDir, headDir, changes); err != nil {
-		return "", err
+		return nil, nil, err
 	}
 
 	var results []proof.Result
@@ -82,7 +95,7 @@ func build(ctx context.Context, repo, base string) (string, error) {
 			results = append(results, proof.Result{Package: dir, Test: name, Base: before[name], Head: after[name]})
 		}
 	}
-	return proof.Markdown(results, uncovered(changes)), nil
+	return results, uncovered(changes), nil
 }
 
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
