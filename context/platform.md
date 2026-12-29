@@ -41,10 +41,14 @@ scanner or a new CI job is documented here in the same pull request.
   means editing and reloading the file, and one unsupported option disables
   every route.
 - **Path-filtered CI on a metered plan.** A `changes` job decides whether the
-  Go, web or image suites are needed, and the only required check is a `gate`
-  that always runs; a skipped suite counts as passed, so a docs-only pull
-  request spends almost nothing. Cost: a filter that misses a dependency can
-  skip a suite, so the list is reviewed like code.
+  Go, web or image suites are needed, and an always-running `gate` accepts a
+  skip only for a suite whose filter is false, so a docs-only pull request
+  spends almost nothing. Cost: a filter that misses a dependency can skip a
+  suite, so the list is reviewed like code.
+- **Title and label checks live apart from the suites (LGN-697).** GitHub reads
+  a required check from the latest run of its workflow on the head commit, so
+  every run of `ci.yml` must report the suites' verdict, and it listens only to
+  events that change code. Cost: a second required check, `policy-gate`.
 - **Actions pinned by commit, Dependabot monthly.** A retagged action cannot
   execute in the pipeline, and Dependabot proposes the bumps instead of a
   floating major tag doing it silently. Cost: bumps are manual and batched.
@@ -65,15 +69,17 @@ flowchart LR
   CH --> L[go-lint and go-race]
   CH --> W[web-quality and web-e2e]
   CH --> I[images-build]
+  PR --> POL[pr-title, context-docs, tests-required] --> PG[policy-gate]
   L --> GATE[gate]
   W --> GATE
   I --> GATE
+  PG --> IMG
   GATE --> IMG[Merge to main, then Images: publish sha tags]
   IMG --> CD[Deploy VPS: checks, SSH, up --wait, probe]
   CD -->|startup fails| R[Rollback previous sha]
 ```
 
-A pull request runs only the suites its diff needs, plus the gate; the merge runs
+A pull request runs only the suites its diff needs, plus the two gates; the merge runs
 no new tests because the tree already passed it. The merge publishes the images,
 and that is what triggers the deploy.
 
@@ -102,14 +108,22 @@ so Drafts stay hidden.
 ## Contracts
 
 - **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
-- **Required check.** Branch protection on `main` requires the `gate` job only.
-  `gate` runs even when every other job is skipped and fails when any job that
-  ran failed or was cancelled; skipped suites count as passed.
-- **Path filters.** The `changes` job classifies the diff as `go` (Go files,
-  `backend/**`, `testdata/**`, `deploy/**`, `scripts/**`, `.githooks/**`, the
-  module and lint files, the workflow), `web` (`web/**` and the workflow) or
-  `images` (both Dockerfiles and ignore files, `deploy/rabbitmq/**`, the module
-  files, the workflow). A new path a suite must see goes into the filter.
+- **Required checks.** The `main` ruleset must require exactly `gate`
+  (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
+  suite the diff needs ran and passed; a skip is accepted only for a suite whose
+  path filter is false. Both names are reported only for a pull request into
+  `main`; other bases report `gate (stacked)` and `policy-gate (stacked)`.
+  `ci.yml` ignores title, body, label and base edits. After retargeting a pull
+  request to `main`, push or close and reopen it, or `gate` stays missing.
+  `policy-gate` covers the title, context and tests-required checks and re-runs
+  on titles, labels and base changes.
+- **Whole-tree checks.** The context map and context files, tracked MongoDB
+  URIs, the markdown allow-list, English-only sources and the secret scan run
+  inside `gate` for every diff.
+- **Path filters.** The `changes` job classifies the diff as `go`, `web` or
+  `images`; the lists live in `ci.yml`. Each includes the files its suites read
+  from outside their own trees, and `scripts/ci/gate` guards the known ones. A
+  new outside read goes into both.
 - **Image identity.** Published images are `ghcr.io/<owner>/legnaris-app`,
   `legnaris-web` and `legnaris-rabbitmq`. The immutable tag is
   `sha-<full 40-hex commit>`; `v*` tags add a version. The VPS override requires
@@ -311,6 +325,11 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 
 ## Known limits
 
+- **A newer run hides an older one.** A second pull request from the same head
+  into another base can leave the required check waiting on the `main` pull
+  request until its run is re-run.
+- **The filter guard lists known reads.** A new test that reads outside its
+  filter is not detected on its own.
 - One host and one database member: no failover, no horizontal scaling and no
   maintenance window without downtime, so a host failure takes the site,
   observability and data together.
