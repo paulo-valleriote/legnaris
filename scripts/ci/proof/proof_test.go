@@ -1,0 +1,105 @@
+package proof_test
+
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"legnaris/scripts/ci/proof"
+)
+
+func TestVerdict(t *testing.T) {
+	tests := []struct {
+		name string
+		base proof.Outcome
+		head proof.Outcome
+		want proof.Verdict
+	}{
+		{"Happy path: red on base and green on branch", proof.Failed, proof.Passed, proof.Proved},
+		{"Edge: passes without the change", proof.Passed, proof.Passed, proof.NotProving},
+		{"Edge: does not compile on base", proof.NoCompile, proof.Passed, proof.Inconclusive},
+		{"Edge: skipped on base", proof.Skipped, proof.Passed, proof.NotVerified},
+		{"Edge: did not run on base", proof.NotRun, proof.Passed, proof.NotVerified},
+		{"Edge: skipped on branch", proof.Failed, proof.Skipped, proof.NotVerified},
+		{"Error: fails on branch", proof.Failed, proof.Failed, proof.Broken},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, proof.Result{Base: tc.base, Head: tc.head}.Verdict())
+		})
+	}
+}
+
+func TestChangedTests(t *testing.T) {
+	const base = "package a\nfunc TestKept(t *testing.T) {}\nfunc TestEdited(t *testing.T) {}\n"
+	tests := []struct {
+		name string
+		base string
+		head string
+		want []string
+	}{
+		{"Happy path: new and edited tests", base, "package a\nfunc TestKept(t *testing.T) {}\nfunc TestEdited(t *testing.T) { t.Fail() }\nfunc TestNew(t *testing.T) {}\n", []string{"TestEdited", "TestNew"}},
+		{"Edge: new file", "", "package a\nfunc Test(t *testing.T) {}\nfunc Test_under(t *testing.T) {}\n", []string{"Test", "Test_under"}},
+		{"Edge: formatting only", base, "package a\n\nfunc TestKept(t *testing.T) {}\n\nfunc TestEdited(t *testing.T) {}\n", nil},
+		{"Edge: not tests", "", "package a\nfunc TestMain(m *testing.M) {}\nfunc Testify(t *testing.T) {}\nfunc (s S) TestMethod(t *testing.T) {}\nfunc TestHelper(t *testing.T, n int) {}\n", nil},
+		{"Edge: deleted file", base, "", nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			before, err := proof.Tests([]byte(tc.base))
+			require.NoError(t, err)
+			after, err := proof.Tests([]byte(tc.head))
+			require.NoError(t, err)
+
+			assert.Equal(t, tc.want, proof.Changed(before, after))
+		})
+	}
+}
+
+func TestUnparsableSource(t *testing.T) {
+	_, err := proof.Tests([]byte("package"))
+
+	require.Error(t, err)
+}
+
+func TestOutcomes(t *testing.T) {
+	tests := []struct {
+		name   string
+		output string
+		want   proof.Outcome
+	}{
+		{"Happy path: passed", `{"Action":"pass","Test":"TestA"}`, proof.Passed},
+		{"Edge: skipped", `{"Action":"skip","Test":"TestA"}`, proof.Skipped},
+		{"Edge: only a subtest reported", `{"Action":"fail","Test":"TestA/case"}`, proof.NotRun},
+		{"Edge: build failure", "{\"Action\":\"build-fail\"}\n{\"Action\":\"fail\",\"FailedBuild\":\"p\"}", proof.NoCompile},
+		{"Edge: no output", "", proof.NotRun},
+		{"Error: failed, after a line that is not JSON", "go: downloading\n{\"Action\":\"fail\",\"Test\":\"TestA\"}", proof.Failed},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, proof.Outcomes([]byte(tc.output), []string{"TestA"})["TestA"])
+		})
+	}
+}
+
+func TestMarkdown(t *testing.T) {
+	tests := []struct {
+		name      string
+		results   []proof.Result
+		uncovered []string
+		want      []string
+	}{
+		{"Happy path: table and count", []proof.Result{{Package: "p", Test: "TestA", Base: proof.Failed, Head: proof.Passed}}, nil, []string{"**1 of 1**", "| `TestA` | `p` | failed | passed | proved |"}},
+		{"Edge: nothing to run", nil, []string{"web changes."}, []string{"no new or changed Go test", "**Not covered:** web changes."}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			report := proof.Markdown(tc.results, tc.uncovered)
+
+			for _, fragment := range tc.want {
+				assert.Contains(t, report, fragment)
+			}
+		})
+	}
+}
