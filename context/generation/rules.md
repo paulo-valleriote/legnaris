@@ -60,19 +60,3 @@ zero `hitPoints.current` becomes `hitPoints.maximum`, a named weapon action take
 (the versatile die when the notes use it) and the selected ability modifier, and a custom action
 without an ability selection keeps its text. Character builds choose a spellcasting ability for
 spells granted by a species lineage or Magic Initiate when the class has none.
-`CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
-checks for the character and stat block/enemy paths. Internally each finding is a `Violation{Field, Reason}`
-(`violation.go`): the field is the sheet path, with a trailing colon for group messages such as `spells:`, and
-the string form that `DeliveredSheetViolations` returns is unchanged. `DeliveredViolations` returns the typed list.
-`tools.go` holds the two character tools of LGN-624, offered to the model only when `GENERATION_TOOLS_ENABLED` is true (see Tool loop in [provider](provider.md)): `lookup_catalog` (spells, subclasses and
-feats by term, class and level; a result with no match is a success with `total: 0`; with a class and a level, spells stop at the circles that class can cast there, using `characterSpellsForClass`, the rule the generation uses; without a class, spells ignore the level; a level always filters feats and subclasses by their minimum level) and `validate_draft` (the same build and `DeliveredViolations` path as the delivered sheet, with
-its `campo` and `motivo`). Their errors are `ToolError` codes returned to the model as results, never as job failures. `geneval` records the result as
-`delivered_violations` and the standard report gates on it. The character check recalculates
-abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
-current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
-DC. The stat block check recalculates CR proficiency, saves, skills, HP maximum and current, AC,
-initiative, action to-hit, catalog weapon damage and damage bonus. The stat block initiative
-modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, unless a
-record mentions an Initiative bonus. Empty feature text is exposed by
-`CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
-catalog stores no feature prose.

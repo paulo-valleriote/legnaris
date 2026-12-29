@@ -84,11 +84,11 @@ The contracts live in one file per subject. Read the one that covers the change,
 | File | Covers |
 | --- | --- |
 | [api](generation/api.md) | Endpoints, Template lifecycle, statuses and errors, analytics events, persisted shapes, quotas, consent, configuration |
-| [prompt](generation/prompt.md) | Prompt layers, output schema, catalog choices |
-| [validation](generation/validation.md) | Legal build schema, validation and repair, telemetry, Template metadata |
+| [prompt](generation/prompt.md) | Prompt layers, build schema, catalog choices |
+| [validation](generation/validation.md) | Legal build schema, output schema and parsing, validation and repair, telemetry, Template metadata |
 | [rules](generation/rules.md) | Challenge rating, initiative, armor and stat block normalization |
-| [provider](generation/provider.md) | Tool loop, call budget and recovery, prompt measurement, shared eval loop, concept gear, card fixes |
-| [evals](generation/evals.md) | Prompt and repetition evals, model comparison, judge calibration |
+| [provider](generation/provider.md) | Tool loop and character tools, delivered-sheet checkers, call budget and recovery, prompt measurement, shared eval loop, concept gear, card fixes |
+| [evals](generation/evals.md) | Prompt and repetition evals, C7 harness comparison, judge calibration |
 
 ## Code map
 

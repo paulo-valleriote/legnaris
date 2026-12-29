@@ -67,3 +67,20 @@ Part of [Generation](../generation.md).
 ### Tool loop (LGN-624 PR 4)
 
 With `GENERATION_TOOLS_ENABLED=true` the character worker offers `lookup_catalog` and `validate_draft` to the model (`tool_loop.go`, `tool_prompt.go`). A character job sends the same first request as before plus `Tools`. When the reply carries tool calls, each is answered by name (an unknown name gets `unknown_tool` as a result, never a job failure), and the next call carries the user prompt, the assistant tool-call message and one tool message per call. A job has at most `MaxToolRounds` (2) tool rounds across all schema attempts; after the second round the next call goes without tools, and a tool call still returned then ends as invalid output through the existing repair path. Every provider call goes through the same breaker and transport retry as before. A job has `MaxToolCalls` (5) = `1 + MaxSchemaRetries + MaxToolRounds` calls, so its budget and lease grow: the lease covers five calls at the configured timeout, 632 s at the 120 s default. Each round is logged with the tool name, round number, latency and error code only, never the arguments or results. The prompt gets a short tools paragraph only with the flag on, and the prompt version gets the `+tools=1` marker, so the two versions are separated in metrics. With the flag off nothing changes: no `tools` field, the plain request body (pinned by `openrouter/testdata/request_without_tools.json`), the same `PromptVersion`, three calls per job and the 391 s lease. NPC and enemy generation do not offer tools in this version. The flag is off by default and is not set in production.
+
+`CharacterSheetViolations` and `StatBlockSheetViolations` are the independent delivered-sheet
+checks for the character and stat block/enemy paths. Internally each finding is a `Violation{Field, Reason}`
+(`violation.go`): the field is the sheet path, with a trailing colon for group messages such as `spells:`, and
+the string form that `DeliveredSheetViolations` returns is unchanged. `DeliveredViolations` returns the typed list.
+`tools.go` holds the two character tools of LGN-624, offered to the model only when `GENERATION_TOOLS_ENABLED` is true (see Tool loop above): `lookup_catalog` (spells, subclasses and
+feats by term, class and level; a result with no match is a success with `total: 0`; with a class and a level, spells stop at the circles that class can cast there, using `characterSpellsForClass`, the rule the generation uses; without a class, spells ignore the level; a level always filters feats and subclasses by their minimum level) and `validate_draft` (the same build and `DeliveredViolations` path as the delivered sheet, with
+its `campo` and `motivo`). Their errors are `ToolError` codes returned to the model as results, never as job failures. `geneval` records the result as
+`delivered_violations` and the standard report gates on it. The character check recalculates
+abilities and modifiers, proficiency bonus, saves, skills, passive Perception, HP maximum and
+current, armor class, initiative, attack to-hit and damage bonus, spellcasting ability, attack and
+DC. The stat block check recalculates CR proficiency, saves, skills, HP maximum and current, AC,
+initiative, action to-hit, catalog weapon damage and damage bonus. The stat block initiative
+modifier must equal the Dexterity modifier or Dexterity plus the CR proficiency bonus, unless a
+record mentions an Initiative bonus. Empty feature text is exposed by
+`CharacterSheetFeatureTextGaps` as a content signal instead of a hard violation because the
+catalog stores no feature prose.
