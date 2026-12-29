@@ -56,7 +56,7 @@ func TestService_ExistingSheetKeepsWorkingByTemplateState(t *testing.T) {
 			t.Run("edit", func(t *testing.T) {
 				repo := mocks.NewMockRepository(t)
 				repo.EXPECT().FetchByID(mock.Anything, updateSheetID).Return(lifecycleStoredSheet(), nil).Once()
-				repo.EXPECT().PartialUpdate(mock.Anything, updateSheetID, int64(3), mock.Anything).Return(int64(4), nil).Once()
+				repo.EXPECT().PartialUpdate(mock.Anything, updateSheetID, mock.Anything, int64(3), mock.Anything).Return(int64(4), nil).Once()
 				svc := newLifecycleService(t, repo, lifecycleTemplateService(t, tc.state), false)
 
 				cascade, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
@@ -72,7 +72,7 @@ func TestService_ExistingSheetKeepsWorkingByTemplateState(t *testing.T) {
 			t.Run("roll", func(t *testing.T) {
 				repo := mocks.NewMockRepository(t)
 				repo.EXPECT().FetchByID(mock.Anything, updateSheetID).Return(lifecycleStoredSheet(), nil).Once()
-				repo.EXPECT().PartialUpdate(mock.Anything, updateSheetID, int64(3), mock.Anything).Return(int64(4), nil).Once()
+				repo.EXPECT().PartialUpdate(mock.Anything, updateSheetID, mock.Anything, int64(3), mock.Anything).Return(int64(4), nil).Once()
 				svc := newLifecycleService(t, repo, lifecycleTemplateService(t, tc.state), false)
 				expression := "1d20 + @"
 

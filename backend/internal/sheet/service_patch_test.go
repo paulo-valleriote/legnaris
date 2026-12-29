@@ -157,7 +157,7 @@ func TestService_PartialUpdate_CompareAndSwap(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(3, "Aria", 14), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(3), mock.Anything).Return(int64(4), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, patchSheetID, ownerUserID, int64(3), mock.Anything).Return(int64(4), nil).Once()
 
 		cascade, err := newPatchService(t, repo, log, dag).PartialUpdate(ctx, dexterityPatch(18))
 		require.NoError(t, err)
@@ -184,7 +184,7 @@ func TestService_PartialUpdate_CompareAndSwap(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(0, "Aria", 14), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, patchSheetID, ownerUserID, int64(0), mock.Anything).Return(int64(1), nil).Once()
 
 		_, err := newPatchService(t, repo, log, dag).PartialUpdate(ctx, dexterityPatch(18))
 		require.NoError(t, err)
@@ -197,7 +197,7 @@ func TestService_PartialUpdate_CompareAndSwap(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(0, "Aria", 14), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, patchSheetID, ownerUserID, int64(0), mock.Anything).Return(int64(1), nil).Once()
 
 		_, err := newPatchService(t, repo, log, dag).PartialUpdate(ctx, sheet.PartialUpdateSheetCommand{
 			SheetID:   patchSheetID,
@@ -218,7 +218,7 @@ func TestService_PartialUpdate_CompareAndSwap(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(3, "Aria", 14), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(3), mock.Anything).Return(0, sheeterr.ErrVersionConflict).Once()
+		repo.EXPECT().PartialUpdate(ctx, patchSheetID, ownerUserID, int64(3), mock.Anything).Return(0, sheeterr.ErrVersionConflict).Once()
 
 		cascade, err := newPatchService(t, repo, log, dag).PartialUpdate(ctx, dexterityPatch(18))
 		require.Error(t, err)
@@ -239,7 +239,7 @@ func TestService_PartialUpdate_CompareAndSwap(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(3, "Aria", 14), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(3), mock.Anything).Return(0, errors.New("connection reset")).Once()
+		repo.EXPECT().PartialUpdate(ctx, patchSheetID, ownerUserID, int64(3), mock.Anything).Return(0, errors.New("connection reset")).Once()
 
 		_, err := newPatchService(t, repo, log, dag).PartialUpdate(ctx, dexterityPatch(18))
 		var appErr *apperr.Error
@@ -258,7 +258,7 @@ func TestService_PartialUpdate_TextMaxLength(t *testing.T) {
 		log, lines := newPatchLogger(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(notesPatchSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false

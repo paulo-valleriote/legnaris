@@ -107,7 +107,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -153,7 +153,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				return ok && len(itemsOf(data)) == 0
 			})).
@@ -175,7 +175,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 			Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).
 			Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -203,7 +203,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -225,7 +225,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Twice()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.Anything).
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.Anything).
 			Return(int64(1), nil).
 			Twice()
 
@@ -245,7 +245,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				return ok && len(itemsOf(data)) == 1
 			})).
@@ -266,7 +266,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -291,7 +291,7 @@ func TestService_PartialUpdate_Records(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -382,7 +382,7 @@ func TestService_PartialUpdate_RecordCapacity(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheet(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				return ok && len(itemsOf(data)) == 2
 			})).
@@ -425,7 +425,7 @@ func TestService_PartialUpdate_RecordsVersionConflict(t *testing.T) {
 	repo := mocks.NewMockRepository(t)
 	repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Once()
 	repo.EXPECT().
-		PartialUpdate(ctx, patchSheetID, int64(0), mock.Anything).
+		PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.Anything).
 		Return(int64(0), sheeterr.ErrVersionConflict).
 		Once()
 
@@ -477,7 +477,7 @@ func TestService_PartialUpdate_RecordDerivedValues(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -516,7 +516,7 @@ func TestService_PartialUpdate_RecordDerivedValues(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithTwoRecords(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -546,7 +546,7 @@ func TestService_PartialUpdate_RecordDerivedValues(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				return ok && len(itemsOf(data)) == 0 &&
 					data["inventoryValue"] == 0.0 && data["inventoryCount"] == 0.0
@@ -592,7 +592,7 @@ func TestService_PartialUpdate_RecordExclusiveGroups(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithTwoRecords(), nil).Once()
 		repo.EXPECT().
-			PartialUpdate(ctx, patchSheetID, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
+			PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.MatchedBy(func(updates map[string]any) bool {
 				data, ok := updates["data"].(map[string]any)
 				if !ok {
 					return false
@@ -622,7 +622,7 @@ func TestService_Preview_MatchesSaveCascade(t *testing.T) {
 	repo := mocks.NewMockRepository(t)
 	repo.EXPECT().FetchByID(ctx, patchSheetID).Return(listSheetWithRecord(sheettest.ListRecordID, 0), nil).Twice()
 	repo.EXPECT().
-		PartialUpdate(ctx, patchSheetID, int64(0), mock.Anything).
+		PartialUpdate(ctx, patchSheetID, mock.Anything, int64(0), mock.Anything).
 		Return(int64(1), nil).
 		Once()
 

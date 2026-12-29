@@ -18,14 +18,14 @@ type Repository interface {
 	Create(ctx context.Context, sheet *Sheet) error
 	FetchByID(ctx context.Context, id string) (*Sheet, error)
 	FetchByOwnerID(ctx context.Context, ownerID string) (*Sheet, error)
-	PartialUpdate(ctx context.Context, id string, expectedVersion int64, dbUpdates map[string]any) (int64, error)
-	UpdateLayout(ctx context.Context, id string, layout *Layout) error
-	LinkCampaign(ctx context.Context, id string, expectedCampaignID *string, campaignID string) (bool, error)
+	PartialUpdate(ctx context.Context, id, ownerID string, expectedVersion int64, dbUpdates map[string]any) (int64, error)
+	UpdateLayout(ctx context.Context, id, ownerID string, layout *Layout) error
+	LinkCampaign(ctx context.Context, id, ownerID string, expectedCampaignID *string, campaignID string) (bool, error)
 	UnlinkOwnerCampaign(ctx context.Context, ownerID, campaignID string) (int64, error)
 	UnlinkCampaignBatch(ctx context.Context, campaignID string, limit int) (int64, error)
 	ListByCampaignID(ctx context.Context, campaignID string) ([]Sheet, error)
 	ListByOwnerKind(ctx context.Context, ownerID string, kind plan.SheetKind) ([]Sheet, error)
-	DeleteByID(ctx context.Context, id string) error
+	DeleteByID(ctx context.Context, id, ownerID string) error
 	ReserveSlot(ctx context.Context, ownerID string, kind plan.SheetKind, limit int) error
 	ReleaseSlot(ctx context.Context, ownerID string, kind plan.SheetKind) error
 	CountOf(ctx context.Context, ownerID string, kind plan.SheetKind) (int, error)
@@ -167,9 +167,10 @@ func (r *RepositoryImpl) Create(ctx context.Context, sheet *Sheet) error {
 	return nil
 }
 
-func (r *RepositoryImpl) PartialUpdate(ctx context.Context, id string, expectedVersion int64, dbUpdates map[string]any) (int64, error) {
+func (r *RepositoryImpl) PartialUpdate(ctx context.Context, id, ownerID string, expectedVersion int64, dbUpdates map[string]any) (int64, error) {
 	filter := bson.D{
 		{Key: idField, Value: id},
+		{Key: ownerIDField, Value: ownerID},
 		{Key: versionField, Value: versionMatcher(expectedVersion)},
 	}
 	update := bson.M{
@@ -188,14 +189,14 @@ func (r *RepositoryImpl) PartialUpdate(ctx context.Context, id string, expectedV
 	case err == nil:
 		return stored.Version, nil
 	case errors.Is(err, mongo.ErrNoDocuments):
-		return 0, r.unmatchedUpdateErr(ctx, id)
+		return 0, r.unmatchedUpdateErr(ctx, id, ownerID)
 	default:
 		return 0, fmt.Errorf("error updating sheet: %w", err)
 	}
 }
 
-func (r *RepositoryImpl) unmatchedUpdateErr(ctx context.Context, id string) error {
-	count, err := r.collection.CountDocuments(ctx, bson.D{{Key: idField, Value: id}}, options.Count().SetLimit(1))
+func (r *RepositoryImpl) unmatchedUpdateErr(ctx context.Context, id, ownerID string) error {
+	count, err := r.collection.CountDocuments(ctx, ownedSheet(id, ownerID), options.Count().SetLimit(1))
 	if err != nil {
 		return fmt.Errorf("error checking sheet existence: %w", err)
 	}
@@ -212,8 +213,12 @@ func versionMatcher(expectedVersion int64) any {
 	return expectedVersion
 }
 
-func (r *RepositoryImpl) UpdateLayout(ctx context.Context, id string, layout *Layout) error {
-	filter := bson.D{{Key: idField, Value: id}}
+func ownedSheet(id, ownerID string) bson.D {
+	return bson.D{{Key: idField, Value: id}, {Key: ownerIDField, Value: ownerID}}
+}
+
+func (r *RepositoryImpl) UpdateLayout(ctx context.Context, id, ownerID string, layout *Layout) error {
+	filter := ownedSheet(id, ownerID)
 	update := bson.M{
 		setOperator: bson.M{layoutField: layout},
 		incOperator: bson.M{layoutVersionField: 1},
@@ -229,8 +234,8 @@ func (r *RepositoryImpl) UpdateLayout(ctx context.Context, id string, layout *La
 	return nil
 }
 
-func (r *RepositoryImpl) DeleteByID(ctx context.Context, id string) error {
-	filter := bson.D{{Key: idField, Value: id}}
+func (r *RepositoryImpl) DeleteByID(ctx context.Context, id, ownerID string) error {
+	filter := ownedSheet(id, ownerID)
 
 	result, err := r.collection.DeleteOne(ctx, filter)
 	if err != nil {
@@ -242,13 +247,14 @@ func (r *RepositoryImpl) DeleteByID(ctx context.Context, id string) error {
 	return nil
 }
 
-func (r *RepositoryImpl) LinkCampaign(ctx context.Context, id string, expectedCampaignID *string, campaignID string) (bool, error) {
+func (r *RepositoryImpl) LinkCampaign(ctx context.Context, id, ownerID string, expectedCampaignID *string, campaignID string) (bool, error) {
 	var expected any
 	if expectedCampaignID != nil {
 		expected = *expectedCampaignID
 	}
 	filter := bson.D{
 		{Key: idField, Value: id},
+		{Key: ownerIDField, Value: ownerID},
 		{Key: campaignIDField, Value: expected},
 	}
 	update := bson.D{{Key: setOperator, Value: bson.D{{Key: campaignIDField, Value: campaignID}}}}

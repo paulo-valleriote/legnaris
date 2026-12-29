@@ -142,7 +142,7 @@ func TestService_PartialUpdate_SyncsSheetNameFromIdentity(t *testing.T) {
 	created.Data = seeded.Data
 
 	repo.EXPECT().FetchByID(mock.Anything, created.ID).Return(created, nil).Once()
-	repo.EXPECT().PartialUpdate(mock.Anything, created.ID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+	repo.EXPECT().PartialUpdate(mock.Anything, created.ID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 		identity, ok := update["data"].(map[string]any)["identity"].(map[string]any)
 		return ok && identity["name"] == "Bryn" && update["name"] == "Bryn"
 	})).Return(int64(1), nil).Once()
@@ -169,7 +169,7 @@ func TestService_PartialUpdate_BlankIdentityKeepsSheetName(t *testing.T) {
 		},
 	}
 	repo.EXPECT().FetchByID(mock.Anything, created.ID).Return(created, nil).Once()
-	repo.EXPECT().PartialUpdate(mock.Anything, created.ID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+	repo.EXPECT().PartialUpdate(mock.Anything, created.ID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 		_, hasName := update["name"]
 		return !hasName
 	})).Return(int64(1), nil).Once()
@@ -290,7 +290,7 @@ func TestService_PartialUpdate_DiceOnlyKeepsSheetName(t *testing.T) {
 	}
 	expression := "1d20"
 	repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
-	repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(0), mock.MatchedBy(func(update map[string]any) bool {
+	repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, int64(0), mock.MatchedBy(func(update map[string]any) bool {
 		_, hasName := update["name"]
 		return !hasName
 	})).Return(int64(1), nil).Once()
@@ -326,7 +326,7 @@ func TestService_PartialUpdate_KeepsOldFifthSheetWithoutDetails(t *testing.T) {
 		delete(identity, key)
 	}
 	repo.EXPECT().FetchByID(mock.Anything, seeded.ID).Return(seeded, nil).Once()
-	repo.EXPECT().PartialUpdate(mock.Anything, seeded.ID, int64(0), mock.Anything).Return(int64(1), nil).Once()
+	repo.EXPECT().PartialUpdate(mock.Anything, seeded.ID, mock.Anything, int64(0), mock.Anything).Return(int64(1), nil).Once()
 
 	_, err = svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
 		SheetID: seeded.ID,

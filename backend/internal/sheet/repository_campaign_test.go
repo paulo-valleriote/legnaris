@@ -57,7 +57,7 @@ func TestRepository_LinkCampaignCompareAndSet(t *testing.T) {
 			repo := newRepositoryTest(t)
 			seedCampaignSheet(t, repo, campaignSheetS1, campaignOwnerP1, tc.seedLink)
 
-			got, err := repo.LinkCampaign(ctx, campaignSheetS1, tc.expected, campaignLinkA)
+			got, err := repo.LinkCampaign(ctx, campaignSheetS1, campaignOwnerP1, tc.expected, campaignLinkA)
 			require.NoError(t, err)
 			assert.Equal(t, tc.want, got)
 
@@ -73,7 +73,7 @@ func TestRepository_LinkCampaignCompareAndSet(t *testing.T) {
 
 func TestRepository_LinkCampaignMissingSheetIsNotMatched(t *testing.T) {
 	repo := newRepositoryTest(t)
-	got, err := repo.LinkCampaign(context.Background(), "01900000-0000-7000-8000-0000000000ff", nil, campaignLinkA)
+	got, err := repo.LinkCampaign(context.Background(), "01900000-0000-7000-8000-0000000000ff", campaignOwnerP1, nil, campaignLinkA)
 	require.NoError(t, err)
 	assert.False(t, got)
 }
@@ -96,7 +96,7 @@ func TestRepository_ConcurrentLinksNeverLinkOneSheetTwice(t *testing.T) {
 		go func(campaignID string) {
 			defer wg.Done()
 			<-start
-			ok, err := repo.LinkCampaign(ctx, campaignSheetS1, nil, campaignID)
+			ok, err := repo.LinkCampaign(ctx, campaignSheetS1, campaignOwnerP1, nil, campaignID)
 			if err == nil && ok {
 				wins.Add(1)
 			}
@@ -214,8 +214,8 @@ func TestRepository_UpdateLayoutBumpsLayoutVersionOnly(t *testing.T) {
 
 	before, err := repo.FetchByID(ctx, campaignSheetS1)
 	require.NoError(t, err)
-	require.NoError(t, repo.UpdateLayout(ctx, campaignSheetS1, &sheet.Layout{SectionOrder: []string{"stats"}}))
-	require.NoError(t, repo.UpdateLayout(ctx, campaignSheetS1, nil))
+	require.NoError(t, repo.UpdateLayout(ctx, campaignSheetS1, campaignOwnerP1, &sheet.Layout{SectionOrder: []string{"stats"}}))
+	require.NoError(t, repo.UpdateLayout(ctx, campaignSheetS1, campaignOwnerP1, nil))
 
 	after, err := repo.FetchByID(ctx, campaignSheetS1)
 	require.NoError(t, err)

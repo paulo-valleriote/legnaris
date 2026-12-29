@@ -253,7 +253,7 @@ func TestService_ExistingDraftSheetKeepsWorkingOutsideDevelopment(t *testing.T) 
 	repo.EXPECT().FetchByID(mock.Anything, updateSheetID).Return(&sheet.Sheet{
 		ID: updateSheetID, TemplateID: limitTemplateID, OwnerID: ownerUserID, Kind: plan.KindCharacter, Name: "Hero",
 	}, nil).Once()
-	repo.EXPECT().UpdateLayout(mock.Anything, updateSheetID, mock.Anything).Return(nil).Once()
+	repo.EXPECT().UpdateLayout(mock.Anything, updateSheetID, mock.Anything, mock.Anything).Return(nil).Once()
 
 	tmplSvc := lifecycleTemplateService(t, template.StateDraft)
 	svc := sheet.NewService(repo, tmplSvc, limitDAG(t), logger.NewLogger(slog.LevelError), events.NoOp{},

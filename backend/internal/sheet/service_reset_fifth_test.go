@@ -107,7 +107,7 @@ func TestService_Reset_FifthCharacterReplay(t *testing.T) {
 	repo := mocks.NewMockRepository(t)
 	var stored map[string]any
 	repo.EXPECT().FetchByID(ctx, resetSheetID).Return(spent, nil).Once()
-	repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(4), mock.MatchedBy(func(updates map[string]any) bool {
+	repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(4), mock.MatchedBy(func(updates map[string]any) bool {
 		data, ok := updates["data"].(map[string]any)
 		if !ok {
 			return false

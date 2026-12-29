@@ -169,7 +169,7 @@ func TestBuildGenerationWorker_WiresTheConfiguredLLMTimeout(t *testing.T) {
 
 			worker, err := buildGenerationWorker(cfg, nil, jobs,
 				generationmocks.NewMockCatalog(t), llmmocks.NewMockClient(t),
-				generationmocks.NewMockQuota(t), generationmocks.NewMockTransactor(t), nil)
+				generationmocks.NewMockQuota(t), generationmocks.NewMockConsentGate(t), generationmocks.NewMockTransactor(t), nil)
 			require.NoError(t, err)
 
 			require.NoError(t, worker.Process(context.Background(), "job"))
@@ -190,7 +190,7 @@ func TestBuildGenerationWorker_ToolsFlagSetsTheClaimLease(t *testing.T) {
 
 		worker, err := buildGenerationWorker(cfg, nil, jobs,
 			generationmocks.NewMockCatalog(t), llmmocks.NewMockClient(t),
-			generationmocks.NewMockQuota(t), generationmocks.NewMockTransactor(t), nil)
+			generationmocks.NewMockQuota(t), generationmocks.NewMockConsentGate(t), generationmocks.NewMockTransactor(t), nil)
 		require.NoError(t, err)
 
 		require.NoError(t, worker.Process(context.Background(), "job"))
@@ -230,7 +230,7 @@ func TestBuildGenerationWorker_PublishesDomainEventsToTheConfiguredPublisher(t *
 	quota := generationmocks.NewMockQuota(t)
 	quota.EXPECT().RefundDaily(mock.Anything, user, "2026-11-14").Return(nil).Once()
 
-	worker, err := buildGenerationWorker(cfg, nil, jobs, catalog, llmmocks.NewMockClient(t), quota, tx, sink)
+	worker, err := buildGenerationWorker(cfg, nil, jobs, catalog, llmmocks.NewMockClient(t), quota, generationmocks.NewMockConsentGate(t), tx, sink)
 	require.NoError(t, err)
 	require.NoError(t, worker.Process(context.Background(), jobID))
 
@@ -258,7 +258,7 @@ func TestBuildGenerationWorker_RefusesANonPositiveLLMTimeout(t *testing.T) {
 			worker, err := buildGenerationWorker(cfg, nil,
 				generationmocks.NewMockJobStore(t), generationmocks.NewMockCatalog(t),
 				llmmocks.NewMockClient(t), generationmocks.NewMockQuota(t),
-				generationmocks.NewMockTransactor(t), nil)
+				generationmocks.NewMockConsentGate(t), generationmocks.NewMockTransactor(t), nil)
 			require.Error(t, err)
 			assert.Nil(t, worker)
 		})

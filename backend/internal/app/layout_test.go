@@ -270,7 +270,7 @@ func TestErrorMapping_SetLayout(t *testing.T) {
 					Once()
 			}
 			if tc.wantUpdate {
-				mockRepo.EXPECT().UpdateLayout(mock.Anything, sheetStubID, tc.wantLayout).Return(nil).Once()
+				mockRepo.EXPECT().UpdateLayout(mock.Anything, sheetStubID, mock.Anything, tc.wantLayout).Return(nil).Once()
 			}
 
 			rec := doRequest(t, h, tc.method, tc.path, tc.body)

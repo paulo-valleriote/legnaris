@@ -196,7 +196,7 @@ func TestErrorMapping_PatchDice(t *testing.T) {
 			}
 			if tc.wantUpdate {
 				mockRepo.EXPECT().
-					PartialUpdate(mock.Anything, sheetStubID, tc.stored.Version, mock.MatchedBy(func(updates map[string]any) bool {
+					PartialUpdate(mock.Anything, sheetStubID, mock.Anything, tc.stored.Version, mock.MatchedBy(func(updates map[string]any) bool {
 						stored, ok := updates["dice"].(*sheet.Dice)
 						return ok && assert.ObjectsAreEqual(tc.wantStored, stored)
 					})).

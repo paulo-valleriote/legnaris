@@ -98,8 +98,8 @@ func newPatchStoreRepo(t *testing.T, store *patchStore) *mocks.MockRepository {
 	repo.EXPECT().FetchByID(mock.Anything, patchSheetID).RunAndReturn(
 		func(_ context.Context, _ string) (*sheet.Sheet, error) { return store.fetch() },
 	)
-	repo.EXPECT().PartialUpdate(mock.Anything, patchSheetID, mock.Anything, mock.Anything).RunAndReturn(
-		func(_ context.Context, _ string, expectedVersion int64, updates map[string]any) (int64, error) {
+	repo.EXPECT().PartialUpdate(mock.Anything, patchSheetID, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+		func(_ context.Context, _, _ string, expectedVersion int64, updates map[string]any) (int64, error) {
 			return store.compareAndSwap(expectedVersion, updates)
 		},
 	)

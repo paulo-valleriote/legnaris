@@ -102,7 +102,7 @@ func TestFifthCharacterLimitsLeaveUnchangedInvalidValuesAlone(t *testing.T) {
 	t.Run("Edge: a legacy sheet with strength 999 still saves a change to another field", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(mock.Anything, stored.ID).Return(stored, nil).Once()
-		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, int64(1), mock.Anything).Return(int64(2), nil).Once()
+		repo.EXPECT().PartialUpdate(mock.Anything, stored.ID, mock.Anything, int64(1), mock.Anything).Return(int64(2), nil).Once()
 		svc := limitsSheetService(t, repo, dags)
 		_, err := svc.PartialUpdate(context.Background(), sheet.PartialUpdateSheetCommand{
 			SheetID: stored.ID, OwnerID: ownerUserID,

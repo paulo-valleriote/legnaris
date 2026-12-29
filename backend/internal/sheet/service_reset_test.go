@@ -73,7 +73,7 @@ func TestService_Reset(t *testing.T) {
 	t.Run("Happy path: a reset writes once and returns the assigned field", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(7, ownerUserID, "", 5, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(7), mock.MatchedBy(func(updates map[string]any) bool {
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(7), mock.MatchedBy(func(updates map[string]any) bool {
 			data, ok := updates["data"].(map[string]any)
 			if !ok {
 				return false
@@ -139,7 +139,7 @@ func TestService_Reset(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).
 			Return(resetSheet(8, ownerUserID, resetRequestID, 4, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(8), mock.MatchedBy(func(updates map[string]any) bool {
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(8), mock.MatchedBy(func(updates map[string]any) bool {
 			return updates[resetStoreField] == resetRequestID2
 		})).Return(int64(9), nil).Once()
 
@@ -151,7 +151,7 @@ func TestService_Reset(t *testing.T) {
 	t.Run("Edge: nothing to change is still a 200 and stores the request id", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(1, ownerUserID, "", 0, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(1), mock.MatchedBy(func(updates map[string]any) bool {
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(1), mock.MatchedBy(func(updates map[string]any) bool {
 			return updates[resetStoreField] == resetRequestID
 		})).Return(int64(2), nil).Once()
 
@@ -169,7 +169,7 @@ func TestService_Reset(t *testing.T) {
 		}
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(2, ownerUserID, "", 1, items), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(2), mock.Anything).Return(int64(3), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(2), mock.Anything).Return(int64(3), nil).Once()
 
 		effects, err := newResetService(t, repo, events.NoOp{}).Reset(ctx, resetCommand(sheettest.ListActionRestock, resetRequestID))
 		require.NoError(t, err)
@@ -191,7 +191,7 @@ func TestService_Reset(t *testing.T) {
 	t.Run("Edge: a restock of an empty list returns an empty cascade", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(2, ownerUserID, "", 1, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(2), mock.Anything).Return(int64(3), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(2), mock.Anything).Return(int64(3), nil).Once()
 
 		effects, err := newResetService(t, repo, events.NoOp{}).Reset(ctx, resetCommand(sheettest.ListActionRestock, resetRequestID))
 		require.NoError(t, err)
@@ -298,7 +298,7 @@ func TestService_Reset(t *testing.T) {
 	t.Run("Error: a lost version race is 409 CONFLICT with Retry-After 1 second", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(3, ownerUserID, "", 1, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(3), mock.Anything).
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(3), mock.Anything).
 			Return(int64(0), sheeterr.ErrVersionConflict).Once()
 
 		_, err := newResetService(t, repo, events.NoOp{}).Reset(ctx, resetCommand(sheettest.ListActionConsume, resetRequestID))
@@ -321,7 +321,7 @@ func TestService_Reset(t *testing.T) {
 	t.Run("Error: a failed write maps to 500", func(t *testing.T) {
 		repo := mocks.NewMockRepository(t)
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(1, ownerUserID, "", 1, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(1), mock.Anything).Return(int64(0), errors.New("write failed")).Once()
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(1), mock.Anything).Return(int64(0), errors.New("write failed")).Once()
 
 		_, err := newResetService(t, repo, events.NoOp{}).Reset(ctx, resetCommand(sheettest.ListActionConsume, resetRequestID))
 		var appErr *apperr.Error
@@ -359,8 +359,8 @@ func TestService_Reset_Concurrency(t *testing.T) {
 				return snapshot, nil
 			},
 		)
-		repo.EXPECT().PartialUpdate(mock.Anything, resetSheetID, mock.Anything, mock.Anything).RunAndReturn(
-			func(_ context.Context, _ string, expected int64, _ map[string]any) (int64, error) {
+		repo.EXPECT().PartialUpdate(mock.Anything, resetSheetID, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+			func(_ context.Context, _, _ string, expected int64, _ map[string]any) (int64, error) {
 				mu.Lock()
 				defer mu.Unlock()
 				writes++
@@ -428,8 +428,8 @@ func TestService_Reset_Concurrency(t *testing.T) {
 				return snapshot, nil
 			},
 		)
-		repo.EXPECT().PartialUpdate(mock.Anything, resetSheetID, mock.Anything, mock.Anything).RunAndReturn(
-			func(_ context.Context, _ string, expected int64, _ map[string]any) (int64, error) {
+		repo.EXPECT().PartialUpdate(mock.Anything, resetSheetID, mock.Anything, mock.Anything, mock.Anything).RunAndReturn(
+			func(_ context.Context, _, _ string, expected int64, _ map[string]any) (int64, error) {
 				mu.Lock()
 				defer mu.Unlock()
 				writes++
@@ -490,7 +490,7 @@ func TestService_Reset_EmitsSheetUpdated(t *testing.T) {
 		}).Once()
 
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(4, ownerUserID, "", 5, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(4), mock.Anything).Return(int64(5), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(4), mock.Anything).Return(int64(5), nil).Once()
 
 		_, err := newResetService(t, repo, pub).Reset(ctx, resetCommand(sheettest.ListActionConsume, resetRequestID))
 		require.NoError(t, err)
@@ -525,7 +525,7 @@ func TestService_Reset_EmitsSheetUpdated(t *testing.T) {
 		}).Once()
 
 		repo.EXPECT().FetchByID(ctx, resetSheetID).Return(resetSheet(1, ownerUserID, "", 0, map[string]any{}), nil).Once()
-		repo.EXPECT().PartialUpdate(ctx, resetSheetID, int64(1), mock.Anything).Return(int64(2), nil).Once()
+		repo.EXPECT().PartialUpdate(ctx, resetSheetID, mock.Anything, int64(1), mock.Anything).Return(int64(2), nil).Once()
 
 		_, err := newResetService(t, repo, pub).Reset(ctx, resetCommand(sheettest.ListActionConsume, resetRequestID))
 		require.NoError(t, err)

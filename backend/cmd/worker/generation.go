@@ -15,6 +15,7 @@ import (
 	generationamqp "legnaris/backend/internal/generation/amqp"
 	"legnaris/backend/internal/llm"
 	llmfactory "legnaris/backend/internal/llm/factory"
+	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/platform/breaker"
 	"legnaris/backend/internal/quota"
 	"legnaris/backend/internal/sheet/template"
@@ -79,6 +80,7 @@ func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generatio
 		registry,
 		client,
 		quota.NewService(quota.NewMongoStore(mdb), nil),
+		llmconsent.NewStoreGate(llmconsent.NewConsentStore(mdb)),
 		db.NewTransactor(database.Client, nil),
 		eventPublisher,
 	)
@@ -101,6 +103,7 @@ func buildGenerationWorker(
 	catalog generation.Catalog,
 	client llm.Client,
 	quota generation.Quota,
+	consent generation.ConsentGate,
 	tx generation.Transactor,
 	events events.Publisher,
 ) (*generation.Worker, error) {
@@ -110,6 +113,7 @@ func buildGenerationWorker(
 		Client:       client,
 		Breaker:      newGenerationBreaker(cfg, time.Now),
 		Quota:        quota,
+		Consent:      consent,
 		Tx:           tx,
 		Events:       events,
 		LLMTimeout:   cfg.Variables.LLMTimeout,

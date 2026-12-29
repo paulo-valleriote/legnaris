@@ -159,7 +159,7 @@ func TestService_PartialUpdate_EmitsSheetUpdated(t *testing.T) {
 			got := captureEvents(pub)
 
 			repo.EXPECT().FetchByID(ctx, patchSheetID).Return(patchSheet(3, "Aria", 14), nil).Once()
-			repo.EXPECT().PartialUpdate(ctx, patchSheetID, int64(3), mock.Anything).
+			repo.EXPECT().PartialUpdate(ctx, patchSheetID, mock.Anything, int64(3), mock.Anything).
 				Return(int64(4), tc.updateErr).Once()
 
 			cmd := dexterityPatch(18)
@@ -215,7 +215,7 @@ func TestService_SetLayout_EmitsSheetUpdated(t *testing.T) {
 				templateSvc.EXPECT().FetchTemplate(ctx, &template.FetchTemplateByIDCommand{ID: stored.TemplateID}).
 					Return(&tmpl, nil).Once()
 			}
-			repo.EXPECT().UpdateLayout(ctx, fetchSheetID, mock.Anything).Return(tc.updateErr).Once()
+			repo.EXPECT().UpdateLayout(ctx, fetchSheetID, mock.Anything, mock.Anything).Return(tc.updateErr).Once()
 
 			svc := sheet.NewService(repo, templateSvc, sheettest.DAGMap{}, testLog, pub)
 			_, err := svc.SetLayout(ctx, sheet.SetLayoutCommand{SheetID: fetchSheetID, OwnerID: ownerUserID, Layout: tc.layout})
@@ -259,7 +259,7 @@ func TestService_Delete_EmitsSheetDeleted(t *testing.T) {
 
 			repo.EXPECT().FetchByID(ctx, updateSheetID).Return(owned, nil).Once()
 			if tc.wantEvents == 1 || tc.deleteErr != nil {
-				repo.EXPECT().DeleteByID(mock.Anything, updateSheetID).Return(tc.deleteErr).Once()
+				repo.EXPECT().DeleteByID(mock.Anything, updateSheetID, mock.Anything).Return(tc.deleteErr).Once()
 			}
 			if tc.wantEvents == 1 {
 				repo.EXPECT().ReleaseSlot(mock.Anything, ownerUserID, plan.SheetKind("")).Return(nil).Once()

@@ -61,7 +61,7 @@ sequenceDiagram
     A-->>W: 201 {sheet_id} (200 with the same id on repeat)
 ```
 
-`DELETE /me/llm-consent` clears both consent fields, refunds every queued or running reservation and deletes all generation documents for the user in one transaction. A worker whose document disappeared acks and writes nothing.
+`DELETE /me/llm-consent` clears both consent fields, refunds every queued or running reservation and deletes all generation documents for the user in one transaction. A worker whose document disappeared acks and writes nothing. The worker also reads consent before every provider call (first call, transport retry, repair and tool round) and fails closed with `provider_failed`, refunding when the document is still there.
 
 ```mermaid
 stateDiagram-v2

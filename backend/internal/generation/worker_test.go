@@ -44,6 +44,7 @@ type workerFixture struct {
 	catalog *mocks.MockCatalog
 	client  *llmmocks.MockClient
 	quota   *mocks.MockQuota
+	consent *mocks.MockConsentGate
 	tx      *mocks.MockTransactor
 	events  *capturedEvents
 	breaker *breaker.Breaker
@@ -66,6 +67,7 @@ func newWorkerFixtureWithNow(t *testing.T, threshold int, now func() time.Time) 
 	t.Helper()
 	f := newUnrecordedWorkerFixtureWithNow(t, threshold, now)
 	f.jobs.EXPECT().RecordPrompt(mock.Anything, mock.Anything, mock.Anything).Return(nil).Maybe()
+	f.consent.EXPECT().Gate(mock.Anything, userID).Return(nil).Maybe()
 	return f
 }
 
@@ -76,6 +78,7 @@ func newUnrecordedWorkerFixtureWithNow(t *testing.T, threshold int, now func() t
 		catalog: mocks.NewMockCatalog(t),
 		client:  llmmocks.NewMockClient(t),
 		quota:   mocks.NewMockQuota(t),
+		consent: mocks.NewMockConsentGate(t),
 		tx:      mocks.NewMockTransactor(t),
 		events:  &capturedEvents{},
 		breaker: breaker.New(threshold, time.Hour, now),
@@ -88,6 +91,7 @@ func newUnrecordedWorkerFixtureWithNow(t *testing.T, threshold int, now func() t
 		Client:     f.client,
 		Breaker:    f.breaker,
 		Quota:      f.quota,
+		Consent:    f.consent,
 		Tx:         f.tx,
 		Events:     f.events,
 		LLMTimeout: f.timeout,
@@ -108,6 +112,7 @@ func (f *workerFixture) attachObserver(t *testing.T) *mocks.MockWorkerObserver {
 		Client:     f.client,
 		Breaker:    f.breaker,
 		Quota:      f.quota,
+		Consent:    f.consent,
 		Tx:         f.tx,
 		Events:     f.events,
 		LLMTimeout: f.timeout,
@@ -796,7 +801,7 @@ func TestNewWorker(t *testing.T) {
 		f := newWorkerFixture(t, 5)
 		return generation.WorkerDeps{
 			Jobs: f.jobs, Catalog: f.catalog, Client: f.client, Breaker: f.breaker,
-			Quota: f.quota, Tx: f.tx, LLMTimeout: f.timeout, Logger: logger.NewLogger(slog.LevelInfo),
+			Quota: f.quota, Consent: f.consent, Tx: f.tx, LLMTimeout: f.timeout, Logger: logger.NewLogger(slog.LevelInfo),
 		}
 	}
 	tests := []struct {
@@ -808,6 +813,7 @@ func TestNewWorker(t *testing.T) {
 		{name: "Error: a nil client is refused", mutate: func(d *generation.WorkerDeps) { d.Client = nil }},
 		{name: "Error: a nil breaker is refused", mutate: func(d *generation.WorkerDeps) { d.Breaker = nil }},
 		{name: "Error: a nil quota is refused", mutate: func(d *generation.WorkerDeps) { d.Quota = nil }},
+		{name: "Error: a nil consent gate is refused", mutate: func(d *generation.WorkerDeps) { d.Consent = nil }},
 		{name: "Error: a nil transactor is refused", mutate: func(d *generation.WorkerDeps) { d.Tx = nil }},
 		{name: "Error: a nil logger is refused", mutate: func(d *generation.WorkerDeps) { d.Logger = nil }},
 		{name: "Error: a zero LLM timeout is refused", mutate: func(d *generation.WorkerDeps) { d.LLMTimeout = 0 }},

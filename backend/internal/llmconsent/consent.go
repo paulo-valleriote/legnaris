@@ -143,7 +143,23 @@ func (s *service) refundOpen(ctx context.Context, userID string) error {
 }
 
 func (s *service) Gate(ctx context.Context, userID string) error {
-	record, err := s.consents.Fetch(ctx, userID)
+	return gate(ctx, s.consents, userID)
+}
+
+type StoreGate struct {
+	consents ConsentStore
+}
+
+func NewStoreGate(consents ConsentStore) StoreGate {
+	return StoreGate{consents: consents}
+}
+
+func (g StoreGate) Gate(ctx context.Context, userID string) error {
+	return gate(ctx, g.consents, userID)
+}
+
+func gate(ctx context.Context, consents ConsentStore, userID string) error {
+	record, err := consents.Fetch(ctx, userID)
 	if err != nil {
 		return translateUserErr(err)
 	}

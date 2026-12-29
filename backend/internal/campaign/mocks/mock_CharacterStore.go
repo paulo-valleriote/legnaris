@@ -81,9 +81,9 @@ func (_c *MockCharacterStore_FetchByID_Call) RunAndReturn(run func(context.Conte
 	return _c
 }
 
-// LinkCampaign provides a mock function with given fields: ctx, id, expectedCampaignID, campaignID
-func (_m *MockCharacterStore) LinkCampaign(ctx context.Context, id string, expectedCampaignID *string, campaignID string) (bool, error) {
-	ret := _m.Called(ctx, id, expectedCampaignID, campaignID)
+// LinkCampaign provides a mock function with given fields: ctx, id, ownerID, expectedCampaignID, campaignID
+func (_m *MockCharacterStore) LinkCampaign(ctx context.Context, id string, ownerID string, expectedCampaignID *string, campaignID string) (bool, error) {
+	ret := _m.Called(ctx, id, ownerID, expectedCampaignID, campaignID)
 
 	if len(ret) == 0 {
 		panic("no return value specified for LinkCampaign")
@@ -91,17 +91,17 @@ func (_m *MockCharacterStore) LinkCampaign(ctx context.Context, id string, expec
 
 	var r0 bool
 	var r1 error
-	if rf, ok := ret.Get(0).(func(context.Context, string, *string, string) (bool, error)); ok {
-		return rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, *string, string) (bool, error)); ok {
+		return rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	}
-	if rf, ok := ret.Get(0).(func(context.Context, string, *string, string) bool); ok {
-		r0 = rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(0).(func(context.Context, string, string, *string, string) bool); ok {
+		r0 = rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	} else {
 		r0 = ret.Get(0).(bool)
 	}
 
-	if rf, ok := ret.Get(1).(func(context.Context, string, *string, string) error); ok {
-		r1 = rf(ctx, id, expectedCampaignID, campaignID)
+	if rf, ok := ret.Get(1).(func(context.Context, string, string, *string, string) error); ok {
+		r1 = rf(ctx, id, ownerID, expectedCampaignID, campaignID)
 	} else {
 		r1 = ret.Error(1)
 	}
@@ -117,15 +117,16 @@ type MockCharacterStore_LinkCampaign_Call struct {
 // LinkCampaign is a helper method to define mock.On call
 //   - ctx context.Context
 //   - id string
+//   - ownerID string
 //   - expectedCampaignID *string
 //   - campaignID string
-func (_e *MockCharacterStore_Expecter) LinkCampaign(ctx interface{}, id interface{}, expectedCampaignID interface{}, campaignID interface{}) *MockCharacterStore_LinkCampaign_Call {
-	return &MockCharacterStore_LinkCampaign_Call{Call: _e.mock.On("LinkCampaign", ctx, id, expectedCampaignID, campaignID)}
+func (_e *MockCharacterStore_Expecter) LinkCampaign(ctx interface{}, id interface{}, ownerID interface{}, expectedCampaignID interface{}, campaignID interface{}) *MockCharacterStore_LinkCampaign_Call {
+	return &MockCharacterStore_LinkCampaign_Call{Call: _e.mock.On("LinkCampaign", ctx, id, ownerID, expectedCampaignID, campaignID)}
 }
 
-func (_c *MockCharacterStore_LinkCampaign_Call) Run(run func(ctx context.Context, id string, expectedCampaignID *string, campaignID string)) *MockCharacterStore_LinkCampaign_Call {
+func (_c *MockCharacterStore_LinkCampaign_Call) Run(run func(ctx context.Context, id string, ownerID string, expectedCampaignID *string, campaignID string)) *MockCharacterStore_LinkCampaign_Call {
 	_c.Call.Run(func(args mock.Arguments) {
-		run(args[0].(context.Context), args[1].(string), args[2].(*string), args[3].(string))
+		run(args[0].(context.Context), args[1].(string), args[2].(string), args[3].(*string), args[4].(string))
 	})
 	return _c
 }
@@ -135,7 +136,7 @@ func (_c *MockCharacterStore_LinkCampaign_Call) Return(_a0 bool, _a1 error) *Moc
 	return _c
 }
 
-func (_c *MockCharacterStore_LinkCampaign_Call) RunAndReturn(run func(context.Context, string, *string, string) (bool, error)) *MockCharacterStore_LinkCampaign_Call {
+func (_c *MockCharacterStore_LinkCampaign_Call) RunAndReturn(run func(context.Context, string, string, *string, string) (bool, error)) *MockCharacterStore_LinkCampaign_Call {
 	_c.Call.Return(run)
 	return _c
 }
