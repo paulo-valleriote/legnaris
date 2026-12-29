@@ -1,6 +1,7 @@
 package app_test
 
 import (
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -47,6 +48,45 @@ func TestRouterPublicAuthGuards(t *testing.T) {
 			h.ServeHTTP(rec, req)
 
 			assert.Equal(t, tc.want, rec.Code, rec.Body.String())
+		})
+	}
+}
+
+type wiringCountingReader struct {
+	reader io.Reader
+	read   int
+}
+
+func (r *wiringCountingReader) Read(p []byte) (int, error) {
+	n, err := r.reader.Read(p)
+	r.read += n
+	return n, err
+}
+
+func TestRouterPublicAuthBodiesAreNotFullyRead(t *testing.T) {
+	h, _ := newWiringRouterWithEnv(t, nil)
+
+	tests := []struct {
+		name string
+		path string
+	}{
+		{name: "Error: login stops reading at the cap", path: "/auth/login"},
+		{name: "Error: register stops reading at the cap", path: "/auth/register"},
+		{name: "Error: forgot-password stops reading at the cap", path: "/auth/password/forgot"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			body := &wiringCountingReader{reader: strings.NewReader(strings.Repeat("x", 4<<20))}
+			req := httptest.NewRequestWithContext(t.Context(), http.MethodPost, tc.path, body)
+			req.RemoteAddr = "198.51.100.10:4000"
+			req.Header.Set("Content-Type", "application/json")
+
+			rec := httptest.NewRecorder()
+			h.ServeHTTP(rec, req)
+
+			assert.Equal(t, http.StatusRequestEntityTooLarge, rec.Code, rec.Body.String())
+			assert.LessOrEqual(t, body.read, 16<<10+1)
 		})
 	}
 }

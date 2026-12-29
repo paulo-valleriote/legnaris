@@ -339,6 +339,7 @@ Accounts are deterministic (`lt-seed-<n>@loadtest.local`, see
 (80 req/min per user, 30 auth attempts/min per IP, 10 login attempts/min per
 account) would refuse this traffic, so **on a throwaway environment only** raise
 `AUTH_RATE_LIMIT_ATTEMPTS`, `AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS`,
+`AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`,
 `SESSION_RATE_LIMIT_ATTEMPTS`, `USER_RATE_LIMIT_ATTEMPTS` and
 `PUBLIC_RATE_LIMIT_ATTEMPTS`. A laptop run shares CPU with k6, the API and
 MongoDB: trust capacity numbers only from the `deploy` stack.
@@ -352,7 +353,7 @@ Grafana), start the stack with the limits lifted and fire the test from a second
 terminal:
 
 ```bash
-export AUTH_RATE_LIMIT_ATTEMPTS=100000 AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS=100000 SESSION_RATE_LIMIT_ATTEMPTS=100000 USER_RATE_LIMIT_ATTEMPTS=1000000 PUBLIC_RATE_LIMIT_ATTEMPTS=1000000
+export AUTH_RATE_LIMIT_ATTEMPTS=100000 AUTH_ACCOUNT_RATE_LIMIT_ATTEMPTS=100000 AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS=100000 SESSION_RATE_LIMIT_ATTEMPTS=100000 USER_RATE_LIMIT_ATTEMPTS=1000000 PUBLIC_RATE_LIMIT_ATTEMPTS=1000000
 make dev
 make loadtest    # second terminal; default 100 req/s, 2 minutes, 50 users
 ```
