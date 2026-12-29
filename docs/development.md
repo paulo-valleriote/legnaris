@@ -152,21 +152,27 @@ responsive layout and the auth flows. One spec at a time:
 
 ## CI and local hooks
 
-Every pull request runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml):
+Every pull request runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
+and [`.github/workflows/pr-policy.yml`](../.github/workflows/pr-policy.yml):
 
 | Job | What it does |
 | --- | --- |
 | `changes` | Path filter: decides whether the Go, web or image suites are needed |
 | `context-docs` | Fails a mapped change that does not update its `context/*.md` file |
+| `pr-title` | Fails a title without an `LGN-<number>` key |
+| `tests-required` | Fails a changed package or web source without a test change |
 | `go-lint` | golangci-lint, `go mod tidy -diff`, `docker compose config`, shellcheck |
 | `go-race` | `go test -race` against a MongoDB replica set |
 | `web-quality` | Format check, ESLint, type-check, Vitest with coverage gates, build |
 | `web-e2e` | Playwright/Chromium browser suite |
 | `images-build` | Builds the app, web and broker images without pushing |
-| `gate` | The only required check; fails when any suite that ran failed |
+| `gate` | Required; fails unless every suite the diff needs ran and passed |
+| `policy-gate` | Required; aggregates `context-docs`, `pr-title` and `tests-required` |
 
-Branch protection on `main` requires only `gate`, which always runs, so a
-skipped suite counts as passed instead of leaving a required check pending.
+The ruleset on `main` must require `gate` and `policy-gate`. Both always run, so
+a skipped suite never leaves a required check pending. They carry those names
+only for a pull request into `main`: after retargeting one to `main`, push or
+close and reopen it so `gate` is reported.
 
 Two more workflows run outside pull requests:
 [`.github/workflows/ci-images.yml`](../.github/workflows/ci-images.yml) publishes
@@ -181,6 +187,14 @@ remain.
 Local: `make setup` points `core.hooksPath` at `.githooks/`, whose `pre-commit`
 formats staged Go and web files and re-stages them. The spec lint scripts under
 `scripts/` (`check_*.py`) no longer run in CI.
+
+Claude Code: a session starts by listing the local checks that cannot run, such
+as a missing `golangci-lint` or a skipped `make setup`. The committed rules deny
+file-tool reads of dotenv files, but a script can still open one. To close that
+gap, install `bubblewrap` and `socat` (Linux and WSL2) and run `/sandbox` in
+Claude Code: sandboxed commands then honour the same rules. The sandbox is a
+per-machine choice, because MongoDB drivers ignore its network proxy and the
+integration tests then need to run outside it.
 
 ## Web client
 

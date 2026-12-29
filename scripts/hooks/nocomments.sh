@@ -6,6 +6,16 @@ file_path=""
 
 if command -v jq >/dev/null 2>&1; then
   file_path=$(printf '%s' "$payload" | jq -r '.tool_input.file_path // empty' || true)
+elif command -v python3 >/dev/null 2>&1; then
+  file_path=$(printf '%s' "$payload" | python3 -c 'import json, sys
+try:
+    data = json.load(sys.stdin)
+except Exception:
+    raise SystemExit(0)
+value = data.get("tool_input") if isinstance(data, dict) else None
+path = value.get("file_path") if isinstance(value, dict) else None
+if isinstance(path, str):
+    sys.stdout.write(path)' || true)
 elif command -v node >/dev/null 2>&1; then
   file_path=$(printf '%s' "$payload" | node -e 'let s="";process.stdin.on("data",c=>s+=c).on("end",()=>{try{const j=JSON.parse(s);process.stdout.write((j.tool_input&&j.tool_input.file_path)||"")}catch{}})' || true)
 fi
