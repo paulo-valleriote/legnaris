@@ -23,7 +23,17 @@ jobs:
     permissions:
       contents: read
       pull-requests: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
     steps:
+      - name: Assume high until classified
+        run: |
+          gh api --method POST "$LABELS" -f "labels[]=risk:high" --silent
+          present=$(gh api "$LABELS" --jq '.[].name')
+          if grep -qx 'risk:low' <<< "$present"; then
+            gh api --method DELETE "$LABELS/risk:low" --silent
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -33,15 +43,12 @@ jobs:
           cache: false
       - name: Label from the changed files
         env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
-          NUMBER: ${{ github.event.pull_request.number }}
+          FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
         run: |
-          gh api --paginate "repos/$REPOSITORY/pulls/$NUMBER/files" --jq '.[] | {filename, previous_filename, status, deletions} | @json' > "$RUNNER_TEMP/files"
+          gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json' > "$RUNNER_TEMP/files"
           go run ./scripts/ci/cmd/risk-label < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/risk"
           cat "$RUNNER_TEMP/risk" >> "$GITHUB_STEP_SUMMARY"
-          label=$(head -n 1 "$RUNNER_TEMP/risk")
-          gh api --method POST "repos/$REPOSITORY/issues/$NUMBER/labels" -f "labels[]=$label" --silent
-          for other in $(gh api "repos/$REPOSITORY/issues/$NUMBER/labels" --jq ".[].name | select(startswith(\"risk:\") and . != \"$label\")"); do
-            gh api --method DELETE "repos/$REPOSITORY/issues/$NUMBER/labels/$other" --silent
-          done
+          if [[ "$(head -n 1 "$RUNNER_TEMP/risk")" == "risk:low" ]]; then
+            gh api --method POST "$LABELS" -f "labels[]=risk:low" --silent
+            gh api --method DELETE "$LABELS/risk:high" --silent
+          fi

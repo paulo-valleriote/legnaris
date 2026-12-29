@@ -24,10 +24,19 @@ func TestRiskWorkflow(t *testing.T) {
 		{name: "Edge: the pull request is never checked out", check: func(t *testing.T) {
 			assert.NotContains(t, string(raw), "pull_request.head")
 			for _, step := range job.Steps {
+				if step.Uses != "" {
+					assert.Regexp(t, `^actions/(checkout|setup-go)@[0-9a-f]{40}$`, step.Uses)
+				}
+				assert.NotRegexp(t, `\b(git|checkout|clone)\b`, step.Run)
 				assert.NotContains(t, step.With, "ref")
 				assert.NotContains(t, step.With, "repository")
 				assert.NotContains(t, step.Run, "${{")
 			}
+		}},
+		{name: "Edge: a run that stops early leaves the pull request at high", check: func(t *testing.T) {
+			require.NotEmpty(t, job.Steps)
+			assert.Empty(t, job.Steps[0].Uses)
+			assert.Contains(t, job.Steps[0].Run, "labels[]=risk:high")
 		}},
 		{name: "Edge: the only write permission is on pull requests", check: func(t *testing.T) {
 			assert.Empty(t, doc.Permissions)

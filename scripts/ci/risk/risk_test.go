@@ -33,6 +33,17 @@ func TestAssess(t *testing.T) {
 		"the classifier":         "scripts/ci/risk/risk.go",
 		"the classifier command": "scripts/ci/cmd/risk-label/main.go",
 		"the classifier run":     ".github/workflows/risk.yml",
+		"licences controller":    "backend/internal/app/licenses.go",
+		"admin billing actions":  "backend/internal/admin/service.go",
+		"plan limits":            "backend/internal/sheet/limits.go",
+		"route guards":           "backend/internal/app/router.go",
+		"origin check":           "backend/internal/app/origin.go",
+		"CSRF in web":            "web/src/api/csrf.ts",
+		"session transport":      "web/src/api/authenticated_transport.ts",
+		"consent revocation":     "web/src/account/account_screen.tsx",
+		"a CI check":             "backend/cmd/testnames/main.go",
+		"security scan rules":    ".zap/rules.tsv",
+		"web scripts":            "web/package.json",
 	}
 	for area, file := range high {
 		t.Run("Happy path: high for "+area, func(t *testing.T) {
@@ -55,6 +66,7 @@ func TestAssess(t *testing.T) {
 		{"Edge: removed test data", []risk.File{{Filename: "testdata/dice/vectors.json", Deletions: 2}}, risk.High},
 		{"Edge: removed empty test file", []risk.File{{Filename: "web/src/test/a.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: test renamed to source", []risk.File{{Filename: "web/src/sheet/a.ts", PreviousFilename: "web/src/test/a.ts", Deletions: 3}}, risk.High},
+		{"Edge: test file disabled by a rename", []risk.File{{Filename: "backend/internal/dice/a_test.go.disabled", PreviousFilename: "backend/internal/dice/a_test.go", Status: "renamed"}}, risk.High},
 		{"Edge: added test lines only", []risk.File{{Filename: "backend/internal/dice/a_test.go", Status: "added"}}, risk.Low},
 		{"Edge: removed source lines", []risk.File{{Filename: "backend/internal/dice/a.go", Deletions: 900}}, risk.Low},
 		{"Edge: context document of a sensitive area", changed("context/billing.md"), risk.Low},

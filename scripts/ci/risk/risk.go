@@ -22,8 +22,10 @@ type File struct {
 }
 
 var areaWords = []string{
-	"accountdeletion", "auth", "authentication", "authorization", "billing", "consent", "deletion",
-	"jwt", "licence", "license", "llmconsent", "plan", "plans", "quota", "session", "sessions", "stripe",
+	"accountdeletion", "admin", "auth", "authenticated", "authentication", "authorization", "billing",
+	"consent", "csrf", "deletion", "jwt", "licence", "licences", "license", "licenses", "limiters",
+	"limits", "llmconsent", "middleware", "origin", "plan", "plans", "quota", "ratelimit", "session",
+	"sessions", "stripe",
 }
 
 var listWords = []string{"allowlist", "denylist"}
@@ -32,6 +34,8 @@ var guardedTrees = []string{
 	".claude/", ".githooks/", ".github/", "deploy/", "scripts/",
 	"backend/cmd/context-check/", "backend/cmd/markdown-check/", "backend/cmd/nocomments/",
 	"backend/internal/contextdocs/", "backend/shared/db/", "backend/tools/rules/", "web/docker-entrypoint.d/",
+	".zap/", "backend/cmd/english-check/", "backend/cmd/testnames/", "backend/internal/app/router.go",
+	"web/lighthouserc.json", "web/package.json", "web/playwright.config.ts", "web/src/account/", "web/vite.config.ts",
 }
 
 var guardedNames = []string{
@@ -59,6 +63,9 @@ func Assess(files []File) (string, []string) {
 }
 
 func reasonFor(f File) string {
+	if f.PreviousFilename != "" && isTest(f.PreviousFilename) && !isTest(f.Filename) {
+		return fmt.Sprintf("%s stops being a test file", f.PreviousFilename)
+	}
 	for _, p := range []string{f.Filename, f.PreviousFilename} {
 		if p == "" {
 			continue
