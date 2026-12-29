@@ -40,7 +40,8 @@ func bash(t *testing.T, env []string, args ...string) (string, error) {
 func devEnv(t *testing.T, root string, env ...string) (map[string]string, error) {
 	t.Helper()
 	output, err := bash(t, env, "-c", `. "$1/scripts/dev-env.sh"; dev_env "$1" || exit 1
-for key in MONGO_CONTAINER RABBIT_CONTAINER MONGO_KEYFILE_VOLUME API_PORT WEB_PORT MONGO_PORT RABBIT_PORT EMAIL_RELAY_METRICS_ADDR EMAIL_WORKER_METRICS_ADDR; do printf '%s=%s\n' "$key" "${!key:-}"; done`, "_", root)
+for key in MONGO_CONTAINER RABBIT_CONTAINER MONGO_KEYFILE_VOLUME API_PORT WEB_PORT MONGO_PORT RABBIT_PORT; do printf '%s=%s\n' "$key" "${!key:-}"; done
+for key in EMAIL_RELAY_METRICS_ADDR EMAIL_WORKER_METRICS_ADDR; do printf '%s=%s\n' "$key" "$(printenv "$key")"; done`, "_", root)
 	values := map[string]string{}
 	for _, line := range strings.Split(strings.TrimSpace(output), "\n") {
 		key, value, _ := strings.Cut(line, "=")

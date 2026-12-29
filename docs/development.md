@@ -132,7 +132,8 @@ copy removes only its own containers and volume.
 - Cookies on `localhost` ignore the port: in one browser profile, signing in to
   one copy replaces the session of the other. Use a second profile or a private
   window.
-- `make dev-db` and `make dev-observability` are not per copy.
+- `make dev-db` and `make dev-observability` are not per copy. `make loadtest`
+  and `make loadtest-seed` target port 8080: in a worktree, pass `BASE_URL`.
 - Two copies can draw the same ports (about 1 chance in 89); the second then
   fails to start, and `DEV_INSTANCE` picks another set.
 
