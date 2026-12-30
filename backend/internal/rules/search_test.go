@@ -1,6 +1,7 @@
 package rules_test
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -111,6 +112,32 @@ func TestEvaluate(t *testing.T) {
 	for _, score := range scores {
 		assert.Equal(t, 1, score.Hits, "Edge: the fifth result counts and the sixth does not")
 		assert.Equal(t, []string{"f"}, score.Missed)
+	}
+}
+
+func TestEvaluateStopsOnError(t *testing.T) {
+	down := errors.New("model down")
+	for _, test := range []struct {
+		name  string
+		after int
+	}{
+		{"Error: the first question fails", 0},
+		{"Error: a later question fails", 1},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			asked := 0
+			search := func(string) ([]rules.Hit, error) {
+				if asked++; asked > test.after {
+					return nil, down
+				}
+				return nil, nil
+			}
+
+			scores, err := rules.Evaluate(search, []rules.Intent{{EntryID: "a", English: "x", Portuguese: "y"}})
+
+			require.ErrorIs(t, err, down)
+			assert.Empty(t, scores)
+		})
 	}
 }
 

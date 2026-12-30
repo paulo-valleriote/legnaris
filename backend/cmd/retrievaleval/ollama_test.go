@@ -7,11 +7,14 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+
+	"legnaris/backend/internal/rules"
 )
 
 func server(t *testing.T, broken string) string {
@@ -26,20 +29,33 @@ func server(t *testing.T, broken string) string {
 			return
 		}
 		body, _ := io.ReadAll(r.Body)
-		count := strings.Count(string(body), "title: ")
-		if count == 0 {
-			count = 1
+		sent := string(body)
+		assert.Contains(t, sent, `"truncate":false`)
+		assert.Contains(t, sent, `"num_gpu":0`)
+		if broken == "question" && strings.Contains(sent, "task: search result | query: ") {
+			http.Error(w, "boom", http.StatusInternalServerError)
+			return
 		}
+		count := max(1, strings.Count(sent, "title: "))
 		_, _ = io.WriteString(w, `{"embeddings":[`+strings.TrimSuffix(strings.Repeat("[1,0],", count), ",")+`]}`)
 	}))
 	t.Cleanup(s.Close)
 	return s.URL
 }
 
+func first(t *testing.T) string {
+	t.Helper()
+	corpus, err := rules.Load()
+	require.NoError(t, err)
+	passages := slices.Clone(corpus.Passages)
+	slices.SortFunc(passages, func(a, b rules.Passage) int { return strings.Compare(a.ID, b.ID) })
+	return passages[0].EntryID
+}
+
 func TestEmbeddings(t *testing.T) {
 	dir := t.TempDir()
 	intents := filepath.Join(dir, "intents.json")
-	require.NoError(t, os.WriteFile(intents, []byte(`[{"entry_id":"spell/fireball","en":"Fireball","pt":"qqqq"}]`), 0o600))
+	require.NoError(t, os.WriteFile(intents, []byte(`[{"entry_id":"spell/fireball","en":"Fireball","pt":"qqqq"},{"entry_id":"`+first(t)+`","en":"qqqq","pt":"qqqq"}]`), 0o600))
 	o := options{intents: intents, vectors: filepath.Join(dir, "vectors.bin"), model: "m", url: server(t, ""), build: true}
 	require.NoError(t, run(context.Background(), o, &strings.Builder{}))
 	o.build, o.embeddings = false, true
@@ -49,7 +65,7 @@ func TestEmbeddings(t *testing.T) {
 
 		require.NoError(t, run(context.Background(), o, &out))
 
-		for _, want := range []string{"text en:", "text pt:", "embeddings en:", "embeddings pt:", "combined en:", "combined pt:", "m: 5 MB loaded", "median"} {
+		for _, want := range []string{"text en: 1/2", "text pt: 0/2", "embeddings en: 1/2", "embeddings pt: 1/2", "combined en: 2/2", "combined pt: 1/2", "m: 5 MB loaded", "median"} {
 			assert.Contains(t, out.String(), want)
 		}
 	})
@@ -59,6 +75,7 @@ func TestEmbeddings(t *testing.T) {
 		change func(*options)
 	}{
 		{"Error: the model fails to embed", func(o *options) { o.url = server(t, "/api/embed") }},
+		{"Error: the model fails on a question after the warm up", func(o *options) { o.url = server(t, "question") }},
 		{"Error: the model list fails", func(o *options) { o.url = server(t, "/api/tags") }},
 		{"Error: the memory report fails", func(o *options) { o.url = server(t, "/api/ps") }},
 		{"Error: the model is not pulled", func(o *options) { o.model = "other" }},

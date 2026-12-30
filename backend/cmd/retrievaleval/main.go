@@ -25,7 +25,7 @@ type options struct {
 func main() {
 	var o options
 	flag.StringVar(&o.intents, "intents", "evals/retrieval/intents.json", "player intents to measure the search with")
-	flag.StringVar(&o.vectors, "vectors", "backend/internal/rules/data/vectors.bin", "passage vectors, not committed")
+	flag.StringVar(&o.vectors, "vectors", "backend/internal/rules/data/vectors.bin", "passage vectors")
 	flag.StringVar(&o.url, "ollama", "http://localhost:11434", "Ollama address")
 	flag.StringVar(&o.model, "model", "embeddinggemma:300m", "Ollama embedding model")
 	flag.BoolVar(&o.build, "build", false, "compute the passage vectors and exit")
@@ -75,7 +75,7 @@ func build(ctx context.Context, model *ollama, passages []rules.Passage, path st
 	for batch := range slices.Chunk(passages, batchSize) {
 		inputs := make([]string, len(batch))
 		for i, passage := range batch {
-			inputs[i] = "title: " + passage.Name + " | text: " + passage.Text
+			inputs[i] = rules.PassageInput(passage)
 		}
 		embedded, err := model.embed(ctx, inputs)
 		if err != nil {
@@ -114,7 +114,7 @@ func compare(ctx context.Context, model *ollama, passages []rules.Passage, index
 	found := map[string][]rules.Hit{}
 	semantic := func(question string) ([]rules.Hit, error) {
 		started := time.Now()
-		embedded, err := model.embed(ctx, []string{"task: search result | query: " + question})
+		embedded, err := model.embed(ctx, []string{rules.QuestionInput(question)})
 		if err != nil {
 			return nil, err
 		}

@@ -28,10 +28,18 @@ type VectorIndex struct {
 	vectors  [][]float32
 }
 
+func PassageInput(passage Passage) string {
+	return "title: " + passage.Name + " | text: " + passage.Text
+}
+
+func QuestionInput(question string) string {
+	return "task: search result | query: " + question
+}
+
 func Fingerprint(passages []Passage) string {
 	hash := sha256.New()
 	for _, passage := range passages {
-		_, _ = fmt.Fprintf(hash, "%q %q %q\n", passage.ID, passage.Name, passage.Text)
+		_, _ = fmt.Fprintf(hash, "%q %q\n", passage.ID, PassageInput(passage))
 	}
 	return hex.EncodeToString(hash.Sum(nil))
 }

@@ -69,7 +69,7 @@ Baseline, measured 2026-12-30 on the 42 intents the owner approved: English 16/4
 `make eval-embeddings` computes one vector per passage with `embeddinggemma:300m` on a local Ollama, then scores text search, embeddings and both on the same intents. It needs `ollama pull embeddinggemma:300m` once, forces CPU and adds no Go module. `make eval-retrieval` stays text only and needs no model.
 
 - Passages are embedded as `title: <name> | text: <text>` and questions as `task: search result | query: <question>`; input over the model limit is an error, not cut.
-- Vectors are committed in `backend/internal/rules/data/vectors.bin`; a test fails when they no longer match the passages, and `make eval-embeddings` regenerates them. Its header records the model, its digest, the dimensions and a fingerprint of the passages; a mismatch is refused. A model failure fails the eval.
+- Vectors are committed in `backend/internal/rules/data/vectors.bin`; a test fails when they no longer match the passages, and `make eval-embeddings` regenerates them. Its header records the model, its digest, the dimensions and a fingerprint of the passage inputs, prefix included; a mismatch is refused. A model failure fails the eval.
 - `rules.Fuse` combines the first 50 text and embedding results by reciprocal rank fusion with k = 60.
 
 Measured 2026-12-30 on the same 42 intents, first 5 results. Model, prefixes, depth and k were fixed before measuring.
