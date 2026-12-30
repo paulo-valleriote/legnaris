@@ -63,7 +63,6 @@ type Worker struct {
 	events   events.Publisher
 	lease    time.Duration
 	budget   time.Duration
-	calls    int
 	tools    bool
 	now      func() time.Time
 	backoff  time.Duration
@@ -108,7 +107,6 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		events:   eventPublisher(deps.Events),
 		lease:    LeaseDurationForCalls(deps.LLMTimeout, calls),
 		budget:   jobBudgetForCalls(deps.LLMTimeout, calls),
-		calls:    calls,
 		tools:    deps.ToolsEnabled,
 		now:      now,
 		backoff:  TransportBackoff,
@@ -218,7 +216,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		DAG:       dag,
 		Call:      w.providerCall(doc.UserID, meta.PromptVersion),
 		Tools:     tools,
-		Budget:    newCallBudget(w.calls),
+		Budget:    NewCharacterBudget(w.tools),
 		Report:    w.reportAttempt(ctx, doc, &meta, true),
 	})
 	if err != nil {

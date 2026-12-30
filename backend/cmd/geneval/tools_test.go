@@ -170,3 +170,54 @@ func readTrace(t *testing.T, path string) []traceEntry {
 	}
 	return entries
 }
+
+func TestDraftCharacterCallBudgetFollowsTheTools(t *testing.T) {
+	tmpl, dag, err := loadTemplate("fifth_character_v1")
+	require.NoError(t, err)
+	usage := llm.Usage{CostUSD: ptrFloat(0.001)}
+	round := fakeResult{resp: llm.Response{Usage: usage, ToolCalls: []llm.ToolCall{{ID: "1", Name: generation.ToolLookupCatalog, Arguments: json.RawMessage(`{"classe":"Fighter"}`)}}}}
+	invalid := fakeResult{resp: llm.Response{Output: []byte("not json"), Usage: usage}}
+	transient := fakeResult{resp: llm.Response{Usage: usage}, err: llm.ErrTransient}
+	cases := []struct {
+		name      string
+		tools     bool
+		results   []fakeResult
+		wantCalls int
+	}{
+		{name: "Edge: tools on, two rounds and two repairs use five calls", tools: true, results: []fakeResult{round, round, invalid, invalid, invalid, invalid}, wantCalls: 5},
+		{name: "Edge: tools off, a transient retry and the repairs stop at three calls", results: []fakeResult{transient, invalid, invalid, invalid}, wantCalls: 3},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			dir := t.TempDir()
+			client := &fakeClient{results: testCase.results}
+			_, err := draftCharacter(context.Background(), client, tmpl, dag, "a veteran city guard", 7, filepath.Join(dir, "ledger.jsonl"), "v1", "probe/model", 1.0, filepath.Join(dir, "trace.jsonl"), "abc123", evalMode{tools: testCase.tools})
+			require.ErrorIs(t, err, generation.ErrInvalidOutput)
+			assert.Len(t, client.requests, testCase.wantCalls)
+		})
+	}
+}
+
+func TestGenerateWithRetryRetriesALocalTransientError(t *testing.T) {
+	t.Run("Edge: an empty completion without a cost is retried for a local model", func(t *testing.T) {
+		client := &fakeClient{results: []fakeResult{{err: llm.ErrTransient}, {resp: llm.Response{Output: []byte("{}")}}}}
+		entry := traceEntry{}
+		_, err := generateWithRetry(context.Background(), client, llm.Request{}, filepath.Join(t.TempDir(), "cost.jsonl"), "v1", localModelAlias, 1.0, "", true, 0, &entry, generation.NewCallBudget())
+		require.NoError(t, err)
+		assert.Len(t, client.requests, 2)
+	})
+}
+
+func TestTraceSummaryKeepsAnInterruptedToolRunApart(t *testing.T) {
+	t.Run("Edge: a run killed after a tool round does not absorb the next concept", func(t *testing.T) {
+		path := filepath.Join(t.TempDir(), "trace.jsonl")
+		require.NoError(t, recordTrace(path, traceEntry{Kind: "character", Concept: "first", Attempt: 1, Status: traceStatusToolRound}))
+		require.NoError(t, recordTrace(path, traceEntry{Kind: "character", Concept: "second", Attempt: 1, Status: traceStatusSuccess, FinishReason: "stop"}))
+
+		summary, err := summarizeTraces([]string{path})
+
+		require.NoError(t, err)
+		assert.Equal(t, 2, summary["character"].Cases)
+		assert.Equal(t, 1, summary["character"].MaxCalls)
+	})
+}
