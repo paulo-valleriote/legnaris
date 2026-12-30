@@ -12,6 +12,7 @@ type Retriever struct {
 	Text    *Index
 	Vectors *VectorIndex
 	Embed   func(ctx context.Context, question string) ([]float32, error)
+	Digest  func(ctx context.Context) (string, error)
 }
 
 type Retrieval struct {
@@ -32,8 +33,15 @@ func (retriever Retriever) Retrieve(ctx context.Context, question string, limit 
 }
 
 func (retriever Retriever) semantic(ctx context.Context, question string, limit int) ([]Hit, error) {
-	if retriever.Vectors == nil || retriever.Embed == nil {
+	if retriever.Vectors == nil || retriever.Embed == nil || retriever.Digest == nil {
 		return nil, errNoEmbeddings
+	}
+	digest, err := retriever.Digest(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("read model digest: %w", err)
+	}
+	if digest != retriever.Vectors.digest {
+		return nil, fmt.Errorf("model %q is not the build of the vectors", digest)
 	}
 	vector, err := retriever.Embed(ctx, QuestionInput(question))
 	if err != nil {

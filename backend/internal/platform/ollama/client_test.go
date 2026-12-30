@@ -60,25 +60,21 @@ func TestRetrieverFallback(t *testing.T) {
 	passages := []rules.Passage{{ID: "a", Name: "Frost", Text: "cold"}}
 	raw, err := rules.EncodeVectors("m", "built", passages, [][]float32{{1, 0}})
 	require.NoError(t, err)
+	vectors, err := rules.DecodeVectors(raw, "m", "built", passages)
+	require.NoError(t, err)
+	const built = `{"models":[{"name":"m","digest":"built"}],"embeddings":[[1,0]]}`
 	for _, test := range []struct {
-		name, url, digest string
-		fallback          bool
+		name, url string
+		fallback  bool
 	}{
-		{"Happy path: the model ranks the passages", server(t, http.StatusOK, `{"embeddings":[[1,0]]}`), "built", false},
-		{"Error: the model fails", server(t, http.StatusInternalServerError, "boom"), "built", true},
-		{"Error: the model times out", stuck(t), "built", true},
-		{"Error: the model has another digest", server(t, http.StatusOK, `{"models":[{"name":"m","digest":"other"}]}`), "", true},
+		{"Happy path: the model ranks the passages", server(t, http.StatusOK, built), false},
+		{"Error: the model fails", server(t, http.StatusInternalServerError, "boom"), true},
+		{"Error: the model times out", stuck(t), true},
+		{"Error: the model has another digest", server(t, http.StatusOK, `{"models":[{"name":"m","digest":"other"}],"embeddings":[[1,0]]}`), true},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			client := ollama.New(test.url, "m", 100*time.Millisecond)
-			digest := test.digest
-			if digest == "" {
-				digest, err = client.Digest(context.Background())
-				require.NoError(t, err)
-			}
-			vectors, err := rules.DecodeVectors(raw, "m", digest, passages)
-			assert.Equal(t, test.digest == "", err != nil, "%v", err)
-			retriever := rules.Retriever{Text: rules.NewIndex(passages), Vectors: vectors, Embed: client.Embed}
+			retriever := rules.Retriever{Text: rules.NewIndex(passages), Vectors: vectors, Embed: client.Embed, Digest: client.Digest}
 
 			got := retriever.Retrieve(context.Background(), "frost", 1)
 
