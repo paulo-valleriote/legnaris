@@ -19,15 +19,20 @@ const DOCUMENT = JSON.stringify({
 interface ImportsScript {
   readonly client: ReturnType<typeof createApiClient>;
   readonly imports: string[];
+  ownedReads(): number;
   answer(response: HttpResponse | (() => Promise<HttpResponse>)): void;
 }
 
 function scriptedImports(initial: HttpResponse | (() => Promise<HttpResponse>)): ImportsScript {
   const imports: string[] = [];
+  let ownedReads = 0;
   let answer: HttpResponse | (() => Promise<HttpResponse>) = initial;
 
   const transport: Transport = (request) => {
     const path = apiPath(request.url);
+    if (path.startsWith('/sheets/owned')) {
+      ownedReads += 1;
+    }
 
     if (request.method === 'POST' && path === '/sheets/import') {
       imports.push(request.body ?? '');
@@ -52,6 +57,7 @@ function scriptedImports(initial: HttpResponse | (() => Promise<HttpResponse>)):
   return {
     client: createApiClient({ baseUrl: BASE_URL, transport }),
     imports,
+    ownedReads: () => ownedReads,
     answer: (response) => {
       answer = response;
     },
@@ -101,6 +107,17 @@ describe('catalog import action (LGN-451)', () => {
       expect(screen.getByTestId('location-pathname')).toHaveTextContent(`/sheets/${SHEET_ID}`),
     );
     expect(screen.queryByRole('dialog', { name: message('import.importedTitle') })).toBeNull();
+  });
+
+  it('Edge: a successful import reads the owned lists again', async () => {
+    const script = scriptedImports(successOutcome(sheetPayload(), 201));
+    const { user, input } = await openImport(script);
+    const before = script.ownedReads();
+
+    await user.upload(input, jsonFile(DOCUMENT));
+    await user.click(await screen.findByRole('button', { name: message('import.submit') }));
+
+    await vi.waitFor(() => expect(script.ownedReads()).toBeGreaterThan(before));
   });
 
   it('Happy path: the import confirmation can go to the sheet list instead', async () => {

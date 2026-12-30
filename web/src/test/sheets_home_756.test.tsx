@@ -37,6 +37,7 @@ interface Options {
   readonly used?: number;
   readonly templates?: HttpResponse;
   readonly create?: HttpResponse;
+  readonly pending?: boolean;
 }
 
 function setup(options: Options = {}) {
@@ -46,6 +47,9 @@ function setup(options: Options = {}) {
     const url = new URL(request.url);
     const path = url.pathname.replace(/^\/v1(?=\/)/, '');
     if (request.method === 'POST' && path === '/sheets') {
+      if (options.pending === true) {
+        return new Promise<HttpResponse>(() => undefined);
+      }
       return Promise.resolve(
         options.create ?? successOutcome(sheet('new-1', 'character', 'Vex'), 201),
       );
@@ -104,6 +108,16 @@ describe('the Sheets home start card and last edited character (LGN-756)', () =>
 
     expect(creates()).toHaveLength(0);
     expect(screen.getByRole('link', { name: message('common.seePlans') })).toBeVisible();
+  });
+
+  it('Edge: a create in flight locks change template', async () => {
+    const { user } = setup({ pending: true });
+
+    await user.type(await nameField(), 'Vex{Enter}');
+
+    expect(
+      screen.getByRole('button', { name: message('sheets.startChangeTemplate') }),
+    ).toHaveAttribute('aria-disabled', 'true');
   });
 
   it('Edge: the Free plan marks generation and offers the upgrade instead of leaving', async () => {

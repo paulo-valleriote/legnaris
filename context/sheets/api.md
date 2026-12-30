@@ -122,7 +122,7 @@ envelope.
 validates the envelope, schema version (only 1), the available Template, the accepted kind, the name, the
 data through the create DAG, and the optional layout and dice, then reserves the kind slot; timestamps,
 `exported_at`, and any owner or campaign in the file are ignored, derived values are recalculated, and the
-external name wins over the name leaf. The Sheets header offers `Import JSON`, which opens a dialog with a
+external name wins over the name leaf. The Sheets screen offers `Import JSON` (under the list, the empty state or a failed load), which opens a dialog with a
 `.json` file field: the 1 MiB cap, the extension and the JSON syntax are checked before the request, the
 chosen name and size are shown, and on success the dialog stays with a confirmation carrying the sheet name and two ways out, `Open the sheet` and `Go to my sheets` (nothing pending, nothing auto-opened). A rejection keeps the dialog with its
 own copy per code: `INVALID_JSON`, `INVALID_REQUEST`, `SHEET_IMPORT_SCHEMA_UNSUPPORTED` (naming the file

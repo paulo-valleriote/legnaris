@@ -154,7 +154,7 @@ export function StartCard({ onChangeTemplate }: StartCardProps) {
           </Button>
           <p className="lg-sheets__template">
             <span>{template.name}</span>
-            <Button variant="ghost" size="sm" onClick={onChangeTemplate}>
+            <Button variant="ghost" size="sm" disabled={creating} onClick={onChangeTemplate}>
               {message('sheets.startChangeTemplate')}
             </Button>
           </p>
