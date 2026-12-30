@@ -165,9 +165,9 @@ resolved client address. There is no update or delete path; boot indexes
   whole-tree checks (context map, MongoDB URIs, English, gitleaks) and
   `backend/cmd/markdown-check`: `context/markdown-allowlist.txt`, and 20 KB per
   context or design doc (`context/size-allowlist.txt`, exact sizes). It backs the
-  `Write`/`Edit`/`MultiEdit` hook (list only). Its `go-lint` job also runs every hook test suite under
-  `scripts/hooks/`, including the session check that reports missing local
-  tools. Its path filters
+  `Write`/`Edit`/`MultiEdit` hook (list only). Its `go-lint` job runs every hook test suite in `scripts/hooks/`,
+  such as the local tools check and the screen recording reminder.
+  Its path filters
   include the files each suite reads from outside its own tree. That covers `proof.yml`
   and `risk.yml`, whose permission tests live under `scripts/ci/gate`, and
   `DESIGN.md` with `docs/design/`, which the web design test reads.
