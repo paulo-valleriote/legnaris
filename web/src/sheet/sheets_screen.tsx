@@ -4,7 +4,7 @@ import { AdSlot } from '../ads/ad_slot';
 import { PendingGenerationNotice } from '../generate/pending_generation_notice';
 import { UpgradeDialog } from '../generate/upgrade_dialog';
 import { ImportSheetDialog } from '../catalog/import_sheet_dialog';
-import { SRD_PATH } from '../app/routes';
+import { DEMO_PATH, SRD_PATH } from '../app/routes';
 import { useQueries, useQueryClient } from '@tanstack/react-query';
 import type { OwnedSheet } from '../api/models/sheet';
 import { SHEET_KINDS } from '../api/models/plan';
@@ -23,11 +23,13 @@ import {
 import { message, messageWith } from '../l10n/strings';
 import type { MessageKey } from '../l10n/strings';
 import { Button } from '../ui/button';
-import { ChevronRightIcon, TrashIcon } from '../ui/icons';
+import { ChevronRightIcon } from '../ui/icons';
 import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
-import { EmptyState, ErrorState, LoadingState } from '../ui/state';
+import { ErrorState, LoadingState } from '../ui/state';
 import { NewSheetDialog } from './new_sheet_dialog';
+import { SheetMoreMenu } from './sheet_more_menu';
+import { StartCard } from './start_card';
 import './sheet.css';
 import './sheets.css';
 
@@ -56,6 +58,30 @@ function rowMeta(templateName: string, summary: string | undefined): string {
   return trimmed === ''
     ? templateName
     : `${templateName}${message('catalog.templateNoticeSeparator')}${trimmed}`;
+}
+
+function editedOn(updatedAt: string): string {
+  const date = new Date(updatedAt);
+  if (Number.isNaN(date.getTime())) {
+    return updatedAt;
+  }
+  return new Intl.DateTimeFormat('en', {
+    month: 'short',
+    day: 'numeric',
+    year: date.getFullYear() === new Date().getFullYear() ? undefined : 'numeric',
+  }).format(date);
+}
+
+function RowMenu({ sheet, onDelete }: { sheet: OwnedSheet; onDelete: () => void }) {
+  return (
+    <SheetMoreMenu
+      label={messageWith('sheets.moreFor', { name: sheet.name })}
+      busy={false}
+      actions={[
+        { id: 'delete', label: message('sheet.ownDelete'), disabled: false, onSelect: onDelete },
+      ]}
+    />
+  );
 }
 
 interface DeleteDialogProps {
@@ -182,6 +208,27 @@ export function SheetsScreen() {
     }
   };
 
+  const loaded = !loading && failure === undefined;
+  const empty = loaded && total === 0;
+  const lastCharacter = groups.find((group) => group.kind === 'character')?.sheets[0];
+
+  const askDelete = (sheet: OwnedSheet) => {
+    setDeleteError(undefined);
+    setPendingDelete(sheet);
+  };
+
+  const metaOf = (sheet: OwnedSheet) =>
+    rowMeta(templateNames.get(sheet.templateId) ?? sheet.templateId, sheet.summary);
+
+  const importButton = (
+    <Button
+      variant="ghost"
+      className="lg-sheets__import"
+      label={message('catalog.import')}
+      onClick={() => setImportOpen(true)}
+    />
+  );
+
   const openNewSheet = () => {
     setSearchParams((current) => {
       const next = new URLSearchParams(current);
@@ -201,27 +248,19 @@ export function SheetsScreen() {
     );
   };
 
-  const newSheetButton = (variant: 'primary' | 'secondary') => (
-    <Button variant={variant} label={message('sheets.newSheet')} onClick={openNewSheet} />
-  );
-
   return (
     <section
-      className="lg-sheet"
+      className="lg-sheet lg-sheets"
       aria-label={message('sheet.ownListTitle')}
       data-testid="sheets-screen"
     >
       <PageHeader
         title={message('sheet.ownListTitle')}
+        className={empty ? 'lg-visually-hidden' : undefined}
         actions={
-          <>
-            <Button
-              variant="secondary"
-              label={message('catalog.import')}
-              onClick={() => setImportOpen(true)}
-            />
-            {newSheetButton('primary')}
-          </>
+          loading || empty ? undefined : (
+            <Button variant="secondary" label={message('sheets.newSheet')} onClick={openNewSheet} />
+          )
         }
       />
       <div className="lg-sheets__notice">
@@ -238,69 +277,94 @@ export function SheetsScreen() {
           }}
         />
       ) : null}
-      {!loading && failure === undefined && total === 0 ? (
-        <div data-testid="sheets-empty">
-          <EmptyState
-            message={message('sheet.ownListEmpty')}
-            action={newSheetButton('secondary')}
-          />
+      {empty ? (
+        <div className="lg-sheets__empty" data-testid="sheets-empty">
+          <StartCard onChangeTemplate={openNewSheet} />
+          <div className="lg-sheets__links">
+            {importButton}
+            <Link className="lg-sheets__link" to={DEMO_PATH}>
+              {message('sheets.startDemo')}
+            </Link>
+          </div>
         </div>
       ) : null}
-      {!loading && failure === undefined && total > 0 ? (
+      {!loading && failure !== undefined ? (
+        <div className="lg-sheets__links lg-sheets__links--center">{importButton}</div>
+      ) : null}
+      {loaded && total > 0 ? (
         <div className="lg-sheets__groups">
-          {groups.map((group) => (
+          {lastCharacter === undefined ? null : (
             <section
-              key={group.kind}
-              className="lg-sheets__group"
-              aria-labelledby={`sheets-${group.kind}`}
+              className="lg-sheets__card lg-sheets__resume"
+              aria-label={message('sheets.lastEditedLabel')}
             >
-              <div className="lg-sheets__group-head">
-                <h2 className="lg-sheets__group-title" id={`sheets-${group.kind}`}>
-                  {message(GROUP_TITLES[group.kind])}
-                </h2>
-                {countCopy(planSheets?.[group.kind]) === undefined ? null : (
-                  <span className="lg-sheets__count">{countCopy(planSheets?.[group.kind])}</span>
+              <div className="lg-sheets__resume-head">
+                <span className="lg-sheets__meta">
+                  {messageWith('sheets.lastEdited', { date: editedOn(lastCharacter.updatedAt) })}
+                </span>
+                <RowMenu sheet={lastCharacter} onDelete={() => askDelete(lastCharacter)} />
+              </div>
+              <div className="lg-sheets__text">
+                <span className="lg-sheets__card-title">{lastCharacter.name}</span>
+                <span className="lg-sheets__meta">{metaOf(lastCharacter)}</span>
+                {groups.some((g) => g.kind === 'character' && g.sheets.length > 1) ||
+                countCopy(planSheets?.character) === undefined ? null : (
+                  <span className="lg-sheets__count">{countCopy(planSheets?.character)}</span>
                 )}
               </div>
-              <ul className="lg-sheets__list">
-                {group.sheets.map((sheet) => (
-                  <li className="lg-sheets__row" key={sheet.id}>
-                    <Button
-                      variant="row"
-                      className="lg-sheets__open"
-                      label={sheet.name}
-                      to={`/sheets/${encodeURIComponent(sheet.id)}`}
-                      trailingIcon={<ChevronRightIcon />}
-                    >
-                      <span className="lg-sheets__text">
-                        <span className="lg-sheets__name">{sheet.name}</span>
-                        <span className="lg-sheets__meta">
-                          {rowMeta(
-                            templateNames.get(sheet.templateId) ?? sheet.templateId,
-                            sheet.summary,
-                          )}
-                        </span>
-                      </span>
-                    </Button>
-                    <Button
-                      className="lg-sheets__delete"
-                      variant="ghost"
-                      size="sm"
-                      icon={<TrashIcon />}
-                      onClick={() => {
-                        setDeleteError(undefined);
-                        setPendingDelete(sheet);
-                      }}
-                    >
-                      <span className="lg-visually-hidden">
-                        {messageWith('sheet.ownDeleteLabel', { name: sheet.name })}
-                      </span>
-                    </Button>
-                  </li>
-                ))}
-              </ul>
+              <Button
+                className="lg-sheets__resume-open"
+                name={messageWith('sheets.openNamed', { name: lastCharacter.name })}
+                to={`/sheets/${encodeURIComponent(lastCharacter.id)}`}
+              >
+                {message('sheet.ownOpen')}
+              </Button>
             </section>
-          ))}
+          )}
+          {groups.map((group) => {
+            const listed = group.sheets.filter((sheet) => sheet !== lastCharacter);
+            if (listed.length === 0) {
+              return null;
+            }
+            return (
+              <section
+                key={group.kind}
+                className="lg-sheets__group"
+                aria-labelledby={`sheets-${group.kind}`}
+              >
+                <div className="lg-sheets__group-head">
+                  <h2 className="lg-sheets__group-title" id={`sheets-${group.kind}`}>
+                    {message(GROUP_TITLES[group.kind])}
+                  </h2>
+                  {countCopy(planSheets?.[group.kind]) === undefined ? null : (
+                    <span className="lg-sheets__count">{countCopy(planSheets?.[group.kind])}</span>
+                  )}
+                </div>
+                <ul className="lg-sheets__list">
+                  {listed.map((sheet) => (
+                    <li className="lg-sheets__row" key={sheet.id}>
+                      <Button
+                        variant="row"
+                        className="lg-sheets__open"
+                        label={sheet.name}
+                        to={`/sheets/${encodeURIComponent(sheet.id)}`}
+                        trailingIcon={<ChevronRightIcon />}
+                      >
+                        <span className="lg-sheets__text">
+                          <span className="lg-sheets__name">{sheet.name}</span>
+                          <span className="lg-sheets__meta">{metaOf(sheet)}</span>
+                        </span>
+                      </Button>
+                      <div className="lg-sheets__menu">
+                        <RowMenu sheet={sheet} onDelete={() => askDelete(sheet)} />
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+          <div className="lg-sheets__links lg-sheets__links--center">{importButton}</div>
         </div>
       ) : null}
       <AdSlot surface="catalog" />

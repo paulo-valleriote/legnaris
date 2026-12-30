@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
@@ -16,9 +16,12 @@ export interface SheetMoreMenuProps {
   readonly actions: readonly SheetMenuAction[];
   readonly busy: boolean;
   readonly extraItems?: ReactNode;
+  readonly label?: string;
 }
 
-export function SheetMoreMenu({ actions, busy, extraItems }: SheetMoreMenuProps) {
+export function SheetMoreMenu({ actions, busy, extraItems, label }: SheetMoreMenuProps) {
+  const menuId = useId();
+  const name = label ?? message('sheet.more');
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const itemRefs = useRef<Array<HTMLButtonElement | null>>([]);
@@ -117,10 +120,13 @@ export function SheetMoreMenu({ actions, busy, extraItems }: SheetMoreMenuProps)
         variant="ghost"
         size="sm"
         icon={<MoreIcon />}
-        name={message('sheet.more')}
+        name={name}
+        {...(label === undefined
+          ? {}
+          : { children: <span className="lg-visually-hidden">{label}</span> })}
         ariaHasPopup="menu"
         ariaExpanded={open}
-        ariaControls="sheet-more-menu"
+        ariaControls={menuId}
         disabled={busy}
         loading={busy}
         onClick={() => setOpen((value) => !value)}
@@ -128,9 +134,9 @@ export function SheetMoreMenu({ actions, busy, extraItems }: SheetMoreMenuProps)
       {open ? (
         <div
           className="lg-sheet__more-menu"
-          id="sheet-more-menu"
+          id={menuId}
           role="menu"
-          aria-label={message('sheet.more')}
+          aria-label={name}
           tabIndex={-1}
           onKeyDown={navigate}
           onClick={(event) => {

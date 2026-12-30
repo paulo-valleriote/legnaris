@@ -35,6 +35,14 @@ const NPC: Fixture = {
   summary: 'CR 1/4',
 };
 
+const LATEST: Fixture = {
+  id: 'c-latest',
+  name: 'Brannor Flint',
+  kind: 'character',
+  templateId: 'dnd5e',
+  summary: 'Fighter 5',
+};
+
 function wire(sheet: Fixture) {
   return {
     id: sheet.id,
@@ -95,7 +103,7 @@ function asOutcome(value: HttpResponse | Record<string, unknown>): HttpResponse 
 }
 
 function scripted(options: ScriptOptions = {}) {
-  const sheets = options.sheets ?? [CHARACTER, NPC];
+  const sheets = options.sheets ?? [LATEST, CHARACTER, NPC];
   const requests: HttpRequest[] = [];
   const transport: Transport = (request) => {
     requests.push(request);
@@ -152,18 +160,11 @@ function group(kind: 'character' | 'npc' | 'enemy') {
 }
 
 describe('the Sheets home groups and plan count (LGN-681)', () => {
-  it('Edge: an empty list shows the empty state with New sheet and no groups', async () => {
+  it('Edge: an empty list shows the empty state and no groups', async () => {
     const script = scripted({ sheets: [], plan: planWith({ character: { used: 0, limit: 1 } }) });
     renderApp('/sheets', { client: script.client });
 
-    expect(await screen.findByTestId('sheets-empty')).toHaveTextContent(
-      message('sheet.ownListEmpty'),
-    );
-    expect(
-      within(screen.getByTestId('sheets-empty')).getByRole('button', {
-        name: message('sheets.newSheet'),
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-empty')).toBeInTheDocument();
     expect(screen.queryByRole('region', { name: message('sheet.ownCharacters') })).toBeNull();
     expect(screen.queryByText(/of 1/)).toBeNull();
   });
@@ -188,7 +189,7 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
 
   it('Edge: an empty summary drops the separator and keeps the template name', async () => {
     const script = scripted({
-      sheets: [{ ...CHARACTER, summary: '' }],
+      sheets: [LATEST, { ...CHARACTER, summary: '' }],
       plan: planWith({ character: { used: 1, limit: 1 } }),
     });
     renderApp('/sheets', { client: script.client });
@@ -200,7 +201,7 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
 
   it('Edge: an absent summary shows only the template name', async () => {
     const script = scripted({
-      sheets: [{ ...CHARACTER, summary: undefined }],
+      sheets: [LATEST, { ...CHARACTER, summary: undefined }],
       plan: planWith({ character: { used: 1, limit: 1 } }),
     });
     renderApp('/sheets', { client: script.client });
@@ -212,6 +213,7 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
 
   it('Edge: an unknown template falls back to its id and is fetched once per distinct id', async () => {
     const retired: Fixture[] = [
+      { ...LATEST, templateId: 'fantasy_v1' },
       { ...CHARACTER, id: 'c-1', templateId: 'fantasy_v1' },
       { ...CHARACTER, id: 'c-2', templateId: 'fantasy_v1', name: 'Second' },
     ];
@@ -243,7 +245,7 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
 
   it('Edge: a non-positive limit shows a plain sheet count, never "of 0"', async () => {
     const script = scripted({
-      sheets: [CHARACTER, { ...CHARACTER, id: 'c-2', name: 'Second' }],
+      sheets: [LATEST, CHARACTER, { ...CHARACTER, id: 'c-2', name: 'Second' }],
       plan: planWith({ character: { used: 2, limit: 0 } }),
     });
     renderApp('/sheets', { client: script.client });
@@ -253,11 +255,18 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
     expect(characters).not.toHaveTextContent(/of 0/);
   });
 
-  it('Edge: a single sheet in a non-positive limit group reads as one sheet', async () => {
-    const script = scripted({ plan: planWith({ character: { used: 1, limit: 0 } }) });
+  it('Edge: a single character shows the count on the last edited block', async () => {
+    const script = scripted({
+      sheets: [CHARACTER],
+      plan: planWith({ character: { used: 1, limit: 0 } }),
+    });
     renderApp('/sheets', { client: script.client });
 
-    expect(await within(await findGroup('character')).findByText('1 sheet')).toBeVisible();
+    const resume = await screen.findByRole('region', {
+      name: message('sheets.lastEditedLabel'),
+    });
+    expect(await within(resume).findByText('1 sheet')).toBeVisible();
+    expect(screen.queryByRole('region', { name: message('sheet.ownCharacters') })).toBeNull();
   });
 
   it('Edge: a kind missing from the plan shows no count', async () => {
@@ -296,9 +305,10 @@ describe('the Sheets home groups and plan count (LGN-681)', () => {
 
     await user.click(
       await screen.findByRole('button', {
-        name: messageWith('sheet.ownDeleteLabel', { name: CHARACTER.name }),
+        name: messageWith('sheets.moreFor', { name: CHARACTER.name }),
       }),
     );
+    await user.click(screen.getByRole('menuitem', { name: message('sheet.ownDelete') }));
     const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
     const before = script.planReads();
     await user.click(

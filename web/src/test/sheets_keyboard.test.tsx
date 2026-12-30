@@ -27,6 +27,16 @@ const TEMPLATES: readonly TemplateSummary[] = [
   },
 ];
 
+const OWNED = {
+  id: 'c-1',
+  template_id: 'dnd5e',
+  kind: 'character',
+  name: 'Brenna',
+  data: {},
+  created_at: '2026-10-01T10:00:00Z',
+  updated_at: '2026-10-05T10:00:00Z',
+};
+
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
@@ -54,7 +64,8 @@ function scripted() {
       );
     }
     if (path === '/sheets/owned') {
-      return Promise.resolve(successOutcome([]));
+      const isCharacter = new URL(request.url).searchParams.get('kind') === 'character';
+      return Promise.resolve(successOutcome(isCharacter ? [OWNED] : []));
     }
     return Promise.resolve(errorOutcome('NOT_FOUND', 'missing', 404));
   };

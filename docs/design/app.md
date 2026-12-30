@@ -20,7 +20,16 @@ route, dialog, portaled panel or control carries its own colour for this world.
   kind (Characters, NPCs, Enemies). The group heading is `--lg-type-15` semibold in the text colour,
   with the plan count (`2 of 10`) right-aligned in muted text; the row name is `--lg-type-15`
   semibold and its template and summary line is `--lg-type-13` muted. The trailing arrow
-  and the accent mark hover and focus only.
+  and the accent mark hover and focus only. A row ends in a "More actions" menu that holds Delete, so
+  no destructive control sits under a thumb.
+- **Sheets home.** With no sheets, a column centred on both axes (`--lg-size-narrow-max`, no card) asks
+  "Who are you playing?" at `--lg-type-30`, and the `Sheets` title stays for screen readers only: the sheet name, `Create sheet` as the one accent action, `Generate with AI` as a
+  secondary action (marked `Pro` on the Free plan), and the default template with `change template`.
+  `Import JSON` and the demo link sit under it, and the header has no `New sheet`. The screen footer
+  stays at the bottom of the page in every state. With sheets, the
+  most recently updated character leads in a card with its edit date and `Open sheet`, and is not
+  repeated in the list; NPCs and enemies never appear there. The header `New sheet` is secondary and
+  `Import JSON` follows the list.
 - **Navigation.** The current item sits on the raised layer with the accent on its icon; the
   accent fill is reserved for actions.
 - **Browser chrome.** The shell paints `theme-color` in the stage ground, like the landing. The web

@@ -45,7 +45,7 @@ test.describe('sheets accessibility', () => {
     await page.goto('/sheets');
 
     await expect(page.getByRole('heading', { name: 'Sheets' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'New sheet' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who are you playing?' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
@@ -210,9 +210,10 @@ test.describe('new sheet Back navigation', () => {
     await page.route(/\/sheets\/owned\?kind=/, (route) => route.fulfill({ json: { data: [] } }));
 
     await page.goto('/sheets');
-    await page.getByRole('button', { name: 'New sheet' }).first().click();
-    await page.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
-    await page.getByRole('button', { name: 'Create sheet' }).click();
+    await page.getByRole('button', { name: 'change template' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New sheet' });
+    await dialog.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
+    await dialog.getByRole('button', { name: 'Create sheet' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/sheets/${SHEET_ID}$`));
     await page.goBack();

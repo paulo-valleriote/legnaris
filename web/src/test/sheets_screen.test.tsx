@@ -59,6 +59,13 @@ function kindOf(request: HttpRequest): string | null {
   return path === '/sheets/owned' ? url.searchParams.get('kind') : null;
 }
 
+async function chooseDelete(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(
+    await screen.findByRole('button', { name: messageWith('sheets.moreFor', { name }) }),
+  );
+  await user.click(screen.getByRole('menuitem', { name: message('sheet.ownDelete') }));
+}
+
 function scripted(
   sheets: readonly SheetFixture[] = SHEETS,
   deleteResponse: HttpResponse = { status: 204, body: '' },
@@ -95,22 +102,21 @@ describe('the Sheets destination (LGN-547)', () => {
       await screen.findByRole('heading', { level: 1, name: message('sheet.ownListTitle') }),
     ).toBeInTheDocument();
     await screen.findByText('Brenna');
+    const resume = screen.getByRole('region', { name: message('sheets.lastEditedLabel') });
+    expect(resume).toHaveTextContent('Brenna');
     const characters = screen.getByRole('region', {
       name: message('sheet.ownCharacters'),
     });
-    const names = within(characters)
-      .getAllByRole('link')
-      .map((button) => button.getAttribute('aria-label') ?? '');
-    expect(names.filter((name) => name === 'Aragorn' || name === 'Brenna')).toEqual([
-      'Brenna',
-      'Aragorn',
-    ]);
+    expect(within(characters).getByRole('link', { name: 'Aragorn' })).toBeInTheDocument();
+    expect(within(characters).queryByText('Brenna')).toBeNull();
     expect(screen.getByRole('region', { name: message('sheet.ownNpcs') })).toHaveTextContent(
       'Goblin',
     );
     expect(screen.queryByRole('region', { name: message('sheet.ownEnemies') })).toBeNull();
 
-    await user.click(screen.getByRole('link', { name: 'Brenna' }));
+    await user.click(
+      screen.getByRole('link', { name: messageWith('sheets.openNamed', { name: 'Brenna' }) }),
+    );
     await waitFor(() =>
       expect(screen.getByTestId('location-pathname')).toHaveTextContent('/sheets/c-brenna'),
     );
@@ -125,18 +131,13 @@ describe('the Sheets destination (LGN-547)', () => {
     expect(screen.queryByTestId('sheet-screen')).toBeNull();
   });
 
-  it('Edge: no sheets shows the empty state', async () => {
+  it('Edge: no sheets shows the start card and no header New sheet', async () => {
     const script = scripted([]);
     renderApp('/sheets', { client: script.client });
 
-    expect(await screen.findByTestId('sheets-empty')).toHaveTextContent(
-      message('sheet.ownListEmpty'),
-    );
-    expect(
-      within(screen.getByTestId('sheets-empty')).getByRole('button', {
-        name: message('sheets.newSheet'),
-      }),
-    ).toBeInTheDocument();
+    expect(await screen.findByTestId('sheets-empty')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: message('sheets.newSheet') })).toBeNull();
+    expect(screen.queryByRole('region', { name: message('sheets.lastEditedLabel') })).toBeNull();
   });
 
   it('Error: a failed list shows the copy and a retry that reads again', async () => {
@@ -157,7 +158,7 @@ describe('the Sheets destination (LGN-547)', () => {
     online = true;
     await user.click(screen.getByRole('button', { name: message('common.retry') }));
 
-    expect(await screen.findByRole('link', { name: 'Brenna' })).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: 'Aragorn' })).toBeInTheDocument();
   });
 
   it('Edge: deleting a row confirms, sends one delete and refreshes the lists', async () => {
@@ -165,11 +166,7 @@ describe('the Sheets destination (LGN-547)', () => {
     const user = userEvent.setup();
     renderApp('/sheets', { client: script.client });
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: messageWith('sheet.ownDeleteLabel', { name: 'Brenna' }),
-      }),
-    );
+    await chooseDelete(user, 'Brenna');
     const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
     expect(dialog).toHaveTextContent('Brenna');
     expect(within(dialog).getByRole('button', { name: message('sheet.ownCancel') })).toHaveFocus();
@@ -194,11 +191,7 @@ describe('the Sheets destination (LGN-547)', () => {
     const user = userEvent.setup();
     renderApp('/sheets', { client: script.client });
 
-    await user.click(
-      await screen.findByRole('button', {
-        name: messageWith('sheet.ownDeleteLabel', { name: 'Brenna' }),
-      }),
-    );
+    await chooseDelete(user, 'Brenna');
     const dialog = screen.getByRole('dialog', { name: message('sheet.ownDeleteTitle') });
     await user.click(
       within(dialog).getByRole('button', { name: message('sheet.ownDeleteConfirm') }),
@@ -209,10 +202,12 @@ describe('the Sheets destination (LGN-547)', () => {
     );
     expect(
       screen.getByRole('button', {
-        name: message('sheet.ownDeleteLabel').replace('{name}', 'Brenna'),
+        name: messageWith('sheets.moreFor', { name: 'Brenna' }),
       }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Brenna' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', { name: message('sheets.lastEditedLabel') }),
+    ).toHaveTextContent('Brenna');
   });
 });
 
@@ -259,21 +254,7 @@ describe('the Sheets header, New sheet modal and footer', () => {
     expect(screen.queryByRole('dialog', { name: message('sheet.dialogTitle') })).toBeNull();
   });
 
-  it('Edge: the empty list action opens the same modal', async () => {
-    const script = scripted([]);
-    const user = userEvent.setup();
-    renderApp('/sheets', { client: script.client });
-
-    await user.click(
-      within(await screen.findByTestId('sheets-empty')).getByRole('button', {
-        name: message('sheets.newSheet'),
-      }),
-    );
-
-    expect(await screen.findByRole('dialog', { name: message('sheet.dialogTitle') })).toBeVisible();
-  });
-
-  it('Happy path: Import JSON opens the import dialog from the Sheets header', async () => {
+  it('Happy path: Import JSON opens the import dialog from the link below the list', async () => {
     const script = scripted();
     const user = userEvent.setup();
     renderApp('/sheets', { client: script.client });
