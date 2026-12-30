@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -23,6 +24,7 @@ func TestRetrieve(t *testing.T) {
 	answers := func(vector []float32, err error) func(context.Context, string) ([]float32, error) {
 		return func(context.Context, string) ([]float32, error) { return vector, err }
 	}
+	built := func(context.Context) (string, error) { return "digest", nil }
 	for _, test := range []struct {
 		name      string
 		retriever rules.Retriever
@@ -30,13 +32,14 @@ func TestRetrieve(t *testing.T) {
 		want      []string
 		fallback  bool
 	}{
-		{"Happy path: the embeddings rank the passages", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"a", "b"}, false},
-		{"Error: a failing model falls back to text search", rules.Retriever{Text: text, Vectors: vectors, Embed: answers(nil, down)}, "frost", []string{"c"}, true},
-		{"Error: a vector of another size falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1}, nil)}, "frost", []string{"c"}, true},
-		{"Edge: no vectors falls back", rules.Retriever{Text: text, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"c"}, true},
+		{"Happy path: the embeddings rank the passages", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: built}, "frost", []string{"a", "b"}, false},
+		{"Error: a failing model falls back to text search", rules.Retriever{Text: text, Vectors: vectors, Embed: answers(nil, down), Digest: built}, "frost", []string{"c"}, true},
+		{"Error: a vector of another size falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1}, nil), Digest: built}, "frost", []string{"c"}, true},
+		{"Edge: no vectors falls back", rules.Retriever{Text: text, Embed: answers([]float32{1, 0}, nil), Digest: built}, "frost", []string{"c"}, true},
 		{"Edge: no model falls back", rules.Retriever{Text: text, Vectors: vectors}, "frost", []string{"c"}, true},
-		{"Edge: a question with no word asks nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, " ?! ", nil, false},
-		{"Edge: words past the length cap ask nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, strings.Repeat(" ", 2000) + "frost", nil, false},
+		{"Edge: no digest check falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"c"}, true},
+		{"Edge: a question with no word asks nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: built}, " ?! ", nil, false},
+		{"Edge: words past the length cap ask nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: built}, strings.Repeat(" ", 2000) + "frost", nil, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := test.retriever.Retrieve(context.Background(), test.question, 2)
@@ -46,16 +49,52 @@ func TestRetrieve(t *testing.T) {
 		})
 	}
 
-	t.Run("Edge: a long question is cut before the model", func(t *testing.T) {
+	t.Run("Edge: the digest is read on every question", func(t *testing.T) {
+		live, failure := "digest", down
+		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: func(context.Context) (string, error) {
+			return live, failure
+		}}
+		semantic := func() bool { return retriever.Retrieve(context.Background(), "frost", 2).Fallback == nil }
+
+		assert.False(t, semantic(), "the model is down")
+		failure = nil
+		assert.True(t, semantic(), "the model came up")
+		live = "other"
+		assert.False(t, semantic(), "the model was replaced")
+	})
+
+	t.Run("Edge: the digest and the vector share one deadline", func(t *testing.T) {
+		var deadlines []time.Time
+		seen := func(ctx context.Context) {
+			deadline, ok := ctx.Deadline()
+			require.True(t, ok)
+			assert.LessOrEqual(t, time.Until(deadline), rules.QuestionTimeout)
+			deadlines = append(deadlines, deadline)
+		}
+		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: func(ctx context.Context, _ string) ([]float32, error) {
+			seen(ctx)
+			return []float32{1, 0}, nil
+		}, Digest: func(ctx context.Context) (string, error) {
+			seen(ctx)
+			return "digest", nil
+		}}
+
+		retriever.Retrieve(context.Background(), "frost", 2)
+
+		require.Len(t, deadlines, 2)
+		assert.Equal(t, deadlines[0], deadlines[1])
+	})
+
+	t.Run("Edge: a long question is cut and sent in the eval input format", func(t *testing.T) {
 		var asked string
 		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: func(_ context.Context, question string) ([]float32, error) {
 			asked = question
 			return []float32{1, 0}, nil
-		}}
+		}, Digest: built}
 
 		retriever.Retrieve(context.Background(), strings.Repeat("\u00e7", 5000), 2)
 
-		assert.Len(t, []rune(asked), 2000)
+		assert.Equal(t, rules.QuestionInput(strings.Repeat("\u00e7", 2000)), asked)
 	})
 }
 

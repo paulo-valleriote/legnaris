@@ -9,12 +9,14 @@ import (
 	"slices"
 	"time"
 
+	"legnaris/backend/internal/platform/ollama"
 	"legnaris/backend/internal/rules"
 )
 
 const (
-	batchSize   = 16
-	fusionDepth = 50
+	batchSize    = 16
+	modelTimeout = 5 * time.Minute
+	fusionDepth  = 50
 )
 
 type options struct {
@@ -42,9 +44,9 @@ func run(ctx context.Context, o options, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	model := &ollama{url: o.url, model: o.model}
+	model := ollama.New(o.url, o.model, modelTimeout)
 	if o.build {
-		return build(ctx, model, corpus.Passages, o.vectors, out)
+		return build(ctx, model, o.model, corpus.Passages, o.vectors, out)
 	}
 	raw, err := os.ReadFile(o.intents)
 	if err != nil {
@@ -62,11 +64,11 @@ func run(ctx context.Context, o options, out io.Writer) error {
 	if !o.embeddings {
 		return nil
 	}
-	return compare(ctx, model, corpus.Passages, index, intents, o.vectors, out)
+	return compare(ctx, model, o.model, corpus.Passages, index, intents, o.vectors, out)
 }
 
-func build(ctx context.Context, model *ollama, passages []rules.Passage, path string, out io.Writer) error {
-	digest, err := model.digest(ctx)
+func build(ctx context.Context, model *ollama.Client, name string, passages []rules.Passage, path string, out io.Writer) error {
+	digest, err := model.Digest(ctx)
 	if err != nil {
 		return err
 	}
@@ -77,13 +79,13 @@ func build(ctx context.Context, model *ollama, passages []rules.Passage, path st
 		for i, passage := range batch {
 			inputs[i] = rules.PassageInput(passage)
 		}
-		embedded, err := model.embed(ctx, inputs)
+		embedded, err := model.EmbedBatch(ctx, inputs)
 		if err != nil {
 			return err
 		}
 		vectors = append(vectors, embedded...)
 	}
-	raw, err := rules.EncodeVectors(model.model, digest, passages, vectors)
+	raw, err := rules.EncodeVectors(name, digest, passages, vectors)
 	if err != nil {
 		return err
 	}
@@ -94,8 +96,8 @@ func build(ctx context.Context, model *ollama, passages []rules.Passage, path st
 	return err
 }
 
-func compare(ctx context.Context, model *ollama, passages []rules.Passage, index *rules.Index, intents []rules.Intent, path string, out io.Writer) error {
-	digest, err := model.digest(ctx)
+func compare(ctx context.Context, model *ollama.Client, name string, passages []rules.Passage, index *rules.Index, intents []rules.Intent, path string, out io.Writer) error {
+	digest, err := model.Digest(ctx)
 	if err != nil {
 		return err
 	}
@@ -103,22 +105,22 @@ func compare(ctx context.Context, model *ollama, passages []rules.Passage, index
 	if err != nil {
 		return err
 	}
-	vectors, err := rules.DecodeVectors(raw, model.model, digest, passages)
+	vectors, err := rules.DecodeVectors(raw, name, digest, passages)
 	if err != nil {
 		return err
 	}
-	if _, err := model.embed(ctx, []string{"warm up"}); err != nil {
+	if _, err := model.Embed(ctx, "warm up"); err != nil {
 		return err
 	}
 	var latencies []time.Duration
 	found := map[string][]rules.Hit{}
 	semantic := func(question string) ([]rules.Hit, error) {
 		started := time.Now()
-		embedded, err := model.embed(ctx, []string{rules.QuestionInput(question)})
+		embedded, err := model.Embed(ctx, rules.QuestionInput(question))
 		if err != nil {
 			return nil, err
 		}
-		hits, err := vectors.Search(embedded[0], fusionDepth)
+		hits, err := vectors.Search(embedded, fusionDepth)
 		latencies = append(latencies, time.Since(started))
 		found[question] = hits
 		return hits, err
@@ -132,13 +134,13 @@ func compare(ctx context.Context, model *ollama, passages []rules.Passage, index
 	if err := report(out, "combined", combined, intents); err != nil {
 		return err
 	}
-	memory, err := model.memory(ctx)
+	memory, err := model.Memory(ctx)
 	if err != nil {
 		return err
 	}
 	slices.Sort(latencies)
 	_, err = fmt.Fprintf(out, "%s: %d MB loaded, latency per question on CPU: median %s, max %s\n",
-		model.model, memory/1e6, latencies[len(latencies)/2].Round(time.Millisecond), latencies[len(latencies)-1].Round(time.Millisecond))
+		name, memory/1e6, latencies[len(latencies)/2].Round(time.Millisecond), latencies[len(latencies)-1].Round(time.Millisecond))
 	return err
 }
 

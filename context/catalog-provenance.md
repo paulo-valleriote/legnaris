@@ -82,7 +82,7 @@ Measured 2026-12-30 on the same 42 intents, first 5 results. Model, prefixes, de
 
 Ollama reported 693 MB for the loaded model; latency per question on the development CPU was 27 ms median and 35 ms maximum; the 664 passages took 1 min 34 s. Embeddings pass the bar the owner set (at least 5 points over text search in Portuguese, no loss in English) and stay below the 90% target of LGN-745. The owner decided on 2026-12-30 to keep them.
 
-`rules.Retriever` ranks by embeddings and returns text search results, with the cause in `Fallback`, when the model, its answer or the vectors are missing or wrong. A question with no word returns nothing without calling the model. No service or API calls it yet; the production client and running the model on the VPS are a separate decision.
+`rules.Retriever` ranks by embeddings and returns text search results, with the cause in `Fallback`, when the model, its answer or the vectors are missing or wrong. A question with no word returns nothing without calling the model. It sends the question in the input format above, and reads the model digest on every question: another build than the one of the vectors falls back. `platform/ollama` is the client for the server and the eval; the retriever gives the digest and the vector one deadline together, `rules.QuestionTimeout` (2 s), not measured on the VPS. No service or API calls the retriever yet: the Ollama service in Compose ships with its first caller (LGN-749), decided by the owner on 2026-12-30 (LGN-752). That caller must also load the model outside the question deadline and keep it loaded (`OLLAMA_KEEP_ALIVE`), because the request sets no keep-alive and the load time on the VPS is not measured.
 
 ### Content catalog
 
@@ -113,7 +113,8 @@ served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-ide
 - `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
 - `backend/internal/rules` — the rules passages, their loader and the catalog entry list they cover.
-- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval, its Ollama client and its intents.
+- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval and its intents.
+- `backend/internal/platform/ollama` — the embedding model client, shared by the eval and the server.
 - `backend/cmd/srdpassages` — the offline parser from the extracted SRD text to the passages.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
