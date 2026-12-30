@@ -82,7 +82,7 @@ Measured 2026-12-30 on the same 42 intents, first 5 results. Model, prefixes, de
 
 Ollama reported 693 MB for the loaded model; latency per question on the development CPU was 27 ms median and 35 ms maximum; the 664 passages took 1 min 34 s. Embeddings pass the bar the owner set (at least 5 points over text search in Portuguese, no loss in English) and stay below the 90% target of LGN-745. The owner decided on 2026-12-30 to keep them.
 
-`rules.Retriever` ranks by embeddings and returns text search results, with the cause in `Fallback`, when the model, its answer or the vectors are missing or wrong. A question with no word returns nothing without calling the model. No service or API calls it yet; the production client and running the model on the VPS are a separate decision.
+`rules.Retriever` ranks by embeddings and returns text search results, with the cause in `Fallback`, when the model, its answer or the vectors are missing or wrong. A question with no word returns nothing without calling the model. It sends the question in the input format above. `platform/ollama` is the client for the server and the eval; the server deadline is `ollama.QuestionTimeout` (2 s), and it is not measured on the VPS. No service or API calls the retriever yet: the Ollama service in Compose ships with its first caller (LGN-749), decided by the owner on 2026-12-30 (LGN-752).
 
 ### Content catalog
 

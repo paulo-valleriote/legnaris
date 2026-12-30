@@ -46,7 +46,7 @@ func TestRetrieve(t *testing.T) {
 		})
 	}
 
-	t.Run("Edge: a long question is cut before the model", func(t *testing.T) {
+	t.Run("Edge: a long question is cut and sent in the eval input format", func(t *testing.T) {
 		var asked string
 		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: func(_ context.Context, question string) ([]float32, error) {
 			asked = question
@@ -55,7 +55,7 @@ func TestRetrieve(t *testing.T) {
 
 		retriever.Retrieve(context.Background(), strings.Repeat("\u00e7", 5000), 2)
 
-		assert.Len(t, []rune(asked), 2000)
+		assert.Equal(t, rules.QuestionInput(strings.Repeat("\u00e7", 2000)), asked)
 	})
 }
 

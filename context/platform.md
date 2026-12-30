@@ -249,6 +249,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, HTTP and realtime limits, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
+| `backend/internal/platform/ollama` | Client of the local embedding model, with a deadline per call. Production Compose runs no model yet; see `context/catalog-provenance.md`. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
 | `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/`, `.claude/agents/` | The dotenv read denials, the authoring hooks, the Jira skill and the read-only `reviewer` agent run before a pull request. |
 

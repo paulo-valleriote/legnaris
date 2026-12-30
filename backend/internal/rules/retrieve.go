@@ -35,7 +35,7 @@ func (retriever Retriever) semantic(ctx context.Context, question string, limit 
 	if retriever.Vectors == nil || retriever.Embed == nil {
 		return nil, errNoEmbeddings
 	}
-	vector, err := retriever.Embed(ctx, question)
+	vector, err := retriever.Embed(ctx, QuestionInput(question))
 	if err != nil {
 		return nil, fmt.Errorf("embed question: %w", err)
 	}
