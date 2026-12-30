@@ -154,7 +154,7 @@ jobs:
       # The versioned hooks deny secret reads and generated-mock edits, format
       # and check edited files, require gitleaks before a commit, block a stop on
       # failing lint/tests and remind about an unowned context area.
-      - name: Claude Code hook tests (session check, guards, pre-commit, stop verification, context reminder)
+      - name: Claude Code hook tests (session check, guards, pre-commit, stop verification, context and capture reminders)
         run: |
           scripts/hooks/session-check_test.sh
           scripts/hooks/guard-secrets_test.sh
@@ -163,6 +163,7 @@ jobs:
           scripts/hooks/pre-commit_test.sh
           scripts/hooks/stop-verify_test.sh
           scripts/hooks/context-reminder_test.sh
+          scripts/hooks/capture-reminder_test.sh
 
       # Interpolate the whole stack against the committed .env.example (every
       # required variable is a non-empty placeholder), so a required var that

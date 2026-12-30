@@ -79,6 +79,15 @@
             "timeout": 60
           }
         ]
+      },
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/scripts/hooks/capture-reminder.sh",
+            "timeout": 10
+          }
+        ]
       }
     ]
   }

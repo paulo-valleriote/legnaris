@@ -10,6 +10,11 @@ specifications, accessibility, per-screen patterns, enforcement and anti-pattern
 
 Shared primitives live in `src/ui/`; screens compose them instead of re-implementing controls.
 
+A change to an existing or new flow with screens ends by showing it: record the real client with the
+`capture-flow` skill and give the owner the images and the videos, before and after. Do the same
+during the work when the owner asks to see a screen, or when seeing it would settle a question better
+than a description.
+
 The sections below hold the working rules for the engine, the sheet cycle, dice and the Layout.
 
 ## UI engine (`src/engine/`)
