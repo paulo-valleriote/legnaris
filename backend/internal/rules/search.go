@@ -1,7 +1,6 @@
 package rules
 
 import (
-	"cmp"
 	"math"
 	"slices"
 	"strings"
@@ -41,6 +40,13 @@ func tokenize(text string) []string {
 	})
 }
 
+func clip(question string) string {
+	if runes := []rune(question); len(runes) > maxQuestionRunes {
+		return string(runes[:maxQuestionRunes])
+	}
+	return question
+}
+
 func NewIndex(passages []Passage) *Index {
 	index := &Index{passages: passages, spread: map[string]int{}}
 	total := 0
@@ -64,10 +70,7 @@ func NewIndex(passages []Passage) *Index {
 }
 
 func (index *Index) Search(question string, limit int) []Hit {
-	if runes := []rune(question); len(runes) > maxQuestionRunes {
-		question = string(runes[:maxQuestionRunes])
-	}
-	words := tokenize(question)
+	words := tokenize(clip(question))
 	slices.Sort(words)
 	words = slices.Compact(words)
 	var hits []Hit
@@ -87,8 +90,5 @@ func (index *Index) Search(question string, limit int) []Hit {
 			hits = append(hits, Hit{Passage: index.passages[i], Score: score})
 		}
 	}
-	slices.SortFunc(hits, func(a, b Hit) int {
-		return cmp.Or(cmp.Compare(b.Score, a.Score), cmp.Compare(a.Passage.ID, b.Passage.ID))
-	})
-	return hits[:max(0, min(limit, len(hits)))]
+	return rank(hits, limit)
 }

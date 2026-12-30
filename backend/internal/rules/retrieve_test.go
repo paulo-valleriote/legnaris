@@ -1,0 +1,76 @@
+package rules_test
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"legnaris/backend/internal/rules"
+	sharedjson "legnaris/backend/shared/json"
+)
+
+func TestRetrieve(t *testing.T) {
+	vectors, err := rules.DecodeVectors(encoded(t), "model", "digest", vectorPassages)
+	require.NoError(t, err)
+	text := rules.NewIndex(vectorPassages)
+	down := errors.New("model down")
+	answers := func(vector []float32, err error) func(context.Context, string) ([]float32, error) {
+		return func(context.Context, string) ([]float32, error) { return vector, err }
+	}
+	for _, test := range []struct {
+		name      string
+		retriever rules.Retriever
+		question  string
+		want      []string
+		fallback  bool
+	}{
+		{"Happy path: the embeddings rank the passages", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"a", "b"}, false},
+		{"Error: a failing model falls back to text search", rules.Retriever{Text: text, Vectors: vectors, Embed: answers(nil, down)}, "frost", []string{"c"}, true},
+		{"Error: a vector of another size falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1}, nil)}, "frost", []string{"c"}, true},
+		{"Edge: no vectors falls back", rules.Retriever{Text: text, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"c"}, true},
+		{"Edge: no model falls back", rules.Retriever{Text: text, Vectors: vectors}, "frost", []string{"c"}, true},
+		{"Edge: a question with no word asks nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, " ?! ", nil, false},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			got := test.retriever.Retrieve(context.Background(), test.question, 2)
+
+			assert.Equal(t, test.want, ids(got.Hits))
+			assert.Equal(t, test.fallback, got.Fallback != nil, "%v", got.Fallback)
+		})
+	}
+
+	t.Run("Edge: a long question is cut before the model", func(t *testing.T) {
+		var asked string
+		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: func(_ context.Context, question string) ([]float32, error) {
+			asked = question
+			return []float32{1, 0}, nil
+		}}
+
+		retriever.Retrieve(context.Background(), strings.Repeat("\u00e7", 5000), 2)
+
+		assert.Len(t, []rune(asked), 2000)
+	})
+}
+
+func TestShippedVectors(t *testing.T) {
+	corpus, err := rules.Load()
+	require.NoError(t, err)
+	raw, err := os.ReadFile("data/vectors.bin")
+	require.NoError(t, err)
+	line, _, found := bytes.Cut(raw, []byte{'\n'})
+	require.True(t, found)
+	var header rules.VectorHeader
+	require.NoError(t, sharedjson.DecodeBytes(line, &header))
+
+	_, err = rules.DecodeVectors(raw, header.Model, header.Digest, corpus.Passages)
+
+	require.NoError(t, err, "Edge: regenerate with make eval-embeddings after the passages change")
+	assert.Equal(t, "embeddinggemma:300m", header.Model)
+	assert.Equal(t, 768, header.Size)
+}

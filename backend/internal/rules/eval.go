@@ -48,12 +48,16 @@ func DecodeIntents(raw []byte, passages []Passage) ([]Intent, error) {
 	return intents, nil
 }
 
-func Evaluate(index *Index, intents []Intent) []Score {
+func Evaluate(search func(question string) ([]Hit, error), intents []Intent) ([]Score, error) {
 	scores := []Score{{Language: "en"}, {Language: "pt"}}
 	for _, intent := range intents {
 		for i, question := range []string{intent.English, intent.Portuguese} {
 			scores[i].Total++
-			found := slices.ContainsFunc(index.Search(question, EvalDepth), func(hit Hit) bool { return hit.Passage.EntryID == intent.EntryID })
+			hits, err := search(question)
+			if err != nil {
+				return nil, fmt.Errorf("search %q: %w", question, err)
+			}
+			found := slices.ContainsFunc(hits[:min(EvalDepth, len(hits))], func(hit Hit) bool { return hit.Passage.EntryID == intent.EntryID })
 			if found {
 				scores[i].Hits++
 			} else {
@@ -61,5 +65,5 @@ func Evaluate(index *Index, intents []Intent) []Score {
 			}
 		}
 	}
-	return scores
+	return scores, nil
 }

@@ -1,0 +1,42 @@
+package rules
+
+import (
+	"context"
+	"errors"
+	"fmt"
+)
+
+var errNoEmbeddings = errors.New("no embedding model or vectors")
+
+type Retriever struct {
+	Text    *Index
+	Vectors *VectorIndex
+	Embed   func(ctx context.Context, question string) ([]float32, error)
+}
+
+type Retrieval struct {
+	Hits     []Hit
+	Fallback error
+}
+
+func (retriever Retriever) Retrieve(ctx context.Context, question string, limit int) Retrieval {
+	if len(tokenize(question)) == 0 {
+		return Retrieval{}
+	}
+	hits, err := retriever.semantic(ctx, clip(question), limit)
+	if err != nil {
+		return Retrieval{Hits: retriever.Text.Search(question, limit), Fallback: err}
+	}
+	return Retrieval{Hits: hits}
+}
+
+func (retriever Retriever) semantic(ctx context.Context, question string, limit int) ([]Hit, error) {
+	if retriever.Vectors == nil || retriever.Embed == nil {
+		return nil, errNoEmbeddings
+	}
+	vector, err := retriever.Embed(ctx, question)
+	if err != nil {
+		return nil, fmt.Errorf("embed question: %w", err)
+	}
+	return retriever.Vectors.Search(vector, limit)
+}

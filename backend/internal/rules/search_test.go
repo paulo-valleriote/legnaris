@@ -98,11 +98,15 @@ func TestEvaluate(t *testing.T) {
 		passages = append(passages, passage(id, "fire"))
 	}
 
-	scores := rules.Evaluate(rules.NewIndex(passages), []rules.Intent{
+	index := rules.NewIndex(passages)
+	search := func(question string) ([]rules.Hit, error) { return index.Search(question, 50), nil }
+
+	scores, err := rules.Evaluate(search, []rules.Intent{
 		{EntryID: "e", English: "fire", Portuguese: "fire"},
 		{EntryID: "f", English: "fire", Portuguese: "fire"},
 	})
 
+	require.NoError(t, err)
 	require.Len(t, scores, 2)
 	for _, score := range scores {
 		assert.Equal(t, 1, score.Hits, "Edge: the fifth result counts and the sixth does not")
