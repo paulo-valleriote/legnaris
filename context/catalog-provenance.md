@@ -62,6 +62,8 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 
 `make eval-retrieval` reads `evals/retrieval/intents.json` (player intents in English and Portuguese that do not name their target entry) and prints, per language, how many have a passage of the expected entry in the first 5 results. It calls no model.
 
+Baseline, measured 2026-12-30 on the 42 intents the owner approved: English 16/42 (38.1%), Portuguese 1/42 (2.4%). Both are below the 90% target of LGN-745; the search has not been tuned against these intents.
+
 ### Content catalog
 
 The Content catalog is versioned as `srd-5.2.1+N`; `N` is `1` for the first classes
