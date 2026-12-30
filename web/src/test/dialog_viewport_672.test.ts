@@ -40,9 +40,11 @@ describe('dialog fits the viewport (LGN-672)', () => {
   });
 
   it('Edge: the body keeps a focus ring inside its scroll box', () => {
-    expect(ruleBody(ui, '.lg-dialog__body')).toMatch(/padding:\s*var\(--lg-focus-width\)/);
     expect(ruleBody(ui, '.lg-dialog__body')).toMatch(
-      /margin:\s*calc\(var\(--lg-focus-width\) \* -1\)/,
+      /padding:\s*calc\(var\(--lg-focus-width\) \+ var\(--lg-focus-offset\)\)/,
+    );
+    expect(ruleBody(ui, '.lg-dialog__body')).toMatch(
+      /margin:\s*calc\(\(var\(--lg-focus-width\) \+ var\(--lg-focus-offset\)\) \* -1\)/,
     );
     expect(ruleBody(ui, '.lg-dialog__body:focus-visible')).toMatch(/outline:/);
   });

@@ -73,7 +73,6 @@
   border: var(--lg-size-hairline) solid var(--lg-color-border);
   border-radius: var(--lg-radius-md);
   background: var(--lg-color-surface);
-  overflow: hidden;
 }
 
 .lg-sheets__open.lg-button--row {
@@ -84,6 +83,14 @@
   border-radius: 0;
   background: transparent;
   overflow-wrap: anywhere;
+}
+
+.lg-sheets__row:first-child .lg-sheets__open.lg-button--row {
+  border-start-start-radius: var(--lg-radius-md);
+}
+
+.lg-sheets__row:last-child .lg-sheets__open.lg-button--row {
+  border-end-start-radius: var(--lg-radius-md);
 }
 
 .lg-sheets__text {
@@ -102,12 +109,173 @@
   overflow-wrap: anywhere;
 }
 
-.lg-sheets__delete {
+.lg-sheets__menu {
+  display: flex;
   flex: 0 0 auto;
+  align-items: center;
+  margin-inline-end: var(--lg-space-4);
+}
+
+.lg-sheets__menu .lg-button,
+.lg-sheets__resume-head .lg-button {
   min-width: var(--lg-size-control);
   min-height: var(--lg-size-control);
-  align-self: center;
-  margin-inline-end: var(--lg-space-4);
+}
+
+.lg-sheets__menu .lg-sheet__more-menu,
+.lg-sheets__resume-head .lg-sheet__more-menu {
+  right: 0;
+  left: auto;
+}
+
+.lg-sheets__card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+  min-inline-size: 0;
+  padding: var(--lg-space-16);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-md);
+  background: var(--lg-color-surface);
+}
+
+.lg-sheets__card-title {
+  margin: 0;
+  font-size: var(--lg-type-20);
+  font-weight: var(--lg-font-weight-semibold);
+  line-height: var(--lg-line-tight);
+  overflow-wrap: anywhere;
+}
+
+.lg-sheets__resume-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lg-space-8);
+}
+
+.lg-sheet.lg-sheets {
+  flex: 1;
+}
+
+.lg-sheets__footer {
+  margin-block-start: auto;
+}
+
+.lg-sheets__empty ~ .lg-sheets__footer {
+  margin-block-start: 0;
+}
+
+.lg-sheets__form .lg-button__reason {
+  position: absolute;
+  inline-size: var(--lg-size-hairline);
+  block-size: var(--lg-size-hairline);
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lg-sheets__form .lg-button__wrap {
+  position: relative;
+}
+
+.lg-sheets__empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-24);
+  inline-size: 100%;
+  max-inline-size: var(--lg-size-narrow-max);
+  margin: auto;
+  text-align: center;
+}
+
+.lg-sheets__start {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+  min-inline-size: 0;
+}
+
+.lg-sheets__start .lg-sheets__card-title {
+  font-size: var(--lg-type-30);
+}
+
+.lg-sheets__start .lg-form-field {
+  text-align: start;
+}
+
+.lg-sheets__empty .lg-sheets__template,
+.lg-sheets__empty .lg-sheets__links {
+  justify-content: center;
+  column-gap: var(--lg-space-16);
+}
+
+.lg-sheets__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+}
+
+.lg-sheets__error {
+  margin: 0;
+  font-size: var(--lg-type-15);
+  color: var(--lg-color-danger);
+}
+
+.lg-sheets__badge {
+  padding: 0 var(--lg-space-8);
+  border: var(--lg-size-hairline) solid var(--lg-color-accent);
+  border-radius: var(--lg-radius-pill);
+  font-size: var(--lg-type-11);
+  color: var(--lg-color-link);
+}
+
+.lg-sheets__template {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--lg-space-4);
+  margin: 0;
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-text-muted);
+}
+
+.lg-sheets__links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--lg-space-8);
+}
+
+.lg-sheets__links--center {
+  justify-content: center;
+}
+
+.lg-sheets__links .lg-sheets__import {
+  padding-inline: 0;
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-regular);
+  color: var(--lg-color-link);
+  text-decoration: underline;
+}
+
+.lg-sheets__resume.lg-sheets__card {
+  gap: var(--lg-space-8);
+}
+
+.lg-sheets__link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--lg-size-control);
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-link);
+}
+
+@media (min-width: 40rem) {
+  .lg-sheets__resume .lg-sheets__resume-open {
+    align-self: flex-start;
+  }
 }
 
 .lg-sheets__footer {

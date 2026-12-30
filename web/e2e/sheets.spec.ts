@@ -45,7 +45,7 @@ test.describe('sheets accessibility', () => {
     await page.goto('/sheets');
 
     await expect(page.getByRole('heading', { name: 'Sheets' })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'New sheet' }).first()).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Who are you playing?' })).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
@@ -58,6 +58,24 @@ test.describe('sheets accessibility', () => {
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
+  });
+
+  test('the dialog leaves room for the whole focus ring of its name field', async ({ page }) => {
+    await page.goto('/sheets?new=1');
+    const field = page.getByRole('dialog').getByRole('textbox', { name: 'Sheet name' });
+    await field.focus();
+
+    const room = await field.evaluate((input) => {
+      const style = getComputedStyle(input);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const body = input.closest('.lg-dialog__body')!.getBoundingClientRect();
+      const box = input.getBoundingClientRect();
+      return { left: box.left - body.left - ring, right: body.right - box.right - ring };
+    });
+
+    const subpixel = -0.5;
+    expect(room.left).toBeGreaterThan(subpixel);
+    expect(room.right).toBeGreaterThan(subpixel);
   });
 
   test('the root redirects to Sheets and the old catalog path lands there too', async ({
@@ -210,9 +228,10 @@ test.describe('new sheet Back navigation', () => {
     await page.route(/\/sheets\/owned\?kind=/, (route) => route.fulfill({ json: { data: [] } }));
 
     await page.goto('/sheets');
-    await page.getByRole('button', { name: 'New sheet' }).first().click();
-    await page.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
-    await page.getByRole('button', { name: 'Create sheet' }).click();
+    await page.getByRole('button', { name: 'change template' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New sheet' });
+    await dialog.getByRole('textbox', { name: 'Sheet name' }).fill('Aragorn');
+    await dialog.getByRole('button', { name: 'Create sheet' }).click();
 
     await expect(page).toHaveURL(new RegExp(`/sheets/${SHEET_ID}$`));
     await page.goBack();

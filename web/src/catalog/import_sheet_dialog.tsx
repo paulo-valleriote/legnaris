@@ -10,7 +10,7 @@ import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Notice } from '../ui/notice';
-import { seedCreatedSheet, PLAN_QUERY_KEY } from './queries';
+import { seedCreatedSheet, OWNED_SHEETS_QUERY_KEY, PLAN_QUERY_KEY } from './queries';
 import type { ImportFailure } from './import_sheet';
 import { importFailure, importSizeLabel, IMPORT_MAX_BYTES } from './import_sheet';
 import './import_sheet.css';
@@ -93,6 +93,7 @@ export function ImportSheetDialog({ onClose, onLimitReached }: ImportSheetDialog
       .then((sheet) => {
         seedCreatedSheet(queryClient, sheet);
         void queryClient.invalidateQueries({ queryKey: PLAN_QUERY_KEY });
+        void queryClient.invalidateQueries({ queryKey: OWNED_SHEETS_QUERY_KEY });
         setSubmitting(false);
         setImported(sheet);
       })

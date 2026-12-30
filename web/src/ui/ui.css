@@ -314,8 +314,8 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-color: var(--lg-color-border-strong) transparent;
-  margin: calc(var(--lg-focus-width) * -1);
-  padding: var(--lg-focus-width);
+  margin: calc((var(--lg-focus-width) + var(--lg-focus-offset)) * -1);
+  padding: calc(var(--lg-focus-width) + var(--lg-focus-offset));
 }
 
 .lg-dialog__body:focus-visible {

@@ -255,8 +255,8 @@ test.describe('auth surface, signed-in shell and own-sheet accessibility', () =>
 
     await expect(page.getByRole('heading', { name: 'Sheets' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'Characters' })).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Aragorn', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Delete Brenna' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Open sheet: Aragorn' })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^More actions for / }).first()).toBeVisible();
 
     const results = await new AxeBuilder({ page }).analyze();
     expect(criticalViolations(results)).toEqual([]);
