@@ -191,19 +191,18 @@ Every user has exactly one Plan, Free by default.
 
 - `web/src/landing/`, `web/src/legal/`, `web/src/catalog/` and `web/src/generate/` —
   the home pitch, the public live-demo page and its sheet (its More actions menu has
-  Export JSON, same envelope and file name as the real export, `web/src/landing/demo_export.ts`;
-  its Help opens the same panel; the pending card's `Start my sheet` takes the place of Save and
-  there is no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest
+  Export JSON, same envelope and file name as the real one, `web/src/landing/demo_export.ts`;
+  Help opens the same panel; the pending card's `Start my sheet` replaces Save,
+  with no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest
   buttons run the template's `actions` locally in `template_derivation.ts`, with no save
-  and no account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
-  its limits come from the copy of the Template in `web/src/landing/fifth_character_template.json`
-  (a resource holds 0 to 100, as in the backend Template),
+  or account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
+  limits from `fifth_character_template.json`,
   privacy policy, Template list,
   creation dialog, the reusable sign-up CTA intent and its post-auth 5E Character sheet
   starter, and the AI draft.
-  The 5E sheet and its demo group the Play view into six tabs (Overview, Actions, Magic, Gear, Bio, Config); the demo opens on Overview in read mode and the rests, Export JSON, Help and Start my sheet work on any tab (LGN-659a). On a phone (below 640 px) the Roll mode moves from the header into the More actions menu as three radio choices (LGN-667).
+  The 5E sheet and its demo group the Play view into six tabs (Overview, Actions, Magic, Gear, Bio, Config); the demo opens on Overview in read mode; rests, Export JSON, Help and Start my sheet work on any tab (LGN-659a). On a phone (below 640 px) the Roll mode moves from the header to the More actions menu as three radios (LGN-667).
 - `web/src/sheet/`, `web/src/library/` and `web/src/plans/` — play view, edit, preview,
-  layout, dice, local drafts, Plan display, checkout, cancellation and refund.
+  layout, dice, local drafts, Plan display, checkout, cancellation, refund.
 - `web/src/campaign/` and `web/src/join/` — Campaign management, invite and GM view.
 - `backend/internal/generation/` — asynchronous draft pipeline and validation, on the
   Plans and counters in `backend/internal/plan/` and `backend/internal/quota/`.
