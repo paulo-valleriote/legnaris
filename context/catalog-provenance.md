@@ -101,7 +101,7 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
 - The rules passages are not served yet and the denylist scan does not read them. Tables inside an entry (spell stat blocks, feature tables) are flattened into running text, and class level tables are removed.
-- The parser finds entries by heading and names the three sidebars it removes (breaking a Paladin oath, selling equipment, copying into a spellbook), so a new SRD revision needs its output reviewed.
+- The parser finds entries by heading and names the three sidebars it removes (breaking a Paladin oath, selling equipment, copying into a spellbook), so a new SRD revision needs its output reviewed. A word broken at a line end is joined unless the text writes it hyphenated elsewhere, the break follows a number or it is in the parser's short list of compounds.
 - `spell/telekinesis` ends mid-sentence ("such as manipulating a simple tool,") because the text layer of the official PDF ends there; the missing words are not filled in.
 - OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
 - The genre templates are non-generatable and carry no game system, so the generation validator keeps each game system's own denylist; generated output cannot reach the genre catalog, and the genre terms are enforced by the catalog scan, not by `generation/validate.go`.

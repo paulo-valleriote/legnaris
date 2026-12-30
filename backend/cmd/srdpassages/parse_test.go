@@ -23,7 +23,7 @@ Barbarian Features
 20 +6 Primal Champion 6
 It lasts a while.
 =====PAGE 1=====
-2System Reference Document 5.2.1
+2 System Reference Document 5.2.1
 Barbarian Subclass:
 Path of the Berserker
 Level 3: Frenzy
@@ -109,7 +109,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestSplit(t *testing.T) {
-	sentence := strings.Repeat("—", 700) + ". "
+	sentence := strings.Repeat("— ", 350) + "end. "
 	for _, test := range []struct {
 		name  string
 		text  string
@@ -133,8 +133,19 @@ func TestSplit(t *testing.T) {
 	}
 }
 
+func TestSplitKeepsARunInHeadingWithItsText(t *testing.T) {
+	first := strings.Repeat("word ", 300) + "end."
+	text := first + " Interposing Hand. " + strings.Repeat("more ", 40)
+
+	parts := split(text)
+
+	require.Len(t, parts, 2, "Edge: a heading is not the last sentence of a part")
+	assert.Equal(t, first, parts[0])
+	assert.True(t, strings.HasPrefix(parts[1], "Interposing Hand. more"))
+}
+
 func TestReflow(t *testing.T) {
-	words := map[string]bool{"damage": true, "shape-shifts": true}
+	words := map[string]bool{"damage": true, "shape-shifts": true, "path": true, "ways": true}
 	for _, test := range []struct {
 		name string
 		rows []string
@@ -143,6 +154,9 @@ func TestReflow(t *testing.T) {
 		{"Happy path: rows are joined with a space", []string{"one", "two"}, "one two"},
 		{"Edge: a word broken by a hyphen is joined", []string{"dam-", "age"}, "damage"},
 		{"Edge: a compound word keeps its hyphen", []string{"shape-", "shifts"}, "shape-shifts"},
+		{"Edge: a number keeps its hyphen", []string{"a 10-", "foot"}, "a 10-foot"},
+		{"Edge: a listed compound keeps its hyphen", []string{"long-", "dead"}, "long-dead"},
+		{"Edge: two known words that are one are joined", []string{"path-", "ways"}, "pathways"},
 		{"Edge: a hyphen before a capital stays", []string{"Two-", "Weapon"}, "Two-Weapon"},
 		{"Edge: a bullet starts its own line", []string{"do:", "• this"}, "do:\n• this"},
 		{"Edge: no rows", nil, ""},

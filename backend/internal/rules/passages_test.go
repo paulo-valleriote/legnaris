@@ -124,6 +124,9 @@ func TestPassages(t *testing.T) {
 			{"spell/animate_objects", "Animated Object", "through the barrier"},
 			{"spell/antipathy_sympathy", "Ending the Effect", "Animated Object"},
 			{"class_feature/wizard/spellcasting", "When you reach Wizard levels 4 and 10", "Copying the Book"},
+			{"spell/grease", "10-foot", "10foot"},
+			{"spell/contact_other_plane", "long-dead", "longdead"},
+			{"spell/control_weather", "1 Heat wave 1 Calm", "wave1"},
 			{"class_feature/paladin/lay_on_hands", "Poisoned condition", "Breaking Your Oath"},
 		} {
 			assert.Contains(t, full[check.id], check.has, check.id)

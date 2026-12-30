@@ -16,6 +16,7 @@ import (
 
 const (
 	maxPassageRunes   = 1600
+	maxRunInWords     = 4
 	missingNoHeading  = "no heading in the SRD text"
 	missingTableEntry = "class table placeholder, not a rule"
 	tablePlaceholder  = "Subclass feature"
@@ -34,7 +35,7 @@ type block struct {
 var (
 	sourcePattern  = regexp.MustCompile(`^=====SOURCE sha256 ([0-9a-f]+) pages [0-9]+=====$`)
 	pagePattern    = regexp.MustCompile(`^=====PAGE ([0-9]+)=====$`)
-	footerPattern  = regexp.MustCompile(`^[0-9]*System Reference Document 5\.2\.1[0-9]*$`)
+	footerPattern  = regexp.MustCompile(`^[0-9]* ?System Reference Document 5\.2\.1[0-9]*$`)
 	spellMeta      = regexp.MustCompile(`^(Level [1-9] [A-Z][a-z]+|[A-Z][a-z]+ Cantrip)\b`)
 	featMeta       = regexp.MustCompile(`^(Origin|General|Fighting Style|Epic Boon) Feat\b`)
 	levelHeading   = regexp.MustCompile(`^Level [0-9]+: (.+)$`)
@@ -43,6 +44,7 @@ var (
 	featCategories = regexp.MustCompile(`^(Origin|General|Fighting Style|Epic Boon) Feats$`)
 	sentenceEnd    = regexp.MustCompile(`[.!?]["”)]? `)
 	wordPattern    = regexp.MustCompile(`[\p{L}]+(-[\p{L}]+)*`)
+	numberHyphen   = regexp.MustCompile(`[0-9]-$`)
 )
 
 func normalize(text string) string {
@@ -158,6 +160,8 @@ func byName(entries []rules.Entry, kind rules.Kind) map[string]rules.Entry {
 	}
 	return named
 }
+
+var brokenCompounds = []string{"long-dead", "nine-course"}
 
 var unrelatedSidebars = []struct{ heading, lastLine string }{
 	{"expandingandreplacingaspellbook", "backup spellbook."},
@@ -409,13 +413,16 @@ func reflow(rows []string, words map[string]bool) string {
 }
 
 func keepsHyphen(previous, next string, words map[string]bool) bool {
+	if numberHyphen.MatchString(previous) {
+		return true
+	}
 	heads := wordPattern.FindAllString(strings.ToLower(previous), -1)
 	tail := wordPattern.FindString(strings.ToLower(next))
 	if len(heads) == 0 || tail == "" {
 		return false
 	}
 	head := heads[len(heads)-1]
-	return !words[head+tail] && words[head+"-"+tail]
+	return !words[head+tail] && (words[head+"-"+tail] || slices.Contains(brokenCompounds, head+"-"+tail))
 }
 
 func split(text string) []string {
@@ -423,8 +430,8 @@ func split(text string) []string {
 	for utf8.RuneCountInString(text) > maxPassageRunes {
 		limit := len(string([]rune(text)[:maxPassageRunes+1]))
 		cut := 0
-		if found := sentenceEnd.FindAllStringIndex(text[:limit], -1); len(found) > 0 {
-			cut = found[len(found)-1][1]
+		if end := lastSentenceEnd(text[:limit]); end > 0 {
+			cut = end
 		} else if space := strings.LastIndex(text[:limit], " "); space > 0 {
 			cut = space + 1
 		} else {
@@ -437,4 +444,15 @@ func split(text string) []string {
 		parts = append(parts, text)
 	}
 	return parts
+}
+
+func lastSentenceEnd(text string) int {
+	last, previous := 0, 0
+	for _, found := range sentenceEnd.FindAllStringIndex(text, -1) {
+		if len(strings.Fields(text[previous:found[1]])) > maxRunInWords {
+			last = found[1]
+		}
+		previous = found[1]
+	}
+	return last
 }

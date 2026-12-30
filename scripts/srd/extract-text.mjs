@@ -21,7 +21,9 @@ for (let i = 1; i <= doc.numPages; i++) {
   let line = null;
   let text = "";
   let items = content.items;
-  if (columnRange && i >= columnRange[0] && i <= columnRange[1]) {
+  let right = null;
+  const byColumn = columnRange !== null && i >= columnRange[0] && i <= columnRange[1];
+  if (byColumn) {
     const gutter = page.view[2] / 2;
     const column = (item) => (item.transform[4] < gutter ? 0 : 1);
     items = items
@@ -38,7 +40,10 @@ for (let i = 1; i <= doc.numPages; i++) {
       if (text) out += text + "\n";
       text = "";
       line = y;
+    } else if (byColumn && item.transform[4] - right > 1 && !/\s$/.test(text) && !/^\s/.test(item.str)) {
+      text += " ";
     }
+    if (byColumn) right = item.transform[4] + item.width;
     text += item.str || "";
   }
   if (text) out += text + "\n";
