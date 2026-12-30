@@ -141,7 +141,12 @@ func TestFor_EveryClassEveryLevel(t *testing.T) {
 	r := newRig(t)
 	for _, class := range catalog.MustLoad().Classes {
 		t.Run("Happy path: "+class.Name+" from level 1 to 20", func(t *testing.T) {
-			data := r.sheet(t, map[string]any{"identity.class": class.Name, "identity.level": 1})
+			starting := map[string]any{"identity.class": class.Name, "identity.level": 1}
+			scores := map[string]int{"strength": 14, "dexterity": 14, "constitution": 14, "intelligence": 14, "wisdom": 14, "charisma": 14}
+			for i, resource := range catalog.CharacterResources(class, catalog.Species{}, scores, 1) {
+				maps.Copy(starting, record("resources", fmt.Sprint(i+1), map[string]any{"name": resource.Name, "max": resource.Max}))
+			}
+			data := r.sheet(t, starting)
 			quiet := 0
 			for level := 1; level < levelup.MaxLevel; level++ {
 				plan, picks := fill(t, data)
@@ -420,5 +425,151 @@ func TestFor_EmptyData(t *testing.T) {
 	t.Run("Edge: nil data has no valid level", func(t *testing.T) {
 		_, err := levelup.For(levelup.TemplateID, nil, nil)
 		require.ErrorIs(t, err, levelup.ErrInvalidLevel)
+	})
+}
+
+func TestFor_AutomaticGainsAndRecords(t *testing.T) {
+	r := newRig(t)
+	sheetOf := func(class, subclass string, level int, extra ...map[string]any) map[string]any {
+		return r.sheet(t, merge(append([]map[string]any{{
+			"identity.class": class, "identity.subclass": subclass, "identity.level": level,
+		}}, extra...)...))
+	}
+	named := func(list, id, name string, fields ...any) map[string]any {
+		values := map[string]any{"name": name}
+		for i := 0; i < len(fields); i += 2 {
+			values[fields[i].(string)] = fields[i+1]
+		}
+		return record(list, id, values)
+	}
+	cases := []struct {
+		name    string
+		data    map[string]any
+		picks   levelup.Picks
+		gains   []levelup.Gain
+		changes map[string]any
+		added   []string
+		manual  []string
+	}{
+		{
+			name:   "Edge: a resource above the sheet maximum stays with the player",
+			data:   sheetOf("Paladin", "Oath of Devotion", 10, named("resources", "1", "Lay On Hands", "max", 50)),
+			manual: []string{"Lay On Hands"},
+		},
+		{
+			name:  "Happy path: a resource on the sheet gets the new maximum",
+			data:  sheetOf("Paladin", "Oath of Devotion", 4, named("resources", "1", "Lay On Hands", "max", 20)),
+			gains: []levelup.Gain{{Kind: "resource", Name: "Lay On Hands", From: 20, To: 25}},
+		},
+		{
+			name:  "Happy path: speed rises for an unarmored Monk",
+			data:  sheetOf("Monk", "", 1, map[string]any{"armor.choiceNone": 1}),
+			gains: []levelup.Gain{{Kind: "speed", From: 30, To: 40}},
+		},
+		{
+			name:    "Happy path: Jack of All Trades switches on",
+			data:    sheetOf("Bard", "", 1),
+			changes: map[string]any{"identity.jackOfAllTrades": 1},
+		},
+		{
+			name:    "Happy path: Disciplined Survivor gives every save",
+			data:    sheetOf("Monk", "", 13),
+			changes: map[string]any{"saves.intelligence.prof": 1, "saves.charisma.prof": 1},
+		},
+		{
+			name:    "Happy path: Draconic Resilience adds Charisma to Armor Class",
+			data:    sheetOf("Sorcerer", "", 2, map[string]any{"armor.choiceNone": 1, "abilities.charisma.score": 16}),
+			picks:   levelup.Picks{"subclass": {"sorcerer_draconic_sorcery"}},
+			changes: map[string]any{"armor.misc": 3, "combat.hp.misc": 3},
+		},
+		{
+			name:  "Happy path: a species trait and spell arrive at level 5",
+			data:  sheetOf("Fighter", "Champion", 4, map[string]any{"identity.species": "Elf"}, named("features", "1", "High Elf")),
+			added: []string{"Misty Step"},
+		},
+		{
+			name:  "Happy path: a terrain is recorded as a feature",
+			data:  sheetOf("Druid", "Circle of the Land", 2),
+			picks: levelup.Picks{"land": {"arid"}},
+			added: []string{"Arid"},
+		},
+		{
+			name:  "Happy path: a Weapon Mastery weapon is recorded",
+			data:  sheetOf("Fighter", "Champion", 3),
+			picks: levelup.Picks{"weapon_mastery": {"longsword"}},
+			added: []string{"Weapon Mastery: Longsword"},
+		},
+		{
+			name:  "Happy path: a repeatable invocation taken again is a second record",
+			data:  sheetOf("Warlock", "Fiend Patron", 4, named("features", "1", "Agonizing Blast"), named("spells", "1", "Eldritch Blast")),
+			picks: levelup.Picks{"eldritch_invocations": {"agonizing_blast"}},
+			added: []string{"Agonizing Blast (2)"},
+		},
+		{
+			name:  "Happy path: a feature repeated at a higher level is still gained",
+			data:  sheetOf("Barbarian", "Path of the Berserker", 16, named("features", "1", "Improved Brutal Strike")),
+			gains: []levelup.Gain{{Kind: "feature", Name: "Improved Brutal Strike"}},
+		},
+		{
+			name:  "Happy path: Spell Mastery takes a spell already prepared",
+			data:  sheetOf("Wizard", "Evoker", 17, named("spells", "1", "Magic Missile", "prepared", 1)),
+			picks: levelup.Picks{"mastery_level1": {"magic_missile"}},
+			added: []string{"Spell Mastery: Magic Missile"},
+		},
+		{
+			name:  "Happy path: Signature Spells come from the spellbook",
+			data:  sheetOf("Wizard", "Evoker", 19, named("spells", "1", "Fireball", "prepared", 1)),
+			picks: levelup.Picks{"signature": {"fireball"}},
+			added: []string{"Signature Spells: Fireball"},
+		},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, err := levelup.For(levelup.TemplateID, tc.data, tc.picks)
+			require.NoError(t, err)
+			for _, gain := range tc.gains {
+				assert.Contains(t, plan.Gains, gain)
+			}
+			flat, err := maputils.FlattenPathKeys(plan.Changes)
+			require.NoError(t, err)
+			for path, want := range tc.changes {
+				assert.EqualValues(t, want, flat[path], path)
+			}
+			var names []any
+			for _, value := range flat {
+				names = append(names, value)
+			}
+			for _, name := range tc.added {
+				assert.Contains(t, names, name)
+			}
+			assert.Equal(t, tc.manual, plan.Manual)
+		})
+	}
+
+	t.Run("Error: Spell Mastery refuses a reaction", func(t *testing.T) {
+		data := sheetOf("Wizard", "Evoker", 17, named("spells", "1", "Shield", "prepared", 1))
+		_, err := levelup.For(levelup.TemplateID, data, levelup.Picks{"mastery_level1": {"shield"}})
+		require.ErrorIs(t, err, levelup.ErrIllegalOption)
+	})
+
+	t.Run("Edge: a renamed record is not overwritten at a later level", func(t *testing.T) {
+		data := sheetOf("Barbarian", "Path of the Berserker", 12)
+		first, _ := fill(t, data)
+		flat, err := maputils.FlattenPathKeys(first.Changes)
+		require.NoError(t, err)
+		saved, err := r.dag.CalculateSave(data, flat)
+		require.NoError(t, err)
+		rows, ok := maputils.Get(saved.Merged, []string{"features", "list"})
+		require.True(t, ok)
+		for _, row := range rows.(map[string]any) {
+			row.(map[string]any)["name"] = "Renamed"
+		}
+		require.NoError(t, maputils.Set(saved.Merged, []string{"identity", "level"}, 16))
+		later, _ := fill(t, saved.Merged)
+		written, ok := maputils.Get(later.Changes, []string{"features", "list"})
+		require.True(t, ok)
+		for id := range written.(map[string]any) {
+			assert.NotContains(t, rows.(map[string]any), id)
+		}
 	})
 }

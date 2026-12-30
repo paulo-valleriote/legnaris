@@ -1,13 +1,17 @@
 package levelup
 
 import (
+	"math"
 	"slices"
 	"strconv"
 
 	"legnaris/backend/internal/sheet/catalog"
 )
 
-const masteryPrefix = "Weapon Mastery: "
+const (
+	masteryPrefix = "Weapon Mastery: "
+	maxResource   = 50
+)
 
 func (b *builder) weaponMastery() {
 	const limit = "weapon_mastery"
@@ -29,6 +33,7 @@ func (b *builder) numbers(scoresBefore map[string]int) {
 	b.capstone()
 	b.spellSlots()
 	b.hitPoints()
+	b.draconicArmor(scoresBefore)
 	b.speed()
 	b.saves()
 	b.resources(scoresBefore)
@@ -65,7 +70,7 @@ func (b *builder) hitPoints() {
 	if b.species.ID == "dwarf" {
 		bonus++
 	}
-	if b.subclass.ID == "sorcerer_draconic_sorcery" {
+	if b.subclass.ID == subclassDraconic {
 		if b.plan.To == subclassLevel {
 			bonus += subclassLevel
 		} else if b.plan.To > subclassLevel {
@@ -75,6 +80,22 @@ func (b *builder) hitPoints() {
 	if bonus > 0 {
 		b.set(b.sheet.integer("combat", "hp", "misc")+bonus, "combat", "hp", "misc")
 	}
+}
+
+func (b *builder) draconicArmor(scoresBefore map[string]int) {
+	if b.subclass.ID != subclassDraconic || b.sheet.number("armor", "choiceNone") == 0 {
+		return
+	}
+	bonus := modifier(b.sheet.scores["charisma"])
+	if b.plan.To > subclassLevel {
+		bonus -= modifier(scoresBefore["charisma"])
+	}
+	misc := b.sheet.integer("armor", "misc")
+	b.tableValue("armor_class", misc, misc+bonus, "armor", "misc")
+}
+
+func modifier(score int) int {
+	return int(math.Floor(float64(score-10) / 2))
 }
 
 func (b *builder) speed() {
@@ -137,6 +158,8 @@ func (b *builder) resources(scoresBefore map[string]int) {
 		}
 		existing, onSheet := b.sheet.records[listResources][normalize(resource.Name)]
 		switch {
+		case resource.Max > maxResource:
+			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case onSheet:
 			b.gain("resource", resource.Name, old, resource.Max)
 			b.update(listResources, existing, "max", resource.Max)

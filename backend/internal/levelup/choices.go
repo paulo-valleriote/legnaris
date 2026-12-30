@@ -152,10 +152,10 @@ func (b *builder) classFeatures() {
 		case "Metamagic":
 			b.metamagic()
 		case "Spell Mastery":
-			b.mastered("mastery_level1", 1, 1)
-			b.mastered("mastery_level2", 2, 1)
+			b.mastered("mastery_level1", name, "action", 1, 1)
+			b.mastered("mastery_level2", name, "action", 2, 1)
 		case "Signature Spells":
-			b.mastered("signature", 3, 2)
+			b.mastered("signature", name, "", 3, 2)
 		default:
 			b.featureOption(name)
 		}

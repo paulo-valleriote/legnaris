@@ -77,14 +77,16 @@ func spellNamed(name string) (catalog.Spell, bool) {
 }
 
 type spellFilter struct {
-	lists    []string
-	min, max int
-	school   string
+	lists       []string
+	min, max    int
+	school      string
+	castingTime string
 }
 
 func (f spellFilter) matches(spell catalog.Spell) bool {
 	return spell.Level >= f.min && spell.Level <= f.max &&
 		(f.school == "" || spell.School == f.school) &&
+		(f.castingTime == "" || spell.CastingTime == f.castingTime) &&
 		slices.ContainsFunc(spell.Classes, func(entry catalog.SpellClass) bool {
 			return slices.Contains(f.lists, entry.ID)
 		})

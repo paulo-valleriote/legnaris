@@ -109,9 +109,11 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
 - Typed errors (all `INVALID_REQUEST`): another Template, level outside 1–19, multiclass (two
   classes in the class text or extra Hit Dice), a class outside the catalog, an illegal option, an
   option already on the Sheet and a missing pick.
-- A terrain, a Weapon Mastery weapon and a chosen feature option are stored as Feature records
-  (`Weapon Mastery: <weapon>`, `<feature>: <option>`).
+- A terrain, a Weapon Mastery weapon, a chosen feature option and a mastered or signature spell
+  are stored as Feature records (`Weapon Mastery: <weapon>`, `<feature>: <option>`). A repeatable
+  invocation taken again is `<name> (2)`.
 - Known limits: replacing a spell, invocation or mastery on level up is not offered; languages and
   the inner choices of `Skilled` and `Magic Initiate` stay manual; a Sheet whose hit points per
   level is 0 above level 1 keeps its hit points; Weapon Mastery taken at level 1 by generation lives
-  in attack notes, so that weapon can be offered again.
+  in attack notes, so that weapon can be offered again; a resource maximum above the field's 50
+  (Lay On Hands from Paladin 11) is reported as manual.

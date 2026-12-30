@@ -8,9 +8,10 @@ import (
 )
 
 const (
-	classWizard     = "wizard"
-	subclassEvoker  = "wizard_evoker"
-	spellbookGrowth = 2
+	classWizard      = "wizard"
+	subclassEvoker   = "wizard_evoker"
+	subclassDraconic = "sorcerer_draconic_sorcery"
+	spellbookGrowth  = 2
 )
 
 var secretLists = []string{"bard", "cleric", "druid", "wizard"}
@@ -68,8 +69,14 @@ func (b *builder) prepare(id string, count int, filter spellFilter) {
 	}
 }
 
-func (b *builder) mastered(id string, level, count int) {
-	b.prepare(id, count, spellFilter{lists: []string{classWizard}, min: level, max: level})
+func (b *builder) mastered(id, feature, castingTime string, level, count int) {
+	filter := spellFilter{lists: []string{classWizard}, min: level, max: level, castingTime: castingTime}
+	held := func(option Option) bool { return b.sheet.has(listFeatures, feature+": "+option.Name) }
+	for _, pick := range b.choose(id, count, false, b.bookOptions(filter), held) {
+		spell := spellByID(pick)
+		b.feature(feature+": "+spell.Name, b.class.Name)
+		b.spell(spell, 1)
+	}
 }
 
 func (b *builder) discoveries() {
@@ -155,6 +162,6 @@ func (b *builder) invocations() {
 	held := func(option Option) bool { return !repeatable[option.ID] && b.sheet.has(listFeatures, option.Name) }
 	count := b.row.Limits[limit] - b.before.Limits[limit]
 	for _, id := range b.choose(limit, count, false, options, held) {
-		b.feature(optionName(options, id), b.class.Name)
+		b.featureAgain(optionName(options, id), b.class.Name)
 	}
 }

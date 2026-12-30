@@ -6,6 +6,7 @@ import (
 	"maps"
 	"math"
 	"slices"
+	"strconv"
 	"strings"
 
 	"legnaris/backend/internal/sheet/catalog"
@@ -111,13 +112,22 @@ func (b *builder) addRecord(list, name string, fields map[string]any) {
 		}
 		return
 	}
-	sum := sha256.Sum256([]byte(list + "\x00" + key))
-	added := record{id: "r" + hex.EncodeToString(sum[:16]), fields: fields}
+	added := record{id: b.recordID(list, key), fields: fields}
 	b.sheet.positions[list]++
 	fields["name"] = name
 	fields["position"] = b.sheet.positions[list]
 	b.sheet.records[list][key] = added
 	b.set(maps.Clone(fields), list, "list", added.id)
+}
+
+func (b *builder) recordID(list, key string) string {
+	for salt := 0; ; salt++ {
+		sum := sha256.Sum256([]byte(strings.Join([]string{list, key, strconv.Itoa(b.plan.To), strconv.Itoa(salt)}, "\x00")))
+		id := "r" + hex.EncodeToString(sum[:16])
+		if b.sheet.value(list, "list", id) == nil {
+			return id
+		}
+	}
 }
 
 func (b *builder) update(list string, target record, field string, value any) {
@@ -126,10 +136,16 @@ func (b *builder) update(list string, target record, field string, value any) {
 }
 
 func (b *builder) feature(name, source string) {
-	if !b.sheet.has(listFeatures, name) {
-		b.gain("feature", name, 0, 0)
-		b.addRecord(listFeatures, name, map[string]any{"source": source, "text": ""})
+	b.gain("feature", name, 0, 0)
+	b.addRecord(listFeatures, name, map[string]any{"source": source, "text": ""})
+}
+
+func (b *builder) featureAgain(name, source string) {
+	unused := name
+	for copyNumber := 2; b.sheet.has(listFeatures, unused); copyNumber++ {
+		unused = name + " (" + strconv.Itoa(copyNumber) + ")"
 	}
+	b.feature(unused, source)
 }
 
 func (b *builder) spell(spell catalog.Spell, prepared int) {
