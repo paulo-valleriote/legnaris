@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
 # Records a flow of the real web client (web/e2e/capture/<flow>.capture.ts) on a
-# phone and a desktop: a screenshot per step, a video and an animation. The flow
-# also runs on origin/main as "before", unless --new says it did not exist.
-# Usage: scripts/capture-flow.sh <flow> [--new]
+# phone and a desktop: a screenshot per step and a video. The flow also runs on
+# origin/main as "before", unless --current asks for this working copy alone.
+# Usage: scripts/capture-flow.sh <flow> [--current]
 set -euo pipefail
 
 flow=${1:-}
 mode=${2:-}
 root=$(git rev-parse --show-toplevel)
-if [[ ! $flow =~ ^[a-z0-9_]+$ || ! -f $root/web/e2e/capture/$flow.capture.ts || ! $mode =~ ^(--new)?$ ]]; then
-  echo "usage: $0 <flow> [--new], where web/e2e/capture/<flow>.capture.ts exists" >&2
+if [[ ! $flow =~ ^[a-z0-9_]+$ || ! -f $root/web/e2e/capture/$flow.capture.ts || ! $mode =~ ^(--current)?$ ]]; then
+  echo "usage: $0 <flow> [--current], where web/e2e/capture/<flow>.capture.ts exists" >&2
   exit 2
 fi
 command -v ffmpeg >/dev/null || { echo "ffmpeg is required: sudo apt install ffmpeg" >&2; exit 2; }
@@ -29,12 +29,14 @@ free_port() {
 record() {
   local side=$1 app=$2 port
   port=$(free_port)
-  (cd "$root/web" && CAPTURE_APP=$app CAPTURE_PORT=$port CAPTURE_OUT=$out/$side \
+  (cd "$root/web" && CAPTURE_APP=$app CAPTURE_PORT=$port CAPTURE_OUT=$out/$side CAPTURE_DIST=$work/dist-$side \
     npx --no-install playwright test -c playwright.capture.config.ts "/$flow.capture.ts") >"$out/$side.log" 2>&1
 }
 
+side=current
 before_pid=""
-if [[ $mode != --new ]]; then
+if [[ $mode != --current ]]; then
+  side=after
   git -C "$root" archive origin/main | tar -x -C "$work"
   ln -s "$root/web/node_modules" "$work/web/node_modules"
   git -C "$root" diff --quiet origin/main -- web/package-lock.json ||
@@ -44,12 +46,12 @@ if [[ $mode != --new ]]; then
 fi
 
 after=0
-record after "$root/web" || after=$?
+record "$side" "$root/web" || after=$?
 if [[ -n $before_pid ]] && ! wait "$before_pid"; then
   echo "warning: the flow did not finish on origin/main; see $out/before.log" >&2
 fi
 if ((after != 0)); then
-  tail -n 40 "$out/after.log" >&2
+  tail -n 40 "$out/$side.log" >&2
   exit 1
 fi
 
@@ -57,8 +59,6 @@ shopt -s nullglob
 pids=()
 for video in "$out"/*/*.webm; do
   ffmpeg -v error -y -i "$video" -c:v libx264 -crf 16 -pix_fmt yuv420p -movflags +faststart "${video%.webm}.mp4" &
-  pids+=($!)
-  ffmpeg -v error -y -i "$video" -vf "fps=10,scale='min(iw,960)':-2" -c:v libwebp_anim -q:v 70 -loop 0 "${video%.webm}.webp" &
   pids+=($!)
 done
 for pid in "${pids[@]}"; do wait "$pid"; done
@@ -83,14 +83,13 @@ img{display:block;max-width:100%;border:1px solid var(--border,#ddd)}
 HTML
   for device in phone desktop; do
     printf '<h2>%s</h2>\n' "${device^}"
-    { echo "$device.webp"; for shot in "$out"/*/"$device"-*.png; do basename "$shot"; done | sort -u; } |
+    for shot in "$out"/*/"$device"-*.png; do basename "$shot"; done | sort -u |
       while IFS= read -r file; do
         label=${file#"$device"-??-}
         label=${label%.png}
-        [[ $file == *.webp ]] && label=recording
         printf '<div class="row %s">\n' "$device"
         figure before "$file" "${label//-/ }"
-        figure after "$file" "${label//-/ }"
+        figure "$side" "$file" "${label//-/ }"
         printf '</div>\n'
       done
   done

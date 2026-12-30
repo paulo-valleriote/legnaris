@@ -219,8 +219,8 @@ responsive layout and the auth flows. One spec at a time:
 ### Record a flow
 
 ```bash
-scripts/capture-flow.sh demo         # origin/main and this branch
-scripts/capture-flow.sh demo --new   # this branch only
+scripts/capture-flow.sh demo             # origin/main and this branch
+scripts/capture-flow.sh demo --current   # this working copy only
 ```
 
 Records `web/e2e/capture/demo.capture.ts` on a phone and a desktop, with the same

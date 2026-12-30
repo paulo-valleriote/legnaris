@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const port = process.env.CAPTURE_PORT ?? '4273';
 const origin = `http://localhost:${port}`;
+const dist = process.env.CAPTURE_DIST ?? 'dist';
 
 export default defineConfig({
   testDir: './e2e/capture',
@@ -29,7 +30,7 @@ export default defineConfig({
     },
   ],
   webServer: {
-    command: `npx --no-install vite build && npx --no-install vite preview --port ${port} --strictPort`,
+    command: `npx --no-install vite build --emptyOutDir --outDir '${dist}' && npx --no-install vite preview --outDir '${dist}' --port ${port} --strictPort`,
     cwd: process.env.CAPTURE_APP ?? '.',
     url: origin,
     reuseExistingServer: false,
