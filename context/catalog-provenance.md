@@ -13,6 +13,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 - Adding a shipped template: pick `<slug>_v<N>`, add its inventory line below, run the catalog policy tests.
 - Publishing an incompatible change: create the next version, mark the previous `retired`, keep its inventory line; Sheets and Campaigns that hold the old id keep resolving it.
 - CI: `catalog_policy_test.go` checks the ID pattern, uniqueness, retired resolution, provenance coverage, the denylist scan over the shipped catalog and fixtures, and the web l10n scan; `generation/validate.go` applies the same denylist to generated output.
+- Regenerating the rules passages: download the official PDF (URL under Content catalog), run `node scripts/srd/extract-text.mjs <pdf> <pdfjs-dist>/legacy/build/pdf.mjs <srd.txt>`, then `go run ./backend/cmd/srdpassages -in <srd.txt> -out backend/internal/rules/data/passages.json`. `pdfjs-dist` is a local tool and is not a repository dependency.
 - Editing `/srd`: `srd.attribution` is the single allow-listed occurrence of the publisher name; the web test proves it and `srd.adaptation` render at `/srd` and that the landing and demo footers link there.
 
 ## Contracts
@@ -39,11 +40,21 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
   | `srd-5.2.1+1` / `spells` | cc-by-4.0 | Content catalog spells: SRD 5.2.1 level, school, class list, casting time and trigger, range, components (V/S/M and material name, cost in CP and minimum flag, per-item cost, wear requirement, consumption and multi-component breakdown with quantity), class-list conflict details, duration (including up-to), concentration and ritual, checked against the official PDF; own JSON structure. All 339 spells (levels 0-9). |
   | `srd-5.2.1+1` / `equipment` | cc-by-4.0 | Content catalog equipment: SRD 5.2.1 weapons, armor, gear and tools with exact CP costs and ounce weights, weapon properties/mastery, armor AC/Strength/Stealth, variants, ammunition quantities, pack contents and conditional weight notes (the Waterskin weight is the full container), checked against the official PDF; own JSON structure. |
   | `srd-5.2.1+1` / `tags` | own | Editorial tag vocabulary: 22 closed tags in two axes (10 function and 12 theme, including acid and the exclusive common fallback), applied to spells, equipment and feats; tag ids are not SRD text. |
+  | `srd-5.2.1+1` / rules passages | cc-by-4.0 | Rules text of level-up choices (spells, feats, class features, subclass features, eldritch invocations, Metamagic), extracted from the official SRD 5.2.1 PDF; only layout is changed. |
   | `horror_v1` | orc | own structure and labels; Basic Roleplaying-derived rules under ORC, attributed through `GET /licenses`. |
   | `srd.attribution` | cc-by-4.0 | required CC-BY-4.0 legal text, the `notice` served by `GET /licenses` and rendered at `/srd`. |
   | `srd.adaptation` | cc-by-4.0 | own text describing how the rules were adapted, the `changes` served by `GET /licenses`. |
   | `orc` | orc | literal ORC notice, Basic Roleplaying attribution and Reserved Material, served by `GET /licenses`. |
 - The game-system compatibility copy is `5E compatible`; no other publisher or affiliation claim ships.
+
+### Rules passages
+
+`backend/internal/rules` embeds the rules text apart from the Content catalog, which stays names and mechanical data. There is one entry per spell, feat, eldritch invocation, Metamagic option, class feature name per class and subclass feature; species traits are out. A catalog feature variant such as `Action Surge (two uses)` belongs to the entry of its base name. An entry is one passage, or several when its text passes 1600 characters or the feature has a second `Level N` heading.
+
+- Ids are `<kind>/<catalog id>`, or `<kind>/<class or subclass id>/<feature slug>` for features; later parts add `#2`, `#3`. `entry_id` is the id without the part.
+- Every entry has a passage or is listed in `missing` with a reason. Only the 12 `Subclass feature` class table placeholders are missing.
+- `Load` stamps each passage with `cc-by-4.0` and the `SRDAttribution` text of `backend/internal/license`; a caller that shows passage text shows that attribution with it.
+- `page` is the PDF page where the entry's heading section starts.
 
 ### Content catalog
 
@@ -73,6 +84,8 @@ served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-ide
 - `backend/internal/license` — the closed license ids and the single Go source of the CC-BY-4.0 and ORC sections.
 - `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
+- `backend/internal/rules` — the rules passages, their loader and the catalog entry list they cover.
+- `backend/cmd/srdpassages` — the offline parser from the extracted SRD text to the passages.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
 - `context/sheets/templates.md` — the shipped-template ID table and the lifecycle contract.
@@ -87,6 +100,8 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - The scan cannot see a past release, so slug/version reuse is a review rule, not an automated check.
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
+- The rules passages are not served yet and the denylist scan does not read them. Tables inside an entry (spell stat blocks, feature tables) are flattened into running text, and class level tables are removed.
+- The parser finds entries by heading and names the two unrelated sidebars it removes, so a new SRD revision needs its output reviewed.
 - OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
 - The genre templates are non-generatable and carry no game system, so the generation validator keeps each game system's own denylist; generated output cannot reach the genre catalog, and the genre terms are enforced by the catalog scan, not by `generation/validate.go`.
 - The license texts are a legal statement, not legal advice; the user records the required pre-launch review.

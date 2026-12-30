@@ -129,6 +129,12 @@ paths:
   - target: backend/shared/response
     kind: directory
     context: architecture
+  - target: backend/internal/rules
+    kind: directory
+    context: catalog-provenance
+  - target: backend/cmd/srdpassages
+    kind: directory
+    context: catalog-provenance
   - target: backend/cmd/geneval
     kind: directory
     context: generation

@@ -1,0 +1,151 @@
+package main
+
+import (
+	"strings"
+	"testing"
+
+	"legnaris/backend/internal/rules"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+const document = `=====SOURCE sha256 abc123 pages 3=====
+Barbarian Class Features
+Level 1: Rage
+You can rage. A power-
+ful rage.
+Barbarian Features
+1 +2 Rage 2
+20 +6 Primal Champion 6
+It lasts a while.
+=====PAGE 1=====
+System Reference Document 5.2.12
+Barbarian Subclass:
+Path of the Berserker
+Level 3: Frenzy
+You frenzy.
+Bard
+Core Bard Traits
+Eldritch Invocation Options
+Devil’s Sight
+You see.
+Warlock Spell List
+Metamagic Options
+Careful Spell
+Cost: 1 Sorcery Point
+Sorcerer Spell List
+Feat Descriptions
+Origin Feats
+Alert
+Origin Feat
+You are alert.
+General Feats
+Not part of any feat.
+Equipment
+Spell Descriptions
+Acid S plASh
+Evocation Cantrip (Wizard)
+A bubble.
+Rules Glossary
+`
+
+func testEntries() []rules.Entry {
+	return []rules.Entry{
+		{Kind: rules.KindClassFeature, ID: "class_feature/barbarian/rage", Name: "Rage", ClassName: "Barbarian"},
+		{Kind: rules.KindClassFeature, ID: "class_feature/barbarian/subclass_feature", Name: "Subclass feature", ClassName: "Barbarian"},
+		{Kind: rules.KindSubclassFeature, ID: "subclass_feature/berserker/frenzy", Name: "Frenzy", ClassName: "Barbarian"},
+		{Kind: rules.KindInvocation, ID: "invocation/devils_sight", Name: "Devil's Sight"},
+		{Kind: rules.KindMetamagic, ID: "metamagic/careful_spell", Name: "Careful Spell"},
+		{Kind: rules.KindFeat, ID: "feat/alert", Name: "Alert"},
+		{Kind: rules.KindSpell, ID: "spell/acid_splash", Name: "Acid Splash"},
+		{Kind: rules.KindSpell, ID: "spell/aid", Name: "Aid"},
+	}
+}
+
+func TestParse(t *testing.T) {
+	corpus, err := Parse(document, testEntries())
+	require.NoError(t, err)
+	texts := map[string]string{}
+	pages := map[string]int{}
+	for _, passage := range corpus.Passages {
+		texts[passage.ID] = passage.Text
+		pages[passage.ID] = passage.Page
+	}
+
+	t.Run("Happy path: each kind is cut at its own headings", func(t *testing.T) {
+		assert.Equal(t, "abc123", corpus.SourceSHA)
+		assert.Equal(t, "You can rage. A powerful rage. It lasts a while.", texts["class_feature/barbarian/rage"])
+		assert.Equal(t, "You frenzy.", texts["subclass_feature/berserker/frenzy"])
+		assert.Equal(t, "You see.", texts["invocation/devils_sight"])
+		assert.Equal(t, "Cost: 1 Sorcery Point", texts["metamagic/careful_spell"])
+		assert.Equal(t, "Origin Feat You are alert.", texts["feat/alert"])
+		assert.Equal(t, "Evocation Cantrip (Wizard) A bubble.", texts["spell/acid_splash"])
+		assert.Equal(t, 1, pages["class_feature/barbarian/rage"])
+		assert.Equal(t, 2, pages["spell/acid_splash"])
+	})
+
+	t.Run("Edge: an entry without a heading is listed as missing with its reason", func(t *testing.T) {
+		assert.ElementsMatch(t, []rules.Missing{
+			{EntryID: "class_feature/barbarian/subclass_feature", Reason: missingTableEntry},
+			{EntryID: "spell/aid", Reason: missingNoHeading},
+		}, corpus.Missing)
+	})
+
+	for _, test := range []struct{ name, raw string }{
+		{"Error: empty input", ""},
+		{"Error: no source header", "Spell Descriptions\n"},
+		{"Error: a section heading is gone", strings.Replace(document, "Rules Glossary", "", 1)},
+		{"Error: a class is gone", strings.Replace(document, "Barbarian Class Features", "", 1)},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			_, err := Parse(test.raw, testEntries())
+			assert.Error(t, err)
+		})
+	}
+}
+
+func TestSplit(t *testing.T) {
+	sentence := strings.Repeat("é", 700) + ". "
+	for _, test := range []struct {
+		name  string
+		text  string
+		parts int
+	}{
+		{"Happy path: a short text is one part", "Short.", 1},
+		{"Edge: empty text has no part", "", 0},
+		{"Edge: exactly the limit is one part", strings.Repeat("a", maxPassageRunes), 1},
+		{"Edge: a long text is cut at sentence ends", strings.TrimSpace(strings.Repeat(sentence, 3)), 2},
+		{"Edge: a long text without sentences is cut at a space", strings.TrimSpace(strings.Repeat("word ", 500)), 2},
+		{"Edge: a long word is cut at the limit", strings.Repeat("é", maxPassageRunes+1), 2},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parts := split(test.text)
+			assert.Len(t, parts, test.parts)
+			for _, part := range parts {
+				assert.LessOrEqual(t, len([]rune(part)), maxPassageRunes)
+			}
+			assert.Equal(t, strings.ReplaceAll(test.text, " ", ""), strings.ReplaceAll(strings.Join(parts, ""), " ", ""))
+		})
+	}
+}
+
+func TestReflow(t *testing.T) {
+	words := map[string]bool{"damage": true, "shape-shifts": true}
+	for _, test := range []struct {
+		name string
+		rows []string
+		want string
+	}{
+		{"Happy path: rows are joined with a space", []string{"one", "two"}, "one two"},
+		{"Edge: a word broken by a hyphen is joined", []string{"dam-", "age"}, "damage"},
+		{"Edge: a compound word keeps its hyphen", []string{"shape-", "shifts"}, "shape-shifts"},
+		{"Edge: a hyphen before a capital stays", []string{"Two-", "Weapon"}, "Two-Weapon"},
+		{"Edge: a bullet starts its own line", []string{"do:", "• this"}, "do:\n• this"},
+		{"Edge: no rows", nil, ""},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			assert.Equal(t, test.want, reflow(test.rows, words))
+		})
+	}
+}
