@@ -63,7 +63,6 @@ type Worker struct {
 	events   events.Publisher
 	lease    time.Duration
 	budget   time.Duration
-	calls    int
 	tools    bool
 	now      func() time.Time
 	backoff  time.Duration
@@ -108,7 +107,6 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 		events:   eventPublisher(deps.Events),
 		lease:    LeaseDurationForCalls(deps.LLMTimeout, calls),
 		budget:   jobBudgetForCalls(deps.LLMTimeout, calls),
-		calls:    calls,
 		tools:    deps.ToolsEnabled,
 		now:      now,
 		backoff:  TransportBackoff,
@@ -203,16 +201,11 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 	if err != nil {
 		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	system := CharacterBuildPrompt(selection)
-	var tools *ToolSession
-	if w.tools {
-		tools, err = characterToolSession(selection, tmpl, dag, w.toolRoundReporter(ctx, doc))
-		if err != nil {
-			return nil, ErrorCodeTemplateUnavailable, Metadata{}
-		}
-		system += "\n\n" + toolsGuidance
+	system, tools, err := OfferCharacterTools(w.tools, CharacterBuildPrompt(selection), selection, tmpl, dag, w.toolRoundReporter(ctx, doc))
+	if err != nil {
+		return nil, ErrorCodeTemplateUnavailable, Metadata{}
 	}
-	meta := Metadata{PromptVersion: promptVersionFor(system, w.tools), CatalogVersion: catalog.Version, Seed: seed}
+	meta := Metadata{PromptVersion: ToolsPromptVersion(PromptVersion(system), w.tools), CatalogVersion: catalog.Version, Seed: seed}
 	w.recordPrompt(ctx, doc, meta.PromptVersion)
 	draft, err := DraftCharacter(ctx, CharacterInput{
 		Concept:   doc.Concept,
@@ -223,7 +216,7 @@ func (w *Worker) generateCharacter(ctx context.Context, doc Document, tmpl *temp
 		DAG:       dag,
 		Call:      w.providerCall(doc.UserID, meta.PromptVersion),
 		Tools:     tools,
-		Budget:    newCallBudget(w.calls),
+		Budget:    NewCharacterBudget(w.tools),
 		Report:    w.reportAttempt(ctx, doc, &meta, true),
 	})
 	if err != nil {
@@ -248,8 +241,7 @@ func (w *Worker) toolRoundReporter(ctx context.Context, doc Document) func(ToolR
 	}
 }
 
-func promptVersionFor(system string, tools bool) string {
-	version := PromptVersion(system)
+func ToolsPromptVersion(version string, tools bool) string {
 	if tools {
 		return version + toolsVersionMarker
 	}

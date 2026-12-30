@@ -755,7 +755,7 @@ func TestGenerateWithRetryRecordsTransientAndCost(t *testing.T) {
 			Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 50, CostUSD: ptrFloat(0.001)}}},
 	}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, 0, &entry, generation.NewCallBudget())
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, tracePath, false, 0, &entry, generation.NewCallBudget())
 	require.NoError(t, err)
 	require.Len(t, client.requests, 2)
 
@@ -780,7 +780,7 @@ func TestGenerateWithRetryReturnsNonJSONOutputForRepair(t *testing.T) {
 		err: fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry, generation.NewCallBudget())
+	resp, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", false, 0, &entry, generation.NewCallBudget())
 	require.NoError(t, err)
 	assert.Equal(t, "hello", string(resp.Output))
 	require.Len(t, client.requests, 1)
@@ -796,7 +796,7 @@ func TestGenerateWithRetryRespectsCostCap(t *testing.T) {
 		err: fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", 0, &entry, generation.NewCallBudget())
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 0.50, "", false, 0, &entry, generation.NewCallBudget())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "completion content is empty")
 	assert.Contains(t, err.Error(), "cost cap")
@@ -813,7 +813,7 @@ func TestGenerateWithRetryBlocksUnknownCost(t *testing.T) {
 		err:  fmt.Errorf("%w: completion content is empty", llm.ErrTransient),
 	}}}
 	entry := traceEntry{Commit: "abc123", PromptVersion: "v1", CatalogVersion: "test", Model: "probe/model", Attempt: 1}
-	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", 0, &entry, generation.NewCallBudget())
+	_, err := generateWithRetry(context.Background(), client, llm.Request{}, ledgerPath, "v1", "probe/model", 1.0, "", false, 0, &entry, generation.NewCallBudget())
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "completion content is empty")
 	assert.Contains(t, err.Error(), "cost is unknown")

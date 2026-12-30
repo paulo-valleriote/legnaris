@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"io"
 	"math"
+	"net"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -31,6 +33,7 @@ const (
 	defaultMaxCostUSD = 1.00
 	defaultLedgerName = "legnaris-generation-eval-cost.jsonl"
 	defaultEvalKind   = plan.KindCharacter
+	localModelAlias   = "legnaris-local"
 )
 
 type clientFactory func(openrouter.Config) (llm.Client, error)
@@ -41,6 +44,13 @@ type evalInfo struct {
 	Model          string `json:"model"`
 	PromptVersion  string `json:"prompt_version"`
 	CatalogVersion string `json:"catalog_version"`
+	Tools          bool   `json:"tools,omitempty"`
+	LocalModel     bool   `json:"local_model,omitempty"`
+}
+
+type evalMode struct {
+	tools bool
+	local bool
 }
 
 type costEntry struct {
@@ -77,6 +87,7 @@ type traceEntry struct {
 	CompletionTokens     int            `json:"completion_tokens,omitempty"`
 	ReasoningTokens      int            `json:"reasoning_tokens,omitempty"`
 	CostUSD              *float64       `json:"cost_usd,omitempty"`
+	ToolCalls            []string       `json:"tool_calls,omitempty"`
 	LatencyMS            int64          `json:"latency_ms"`
 	At                   string         `json:"at"`
 }
@@ -146,6 +157,11 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 		version = generation.CharacterBuildPromptVersion(tmpl.ID)
 	}
 	model := modelFromEnvironment(getenv)
+	mode := evalMode{
+		tools: characterBuild && strings.TrimSpace(getenv("EVAL_GENERATION_TOOLS")) == "1",
+		local: localModel(getenv("LLM_BASE_URL"), model),
+	}
+	version = generation.ToolsPromptVersion(version, mode.tools)
 
 	if *infoOnly {
 		encoded, err := json.Marshal(evalInfo{
@@ -154,6 +170,8 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 			Model:          model,
 			PromptVersion:  version,
 			CatalogVersion: catalog.Version,
+			Tools:          mode.tools,
+			LocalModel:     mode.local,
 		})
 		if err != nil {
 			_, _ = fmt.Fprintln(stderr, "geneval:", err)
@@ -214,9 +232,9 @@ func run(args []string, getenv func(string) string, stdout, stderr io.Writer, ne
 	}
 	var values map[string]any
 	if characterBuild {
-		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit)
+		values, err = draftCharacter(context.Background(), client, tmpl, dag, concept, seed, ledgerPath, version, model, maxCost, tracePath, commit, mode)
 	} else {
-		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, partyLevel, threat, ledgerPath, version, model, maxCost, tracePath, commit)
+		values, err = draft(context.Background(), client, tmpl, dag, kind, concept, seed, partyLevel, threat, ledgerPath, version, model, maxCost, tracePath, commit, mode)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "geneval:", err)
@@ -296,6 +314,15 @@ func clientConfig(getenv func(string) string, model string) (openrouter.Config, 
 	}, nil
 }
 
+func localModel(baseURL, model string) bool {
+	parsed, err := url.Parse(strings.TrimSpace(baseURL))
+	if err != nil || model != localModelAlias {
+		return false
+	}
+	ip := net.ParseIP(parsed.Hostname())
+	return parsed.Hostname() == "localhost" || (ip != nil && ip.IsLoopback())
+}
+
 func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 	value := strings.TrimSpace(getenv("EVAL_MAX_COST_USD"))
 	if value == "" {
@@ -311,14 +338,15 @@ func maxCostFromEnvironment(getenv func(string) string) (float64, error) {
 const (
 	MaxTransientRetries = 1
 
-	traceStatusSuccess = "success"
-	traceStatusRepair  = "repair"
-	traceStatusRetry   = "retry"
-	traceStatusFailed  = "failed"
-	traceStatusError   = "error"
+	traceStatusSuccess   = "success"
+	traceStatusRepair    = "repair"
+	traceStatusRetry     = "retry"
+	traceStatusFailed    = "failed"
+	traceStatusError     = "error"
+	traceStatusToolRound = "tool_round"
 )
 
-func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, partyLevel *int, threat string, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, kind plan.SheetKind, concept string, seed int64, partyLevel *int, threat string, ledgerPath, promptVersion, model string, maxCost float64, tracePath, commit string, mode evalMode) (map[string]any, error) {
 	system, err := generation.SystemPrompt(tmpl, kind)
 	if err != nil {
 		return nil, err
@@ -327,7 +355,7 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	if err != nil {
 		return nil, err
 	}
-	evalDraft := newEvalDraft(client, ledgerPath, promptVersion, model, maxCost, tracePath, traceEntry{
+	evalDraft := newEvalDraft(client, ledgerPath, promptVersion, model, maxCost, tracePath, mode.local, traceEntry{
 		Commit: commit, Seed: seed, PromptVersion: promptVersion, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(kind), Concept: concept,
 	})
@@ -361,9 +389,9 @@ func draft(ctx context.Context, client llm.Client, tmpl *template.Template, dag 
 	return result.Values, nil
 }
 
-func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, attempt int, entry *traceEntry, budget *generation.CallBudget) (llm.Response, error) {
+func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, local bool, attempt int, entry *traceEntry, budget *generation.CallBudget) (llm.Response, error) {
 	for transient := 0; ; transient++ {
-		if err := spendAllowed(ledgerPath, maxCost); err != nil {
+		if err := spendAllowed(ledgerPath, maxCost, local); err != nil {
 			return llm.Response{}, traceError(tracePath, *entry, err)
 		}
 		budget.Spend()
@@ -377,21 +405,21 @@ func generateWithRetry(ctx context.Context, client llm.Client, req llm.Request, 
 		entry.At = time.Now().UTC().Format(time.RFC3339)
 		recordResponseMeta(entry, resp)
 		if err == nil {
-			if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+			if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, local, resp, entry); costErr != nil {
 				return resp, traceError(tracePath, *entry, costErr)
 			}
 			entry.Error = ""
 			return resp, nil
 		}
 		_, known := resp.Usage.Cost()
-		if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, resp, entry); costErr != nil {
+		if costErr := recordAttemptCost(ledgerPath, promptVersion, model, maxCost, local, resp, entry); costErr != nil {
 			return resp, traceError(tracePath, *entry, fmt.Errorf("%w; %w", err, costErr))
 		}
 		if errors.Is(err, llm.ErrInvalidOutput) {
 			entry.Error = ""
 			return resp, nil
 		}
-		if errors.Is(err, llm.ErrTransient) && known && transient < MaxTransientRetries && !budget.Exhausted() {
+		if errors.Is(err, llm.ErrTransient) && (known || local) && transient < MaxTransientRetries && !budget.Exhausted() {
 			entry.Status = traceStatusRetry
 			entry.Error = err.Error()
 			if traceErr := recordTrace(tracePath, *entry); traceErr != nil {
@@ -414,7 +442,7 @@ func recordResponseMeta(entry *traceEntry, resp llm.Response) {
 	entry.ReasoningTokens = resp.Usage.ReasoningTokens
 }
 
-func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, resp llm.Response, entry *traceEntry) error {
+func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64, local bool, resp llm.Response, entry *traceEntry) error {
 	cost, known := resp.Usage.Cost()
 	responseModel := resp.Model
 	if responseModel == "" {
@@ -432,7 +460,7 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 	}); err != nil {
 		return err
 	}
-	if !known {
+	if !known && !local {
 		return block(ledgerPath, fmt.Sprintf("cost is unknown for model %s", responseModel))
 	}
 	total, _, err := ledgerTotal(ledgerPath)
@@ -446,16 +474,21 @@ func recordAttemptCost(ledgerPath, promptVersion, model string, maxCost float64,
 }
 
 //nolint:gocyclo
-func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept string, seed int64, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string) (map[string]any, error) {
+func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Template, dag *template.DAG, concept string, seed int64, ledgerPath, ledgerVersion, model string, maxCost float64, tracePath, commit string, mode evalMode) (map[string]any, error) {
 	selection := generation.ReadSelection(concept, 0)
 	selection.Seed = seed
-	system := generation.CharacterBuildPrompt(selection)
 	schema, err := generation.CharacterBuildSchema(selection)
 	if err != nil {
 		return nil, err
 	}
-	version := generation.PromptVersion(system)
-	evalDraft := newEvalDraft(client, ledgerPath, ledgerVersion, model, maxCost, tracePath, traceEntry{
+	var evalDraft *evalDraft
+	system, tools, err := generation.OfferCharacterTools(mode.tools, generation.CharacterBuildPrompt(selection), selection, tmpl, dag,
+		func(round generation.ToolRound) { evalDraft.observe(round) })
+	if err != nil {
+		return nil, err
+	}
+	version := generation.ToolsPromptVersion(generation.PromptVersion(system), mode.tools)
+	evalDraft = newEvalDraft(client, ledgerPath, ledgerVersion, model, maxCost, tracePath, mode.local, traceEntry{
 		Commit: commit, Seed: seed, PromptVersion: version, CatalogVersion: catalog.Version,
 		Model: model, TemplateID: tmpl.ID, Kind: string(plan.KindCharacter), Concept: concept,
 		Class: selection.Class, ClassSource: selection.ClassSource,
@@ -468,7 +501,8 @@ func draftCharacter(ctx context.Context, client llm.Client, tmpl *template.Templ
 		Template:  tmpl,
 		DAG:       dag,
 		Call:      evalDraft.call,
-		Budget:    generation.NewCallBudget(),
+		Tools:     tools,
+		Budget:    generation.NewCharacterBudget(mode.tools),
 		Report:    evalDraft.record,
 	})
 	if err := evalDraft.check(err); err != nil {
@@ -484,12 +518,14 @@ type evalDraft struct {
 	model         string
 	maxCost       float64
 	tracePath     string
+	local         bool
 	base          traceEntry
 	current       traceEntry
+	pending       bool
 	err           error
 }
 
-func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, base traceEntry) *evalDraft {
+func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, maxCost float64, tracePath string, local bool, base traceEntry) *evalDraft {
 	base.At = time.Now().UTC().Format(time.RFC3339)
 	return &evalDraft{
 		client:        client,
@@ -498,26 +534,50 @@ func newEvalDraft(client llm.Client, ledgerPath, promptVersion, model string, ma
 		model:         model,
 		maxCost:       maxCost,
 		tracePath:     tracePath,
+		local:         local,
 		base:          base,
 	}
 }
 
 func (d *evalDraft) call(ctx context.Context, attempt int, req llm.Request, budget *generation.CallBudget) (llm.Response, error) {
+	d.flushToolRound()
 	if d.err != nil {
 		return llm.Response{}, d.err
 	}
-	if err := spendAllowed(d.ledgerPath, d.maxCost); err != nil {
+	if err := spendAllowed(d.ledgerPath, d.maxCost, d.local); err != nil {
 		return llm.Response{}, err
 	}
 	d.current = d.base
 	d.current.Attempt = attempt + 1
-	return generateWithRetry(ctx, d.client, req, d.ledgerPath, d.promptVersion, d.model, d.maxCost, d.tracePath, attempt, &d.current, budget)
+	resp, err := generateWithRetry(ctx, d.client, req, d.ledgerPath, d.promptVersion, d.model, d.maxCost, d.tracePath, d.local, attempt, &d.current, budget)
+	d.pending = err == nil && len(resp.ToolCalls) > 0
+	return resp, err
+}
+
+func (d *evalDraft) observe(round generation.ToolRound) {
+	name := round.Name
+	if round.Code != "" {
+		name += ":" + round.Code
+	}
+	d.current.ToolCalls = append(d.current.ToolCalls, name)
+}
+
+func (d *evalDraft) flushToolRound() {
+	if !d.pending || d.err != nil {
+		return
+	}
+	d.pending = false
+	entry := d.current
+	entry.Status = traceStatusToolRound
+	entry.RawOutput = ""
+	d.err = recordTrace(d.tracePath, entry)
 }
 
 func (d *evalDraft) record(attempt generation.Attempt) {
 	if d.err != nil {
 		return
 	}
+	d.pending = false
 	entry := d.current
 	entry.At = time.Now().UTC().Format(time.RFC3339)
 	switch attempt.Outcome {
@@ -543,6 +603,7 @@ func (d *evalDraft) record(attempt generation.Attempt) {
 }
 
 func (d *evalDraft) check(loopErr error) error {
+	d.flushToolRound()
 	if d.err != nil {
 		return d.err
 	}
@@ -612,7 +673,7 @@ func costPointer(cost float64, known bool) *float64 {
 	return &cost
 }
 
-func spendAllowed(ledgerPath string, maxCost float64) error {
+func spendAllowed(ledgerPath string, maxCost float64, local bool) error {
 	if reason, blocked := readBlocked(ledgerPath); blocked {
 		return fmt.Errorf("eval aborted: %s", reason)
 	}
@@ -620,7 +681,7 @@ func spendAllowed(ledgerPath string, maxCost float64) error {
 	if err != nil {
 		return err
 	}
-	if unknown {
+	if unknown && !local {
 		return block(ledgerPath, "cost is unknown in the ledger")
 	}
 	if total >= maxCost {
