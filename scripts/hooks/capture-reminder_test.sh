@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Exercises scripts/hooks/capture-reminder.sh in a throwaway repository.
-# Run by `make hooks-test`.
+# Run by `make hooks-test` and the CI go-lint job.
 set -uo pipefail
 
 hook=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/capture-reminder.sh
