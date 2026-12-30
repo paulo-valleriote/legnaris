@@ -20,6 +20,10 @@ func NewCallBudget() *CallBudget {
 	return newCallBudget(MaxProviderCalls)
 }
 
+func NewCharacterBudget(tools bool) *CallBudget {
+	return newCallBudget(ProviderCallsFor(tools))
+}
+
 func newCallBudget(calls int) *CallBudget {
 	return &CallBudget{left: calls}
 }
