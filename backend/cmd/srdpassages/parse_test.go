@@ -108,23 +108,79 @@ func TestParse(t *testing.T) {
 	}
 }
 
+func TestParseNumbersTheParts(t *testing.T) {
+	long := strings.Repeat("one two three four five six. ", 80)
+	raw := strings.Replace(document, "It lasts a while.\n", long+"\nLevel 9: Rage\nIt grows.\n", 1)
+
+	corpus, err := Parse(raw, testEntries())
+	require.NoError(t, err)
+
+	var ids []string
+	for _, passage := range corpus.Passages {
+		if passage.EntryID == "class_feature/barbarian/rage" {
+			ids = append(ids, passage.ID)
+		}
+	}
+	assert.Equal(t, []string{"class_feature/barbarian/rage", "class_feature/barbarian/rage#2", "class_feature/barbarian/rage#3"}, ids,
+		"Edge: a long text and a second level heading are parts of one entry")
+}
+
+func TestParseFindsTheSubclassSection(t *testing.T) {
+	for _, test := range []struct{ name, decoy string }{
+		{"Edge: a contents line is not the section", "Barbarian Subclass: Berserker ........ 30\nLevel 3: Frenzy\nContents.\nCore Bard Traits\n"},
+		{"Edge: a mention with no feature nearby is skipped", "Barbarian Subclass:\n" + strings.Repeat("Unrelated prose.\n", 45) + "Core Bard Traits\n"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			raw := strings.Replace(document, "Barbarian Class Features\n", test.decoy+"Barbarian Class Features\n", 1)
+
+			corpus, err := Parse(raw, testEntries())
+			require.NoError(t, err)
+
+			var texts []string
+			for _, passage := range corpus.Passages {
+				if passage.Kind == rules.KindSubclassFeature {
+					texts = append(texts, passage.Text)
+				}
+			}
+			assert.Equal(t, []string{"You frenzy."}, texts)
+		})
+	}
+}
+
+func TestParsePage(t *testing.T) {
+	raw := strings.Replace(document, "Alert\nOrigin Feat\n", "Alert\n=====PAGE 2=====\nOrigin Feat\n", 1)
+
+	corpus, err := Parse(raw, testEntries())
+	require.NoError(t, err)
+
+	pages := map[string]int{}
+	for _, passage := range corpus.Passages {
+		pages[passage.ID] = passage.Page
+	}
+	assert.Equal(t, 2, pages["feat/alert"], "Edge: a heading at the foot of a page is cited on that page")
+}
+
 func TestSplit(t *testing.T) {
 	sentence := strings.Repeat("— ", 350) + "end. "
 	for _, test := range []struct {
-		name  string
-		text  string
-		parts int
+		name      string
+		text      string
+		parts     int
+		sentences bool
 	}{
-		{"Happy path: a short text is one part", "Short.", 1},
-		{"Edge: empty text has no part", "", 0},
-		{"Edge: exactly the limit is one part", strings.Repeat("a", maxPassageRunes), 1},
-		{"Edge: a long text is cut at sentence ends", strings.TrimSpace(strings.Repeat(sentence, 3)), 2},
-		{"Edge: a long text without sentences is cut at a space", strings.TrimSpace(strings.Repeat("word ", 500)), 2},
-		{"Edge: a long word is cut at the limit", strings.Repeat("—", maxPassageRunes+1), 2},
+		{"Happy path: a short text is one part", "Short.", 1, false},
+		{"Edge: empty text has no part", "", 0, false},
+		{"Edge: exactly the limit is one part", strings.Repeat("a", maxPassageRunes), 1, false},
+		{"Edge: a long text is cut at sentence ends", strings.TrimSpace(strings.Repeat(sentence, 3)), 2, true},
+		{"Edge: a long text without sentences is cut at a space", strings.TrimSpace(strings.Repeat("word ", 500)), 2, false},
+		{"Edge: a long word is cut at the limit", strings.Repeat("—", maxPassageRunes+1), 2, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			parts := split(test.text)
 			assert.Len(t, parts, test.parts)
+			if test.sentences {
+				assert.True(t, strings.HasSuffix(parts[0], "."), "cut mid-sentence: %q", parts[0][len(parts[0])-20:])
+			}
 			for _, part := range parts {
 				assert.LessOrEqual(t, len([]rune(part)), maxPassageRunes)
 			}
@@ -161,7 +217,7 @@ func TestSplitSkipsFalseSentenceEnds(t *testing.T) {
 }
 
 func TestReflow(t *testing.T) {
-	words := map[string]bool{"damage": true, "shape-shifts": true, "path": true, "ways": true}
+	words := map[string]bool{"damage": true, "shape-shifts": true, "pathways": true, "path-ways": true}
 	for _, test := range []struct {
 		name string
 		rows []string

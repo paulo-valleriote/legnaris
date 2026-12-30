@@ -146,7 +146,7 @@ func region(lines []line, start, end string) (int, int, error) {
 }
 
 func take(lines []line, from, to int) block {
-	one := block{page: lines[from].page}
+	one := block{page: lines[from-1].page}
 	for _, row := range lines[from:to] {
 		one.lines = append(one.lines, row.text)
 	}
