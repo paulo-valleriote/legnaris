@@ -136,6 +136,7 @@ export function SheetsScreen() {
   const [searchParams, setSearchParams] = useSearchParams();
   const newSheetOpen = searchParams.get(NEW_SHEET_PARAM) === '1';
   const [importOpen, setImportOpen] = useState(false);
+  const [startName, setStartName] = useState<string | undefined>(undefined);
   const [upgradeOpen, setUpgradeOpen] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<OwnedSheet | undefined>(undefined);
   const [deleting, setDeleting] = useState(false);
@@ -238,6 +239,7 @@ export function SheetsScreen() {
   };
 
   const closeNewSheet = () => {
+    setStartName(undefined);
     setSearchParams(
       (current) => {
         const next = new URLSearchParams(current);
@@ -279,7 +281,13 @@ export function SheetsScreen() {
       ) : null}
       {empty ? (
         <div className="lg-sheets__empty" data-testid="sheets-empty">
-          <StartCard onChangeTemplate={openNewSheet} />
+          <StartCard
+            onChangeTemplate={(name) => {
+              setStartName(name);
+              openNewSheet();
+            }}
+            onOpenNewSheet={openNewSheet}
+          />
           <div className="lg-sheets__links">
             {importButton}
             <Link className="lg-sheets__link" to={DEMO_PATH}>
@@ -373,7 +381,13 @@ export function SheetsScreen() {
           {message('landing.footer.srd')}
         </Link>
       </footer>
-      {newSheetOpen ? <NewSheetDialog onClose={closeNewSheet} /> : null}
+      {newSheetOpen ? (
+        <NewSheetDialog
+          onClose={closeNewSheet}
+          characterOnly={startName !== undefined}
+          initialName={startName}
+        />
+      ) : null}
       {importOpen ? (
         <ImportSheetDialog
           onClose={() => setImportOpen(false)}

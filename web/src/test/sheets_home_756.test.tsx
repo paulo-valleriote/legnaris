@@ -235,13 +235,25 @@ describe('the Sheets home start card and last edited character (LGN-756)', () =>
     expect(screen.getByTestId('location-query')).toHaveTextContent('?kind=character');
   });
 
-  it('Happy path: change template opens the New sheet dialog', async () => {
-    const { user } = setup();
+  it('Edge: change template offers characters only and keeps the typed name', async () => {
+    const monsters = { ...TEMPLATE, id: 'monsters_v1', name: 'Monsters', kinds: ['enemy'] };
+    const { user, creates } = setup({ templates: successOutcome([TEMPLATE, monsters]) });
 
-    await user.click(
-      await screen.findByRole('button', { name: message('sheets.startChangeTemplate') }),
-    );
+    await user.type(await nameField(), 'Vex');
+    await user.click(screen.getByRole('button', { name: message('sheets.startChangeTemplate') }));
+    const dialog = await screen.findByRole('dialog', { name: message('sheet.dialogTitle') });
 
-    expect(await screen.findByRole('dialog', { name: message('sheet.dialogTitle') })).toBeVisible();
+    expect(within(dialog).getByLabelText(message('sheet.nameLabel'))).toHaveValue('Vex');
+    expect(within(dialog).queryByText('Monsters')).toBeNull();
+    expect(within(dialog).queryByText(message('kind.npc'))).toBeNull();
+    expect(within(dialog).queryByText(message('kind.enemy'))).toBeNull();
+
+    await user.click(within(dialog).getByRole('button', { name: message('sheet.create') }));
+
+    await waitFor(() => expect(creates()).toHaveLength(1));
+    expect(JSON.parse(creates()[0]!.body as string)).toMatchObject({
+      kind: 'character',
+      sheet_name: 'Vex',
+    });
   });
 });

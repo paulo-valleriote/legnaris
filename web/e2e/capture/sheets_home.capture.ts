@@ -72,4 +72,11 @@ test('a player lands on the Sheets home, empty and then with sheets', async ({ p
     timeout: 3000,
   });
   await step('Row menu');
+
+  filled = false;
+  await page.reload();
+  await page.getByLabel('Sheet name').fill('Vex');
+  await page.getByRole('button', { name: 'change template' }).click();
+  await expect(page.getByRole('dialog', { name: 'New sheet' })).toBeVisible();
+  await step('Change template from the empty home');
 });

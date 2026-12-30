@@ -60,9 +60,15 @@ function usageHint(plan: PlanUsage | undefined, kind: SheetKind): string | undef
 
 export interface NewSheetDialogProps {
   readonly onClose: () => void;
+  readonly characterOnly?: boolean;
+  readonly initialName?: string;
 }
 
-export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
+export function NewSheetDialog({
+  onClose,
+  characterOnly = false,
+  initialName = '',
+}: NewSheetDialogProps) {
   const catalog = useCatalog();
   const plan = usePlanUsage();
   const client = useApiClient();
@@ -71,7 +77,7 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
   const [chosenTemplateId, setChosenTemplateId] = useState<string | undefined>(undefined);
   const [chosenKind, setChosenKind] = useState<SheetKind | undefined>(undefined);
   const [startMode, setStartMode] = useState<StartMode>('blank');
-  const [sheetName, setSheetName] = useState('');
+  const [sheetName, setSheetName] = useState(initialName);
   const [nameTouched, setNameTouched] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | undefined>(undefined);
@@ -79,9 +85,13 @@ export function NewSheetDialog({ onClose }: NewSheetDialogProps) {
   const submittingRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const templates = catalog.data ?? [];
+  const listed = catalog.data ?? [];
+  const templates = characterOnly
+    ? listed.filter((entry) => entry.kinds.includes('character'))
+    : listed;
   const template = selectTemplate(templates, chosenTemplateId);
-  const kinds = template?.kinds ?? [];
+  const offered = template?.kinds ?? [];
+  const kinds = characterOnly ? offered.filter((entry) => entry === 'character') : offered;
   const kind = selectKind(kinds, chosenKind);
   const limitReached = kind !== undefined && isSheetLimitReached(plan.data, kind);
   const freePlan = isFreePlan(plan.data);

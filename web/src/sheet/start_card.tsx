@@ -18,10 +18,11 @@ import { Notice } from '../ui/notice';
 import { ErrorState, LoadingState } from '../ui/state';
 
 export interface StartCardProps {
-  readonly onChangeTemplate: () => void;
+  readonly onChangeTemplate: (name: string) => void;
+  readonly onOpenNewSheet: () => void;
 }
 
-export function StartCard({ onChangeTemplate }: StartCardProps) {
+export function StartCard({ onChangeTemplate, onOpenNewSheet }: StartCardProps) {
   const client = useApiClient();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
@@ -111,7 +112,7 @@ export function StartCard({ onChangeTemplate }: StartCardProps) {
         </Notice>
       ) : null}
       {template === undefined ? (
-        <Button variant="primary" label={message('sheets.newSheet')} onClick={onChangeTemplate} />
+        <Button variant="primary" label={message('sheets.newSheet')} onClick={onOpenNewSheet} />
       ) : (
         <>
           <form className="lg-sheets__form" onSubmit={create} noValidate>
@@ -154,7 +155,12 @@ export function StartCard({ onChangeTemplate }: StartCardProps) {
           </Button>
           <p className="lg-sheets__template">
             <span>{template.name}</span>
-            <Button variant="ghost" size="sm" disabled={creating} onClick={onChangeTemplate}>
+            <Button
+              variant="ghost"
+              size="sm"
+              disabled={creating}
+              onClick={() => onChangeTemplate(name)}
+            >
               {message('sheets.startChangeTemplate')}
             </Button>
           </p>

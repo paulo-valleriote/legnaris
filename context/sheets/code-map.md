@@ -152,8 +152,9 @@ Web:
   when that fails. Deleting a sheet invalidates `['ownedSheets']` and `PLAN_QUERY_KEY`.
 - The Sheets home start and resume blocks (LGN-756). With no owned sheet, `sheet/start_card.tsx`
   creates a `character` only, from the 5E Character when it is listed and otherwise the first
-  Template that takes characters; `change template` opens the New sheet dialog, which is also how an
-  NPC or enemy is started from there. A blank name sends nothing; a reached character limit disables
+  Template that takes characters; `change template` opens the New sheet dialog limited to characters
+  and the Templates that take them, with the typed name. NPCs and enemies are started once the list
+  has a sheet. A blank name sends nothing; a reached character limit disables
   both actions. `Generate with AI` opens the upgrade dialog on the Free plan and otherwise goes to
   `/generate/:templateId?kind=character`. With sheets, the first character of the owned list (the
   most recently updated) is drawn above the groups and left out of the Characters group; when it is
