@@ -20,10 +20,11 @@ type Retrieval struct {
 }
 
 func (retriever Retriever) Retrieve(ctx context.Context, question string, limit int) Retrieval {
-	if len(tokenize(question)) == 0 {
+	read := clip(question)
+	if len(tokenize(read)) == 0 {
 		return Retrieval{}
 	}
-	hits, err := retriever.semantic(ctx, clip(question), limit)
+	hits, err := retriever.semantic(ctx, read, limit)
 	if err != nil {
 		return Retrieval{Hits: retriever.Text.Search(question, limit), Fallback: err}
 	}

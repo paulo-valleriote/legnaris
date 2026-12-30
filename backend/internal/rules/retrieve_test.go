@@ -36,6 +36,7 @@ func TestRetrieve(t *testing.T) {
 		{"Edge: no vectors falls back", rules.Retriever{Text: text, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"c"}, true},
 		{"Edge: no model falls back", rules.Retriever{Text: text, Vectors: vectors}, "frost", []string{"c"}, true},
 		{"Edge: a question with no word asks nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, " ?! ", nil, false},
+		{"Edge: words past the length cap ask nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, strings.Repeat(" ", 2000) + "frost", nil, false},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			got := test.retriever.Retrieve(context.Background(), test.question, 2)
