@@ -45,6 +45,8 @@ var (
 	sentenceEnd    = regexp.MustCompile(`[.!?]["”)]? `)
 	wordPattern    = regexp.MustCompile(`[\p{L}]+(-[\p{L}]+)*`)
 	numberHyphen   = regexp.MustCompile(`[0-9]-$`)
+	attachedDash   = regexp.MustCompile(`\S—$`)
+	titleCaseTail  = regexp.MustCompile(`(\p{Lu}[\p{L}’-]*|—) \p{Lu}[\p{L}’-]*\. $`)
 )
 
 func normalize(text string) string {
@@ -395,7 +397,7 @@ func reflow(rows []string, words map[string]bool) string {
 		case previous == "":
 		case strings.HasPrefix(row, "•"):
 			out.WriteString("\n")
-		case strings.HasSuffix(previous, "—"):
+		case attachedDash.MatchString(previous):
 		case strings.HasSuffix(previous, "-"):
 			first, _ := utf8.DecodeRuneInString(row)
 			if unicode.IsLower(first) && !keepsHyphen(previous, row, words) {
@@ -449,10 +451,14 @@ func split(text string) []string {
 func lastSentenceEnd(text string) int {
 	last, previous := 0, 0
 	for _, found := range sentenceEnd.FindAllStringIndex(text, -1) {
-		if len(strings.Fields(text[previous:found[1]])) > maxRunInWords {
+		if endsASentence(text[previous:found[1]]) {
 			last = found[1]
 		}
 		previous = found[1]
 	}
 	return last
+}
+
+func endsASentence(sentence string) bool {
+	return len(strings.Fields(sentence)) > maxRunInWords && !strings.HasSuffix(sentence, "ft. ") && !titleCaseTail.MatchString(sentence)
 }

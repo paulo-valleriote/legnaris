@@ -1,6 +1,7 @@
 package rules_test
 
 import (
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -131,6 +132,21 @@ func TestPassages(t *testing.T) {
 		} {
 			assert.Contains(t, full[check.id], check.has, check.id)
 			assert.NotContains(t, full[check.id], check.lacks, check.id)
+		}
+	})
+
+	t.Run("Edge: a part is not cut right before what completes it", func(t *testing.T) {
+		for id, together := range map[string]string{
+			"spell/teleport#2":                 "Familiarity. Here are the meanings",
+			"spell/arcane_hand#2":              "Interposing Hand. The hand grants you",
+			"spell/giant_insect#2":             "reach 10 ft. Hit:",
+			"spell/find_steed#2":               "Fly 60 ft. (requires level 4+ spell)",
+			"class_feature/druid/wild_shape#2": "Rules While Shape-Shifted. While",
+		} {
+			found := slices.ContainsFunc(corpus.Passages, func(passage rules.Passage) bool {
+				return passage.ID == id && strings.Contains(passage.Text, together)
+			})
+			assert.True(t, found, "%s holds %q", id, together)
 		}
 	})
 

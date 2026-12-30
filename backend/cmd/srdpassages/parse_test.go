@@ -144,6 +144,22 @@ func TestSplitKeepsARunInHeadingWithItsText(t *testing.T) {
 	assert.True(t, strings.HasPrefix(parts[1], "Interposing Hand. more"))
 }
 
+func TestSplitSkipsFalseSentenceEnds(t *testing.T) {
+	first := strings.Repeat("word ", 300) + "end."
+	for _, test := range []struct{ name, tail string }{
+		{"Edge: the period of an abbreviation", " Melee Attack Roll: plus four to hit, reach 10 ft. "},
+		{"Edge: a heading after an empty table cell", " 51 00 and 00 — — Familiarity. "},
+		{"Edge: a title-case heading after a table with no period", " Beast Shapes 2 four 8 six Rules While Shape-Shifted. "},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			parts := split(first + test.tail + strings.Repeat("more ", 40))
+
+			require.Len(t, parts, 2)
+			assert.Equal(t, first, parts[0])
+		})
+	}
+}
+
 func TestReflow(t *testing.T) {
 	words := map[string]bool{"damage": true, "shape-shifts": true, "path": true, "ways": true}
 	for _, test := range []struct {
@@ -158,6 +174,8 @@ func TestReflow(t *testing.T) {
 		{"Edge: a listed compound keeps its hyphen", []string{"long-", "dead"}, "long-dead"},
 		{"Edge: two known words that are one are joined", []string{"path-", "ways"}, "pathways"},
 		{"Edge: a hyphen before a capital stays", []string{"Two-", "Weapon"}, "Two-Weapon"},
+		{"Edge: a dash after a word joins the next row", []string{"word—", "more"}, "word—more"},
+		{"Edge: an empty table cell stays apart", []string{"50 —", "Familiarity."}, "50 — Familiarity."},
 		{"Edge: a bullet starts its own line", []string{"do:", "• this"}, "do:\n• this"},
 		{"Edge: no rows", nil, ""},
 	} {
