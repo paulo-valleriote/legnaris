@@ -4,7 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 )
+
+const QuestionTimeout = 2 * time.Second
 
 var errNoEmbeddings = errors.New("no embedding model or vectors")
 
@@ -36,6 +39,8 @@ func (retriever Retriever) semantic(ctx context.Context, question string, limit 
 	if retriever.Vectors == nil || retriever.Embed == nil || retriever.Digest == nil {
 		return nil, errNoEmbeddings
 	}
+	ctx, cancel := context.WithTimeout(ctx, QuestionTimeout)
+	defer cancel()
 	digest, err := retriever.Digest(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("read model digest: %w", err)

@@ -7,6 +7,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -59,6 +60,28 @@ func TestRetrieve(t *testing.T) {
 		assert.True(t, semantic(), "the model came up")
 		live = "other"
 		assert.False(t, semantic(), "the model was replaced")
+	})
+
+	t.Run("Edge: the digest and the vector share one deadline", func(t *testing.T) {
+		var deadlines []time.Time
+		seen := func(ctx context.Context) {
+			deadline, ok := ctx.Deadline()
+			require.True(t, ok)
+			assert.LessOrEqual(t, time.Until(deadline), rules.QuestionTimeout)
+			deadlines = append(deadlines, deadline)
+		}
+		retriever := rules.Retriever{Text: text, Vectors: vectors, Embed: func(ctx context.Context, _ string) ([]float32, error) {
+			seen(ctx)
+			return []float32{1, 0}, nil
+		}, Digest: func(ctx context.Context) (string, error) {
+			seen(ctx)
+			return "digest", nil
+		}}
+
+		retriever.Retrieve(context.Background(), "frost", 2)
+
+		require.Len(t, deadlines, 2)
+		assert.Equal(t, deadlines[0], deadlines[1])
 	})
 
 	t.Run("Edge: a long question is cut and sent in the eval input format", func(t *testing.T) {

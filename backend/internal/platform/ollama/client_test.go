@@ -56,6 +56,24 @@ func TestEmbed(t *testing.T) {
 	}
 }
 
+func TestEmbedRequest(t *testing.T) {
+	var method, path, body string
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent, err := io.ReadAll(r.Body)
+		assert.NoError(t, err)
+		method, path, body = r.Method, r.URL.Path, string(sent)
+		_, _ = io.WriteString(w, `{"embeddings":[[1,0]]}`)
+	}))
+	t.Cleanup(s.Close)
+
+	_, err := ollama.New(s.URL, "m", time.Second).Embed(context.Background(), rules.QuestionInput("frost"))
+
+	require.NoError(t, err, "Happy path: the request the server receives")
+	assert.Equal(t, http.MethodPost, method)
+	assert.Equal(t, "/api/embed", path)
+	assert.JSONEq(t, `{"model":"m","input":["task: search result | query: frost"],"truncate":false,"options":{"num_gpu":0}}`, body)
+}
+
 func TestRetrieverFallback(t *testing.T) {
 	passages := []rules.Passage{{ID: "a", Name: "Frost", Text: "cold"}}
 	raw, err := rules.EncodeVectors("m", "built", passages, [][]float32{{1, 0}})

@@ -12,8 +12,6 @@ import (
 	sharedjson "legnaris/backend/shared/json"
 )
 
-const QuestionTimeout = 2 * time.Second
-
 type Client struct {
 	url, model string
 	timeout    time.Duration
