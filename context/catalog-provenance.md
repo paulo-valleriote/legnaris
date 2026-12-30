@@ -64,6 +64,26 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 
 Baseline, measured 2026-12-30 on the 42 intents the owner approved: English 16/42 (38.1%), Portuguese 1/42 (2.4%). Both are below the 90% target of LGN-745; the search has not been tuned against these intents.
 
+### Embeddings comparison
+
+`make eval-embeddings` computes one vector per passage with `embeddinggemma:300m` on a local Ollama, then scores text search, embeddings and both on the same intents. It needs `ollama pull embeddinggemma:300m` once, forces CPU and adds no Go module. `make eval-retrieval` stays text only and needs no model.
+
+- Passages are embedded as `title: <name> | text: <text>` and questions as `task: search result | query: <question>`; input over the model limit is an error, not cut.
+- Vectors are committed in `backend/internal/rules/data/vectors.bin`; a test fails when they no longer match the passages, and `make eval-embeddings` regenerates them. Its header records the model, its digest, the dimensions and a fingerprint of the passage inputs, prefix included; a mismatch is refused. A model failure fails the eval.
+- `rules.Fuse` combines the first 50 text and embedding results by reciprocal rank fusion with k = 60.
+
+Measured 2026-12-30 on the same 42 intents, first 5 results. Model, prefixes, depth and k were fixed before measuring.
+
+| Ranking | English | Portuguese |
+| --- | --- | --- |
+| Text | 16 (38.1%) | 1 (2.4%) |
+| Embeddings | 32 (76.2%) | 30 (71.4%) |
+| Combined | 24 (57.1%) | 25 (59.5%) |
+
+Ollama reported 693 MB for the loaded model; latency per question on the development CPU was 27 ms median and 35 ms maximum; the 664 passages took 1 min 34 s. Embeddings pass the bar the owner set (at least 5 points over text search in Portuguese, no loss in English) and stay below the 90% target of LGN-745. The owner decided on 2026-12-30 to keep them.
+
+`rules.Retriever` ranks by embeddings and returns text search results, with the cause in `Fallback`, when the model, its answer or the vectors are missing or wrong. A question with no word returns nothing without calling the model. No service or API calls it yet; the production client and running the model on the VPS are a separate decision.
+
 ### Content catalog
 
 The Content catalog is versioned as `srd-5.2.1+N`; `N` is `1` for the first classes
@@ -93,7 +113,7 @@ served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-ide
 - `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
 - `backend/internal/rules` — the rules passages, their loader and the catalog entry list they cover.
-- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval and its intents.
+- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval, its Ollama client and its intents.
 - `backend/cmd/srdpassages` — the offline parser from the extracted SRD text to the passages.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"os"
 	"path/filepath"
 	"strings"
@@ -29,7 +30,7 @@ func TestRun(t *testing.T) {
 			require.NoError(t, os.WriteFile(path, []byte(test.raw), 0o600))
 			var out strings.Builder
 
-			err := run(path, &out)
+			err := run(context.Background(), options{intents: path}, &out)
 
 			assert.Equal(t, test.valid, err == nil, "%v", err)
 			for _, want := range test.want {
@@ -39,6 +40,6 @@ func TestRun(t *testing.T) {
 	}
 
 	t.Run("Error: no file", func(t *testing.T) {
-		assert.Error(t, run(filepath.Join(t.TempDir(), "absent.json"), &strings.Builder{}))
+		assert.Error(t, run(context.Background(), options{intents: filepath.Join(t.TempDir(), "absent.json")}, &strings.Builder{}))
 	})
 }
