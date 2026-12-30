@@ -3411,7 +3411,7 @@
                     "is_editable": true,
                     "default": 0,
                     "min": 0,
-                    "max": 50,
+                    "max": 100,
                     "integer": true
                   }
                 },
@@ -3469,7 +3469,7 @@
                     "is_editable": true,
                     "default": 0,
                     "min": 0,
-                    "max": 50,
+                    "max": 100,
                     "integer": true
                   }
                 }

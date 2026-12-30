@@ -460,9 +460,9 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 		manual  []string
 	}{
 		{
-			name:   "Edge: a resource above the sheet maximum stays with the player",
-			data:   sheetOf("Paladin", "Oath of Devotion", 10, named("resources", "1", "Lay On Hands", "max", 50)),
-			manual: []string{"Lay On Hands"},
+			name:  "Edge: Lay On Hands passes 50 at Paladin 11",
+			data:  sheetOf("Paladin", "Oath of Devotion", 10, named("resources", "1", "Lay On Hands", "max", 50)),
+			gains: []levelup.Gain{{Kind: "resource", Name: "Lay On Hands", From: 50, To: 55}},
 		},
 		{
 			name:  "Happy path: a resource on the sheet gets the new maximum",
