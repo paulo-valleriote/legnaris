@@ -23,6 +23,17 @@ expect() {
   fi
 }
 
+expect_screens() {
+  local want=$1 name=$2 output
+  output=$("$hook" --screens)
+  if [[ $output == "$want" ]]; then
+    printf 'ok: %s\n' "$name"
+  else
+    failures=$((failures + 1))
+    printf 'not ok: %s (want %s, got %s)\n' "$name" "$want" "$output" >&2
+  fi
+}
+
 record() { "$hook" --digest >.git/screen-capture.sha; }
 
 expect silent "Edge: a repository without a base commit"
@@ -41,6 +52,7 @@ echo x >web/src/api/client.ts
 echo x >web/src/test/screen.test.tsx
 echo x >web/src/screen.test.tsx
 expect silent "Edge: logic and tests are not screens"
+expect_screens "" "Edge: no changed screen to list"
 echo two >web/src/screen.tsx
 expect block "Happy path: a changed screen without a recording"
 expect silent "Edge: the second stop on the same state"
@@ -65,5 +77,6 @@ expect block "Edge: changed 5E sheet layout"
 record
 rm web/src/screen.tsx
 expect block "Edge: a deleted screen"
+expect_screens "$(printf 'web/src/%s\n' l10n/strings.ts new.css screen.tsx sheet/preset/layout.ts)" "Happy path: every changed screen is listed"
 
 ((failures == 0)) || exit 1
