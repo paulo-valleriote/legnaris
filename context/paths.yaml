@@ -141,6 +141,12 @@ paths:
   - target: backend/cmd/analytics
     kind: directory
     context: analytics
+  - target: backend/cmd/retrievaleval
+    kind: directory
+    context: catalog-provenance
+  - target: evals/retrieval
+    kind: directory
+    context: catalog-provenance
   - target: evals/generation
     kind: directory
     context: generation

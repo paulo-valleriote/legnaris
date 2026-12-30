@@ -15,7 +15,7 @@ export $(APP_ENV_KEYS)
 # origin. `env -u` on every key leaves deploy/.env authoritative.
 COMPOSE_ENV_UNSET = $(foreach k,$(APP_ENV_KEYS),-u $(k))
 
-.PHONY: setup dev dev-ai local-ai local-ai-test dev-paid run relay worker build test test-race eval-generation vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
+.PHONY: setup dev dev-ai local-ai local-ai-test dev-paid run relay worker build test test-race eval-generation eval-retrieval vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
 
 ## --- Development ------------------------------------------------------------
 
@@ -65,6 +65,9 @@ test-race:      ## Run tests with the race detector
 
 eval-generation: ## Run the generation prompt evals (needs LLM_API_KEY; costs up to US$ 1.00)
 	@./evals/generation/run.sh
+
+eval-retrieval: ## Print how often the rules search finds the expected entry (no model call, no cost)
+	@go run ./backend/cmd/retrievaleval
 
 testnames:      ## Verify table-driven test case names start with Happy path:, Edge: or Error:
 	@go run ./backend/cmd/testnames
