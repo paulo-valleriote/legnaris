@@ -72,6 +72,9 @@ paths:
   - target: backend/internal/generation
     kind: directory
     context: generation
+  - target: backend/internal/levelup
+    kind: directory
+    context: sheets
   - target: backend/internal/license
     kind: directory
     context: catalog-provenance

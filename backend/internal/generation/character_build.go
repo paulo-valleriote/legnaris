@@ -342,21 +342,7 @@ func characterSpellsForList(list string, level int, cantrips bool) []string {
 }
 
 func characterMaxSpellLevel(class catalog.Class, level int) int {
-	classLevel, ok := classLevelFor(class, level)
-	if !ok {
-		return 0
-	}
-	max := classLevel.SlotLevel
-	for slot, count := range classLevel.SpellSlots {
-		if count <= 0 {
-			continue
-		}
-		value := 0
-		if _, err := fmt.Sscanf(slot, "%d", &value); err == nil && value > max {
-			max = value
-		}
-	}
-	return max
+	return class.MaxSpellLevel(level)
 }
 
 func characterLegalFightingStyles(class catalog.Class, level int) []string {

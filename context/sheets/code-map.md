@@ -33,6 +33,7 @@ Backend:
   `duplicate.go`, `limits.go`, `migrate.go`, `dto.go`, `events.go` — duplicate rules, limits,
   migration, DTO and events; `sheettest/list_fixture.go` — the test-only list Template (not in
   production).
+- `backend/internal/levelup` — level-up rules of the 5E Character; class table, resources and speed bonus it shares with generation are in `sheet/catalog/level_rules.go`. See [catalog](catalog.md).
 - `backend/internal/engine/engine.go` — expr-lang wrapper and `floor`/`max`/`min`/`lookup`;
   `backend/internal/app/template.go`, `sheet.go`, `router.go`, `errors.go` — routes, decoding
   and boundary translation.

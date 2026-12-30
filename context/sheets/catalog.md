@@ -90,3 +90,33 @@ leave guard, so leaving a Sheet with unsaved work still asks first. A Template w
 draws the previous name markup with no link; `fantasy_v1` views are unchanged, and the catalog, the
 create-sheet dialog, navigation, Account and Help never draw the notice. The `/srd` page itself is
 not part of the Sheet feature.
+
+### Level-up rules (LGN-748)
+
+`backend/internal/levelup` answers what a single-class `fifth_character_v1` Sheet gains at its next
+level. It reads only stored values and the content catalog, has no HTTP route yet and calls no model.
+
+- `For(templateID, data, picks)` returns a `Plan`: automatic `gains`, `choices` with their legal
+  options, `manual` items the player fills in by hand, `unsupported` items that were not guessed
+  (`species`, `subclass`, `land`, `hit_points`) and `changes`, the PATCH `data` for the gains and
+  picks. A pick can open further choices (a subclass, a feat's ability increases, a spellbook to
+  prepare from), so callers ask again after one.
+- A Plan holds only numbers and catalog names, never text read from the Sheet. A Record it adds has
+  an id derived from its list and name, so the same picks give the same `changes`.
+- `Service.Plan`, `Validate` (every choice filled and accepted by `Preview`) and `Simulate` check the owner through the Sheet
+  service. `Simulate` runs `changes` through `Preview`, the calculation a save uses, and writes
+  nothing.
+- Typed errors (all `INVALID_REQUEST`): another Template, level outside 1–19, multiclass (two
+  classes in the class text or extra Hit Dice), a class outside the catalog, an illegal option, an
+  option already on the Sheet and a missing pick.
+- A terrain, a Weapon Mastery weapon, a chosen feature option and a mastered or signature spell
+  are stored as Feature records (`Weapon Mastery: <weapon>`, `<feature>: <option>`). A repeatable
+  invocation taken again is `<name> (2)`.
+- Known limits: replacing a spell, invocation or mastery on level up is not offered; languages and
+  the inner choices of `Skilled` and `Magic Initiate` stay manual; a Sheet whose hit points per
+  level is 0 above level 1 keeps its hit points; Weapon Mastery taken at level 1 by generation lives
+  in attack notes, so that weapon can be offered again; a resource maximum above the field's 50
+  (Lay On Hands from Paladin 11) is reported as manual, as are a class resource missing from the
+  Sheet, Archery and Defense without armor. Class dice that scale (`scaling` gains) are reported,
+  not written. Elemental Affinity, Pact of the Tome, Lessons of the First Ones and a resource the
+  player raised above the table are manual.

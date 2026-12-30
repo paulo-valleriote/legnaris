@@ -5,6 +5,7 @@ Part of [Generation](../generation.md).
 ## Code map
 
 - `backend/internal/generation` — service, worker, prompt/schema/validation, assembly, Mongo store, lease reaper, republish queue and shared types.
+- Class and species resources, speed bonus, class level row and maximum spell level come from `backend/internal/sheet/catalog/level_rules.go`, shared with the level-up rules (LGN-748, see [catalog](../sheets/catalog.md)).
 - `backend/internal/generation/amqp` — confirmed publisher and consumer (prefetch 4); declares the exchange, quorum queues and dead-letter topology.
 - `backend/internal/llm` — `Client` port, request/response types and transient/permanent/unavailable errors. A request may carry `Messages` (assistant tool calls and tool results) and `Tools`; a response may carry `ToolCalls`. Without them the request is unchanged.
 - `backend/internal/llm/factory` and `backend/internal/llm/openrouter` — adapter selection and the OpenAI-compatible HTTP client, routing and logging. The client sends `tools` with `tool_choice: auto` only when tools are given, and a tool call with arguments that are not JSON is invalid output. `backend/internal/llm/openrouter/testdata/request_without_tools.json` pins the body of a plain request byte for byte.
