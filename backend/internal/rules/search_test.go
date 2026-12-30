@@ -29,7 +29,7 @@ func TestSearch(t *testing.T) {
 		passage("b", "a ward that protects allies"),
 		passage("a", "a ward that protects allies"),
 		passage("c", "fire burns the target and the fire spreads"),
-		passage("d", "Proteção against fire"),
+		passage("d", "Prote\u00e7\u00e3o against fire"),
 	})
 	for _, test := range []struct {
 		name     string
