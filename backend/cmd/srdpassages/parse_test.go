@@ -14,13 +14,16 @@ const document = `=====SOURCE sha256 abc123 pages 3=====
 Barbarian Class Features
 Level 1: Rage
 You can rage. A power-
+B rEakinG your oatH
+Not part of the feature.
+and adopt another one.
 ful rage.
 Barbarian Features
 1 +2 Rage 2
 20 +6 Primal Champion 6
 It lasts a while.
 =====PAGE 1=====
-System Reference Document 5.2.12
+2System Reference Document 5.2.1
 Barbarian Subclass:
 Path of the Berserker
 Level 3: Frenzy
@@ -106,7 +109,7 @@ func TestParse(t *testing.T) {
 }
 
 func TestSplit(t *testing.T) {
-	sentence := strings.Repeat("é", 700) + ". "
+	sentence := strings.Repeat("—", 700) + ". "
 	for _, test := range []struct {
 		name  string
 		text  string
@@ -117,7 +120,7 @@ func TestSplit(t *testing.T) {
 		{"Edge: exactly the limit is one part", strings.Repeat("a", maxPassageRunes), 1},
 		{"Edge: a long text is cut at sentence ends", strings.TrimSpace(strings.Repeat(sentence, 3)), 2},
 		{"Edge: a long text without sentences is cut at a space", strings.TrimSpace(strings.Repeat("word ", 500)), 2},
-		{"Edge: a long word is cut at the limit", strings.Repeat("é", maxPassageRunes+1), 2},
+		{"Edge: a long word is cut at the limit", strings.Repeat("—", maxPassageRunes+1), 2},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			parts := split(test.text)

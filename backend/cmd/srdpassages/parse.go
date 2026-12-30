@@ -34,7 +34,7 @@ type block struct {
 var (
 	sourcePattern  = regexp.MustCompile(`^=====SOURCE sha256 ([0-9a-f]+) pages [0-9]+=====$`)
 	pagePattern    = regexp.MustCompile(`^=====PAGE ([0-9]+)=====$`)
-	footerPattern  = regexp.MustCompile(`^System Reference Document 5\.2\.1[0-9]+$`)
+	footerPattern  = regexp.MustCompile(`^[0-9]*System Reference Document 5\.2\.1[0-9]*$`)
 	spellMeta      = regexp.MustCompile(`^(Level [1-9] [A-Z][a-z]+|[A-Z][a-z]+ Cantrip)\b`)
 	featMeta       = regexp.MustCompile(`^(Origin|General|Fighting Style|Epic Boon) Feat\b`)
 	levelHeading   = regexp.MustCompile(`^Level [0-9]+: (.+)$`)
@@ -160,6 +160,7 @@ func byName(entries []rules.Entry, kind rules.Kind) map[string]rules.Entry {
 }
 
 var unrelatedSidebars = []struct{ heading, lastLine string }{
+	{"expandingandreplacingaspellbook", "backup spellbook."},
 	{"breakingyouroath", "and adopt another one."},
 	{"sellingequipment", "“Magic Items” has prices for magic items."},
 }

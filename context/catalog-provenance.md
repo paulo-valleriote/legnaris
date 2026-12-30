@@ -13,7 +13,7 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 - Adding a shipped template: pick `<slug>_v<N>`, add its inventory line below, run the catalog policy tests.
 - Publishing an incompatible change: create the next version, mark the previous `retired`, keep its inventory line; Sheets and Campaigns that hold the old id keep resolving it.
 - CI: `catalog_policy_test.go` checks the ID pattern, uniqueness, retired resolution, provenance coverage, the denylist scan over the shipped catalog and fixtures, and the web l10n scan; `generation/validate.go` applies the same denylist to generated output.
-- Regenerating the rules passages: download the official PDF (URL under Content catalog), run `node scripts/srd/extract-text.mjs <pdf> <pdfjs-dist>/legacy/build/pdf.mjs <srd.txt>`, then `go run ./backend/cmd/srdpassages -in <srd.txt> -out backend/internal/rules/data/passages.json`. `pdfjs-dist` is a local tool and is not a repository dependency.
+- Regenerating the rules passages: download the official PDF (URL under Content catalog), run `node scripts/srd/extract-text.mjs <pdf> <pdfjs-dist>/legacy/build/pdf.mjs <srd.txt> 107-175` (the last argument reads the spell pages column by column, because the PDF stores some blocks there out of visual order), then `go run ./backend/cmd/srdpassages -in <srd.txt> -out backend/internal/rules/data/passages.json`. `pdfjs-dist` is a local tool and is not a repository dependency.
 - Editing `/srd`: `srd.attribution` is the single allow-listed occurrence of the publisher name; the web test proves it and `srd.adaptation` render at `/srd` and that the landing and demo footers link there.
 
 ## Contracts
@@ -101,7 +101,8 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
 - The rules passages are not served yet and the denylist scan does not read them. Tables inside an entry (spell stat blocks, feature tables) are flattened into running text, and class level tables are removed.
-- The parser finds entries by heading and names the two unrelated sidebars it removes, so a new SRD revision needs its output reviewed.
+- The parser finds entries by heading and names the three sidebars it removes (breaking a Paladin oath, selling equipment, copying into a spellbook), so a new SRD revision needs its output reviewed.
+- `spell/telekinesis` ends mid-sentence ("such as manipulating a simple tool,") because the text layer of the official PDF ends there; the missing words are not filled in.
 - OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
 - The genre templates are non-generatable and carry no game system, so the generation validator keeps each game system's own denylist; generated output cannot reach the genre catalog, and the genre terms are enforced by the catalog scan, not by `generation/validate.go`.
 - The license texts are a legal statement, not legal advice; the user records the required pre-launch review.

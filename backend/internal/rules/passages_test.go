@@ -111,6 +111,26 @@ func TestPassages(t *testing.T) {
 		}
 	})
 
+	t.Run("Edge: text out of the PDF visual order stays with its own entry", func(t *testing.T) {
+		full := map[string]string{}
+		for _, passage := range corpus.Passages {
+			full[passage.EntryID] += passage.Text + " "
+		}
+		for _, check := range []struct{ id, has, lacks string }{
+			{"spell/fireball", "8d6 Fire damage", "Steed"},
+			{"spell/find_steed", "Fell Glare", "which path is the most direct"},
+			{"spell/find_the_path", "which path is the most direct", "Fell Glare"},
+			{"spell/antilife_shell", "pass through the barrier", "Frightened"},
+			{"spell/animate_objects", "Animated Object", "through the barrier"},
+			{"spell/antipathy_sympathy", "Ending the Effect", "Animated Object"},
+			{"class_feature/wizard/spellcasting", "When you reach Wizard levels 4 and 10", "Copying the Book"},
+			{"class_feature/paladin/lay_on_hands", "Poisoned condition", "Breaking Your Oath"},
+		} {
+			assert.Contains(t, full[check.id], check.has, check.id)
+			assert.NotContains(t, full[check.id], check.lacks, check.id)
+		}
+	})
+
 	t.Run("Edge: no page furniture, class table or unrelated sidebar is left in the text", func(t *testing.T) {
 		for _, passage := range corpus.Passages {
 			for _, leftover := range []string{"=====", "System Reference Document 5.2.1", "20 +6 ", "rEakinG", "sEllinG", "Spell School Special"} {
