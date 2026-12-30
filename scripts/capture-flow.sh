@@ -95,7 +95,10 @@ HTML
   done
 } >"$dest/$name.html"
 
-printf '%s\n' "$digest" >"$(git -C "$root" rev-parse --path-format=absolute --git-path screen-capture.sha)"
+# A flow that origin/main also has still owes its "before": the reminder stays on.
+if [[ $mode != --current ]] || ! git -C "$root" cat-file -e "origin/main:web/e2e/capture/$flow.capture.ts" 2>/dev/null; then
+  printf '%s\n' "$digest" >"$(git -C "$root" rev-parse --path-format=absolute --git-path screen-capture.sha)"
+fi
 echo "page: $dest/$name.html"
 for video in "$out"/*/*.mp4; do echo "video: $video"; done
 screens=$("$root/scripts/hooks/capture-reminder.sh" --screens)

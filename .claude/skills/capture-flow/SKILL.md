@@ -11,7 +11,7 @@ The recording is the running client, never a mockup. To explore design options, 
 
 - **The owner asks**, before, during or after a change, or with no change at all.
 - **You see that showing helps:** a visible part is ready and the next steps depend on it, a bug is easier to see than to read, you are about to ask about behaviour on a screen, or the result differs from what was agreed. Do not record invisible changes or the same state twice.
-- **A change to a screen is finished:** always, before and after.
+- **A change to a screen is finished:** always, before and after, even if you showed that state during the work. A new flow file for a screen that already existed also needs its "before".
 
 ## How
 
