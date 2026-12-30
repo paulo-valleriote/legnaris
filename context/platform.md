@@ -248,9 +248,10 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
+| `scripts/capture-flow.sh`, `web/e2e/capture/` | Flow recordings, never in CI. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration parsing, health, metrics, HTTP and realtime limits, CORS (which allows `X-Step-Up-Token` and exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IP and background cleanup. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
-| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/`, `.claude/agents/` | The dotenv read denials, the authoring hooks, the Jira skill and the read-only `reviewer` agent run before a pull request. |
+| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/`, `.claude/agents/` | The dotenv read denials, the authoring hooks, the skills and the read-only `reviewer` agent run before a pull request. |
 
 ## Tools & dependencies
 
@@ -290,9 +291,8 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   needs the phone-only sticky bar visible sets that width-dependent style itself,
   and the browser suite proves the real widths.
 - **Playwright 1.65** with Chromium and `@axe-core/playwright`, covering
-  accessibility, PWA installability and offline, security headers, responsive
-  layout and auth. Screenshot comparison was removed: baselines failed on every
-  visual change and anti-aliasing noise without catching regressions.
+  accessibility, PWA, security headers, responsive layout and auth. Screenshot
+  comparison was removed: baselines failed on noise, not regressions.
 - **k6 0.57.0** from the `grafana/k6` image, for the PATCH, capacity, stress,
   soak, concurrency, onboarding and auth-storm scenarios with optional
   Prometheus remote write; the pinned image keeps results comparable.

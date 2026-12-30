@@ -216,6 +216,17 @@ cover accessibility (axe), PWA installability and offline, security headers,
 responsive layout and the auth flows. One spec at a time:
 `npm run test:e2e -- sheet.spec.ts`.
 
+### Record a flow
+
+```bash
+scripts/capture-flow.sh demo         # origin/main and this branch
+scripts/capture-flow.sh demo --new   # this branch only
+```
+
+Records `web/e2e/capture/demo.capture.ts` on a phone and a desktop, with the same
+simulated API: screenshots, videos and one HTML page, in the Orca chat folder or in
+`web/test-results/capture/`. It needs `ffmpeg` and the Chromium installed above.
+
 ## CI and local hooks
 
 Every pull request runs [`.github/workflows/ci.yml`](../.github/workflows/ci.yml)
