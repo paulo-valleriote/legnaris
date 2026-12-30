@@ -191,6 +191,10 @@ describe('the Sheets home start card and last edited character (LGN-756)', () =>
     expect(await nameField()).toHaveValue('Vex');
     expect(creates()).toHaveLength(1);
     expect(path()).toHaveTextContent('/sheets');
+
+    await user.click(createButton());
+
+    await waitFor(() => expect(creates()).toHaveLength(2));
   });
 
   it('Error: a failed template read offers a retry and keeps the demo link', async () => {
