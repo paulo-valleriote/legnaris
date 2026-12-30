@@ -304,6 +304,7 @@ describe('the code surface', () => {
     );
     expect(document.body.textContent ?? '').not.toContain('042917');
 
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
     await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
 
     const fresh = await screen.findByLabelText(message('auth.codeLabel'));

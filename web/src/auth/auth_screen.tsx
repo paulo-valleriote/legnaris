@@ -24,6 +24,37 @@ interface AuthScreenProps {
   readonly next?: string | null;
 }
 
+interface Refusal {
+  readonly copy: string;
+  readonly kind: FailureKind;
+  readonly field?: 'email' | 'password';
+}
+
+function missingCredential(email: string, password: string): Refusal | undefined {
+  const noEmail = email.trim() === '';
+  const noPassword = password === '';
+
+  if (noEmail && noPassword) {
+    return { copy: message('auth.missingCredentials'), kind: 'invalidEdit' };
+  }
+  if (noEmail) {
+    return { copy: message('auth.missingEmail'), kind: 'invalidEdit', field: 'email' };
+  }
+  if (noPassword) {
+    return { copy: message('auth.missingPassword'), kind: 'invalidEdit', field: 'password' };
+  }
+  return undefined;
+}
+
+function refusalOf(mode: AuthMode, cause: unknown): Refusal {
+  const kind = failureKind(cause);
+
+  if (mode === 'login' && kind === 'unauthorized') {
+    return { copy: message('auth.wrongCredentials'), kind };
+  }
+  return { copy: failureCopy(cause), kind };
+}
+
 const MODES: readonly { readonly mode: AuthMode }[] = [{ mode: 'login' }, { mode: 'register' }];
 
 function subtitle(mode: AuthMode, next: string | null): string {
@@ -42,9 +73,7 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
   const [email, setEmail] = useState(restore?.email ?? '');
   const [username, setUsername] = useState(restore?.username ?? '');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState<
-    { readonly copy: string; readonly kind: FailureKind } | undefined
-  >(undefined);
+  const [error, setError] = useState<Refusal | undefined>(undefined);
   const [showPassword, setShowPassword] = useState(false);
   const [passwordFocus, setPasswordFocus] = useState(0);
   const busy = snapshot.state === 'authenticating';
@@ -74,10 +103,13 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
     setPasswordFocus((value) => value + 1);
   };
 
+  const emailInvalid = error !== undefined && error.field !== 'password';
+  const passwordInvalid = error !== undefined && error.field !== 'email';
+
   const passwordDescribedBy =
     [
       mode === 'register' ? 'auth-password-hint' : undefined,
-      error === undefined ? undefined : 'auth-error',
+      passwordInvalid ? 'auth-error' : undefined,
     ]
       .filter((value): value is string => value !== undefined)
       .join(' ') || undefined;
@@ -106,7 +138,14 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
       return;
     }
 
-    if (mode === 'register') {
+    if (mode === 'login') {
+      const missing = missingCredential(email, password);
+
+      if (missing !== undefined) {
+        setError(missing);
+        return;
+      }
+    } else {
       const problem = passwordProblem(password);
 
       if (problem !== undefined) {
@@ -125,7 +164,7 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
         : session.register({ email, username, password });
 
     void pending.catch((cause: unknown) => {
-      setError({ copy: failureCopy(cause), kind: failureKind(cause) });
+      setError(refusalOf(mode, cause));
     });
   };
 
@@ -180,8 +219,8 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                 type="email"
                 autoComplete="email"
                 value={email}
-                aria-invalid={error !== undefined}
-                aria-describedby={error === undefined ? undefined : 'auth-error'}
+                aria-invalid={emailInvalid}
+                aria-describedby={emailInvalid ? 'auth-error' : undefined}
                 onChange={(event) => setEmail(event.target.value)}
               />
             </div>
@@ -215,7 +254,7 @@ export function AuthScreen({ restore, initialMode = 'login', next = null }: Auth
                   autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
                   value={password}
                   maxLength={mode === 'register' ? 72 : undefined}
-                  aria-invalid={error !== undefined}
+                  aria-invalid={passwordInvalid}
                   aria-describedby={passwordDescribedBy}
                   onChange={(event) => setPassword(event.target.value)}
                 />

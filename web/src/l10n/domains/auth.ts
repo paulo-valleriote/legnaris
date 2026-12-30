@@ -18,6 +18,10 @@ export const authMessages = {
   'auth.tryFirst': 'Not ready for an account? Try the live sheet first.',
   'auth.restoring': 'Restoring your session',
   'auth.conflictSignIn': 'Sign in with this email instead',
+  'auth.wrongCredentials': 'Wrong email or password. Check both and try again.',
+  'auth.missingCredentials': 'Enter your email and password.',
+  'auth.missingEmail': 'Enter your email.',
+  'auth.missingPassword': 'Enter your password.',
 
   'auth.accountModeNew': 'new account',
   'auth.accountModeExisting': 'existing account',

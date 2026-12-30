@@ -60,9 +60,59 @@ describe('auth surface', () => {
     fake.resolve(errorOutcome('UNAUTHORIZED', 'bad credentials', 401));
 
     await waitFor(() => expect(screen.getByTestId('auth-error')).toBeInTheDocument());
-    expect(screen.getByTestId('auth-error')).toHaveTextContent(message('api.error.unauthorized'));
+    expect(screen.getByTestId('auth-error')).toHaveTextContent(message('auth.wrongCredentials'));
     expect(screen.getByLabelText(message('auth.emailLabel'))).toHaveValue('a@b.test');
     expect(screen.getByLabelText(message('auth.passwordLabel'))).toHaveValue('abcdefgh');
+  });
+
+  it.each([
+    ['Edge: both fields empty', '', '', 'auth.missingCredentials', ['true', 'true']],
+    ['Edge: an empty email', '', 'abcdefgh', 'auth.missingEmail', ['true', 'false']],
+    ['Edge: an email of spaces only', '   ', 'abcdefgh', 'auth.missingEmail', ['true', 'false']],
+    ['Edge: an empty password', 'a@b.test', '', 'auth.missingPassword', ['false', 'true']],
+  ] as const)(
+    '%s is named and refused before the request',
+    async (_name, emailText, passwordText, key, invalid) => {
+      const user = userEvent.setup();
+      const deferred = createDeferredTransport();
+      renderAuth(deferred.transport);
+      const email = screen.getByLabelText(message('auth.emailLabel'));
+      const password = screen.getByLabelText(message('auth.passwordLabel'));
+
+      if (emailText !== '') {
+        await user.type(email, emailText);
+      }
+      if (passwordText !== '') {
+        await user.type(password, passwordText);
+      }
+      await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
+
+      expect(screen.getByTestId('auth-error').textContent).toBe(message(key));
+      expect(email).toHaveAttribute('aria-invalid', invalid[0]);
+      expect(password).toHaveAttribute('aria-invalid', invalid[1]);
+      expect(email.getAttribute('aria-describedby')).toBe(
+        invalid[0] === 'true' ? 'auth-error' : null,
+      );
+      expect(password.getAttribute('aria-describedby')).toBe(
+        invalid[1] === 'true' ? 'auth-error' : null,
+      );
+      expect(deferred.attempts).toBe(0);
+    },
+  );
+
+  it('Happy path: filled credentials clear the empty-field refusal and sign in', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferredTransport();
+    const { session } = renderAuth(deferred.transport);
+
+    await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
+    await user.type(screen.getByLabelText(message('auth.emailLabel')), 'a@b.test');
+    await user.type(screen.getByLabelText(message('auth.passwordLabel')), 'abcdefgh');
+    await user.click(screen.getByRole('button', { name: message('auth.submitLogin') }));
+    deferred.resolve(successOutcome(SESSION_BODY));
+
+    await waitFor(() => expect(session.getSnapshot().state).toBe('authenticated'));
+    expect(screen.queryByTestId('auth-error')).not.toBeInTheDocument();
   });
 
   it('Edge: a duplicate address names the conflict, and any other unmapped registration failure keeps the generic copy', async () => {
