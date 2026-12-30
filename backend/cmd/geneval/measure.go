@@ -112,6 +112,7 @@ func summarizeTraceFile(path string, totals map[string]*kindCalls) error {
 	scanner := bufio.NewScanner(file)
 	scanner.Buffer(make([]byte, 0, 1<<20), measureMaxLine)
 	var open *traceCase
+	var previous traceEntry
 	finish := func() {
 		if open == nil {
 			return
@@ -133,10 +134,12 @@ func summarizeTraceFile(path string, totals map[string]*kindCalls) error {
 		if strings.HasPrefix(entry.Error, measureSummaryError) || isDeterministicFallback(entry) {
 			continue
 		}
-		if open == nil || entry.Attempt == measureFirstAttempt || open.kind != entry.Kind {
+		sameGeneration := previous.Status == traceStatusToolRound && previous.Concept == entry.Concept && previous.Seed == entry.Seed
+		if open == nil || (entry.Attempt == measureFirstAttempt && !sameGeneration) || open.kind != entry.Kind {
 			finish()
 			open = &traceCase{kind: entry.Kind}
 		}
+		previous = entry
 		open.calls++
 		total := kindTotals(totals, entry.Kind)
 		total.PromptTokens += entry.PromptTokens

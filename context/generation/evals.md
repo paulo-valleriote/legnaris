@@ -60,6 +60,25 @@ Locally, export `LLM_API_KEY` (or put it in `.env`) and run `./evals/generation/
 `LLM_MODEL` overrides the model and `EVAL_MAX_COST_USD` the cap. The workflow reads the
 `OPENROUTER_API_KEY` secret and fails with a clear message when it is absent.
 
+### Tools and local runs (LGN-751)
+
+`EVAL_GENERATION_TOOLS=1` makes the 5E Character build offer `lookup_catalog` and `validate_draft`
+through `OfferCharacterTools` and `NewCharacterBudget`, the functions the worker uses; the other
+suites never offer tools, like production. Unset, the requests, the call budget and the prompt
+version are unchanged; set, the version carries `+tools=1`. A call the model spends on tools is a
+`tool_round` trace entry with `tool_calls` (name, plus the error code of a refused call), and the
+report adds tool calls per sheet.
+
+A local rehearsal costs nothing: export `LLM_BASE_URL=http://localhost:11434/v1`,
+`LLM_MODEL=legnaris-local`, `LLM_API_KEY=local`, `LLM_REASONING_EFFORT=none` and `LLM_TIMEOUT=6m` (promptfoo stops a case at 7 minutes),
+then run the suite. Only that model on a loopback address may report no cost (the report shows
+`unknown`, never zero): another local address may be a paid proxy, and Ollama also serves paid
+cloud models. Limit: with Ollama the model never calls a tool while the request carries the strict
+`json_schema` the worker always sends, so a local run with tools only checks the pipeline. The
+judge needs a reported cost and does not run locally. `validate_draft` takes the output schema as its
+parameters, so tools on sends it twice; a concept that names no class is then too long for the
+16,384-token context of `legnaris-local`, and Ollama refuses it with status 400.
+
 ### Repetition evals
 
 `evals/generation/repetition/cases.json` holds the on-demand repetition dataset: 10 Character

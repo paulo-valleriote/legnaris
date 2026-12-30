@@ -156,7 +156,9 @@ const versions = [...new Set(entries.map((entry) => entry.prompt_version).filter
 if (cases === 0) {
   problems.push('the eval ran no cases');
 }
-if (unknown.length > 0) {
+// A local model reports no cost; geneval only marks one that runs on this machine.
+const costUnknown = info.local_model === true && unknown.length > 0;
+if (unknown.length > 0 && !costUnknown) {
   problems.push(`${unknown.length} provider call(s) returned an unknown cost`);
 }
 if (existsSync(`${ledgerPath}.blocked`)) {
@@ -229,9 +231,11 @@ const lines = [
   '',
   '| Prompt version | Model | Cases | Passed | Failed | Errors | Pass rate | Cost (USD) | Gate |',
   '| --- | --- | --- | --- | --- | --- | --- | --- | --- |',
-  `| ${versionLabel} | ${modelLabel} | ${cases} | ${stats.successes ?? 0} | ${stats.failures ?? 0} | ${stats.errors ?? 0} | ${rate.toFixed(1)}% | ${cost.toFixed(4)} | ${gate} |`,
+  `| ${versionLabel} | ${modelLabel} | ${cases} | ${stats.successes ?? 0} | ${stats.failures ?? 0} | ${stats.errors ?? 0} | ${rate.toFixed(1)}% | ${costUnknown ? 'unknown' : cost.toFixed(4)} | ${gate} |`,
 ];
-const costPerSheet = successfulCases > 0 ? cost / successfulCases : null;
+const toolCalls = traceEntries.reduce((sum, entry) => sum + (entry.tool_calls?.length ?? 0), 0);
+const toolCallsPerSheet = info.tools === true && successfulCases > 0 ? toolCalls / successfulCases : null;
+const costPerSheet = successfulCases > 0 && !costUnknown ? cost / successfulCases : null;
 const repairRate = traceCasesList.length > 0 ? (repairCases * 100) / traceCasesList.length : null;
 const failureRate = traceCasesList.length > 0 ? (failedCases * 100) / traceCasesList.length : null;
 const latencyP50 = percentile(latencies, 0.5);
@@ -249,6 +253,10 @@ lines.push(
   `| Delivered legality | ${deliveredRate === null ? 'n/a' : deliveredRate.toFixed(1) + '%'} |`,
   `| Model error rate | ${modelErrorRate === null ? 'n/a' : `${modelErrorRate.toFixed(1)}% (${mechanicalIllegal.length}/${mechanicalCases} sheets, ${extraAttempts} extra ${extraAttemptLabel})`} |`,
 );
+
+if (toolCallsPerSheet !== null) {
+  lines.push(`| Tool calls per sheet | ${toolCallsPerSheet.toFixed(2)} (${toolCalls} calls) |`);
+}
 
 const languageRows = [...languageStats.entries()].sort(([left], [right]) => left.localeCompare(right));
 if (languageRows.length > 0) {
@@ -285,7 +293,8 @@ if (metricsPath) {
     failed: Number(stats.failures ?? 0),
     errors: Number(stats.errors ?? 0),
     pass_rate: rate,
-    cost_usd: cost,
+    cost_usd: costUnknown ? null : cost,
+    tool_calls_per_sheet: toolCallsPerSheet,
     cost_cap_usd: cap,
     cost_per_sheet: costPerSheet,
     latency_p50_ms: latencyP50,

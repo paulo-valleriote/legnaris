@@ -37,7 +37,7 @@ func TestDraftCharacterMatchesWorkerLoop(t *testing.T) {
 			ledgerPath := filepath.Join(t.TempDir(), "ledger.jsonl")
 			tracePath := filepath.Join(t.TempDir(), "trace.jsonl")
 			evalClient := &fakeClient{results: scriptedResults(testCase.outputs)}
-			values, evalErr := draftCharacter(context.Background(), evalClient, tmpl, dag, concept, seed, ledgerPath, "v1", "probe/model", 1.0, tracePath, "abc123")
+			values, evalErr := draftCharacter(context.Background(), evalClient, tmpl, dag, concept, seed, ledgerPath, "v1", "probe/model", 1.0, tracePath, "abc123", evalMode{})
 
 			selection := generation.ReadSelection(concept, 0)
 			selection.Seed = seed
@@ -127,7 +127,7 @@ func TestDraftSheetSpendsTheSharedBudget(t *testing.T) {
 			t.Run(string(kind)+" "+testCase.name, func(t *testing.T) {
 				client := &fakeClient{results: testCase.results}
 				values, err := draft(context.Background(), client, tmpl, dag, kind, "a veteran with a longsword", 7, nil, "",
-					filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, filepath.Join(t.TempDir(), "trace.jsonl"), "abc123")
+					filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, filepath.Join(t.TempDir(), "trace.jsonl"), "abc123", evalMode{})
 				assert.Len(t, client.requests, testCase.wantCalls, "provider calls")
 				if testCase.wantErr {
 					require.Error(t, err)
@@ -147,7 +147,7 @@ func TestDraftStopsSpendingWhenTheTraceCannotBeWritten(t *testing.T) {
 	client := &fakeClient{results: scriptedResults([]string{"not json", "not json", "not json"})}
 	blocked := filepath.Join(t.TempDir(), "missing", "trace.jsonl")
 	_, err = draftCharacter(context.Background(), client, tmpl, dag, "a veteran city guard", 7,
-		filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, blocked, "abc123")
+		filepath.Join(t.TempDir(), "ledger.jsonl"), "v1", "probe/model", 1.0, blocked, "abc123", evalMode{})
 	require.Error(t, err)
 	assert.Len(t, client.requests, 1, "a trace write failure must stop the generation before the next provider call")
 }
