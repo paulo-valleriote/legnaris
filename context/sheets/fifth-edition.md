@@ -111,7 +111,7 @@ system, carry `identity.name` as their Name leaf, and use the same static Sectio
   cantrip), the numeric 0/1 `prepared`, `concentration` and `ritual` flags, and `notes`.
 - **Resources (character Records)** — `resources.list` (capacity 20) with `name`, `max`, `used` and
   the exclusive `resourceRecharge` group `rechargeShort`, `rechargeLong` and `rechargeNone` (the
-  default). The rests zero `used` by recharge kind: the long rest sets it to
+  default). `max` and `used` take 0 to 100 (Lay On Hands is 5 per Paladin level). The rests zero `used` by recharge kind: the long rest sets it to
   `record_used * record_rechargeNone` and the short rest to
   `record_used * (1 - record_rechargeShort)`.
 - **Rests (character)** — two Reset actions. `long_rest` sets `combat.hp.current` to

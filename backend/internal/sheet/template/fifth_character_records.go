@@ -52,6 +52,7 @@ const (
 	fifthSpellRitualKey        = "ritual"
 	fifthSpellNotesKey         = "notes"
 
+	fifthResourceLimit            = 100
 	fifthResourceMaxKey           = "max"
 	fifthResourceUsedKey          = "used"
 	fifthResourceRechargeGroup    = "resourceRecharge"
@@ -232,8 +233,8 @@ func fifthResourcesGroup() FieldGroup {
 			MaxRecords: fifthResourcesMaxRecords,
 			Shape: FieldGroup{
 				fieldNameName:                 textField("Name"),
-				fifthResourceMaxKey:           wholeRange(numField("Max", 0), 0, 50),
-				fifthResourceUsedKey:          stateField(wholeRange(numField("Used", 0), 0, 50)),
+				fifthResourceMaxKey:           wholeRange(numField("Max", 0), 0, fifthResourceLimit),
+				fifthResourceUsedKey:          stateField(wholeRange(numField("Used", 0), 0, fifthResourceLimit)),
 				fifthResourceRechargeShortKey: fifthChoice("Recharge", "Short rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeLongKey:  fifthChoice("Recharge", "Long rest", 0, fifthResourceRechargeGroup),
 				fifthResourceRechargeNoneKey:  fifthChoice("Recharge", "None", 1, fifthResourceRechargeGroup),

@@ -106,6 +106,11 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
 - `Service.Plan`, `Validate` (every choice filled and accepted by `Preview`) and `Simulate` check the owner through the Sheet
   service. `Simulate` runs `changes` through `Preview`, the calculation a save uses, and writes
   nothing.
+- Model tools (`ToolSpecs`, `Toolset.Run`): `level_up_plan`, `level_up_simulate`,
+  `level_up_validate` and `search_rules` (a `rules.Retriever`, at most 5 passages with id and
+  page). A `Toolset` is bound to one Sheet and owner, so no argument names a Sheet. Results carry
+  catalog names, passage text and numbers: no `changes`, only simulated numbers outside Record
+  lists, and a failure is `{"error": code}` with no message. No model calls them yet.
 - Typed errors (all `INVALID_REQUEST`): another Template, level outside 1–19, multiclass (two
   classes in the class text or extra Hit Dice), a class outside the catalog, an illegal option, an
   option already on the Sheet and a missing pick.
@@ -115,8 +120,7 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
 - Known limits: replacing a spell, invocation or mastery on level up is not offered; languages and
   the inner choices of `Skilled` and `Magic Initiate` stay manual; a Sheet whose hit points per
   level is 0 above level 1 keeps its hit points; Weapon Mastery taken at level 1 by generation lives
-  in attack notes, so that weapon can be offered again; a resource maximum above the field's 50
-  (Lay On Hands from Paladin 11) is reported as manual, as are a class resource missing from the
+  in attack notes, so that weapon can be offered again. A class resource missing from the
   Sheet, Archery and Defense without armor. Class dice that scale (`scaling` gains) are reported,
   not written. Elemental Affinity, Pact of the Tome, Lessons of the First Ones and a resource the
   player raised above the table are manual.

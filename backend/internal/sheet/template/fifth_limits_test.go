@@ -7,6 +7,7 @@ import (
 	"github.com/stretchr/testify/require"
 
 	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/sheet/catalog"
 )
 
 func fifthLimitsDAG(t *testing.T, id string) (*Template, *DAG) {
@@ -214,9 +215,25 @@ func TestFifthCharacterWholeAndAllowedLimits(t *testing.T) {
 		requireOutOfRange(t, recordRangeErr(dag, "attacks.list", recordID, "misc", 21.0), "attacks.list."+recordID+".misc")
 	})
 
-	t.Run("Error: a resource maximum above 50 is refused", func(t *testing.T) {
+	t.Run("Error: a resource maximum or use above 100 is refused", func(t *testing.T) {
 		const recordID = "r00000000000000000000000000000001"
-		requireOutOfRange(t, recordRangeErr(dag, "resources.list", recordID, "max", 51.0), "resources.list."+recordID+".max")
+		requireOutOfRange(t, recordRangeErr(dag, "resources.list", recordID, "max", 101.0), "resources.list."+recordID+".max")
+		requireOutOfRange(t, recordRangeErr(dag, "resources.list", recordID, "used", 101.0), "resources.list."+recordID+".used")
+	})
+
+	t.Run("Edge: every class resource of the catalog fits at every level", func(t *testing.T) {
+		const recordID = "r00000000000000000000000000000001"
+		scores := map[string]int{"strength": 30, "dexterity": 30, "constitution": 30, "intelligence": 30, "wisdom": 30, "charisma": 30}
+		for _, class := range catalog.MustLoad().Classes {
+			for level := 1; level <= 20; level++ {
+				for _, resource := range catalog.CharacterResources(class, catalog.Species{}, scores, level) {
+					for _, field := range []string{"max", "used"} {
+						require.NoError(t, recordRangeErr(dag, "resources.list", recordID, field, float64(resource.Max)),
+							"%s %d %s", class.Name, level, resource.Name)
+					}
+				}
+			}
+		}
 	})
 }
 

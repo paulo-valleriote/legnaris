@@ -9,10 +9,7 @@ import (
 	"legnaris/backend/shared/maputils"
 )
 
-const (
-	masteryPrefix = "Weapon Mastery: "
-	maxResource   = 50
-)
+const masteryPrefix = "Weapon Mastery: "
 
 func (b *builder) weaponMastery() {
 	const limit = "weapon_mastery"
@@ -168,8 +165,6 @@ func (b *builder) resources(scoresBefore map[string]int) {
 		}
 		existing, onSheet := b.sheet.records[listResources][normalize(resource.Name)]
 		switch {
-		case resource.Max > maxResource:
-			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case had && !onSheet:
 			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case onSheet && raisedByPlayer(existing.fields["max"], old):

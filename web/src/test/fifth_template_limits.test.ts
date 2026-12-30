@@ -41,6 +41,15 @@ describe('5E character declared limits in the vendored copy', () => {
     expect(level.max).toBe(20);
   });
 
+  it('Edge: a resource holds up to 100, the Lay On Hands of a level 20 Paladin', () => {
+    for (const field of ['max', 'used']) {
+      const schema = fields.resources.children?.list as unknown as {
+        list: { shape: Record<string, FieldNode> };
+      };
+      expect(schema.list.shape[field].schema?.max).toBe(100);
+    }
+  });
+
   it('Error: a Hit Die size of 7 is not in the declared list', () => {
     expect(schemaAt('hitDice', 'primary', 'size').allowed).not.toContain(7);
   });
