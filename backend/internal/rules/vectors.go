@@ -24,6 +24,7 @@ type VectorHeader struct {
 }
 
 type VectorIndex struct {
+	digest   string
 	passages []Passage
 	vectors  [][]float32
 }
@@ -80,7 +81,7 @@ func DecodeVectors(raw []byte, model, digest string, passages []Passage) (*Vecto
 	if header.Size <= 0 || len(body) != 4*header.Size*len(passages) {
 		return nil, fmt.Errorf("vectors have the wrong length")
 	}
-	index := &VectorIndex{passages: passages, vectors: make([][]float32, len(passages))}
+	index := &VectorIndex{digest: digest, passages: passages, vectors: make([][]float32, len(passages))}
 	reader := bytes.NewReader(body)
 	for i := range index.vectors {
 		index.vectors[i] = make([]float32, header.Size)
