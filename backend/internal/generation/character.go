@@ -525,12 +525,7 @@ func characterSpellcastingValues(class catalog.Class, level int) map[string]any 
 }
 
 func classLevelFor(class catalog.Class, level int) (catalog.ClassLevel, bool) {
-	for _, classLevel := range class.Levels {
-		if classLevel.Level == level {
-			return classLevel, true
-		}
-	}
-	return catalog.ClassLevel{}, false
+	return class.AtLevel(level)
 }
 
 func characterFeatures(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, level int) []any {
@@ -706,87 +701,17 @@ func characterResources(class catalog.Class, species catalog.Species, background
 	return entries
 }
 
-type characterAddResource func(name string, max int, short, long bool)
-
 func characterResourceSpecs(class catalog.Class, species catalog.Species, background catalog.Background, subclass string, scores map[string]int, level int) []characterResourceSpec {
 	var specs []characterResourceSpec
 	seen := map[string]bool{}
-	add := func(name string, max int, short, long bool) {
-		if name == "" || max <= 0 || seen[name] {
-			return
-		}
-		seen[name] = true
-		specs = append(specs, characterResourceSpec{Name: name, Max: max, Short: short, Long: long})
+	for _, resource := range catalog.CharacterResources(class, species, scores, level) {
+		seen[resource.Name] = true
+		specs = append(specs, characterResourceSpec{Name: resource.Name, Max: resource.Max, Short: resource.Short, Long: resource.Long})
 	}
-	characterAddClassResources(add, class, scores, level)
-	characterAddSpeciesResources(add, species, level)
-	characterAddClassFeatureResources(add, class, level)
-	if effect := characterFeatEffectFor(background.FeatID); effect.Resource != "" {
-		add(effect.Resource, 1, false, true)
+	if effect := characterFeatEffectFor(background.FeatID); effect.Resource != "" && !seen[effect.Resource] {
+		specs = append(specs, characterResourceSpec{Name: effect.Resource, Max: 1, Long: true})
 	}
 	return specs
-}
-
-func characterAddClassResources(add characterAddResource, class catalog.Class, scores map[string]int, level int) {
-	for _, resource := range class.Resources {
-		max := 0
-		if level-1 < len(resource.MaxByLevel) {
-			max = resource.MaxByLevel[level-1]
-		}
-		if resource.MaxAbility != "" {
-			mod := int(math.Floor(float64(scores[resource.MaxAbility]-10) / 2))
-			max = maxInt(resource.MaxMinimum, mod)
-		}
-		add(resource.Name, max, resource.Recharge.ShortRest != characterValueNone, resource.Recharge.LongRest != characterValueNone)
-	}
-}
-
-func characterAddSpeciesResources(add characterAddResource, species catalog.Species, level int) {
-	pb := characterProficiencyBonus(level)
-	switch species.Name {
-	case "Dwarf":
-		add("Stonecunning", pb, false, true)
-	case characterSpeciesDragonborn:
-		add("Breath Weapon", pb, false, true)
-		if level >= 5 {
-			add("Draconic Flight", 1, false, true)
-		}
-	case characterSpeciesGoliath:
-		add("Giant Ancestry", pb, false, true)
-		if level >= 5 {
-			add("Large Form", 1, false, true)
-		}
-	case "Orc":
-		add("Adrenaline Rush", pb, true, false)
-		add("Relentless Endurance", 1, false, true)
-	}
-}
-
-func characterAddClassFeatureResources(add characterAddResource, class catalog.Class, level int) {
-	switch class.Name {
-	case characterClassNameCleric:
-		if level >= 10 {
-			add("Divine Intervention", 1, false, true)
-		}
-	case "Monk":
-		if level >= 2 {
-			add("Uncanny Metabolism", 1, false, true)
-		}
-	case characterClassNameWizard:
-		add("Arcane Recovery", 1, false, true)
-	case "Warlock":
-		if level >= 2 {
-			add("Magical Cunning", 1, false, true)
-		}
-	case characterClassNameRogue:
-		if level >= 20 {
-			add("Stroke of Luck", 1, true, false)
-		}
-	}
-}
-
-func characterProficiencyBonus(level int) int {
-	return 2 + (level-1)/4
 }
 
 func characterInventory(class catalog.Class, background catalog.Background) ([]any, int) {
@@ -1203,26 +1128,11 @@ func characterMonkWeapon(weapon catalog.Weapon) bool {
 }
 
 func characterSpeedBonus(class catalog.Class, armor map[string]any, level int) int {
-	bonus := 0
-	if class.Name == characterClassNameBarbarian && level >= 5 && numberIsZero(armor["choiceHeavy"]) {
-		bonus += 10
-	}
-	unarmored := !numberIsZero(armor["choiceNone"]) || !numberIsZero(armor["choiceMonk"])
-	if class.Name == characterClassNameMonk && level >= 2 && unarmored && numberIsZero(armor[characterKeyShield]) {
-		switch {
-		case level >= 18:
-			bonus += 30
-		case level >= 14:
-			bonus += 25
-		case level >= 10:
-			bonus += 20
-		case level >= 6:
-			bonus += 15
-		default:
-			bonus += 10
-		}
-	}
-	return bonus
+	return catalog.SpeedBonus(class.ID, catalog.WornArmor{
+		Unarmored: !numberIsZero(armor["choiceNone"]) || !numberIsZero(armor["choiceMonk"]),
+		Heavy:     !numberIsZero(armor["choiceHeavy"]),
+		Shield:    !numberIsZero(armor[characterKeyShield]),
+	}, level)
 }
 
 func characterWeaponMasteryIneligibleReason(class catalog.Class) string {
@@ -1338,13 +1248,6 @@ func numberAsInt(value any) int {
 
 func minInt(left, right int) int {
 	if left < right {
-		return left
-	}
-	return right
-}
-
-func maxInt(left, right int) int {
-	if left > right {
 		return left
 	}
 	return right
