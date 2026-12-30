@@ -56,6 +56,12 @@ Templates are code-defined reviewed content built at boot; a Sheet stores `templ
 - `Load` stamps each passage with `cc-by-4.0` and the `SRDAttribution` text of `backend/internal/license`; a caller that shows passage text shows that attribution with it.
 - `page` is the PDF page where the entry's heading section starts.
 
+### Rules search
+
+`rules.NewIndex(passages).Search(question, limit)` ranks passages with BM25 over the entry name and the passage text, in memory. Words are letter and digit runs, lower-cased and without accents; there is no stemming, stop list, translation or glossary, so a Portuguese question matches the English text only through shared words. Ties are ordered by id. An empty question, a question with no matching word and a limit below 1 return no hit; only the first 2000 characters of a question are read.
+
+`make eval-retrieval` reads `evals/retrieval/intents.json` (player intents in English and Portuguese that do not name their target entry) and prints, per language, how many have a passage of the expected entry in the first 5 results. It calls no model.
+
 ### Content catalog
 
 The Content catalog is versioned as `srd-5.2.1+N`; `N` is `1` for the first classes
@@ -85,6 +91,7 @@ served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-ide
 - `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
 - `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
 - `backend/internal/rules` — the rules passages, their loader and the catalog entry list they cover.
+- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval and its intents.
 - `backend/cmd/srdpassages` — the offline parser from the extracted SRD text to the passages.
 - `backend/internal/generation/validate.go` — the same denylist applied to generated content.
 - `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
@@ -100,7 +107,7 @@ Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; t
 - The scan cannot see a past release, so slug/version reuse is a review rule, not an automated check.
 - Web test fixtures that deliberately use a publisher name to exercise a picker are not product copy and are outside the scan; the scanner's own negative fixture proves the matcher.
 - The denylist is a finite list; a new product-identity term needs a new entry and a disposition.
-- The rules passages are not served yet and the denylist scan does not read them. Tables inside an entry (spell stat blocks, feature tables) are flattened into running text, and class level tables are removed.
+- The rules passages and their search are not served yet and the denylist scan does not read them. Tables inside an entry (spell stat blocks, feature tables) are flattened into running text, and class level tables are removed.
 - The parser finds entries by heading and names the three sidebars it removes (breaking a Paladin oath, selling equipment, copying into a spellbook), so a new SRD revision needs its output reviewed. A word broken at a line end is joined unless the text writes it hyphenated elsewhere, the break follows a number or it is in the parser's short list of compounds.
 - `spell/telekinesis` ends mid-sentence ("such as manipulating a simple tool,") because the text layer of the official PDF ends there; the missing words are not filled in.
 - OGL 1.0a is not implemented: the modern and sci-fi material arrives later, and the OGL text plus its section 15 will be one more enum value and one more `GET /licenses` section.
