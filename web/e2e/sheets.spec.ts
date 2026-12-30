@@ -60,6 +60,24 @@ test.describe('sheets accessibility', () => {
     expect(criticalViolations(results)).toEqual([]);
   });
 
+  test('the dialog leaves room for the whole focus ring of its name field', async ({ page }) => {
+    await page.goto('/sheets?new=1');
+    const field = page.getByRole('dialog').getByRole('textbox', { name: 'Sheet name' });
+    await field.focus();
+
+    const room = await field.evaluate((input) => {
+      const style = getComputedStyle(input);
+      const ring = parseFloat(style.outlineWidth) + parseFloat(style.outlineOffset);
+      const body = input.closest('.lg-dialog__body')!.getBoundingClientRect();
+      const box = input.getBoundingClientRect();
+      return { left: box.left - body.left - ring, right: body.right - box.right - ring };
+    });
+
+    const subpixel = -0.5;
+    expect(room.left).toBeGreaterThan(subpixel);
+    expect(room.right).toBeGreaterThan(subpixel);
+  });
+
   test('the root redirects to Sheets and the old catalog path lands there too', async ({
     page,
   }) => {
