@@ -37,6 +37,9 @@ func server(t *testing.T, broken string) string {
 			return
 		}
 		count := max(1, strings.Count(sent, "title: "))
+		if broken == "short" {
+			count = 0
+		}
 		_, _ = io.WriteString(w, `{"embeddings":[`+strings.TrimSuffix(strings.Repeat("[1,0],", count), ",")+`]}`)
 	}))
 	t.Cleanup(s.Close)
@@ -76,6 +79,7 @@ func TestEmbeddings(t *testing.T) {
 	}{
 		{"Error: the model fails to embed", func(o *options) { o.url = server(t, "/api/embed") }},
 		{"Error: the model fails on a question after the warm up", func(o *options) { o.url = server(t, "question") }},
+		{"Error: the model returns too few vectors", func(o *options) { o.url = server(t, "short") }},
 		{"Error: the model list fails", func(o *options) { o.url = server(t, "/api/tags") }},
 		{"Error: the memory report fails", func(o *options) { o.url = server(t, "/api/ps") }},
 		{"Error: the model is not pulled", func(o *options) { o.model = "other" }},
