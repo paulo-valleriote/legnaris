@@ -15,6 +15,9 @@ A change to an existing or new flow with screens ends by showing it: record the 
 during the work when the owner asks to see a screen, or when seeing it would settle a question better
 than a description.
 
+Before implementing a screen change, show every mockup offered for the owner's decision on both a
+phone width and a desktop width.
+
 The sections below hold the working rules for the engine, the sheet cycle, dice and the Layout.
 
 ## UI engine (`src/engine/`)
