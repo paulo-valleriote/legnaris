@@ -40,7 +40,6 @@ func TestSearch(t *testing.T) {
 		{"Happy path: the passage with more of the word comes first", "fire", 5, []string{"c", "d"}},
 		{"Edge: equal scores are ordered by id", "ward", 5, []string{"a", "b"}},
 		{"Edge: case, punctuation and accents are ignored", "PROTECAO!?", 5, []string{"d"}},
-		{"Edge: a repeated word counts once", "ward ward ward", 1, []string{"a"}},
 		{"Edge: an empty question", "", 5, nil},
 		{"Edge: only spaces and punctuation", "  ?! ", 5, nil},
 		{"Edge: no match", "zzzz", 5, nil},
@@ -51,6 +50,28 @@ func TestSearch(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			assert.Equal(t, test.want, ids(index.Search(test.question, test.limit)))
+		})
+	}
+
+	t.Run("Edge: a repeated word counts once, scores included", func(t *testing.T) {
+		assert.Equal(t, index.Search("ward", 5), index.Search("ward ward ward", 5))
+	})
+
+	filler := strings.Repeat("filler ", 30)
+	for _, test := range []struct {
+		name     string
+		passages []rules.Passage
+		question string
+	}{
+		{"Happy path: more occurrences of the word rank higher", []rules.Passage{passage("a", "fire one two"), passage("z", "fire fire fire")}, "fire"},
+		{"Happy path: a rare word outweighs a common one", []rules.Passage{passage("a", "common one"), passage("b", "common two"), passage("c", "common three"), passage("z", "rare four")}, "common rare"},
+		{"Happy path: a shorter passage ranks higher", []rules.Passage{passage("a", "fire "+filler), passage("z", "fire")}, "fire"},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			hits := rules.NewIndex(test.passages).Search(test.question, 1)
+
+			require.Len(t, hits, 1)
+			assert.Equal(t, "z", hits[0].Passage.ID)
 		})
 	}
 
