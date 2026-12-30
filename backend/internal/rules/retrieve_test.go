@@ -37,6 +37,7 @@ func TestRetrieve(t *testing.T) {
 		{"Error: a vector of another size falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1}, nil), Digest: built}, "frost", []string{"c"}, true},
 		{"Edge: no vectors falls back", rules.Retriever{Text: text, Embed: answers([]float32{1, 0}, nil), Digest: built}, "frost", []string{"c"}, true},
 		{"Edge: no model falls back", rules.Retriever{Text: text, Vectors: vectors}, "frost", []string{"c"}, true},
+		{"Edge: no digest check falls back", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil)}, "frost", []string{"c"}, true},
 		{"Edge: a question with no word asks nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: built}, " ?! ", nil, false},
 		{"Edge: words past the length cap ask nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: answers([]float32{1, 0}, nil), Digest: built}, strings.Repeat(" ", 2000) + "frost", nil, false},
 	} {
