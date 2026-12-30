@@ -237,11 +237,11 @@ func TestToolsBudgetAndLease(t *testing.T) {
 
 func TestPromptVersionForTools(t *testing.T) {
 	t.Run("Happy path: with tools off the prompt version is the plain version", func(t *testing.T) {
-		assert.Equal(t, PromptVersion("sheet prompt"), promptVersionFor("sheet prompt", false))
+		assert.Equal(t, PromptVersion("sheet prompt"), ToolsPromptVersion(PromptVersion("sheet prompt"), false))
 	})
 
 	t.Run("Edge: with tools on the version carries the tools marker", func(t *testing.T) {
-		version := promptVersionFor("sheet prompt", true)
+		version := ToolsPromptVersion(PromptVersion("sheet prompt"), true)
 		assert.True(t, strings.HasSuffix(version, toolsVersionMarker))
 		assert.True(t, strings.HasPrefix(version, PromptVersion("sheet prompt")))
 	})

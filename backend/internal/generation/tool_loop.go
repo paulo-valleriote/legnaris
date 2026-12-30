@@ -56,6 +56,17 @@ func characterToolSession(selection Selection, tmpl *template.Template, dag *tem
 	return newToolSession([]llm.ToolSpec{lookup, validate}, handlers, observe), nil
 }
 
+func OfferCharacterTools(enabled bool, system string, selection Selection, tmpl *template.Template, dag *template.DAG, observe func(ToolRound)) (string, *ToolSession, error) {
+	if !enabled {
+		return system, nil, nil
+	}
+	tools, err := characterToolSession(selection, tmpl, dag, observe)
+	if err != nil {
+		return "", nil, err
+	}
+	return system + "\n\n" + toolsGuidance, tools, nil
+}
+
 func (s *ToolSession) Complete(ctx context.Context, call ProviderCall, attempt int, req llm.Request, budget *CallBudget) (llm.Response, error) {
 	history := []llm.Message{{Role: roleUser, Content: req.Prompt}}
 	current := req
