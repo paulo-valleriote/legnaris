@@ -30,7 +30,7 @@ git init -q -b main
 git config user.email test@example.com
 git config user.name test
 git config commit.gpgsign false
-mkdir -p web/src/l10n web/src/test web/src/api
+mkdir -p web/src/l10n web/src/test web/src/api web/src/sheet/preset
 echo one >web/src/screen.tsx
 git add . && git commit -qm base
 git update-ref refs/remotes/origin/main HEAD
@@ -59,6 +59,9 @@ expect block "Edge: an untracked style"
 record
 echo x >web/src/l10n/strings.ts
 expect block "Edge: changed copy"
+record
+echo x >web/src/sheet/preset/layout.ts
+expect block "Edge: changed 5E sheet layout"
 record
 rm web/src/screen.tsx
 expect block "Edge: a deleted screen"

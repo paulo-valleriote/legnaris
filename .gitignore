@@ -47,6 +47,9 @@ web/.impeccable/
 test-results/
 playwright-report/
 
+# Flow recordings (scripts/capture-flow.sh)
+.captures/
+
 # Python bytecode (skill scripts)
 __pycache__/
 node_modules

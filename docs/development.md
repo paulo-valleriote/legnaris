@@ -225,7 +225,7 @@ scripts/capture-flow.sh demo --new   # this branch only
 
 Records `web/e2e/capture/demo.capture.ts` on a phone and a desktop, with the same
 simulated API: screenshots, videos and one HTML page, in the Orca chat folder or in
-`web/test-results/capture/`. It needs `ffmpeg` and the Chromium installed above.
+`.captures/`. It needs `ffmpeg` and the Chromium installed above.
 
 ## CI and local hooks
 

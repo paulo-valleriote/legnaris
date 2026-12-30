@@ -13,6 +13,7 @@ The recording is the running client, never a mockup. Mockups come before a scree
    - Simulate the API with `page.route` and the fixtures the specs already use (`auth_seed.ts`, `fifth_play.ts`). Data must be plausible and never personal.
    - The same file runs on `origin/main`, so select by role and name that exist on both sides.
 2. **Record:** `scripts/capture-flow.sh <flow>` for an existing flow, or with `--new` for one that `origin/main` does not have. If "before" stops early because the change renamed or added something, keep the steps it reached and say so.
+   The command lists the changed screens of the branch. The reminder cannot tell which flow shows which screen, so record a flow for each one.
 3. **Look** at the screenshots yourself with Read, on both sizes. Fix what is wrong and record again.
 4. **Show it** in the reply:
    - the page, on its own line: `::orca-visual{file="<name>.html" title="<flow>"}` (only when `ORCA_CHAT_SCRATCH_DIR` is set; otherwise give its path);

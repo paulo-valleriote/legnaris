@@ -1,20 +1,25 @@
 #!/usr/bin/env bash
-# Claude Code Stop hook: when the branch changes a screen (component, style or
-# copy under web/src) and scripts/capture-flow.sh has not recorded that exact
+# Claude Code Stop hook: when the branch changes a screen (component, style,
+# copy or 5E sheet layout under web/src) and scripts/capture-flow.sh has not recorded that exact
 # state, block the stop once so the agent shows it. With --digest it prints the
-# digest of the changed screens, which the recorder stores. Wired in the
+# digest of the changed screens, which the recorder stores; with --screens, their paths. Wired in the
 # versioned .claude/settings.json.
 set -uo pipefail
 
 root=${CLAUDE_PROJECT_DIR:-}
-[[ -n $root && ${1:-} != --digest ]] || root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
+[[ -n $root && ${1:-} != --* ]] || root=$(git rev-parse --show-toplevel 2>/dev/null) || exit 0
 cd "$root" 2>/dev/null || exit 0
 
 base=$(git merge-base HEAD origin/main 2>/dev/null || git merge-base HEAD main 2>/dev/null) || exit 0
 screens=$({
   git diff --name-only --no-renames "$base"
   git ls-files --others --exclude-standard -- web/src
-} 2>/dev/null | grep -E '^web/src/(.*\.(tsx|css)|l10n/.*\.ts)$' | grep -vE '^web/src/test/|\.(test|spec)\.tsx?$' | sort -u)
+} 2>/dev/null | grep -E '^web/src/(.*\.(tsx|css)|(l10n|theme|sheet/preset)/.*\.ts)$' | grep -vE '^web/src/test/|\.(test|spec)\.tsx?$' | sort -u)
+
+if [[ ${1:-} == --screens ]]; then
+  printf '%s' "${screens:+$screens$'\n'}"
+  exit 0
+fi
 
 digest=none
 if [[ -n $screens ]]; then

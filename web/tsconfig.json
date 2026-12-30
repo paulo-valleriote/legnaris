@@ -25,6 +25,13 @@
     "noFallthroughCasesInSwitch": true,
     "forceConsistentCasingInFileNames": true
   },
-  "include": ["src", "e2e", "config", "vite.config.ts", "playwright.config.ts"],
+  "include": [
+    "src",
+    "e2e",
+    "config",
+    "vite.config.ts",
+    "playwright.config.ts",
+    "playwright.capture.config.ts"
+  ],
   "exclude": ["src/pwa/sw.ts", "dist", "node_modules", "coverage"]
 }

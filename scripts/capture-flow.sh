@@ -16,7 +16,7 @@ command -v ffmpeg >/dev/null || { echo "ffmpeg is required: sudo apt install ffm
 
 digest=$("$root/scripts/hooks/capture-reminder.sh" --digest)
 name=$flow-$(date +%Y%m%d-%H%M%S)
-dest=${ORCA_CHAT_SCRATCH_DIR:-$root/web/test-results/capture}
+dest=${ORCA_CHAT_SCRATCH_DIR:-$root/.captures}
 out=$dest/$name
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
@@ -99,3 +99,7 @@ HTML
 printf '%s\n' "$digest" >"$(git -C "$root" rev-parse --path-format=absolute --git-path screen-capture.sha)"
 echo "page: $dest/$name.html"
 for video in "$out"/*/*.mp4; do echo "video: $video"; done
+screens=$("$root/scripts/hooks/capture-reminder.sh" --screens)
+if [[ -n $screens ]]; then
+  printf 'changed screens on this branch; record another flow for each one "%s" does not show:\n%s\n' "$flow" "$screens"
+fi
