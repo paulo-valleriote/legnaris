@@ -38,6 +38,7 @@ interface Options {
   readonly templates?: HttpResponse;
   readonly create?: HttpResponse;
   readonly pending?: boolean;
+  readonly failedList?: boolean;
 }
 
 function setup(options: Options = {}) {
@@ -55,6 +56,9 @@ function setup(options: Options = {}) {
       );
     }
     if (path === '/sheets/owned') {
+      if (options.failedList === true) {
+        return Promise.resolve(errorOutcome('INTERNAL_ERROR', 'boom', 500));
+      }
       const kind = url.searchParams.get('kind');
       return Promise.resolve(
         successOutcome((options.sheets ?? []).filter((entry) => entry.kind === kind)),
@@ -145,6 +149,34 @@ describe('the Sheets home start card and last edited character (LGN-756)', () =>
     expect(
       await screen.findByText(messageWith('sheets.lastEdited', { date: 'Mar 5, 2020' })),
     ).toBeVisible();
+  });
+
+  it('Edge: a template without characters is skipped for the next one that takes them', async () => {
+    const monsters = { ...TEMPLATE, id: 'fifth_character_v1', name: 'Monsters', kinds: ['enemy'] };
+    const other = { ...TEMPLATE, id: 'other_v1', name: 'Other System' };
+    const { user, creates } = setup({ templates: successOutcome([monsters, other]) });
+
+    expect(await screen.findByText('Other System')).toBeVisible();
+    await user.type(await nameField(), 'Vex{Enter}');
+
+    await waitFor(() => expect(creates()).toHaveLength(1));
+    expect(JSON.parse(creates()[0]!.body as string)).toMatchObject({ template_id: 'other_v1' });
+  });
+
+  it('Edge: an edit from this year carries no year', async () => {
+    const year = new Date().getFullYear();
+    setup({ sheets: [sheet('c-1', 'character', 'Brenna', `${year}-03-05T12:00:00Z`)] });
+
+    expect(
+      await screen.findByText(messageWith('sheets.lastEdited', { date: 'Mar 5' })),
+    ).toBeVisible();
+  });
+
+  it('Error: a failed list still offers the import', async () => {
+    setup({ failedList: true });
+
+    expect(await screen.findByRole('button', { name: message('catalog.import') })).toBeVisible();
+    expect(screen.queryByTestId('sheets-empty')).toBeNull();
   });
 
   it('Error: a failed create keeps the name and shows the copy', async () => {
