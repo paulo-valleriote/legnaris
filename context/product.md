@@ -196,6 +196,8 @@ Every user has exactly one Plan, Free by default.
   there is no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest
   buttons run the template's `actions` locally in `template_derivation.ts`, with no save
   and no account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
+  its limits come from the copy of the Template in `web/src/landing/fifth_character_template.json`
+  (a resource holds 0 to 100, as in the backend Template),
   privacy policy, Template list,
   creation dialog, the reusable sign-up CTA intent and its post-auth 5E Character sheet
   starter, and the AI draft.
