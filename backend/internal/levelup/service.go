@@ -57,6 +57,9 @@ func (s *Service) Validate(ctx context.Context, cmd Command) (Plan, error) {
 	if err := plan.Complete(); err != nil {
 		return Plan{}, translate(err)
 	}
+	if _, err := s.preview(ctx, cmd, plan); err != nil {
+		return Plan{}, err
+	}
 	return plan, nil
 }
 
@@ -65,13 +68,17 @@ func (s *Service) Simulate(ctx context.Context, cmd Command) (Simulation, error)
 	if err != nil {
 		return Simulation{}, err
 	}
-	derived, err := s.sheets.Preview(ctx, sheet.PartialUpdateSheetCommand{
-		SheetID: cmd.SheetID, OwnerID: cmd.OwnerID, Data: plan.Changes,
-	})
+	derived, err := s.preview(ctx, cmd, plan)
 	if err != nil {
 		return Simulation{}, err
 	}
 	return Simulation{Plan: plan, Derived: derived}, nil
+}
+
+func (s *Service) preview(ctx context.Context, cmd Command, plan Plan) (map[string]any, error) {
+	return s.sheets.Preview(ctx, sheet.PartialUpdateSheetCommand{
+		SheetID: cmd.SheetID, OwnerID: cmd.OwnerID, Data: plan.Changes,
+	})
 }
 
 func translate(err error) error {

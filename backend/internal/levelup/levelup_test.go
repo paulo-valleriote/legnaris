@@ -535,6 +535,28 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 			data: sheetOf("Sorcerer", "Draconic Sorcery", 1, map[string]any{"armor.choiceNone": 1}),
 		},
 		{
+			name:    "Happy path: a Fighting Style taken as the feat has its effect",
+			data:    sheetOf("Fighter", "Champion", 3, map[string]any{"armor.choiceNone": 0, "armor.choiceHeavy": 1}),
+			picks:   levelup.Picks{"feat": {"defense"}},
+			changes: map[string]any{"armor.misc": 1},
+		},
+		{
+			name:   "Edge: a resource the player raised is left alone",
+			data:   sheetOf("Paladin", "Oath of Devotion", 4, named("resources", "1", "Lay On Hands", "max", 40)),
+			manual: []string{"Lay On Hands"},
+		},
+		{
+			name:   "Edge: a subclass pick the sheet cannot hold is manual",
+			data:   sheetOf("Sorcerer", "Draconic Sorcery", 5),
+			manual: []string{"Elemental Affinity"},
+		},
+		{
+			name:   "Edge: an invocation with inner choices is manual",
+			data:   sheetOf("Warlock", "Fiend Patron", 4),
+			picks:  levelup.Picks{"eldritch_invocations": {"pact_of_the_tome"}},
+			manual: []string{"Pact of the Tome"},
+		},
+		{
 			name:  "Happy path: a species trait and spell arrive at level 5",
 			data:  sheetOf("Fighter", "Champion", 4, map[string]any{"identity.species": "Elf"}, named("features", "1", "High Elf")),
 			added: []string{"Misty Step"},
@@ -553,7 +575,7 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 		},
 		{
 			name:  "Happy path: a repeatable invocation taken again is a second record",
-			data:  sheetOf("Warlock", "Fiend Patron", 4, named("features", "1", "Agonizing Blast"), named("spells", "1", "Eldritch Blast")),
+			data:  sheetOf("Warlock", "Fiend Patron", 4, named("features", "1", "Agonizing Blast"), named("spells", "1", "Eldritch Blast"), named("spells", "2", "Poison Spray")),
 			picks: levelup.Picks{"eldritch_invocations": {"agonizing_blast"}},
 			added: []string{"Agonizing Blast (2)"},
 		},
@@ -608,6 +630,26 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 		got, err := service.Validate(context.Background(), command(picks))
 		require.NoError(t, err)
 		assert.Equal(t, want.Changes, got.Changes)
+	})
+
+	t.Run("Error: a repeatable invocation with no other cantrip is already on the sheet", func(t *testing.T) {
+		data := sheetOf("Warlock", "Fiend Patron", 4, named("features", "1", "Agonizing Blast"), named("spells", "1", "Eldritch Blast"))
+		_, err := levelup.For(levelup.TemplateID, data, levelup.Picks{"eldritch_invocations": {"agonizing_blast"}})
+		require.ErrorIs(t, err, levelup.ErrAlreadyOnSheet)
+	})
+
+	t.Run("Error: a plan the save refuses does not validate", func(t *testing.T) {
+		full := map[string]any{}
+		for i := range 50 {
+			full = merge(full, named("features", fmt.Sprint(i+1), fmt.Sprint("Note ", i)))
+		}
+		data := sheetOf("Monk", "", 1, full)
+		_, picks := fill(t, data)
+		service, _ := r.service(t, stored(data), nil)
+		_, err := service.Validate(context.Background(), command(picks))
+		var typed *apperr.Error
+		require.ErrorAs(t, err, &typed)
+		assert.Equal(t, apperr.CodeInvalidRequest, typed.Code)
 	})
 
 	t.Run("Error: Spell Mastery refuses a reaction", func(t *testing.T) {

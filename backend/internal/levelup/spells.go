@@ -2,6 +2,7 @@ package levelup
 
 import (
 	"slices"
+	"strconv"
 
 	"legnaris/backend/internal/sheet/catalog"
 	"legnaris/backend/shared/maputils"
@@ -115,7 +116,7 @@ func (b *builder) invocationAllowed(invocation catalog.Invocation, picked map[st
 				return false
 			}
 		default:
-			if !b.hasCantrip(prerequisite.Type) {
+			if b.cantrips(prerequisite.Type) == 0 {
 				return false
 			}
 		}
@@ -123,26 +124,49 @@ func (b *builder) invocationAllowed(invocation catalog.Invocation, picked map[st
 	return true
 }
 
-func (b *builder) hasCantrip(prerequisite string) bool {
+func (b *builder) cantrips(prerequisite string) int {
+	count := 0
 	for _, spell := range catalog.MustLoadSpells().Spells {
 		cantrip := spellFilter{lists: []string{b.class.ID}}.matches(spell)
 		if !cantrip || !slices.Contains(spell.Tags, "damage") || !b.sheet.has(listSpells, spell.Name) {
 			continue
 		}
-		switch prerequisite {
-		case "cantrip_damage":
-			return true
-		case "cantrip_damage_range":
-			if spell.Range.Type == "feet" && spell.Range.Distance >= 10 {
-				return true
-			}
-		case "cantrip_attack":
-			if spell.AttackRoll {
-				return true
-			}
+		inRange := spell.Range.Type == "feet" && spell.Range.Distance >= 10
+		if prerequisite == "cantrip_damage" ||
+			(prerequisite == "cantrip_damage_range" && inRange) ||
+			(prerequisite == "cantrip_attack" && spell.AttackRoll) {
+			count++
 		}
 	}
-	return false
+	return count
+}
+
+func (b *builder) copies(name string) int {
+	if !b.sheet.has(listFeatures, name) {
+		return 0
+	}
+	count := 1
+	for b.sheet.has(listFeatures, name+" ("+strconv.Itoa(count+1)+")") {
+		count++
+	}
+	return count
+}
+
+func (b *builder) invocationHeld(invocation catalog.Invocation) bool {
+	copies := b.copies(invocation.Name)
+	switch {
+	case copies == 0:
+		return false
+	case !invocation.Repeatable:
+		return true
+	case invocation.RepeatDistinct != "cantrip":
+		return false
+	}
+	targets := 0
+	for _, prerequisite := range invocation.Prerequisites {
+		targets = b.cantrips(prerequisite.Type)
+	}
+	return copies >= targets
 }
 
 func (b *builder) invocations() {
@@ -152,16 +176,18 @@ func (b *builder) invocations() {
 		picked[id] = true
 	}
 	var options []Option
-	repeatable := map[string]bool{}
+	held := map[string]bool{}
 	for _, invocation := range catalog.MustLoadInvocations().Invocations {
 		if b.invocationAllowed(invocation, picked) {
 			options = append(options, Option{ID: invocation.ID, Name: invocation.Name})
-			repeatable[invocation.ID] = invocation.Repeatable
+			held[invocation.ID] = b.invocationHeld(invocation)
 		}
 	}
-	held := func(option Option) bool { return !repeatable[option.ID] && b.sheet.has(listFeatures, option.Name) }
 	count := b.row.Limits[limit] - b.before.Limits[limit]
-	for _, id := range b.choose(limit, count, false, options, held) {
+	for _, id := range b.choose(limit, count, false, options, func(option Option) bool { return held[option.ID] }) {
 		b.featureAgain(optionName(options, id), b.class.Name)
+		if id == "pact_of_the_tome" || id == "lessons_of_the_first_ones" {
+			b.plan.Manual = append(b.plan.Manual, optionName(options, id))
+		}
 	}
 }

@@ -12,6 +12,7 @@ const (
 	subclassLevel  = 3
 	featureAbility = "Ability Score Improvement"
 	featureBoon    = "Epic Boon"
+	categoryStyle  = "fighting_style"
 )
 
 func (b *builder) chooseSubclass() {
@@ -51,7 +52,7 @@ func (b *builder) featAllowed(feat catalog.Feat) bool {
 		if !slices.Contains(b.row.Features, featureBoon) {
 			return false
 		}
-	case "fighting_style":
+	case categoryStyle:
 		if !b.hasFeature("Fighting Style") {
 			return false
 		}
@@ -103,6 +104,9 @@ func (b *builder) chooseFeat() {
 		}
 		if id == "alert" {
 			b.set(1, "combat", "initiative", "alert")
+		}
+		if feat.Category == categoryStyle {
+			b.styleEffect(id, feat.Name)
 		}
 		if id == "skilled" || id == "magic_initiate" {
 			b.plan.Manual = append(b.plan.Manual, feat.Name)
@@ -198,6 +202,8 @@ func (b *builder) subclassFeatures() {
 		switch granted.Name {
 		case "Additional Fighting Style":
 			b.fightingStyle()
+		case "Elemental Affinity":
+			b.plan.Manual = append(b.plan.Manual, granted.Name)
 		case "Bonus Proficiencies":
 			b.proficiency("skills", 3, skillIDs)
 		case "Magical Discoveries":
@@ -275,11 +281,11 @@ func (b *builder) speciesGains() {
 func (b *builder) fightingStyle() {
 	var options []Option
 	for _, feat := range catalog.MustLoadFeats().Feats {
-		if feat.Category == "fighting_style" {
+		if feat.Category == categoryStyle {
 			options = append(options, Option{ID: feat.ID, Name: feat.Name})
 		}
 	}
-	for _, id := range b.choose("fighting_style", 1, false, options, b.heldIn(listFeatures)) {
+	for _, id := range b.choose(categoryStyle, 1, false, options, b.heldIn(listFeatures)) {
 		b.feature(optionName(options, id), b.class.Name)
 		b.styleEffect(id, optionName(options, id))
 	}

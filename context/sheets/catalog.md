@@ -103,7 +103,7 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
   prepare from), so callers ask again after one.
 - A Plan holds only numbers and catalog names, never text read from the Sheet. A Record it adds has
   an id derived from its list and name, so the same picks give the same `changes`.
-- `Service.Plan`, `Validate` (every choice filled) and `Simulate` check the owner through the Sheet
+- `Service.Plan`, `Validate` (every choice filled and accepted by `Preview`) and `Simulate` check the owner through the Sheet
   service. `Simulate` runs `changes` through `Preview`, the calculation a save uses, and writes
   nothing.
 - Typed errors (all `INVALID_REQUEST`): another Template, level outside 1–19, multiclass (two
@@ -118,4 +118,5 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
   in attack notes, so that weapon can be offered again; a resource maximum above the field's 50
   (Lay On Hands from Paladin 11) is reported as manual, as are a class resource missing from the
   Sheet, Archery and Defense without armor. Class dice that scale (`scaling` gains) are reported,
-  not written.
+  not written. Elemental Affinity, Pact of the Tome, Lessons of the First Ones and a resource the
+  player raised above the table are manual.

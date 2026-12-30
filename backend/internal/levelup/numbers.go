@@ -6,6 +6,7 @@ import (
 	"strconv"
 
 	"legnaris/backend/internal/sheet/catalog"
+	"legnaris/backend/shared/maputils"
 )
 
 const (
@@ -171,6 +172,8 @@ func (b *builder) resources(scoresBefore map[string]int) {
 			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case had && !onSheet:
 			b.plan.Manual = append(b.plan.Manual, resource.Name)
+		case onSheet && raisedByPlayer(existing.fields["max"], old):
+			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case onSheet:
 			b.gain("resource", resource.Name, old, resource.Max)
 			b.update(listResources, existing, "max", resource.Max)
@@ -183,4 +186,9 @@ func (b *builder) resources(scoresBefore map[string]int) {
 			})
 		}
 	}
+}
+
+func raisedByPlayer(current any, table int) bool {
+	value, ok := maputils.ToFloat64(current)
+	return ok && value > float64(table)
 }
