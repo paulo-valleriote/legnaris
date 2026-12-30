@@ -75,7 +75,9 @@ then run the suite. Only that model on a loopback address may report no cost (th
 `unknown`, never zero): another local address may be a paid proxy, and Ollama also serves paid
 cloud models. Limit: with Ollama the model never calls a tool while the request carries the strict
 `json_schema` the worker always sends, so a local run with tools only checks the pipeline. The
-judge needs a reported cost and does not run locally.
+judge needs a reported cost and does not run locally. `validate_draft` takes the output schema as its
+parameters, so tools on sends it twice; a concept that names no class is then too long for the
+16,384-token context of `legnaris-local`, and Ollama refuses it with status 400.
 
 ### Repetition evals
 
