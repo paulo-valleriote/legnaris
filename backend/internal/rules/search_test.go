@@ -92,6 +92,24 @@ func TestSearch(t *testing.T) {
 	})
 }
 
+func TestEvaluate(t *testing.T) {
+	var passages []rules.Passage
+	for _, id := range []string{"a", "b", "c", "d", "e", "f"} {
+		passages = append(passages, passage(id, "fire"))
+	}
+
+	scores := rules.Evaluate(rules.NewIndex(passages), []rules.Intent{
+		{EntryID: "e", English: "fire", Portuguese: "fire"},
+		{EntryID: "f", English: "fire", Portuguese: "fire"},
+	})
+
+	require.Len(t, scores, 2)
+	for _, score := range scores {
+		assert.Equal(t, 1, score.Hits, "Edge: the fifth result counts and the sixth does not")
+		assert.Equal(t, []string{"f"}, score.Missed)
+	}
+}
+
 func words(text string) string {
 	return " " + strings.Join(strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) }), " ") + " "
 }

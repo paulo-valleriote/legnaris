@@ -20,6 +20,7 @@ func TestRun(t *testing.T) {
 		{"Happy path: one line per language", `[{"entry_id":"spell/fireball","en":"Fireball","pt":"qqqq"}]`, []string{"en: 1/1 in the first 5 (100.0%)", "pt: 0/1 in the first 5 (0.0%), missed: spell/fireball"}, true},
 		{"Error: an entry with no passage", `[{"entry_id":"spell/nope","en":"a","pt":"b"}]`, nil, false},
 		{"Error: a missing language", `[{"entry_id":"spell/fireball","en":"a","pt":" "}]`, nil, false},
+		{"Error: a blank English question", `[{"entry_id":"spell/fireball","en":" ","pt":"b"}]`, nil, false},
 		{"Error: an empty list", `[]`, nil, false},
 		{"Error: not JSON", `[`, nil, false},
 	} {
