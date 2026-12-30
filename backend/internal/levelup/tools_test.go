@@ -173,6 +173,12 @@ func TestToolset_Simulate(t *testing.T) {
 		}
 	})
 
+	t.Run("Happy path: complete picks validate", func(t *testing.T) {
+		result, code := r.toolset(t, stored(data)).Run(context.Background(), levelup.ToolValidate, arguments(t, picks))
+		require.Empty(t, code, string(result))
+		assert.JSONEq(t, `{"valid":true}`, string(result))
+	})
+
 	t.Run("Edge: record values stay out", func(t *testing.T) {
 		service, _ := r.service(t, stored(data), nil)
 		simulation, err := service.Simulate(context.Background(), command(picks))
