@@ -70,7 +70,7 @@ version are unchanged; set, the version carries `+tools=1`. A call the model spe
 report adds tool calls per sheet.
 
 A local rehearsal costs nothing: export `LLM_BASE_URL=http://localhost:11434/v1`,
-`LLM_MODEL=legnaris-local`, `LLM_API_KEY=local`, `LLM_REASONING_EFFORT=none` and `LLM_TIMEOUT=9m`,
+`LLM_MODEL=legnaris-local`, `LLM_API_KEY=local`, `LLM_REASONING_EFFORT=none` and `LLM_TIMEOUT=6m` (promptfoo stops a case at 7 minutes),
 then run the suite. Only that model on a loopback address may report no cost (the report shows
 `unknown`, never zero): another local address may be a paid proxy, and Ollama also serves paid
 cloud models. Limit: with Ollama the model never calls a tool while the request carries the strict

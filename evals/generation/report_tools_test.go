@@ -1,6 +1,7 @@
 package generation
 
 import (
+	"encoding/json"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -31,15 +32,19 @@ func TestReportToolCallsAndUnknownCost(t *testing.T) {
 		info string
 		want []string
 		not  []string
+		json []any
 	}{
 		{name: "Happy path: a local run with tools", info: `{"tools":true,"local_model":true}`,
-			want: []string{"| Tool calls per sheet | 2.00 (2 calls) |", "| Cost per sheet (USD) | n/a |", "| unknown | PASS |"}},
+			want: []string{"| Tool calls per sheet | 2.00 (2 calls) |", "| Cost per sheet (USD) | n/a |", "| unknown | PASS |"},
+			json: []any{nil, nil, 2.0}},
 		{name: "Error: an unknown cost from a paid model fails the gate", info: `{}`,
-			want: []string{"returned an unknown cost", "| FAIL |"}, not: []string{"Tool calls per sheet"}},
+			want: []string{"returned an unknown cost", "| FAIL |"}, not: []string{"Tool calls per sheet"},
+			json: []any{0.0, 0.0, nil}},
 	}
 	for _, testCase := range cases {
 		t.Run(testCase.name, func(t *testing.T) {
-			out, _ := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath, testCase.info, "1.00", tracePath).CombinedOutput()
+			metricsPath := filepath.Join(t.TempDir(), "metrics.json")
+			out, _ := exec.CommandContext(t.Context(), node, "report.mjs", resultsPath, ledgerPath, testCase.info, "1.00", tracePath, metricsPath).CombinedOutput()
 			for _, want := range testCase.want {
 				if !strings.Contains(string(out), want) {
 					t.Fatalf("report does not contain %q:\n%s", want, out)
@@ -48,6 +53,15 @@ func TestReportToolCallsAndUnknownCost(t *testing.T) {
 			for _, not := range testCase.not {
 				if strings.Contains(string(out), not) {
 					t.Fatalf("report contains %q:\n%s", not, out)
+				}
+			}
+			raw, err := os.ReadFile(metricsPath)
+			requireNoError(t, err)
+			var metrics map[string]any
+			requireNoError(t, json.Unmarshal(raw, &metrics))
+			for i, key := range []string{"cost_usd", "cost_per_sheet", "tool_calls_per_sheet"} {
+				if got := metrics[key]; got != testCase.json[i] {
+					t.Fatalf("%s = %v, want %v", key, got, testCase.json[i])
 				}
 			}
 		})

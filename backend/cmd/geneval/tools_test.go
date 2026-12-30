@@ -127,6 +127,25 @@ func TestRunUnknownCostIsAcceptedOnlyForALocalModel(t *testing.T) {
 	}
 }
 
+func TestRunLocalCharacterBuildAcceptsAnUnknownCost(t *testing.T) {
+	t.Run("Edge: the build path with tools makes two calls without a cost", func(t *testing.T) {
+		values := baseEnv(t)
+		values["LLM_BASE_URL"] = "http://localhost:11434/v1"
+		values["LLM_MODEL"] = localModelAlias
+		values["EVAL_CHARACTER_BUILD"] = "1"
+		values["EVAL_GENERATION_TOOLS"] = "1"
+		client := &fakeClient{results: []fakeResult{
+			{resp: llm.Response{ToolCalls: []llm.ToolCall{{ID: "1", Name: generation.ToolLookupCatalog, Arguments: json.RawMessage(`{"classe":"Fighter"}`)}}}},
+			{resp: llm.Response{Output: []byte(`{"name":"Probe","species":"Human","order":["strength","dexterity","constitution","intelligence","wisdom","charisma"],"build":{"class":"Fighter"}}`)}},
+		}}
+
+		code, _, stderr := runWithClient(t, values, client, "a veteran city guard")
+
+		require.Equal(t, 0, code, stderr)
+		assert.Len(t, readLedger(t, values["EVAL_COST_LEDGER"]), 2)
+	})
+}
+
 func TestRunInfoMarksToolsAndLocalModel(t *testing.T) {
 	cases := []struct {
 		name  string
