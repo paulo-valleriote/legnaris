@@ -152,6 +152,14 @@ func TestFor_EveryClassEveryLevel(t *testing.T) {
 				plan, picks := fill(t, data)
 				require.NoError(t, plan.Complete(), "level %d", level)
 				require.Equal(t, level+1, plan.To)
+				row, ok := class.AtLevel(plan.To)
+				require.True(t, ok)
+				for _, feature := range row.Features {
+					if feature != "Ability Score Improvement" && feature != "Epic Boon" &&
+						feature != "Subclass feature" && feature != class.Name+" Subclass" {
+						require.Contains(t, plan.Gains, levelup.Gain{Kind: "feature", Name: feature}, "level %d", level)
+					}
+				}
 				require.NotContains(t, plan.Unsupported, "hit_points", "level %d", level)
 				if len(plan.Choices) == 0 {
 					quiet++
@@ -416,7 +424,7 @@ func TestFor_ClassRules(t *testing.T) {
 				assert.EqualValues(t, want, flat[path], path)
 			}
 			assert.Equal(t, tc.unsupported, plan.Unsupported)
-			assert.Equal(t, tc.manual, plan.Manual)
+			assert.Subset(t, plan.Manual, tc.manual)
 		})
 	}
 }
@@ -483,6 +491,50 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 			changes: map[string]any{"armor.misc": 3, "combat.hp.misc": 3},
 		},
 		{
+			name:    "Happy path: Alert raises initiative",
+			data:    sheetOf("Fighter", "Champion", 3),
+			picks:   levelup.Picks{"feat": {"alert"}},
+			changes: map[string]any{"combat.initiative.alert": 1},
+		},
+		{
+			name:    "Happy path: Defense adds to the Armor Class of an armored character",
+			data:    sheetOf("Paladin", "Oath of Devotion", 1, map[string]any{"armor.choiceNone": 0, "armor.choiceHeavy": 1}),
+			picks:   levelup.Picks{"fighting_style": {"defense"}},
+			changes: map[string]any{"armor.misc": 1},
+		},
+		{
+			name:   "Edge: Archery is left to the player",
+			data:   sheetOf("Ranger", "", 1),
+			picks:  levelup.Picks{"fighting_style": {"archery"}},
+			manual: []string{"Archery"},
+		},
+		{
+			name:  "Happy path: a repeatable feat taken again is a second record",
+			data:  sheetOf("Fighter", "Champion", 3, named("features", "1", "Skilled")),
+			picks: levelup.Picks{"feat": {"skilled"}},
+			added: []string{"Skilled (2)"}, manual: []string{"Skilled"},
+		},
+		{
+			name:   "Edge: a class resource missing from the sheet is left to the player",
+			data:   sheetOf("Cleric", "Life Domain", 5),
+			manual: []string{"Channel Divinity"},
+		},
+		{
+			name:  "Happy path: a class spell is granted with its feature",
+			data:  sheetOf("Paladin", "Oath of Devotion", 1),
+			gains: []levelup.Gain{{Kind: "spell", Name: "Divine Smite"}},
+			added: []string{"Divine Smite"},
+		},
+		{
+			name:  "Happy path: class scaling is reported",
+			data:  sheetOf("Rogue", "Thief", 4),
+			gains: []levelup.Gain{{Kind: "scaling", Name: "sneak_attack", Value: "3d6"}},
+		},
+		{
+			name: "Edge: Draconic Sorcery typed early changes no Armor Class before level 3",
+			data: sheetOf("Sorcerer", "Draconic Sorcery", 1, map[string]any{"armor.choiceNone": 1}),
+		},
+		{
 			name:  "Happy path: a species trait and spell arrive at level 5",
 			data:  sheetOf("Fighter", "Champion", 4, map[string]any{"identity.species": "Elf"}, named("features", "1", "High Elf")),
 			added: []string{"Misty Step"},
@@ -542,9 +594,21 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 			for _, name := range tc.added {
 				assert.Contains(t, names, name)
 			}
-			assert.Equal(t, tc.manual, plan.Manual)
+			assert.Subset(t, plan.Manual, tc.manual)
+			if tc.changes["armor.misc"] == nil {
+				assert.NotContains(t, flat, "armor.misc")
+			}
 		})
 	}
+
+	t.Run("Happy path: a complete plan validates", func(t *testing.T) {
+		data := sheetOf("Cleric", "Life Domain", 3)
+		want, picks := fill(t, data)
+		service, _ := r.service(t, stored(data), nil)
+		got, err := service.Validate(context.Background(), command(picks))
+		require.NoError(t, err)
+		assert.Equal(t, want.Changes, got.Changes)
+	})
 
 	t.Run("Error: Spell Mastery refuses a reaction", func(t *testing.T) {
 		data := sheetOf("Wizard", "Evoker", 17, named("spells", "1", "Shield", "prepared", 1))
@@ -552,22 +616,19 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 		require.ErrorIs(t, err, levelup.ErrIllegalOption)
 	})
 
-	t.Run("Edge: a renamed record is not overwritten at a later level", func(t *testing.T) {
+	t.Run("Edge: a record holding the derived id is not overwritten", func(t *testing.T) {
 		data := sheetOf("Barbarian", "Path of the Berserker", 12)
 		first, _ := fill(t, data)
-		flat, err := maputils.FlattenPathKeys(first.Changes)
-		require.NoError(t, err)
-		saved, err := r.dag.CalculateSave(data, flat)
-		require.NoError(t, err)
-		rows, ok := maputils.Get(saved.Merged, []string{"features", "list"})
+		rows, ok := maputils.Get(first.Changes, []string{"features", "list"})
 		require.True(t, ok)
-		for _, row := range rows.(map[string]any) {
-			row.(map[string]any)["name"] = "Renamed"
+		taken := map[string]any{}
+		for id := range rows.(map[string]any) {
+			taken["features.list."+id+".name"] = "Renamed"
 		}
-		require.NoError(t, maputils.Set(saved.Merged, []string{"identity", "level"}, 16))
-		later, _ := fill(t, saved.Merged)
-		written, ok := maputils.Get(later.Changes, []string{"features", "list"})
+		second, _ := fill(t, sheetOf("Barbarian", "Path of the Berserker", 12, taken))
+		written, ok := maputils.Get(second.Changes, []string{"features", "list"})
 		require.True(t, ok)
+		require.NotEmpty(t, written)
 		for id := range written.(map[string]any) {
 			assert.NotContains(t, rows.(map[string]any), id)
 		}

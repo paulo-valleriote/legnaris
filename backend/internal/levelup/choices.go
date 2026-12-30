@@ -94,8 +94,15 @@ func (b *builder) chooseFeat() {
 	held := func(option Option) bool { return !repeatable[option.ID] && b.sheet.has(listFeatures, option.Name) }
 	for _, id := range b.choose("feat", 1, false, options, held) {
 		feat := feats[id]
-		if feat.Name != featureAbility {
+		switch {
+		case feat.Name == featureAbility:
+		case feat.Repeatable:
+			b.featureAgain(feat.Name, "Feat")
+		default:
 			b.feature(feat.Name, "Feat")
+		}
+		if id == "alert" {
+			b.set(1, "combat", "initiative", "alert")
 		}
 		if id == "skilled" || id == "magic_initiate" {
 			b.plan.Manual = append(b.plan.Manual, feat.Name)
@@ -137,6 +144,7 @@ func (b *builder) classFeatures() {
 			continue
 		}
 		b.feature(name, b.class.Name)
+		b.grantedByClass(name)
 		switch name {
 		case "Fighting Style":
 			b.fightingStyle()
@@ -158,6 +166,22 @@ func (b *builder) classFeatures() {
 			b.mastered("signature", name, "", 3, 2)
 		default:
 			b.featureOption(name)
+		}
+	}
+}
+
+var classSpellGrants = map[string][]string{
+	"Paladin's Smite":   {"Divine Smite"},
+	"Faithful Steed":    {"Find Steed"},
+	"Contact Patron":    {"Contact Other Plane"},
+	"Words of Creation": {"Power Word Heal", "Power Word Kill"},
+}
+
+func (b *builder) grantedByClass(feature string) {
+	for _, name := range classSpellGrants[feature] {
+		if spell, ok := spellNamed(name); ok {
+			b.gain("spell", spell.Name, 0, 0)
+			b.spell(spell, 1)
 		}
 	}
 }
@@ -257,6 +281,19 @@ func (b *builder) fightingStyle() {
 	}
 	for _, id := range b.choose("fighting_style", 1, false, options, b.heldIn(listFeatures)) {
 		b.feature(optionName(options, id), b.class.Name)
+		b.styleEffect(id, optionName(options, id))
+	}
+}
+
+func (b *builder) styleEffect(id, name string) {
+	armored := b.sheet.number("armor", "choiceLight")+b.sheet.number("armor", "choiceMedium")+
+		b.sheet.number("armor", "choiceHeavy") != 0
+	switch {
+	case id == "defense" && armored:
+		misc := b.sheet.integer("armor", "misc")
+		b.tableValue("armor_class", misc, misc+1, "armor", "misc")
+	case id == "defense" || id == "archery":
+		b.plan.Manual = append(b.plan.Manual, name)
 	}
 }
 

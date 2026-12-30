@@ -39,10 +39,11 @@ type Choice struct {
 }
 
 type Gain struct {
-	Kind string `json:"kind"`
-	Name string `json:"name,omitempty"`
-	From int    `json:"from,omitempty"`
-	To   int    `json:"to,omitempty"`
+	Kind  string `json:"kind"`
+	Name  string `json:"name,omitempty"`
+	From  int    `json:"from,omitempty"`
+	To    int    `json:"to,omitempty"`
+	Value string `json:"value,omitempty"`
 }
 
 type Plan struct {

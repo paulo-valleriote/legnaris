@@ -37,6 +37,15 @@ func (b *builder) numbers(scoresBefore map[string]int) {
 	b.speed()
 	b.saves()
 	b.resources(scoresBefore)
+	b.scaling()
+}
+
+func (b *builder) scaling() {
+	for _, key := range sortedKeys(b.row.Scaling) {
+		if value := b.row.Scaling[key]; value != b.before.Scaling[key] {
+			b.plan.Gains = append(b.plan.Gains, Gain{Kind: "scaling", Name: key, Value: value})
+		}
+	}
 }
 
 func (b *builder) tableValue(kind string, from, to int, path ...string) {
@@ -83,7 +92,7 @@ func (b *builder) hitPoints() {
 }
 
 func (b *builder) draconicArmor(scoresBefore map[string]int) {
-	if b.subclass.ID != subclassDraconic || b.sheet.number("armor", "choiceNone") == 0 {
+	if b.subclass.ID != subclassDraconic || b.plan.To < subclassLevel || b.sheet.number("armor", "choiceNone") == 0 {
 		return
 	}
 	bonus := modifier(b.sheet.scores["charisma"])
@@ -160,10 +169,12 @@ func (b *builder) resources(scoresBefore map[string]int) {
 		switch {
 		case resource.Max > maxResource:
 			b.plan.Manual = append(b.plan.Manual, resource.Name)
+		case had && !onSheet:
+			b.plan.Manual = append(b.plan.Manual, resource.Name)
 		case onSheet:
 			b.gain("resource", resource.Name, old, resource.Max)
 			b.update(listResources, existing, "max", resource.Max)
-		case !had:
+		default:
 			b.gain("resource", resource.Name, 0, resource.Max)
 			b.addRecord(listResources, resource.Name, map[string]any{
 				"max": resource.Max, "used": 0,
