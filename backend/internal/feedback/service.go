@@ -56,7 +56,7 @@ func (s *Service) Submit(ctx context.Context, userID string, cmd Command) error 
 		return fmt.Errorf("store feedback: %w", err)
 	}
 
-	if err := s.notifier.Notify(ctx, entry); err != nil {
+	if err := s.notifier.Notify(context.WithoutCancel(ctx), entry); err != nil {
 		s.logger.Error(ctx, "feedback notification not queued",
 			logger.Attribute{Key: "feedback_id", Value: entry.ID},
 			logger.Attribute{Key: "error", Value: err.Error()},

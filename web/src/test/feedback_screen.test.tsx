@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { onlineManager } from '@tanstack/react-query';
 import { createApiClient } from '../api/client';
 import { browserName } from '../feedback/browser_name';
 import { message } from '../l10n/strings';
@@ -60,6 +61,21 @@ describe('feedback screen (LGN-762)', () => {
     expect(box()).toHaveValue('Broken');
     await user.type(box(), '!');
     expect(screen.queryByText(/Your text is still here/)).not.toBeInTheDocument();
+  });
+
+  it('Error: an offline send fails at once and keeps the text', async () => {
+    const user = userEvent.setup();
+    onlineManager.setOnline(false);
+    try {
+      open({ failure: new TypeError('offline') });
+      await user.type(box(), 'Broken');
+      await user.click(send());
+
+      expect(await screen.findByText(/Your text is still here/)).toBeVisible();
+      expect(box()).toHaveValue('Broken');
+    } finally {
+      onlineManager.setOnline(true);
+    }
   });
 
   it('Edge: the text cannot change while a send is in flight', async () => {

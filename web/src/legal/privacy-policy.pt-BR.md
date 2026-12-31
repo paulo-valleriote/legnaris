@@ -76,7 +76,7 @@ A retirada não apaga o conteúdo já presente na sua Ficha. Você pode apagar e
 - **Códigos de verificação por e-mail:** apagados automaticamente depois que expiram.
 - **Registros dos e-mails enviados a você:** 7 dias.
 - **Logs técnicos de requisições:** até 31 dias.
-- **Feedback:** mantido depois que você exclui sua conta. A cópia do aviso fica na caixa de e-mail do operador até ser apagada manualmente.
+- **Feedback:** mantido depois que você exclui sua conta. A cópia do aviso fica na caixa de e-mail do operador até ser apagada manualmente. Nossos registros de e-mail também guardam uma cópia do aviso, com seu endereço de e-mail e nome de usuário, por 7 dias, ou até ser removida manualmente se o envio falhar.
 - **Notificações de pagamento da Stripe:** 90 dias.
 - **Registros de assinatura:** enquanto sua conta existir e por 5 anos após você excluí-la, para cumprir obrigações fiscais e contábeis.
 - **Dados de geração com IA:** até 24 horas. O conteúdo gerado que você mantém na sua própria Ficha permanece lá até você apagá-lo.

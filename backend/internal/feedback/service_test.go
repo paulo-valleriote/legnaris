@@ -108,6 +108,18 @@ func TestService_SubmitFailures(t *testing.T) {
 		require.NoError(t, service.Submit(context.Background(), "user", valid))
 	})
 
+	t.Run("Edge: a client that disconnects does not cancel the notification", func(t *testing.T) {
+		service, store, notifier := newService(t)
+		ctx, cancel := context.WithCancel(context.Background())
+		store.EXPECT().Insert(mock.Anything, mock.Anything).Run(func(context.Context, feedback.Entry) { cancel() }).Return(nil)
+		notifier.EXPECT().Notify(mock.Anything, mock.Anything).RunAndReturn(func(ctx context.Context, _ feedback.Entry) error {
+			assert.NoError(t, ctx.Err())
+			return nil
+		})
+		require.NoError(t, service.Submit(ctx, "user", valid))
+		require.ErrorIs(t, ctx.Err(), context.Canceled)
+	})
+
 	t.Run("Error: the sixth submission within an hour is refused", func(t *testing.T) {
 		service, store, notifier := newService(t)
 		store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Times(6)

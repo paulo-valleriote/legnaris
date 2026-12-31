@@ -34,6 +34,7 @@ export function FeedbackScreen() {
   const send = useMutation({
     mutationFn: (input: FeedbackInput) => client.sendFeedback(input),
     onSuccess: () => setText(''),
+    networkMode: 'always',
   });
 
   const options: readonly RadioCardOption<Category>[] = CATEGORIES.map((value) => ({

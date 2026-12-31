@@ -76,7 +76,7 @@ Withdrawing does not delete content already on your Sheet. You can delete that c
 - **Email verification codes:** deleted automatically after they expire.
 - **Records of emails sent to you:** 7 days.
 - **Technical request logs:** up to 31 days.
-- **Feedback:** kept after you delete your account. The notification copy stays in the operator's mailbox until it is deleted by hand.
+- **Feedback:** kept after you delete your account. The notification copy stays in the operator's mailbox until it is deleted by hand. Our email records also hold a copy of the notification, with your email address and username, for 7 days, or until it is removed by hand if delivery failed.
 - **Payment notifications from Stripe:** 90 days.
 - **Subscription records:** while your account exists and for 5 years after you delete it, to meet tax and accounting obligations.
 - **AI generation data:** up to 24 hours. Generated content that you keep on your own Sheet stays there until you delete it.
