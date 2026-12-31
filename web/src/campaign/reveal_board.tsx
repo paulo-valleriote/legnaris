@@ -20,6 +20,7 @@ export function RevealBoard({
   disabled,
   failed,
   alone,
+  linkedRef,
   onToggle,
   onUnlink,
   onNew,
@@ -29,6 +30,7 @@ export function RevealBoard({
   disabled: boolean;
   failed: boolean;
   alone: boolean;
+  linkedRef: RefObject<boolean>;
   onToggle: (link: NpcLink) => void;
   onUnlink: (link: NpcLink) => void;
   onNew: () => void;
@@ -38,9 +40,8 @@ export function RevealBoard({
   const emptyHeadingRef = useRef<HTMLHeadingElement>(null);
   const movedRef = useRef<string | undefined>(undefined);
   const unlinkingRef = useRef<string | undefined>(undefined);
-  const openedNewRef = useRef(false);
   const all = links.data ?? [];
-  const empty = links.data !== undefined && links.data.length === 0;
+  const empty = !links.isError && links.data?.length === 0;
   const hidden = all.filter((link) => !link.revealed);
   const visible = all.filter((link) => link.revealed);
 
@@ -62,13 +63,13 @@ export function RevealBoard({
   }, [links.data]);
 
   useEffect(() => {
-    if (!empty && openedNewRef.current) {
-      openedNewRef.current = false;
+    if (!empty && linkedRef.current) {
+      linkedRef.current = false;
       if (document.activeElement === document.body) {
         hiddenHeadingRef.current?.focus();
       }
     }
-  }, [empty]);
+  }, [empty, links.data, linkedRef]);
 
   const tile = (link: NpcLink) => (
     <Tile
@@ -107,10 +108,7 @@ export function RevealBoard({
           variant={alone ? 'outline' : 'primary'}
           label={message('campaign.newNpc')}
           disabled={disabled}
-          onClick={() => {
-            openedNewRef.current = true;
-            onNew();
-          }}
+          onClick={onNew}
         />
       </section>
     );

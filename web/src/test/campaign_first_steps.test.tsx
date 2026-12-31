@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { focusManager } from '@tanstack/react-query';
 import { hasNoPlayers } from '../campaign/campaign_view';
 import { inviteLink } from '../campaign/invite_panel';
 import { message, messageWith } from '../l10n/strings';
@@ -9,6 +10,7 @@ import {
   MEMBER_ID,
   OTHER_SHEET_ID,
   PLAYER_ID,
+  TEMPLATE_ID,
   baseRoutes,
   campaignView,
   clientFor,
@@ -90,6 +92,7 @@ async function card(heading: { name: string }) {
 describe('campaign screen: empty and half-filled (LGN-760)', () => {
   afterEach(() => {
     vi.restoreAllMocks();
+    focusManager.setFocused(undefined);
   });
 
   it.each([
@@ -308,5 +311,89 @@ describe('campaign screen: empty and half-filled (LGN-760)', () => {
 
     const heading = await screen.findByRole('heading', npcHeading());
     await waitFor(() => expect(heading).toHaveFocus());
+  });
+
+  const refocus = () => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  };
+
+  it('Error: a refresh that fails over an empty list shows the error, not the card', async () => {
+    let failing = false;
+    open(
+      () => view([OWNER, PLAYER]),
+      () => [],
+      [{ method: 'GET', path: NPCS, respond: () => (failing ? fail('INTERNAL', 500) : ok([])) }],
+    );
+    await card(npcHeading());
+
+    failing = true;
+    refocus();
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', hiddenHeading())).toBeInTheDocument();
+    expect(screen.queryByRole('heading', npcHeading())).not.toBeInTheDocument();
+  });
+
+  it('Happy path: linking the first NPC moves focus to the board', async () => {
+    const user = userEvent.setup();
+    let links: unknown[] = [];
+    open(
+      () => view([OWNER, PLAYER]),
+      () => links,
+      [
+        {
+          method: 'GET',
+          path: '/sheets/owned',
+          respond: () =>
+            ok([
+              {
+                id: OTHER_SHEET_ID,
+                name: 'Goblin',
+                template_id: TEMPLATE_ID,
+                kind: 'npc',
+                data: {},
+                created_at: '2026-11-17T10:00:00Z',
+                updated_at: '2026-11-17T10:00:00Z',
+              },
+            ]),
+        },
+        {
+          method: 'PUT',
+          path: NPCS,
+          respond: () => {
+            links = [GOBLIN];
+            return ok(GOBLIN);
+          },
+        },
+      ],
+    );
+    const npc = await card(npcHeading());
+
+    await user.click(within(npc).getByRole('button', newNpc()));
+    await user.click(await screen.findByRole('button', { name: message('campaign.npcLink') }));
+
+    const heading = await screen.findByRole('heading', hiddenHeading());
+    await waitFor(() => expect(heading.parentElement).toHaveFocus());
+  });
+
+  it('Edge: a cancelled dialog leaves focus alone when an NPC arrives later', async () => {
+    const user = userEvent.setup();
+    let links: unknown[] = [];
+    open(
+      () => view([OWNER, PLAYER]),
+      () => links,
+    );
+    const npc = await card(npcHeading());
+
+    await user.click(within(npc).getByRole('button', newNpc()));
+    await screen.findByRole('dialog');
+    await user.keyboard('{Escape}');
+    (document.activeElement as HTMLElement).blur();
+    links = [GOBLIN];
+    refocus();
+
+    await screen.findByRole('heading', hiddenHeading());
+    expect(document.body).toHaveFocus();
   });
 });

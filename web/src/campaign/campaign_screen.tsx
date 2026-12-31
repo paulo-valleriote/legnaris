@@ -70,6 +70,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [newNpcOpen, setNewNpcOpen] = useState(false);
   const newNpcSession = useRef(0);
+  const npcLinkedRef = useRef(false);
   const [createTarget, setCreateTarget] = useState<CreateTarget | undefined>(undefined);
   useTemplatesPending(campaign.viewerRole === 'gm' ? campaign.templateIds : []);
   const ownedCharacters = useOwnedCharacterSheets(campaign.viewerRole === 'player');
@@ -190,6 +191,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
     mutationFn: (sheetId: string) => client.linkNpc(campaign.id, sheetId),
     onMutate: () => newNpcSession.current,
     onSuccess: (link, _sheetId, session) => {
+      npcLinkedRef.current = true;
       setNpcError(undefined);
       if (session === newNpcSession.current) {
         setNewNpcOpen(false);
@@ -377,6 +379,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
             disabled={deleting}
             failed={npcError !== undefined}
             alone={hasNoPlayers(campaign)}
+            linkedRef={npcLinkedRef}
             onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
             onToggle={(link) => {
               setNpcError(undefined);
