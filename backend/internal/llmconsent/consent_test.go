@@ -113,6 +113,8 @@ func TestService_Grant(t *testing.T) {
 	}
 }
 
+type inTransaction struct{}
+
 func TestService_Revoke(t *testing.T) {
 	queued := llmconsent.OpenGeneration{ID: "gen-1", UserID: "user-1", ReservationKind: llmconsent.ReservationDaily, DayUTC: "2026-11-14"}
 	running := llmconsent.OpenGeneration{ID: "gen-2", UserID: "user-1", ReservationKind: llmconsent.ReservationDaily, DayUTC: "2026-11-14"}
@@ -161,7 +163,9 @@ func TestService_Revoke(t *testing.T) {
 			levelUps := mocks.NewMockLevelUpRemover(t)
 
 			tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(
-				func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) },
+				func(ctx context.Context, fn func(context.Context) error) error {
+					return fn(context.WithValue(ctx, inTransaction{}, true))
+				},
 			).Once()
 			consents.EXPECT().Clear(mock.Anything, "user-1").Return(tc.clearErr).Once()
 			if tc.clearErr == nil {
@@ -174,7 +178,7 @@ func TestService_Revoke(t *testing.T) {
 				generations.EXPECT().DeleteByUserID(mock.Anything, "user-1").Return(tc.deleted, tc.deleteErr).Once()
 			}
 			if tc.wantDelete && tc.deleteErr == nil {
-				levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(tc.levelUpErr).Once()
+				levelUps.EXPECT().RemoveByUserID(mock.MatchedBy(func(ctx context.Context) bool { return ctx.Value(inTransaction{}) == true }), "user-1").Return(tc.levelUpErr).Once()
 			}
 
 			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), generations, refunder, levelUps, tx, time.Now)
