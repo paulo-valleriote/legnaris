@@ -61,8 +61,8 @@ the Sheet during play and never calculates a modifier by hand.
   is needed for more than one instance. Cost: a WebSocket upgrade through Traefik, a
   `wss:` CSP entry, and a connection manager to operate.
 - AI generation as an asynchronous draft the player accepts over creating a Sheet
-  directly because a generation takes tens of seconds and a discarded concept should not
-  take a Sheet slot; cost: versioned consent, polling, a quota, and 24-hour retention.
+  directly because generation takes tens of seconds and a discarded concept should not
+  take a Sheet slot; cost: consent (v5 adds level-up), polling, quota, 24-hour retention.
 - Paid-only AI generation over a Free allowance because every call costs money; cost:
   Free users see an upgrade modal instead of a draft.
 - Plans derived from provider webhooks over the checkout redirect because a redirect can
@@ -224,7 +224,7 @@ Every user has exactly one Plan, Free by default.
   answer unavailable and the app stays Free); OpenRouter routes AI generation to the
   pinned paid model after versioned consent.
 - Redis, when configured, shares rate limits across replicas; deployment is self-hosted
-  behind Traefik with its own email, metrics and logging stack.
+  behind Traefik with its own email, metrics and log stack.
 
 ## Known limits
 
