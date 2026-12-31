@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"legnaris/backend/internal/quota"
+
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
 	"go.mongodb.org/mongo-driver/v2/mongo/options"
@@ -22,8 +24,6 @@ const (
 	fieldStatus         = "status"
 	fieldActiveUser     = "active_user_id"
 	fieldCreatedAt      = "created_at"
-	fieldCount          = "count"
-	fieldExpiresAt      = "expires_at"
 	fieldPublishLease   = "publish_lease_until"
 	fieldErrorCode      = "error_code"
 	fieldSheetID        = "sheet_id"
@@ -39,23 +39,18 @@ const (
 	operatorSet         = "$set"
 	operatorUnset       = "$unset"
 	operatorInc         = "$inc"
-	operatorSetOnIns    = "$setOnInsert"
 	operatorLte         = "$lte"
 )
 
-type capRow struct {
-	Count int `bson:"count"`
-}
-
 type MongoStore struct {
 	generations *mongo.Collection
-	caps        *mongo.Collection
+	caps        quota.DailyCap
 }
 
 func NewMongoStore(db *mongo.Database) *MongoStore {
 	return &MongoStore{
 		generations: db.Collection(generationsCollection),
-		caps:        db.Collection(capCollection),
+		caps:        quota.NewDailyCap(db.Collection(capCollection)),
 	}
 }
 
@@ -182,35 +177,7 @@ func (s *MongoStore) MarkAccepted(ctx context.Context, userID, id, sheetID strin
 }
 
 func (s *MongoStore) ReserveCap(ctx context.Context, dayUTC string, limit int, expiresAt time.Time) (int, bool, error) {
-	open := bson.D{{Key: operatorSetOnIns, Value: bson.D{{Key: fieldCount, Value: 0}, {Key: fieldExpiresAt, Value: expiresAt}}}}
-	if _, err := s.caps.UpdateOne(ctx, bson.D{{Key: fieldID, Value: dayUTC}}, open, options.UpdateOne().SetUpsert(true)); err != nil {
-		return 0, false, fmt.Errorf("open generation cap: %w", err)
-	}
-
-	below := bson.D{{Key: fieldID, Value: dayUTC}, {Key: fieldCount, Value: bson.D{{Key: "$lt", Value: limit}}}}
-	var row capRow
-	err := s.caps.FindOneAndUpdate(ctx, below,
-		bson.D{{Key: operatorInc, Value: bson.D{{Key: fieldCount, Value: 1}}}},
-		options.FindOneAndUpdate().SetReturnDocument(options.After)).Decode(&row)
-	if err == nil {
-		return row.Count, true, nil
-	}
-	if !errors.Is(err, mongo.ErrNoDocuments) {
-		return 0, false, fmt.Errorf("increment generation cap: %w", err)
-	}
-	return s.readCap(ctx, dayUTC)
-}
-
-func (s *MongoStore) readCap(ctx context.Context, dayUTC string) (int, bool, error) {
-	var row capRow
-	err := s.caps.FindOne(ctx, bson.D{{Key: fieldID, Value: dayUTC}}).Decode(&row)
-	if errors.Is(err, mongo.ErrNoDocuments) {
-		return 0, false, nil
-	}
-	if err != nil {
-		return 0, false, fmt.Errorf("read generation cap: %w", err)
-	}
-	return row.Count, false, nil
+	return s.caps.Reserve(ctx, dayUTC, limit, expiresAt)
 }
 
 func (s *MongoStore) ClaimUnpublished(ctx context.Context, claimer string, now time.Time, lease time.Duration, limit int) ([]Document, error) {
