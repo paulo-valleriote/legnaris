@@ -572,15 +572,20 @@ describe('campaign screen: linked sheets and GM read (LGN-218)', () => {
               owner_id: 'departed-user',
               updated_at: '2026-11-17T10:00:00Z',
             },
+            {
+              id: 'current-sheet',
+              name: 'Brenna',
+              template_id: 'fantasy_v1',
+              owner_id: PLAYER_ID,
+              updated_at: '2026-11-17T10:00:00Z',
+            },
           ]),
       },
     ]);
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    await screen.findByText('Brenna');
-    await waitFor(() => expect(script.calls('GET', `${DETAIL}/sheets`)).toHaveLength(1));
+    expect(await screen.findAllByRole('link', { name: /read-only sheet/ })).toHaveLength(1);
     expect(screen.queryByText('Stray')).not.toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /read-only sheet/ })).not.toBeInTheDocument();
   });
 
   it('Edge: a player never requests the GM sheet list', async () => {

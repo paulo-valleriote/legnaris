@@ -68,6 +68,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [newNpcOpen, setNewNpcOpen] = useState(false);
+  const newNpcSession = useRef(0);
   const [createTarget, setCreateTarget] = useState<CreateTarget | undefined>(undefined);
   useTemplatesPending(campaign.viewerRole === 'gm' ? campaign.templateIds : []);
   const ownedCharacters = useOwnedCharacterSheets(campaign.viewerRole === 'player');
@@ -119,6 +120,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
       setPending(null);
       setActionError(undefined);
       refreshCampaign(next);
+      void queryClient.invalidateQueries({ queryKey: campaignSheetsKey(campaign.id) });
     },
     onError: (error) => {
       setPending(null);
@@ -185,9 +187,12 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
 
   const linkNpc = useMutation({
     mutationFn: (sheetId: string) => client.linkNpc(campaign.id, sheetId),
-    onSuccess: (link) => {
+    onMutate: () => newNpcSession.current,
+    onSuccess: (link, _sheetId, session) => {
       setNpcError(undefined);
-      setNewNpcOpen(false);
+      if (session === newNpcSession.current) {
+        setNewNpcOpen(false);
+      }
       setNpcNotice(message(link.revealed ? 'campaign.npcLinkedRevealed' : 'campaign.npcLinked'));
       void queryClient.invalidateQueries({ queryKey: npcLinksKey(campaign.id) });
     },
@@ -376,6 +381,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
             }}
             onNew={() => {
               setNpcError(undefined);
+              newNpcSession.current += 1;
               setNewNpcOpen(true);
             }}
           />

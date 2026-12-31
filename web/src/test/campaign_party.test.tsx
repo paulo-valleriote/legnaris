@@ -394,6 +394,88 @@ describe('campaign screen: game master view (LGN-760)', () => {
     expect(script.calls('POST', '/sheets')).toHaveLength(1);
   });
 
+  it('Edge: a promoted and demoted player does not get the unlinked character back', async () => {
+    const user = userEvent.setup();
+    let characterName = 'Brenna';
+    let role: 'gm' | 'player' = 'player';
+    const current = () =>
+      view('mara', {
+        members: [member('mara', 'gm', '', true), member('tomas', role, characterName)],
+      });
+    const change = (next: 'gm' | 'player') => () => {
+      role = next;
+      characterName = '';
+      return ok(current());
+    };
+    const script = scripted([
+      ...baseRoutes(),
+      { method: 'GET', path: DETAIL, respond: () => ok(current()) },
+      {
+        method: 'GET',
+        path: `${DETAIL}/sheets`,
+        respond: () =>
+          ok(
+            characterName === ''
+              ? []
+              : [
+                  {
+                    id: SHEET_ID,
+                    name: characterName,
+                    template_id: TEMPLATE_ID,
+                    owner_id: IDS.tomas,
+                    updated_at: '2026-11-17T10:00:00Z',
+                  },
+                ],
+          ),
+      },
+      { method: 'GET', path: NPCS, respond: () => ok([]) },
+      { method: 'POST', path: `${DETAIL}/members/${IDS.tomas}/promote`, respond: change('gm') },
+      { method: 'POST', path: `${DETAIL}/members/${IDS.tomas}/demote`, respond: change('player') },
+    ]);
+    renderApp(DETAIL, { client: clientFor(script.transport) });
+
+    await screen.findByRole('link', { name: /Brenna/ });
+    await user.click(screen.getByRole('button', more('tomas')));
+    await user.click(screen.getByRole('menuitem', { name: message('campaign.promote') }));
+    await screen.findByText(message('campaigns.roleGm'));
+    await user.click(screen.getByRole('button', more('tomas')));
+    await user.click(screen.getByRole('menuitem', { name: message('campaign.demote') }));
+
+    expect(await screen.findByText(message('campaign.partyNoCharacter'))).toBeInTheDocument();
+    expect(screen.queryByText('Brenna')).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Brenna/ })).not.toBeInTheDocument();
+  });
+
+  it('Edge: a late link response leaves a reopened dialog open', async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => {};
+    open(view('mara'), [
+      ...dialogRoutes,
+      {
+        method: 'PUT',
+        path: NPCS,
+        respond: () =>
+          new Promise((resolve) => {
+            finish = () => resolve(ok(npc({ sheet_id: SHEET_ID, name: 'Spare' })));
+          }),
+      },
+    ]);
+
+    await user.click(await screen.findByRole('button', newNpc()));
+    await user.click(
+      await within(await screen.findByRole('dialog')).findByRole('button', {
+        name: message('campaign.npcLink'),
+      }),
+    );
+    await user.keyboard('{Escape}');
+    await user.click(screen.getByRole('button', newNpc()));
+    const reopened = await screen.findByRole('dialog');
+    finish();
+
+    await screen.findByText(message('campaign.npcLinked'));
+    expect(reopened).toBeInTheDocument();
+  });
+
   it('Edge: only an own link has a menu, and unlinking it moves focus to the hidden heading', async () => {
     const user = userEvent.setup();
     let unlinked = false;
