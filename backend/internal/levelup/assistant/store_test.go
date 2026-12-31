@@ -184,26 +184,68 @@ func TestLevelUpIndexes(t *testing.T) {
 	tests := []struct {
 		name       string
 		collection string
-		want       []string
+		index      string
+		unique     bool
+		expires    bool
 	}{
-		{name: "Happy path: jobs expire and are found by owner", collection: "level_ups", want: []string{"level_ups_active_user_id_unique", "level_ups_user_id", "level_ups_expires_at_ttl"}},
-		{name: "Happy path: usage is unique per day and expires", collection: "level_up_usage", want: []string{"level_up_usage_user_day_unique", "level_up_usage_expires_at_ttl"}},
-		{name: "Happy path: the cap expires", collection: "level_up_cap", want: []string{"level_up_cap_expires_at_ttl"}},
+		{name: "Happy path: one open job per user", collection: "level_ups", index: "level_ups_active_user_id_unique", unique: true},
+		{name: "Happy path: jobs are found by owner", collection: "level_ups", index: "level_ups_user_id"},
+		{name: "Happy path: jobs expire", collection: "level_ups", index: "level_ups_expires_at_ttl", expires: true},
+		{name: "Happy path: usage is unique per user and day", collection: "level_up_usage", index: "level_up_usage_user_day_unique", unique: true},
+		{name: "Happy path: usage expires", collection: "level_up_usage", index: "level_up_usage_expires_at_ttl", expires: true},
+		{name: "Happy path: the cap expires", collection: "level_up_cap", index: "level_up_cap_expires_at_ttl", expires: true},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			cursor, err := mdb.Collection(tc.collection).Indexes().List(context.Background())
 			require.NoError(t, err)
-			var indexes []bson.M
+			var indexes []struct {
+				Name               string `bson:"name"`
+				Unique             bool   `bson:"unique"`
+				ExpireAfterSeconds *int32 `bson:"expireAfterSeconds"`
+			}
 			require.NoError(t, cursor.All(context.Background(), &indexes))
-			names := make([]any, 0, len(indexes))
 			for _, index := range indexes {
-				names = append(names, index["name"])
+				if index.Name != tc.index {
+					continue
+				}
+				assert.Equal(t, tc.unique, index.Unique)
+				if tc.expires {
+					require.NotNil(t, index.ExpireAfterSeconds)
+					assert.Zero(t, *index.ExpireAfterSeconds)
+				}
+				return
 			}
+			t.Fatalf("index %s is missing", tc.index)
+		})
+	}
+}
 
-			for _, want := range tc.want {
-				assert.Contains(t, names, want)
-			}
+func TestMongoStoreCountersAreItsOwn(t *testing.T) {
+	ctx := context.Background()
+	mdb := dbtest.Database(t)
+	require.NoError(t, db.EnsureIndexes(ctx, mdb))
+	store := assistant.NewMongoStore(mdb)
+	require.Equal(t, assistant.Allowed, reserve(t, store, player))
+	_, _, err := store.ReserveCap(ctx, today, 1, expires)
+	require.NoError(t, err)
+
+	tests := []struct {
+		name       string
+		collection string
+		rows       int64
+	}{
+		{name: "Happy path: the user allowance is stored apart", collection: "level_up_usage", rows: 1},
+		{name: "Happy path: the global cap is stored apart", collection: "level_up_cap", rows: 1},
+		{name: "Edge: the generation quota is untouched", collection: "generation_usage"},
+		{name: "Edge: the generation cap is untouched", collection: "generation_cap"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			rows, err := mdb.Collection(tc.collection).CountDocuments(ctx, bson.D{})
+
+			require.NoError(t, err)
+			assert.Equal(t, tc.rows, rows)
 		})
 	}
 }
