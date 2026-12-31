@@ -26,7 +26,7 @@ func TestVersionMatchesDisclosure(t *testing.T) {
 		Version string `json:"version"`
 	}
 	require.NoError(t, json.Unmarshal(copied, &disclosure))
-	assert.Equal(t, "5", llmconsent.Version, "the consent version must match the level-up release")
+	assert.Equal(t, "5", llmconsent.Version, "before bumping, decide whether generation may still accept generationVersion")
 	assert.Equal(t, llmconsent.Version, disclosure.Version, "backend constant must match the copied disclosure")
 
 	source := filepath.Join(dir, "..", "..", "..", "docs", "legal", "llm-consent.json")
