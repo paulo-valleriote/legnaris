@@ -359,3 +359,24 @@ func TestWorker_ExpiryIsDecidedBeforeTheTemplate(t *testing.T) {
 
 	assert.Zero(t, h.sender.Count())
 }
+
+func TestWorker_SendsFeedbackNotification(t *testing.T) {
+	t.Run("Happy path: a feedback message carries no code and is sent", func(t *testing.T) {
+		h := newHarness(t)
+		msg := emailtest.Message()
+		msg.Template = string(email.PurposeFeedback)
+		msg.Data.Purpose = email.PurposeFeedback
+		msg.Data.Code = ""
+		msg.Data.Feedback = &email.Feedback{Category: "bug", Message: "broken", SenderEmail: "s@example.com", SenderUsername: "sam"}
+		handle := h.queue(body(t, msg))
+		h.observer.EXPECT().SendDuration(mock.Anything).Once()
+		h.observer.EXPECT().SendResult(worker.ResultSent).Once()
+		h.expectAck(handle)
+
+		h.run()
+
+		sent := h.sender.Sent()
+		require.Len(t, sent, 1)
+		assert.Contains(t, sent[0].Text, "broken")
+	})
+}
