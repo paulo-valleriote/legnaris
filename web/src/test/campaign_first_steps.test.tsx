@@ -396,4 +396,27 @@ describe('campaign screen: empty and half-filled (LGN-760)', () => {
     await screen.findByRole('heading', hiddenHeading());
     expect(document.body).toHaveFocus();
   });
+
+  it('Edge: a panel left open stays closed when a player joins after the party emptied', async () => {
+    const user = userEvent.setup();
+    let members: unknown[] = [OWNER, PLAYER];
+    open(() => view(members));
+    await user.click(await screen.findByRole('button', inviteButton()));
+
+    members = [OWNER];
+    refocus();
+    await card(npcHeading());
+    await waitFor(() =>
+      expect(screen.queryByRole('button', inviteButton())).not.toBeInTheDocument(),
+    );
+
+    members = [OWNER, PLAYER];
+    refocus();
+
+    expect(await screen.findByRole('button', inviteButton())).toHaveAttribute(
+      'aria-expanded',
+      'false',
+    );
+    expect(screen.queryByRole('heading', inviteHeading())).not.toBeInTheDocument();
+  });
 });

@@ -68,6 +68,9 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [npcNotice, setNpcNotice] = useState<string | undefined>(undefined);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  if (inviteOpen && hasNoPlayers(campaign)) {
+    setInviteOpen(false);
+  }
   const [newNpcOpen, setNewNpcOpen] = useState(false);
   const newNpcSession = useRef(0);
   const npcLinkedRef = useRef(false);
@@ -316,9 +319,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
       ) : null}
       {actionError ? <ErrorState message={actionError} /> : null}
 
-      {campaign.viewerRole === 'gm' && inviteOpen && !hasNoPlayers(campaign) ? (
-        <InvitePanel campaign={campaign} />
-      ) : null}
+      {campaign.viewerRole === 'gm' && inviteOpen ? <InvitePanel campaign={campaign} /> : null}
 
       {canDeleteCampaign(campaign) && settingsOpen ? (
         <CampaignSettings
