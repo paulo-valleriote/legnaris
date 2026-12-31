@@ -6,6 +6,7 @@ import { buildSecurityHeaders, resolveDevApiOrigin } from './config/security_hea
 
 export default defineConfig(({ mode }) => ({
   appType: 'spa',
+  define: { __APP_BUILD__: JSON.stringify(new Date().toISOString().slice(0, 10)) },
   server: {
     headers: buildSecurityHeaders(
       resolveDevApiOrigin(loadEnv(mode, process.cwd(), 'VITE_').VITE_API_BASE_URL),

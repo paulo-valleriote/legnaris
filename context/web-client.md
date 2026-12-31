@@ -134,6 +134,11 @@ The contracts live in one file per subject. Read the one that covers the change,
 
 ## Code map
 
+- `web/src/feedback/` is the signed-in `/feedback` screen, reached from the user menu
+  and the phone destinations; `web/src/shell/origin_page.ts` remembers the route the
+  player came from, without ids. The build date (`__APP_BUILD__`) is the app version
+  it reports.
+
 See [code-map](web-client/code-map.md).
 
 ## Tools & dependencies

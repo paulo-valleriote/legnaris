@@ -4,12 +4,12 @@
   The web copies in web/src/legal/ must stay byte-identical to these files.
   The AI consent disclosure is docs/legal/llm-consent.json (version "5"); section 6 must stay consistent with it.
   Bump the consent version only when the AI processors, model, region, retention or revocation path change.
-  Status: FINAL (version 5, 2026-12-31).
+  Status: FINAL (version 6, 2026-12-31).
 -->
 
 # Privacy policy
 
-Last updated: 2026-12-31. Policy version: 5.
+Last updated: 2026-12-31. Policy version: 6.
 
 This policy describes how Legnaris handles your personal data when you create an account, keep character Sheets, subscribe to the paid Plan and use the optional AI features: character generation and the level-up assistant.
 
@@ -23,6 +23,7 @@ The controller of your personal data is Paulo Valleriote, a natural person, who 
 - **Sheets:** the characters and content you create. We store them to provide the service. Legal basis: performance of the contract (LGPD art. 7, V).
 - **Sign-in and security:** session tokens, short-lived email verification codes and technical request logs, which include your IP address, browser user agent and the requested address. We use them to keep your account secure, prevent abuse and fix errors. Legal basis: legitimate interest (LGPD art. 7, IX).
 - **Paid Plan:** your subscription status, the Stripe customer and subscription identifiers, billing period, refund status and the payment notifications Stripe sends us. We use them to grant the paid Plan, handle cancellations and refunds and keep accounting records. Legal basis: performance of the contract and compliance with legal obligations (LGPD art. 7, V and II).
+- **Feedback (optional):** the type and text you send, the screen you came from, the app version, your browser user agent and your user identifier. We email the text to the operator of Legnaris with your email address and username so we can read it and answer you. We use it to fix problems and improve the service. Legal basis: legitimate interest (LGPD art. 7, IX).
 - **AI features (optional):** the concept or level-up request you type, the level-up data taken from your Sheet and the generated output (section 6). Legal basis: your consent (LGPD art. 7, I).
 
 ## 3. Payments
@@ -36,7 +37,7 @@ Stripe sends Legnaris notifications about your subscription. We keep the raw not
 We share personal data only with the processors we need to run the service:
 
 - **Stripe**, payment processing for the paid Plan (section 3).
-- **Resend**, an email delivery service in the United States, which sends verification codes and account emails to your email address.
+- **Resend**, an email delivery service in the United States, which sends verification codes and account emails to your email address and delivers the feedback you send to the operator.
 - **OpenRouter** and the **model providers** it selects, only if you use an AI feature and give your consent (section 6).
 
 We do not sell your personal data and we do not use advertising or analytics cookies.
@@ -75,6 +76,7 @@ Withdrawing does not delete content already on your Sheet. You can delete that c
 - **Email verification codes:** deleted automatically after they expire.
 - **Records of emails sent to you:** 7 days.
 - **Technical request logs:** up to 31 days.
+- **Feedback:** kept after you delete your account. The notification copy stays in the operator's mailbox until it is deleted by hand. Our email records also hold a copy of the notification, with your email address and username, for 7 days, or until it is removed by hand if delivery failed.
 - **Payment notifications from Stripe:** 90 days.
 - **Subscription records:** while your account exists and for 5 years after you delete it, to meet tax and accounting obligations.
 - **AI generation and level-up data:** up to 24 hours; the daily count of generations and level-up requests, up to 48 hours. Generated content that you keep on your own Sheet stays there until you delete it.
@@ -82,7 +84,7 @@ Withdrawing does not delete content already on your Sheet. You can delete that c
 
 ## 8. Deleting your account
 
-You can delete your account through DELETE /me or by writing to paulovalleriotedev@gmail.com. Deletion removes your account, your Sheets, your generation and level-up data and the payment notifications from Legnaris. We cancel any active subscription at Stripe and remove your name, email address and phone number from your Stripe customer record. We keep the subscription record, which holds no email address or name, for 5 years to meet tax and accounting obligations. Stripe may keep payment records that the law requires it to keep.
+You can delete your account through DELETE /me or by writing to paulovalleriotedev@gmail.com. Feedback you sent is not deleted with your account; it keeps your user identifier and what you wrote, which may identify you. You can ask us to delete it. Deletion removes your account, your Sheets, your generation and level-up data and the payment notifications from Legnaris. We cancel any active subscription at Stripe and remove your name, email address and phone number from your Stripe customer record. We keep the subscription record, which holds no email address or name, for 5 years to meet tax and accounting obligations. Stripe may keep payment records that the law requires it to keep.
 
 ## 9. Cookies
 

@@ -4,6 +4,7 @@ import {
   CAMPAIGN_NPC_PATH,
   CAMPAIGN_SHEET_PATH,
   CAMPAIGNS_PATH,
+  FEEDBACK_PATH,
   JOIN_PATH,
   PLANS_PATH,
   SHEETS_PATH,
@@ -49,6 +50,7 @@ export interface TrailLabels {
   readonly generate: string;
   readonly account: string;
   readonly plans: string;
+  readonly feedback: string;
   readonly join: string;
   readonly notFound: string;
 }
@@ -135,6 +137,9 @@ export function trailFor(pathname: string, names: TrailNames, labels: TrailLabel
   }
   if (matchPath(PLANS_PATH, pathname) !== null) {
     return { kind: 'single', level: { label: labels.plans } };
+  }
+  if (matchPath(FEEDBACK_PATH, pathname) !== null) {
+    return { kind: 'single', level: { label: labels.feedback } };
   }
   if (matchPath(JOIN_PATH, pathname) !== null) {
     return { kind: 'single', level: { label: labels.join } };

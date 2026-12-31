@@ -6,7 +6,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { Select } from '../ui/select';
 import { ErrorState } from '../ui/state';
-import type { CreateTarget, EligibleTemplate } from './create_sheets_section';
+import type { CreateTarget, EligibleTemplate } from './eligible_templates';
 import { NewCharacterButtons } from './new_character_buttons';
 
 export interface SheetOption {

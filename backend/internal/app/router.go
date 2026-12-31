@@ -83,6 +83,10 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 		modules.Plan.RegisterRoutes(group)
 	})
 
+	versions.register("/feedback", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		group.POST("", modules.Feedback.Submit)
+	})
+
 	versions.register("/billing", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
 		modules.Billing.Controller.RegisterRoutes(group)
 	})

@@ -1,7 +1,9 @@
 package gate_test
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -9,6 +11,8 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"gopkg.in/yaml.v3"
+
+	"legnaris/scripts/ci/risk"
 )
 
 func TestRiskWorkflow(t *testing.T) {
@@ -40,15 +44,6 @@ func TestRiskWorkflow(t *testing.T) {
 			first, _, _ := strings.Cut(job.Steps[0].Run, "\n")
 			assert.Contains(t, first, "labels[]=risk:high")
 		}},
-		{name: "Edge: low is set only when the classifier says so", check: func(t *testing.T) {
-			_, guarded, found := strings.Cut(job.Steps[len(job.Steps)-1].Run, `== "risk:low" ]]; then`)
-			require.True(t, found)
-			inside, outside, found := strings.Cut(guarded, "\nfi")
-			require.True(t, found)
-			assert.Contains(t, inside, `--method POST "$LABELS" -f "labels[]=risk:low"`)
-			assert.Contains(t, inside, `--method DELETE "$LABELS/risk:high"`)
-			assert.NotContains(t, outside, "gh api")
-		}},
 		{name: "Edge: the classifier gets every file and the fields it reads", check: func(t *testing.T) {
 			assert.Contains(t, job.Steps[len(job.Steps)-1].Run, `gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json'`)
 		}},
@@ -72,5 +67,85 @@ func TestRiskWorkflow(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
+	}
+}
+
+func runRiskStep(t *testing.T, step int, classifier, comments string) (string, string, error) {
+	t.Helper()
+	dir := t.TempDir()
+	calls := filepath.Join(dir, "calls")
+	gh := "#!/bin/sh\necho \"$*\" >> \"$CALLS\"\ncase \"$*\" in *COMMENTS\\ --jq*) " + comments + ";; *LABELS\\ --jq*) printf 'risk:high\\nrisk:medium\\nrisk:low\\n';; esac\n"
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "gh"), []byte(gh), 0o755))
+	require.NoError(t, os.WriteFile(filepath.Join(dir, "go"), []byte("#!/bin/sh\n"+classifier+"\n"), 0o755))
+	cmd := exec.CommandContext(context.Background(), "bash", "-e", "-c", readWorkflow(t, "risk.yml").Jobs["label"].Steps[step].Run)
+	cmd.Env = []string{
+		"PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH"),
+		"CALLS=" + calls, "RUNNER_TEMP=" + dir, "GITHUB_STEP_SUMMARY=" + filepath.Join(dir, "summary"),
+		"FILES=FILES", "LABELS=LABELS", "COMMENTS=COMMENTS", "REPO=REPO",
+	}
+
+	output, err := cmd.CombinedOutput()
+
+	log, readErr := os.ReadFile(calls)
+	if readErr != nil {
+		require.ErrorIs(t, readErr, os.ErrNotExist, string(output))
+	}
+	body, readErr := os.ReadFile(filepath.Join(dir, "comment"))
+	if readErr != nil {
+		require.ErrorIs(t, readErr, os.ErrNotExist, string(output))
+	}
+	return string(log), string(body), err
+}
+
+func TestRiskFirstStep(t *testing.T) {
+	log, _, err := runRiskStep(t, 0, "", "echo 7")
+
+	require.NoError(t, err)
+	assert.Contains(t, log, "--method POST LABELS -f labels[]=risk:high ")
+	assert.Contains(t, log, "--method DELETE LABELS/risk:medium ", "Edge: an earlier medium is removed")
+	assert.Contains(t, log, "--method DELETE LABELS/risk:low ", "Edge: an earlier low is removed")
+	assert.Contains(t, log, "--method PATCH REPO/issues/comments/7 -f body="+risk.CommentMarker+"\n**risk:high**", "Edge: earlier reasons are withdrawn")
+}
+
+func TestRiskLabelStep(t *testing.T) {
+	tests := []struct {
+		name     string
+		level    string
+		comments string
+		passes   bool
+		label    string
+		comment  string
+	}{
+		{name: "Edge: a failed classifier changes nothing", level: "exit 1"},
+		{name: "Edge: an unknown level leaves high", level: "risk:none", passes: true, comment: "--method POST COMMENTS -F body=@"},
+		{name: "Edge: the earlier comment is edited", level: "risk:high", comments: "echo 7; echo 8", passes: true, comment: "--method PATCH REPO/issues/comments/7 -F body=@"},
+		{name: "Edge: a failed comment lookup leaves high", level: "risk:low", comments: "exit 1"},
+		{name: "Happy path: medium replaces high", level: "risk:medium", passes: true, label: "risk:medium", comment: "--method POST COMMENTS -F body=@"},
+		{name: "Happy path: low replaces high", level: "risk:low", passes: true, label: "risk:low", comment: "--method POST COMMENTS -F body=@"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			classifier := tc.level
+			if classifier != "exit 1" {
+				classifier = "printf '%s\\n' '" + tc.level + "' '" + risk.CommentMarker + "' 'risk:low'"
+			}
+
+			log, body, err := runRiskStep(t, len(readWorkflow(t, "risk.yml").Jobs["label"].Steps)-1, classifier, tc.comments)
+
+			require.Equal(t, tc.passes, err == nil, log)
+			if tc.label == "" {
+				assert.NotContains(t, log, "LABELS")
+			} else {
+				assert.Contains(t, log, "--method POST LABELS -f labels[]="+tc.label+" ")
+				assert.Contains(t, log, "--method DELETE LABELS/risk:high ")
+			}
+			if tc.comment == "" {
+				assert.NotContains(t, log, "--method")
+			} else {
+				assert.Contains(t, log, tc.comment)
+				assert.Contains(t, log, `startswith("`+risk.CommentMarker+`")`)
+				assert.Equal(t, risk.CommentMarker+"\nrisk:low\n", body, "Edge: the level line is not part of the comment")
+			}
+		})
 	}
 }

@@ -6,12 +6,17 @@ import (
 	"io"
 	"os"
 	"strings"
+	"unicode"
 
 	sharedjson "legnaris/backend/shared/json"
 	"legnaris/scripts/ci/risk"
 )
 
-const maxLineBytes = 4 << 20
+const (
+	maxLineBytes   = 4 << 20
+	maxReasons     = 150
+	maxReasonRunes = 300
+)
 
 func main() {
 	os.Exit(run(os.Stdin, os.Stdout, os.Stderr))
@@ -24,11 +29,34 @@ func run(stdin io.Reader, stdout, stderr io.Writer) int {
 		return 2
 	}
 	label, reasons := risk.Assess(files)
-	_, _ = fmt.Fprintln(stdout, label)
-	for _, reason := range reasons {
-		_, _ = fmt.Fprintln(stdout, "- "+strings.ReplaceAll(reason, "\n", " "))
-	}
+	_, _ = fmt.Fprint(stdout, label+"\n"+comment(label, reasons))
 	return 0
+}
+
+func comment(label string, reasons []string) string {
+	if len(reasons) == 0 {
+		reasons = []string{"every changed file is a style or a document"}
+	}
+	var b strings.Builder
+	b.WriteString(risk.CommentMarker + "\n**" + label + "**\n\n```text\n")
+	for _, reason := range reasons[:min(len(reasons), maxReasons)] {
+		b.WriteString("- " + printable(reason) + "\n")
+	}
+	if hidden := len(reasons) - maxReasons; hidden > 0 {
+		_, _ = fmt.Fprintf(&b, "- and %d more\n", hidden)
+	}
+	b.WriteString("```\n")
+	return b.String()
+}
+
+func printable(s string) string {
+	runes := []rune(strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) || unicode.In(r, unicode.Cf, unicode.Zl, unicode.Zp) {
+			return ' '
+		}
+		return r
+	}, s))
+	return string(runes[:min(len(runes), maxReasonRunes)])
 }
 
 func readFiles(r io.Reader) ([]risk.File, error) {

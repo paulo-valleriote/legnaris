@@ -1,0 +1,94 @@
+.lg-feedback {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--lg-space-24);
+  padding: var(--lg-space-24) var(--lg-space-16) var(--lg-space-48);
+}
+
+.lg-feedback__title {
+  margin: 0 0 var(--lg-space-24);
+  font-family: var(--lg-font-family-display);
+  font-size: var(--lg-type-display-sm);
+  font-weight: var(--lg-font-weight-display);
+  line-height: var(--lg-line-display);
+  letter-spacing: var(--lg-tracking-display);
+}
+
+.lg-feedback .lg-radio-cards__grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.lg-feedback .lg-radio-card {
+  padding: var(--lg-space-16);
+}
+
+.lg-feedback .lg-radio-card__title {
+  font-family: var(--lg-font-family-display);
+  font-size: var(--lg-type-24);
+  font-weight: var(--lg-font-weight-display);
+}
+
+.lg-feedback .lg-radio-card__title::before {
+  display: none;
+}
+
+.lg-feedback__panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-24);
+  min-width: 0;
+  padding: var(--lg-space-16);
+  background: var(--lg-color-surface);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-lg);
+}
+
+.lg-feedback__prompt,
+.lg-feedback__context-label {
+  margin: 0;
+}
+
+.lg-feedback__prompt {
+  font-size: var(--lg-type-20);
+  line-height: var(--lg-line-tight);
+}
+
+.lg-feedback__context-label {
+  font-size: var(--lg-type-13);
+  font-weight: var(--lg-font-weight-medium);
+}
+
+.lg-feedback__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--lg-space-8);
+  margin: var(--lg-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--lg-type-12);
+  color: var(--lg-color-text-muted);
+}
+
+.lg-feedback__chips li {
+  padding: var(--lg-space-2) var(--lg-space-12);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-pill);
+  overflow-wrap: anywhere;
+}
+
+@media (min-width: 40rem) {
+  .lg-feedback {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: start;
+    gap: var(--lg-space-32);
+    padding: var(--lg-space-32);
+  }
+
+  .lg-feedback__panel {
+    padding: var(--lg-space-24);
+  }
+
+  .lg-feedback__send {
+    align-self: flex-start;
+  }
+}

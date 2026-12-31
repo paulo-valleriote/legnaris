@@ -11,6 +11,7 @@ const labels: TrailLabels = {
   generate: 'Generate character',
   account: 'Account',
   plans: 'Plans',
+  feedback: 'Feedback',
   join: 'Join a campaign',
   notFound: 'Page not found',
 };

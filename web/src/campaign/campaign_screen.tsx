@@ -24,7 +24,6 @@ import {
   npcLinksKey,
   seedCampaign,
   useCampaign,
-  useCampaignSheets,
   useNpcLinks,
   useOwnedCharacterSheets,
 } from './campaign_queries';
@@ -39,10 +38,11 @@ import { useApiClient } from '../app/providers';
 import { CampaignChat } from '../chat/chat_panel';
 import { PlayerCharacter } from './player_character';
 import { PartyPanel } from './party_panel';
-import { CreateSheetsSection, type CreateTarget } from './create_sheets_section';
-import { LinkedSheets } from './linked_sheets';
-import { MemberRow, memberName } from './member_list';
-import { LinkNpcForm, NpcLinks } from './npc_section';
+import { useTemplatesPending, type CreateTarget } from './eligible_templates';
+import { NewNpcDialog } from './new_npc_dialog';
+import { PartyStrip, memberName } from './party_strip';
+import { PlayerNpcList } from './npc_section';
+import { RevealBoard } from './reveal_board';
 import { SectionHeading } from './section_heading';
 import './campaign.css';
 
@@ -67,7 +67,10 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [npcNotice, setNpcNotice] = useState<string | undefined>(undefined);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [newNpcOpen, setNewNpcOpen] = useState(false);
+  const newNpcSession = useRef(0);
   const [createTarget, setCreateTarget] = useState<CreateTarget | undefined>(undefined);
+  useTemplatesPending(campaign.viewerRole === 'gm' ? campaign.templateIds : []);
   const ownedCharacters = useOwnedCharacterSheets(campaign.viewerRole === 'player');
   useEffect(() => {
     if (joinedName !== undefined) {
@@ -117,6 +120,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
       setPending(null);
       setActionError(undefined);
       refreshCampaign(next);
+      void queryClient.invalidateQueries({ queryKey: campaignSheetsKey(campaign.id) });
     },
     onError: (error) => {
       setPending(null);
@@ -183,8 +187,12 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
 
   const linkNpc = useMutation({
     mutationFn: (sheetId: string) => client.linkNpc(campaign.id, sheetId),
-    onSuccess: (link) => {
+    onMutate: () => newNpcSession.current,
+    onSuccess: (link, _sheetId, session) => {
       setNpcError(undefined);
+      if (session === newNpcSession.current) {
+        setNewNpcOpen(false);
+      }
       setNpcNotice(message(link.revealed ? 'campaign.npcLinkedRevealed' : 'campaign.npcLinked'));
       void queryClient.invalidateQueries({ queryKey: npcLinksKey(campaign.id) });
     },
@@ -251,8 +259,6 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
     unlinkNpc.isPending ||
     setRevealed.isPending;
   const deleting = isDeleting(campaign);
-  const gm = campaign.viewerRole === 'gm';
-  const sheetCount = useCampaignSheets(campaign.id, gm).data?.length;
   const npcCount = useNpcLinks(campaign.id, true).data?.length;
 
   const confirmPending = () => {
@@ -344,82 +350,53 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
                 label={message('campaign.npcsHeading')}
                 count={npcCount}
               />
-              <NpcLinks campaignId={campaign.id} mode="player" pending={false} />
+              <PlayerNpcList campaignId={campaign.id} />
             </section>
             <PartyPanel campaign={campaign} />
           </div>
         </>
       ) : (
-        <div className="lg-campaign__layout">
-          <div className="lg-campaign__main">
-            {gm ? (
-              <section className="lg-campaign__section" aria-labelledby="campaign-sheets-heading">
-                <SectionHeading
-                  id="campaign-sheets-heading"
-                  label={message('campaign.sheetsHeading')}
-                  count={sheetCount}
-                />
-                <LinkedSheets campaign={campaign} />
-              </section>
-            ) : null}
-
-            {gm ? <CreateSheetsSection campaign={campaign} onOpen={setCreateTarget} /> : null}
-
-            {gm ? (
-              <section className="lg-campaign__section" aria-labelledby="campaign-npcs-heading">
-                <SectionHeading
-                  id="campaign-npcs-heading"
-                  label={message('campaign.npcsHeading')}
-                  count={npcCount}
-                />
-                <LinkNpcForm
-                  campaign={campaign}
-                  disabled={deleting}
-                  pending={linkNpc.isPending || unlinkNpc.isPending}
-                  error={npcError}
-                  onSubmit={(sheetId) => linkNpc.mutate(sheetId)}
-                />
-                {npcNotice ? (
-                  <Notice tone="success" live="polite">
-                    {npcNotice}
-                  </Notice>
-                ) : null}
-                <NpcLinks
-                  campaignId={campaign.id}
-                  mode="gm"
-                  pending={unlinkNpc.isPending || setRevealed.isPending}
-                  onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
-                  onToggle={(link) => {
-                    setNpcError(undefined);
-                    setNpcNotice(undefined);
-                    setRevealed.mutate({ sheetId: link.sheetId, currentlyRevealed: link.revealed });
-                  }}
-                />
-              </section>
-            ) : null}
-          </div>
-
-          <section
-            className="lg-campaign__section lg-campaign__members"
-            aria-labelledby="campaign-members-heading"
-          >
-            <SectionHeading
-              id="campaign-members-heading"
-              label={message('campaign.membersHeading')}
-              count={campaign.members.length}
+        <>
+          <PartyStrip
+            campaign={campaign}
+            pending={memberCommand.isPending}
+            onAction={onMemberAction}
+          />
+          {npcNotice ? (
+            <Notice tone="success" live="polite">
+              {npcNotice}
+            </Notice>
+          ) : null}
+          {npcError && !newNpcOpen ? <ErrorState message={npcError} /> : null}
+          <RevealBoard
+            campaignId={campaign.id}
+            pending={unlinkNpc.isPending || setRevealed.isPending}
+            disabled={deleting}
+            failed={npcError !== undefined}
+            onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
+            onToggle={(link) => {
+              setNpcError(undefined);
+              setNpcNotice(undefined);
+              setRevealed.mutate({ sheetId: link.sheetId, currentlyRevealed: link.revealed });
+            }}
+            onNew={() => {
+              setNpcError(undefined);
+              newNpcSession.current += 1;
+              setNewNpcOpen(true);
+            }}
+          />
+          {newNpcOpen ? (
+            <NewNpcDialog
+              campaign={campaign}
+              disabled={deleting}
+              pending={linkNpc.isPending}
+              error={npcError}
+              onLink={(sheetId) => linkNpc.mutate(sheetId)}
+              onCreated={createAndLink}
+              onClose={() => setNewNpcOpen(false)}
             />
-            <ul className="lg-campaign__list">
-              {campaign.members.map((member) => (
-                <MemberRow
-                  key={member.userId}
-                  campaign={campaign}
-                  member={member}
-                  onAction={(action) => onMemberAction(member, action)}
-                />
-              ))}
-            </ul>
-          </section>
-        </div>
+          ) : null}
+        </>
       )}
 
       <Dialog

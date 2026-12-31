@@ -279,6 +279,9 @@ func decode(raw []byte) (email.Message, error) {
 	if msg.Data.Purpose.CarriesCode() && strings.TrimSpace(msg.Data.Code) == "" {
 		return email.Message{}, fmt.Errorf("%w: no code to deliver", ErrUnusableMessage)
 	}
+	if msg.Data.Purpose == email.PurposeFeedback && msg.Data.Feedback == nil {
+		return email.Message{}, fmt.Errorf("%w: no feedback to deliver", ErrUnusableMessage)
+	}
 	return msg, nil
 }
 

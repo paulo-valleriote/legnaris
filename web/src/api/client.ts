@@ -67,6 +67,13 @@ export interface CreateSheetInput {
   readonly campaignId?: string;
 }
 
+export interface FeedbackInput {
+  readonly category: 'bug' | 'idea' | 'question';
+  readonly message: string;
+  readonly page: string;
+  readonly appVersion: string;
+}
+
 export interface JoinCampaignInput {
   readonly code: string;
   readonly password?: string | undefined;
@@ -112,6 +119,7 @@ export interface ApiClient {
   setLayout(id: string, layout: Layout | null): Promise<Layout | null>;
   revokeLlmConsent(): Promise<void>;
   grantLlmConsent(version: string): Promise<void>;
+  sendFeedback(input: FeedbackInput): Promise<void>;
   createGeneration(input: CreateGenerationInput): Promise<string>;
   getGeneration(id: string): Promise<Generation>;
   acceptGeneration(id: string, input: AcceptGenerationInput): Promise<AcceptedGeneration>;
@@ -314,6 +322,17 @@ export function createApiClient(options: ApiClientOptions): ApiClient {
     revokeLlmConsent: () => caller.callNoContent('DELETE', '/me/llm-consent', undefined),
     grantLlmConsent: (version) =>
       caller.callNoContent('PUT', '/me/llm-consent', JSON.stringify({ version })),
+    sendFeedback: (input) =>
+      caller.callNoContent(
+        'POST',
+        '/feedback',
+        JSON.stringify({
+          category: input.category,
+          message: input.message,
+          page: input.page,
+          app_version: input.appVersion,
+        }),
+      ),
     createGeneration: (input) =>
       caller.call(
         'POST',

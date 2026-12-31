@@ -249,3 +249,26 @@ func TestRelay_ConfigDefaults(t *testing.T) {
 	relayUnderTest := relay.New(repo, publisher, observer, relay.Config{ClaimerID: "relay-zero"}, logger.NewLogger(slog.LevelError))
 	relayUnderTest.RunOnce(context.Background())
 }
+
+func TestRelay_ForwardsFeedback(t *testing.T) {
+	t.Run("Happy path: the feedback block reaches the published message", func(t *testing.T) {
+		intent := relayIntent(t, 0)
+		intent.Payload.Feedback = &email.Feedback{Category: "idea", Message: "dice"}
+
+		repo := outboxmocks.NewMockRepository(t)
+		publisher := relaymocks.NewMockPublisher(t)
+		observer := relaymocks.NewMockObserver(t)
+
+		repo.EXPECT().Claim(mock.Anything, mock.Anything, mock.Anything, mock.Anything, mock.Anything).
+			Return([]outbox.Intent{intent}, nil).Once()
+		repo.EXPECT().Backlog(mock.Anything).Return(1, nil).Once()
+		publisher.EXPECT().Publish(mock.Anything, mock.MatchedBy(func(m email.Message) bool {
+			return m.Data.Feedback != nil && *m.Data.Feedback == *intent.Payload.Feedback
+		})).Return(nil).Once()
+		repo.EXPECT().MarkPublished(mock.Anything, intent.ID, relayNow()).Return(nil).Once()
+		observer.EXPECT().BacklogPending(1).Return().Once()
+		observer.EXPECT().PublishResult(relay.ResultPublished).Return().Once()
+
+		newRelay(t, repo, publisher, observer).RunOnce(context.Background())
+	})
+}
