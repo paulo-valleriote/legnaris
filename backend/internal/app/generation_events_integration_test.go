@@ -98,7 +98,7 @@ func TestIntegration_ConsentRevokeRemovesLevelUps(t *testing.T) {
 	_, err := jobs.InsertOne(ctx, bson.M{"_id": "level-up-1", "user_id": userID, "status": "queued", "day_utc": "2026-11-14"})
 	require.NoError(t, err)
 
-	rec := doAuthRequest(t, h, token, http.MethodDelete, "/llm-consent", "")
+	rec := doAuthRequest(t, h, token, http.MethodDelete, "/me/llm-consent", "")
 	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
 
 	left, err := jobs.CountDocuments(ctx, bson.M{"user_id": userID})
