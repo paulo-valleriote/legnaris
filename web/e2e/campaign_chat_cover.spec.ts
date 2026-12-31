@@ -7,7 +7,9 @@ test.use({ serviceWorkers: 'block' });
 const CAMPAIGN_ID = '0190c5a0-0000-7000-8000-00000000c001';
 const VIEWER_ID = '0190c5a0-0000-7000-8000-00000000c004';
 
-function campaign(role: 'gm' | 'player') {
+type Viewer = 'owner' | 'gm' | 'player';
+
+function campaign(viewer: Viewer) {
   const players = ['tomas', 'iris', 'rui', 'noa', 'lia', 'bento', 'ada', 'caio'];
   return {
     id: CAMPAIGN_ID,
@@ -19,8 +21,8 @@ function campaign(role: 'gm' | 'player') {
     version: 1,
     gm_count: 1,
     player_count: players.length,
-    viewer_role: role,
-    viewer_owner: false,
+    viewer_role: viewer === 'player' ? 'player' : 'gm',
+    viewer_owner: viewer === 'owner',
     viewer_user_id: VIEWER_ID,
     members: players.map((username, index) => ({
       user_id: `0190c5a0-0000-7000-8000-00000000d00${index}`,
@@ -35,7 +37,7 @@ function campaign(role: 'gm' | 'player') {
   };
 }
 
-async function openCampaign(page: Page, role: 'gm' | 'player'): Promise<void> {
+async function openCampaign(page: Page, viewer: Viewer): Promise<void> {
   await seedSession(page);
   const api = (pattern: string, data: unknown) =>
     page.route(pattern, (route: Route) =>
@@ -45,7 +47,7 @@ async function openCampaign(page: Page, role: 'gm' | 'player'): Promise<void> {
     );
   await api('**/templates', []);
   await api('**/sheets/owned*', []);
-  await api('**/campaigns/*', campaign(role));
+  await api('**/campaigns/*', campaign(viewer));
   await api('**/campaigns/*/sheets', []);
   await api('**/campaigns/*/npcs', []);
   await api('**/realtime/ticket', { ticket: 't', expires_at: '2099-01-01T00:00:00Z' });
@@ -75,7 +77,7 @@ async function coveredControls(page: Page): Promise<(string | null)[]> {
 
 test.describe('the phone chat button on the campaign screen', () => {
   for (const width of [390, 360, 320]) {
-    for (const role of ['gm', 'player'] as const) {
+    for (const role of ['owner', 'gm', 'player'] as const) {
       test(`at ${width} px it covers no control of a ${role}, top to end`, async ({ page }) => {
         await page.setViewportSize({ width, height: 640 });
         await openCampaign(page, role);
@@ -88,7 +90,7 @@ test.describe('the phone chat button on the campaign screen', () => {
         expect(await coveredControls(page)).toEqual([]);
 
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await expect(page.getByRole('button', { name: /Leave campaign/ })).toBeVisible();
+        await expect(page.getByText('caio', { exact: true })).toBeInViewport();
         expect(await coveredControls(page)).toEqual([]);
 
         const overflow = await page.evaluate(
@@ -98,4 +100,19 @@ test.describe('the phone chat button on the campaign screen', () => {
       });
     }
   }
+
+  test('at 320 px the owner opens the settings with the gear by keyboard alone', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 320, height: 640 });
+    await openCampaign(page, 'owner');
+    const gear = page.getByRole('button', { name: 'Campaign settings' });
+
+    await gear.focus();
+    await page.keyboard.press('Enter');
+
+    await expect(gear).toHaveAttribute('aria-expanded', 'true');
+    await expect(page.getByRole('heading', { name: 'Campaign settings' })).toBeVisible();
+    expect(await coveredControls(page)).toEqual([]);
+  });
 });
