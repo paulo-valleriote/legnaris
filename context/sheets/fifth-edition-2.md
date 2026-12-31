@@ -45,8 +45,9 @@ Row are marked as non-d20 tests. Both Templates use only SRD terms in labels, ke
 
 `fifth_character_v1` plays through the composable config in
 `web/src/sheet/preset/compose/configs/fifth_character.ts`, registered in `PRESET_CONFIGS`. The
-identity header binds the name and the class subtitle; both stay editable (inside a sheet level of the
-trail the name field is portalled into the bar's title, so it is shown once), with no resting
+identity header binds the name and, on the owner's sheet screen, level, species, class, subclass and
+background (see the play header in [presentation-2](presentation-2.md), LGN-759). The review and the demo
+keep the name and class subtitle header, both editable, with no resting
 underline, a solid hover/focus underline, a pencil hint on the same hover/focus and a visible
 focus ring; one stat-pill row carries class, subclass,
 species, background and level, another carries armor class, initiative, speed, proficiency bonus

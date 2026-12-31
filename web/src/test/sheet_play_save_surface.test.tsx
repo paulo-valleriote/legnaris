@@ -160,17 +160,23 @@ describe('the preset save surface', () => {
     const { user } = await openFifth();
     await setLevel(user, '6');
     await user.click(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     );
-    const input = within(screen.getByTestId('sheet-name')).getByRole('textbox', { name: 'Name' });
+    const input = within(screen.getByTestId('sheet-name-field')).getByRole('textbox', {
+      name: 'Name',
+    });
     await user.clear(input);
     await user.type(input, 'Rune{Escape}');
 
     expect(
-      within(screen.getByTestId('sheet-name')).queryByRole('textbox', { name: 'Name' }),
+      within(screen.getByTestId('sheet-name-field')).queryByRole('textbox', { name: 'Name' }),
     ).not.toBeInTheDocument();
     expect(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     ).toHaveTextContent('Brenna');
     expect(card()).toBeInTheDocument();
     expect(screen.getByTestId('sheet-pending-changes')).toHaveTextContent('Level 5 → 6');

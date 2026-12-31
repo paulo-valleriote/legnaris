@@ -1,3 +1,5 @@
+import { setViewportWidth } from './match_media';
+import { openTabHolding } from './preset_tabs';
 import { describe, expect, it } from 'vitest';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -68,6 +70,22 @@ describe.each([
 
     const header = await screen.findByTestId('sheet-name');
     expect(header).toHaveTextContent(name);
+  });
+
+  it('Edge: a phone review never opens the grouped ability panel', async () => {
+    setViewportWidth(390);
+    const user = userEvent.setup();
+    reviewFor(kind);
+    await screen.findByTestId('sheet-name');
+    openTabHolding('abilities.strength.score');
+
+    await user.click(
+      document.querySelector<HTMLElement>('[data-edit-path="abilities.strength.score"]')!,
+    );
+
+    expect(
+      screen.queryByRole('dialog', { name: message('preset.abilities.panel') }),
+    ).not.toBeInTheDocument();
   });
 
   it('Happy path: a name edited in the header is the sheet name on save', async () => {

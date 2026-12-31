@@ -163,20 +163,20 @@ describe('the 5E sheet page toolbar', () => {
     await screen.findByTestId('sheet-play');
   }
 
-  it('Happy path: the rests take the first place, then Edit sheet, Help and More actions', async () => {
+  it('Happy path: the header keeps sheet management and the play bar keeps the rests', async () => {
     await open();
     const group = screen.getByTestId('sheet-header-actions');
     const labels = within(group)
       .getAllByRole('button')
       .map((button) => button.getAttribute('aria-label') ?? button.textContent);
-    const tail = labels.slice(labels.indexOf('Long rest'));
-    expect(tail.slice(0, 2)).toEqual(['Long rest', 'Short rest']);
-    const edit = tail.indexOf(message('sheet.edit'));
-    expect(tail.slice(edit, edit + 3)).toEqual([
-      message('sheet.edit'),
-      message('sheet.help'),
-      message('sheet.more'),
-    ]);
+    expect(labels).toEqual([message('sheet.edit'), message('sheet.help'), message('sheet.more')]);
+
+    const rest = screen.getByRole('button', { name: 'Long rest' });
+    expect(group).not.toContainElement(rest);
+    expect(rest.closest('.lg-sheet__play-bar')).toContainElement(
+      screen.getByRole('group', { name: message('preset.rollMode.group') }),
+    );
+    expect(group.compareDocumentPosition(rest) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it('Edge: the rests appear once on the page, never again inside a tab', async () => {

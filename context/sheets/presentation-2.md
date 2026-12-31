@@ -76,7 +76,7 @@ render through `GroupTitle`, at h2 by default and h3 under the `/demo` page's h2
 (`PresetProvider` `groupHeadingLevel`). The temporary hit
 points value and each ability score keep at least a 40px hit area (44px on a coarse pointer).
 
-The 5E Character header names `rollMode` as its `trailing` piece: the adapter draws that piece at
+The 5E Character header names `rollMode` as its `trailing` piece: in `Header` (the review and the demo; the owner's sheet differs, see LGN-759 below) the adapter draws that piece at
 the far end of the identity header (wrapping under the name on a phone) as a pill segmented
 control, and leaves it out of the body sections. Its `narrowLayout` opens on hit points, the death-save and hit-dice pips and the conditions, then the
 vitals, the three setup disclosures, identity and the rest, so the phone's first screen carries the
@@ -140,3 +140,16 @@ value while a save is in flight stays pending after that save resolves.
 **Generation review (LGN-673).** A generated draft whose Template has a preset opens in the same preset (`web/src/generate/review_sheet.tsx`) over an in-memory edit store with no sheet id. `PresetProvider` takes `review`, which keeps values editable and turns off the Roll mode bar and menu, the pending-changes bar and every roll target; the review never draws the preset `Toolbar`, so it has no rests; the tabs open on the default tab and are not persisted. See [generation](../generation/code-map.md).
 
 **Tabbed sheet flow (LGN-665).** `web/e2e/tabbed_sheet_665.spec.ts` proves the 5E tabs end to end at 320, 390 and 1280 px: the sheet opens on Overview with its status board; each tab shows its own panels and hides the others; Preview puts the count on the tab that changes ("Config 1 recalculated"); Go to recalculated switches to that tab and focuses the row; the Roll modes sit in the More menu on phones; the demo tabs work at 320 and 390 px without horizontal scroll.
+
+**Play header and grouped editing (LGN-759).** A config whose `header` declares `identity` (the level,
+species, class, subclass and background paths) makes the preset expose `PlayHeader` and
+`PlayControls`, which only the owner's sheet screen draws; the generation review and the demo keep
+`Header`. The 5E Character declares it. `PlayHeader` (`compose/play_identity.tsx`) reads the name and
+one identity line beside Edit sheet, Help and More actions; the top bar shows the saved name and no
+longer edits it. `PlayControls` is the Roll mode bar, drawn with the rests in a play bar under the
+header. In Edit sheet a wide screen turns the identity into Name, Class, Subclass, Species and Level
+fields; a phone turns the line into a button that opens `compose/field_panel.tsx` with those and
+Background. An `abilityGrid` with `grouped: true` opens the same panel with all six scores on a
+phone. The panel applies only changed values on `Done`, refuses an unreadable or out-of-bounds
+number, and discards on Cancel or close.
+

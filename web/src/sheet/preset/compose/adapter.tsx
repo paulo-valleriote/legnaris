@@ -8,6 +8,7 @@ import { FieldsGroup } from './fields_group';
 import { HitPointsTrack } from './hit_points_track';
 import { IdentityHeader } from './identity_header';
 import { PercentSkills } from './percent_skills';
+import { PlayIdentity } from './play_identity';
 import { Pips } from './pips';
 import { RecordTable } from './record_table';
 import { ResetBar } from './reset_bar';
@@ -55,6 +56,24 @@ function headerComponent(config: PresetConfig): ComponentType<PresetHeaderProps>
       />
     );
   };
+}
+
+function playHeaderComponent(config: PresetConfig): ComponentType<PresetHeaderProps> | undefined {
+  const { identity, name } = config.header;
+  if (identity === undefined) {
+    return undefined;
+  }
+  return function ConfigPlayHeader({ level }: PresetHeaderProps) {
+    return <PlayIdentity namePath={name} identity={identity} level={level} />;
+  };
+}
+
+function playControlsComponent(config: PresetConfig): ComponentType | undefined {
+  if (config.header.identity === undefined) {
+    return undefined;
+  }
+  const piece = config.pieces.find((entry) => entry.key === config.header.trailing);
+  return piece === undefined ? undefined : pieceComponent(piece);
 }
 
 function statPillsComponent(piece: PresetStatPillsPiece): ComponentType {
@@ -215,10 +234,14 @@ function toolbarComponent(config: PresetConfig): ComponentType | undefined {
 
 export function presetFromConfig(config: PresetConfig): SheetPreset {
   const Toolbar = toolbarComponent(config);
+  const PlayHeader = playHeaderComponent(config);
+  const PlayControls = playControlsComponent(config);
   return {
     templateId: config.templateId,
     Header: headerComponent(config),
     ...(Toolbar === undefined ? {} : { Toolbar }),
+    ...(PlayHeader === undefined ? {} : { PlayHeader }),
+    ...(PlayControls === undefined ? {} : { PlayControls }),
     sections: config.pieces
       .filter(
         (piece) => piece.key !== config.header.trailing && piece.key !== config.header.toolbar,

@@ -39,6 +39,8 @@ export interface SheetPreset {
   readonly templateId: string;
   readonly Header: ComponentType<PresetHeaderProps>;
   readonly Toolbar?: ComponentType;
+  readonly PlayHeader?: ComponentType<PresetHeaderProps>;
+  readonly PlayControls?: ComponentType;
   readonly sections: readonly PresetSection[];
   readonly layout?: readonly PresetLayoutBlock[];
   readonly narrowLayout?: readonly PresetLayoutBlock[];
