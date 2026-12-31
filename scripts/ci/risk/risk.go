@@ -8,11 +8,14 @@ import (
 )
 
 const (
-	High = "risk:high"
-	Low  = "risk:low"
+	High   = "risk:high"
+	Medium = "risk:medium"
+	Low    = "risk:low"
 )
 
 const apiFileLimit = 3000
+
+const recordedSizes = "context/size-allowlist.txt"
 
 type File struct {
 	Filename         string `json:"filename"`
@@ -48,43 +51,70 @@ var guardedNames = []string{
 }
 
 func Assess(files []File) (string, []string) {
-	var reasons []string
+	var high, lostTests, code []string
 	switch {
 	case len(files) == 0:
-		reasons = append(reasons, "no changed file was listed")
+		high = append(high, "no changed file was listed")
 	case len(files) >= apiFileLimit:
-		reasons = append(reasons, "the file list reached the API limit and may be incomplete")
+		high = append(high, "the file list reached the API limit and may be incomplete")
 	}
 	for _, f := range files {
-		if reason := reasonFor(f); reason != "" {
-			reasons = append(reasons, reason)
+		paths := slices.DeleteFunc([]string{f.Filename, f.PreviousFilename}, func(p string) bool { return p == "" })
+		lost := lostTest(f)
+		switch i := slices.IndexFunc(paths, sensitive); {
+		case i >= 0:
+			high = append(high, paths[i]+" is in a sensitive area")
+		case lost != "" && slices.ContainsFunc(paths, testsGuardedFile):
+			high = append(high, lost+" of a sensitive file")
+		case lost != "":
+			lostTests = append(lostTests, lost)
+		case slices.ContainsFunc(paths, func(p string) bool { return !styleOrDocument(p) }):
+			code = append(code, f.Filename)
 		}
 	}
-	if len(reasons) > 0 {
+	reasons := slices.Concat(high, lostTests)
+	if len(code) > 0 {
+		reasons = append(reasons, fmt.Sprintf("%d changed files are ordinary code, the first is %s", len(code), code[0]))
+	}
+	switch {
+	case len(high) > 0:
 		return High, reasons
+	case len(reasons) > 0:
+		return Medium, reasons
 	}
 	return Low, nil
 }
 
-func reasonFor(f File) string {
+func lostTest(f File) string {
 	if isTest(f.PreviousFilename) {
-		return fmt.Sprintf("%s is a renamed test file", f.PreviousFilename)
+		return fmt.Sprintf("%s is a renamed test file, now %s", f.PreviousFilename, f.Filename)
 	}
-	for _, p := range []string{f.Filename, f.PreviousFilename} {
-		if p == "" {
-			continue
-		}
-		if sensitive(p) {
-			return fmt.Sprintf("%s is in a sensitive area", p)
-		}
-		if isTest(p) && f.Deletions > 0 {
-			return fmt.Sprintf("%s removes %d test lines", p, f.Deletions)
-		}
-		if isTest(p) && f.Status == "removed" {
-			return fmt.Sprintf("%s removes a test file", p)
-		}
+	switch {
+	case !isTest(f.Filename):
+		return ""
+	case f.Deletions > 0:
+		return fmt.Sprintf("%s removes %d test lines", f.Filename, f.Deletions)
+	case f.Status == "removed":
+		return f.Filename + " removes a test file"
 	}
 	return ""
+}
+
+func testsGuardedFile(p string) bool {
+	return strings.HasSuffix(p, "_test.go") && slices.ContainsFunc(guardedTrees, func(guarded string) bool {
+		stem, isGoFile := strings.CutSuffix(guarded, ".go")
+		return isGoFile && strings.HasPrefix(p, stem+"_")
+	})
+}
+
+func styleOrDocument(p string) bool {
+	switch path.Ext(p) {
+	case ".md", ".css":
+		return true
+	case ".html", ".png":
+		return strings.HasPrefix(p, "docs/")
+	}
+	return false
 }
 
 func sensitive(p string) bool {
@@ -96,7 +126,7 @@ func sensitive(p string) bool {
 		return true
 	}
 	words := strings.FieldsFunc(strings.ToLower(p), func(r rune) bool { return strings.ContainsRune("/._-", r) })
-	if slices.ContainsFunc(words, func(w string) bool { return slices.Contains(listWords, w) }) {
+	if p != recordedSizes && slices.ContainsFunc(words, func(w string) bool { return slices.Contains(listWords, w) }) {
 		return true
 	}
 	if strings.HasSuffix(p, ".md") {

@@ -1,7 +1,9 @@
 package gate_test
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -40,15 +42,6 @@ func TestRiskWorkflow(t *testing.T) {
 			first, _, _ := strings.Cut(job.Steps[0].Run, "\n")
 			assert.Contains(t, first, "labels[]=risk:high")
 		}},
-		{name: "Edge: low is set only when the classifier says so", check: func(t *testing.T) {
-			_, guarded, found := strings.Cut(job.Steps[len(job.Steps)-1].Run, `== "risk:low" ]]; then`)
-			require.True(t, found)
-			inside, outside, found := strings.Cut(guarded, "\nfi")
-			require.True(t, found)
-			assert.Contains(t, inside, `--method POST "$LABELS" -f "labels[]=risk:low"`)
-			assert.Contains(t, inside, `--method DELETE "$LABELS/risk:high"`)
-			assert.NotContains(t, outside, "gh api")
-		}},
 		{name: "Edge: the classifier gets every file and the fields it reads", check: func(t *testing.T) {
 			assert.Contains(t, job.Steps[len(job.Steps)-1].Run, `gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json'`)
 		}},
@@ -72,5 +65,59 @@ func TestRiskWorkflow(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
+	}
+}
+
+func TestRiskLabelStep(t *testing.T) {
+	steps := readWorkflow(t, "risk.yml").Jobs["label"].Steps
+	require.NotEmpty(t, steps)
+
+	tests := []struct {
+		name       string
+		classifier string
+		comments   string
+		passes     bool
+		label      string
+		comment    string
+	}{
+		{name: "Edge: a failed classifier changes nothing", classifier: "exit 1"},
+		{name: "Edge: an unknown level leaves high", classifier: "echo risk:none", passes: true, comment: "--method POST COMMENTS"},
+		{name: "Edge: a level further down is ignored", classifier: "echo risk:high; echo risk:low", passes: true, comment: "--method POST COMMENTS"},
+		{name: "Edge: the earlier comment is edited", classifier: "echo risk:high", comments: "echo 7; echo 8", passes: true, comment: "--method PATCH REPO/issues/comments/7 "},
+		{name: "Happy path: medium replaces high", classifier: "echo risk:medium", passes: true, label: "risk:medium", comment: "--method POST COMMENTS"},
+		{name: "Happy path: low replaces high", classifier: "echo risk:low", passes: true, label: "risk:low", comment: "--method POST COMMENTS"},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			calls := filepath.Join(dir, "calls")
+			gh := "#!/bin/sh\necho \"$*\" >> \"$CALLS\"\ncase \"$*\" in *COMMENTS\\ --jq*) " + tc.comments + ";; esac\n"
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "gh"), []byte(gh), 0o755))
+			require.NoError(t, os.WriteFile(filepath.Join(dir, "go"), []byte("#!/bin/sh\n"+tc.classifier+"\n"), 0o755))
+			cmd := exec.CommandContext(context.Background(), "bash", "-e", "-c", steps[len(steps)-1].Run)
+			cmd.Env = []string{
+				"PATH=" + dir + string(os.PathListSeparator) + os.Getenv("PATH"),
+				"CALLS=" + calls, "RUNNER_TEMP=" + dir, "GITHUB_STEP_SUMMARY=" + filepath.Join(dir, "summary"),
+				"FILES=FILES", "LABELS=LABELS", "COMMENTS=COMMENTS", "REPO=REPO",
+			}
+
+			output, err := cmd.CombinedOutput()
+
+			require.Equal(t, tc.passes, err == nil, string(output))
+			raw, err := os.ReadFile(calls)
+			require.NoError(t, err)
+			log := string(raw)
+			if tc.label == "" {
+				assert.NotContains(t, log, "LABELS")
+			} else {
+				assert.Contains(t, log, "--method POST LABELS -f labels[]="+tc.label+" ")
+				assert.Contains(t, log, "--method DELETE LABELS/risk:high ")
+			}
+			if tc.comment == "" {
+				assert.NotContains(t, log, "COMMENTS")
+			} else {
+				assert.Contains(t, log, tc.comment)
+			}
+		})
 	}
 }
