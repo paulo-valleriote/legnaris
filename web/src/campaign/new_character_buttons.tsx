@@ -1,6 +1,6 @@
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
-import type { CreateTarget, EligibleTemplate } from './create_sheets_section';
+import type { CreateTarget, EligibleTemplate } from './eligible_templates';
 
 export function NewCharacterButtons({
   templates,

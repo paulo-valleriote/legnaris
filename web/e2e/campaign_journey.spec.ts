@@ -128,9 +128,9 @@ test.describe('the campaign journey', () => {
     await page.getByRole('button', { name: 'Invite players' }).click();
     await expect(page.getByText(CODE)).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('heading', { name: /Members/ })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /Party/ })).toBeVisible();
     await expect(page.getByText('mara')).toBeVisible();
-    await expect(page.getByText('tomas', { exact: false })).toBeVisible();
+    await expect(page.getByText('tomas', { exact: true })).toBeVisible();
   });
 
   test('a player opens the invite link and joins the campaign', async ({ page }) => {

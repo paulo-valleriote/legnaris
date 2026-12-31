@@ -49,6 +49,15 @@ async function openChooser(user: ReturnType<typeof userEvent.setup>) {
   );
 }
 
+async function memberAction(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string,
+  action: 'campaign.promote' | 'campaign.remove',
+) {
+  await user.click(screen.getByRole('button', { name: messageWith('sheets.moreFor', { name }) }));
+  await user.click(screen.getByRole('menuitem', { name: message(action) }));
+}
+
 function playerView() {
   return campaignView({ viewer_role: 'player', viewer_owner: false });
 }
@@ -65,7 +74,9 @@ describe('campaign screen: members and roles (LGN-218)', () => {
       'href',
       '/campaigns',
     );
-    expect(screen.getByText(message('campaigns.owner'))).toHaveClass('lg-campaigns__role');
+    expect(
+      screen.getByText(message('campaigns.owner'), { selector: '.lg-campaigns__role' }),
+    ).toBeInTheDocument();
   });
 
   it('Happy path: the header shows the scope name from the payload, even for a Retired Template', async () => {
@@ -93,7 +104,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
     await screen.findByText('tomas');
     expect(
       screen.getByRole('heading', {
-        name: `${message('campaign.membersHeading')} (2)`,
+        name: `${message('campaign.partyHeading')} (2)`,
         level: 2,
       }),
     ).toBeInTheDocument();
@@ -108,12 +119,14 @@ describe('campaign screen: members and roles (LGN-218)', () => {
       await screen.findByRole('heading', { name: 'Ember Coast', level: 1 }),
     ).toBeInTheDocument();
     expect(screen.getByText('tomas')).toBeInTheDocument();
-    expect(
-      screen.getByText(messageWith('campaign.characterName', { name: 'Brenna' }), { exact: false }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: `${message('campaign.promote')} tomas` }),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Brenna')).toBeInTheDocument();
+    await user.click(
+      screen.getByRole('button', { name: messageWith('sheets.moreFor', { name: 'tomas' }) }),
+    );
+    expect(screen.getAllByRole('menuitem').map((item) => item.textContent)).toEqual([
+      message('campaign.promote'),
+      message('campaign.remove'),
+    ]);
     expect(
       screen.queryByRole('button', { name: message('campaign.delete') }),
     ).not.toBeInTheDocument();
@@ -130,7 +143,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
 
     await screen.findByText('mara');
     expect(
-      screen.queryByRole('button', { name: `${message('campaign.remove')} mara` }),
+      screen.queryByRole('button', { name: messageWith('sheets.moreFor', { name: 'mara' }) }),
     ).not.toBeInTheDocument();
   });
 
@@ -162,7 +175,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     await screen.findByText('tomas');
-    await user.click(screen.getByRole('button', { name: `${message('campaign.remove')} tomas` }));
+    await memberAction(user, 'tomas', 'campaign.remove');
     const dialog = await screen.findByRole('dialog');
     await user.click(within(dialog).getByRole('button', { name: message('campaign.keepMember') }));
 
@@ -186,7 +199,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     await screen.findByText('tomas');
-    await user.click(screen.getByRole('button', { name: `${message('campaign.remove')} tomas` }));
+    await memberAction(user, 'tomas', 'campaign.remove');
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', {
         name: message('campaign.removeConfirm'),
@@ -211,7 +224,7 @@ describe('campaign screen: members and roles (LGN-218)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     await screen.findByText('tomas');
-    await user.click(screen.getByRole('button', { name: `${message('campaign.promote')} tomas` }));
+    await memberAction(user, 'tomas', 'campaign.promote');
 
     expect(await screen.findByRole('alert')).toHaveTextContent(message('api.error.campaignFull'));
   });
@@ -338,7 +351,7 @@ describe('campaign screen: character link (LGN-218)', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('Edge: the player own row is labelled and carries no actions', async () => {
+  it('Edge: the card of the viewer carries no actions', async () => {
     const script = scripted(
       detailRoutes(
         campaignView({ viewer_role: 'gm', viewer_owner: false, viewer_user_id: PLAYER_ID }),
@@ -346,9 +359,9 @@ describe('campaign screen: character link (LGN-218)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    expect(await screen.findByText(`tomas (${message('campaign.you')})`)).toBeInTheDocument();
+    expect(await screen.findByText('Brenna')).toBeInTheDocument();
     expect(
-      screen.queryByRole('button', { name: `${message('campaign.remove')} tomas` }),
+      screen.queryByRole('button', { name: messageWith('sheets.moreFor', { name: 'tomas' }) }),
     ).not.toBeInTheDocument();
   });
 });
@@ -525,30 +538,24 @@ describe('campaign screen: linked sheets and GM read (LGN-218)', () => {
     });
     expect(link).toHaveAttribute('href', `${DETAIL}/sheets/${SHEET_ID}`);
     const card = link.closest('li') as HTMLElement;
-    expect(
-      within(card).getByText(messageWith('campaign.playedBy', { name: 'tomas' })),
-    ).toBeInTheDocument();
-    expect(within(card).getByText(/Updated Nov 17, 2026/)).toBeInTheDocument();
+    expect(within(card).getByText('tomas')).toBeInTheDocument();
   });
 
-  it('Edge: the sheet grid shows a loading line while the list is in flight', async () => {
+  it('Error: a failed sheet list says so and keeps the cards without links', async () => {
     const script = scripted([
       ...detailRoutes(campaignView({ viewer_role: 'gm', viewer_owner: false })).filter(
         (route) => route.path !== `${DETAIL}/sheets`,
       ),
-      { method: 'GET', path: `${DETAIL}/sheets`, respond: () => new Promise(() => undefined) },
+      { method: 'GET', path: `${DETAIL}/sheets`, respond: () => fail('INTERNAL', 500) },
     ]);
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    const section = (
-      await screen.findByRole('heading', { name: message('campaign.sheetsHeading') })
-    ).closest('section') as HTMLElement;
-    expect(await within(section).findByRole('status')).toHaveTextContent(
-      message('campaign.listLoading'),
-    );
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByText('Brenna')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /read-only sheet/ })).not.toBeInTheDocument();
   });
 
-  it('Edge: a sheet whose owner is no longer a member shows no player and a bad date no update line', async () => {
+  it('Edge: a sheet whose owner is no longer a member adds no card and no link', async () => {
     const script = scripted([
       ...detailRoutes(campaignView({ viewer_role: 'gm', viewer_owner: false })).filter(
         (route) => route.path !== `${DETAIL}/sheets`,
@@ -560,22 +567,25 @@ describe('campaign screen: linked sheets and GM read (LGN-218)', () => {
           ok([
             {
               id: SHEET_ID,
-              name: 'Brenna',
+              name: 'Stray',
               template_id: 'fantasy_v1',
               owner_id: 'departed-user',
-              updated_at: 'not-a-date',
+              updated_at: '2026-11-17T10:00:00Z',
+            },
+            {
+              id: 'current-sheet',
+              name: 'Brenna',
+              template_id: 'fantasy_v1',
+              owner_id: PLAYER_ID,
+              updated_at: '2026-11-17T10:00:00Z',
             },
           ]),
       },
     ]);
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    const link = await screen.findByRole('link', {
-      name: messageWith('campaign.openSheet', { name: 'Brenna' }),
-    });
-    const card = link.closest('li') as HTMLElement;
-    expect(within(card).queryByText(/Played by/)).not.toBeInTheDocument();
-    expect(within(card).queryByText(/Updated/)).not.toBeInTheDocument();
+    expect(await screen.findAllByRole('link', { name: /read-only sheet/ })).toHaveLength(1);
+    expect(screen.queryByText('Stray')).not.toBeInTheDocument();
   });
 
   it('Edge: a player never requests the GM sheet list', async () => {

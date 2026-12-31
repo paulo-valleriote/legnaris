@@ -2,7 +2,7 @@ import type { Campaign } from '../api/models/campaign';
 import { message } from '../l10n/strings';
 import { partyMembers } from './campaign_view';
 import { roleText } from './campaigns_screen';
-import { memberName } from './member_list';
+import { memberName } from './party_strip';
 
 export function PartyPanel({ campaign }: { campaign: Campaign }) {
   return (

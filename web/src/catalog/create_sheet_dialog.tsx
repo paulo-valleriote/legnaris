@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useQueryClient } from '@tanstack/react-query';
 import { DefensiveParseFailure, DomainFailure } from '../api/errors';
@@ -13,6 +14,7 @@ import { PLANS_PATH } from '../app/routes';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
+import type { DialogPlacement } from '../ui/dialog';
 import { Field } from '../ui/field';
 import { Notice } from '../ui/notice';
 import { Select } from '../ui/select';
@@ -21,6 +23,7 @@ import { licenseHref, LicenseBadge } from './license_badge';
 import { usePlanUsage, useTemplateDetail } from './queries';
 import { createSheetAndSeed, KIND_LABEL_KEYS } from './create_sheet_shared';
 import { failureCopy } from '../api/error_mapper';
+import './create_sheet_dialog.css';
 
 const LIMIT_NOTICE_ID = 'sheet-kind-limit';
 
@@ -69,9 +72,10 @@ interface DetailBodyProps {
   readonly phase: DetailRenderPhase;
   readonly templateId: string;
   readonly onRetry: () => void;
+  readonly compact: boolean;
 }
 
-function DetailBody({ phase, templateId, onRetry }: DetailBodyProps) {
+function DetailBody({ phase, templateId, onRetry, compact }: DetailBodyProps) {
   switch (phase.kind) {
     case 'loading':
       return <LoadingState label={message('sheet.loading')} />;
@@ -79,10 +83,14 @@ function DetailBody({ phase, templateId, onRetry }: DetailBodyProps) {
       return (
         <div className="lg-create-sheet__template">
           <div className="lg-create-sheet__template-main">
-            <p className="lg-create-sheet__eyebrow">{message('sheet.templateLabel')}</p>
-            <p className="lg-create-sheet__name" data-testid="detail-name">
-              {phase.name}
-            </p>
+            {compact ? null : (
+              <>
+                <p className="lg-create-sheet__eyebrow">{message('sheet.templateLabel')}</p>
+                <p className="lg-create-sheet__name" data-testid="detail-name">
+                  {phase.name}
+                </p>
+              </>
+            )}
             {phase.license === undefined ? null : (
               <p className="lg-create-sheet__license" data-testid="detail-license">
                 {message('legal.licenseLabel')} <LicenseBadge license={phase.license} />{' '}
@@ -96,7 +104,7 @@ function DetailBody({ phase, templateId, onRetry }: DetailBodyProps) {
               </p>
             )}
           </div>
-          <p className="lg-create-sheet__code">{templateId}</p>
+          {compact ? null : <p className="lg-create-sheet__code">{templateId}</p>}
         </div>
       );
     case 'error':
@@ -120,6 +128,14 @@ export interface CreateSheetDialogProps {
   readonly onCreated: (sheet: Sheet, kind: SheetKind) => Promise<void>;
   readonly allowedKinds?: readonly SheetKind[];
   readonly replaceWarning?: boolean;
+  readonly title?: string;
+  readonly placement?: DialogPlacement;
+  readonly templateChoice?: {
+    readonly options: readonly { readonly value: string; readonly label: string }[];
+    readonly onChange: (templateId: string) => void;
+  };
+  readonly extra?: (creating: boolean) => ReactNode;
+  readonly submitBlocked?: boolean;
 }
 
 export function CreateSheetDialog({
@@ -129,6 +145,11 @@ export function CreateSheetDialog({
   onCreated,
   allowedKinds,
   replaceWarning = false,
+  title,
+  placement,
+  templateChoice,
+  extra,
+  submitBlocked = false,
 }: CreateSheetDialogProps) {
   const query = useTemplateDetail(templateId);
   const plan = usePlanUsage();
@@ -205,39 +226,44 @@ export function CreateSheetDialog({
     void linkCreated(createdSheet, createdKind);
   };
 
+  const submitButton =
+    createdSheet === undefined ? (
+      <Button
+        variant="primary"
+        fullWidth={extra !== undefined}
+        label={isSubmitting ? message('sheet.creating') : message('sheet.create')}
+        disabled={!canSubmit || isSubmitting || submitBlocked}
+        loading={isSubmitting}
+        disabledReason={isSubmitting || limitReached ? undefined : reason}
+        ariaDescribedBy={limitReached ? LIMIT_NOTICE_ID : undefined}
+        onClick={handleCreate}
+      />
+    ) : linkError === undefined ? undefined : (
+      <Button
+        variant="primary"
+        fullWidth={extra !== undefined}
+        label={message('campaign.createLinkRetry')}
+        loading={isLinking}
+        disabled={isLinking}
+        onClick={retryLink}
+      />
+    );
+
   return (
     <Dialog
       open
-      title={message('sheet.dialogTitle')}
+      title={title ?? message('sheet.dialogTitle')}
+      placement={placement}
       onClose={onClose}
       closeLabel={message('sheet.close')}
       initialFocusRef={inputRef}
-      actions={
-        createdSheet === undefined ? (
-          <Button
-            variant="primary"
-            label={isSubmitting ? message('sheet.creating') : message('sheet.create')}
-            disabled={!canSubmit || isSubmitting}
-            loading={isSubmitting}
-            disabledReason={isSubmitting || limitReached ? undefined : reason}
-            ariaDescribedBy={limitReached ? LIMIT_NOTICE_ID : undefined}
-            onClick={handleCreate}
-          />
-        ) : linkError === undefined ? undefined : (
-          <Button
-            variant="primary"
-            label={message('campaign.createLinkRetry')}
-            loading={isLinking}
-            disabled={isLinking}
-            onClick={retryLink}
-          />
-        )
-      }
+      actions={extra === undefined ? submitButton : undefined}
     >
       <div className="lg-create-sheet">
         <DetailBody
           phase={phase}
           templateId={templateId}
+          compact={extra !== undefined}
           onRetry={() => {
             void query.refetch();
           }}
@@ -247,6 +273,16 @@ export function CreateSheetDialog({
             {message('campaign.createReplaceWarning')}
           </Notice>
         ) : null}
+        {templateChoice === undefined ? null : (
+          <Select
+            label={message('sheet.templateLabel')}
+            id="sheet-template"
+            value={templateId}
+            options={[...templateChoice.options]}
+            disabled={isSubmitting || createdSheet !== undefined}
+            onChange={templateChoice.onChange}
+          />
+        )}
         <Field
           label={message('sheet.nameLabel')}
           id="sheet-name"
@@ -317,6 +353,12 @@ export function CreateSheetDialog({
           <p className="lg-create-sheet__error" role="alert" data-testid="create-error">
             {submitError}
           </p>
+        )}
+        {extra === undefined ? null : (
+          <>
+            {submitButton}
+            {extra(isSubmitting || createdSheet !== undefined)}
+          </>
         )}
       </div>
     </Dialog>
