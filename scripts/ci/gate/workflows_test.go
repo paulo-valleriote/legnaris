@@ -20,19 +20,22 @@ const (
 )
 
 type workflowStep struct {
-	ID   string            `yaml:"id"`
-	If   string            `yaml:"if"`
-	Run  string            `yaml:"run"`
-	Env  map[string]string `yaml:"env"`
-	With map[string]string `yaml:"with"`
+	ID              string            `yaml:"id"`
+	If              string            `yaml:"if"`
+	Uses            string            `yaml:"uses"`
+	Run             string            `yaml:"run"`
+	Env             map[string]string `yaml:"env"`
+	With            map[string]string `yaml:"with"`
+	ContinueOnError any               `yaml:"continue-on-error"`
 }
 
 type workflowJob struct {
-	Name  string            `yaml:"name"`
-	If    string            `yaml:"if"`
-	Needs any               `yaml:"needs"`
-	Env   map[string]string `yaml:"env"`
-	Steps []workflowStep    `yaml:"steps"`
+	Name    string            `yaml:"name"`
+	If      string            `yaml:"if"`
+	Needs   any               `yaml:"needs"`
+	Env     map[string]string `yaml:"env"`
+	Outputs map[string]string `yaml:"outputs"`
+	Steps   []workflowStep    `yaml:"steps"`
 }
 
 type workflow struct {
@@ -265,5 +268,57 @@ func TestPolicyGate(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, tc.check)
+	}
+}
+
+func TestSuiteReuse(t *testing.T) {
+	const miss = "steps.passed.outputs.cache-hit != 'true'"
+	ci := readWorkflow(t, ciFile)
+	suites := map[string]string{"go-race": "go", "go-test-nodb": "go", "web-quality": "web", "web-e2e": "web"}
+	alwaysRuns := map[string][]string{"web-quality": {"actions/setup-go@", "./backend/cmd/nocomments"}}
+
+	tests := []struct {
+		name  string
+		check func(t *testing.T, id, area string, steps []workflowStep)
+	}{
+		{name: "Edge: the key is the hash of the area that decides whether the suite runs", check: func(t *testing.T, id, area string, steps []workflowStep) {
+			assert.Equal(t, "needs.changes.outputs."+area+" == 'true'", ci.Jobs[id].If)
+			assert.Equal(t, "passed", steps[1].ID)
+			assert.True(t, strings.HasPrefix(steps[1].Uses, "actions/cache@"))
+			assert.Equal(t, map[string]string{
+				"path": ".ci-passed",
+				"key":  "passed-" + id + "-${{ needs.changes.outputs." + area + "-inputs }}",
+			}, steps[1].With)
+			assert.Equal(t, "${{ steps.inputs.outputs."+area+" }}", ci.Jobs["changes"].Outputs[area+"-inputs"])
+		}},
+		{name: "Edge: the pass is recorded last, after every other step succeeded", check: func(t *testing.T, _, _ string, steps []workflowStep) {
+			last := steps[len(steps)-1]
+			assert.Equal(t, "touch .ci-passed", last.Run)
+			assert.Equal(t, miss, last.If)
+			for _, step := range steps {
+				assert.Nilf(t, step.ContinueOnError, "step %s%s", step.Uses, step.Run)
+			}
+		}},
+		{name: "Edge: only the listed steps run again on a reused pass", check: func(t *testing.T, id, _ string, steps []workflowStep) {
+			for _, step := range steps[2:] {
+				action := step.Uses + step.Run
+				always := slices.ContainsFunc(alwaysRuns[id], func(part string) bool { return strings.Contains(action, part) })
+				if always {
+					assert.Emptyf(t, step.If, "step %s", action)
+					continue
+				}
+				assert.Truef(t, step.If == miss || step.If == "always() && "+miss, "step %s runs on a reused pass", action)
+			}
+		}},
+	}
+
+	for _, tc := range tests {
+		for id, area := range suites {
+			t.Run(tc.name+" ("+id+")", func(t *testing.T) {
+				steps := ci.Jobs[id].Steps
+				require.Greater(t, len(steps), 3)
+				tc.check(t, id, area, steps)
+			})
+		}
 	}
 }
