@@ -176,7 +176,7 @@ addCommentToJiraIssue(cloudId, issueKey, comment)
 [What the owner's "ok" will approve: each question with its answer, the chosen mockup of any screen, and what will change for each new dependency or change to persisted data (a wider accepted range included), authentication, billing or deployment]
 ```
 
-Fill all six sections. `Want` and `Proof` come from the user: when the request does not give them, ask before creating the card. Read the code first, then ask every question and show the mockups of any screen at once. A section with nothing to say states "None". Record the owner's "ok" as a comment with its date.
+Fill all six sections. Read the code first. Draft whatever `Want` and `Proof` the request lacks, for the user to confirm, and ask every question and show the mockups of any screen at once. A section with nothing to say states "None". Record the owner's "ok" as a comment with its date.
 
 ## Best Practices
 
