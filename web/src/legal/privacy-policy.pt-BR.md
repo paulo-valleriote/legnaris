@@ -63,7 +63,7 @@ As requisições usam o roteamento padrão da OpenRouter, com alternativas entre
 
 Só iniciamos uma geração ou uma sugestão de nível depois que você dá seu consentimento específico e destacado no app. Você pode retirar seu consentimento a qualquer momento, na tela Conta (/account) ou pela API em DELETE /me/llm-consent. A retirada:
 
-- apaga os dados de geração e de nível que a Legnaris ainda mantém sobre você (uma contagem dos seus pedidos de nível do dia fica até expirar), e
+- apaga os dados de geração e de nível que a Legnaris ainda mantém sobre você (uma contagem diária das suas gerações e pedidos de nível fica até expirar), e
 - interrompe qualquer nova transferência dos seus dados à OpenRouter e aos provedores do modelo.
 
 A retirada não apaga o conteúdo já presente na sua Ficha. Você pode apagar esse conteúdo na própria Ficha. A retirada não afeta o restante da sua conta. Você pode dar o consentimento novamente a qualquer momento.
@@ -77,7 +77,7 @@ A retirada não apaga o conteúdo já presente na sua Ficha. Você pode apagar e
 - **Logs técnicos de requisições:** até 31 dias.
 - **Notificações de pagamento da Stripe:** 90 dias.
 - **Registros de assinatura:** enquanto sua conta existir e por 5 anos após você excluí-la, para cumprir obrigações fiscais e contábeis.
-- **Dados de geração com IA e de nível:** até 24 horas; a contagem diária de pedidos de nível, até 48 horas. O conteúdo gerado que você mantém na sua própria Ficha permanece lá até você apagá-lo.
+- **Dados de geração com IA e de nível:** até 24 horas; a contagem diária de gerações e de pedidos de nível, até 48 horas. O conteúdo gerado que você mantém na sua própria Ficha permanece lá até você apagá-lo.
 - **Nos operadores:** a Stripe, a Resend, a OpenRouter e os provedores do modelo mantêm dados conforme os termos próprios deles. A Stripe pode manter registros de pagamento pelo prazo que a lei exigir.
 
 ## 8. Exclusão da conta

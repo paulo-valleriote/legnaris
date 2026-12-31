@@ -63,7 +63,7 @@ Requests use OpenRouter's default routing, with fallbacks between providers. Rou
 
 We start a generation or a level-up suggestion only after you give your specific and separate consent in the app. You can withdraw your consent at any time, in the Account screen (/account) or through DELETE /me/llm-consent. Withdrawing:
 
-- deletes the generation and level-up data that Legnaris still holds for you (a count of your level-up requests of the day stays until it expires), and
+- deletes the generation and level-up data that Legnaris still holds for you (a daily count of your generations and level-up requests stays until it expires), and
 - stops any further transfer of your data to OpenRouter and the model providers.
 
 Withdrawing does not delete content already on your Sheet. You can delete that content from the Sheet. Withdrawing does not affect the rest of your account. You can give consent again at any time.
@@ -77,7 +77,7 @@ Withdrawing does not delete content already on your Sheet. You can delete that c
 - **Technical request logs:** up to 31 days.
 - **Payment notifications from Stripe:** 90 days.
 - **Subscription records:** while your account exists and for 5 years after you delete it, to meet tax and accounting obligations.
-- **AI generation and level-up data:** up to 24 hours; the daily count of level-up requests, up to 48 hours. Generated content that you keep on your own Sheet stays there until you delete it.
+- **AI generation and level-up data:** up to 24 hours; the daily count of generations and level-up requests, up to 48 hours. Generated content that you keep on your own Sheet stays there until you delete it.
 - **At the processors:** Stripe, Resend, OpenRouter and the model providers keep data under their own terms. Stripe may keep payment records for as long as the law requires.
 
 ## 8. Deleting your account
