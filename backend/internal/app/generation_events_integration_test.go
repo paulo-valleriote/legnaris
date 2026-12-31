@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"legnaris/backend/internal/events"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/quota"
@@ -86,4 +87,21 @@ func TestIntegration_GenerationQuotaExhaustedPublishesEvent(t *testing.T) {
 	var data map[string]any
 	require.NoError(t, json.Unmarshal(raw, &data))
 	assert.Equal(t, map[string]any{"quota_kind": "generation_daily", "day": day}, data)
+}
+
+func TestIntegration_ConsentRevokeRemovesLevelUps(t *testing.T) {
+	h, mdb, _ := newIntegrationStackWithPublisher(t, nil, &appEventSink{})
+	token, userID := newAuthUser(t, h, mdb, "level-up-revoke@example.com", "levelrevoke")
+	ctx := context.Background()
+
+	jobs := mdb.Collection(assistant.JobsCollection)
+	_, err := jobs.InsertOne(ctx, bson.M{"_id": "level-up-1", "user_id": userID, "status": "queued", "day_utc": "2026-11-14"})
+	require.NoError(t, err)
+
+	rec := doAuthRequest(t, h, token, http.MethodDelete, "/llm-consent", "")
+	require.Equal(t, http.StatusNoContent, rec.Code, rec.Body.String())
+
+	left, err := jobs.CountDocuments(ctx, bson.M{"user_id": userID})
+	require.NoError(t, err)
+	assert.Zero(t, left, "Happy path: withdrawing consent removes the stored level-ups")
 }

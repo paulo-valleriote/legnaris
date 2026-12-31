@@ -5,6 +5,7 @@ import (
 	"testing"
 	"time"
 
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/llmconsent/mocks"
 	"legnaris/backend/shared/db"
@@ -302,6 +303,7 @@ func TestService_RevokeAgainstReplicaSet(t *testing.T) {
 				mocks.NewMockPlanSource(t),
 				llmconsent.NewGenerationStore(mdb),
 				refunder,
+				assistant.NewMongoStore(mdb),
 				db.NewTransactor(mdb.Client(), nil),
 				time.Now,
 			)

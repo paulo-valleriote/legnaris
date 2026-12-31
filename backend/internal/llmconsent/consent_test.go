@@ -97,7 +97,7 @@ func TestService_Grant(t *testing.T) {
 			if tc.wantStore {
 				consents.EXPECT().Grant(mock.Anything, "user-1", tc.version, fixedNow).Return(tc.storeErr).Once()
 			}
-			svc := llmconsent.NewService(consents, plans, mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockTransactor(t), func() time.Time { return fixedNow })
+			svc := llmconsent.NewService(consents, plans, mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), func() time.Time { return fixedNow })
 
 			err := svc.Grant(context.Background(), "user-1", tc.version)
 
@@ -124,6 +124,7 @@ func TestService_Revoke(t *testing.T) {
 		open        []llmconsent.OpenGeneration
 		refundErr   error
 		deleteErr   error
+		levelUpErr  error
 		deleted     int64
 		wantRefunds []llmconsent.OpenGeneration
 		wantDelete  bool
@@ -148,6 +149,7 @@ func TestService_Revoke(t *testing.T) {
 			name: "Error: delete failure is returned", open: []llmconsent.OpenGeneration{queued},
 			deleteErr: errStore, wantRefunds: []llmconsent.OpenGeneration{queued}, wantDelete: true, wantErr: true, wantErrIs: errStore,
 		},
+		{name: "Error: a level-up removal failure rolls back the revoke", levelUpErr: errStore, wantDelete: true, wantErr: true, wantErrIs: errStore},
 	}
 
 	for _, tc := range tests {
@@ -156,6 +158,7 @@ func TestService_Revoke(t *testing.T) {
 			generations := mocks.NewMockGenerationStore(t)
 			refunder := mocks.NewMockQuotaRefunder(t)
 			tx := mocks.NewMockTransactor(t)
+			levelUps := mocks.NewMockLevelUpRemover(t)
 
 			tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(
 				func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) },
@@ -170,8 +173,11 @@ func TestService_Revoke(t *testing.T) {
 			if tc.wantDelete {
 				generations.EXPECT().DeleteByUserID(mock.Anything, "user-1").Return(tc.deleted, tc.deleteErr).Once()
 			}
+			if tc.wantDelete && tc.deleteErr == nil {
+				levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(tc.levelUpErr).Once()
+			}
 
-			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), generations, refunder, tx, time.Now)
+			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), generations, refunder, levelUps, tx, time.Now)
 			err := svc.Revoke(context.Background(), "user-1")
 
 			if !tc.wantErr {
@@ -204,7 +210,7 @@ func TestService_Gate(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			consents := mocks.NewMockConsentStore(t)
 			consents.EXPECT().Fetch(mock.Anything, "user-1").Return(tc.record, tc.fetchErr).Once()
-			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockTransactor(t), time.Now)
+			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
 
 			err := svc.Gate(context.Background(), "user-1")
 

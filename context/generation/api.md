@@ -51,7 +51,7 @@ the exact timings and the missing `latency_ms` on sweeper failures.
 
 ### Level-up assistant storage (LGN-749)
 
-No route or worker uses it yet. `level_ups` holds one job per request (UUID v7 id, `user_id`, `sheet_id`, `sheet_version`, `locale`, `request`, `status`, `active_user_id`, `day_utc`, `created_at`, `expires_at`), with one open job per user and removal 24 h after creation. `level_up_usage` counts per user and UTC day the `requests` (at most 5, refundable) and the `starts` (at most 10, never refunded), so repeated failures cannot spend without end. `level_up_cap` is the global daily counter, separate from `generation_cap` and never refunded. Account deletion and consent withdrawal do not remove these rows yet.
+No route or worker uses it yet. `level_ups` holds one job per request (UUID v7 id, `user_id`, `sheet_id`, `sheet_version`, `locale`, `request`, `status`, `active_user_id`, `day_utc`, `created_at`, `expires_at`), with one open job per user and removal 24 h after creation. `level_up_usage` counts per user and UTC day the `requests` (at most 5, refundable) and the `starts` (at most 10, never refunded), so repeated failures cannot spend without end. `level_up_cap` is the global daily counter, separate from `generation_cap` and never refunded. Account deletion removes the user's jobs and usage rows. Consent withdrawal removes the jobs in the revoke transaction and refunds the request of the open one; the usage rows stay until they expire, so granting again does not reset the day's limits.
 
 ### Quotas
 
