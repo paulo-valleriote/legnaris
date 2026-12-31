@@ -320,3 +320,68 @@ func TestService_RevokeAgainstReplicaSet(t *testing.T) {
 		})
 	}
 }
+
+type abortingTransactor struct {
+	inner llmconsent.Transactor
+}
+
+func (a abortingTransactor) WithTransaction(ctx context.Context, fn func(ctx context.Context) error) error {
+	return a.inner.WithTransaction(ctx, func(txCtx context.Context) error {
+		if err := fn(txCtx); err != nil {
+			return err
+		}
+		return errStore
+	})
+}
+
+func TestService_RevokeLevelUpsInTransaction(t *testing.T) {
+	tests := []struct {
+		name         string
+		abort        bool
+		wantJobs     int64
+		wantRequests int
+		wantVersion  string
+	}{
+		{name: "Error: a revoke that does not commit keeps the job, the request and the consent", abort: true, wantJobs: 1, wantRequests: 1, wantVersion: llmconsent.Version},
+		{name: "Happy path: revoke removes the open job and refunds its request", wantJobs: 0, wantRequests: 0},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mdb := dbtest.Database(t)
+			ctx := context.Background()
+			seedUser(t, mdb.Collection("users"), "user-1", nil)
+			consents := llmconsent.NewConsentStore(mdb)
+			require.NoError(t, consents.Grant(ctx, "user-1", llmconsent.Version, time.Now()))
+			levelUps := assistant.NewMongoStore(mdb)
+			_, err := levelUps.ReserveDaily(ctx, "user-1", "2026-11-14", time.Now().Add(time.Hour))
+			require.NoError(t, err)
+			require.NoError(t, levelUps.Insert(ctx, assistant.Job{ID: "job-1", UserID: "user-1", Status: assistant.StatusQueued, DayUTC: "2026-11-14"}))
+
+			var tx llmconsent.Transactor = db.NewTransactor(mdb.Client(), nil)
+			if tc.abort {
+				tx = abortingTransactor{inner: tx}
+			}
+			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), llmconsent.NewGenerationStore(mdb), &recordingRefunder{}, levelUps, tx, time.Now)
+
+			err = svc.Revoke(ctx, "user-1")
+			if tc.abort {
+				require.ErrorIs(t, err, errStore)
+			} else {
+				require.NoError(t, err)
+			}
+
+			jobs, err := mdb.Collection(assistant.JobsCollection).CountDocuments(ctx, bson.M{"user_id": "user-1"})
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantJobs, jobs)
+			var usage struct {
+				Requests int `bson:"requests"`
+			}
+			require.NoError(t, mdb.Collection(assistant.UsageCollection).FindOne(ctx, bson.M{"user_id": "user-1"}).Decode(&usage))
+			assert.Equal(t, tc.wantRequests, usage.Requests)
+			record, err := consents.Fetch(ctx, "user-1")
+			require.NoError(t, err)
+			assert.Equal(t, tc.wantVersion, record.Version)
+		})
+	}
+}
