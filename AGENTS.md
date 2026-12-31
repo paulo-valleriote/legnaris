@@ -11,14 +11,14 @@
 
 ## Stop and ask
 
-The "ok" approves only what the card's **Decisions** list. Naming one of these elsewhere is not approval; list what changes:
+The "ok" approves only what the card's **Decisions** list on that date. Naming one of these elsewhere is not approval; list what changes:
 
 - a new dependency
 - persisted data, including accepted values (range, length, allowed set) without shape change or migration
 - authentication or billing
 - deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
 
-After the "ok", do not ask the owner. On an unanswered question, an unlisted change above or a repeated failure, stop: save the work, note it on the card, report it blocked.
+After the "ok", do not ask the owner. On an unanswered question, an unlisted change or label, or a repeated failure, stop: save the work, comment why, label the card `blocked` and report it.
 
 - Fix a red check in the code it checks. Change a test, lint rule or allow-list only when intended behaviour changes, never to get a pass, and say so in the pull request.
 - Only the owner applies `no-tests:refactor` and `no-context-change`: say why one fits, in **Decisions**.
