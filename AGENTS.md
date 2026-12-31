@@ -2,7 +2,7 @@
 
 ## Work flow
 
-1. **Card** — every change starts from an `LGN` Jira card. Read the code, write it with `jira-assistant`, and ask everything and show screen mockups (phone, desktop) at once. No work before the owner's "ok", dated on the card; then set In Progress.
+1. **Card** — every change starts from an `LGN` Jira card. Read the code, write it with `jira-assistant`, ask everything, show screen mockups (phone, desktop) at once. No work before the owner's "ok", dated on the card; then set In Progress.
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
@@ -18,7 +18,7 @@ The "ok" approves only what the card's **Decisions** list on that date. Naming o
 - authentication or billing
 - deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
 
-After the "ok", do not ask the owner. On an unanswered question, an unlisted change or label, or a repeated failure, stop: save the work, comment why, label the card `blocked` until a new "ok", and report it.
+After the "ok", do not ask the owner. On an unanswered question, an unlisted change or label, or repeated failure, stop: save work, add the question to **Decisions** as pending, label the card `blocked` until a new "ok", and report.
 
 - Fix a red check in the code it checks. Change a test, lint rule or allow-list only when intended behaviour changes, never to get a pass, and say so in the pull request.
 - Only the owner applies `no-tests:refactor` and `no-context-change`: say why one fits, in **Decisions**.
