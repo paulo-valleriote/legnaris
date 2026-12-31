@@ -20,8 +20,11 @@ const apiFileLimit = 3000
 const maxSensitive = 30
 
 var guardedTests = []string{
-	"web/src/test/account_", "web/src/test/api_models_step_up", "web/src/test/eslint_",
-	"web/src/test/nginx_conf", "web/src/test/security_headers", "web/src/test/trusted_types_sink",
+	"web/src/test/account_", "web/src/test/api_fixtures_secrets", "web/src/test/api_models_step_up",
+	"web/src/test/api_no_copy", "web/src/test/api_no_logging", "web/src/test/engine_xss", "web/src/test/eslint_",
+	"web/src/test/nginx_conf", "web/src/test/no_inline_assets", "web/src/test/security_headers",
+	"web/src/test/self_hosted_assets", "web/src/test/sw_cache_rules", "web/src/test/test_layout_guard",
+	"web/src/test/trusted_types_sink", "web/src/test/web_image_sources",
 }
 
 const recordedSizes = "context/size-allowlist.txt"
@@ -60,7 +63,7 @@ var guardedNames = []string{
 }
 
 func Assess(files []File) (string, []string) {
-	var high, lostTests, code []string
+	var high, lostSensitive, lostTests, code []string
 	switch {
 	case len(files) == 0:
 		high = append(high, "no changed file was listed")
@@ -71,10 +74,10 @@ func Assess(files []File) (string, []string) {
 		paths := slices.DeleteFunc([]string{f.Filename, f.PreviousFilename}, func(p string) bool { return p == "" })
 		lost := lostTest(f)
 		switch i := slices.IndexFunc(paths, sensitive); {
+		case lost != "" && (i >= 0 || slices.ContainsFunc(paths, testsGuardedFile)):
+			lostSensitive = append(lostSensitive, lost+" in a sensitive area")
 		case i >= 0:
 			high = append(high, paths[i]+" is in a sensitive area")
-		case lost != "" && slices.ContainsFunc(paths, testsGuardedFile):
-			high = append(high, lost+" of a sensitive file")
 		case lost != "":
 			lostTests = append(lostTests, lost)
 		case slices.ContainsFunc(paths, func(p string) bool { return !styleOrDocument(p) }):
@@ -85,12 +88,12 @@ func Assess(files []File) (string, []string) {
 	if hidden := len(high) - maxSensitive; hidden > 0 {
 		reasons = append(high[:maxSensitive:maxSensitive], fmt.Sprintf("and %d more sensitive files", hidden))
 	}
-	reasons = append(reasons, lostTests...)
+	reasons = slices.Concat(reasons, lostSensitive, lostTests)
 	if len(code) > 0 {
 		reasons = append(reasons, fmt.Sprintf("%d changed files are ordinary code, the first is %s", len(code), code[0]))
 	}
 	switch {
-	case len(high) > 0:
+	case len(high)+len(lostSensitive) > 0:
 		return High, reasons
 	case len(reasons) > 0:
 		return Medium, reasons

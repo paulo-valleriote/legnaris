@@ -117,11 +117,11 @@ func TestRiskLabelStep(t *testing.T) {
 		comment  string
 	}{
 		{name: "Edge: a failed classifier changes nothing", level: "exit 1"},
-		{name: "Edge: an unknown level leaves high", level: "risk:none", passes: true, comment: "--method POST COMMENTS"},
-		{name: "Edge: the earlier comment is edited", level: "risk:high", comments: "echo 7; echo 8", passes: true, comment: "--method PATCH REPO/issues/comments/7 "},
+		{name: "Edge: an unknown level leaves high", level: "risk:none", passes: true, comment: "--method POST COMMENTS -F body=@"},
+		{name: "Edge: the earlier comment is edited", level: "risk:high", comments: "echo 7; echo 8", passes: true, comment: "--method PATCH REPO/issues/comments/7 -F body=@"},
 		{name: "Edge: a failed comment lookup leaves high", level: "risk:low", comments: "exit 1"},
-		{name: "Happy path: medium replaces high", level: "risk:medium", passes: true, label: "risk:medium", comment: "--method POST COMMENTS"},
-		{name: "Happy path: low replaces high", level: "risk:low", passes: true, label: "risk:low", comment: "--method POST COMMENTS"},
+		{name: "Happy path: medium replaces high", level: "risk:medium", passes: true, label: "risk:medium", comment: "--method POST COMMENTS -F body=@"},
+		{name: "Happy path: low replaces high", level: "risk:low", passes: true, label: "risk:low", comment: "--method POST COMMENTS -F body=@"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
