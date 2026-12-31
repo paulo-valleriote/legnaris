@@ -14,11 +14,9 @@ import (
 
 const (
 	maxLineBytes   = 4 << 20
-	maxReasons     = 100
+	maxReasons     = 150
 	maxReasonRunes = 300
 )
-
-const commentMarker = "<!-- risk-label -->"
 
 func main() {
 	os.Exit(run(os.Stdin, os.Stdout, os.Stderr))
@@ -40,7 +38,7 @@ func comment(label string, reasons []string) string {
 		reasons = []string{"every changed file is a style or a document"}
 	}
 	var b strings.Builder
-	b.WriteString(commentMarker + "\n**" + label + "**\n\n```text\n")
+	b.WriteString(risk.CommentMarker + "\n**" + label + "**\n\n```text\n")
 	for _, reason := range reasons[:min(len(reasons), maxReasons)] {
 		b.WriteString("- " + printable(reason) + "\n")
 	}

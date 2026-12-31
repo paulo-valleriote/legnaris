@@ -13,7 +13,16 @@ const (
 	Low    = "risk:low"
 )
 
+const CommentMarker = "<!-- risk-label -->"
+
 const apiFileLimit = 3000
+
+const maxSensitive = 30
+
+var guardedTests = []string{
+	"web/src/test/account_", "web/src/test/api_models_step_up", "web/src/test/eslint_",
+	"web/src/test/nginx_conf", "web/src/test/security_headers", "web/src/test/trusted_types_sink",
+}
 
 const recordedSizes = "context/size-allowlist.txt"
 
@@ -72,7 +81,11 @@ func Assess(files []File) (string, []string) {
 			code = append(code, f.Filename)
 		}
 	}
-	reasons := slices.Concat(high, lostTests)
+	reasons := high
+	if hidden := len(high) - maxSensitive; hidden > 0 {
+		reasons = append(high[:maxSensitive:maxSensitive], fmt.Sprintf("and %d more sensitive files", hidden))
+	}
+	reasons = append(reasons, lostTests...)
 	if len(code) > 0 {
 		reasons = append(reasons, fmt.Sprintf("%d changed files are ordinary code, the first is %s", len(code), code[0]))
 	}
@@ -101,6 +114,9 @@ func lostTest(f File) string {
 }
 
 func testsGuardedFile(p string) bool {
+	if slices.ContainsFunc(guardedTests, func(prefix string) bool { return strings.HasPrefix(p, prefix) }) {
+		return true
+	}
 	return strings.HasSuffix(p, "_test.go") && slices.ContainsFunc(guardedTrees, func(guarded string) bool {
 		stem, isGoFile := strings.CutSuffix(guarded, ".go")
 		return isGoFile && strings.HasPrefix(p, stem+"_")

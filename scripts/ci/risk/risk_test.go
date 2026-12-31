@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 
 	"legnaris/scripts/ci/risk"
 )
@@ -78,6 +79,8 @@ func TestAssess(t *testing.T) {
 		{"Edge: renamed test in a sensitive area", []risk.File{{Filename: "backend/internal/billing/b_test.go", PreviousFilename: "backend/internal/billing/a_test.go", Status: "renamed"}}, risk.High},
 		{"Edge: removed test lines of a guarded file", []risk.File{{Filename: "backend/internal/sheet/service_patch_test.go", Deletions: 1}}, risk.High},
 		{"Edge: removed test file of a guarded file", []risk.File{{Filename: "backend/internal/campaign/rules_test.go", Status: "removed"}}, risk.High},
+		{"Edge: removed test lines of guarded web code", []risk.File{{Filename: "web/src/test/api_models_step_up.test.ts", Deletions: 1}}, risk.High},
+		{"Edge: removed web check", []risk.File{{Filename: "web/src/test/eslint_network_seam.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: added test lines of a guarded file", []risk.File{{Filename: "backend/internal/sheet/service_test.go", Status: "modified"}}, risk.Medium},
 		{"Edge: removed test lines", []risk.File{{Filename: "backend/internal/dice/a_test.go", Deletions: 1}}, risk.Medium},
 		{"Edge: removed test data", []risk.File{{Filename: "testdata/dice/vectors.json", Deletions: 2}}, risk.Medium},
@@ -120,4 +123,17 @@ func TestAssessReasons(t *testing.T) {
 		"backend/internal/dice/a_test.go removes 2 test lines",
 		"2 changed files are ordinary code, the first is backend/internal/dice/a.go",
 	}, reasons, "Happy path: high first, then lost tests, then code")
+}
+
+func TestAssessKeepsLostTestsInALongList(t *testing.T) {
+	files := []risk.File{{Filename: "backend/internal/dice/a_test.go", Deletions: 1}}
+	for range 200 {
+		files = append(files, risk.File{Filename: "deploy/a.yml"})
+	}
+
+	_, reasons := risk.Assess(files)
+
+	require.Len(t, reasons, 32, "Edge: sensitive files are cut before lost tests")
+	assert.Equal(t, "and 170 more sensitive files", reasons[30])
+	assert.Equal(t, "backend/internal/dice/a_test.go removes 1 test lines", reasons[31])
 }

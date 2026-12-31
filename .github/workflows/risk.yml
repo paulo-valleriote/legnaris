@@ -26,6 +26,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+      COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+      REPO: repos/${{ github.repository }}
     steps:
       - name: Assume high until classified
         run: |
@@ -36,6 +38,11 @@ jobs:
               gh api --method DELETE "$LABELS/$level" --silent
             fi
           done
+          gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- risk-label -->"))) | .id' > "$RUNNER_TEMP/ids"
+          id=$(head -n 1 "$RUNNER_TEMP/ids")
+          if [[ -n "$id" ]]; then
+            gh api --method PATCH "$REPO/issues/comments/$id" -f $'body=<!-- risk-label -->\n**risk:high**\n\nNot classified yet.' --silent
+          fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
@@ -45,8 +52,6 @@ jobs:
           cache: false
       - name: Label from the changed files and comment the reasons
         env:
-          REPO: repos/${{ github.repository }}
-          COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
           FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
         run: |
           gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json' > "$RUNNER_TEMP/files"
@@ -54,14 +59,14 @@ jobs:
           tail -n +2 "$RUNNER_TEMP/risk" > "$RUNNER_TEMP/comment"
           cat "$RUNNER_TEMP/comment" >> "$GITHUB_STEP_SUMMARY"
           level=$(head -n 1 "$RUNNER_TEMP/risk")
-          if [[ "$level" == "risk:low" || "$level" == "risk:medium" ]]; then
-            gh api --method POST "$LABELS" -f "labels[]=$level" --silent
-            gh api --method DELETE "$LABELS/risk:high" --silent
-          fi
           gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- risk-label -->"))) | .id' > "$RUNNER_TEMP/ids"
           id=$(head -n 1 "$RUNNER_TEMP/ids")
           if [[ -n "$id" ]]; then
             gh api --method PATCH "$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment" --silent
           else
             gh api --method POST "$COMMENTS" -F "body=@$RUNNER_TEMP/comment" --silent
+          fi
+          if [[ "$level" == "risk:low" || "$level" == "risk:medium" ]]; then
+            gh api --method POST "$LABELS" -f "labels[]=$level" --silent
+            gh api --method DELETE "$LABELS/risk:high" --silent
           fi
