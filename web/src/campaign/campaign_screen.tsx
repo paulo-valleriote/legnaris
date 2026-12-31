@@ -31,6 +31,7 @@ import {
   canDeleteCampaign,
   canLinkCharacter,
   hasLinkedCharacter,
+  hasNoPlayers,
   isDeleting,
   isSelf,
 } from './campaign_view';
@@ -313,7 +314,9 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
       ) : null}
       {actionError ? <ErrorState message={actionError} /> : null}
 
-      {campaign.viewerRole === 'gm' && inviteOpen ? <InvitePanel campaign={campaign} /> : null}
+      {campaign.viewerRole === 'gm' && inviteOpen && !hasNoPlayers(campaign) ? (
+        <InvitePanel campaign={campaign} />
+      ) : null}
 
       {canDeleteCampaign(campaign) && settingsOpen ? (
         <CampaignSettings
@@ -356,7 +359,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
           </div>
         </>
       ) : (
-        <>
+        <div className="lg-campaign__gm">
           <PartyStrip
             campaign={campaign}
             pending={memberCommand.isPending}
@@ -373,6 +376,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
             pending={unlinkNpc.isPending || setRevealed.isPending}
             disabled={deleting}
             failed={npcError !== undefined}
+            alone={hasNoPlayers(campaign)}
             onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
             onToggle={(link) => {
               setNpcError(undefined);
@@ -396,7 +400,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
               onClose={() => setNewNpcOpen(false)}
             />
           ) : null}
-        </>
+        </div>
       )}
 
       <Dialog

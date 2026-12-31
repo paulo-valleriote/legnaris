@@ -138,6 +138,12 @@ no display-scale heading.
   or `Hide` outlined and `⋯` for Unlink on the viewer's own, and a dashed `New NPC/enemy` button
   that opens one dialog to create or link. Section headings are `--lg-type-20` with a muted tabular
   count beside them.
+  A first step not yet done is one surface card in the place of its section: `Invite players` while
+  the owner is the only member (accent top edge, share link, primary `Copy link`, invite code; no
+  header button), and `Add an NPC or enemy` while none is linked. With both pending the two sit side
+  by side from `48rem`, `New NPC/enemy` outlined; alone, the NPC card takes the accent edge and a
+  primary button at the trailing edge. `Campaign settings` opens with the invite code and `Make a new
+  invite code`.
   For a player the page is one column: `Your character` first, a bordered surface block with an
   accent top edge holding either the link form and create button, or the name at `--lg-type-30`
   with `Open sheet` primary and `Change character` outlined; then two bordered boxes, side by side
