@@ -76,7 +76,7 @@ render through `GroupTitle`, at h2 by default and h3 under the `/demo` page's h2
 (`PresetProvider` `groupHeadingLevel`). The temporary hit
 points value and each ability score keep at least a 40px hit area (44px on a coarse pointer).
 
-The 5E Character header names `rollMode` as its `trailing` piece: the adapter draws that piece at
+The 5E Character header names `rollMode` as its `trailing` piece: in `Header` (the review and the demo; the owner's sheet differs, see LGN-759 below) the adapter draws that piece at
 the far end of the identity header (wrapping under the name on a phone) as a pill segmented
 control, and leaves it out of the body sections. Its `narrowLayout` opens on hit points, the death-save and hit-dice pips and the conditions, then the
 vitals, the three setup disclosures, identity and the rest, so the phone's first screen carries the

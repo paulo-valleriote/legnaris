@@ -125,9 +125,9 @@ export function PlayIdentity({ namePath, identity, level = 1 }: PlayIdentityProp
         {name}
       </Heading>
     );
-  } else if (!narrow && !editing) {
+  } else if (narrow ? name !== sheet.name : !editing) {
     title = (
-      <p className="lg-compose-identity__name" aria-hidden="true">
+      <p className="lg-compose-identity__name" aria-hidden={narrow ? undefined : true}>
         {name}
       </p>
     );

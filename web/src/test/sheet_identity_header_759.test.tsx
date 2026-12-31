@@ -176,4 +176,42 @@ describe('the grouped panels on a phone (LGN-759)', () => {
     expect(within(dialog).getAllByRole('textbox')).toHaveLength(6);
     expect(field(dialog, 'Wisdom')).toHaveFocus();
   });
+
+  it('Happy path: Done applies the typed level and score as numbers', async () => {
+    const user = await open({ width: PHONE });
+    await startEditing();
+    await user.click(summaryButton());
+    const identity = panel('preset.identity.panel');
+    await user.clear(field(identity, 'Level'));
+    await user.type(field(identity, 'Level'), '6');
+    await user.click(done(identity));
+
+    const strength = () =>
+      document.querySelector<HTMLElement>('[data-edit-path="abilities.strength.score"]')!;
+    await user.click(strength());
+    const scores = panel('preset.abilities.panel');
+    await user.clear(field(scores, 'Strength'));
+    await user.type(field(scores, 'Strength'), '17');
+    await user.click(done(scores));
+
+    expect(strength()).toHaveTextContent('17');
+    expect(
+      screen.getByRole('button', {
+        name: messageWith('preset.identity.edit', { summary: 'Level 6 · Human Ranger (Hunter)' }),
+      }),
+    ).toBeInTheDocument();
+  });
+
+  it('Edge: an unsaved name shows in the phone header, since the top bar keeps the saved one', async () => {
+    const user = await open({ width: PHONE });
+    await startEditing();
+    expect(document.querySelector('.lg-compose-identity__name')).toBeNull();
+
+    await user.click(summaryButton());
+    const dialog = panel('preset.identity.panel');
+    await user.clear(field(dialog, 'Name'));
+    await user.type(field(dialog, 'Name'), 'Strider{Enter}');
+
+    expect(document.querySelector('.lg-compose-identity__name')).toHaveTextContent('Strider');
+  });
 });
