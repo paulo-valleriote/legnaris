@@ -248,6 +248,7 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
+| `orca.yaml`, `scripts/orca-setup.sh` | Setup of a new Orca worktree: git hooks and web dependencies, before the agent starts. |
 | `scripts/capture-flow.sh`, `web/e2e/capture/` | Flow recordings, never in CI. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration, health, metrics, HTTP and realtime limits, CORS (allows `X-Step-Up-Token`, exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IPs, Ollama client and background clean-up. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |

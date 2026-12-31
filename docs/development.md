@@ -34,6 +34,12 @@ development-only secrets (`JWT_SECRET`, `EMAIL_CODE_SECRET`); values from the
 environment or from the root `.env` take precedence. Never reuse those
 fallbacks outside development. For the API alone, copy [`.env.example`](../.env.example).
 
+A worktree created by Orca runs [`scripts/orca-setup.sh`](../scripts/orca-setup.sh)
+through `orca.yaml`, which does both steps, and starts the agent after it.
+Approve the script for this repository in Orca once; until then Orca skips it.
+A failed install shows in the setup terminal and leaves no `web/node_modules`,
+so the session check still reports it. Run the script again after fixing it.
+
 ## Run
 
 ### `make dev`
