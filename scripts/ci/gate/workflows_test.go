@@ -312,6 +312,16 @@ func TestSuiteReuse(t *testing.T) {
 		}},
 	}
 
+	t.Run("Edge: the hash covers the whole tracked index", func(t *testing.T) {
+		var runs []string
+		for _, step := range ci.Jobs["changes"].Steps {
+			if step.ID == "inputs" {
+				runs = append(runs, step.Run)
+			}
+		}
+		assert.Equal(t, []string{`git ls-files -s -z | go run ./scripts/ci/cmd/input-hash >> "$GITHUB_OUTPUT"`}, runs)
+	})
+
 	for _, tc := range tests {
 		for id, area := range suites {
 			t.Run(tc.name+" ("+id+")", func(t *testing.T) {
