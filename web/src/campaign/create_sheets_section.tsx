@@ -11,13 +11,13 @@ export interface CreateTarget {
   readonly kinds: readonly SheetKind[];
 }
 
-interface EligibleTemplate {
+export interface EligibleTemplate {
   readonly templateId: string;
   readonly name: string;
   readonly kinds: readonly SheetKind[];
 }
 
-function useEligibleTemplates(
+export function useEligibleTemplates(
   templateIds: readonly string[],
   role: Campaign['viewerRole'],
 ): EligibleTemplate[] {
@@ -37,25 +37,21 @@ function useEligibleTemplates(
 
 export function CreateSheetsSection({
   campaign,
-  viewerRole,
   onOpen,
 }: {
   campaign: Campaign;
-  viewerRole: Campaign['viewerRole'];
   onOpen: (target: CreateTarget) => void;
 }) {
-  const eligible = useEligibleTemplates(campaign.templateIds, viewerRole);
-  const gm = viewerRole === 'gm';
+  const eligible = useEligibleTemplates(campaign.templateIds, 'gm');
   if (eligible.length === 0) {
     return null;
   }
-  const headingId = gm ? 'campaign-create-npc-heading' : 'campaign-create-character-heading';
 
   return (
-    <section className="lg-campaign__section" aria-labelledby={headingId}>
+    <section className="lg-campaign__section" aria-labelledby="campaign-create-npc-heading">
       <SectionHeading
-        id={headingId}
-        label={message(gm ? 'campaign.createNpcHeading' : 'campaign.createCharacterHeading')}
+        id="campaign-create-npc-heading"
+        label={message('campaign.createNpcHeading')}
       />
       <ul className="lg-campaign__create-list">
         {eligible.map((template) => {
@@ -65,8 +61,8 @@ export function CreateSheetsSection({
               <span className="lg-campaign__create-name">{name}</span>
               <Button
                 variant="outline"
-                label={message(gm ? 'campaign.newNpc' : 'campaign.newCharacter')}
-                name={messageWith(gm ? 'campaign.newNpcFor' : 'campaign.newCharacterFor', { name })}
+                label={message('campaign.newNpc')}
+                name={messageWith('campaign.newNpcFor', { name })}
                 onClick={() => onOpen({ templateId: template.templateId, kinds: template.kinds })}
               />
             </li>

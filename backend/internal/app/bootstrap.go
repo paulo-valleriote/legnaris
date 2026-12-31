@@ -20,6 +20,7 @@ import (
 	eventsoutbox "legnaris/backend/internal/events/outbox"
 	"legnaris/backend/internal/feedback"
 	"legnaris/backend/internal/generation"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/platform/clientip"
 	"legnaris/backend/internal/platform/health"
@@ -285,6 +286,7 @@ func NewModules(
 		user.NewPlanSource(userRepository),
 		llmconsent.NewGenerationStore(mdb),
 		generationQuotaRefunder{quota: quotaService},
+		assistant.NewMongoStore(mdb),
 		db.NewTransactor(database.Client, nil),
 		time.Now,
 	)

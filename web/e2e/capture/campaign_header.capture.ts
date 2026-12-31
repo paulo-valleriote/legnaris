@@ -84,7 +84,7 @@ test('the campaign header for the owner, a game master and a player', async ({
   const open = async (as: typeof viewer) => {
     viewer = as;
     await page.goto(`/campaigns/${CAMPAIGN_ID}`);
-    await expect(page.getByText('tomas', { exact: false }).first()).toBeVisible();
+    await expect(page.getByText(as === 'player' ? 'rui' : 'tomas').first()).toBeVisible();
   };
 
   await open('owner');

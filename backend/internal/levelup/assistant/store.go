@@ -14,10 +14,11 @@ import (
 )
 
 const (
-	jobsCollection  = "level_ups"
-	usageCollection = "level_up_usage"
+	JobsCollection  = "level_ups"
+	UsageCollection = "level_up_usage"
 	capCollection   = "level_up_cap"
 
+	fieldUserID   = "user_id"
 	fieldRequests = "requests"
 	fieldStarts   = "starts"
 )
@@ -38,8 +39,8 @@ type MongoStore struct {
 
 func NewMongoStore(db *mongo.Database) *MongoStore {
 	return &MongoStore{
-		jobs:  db.Collection(jobsCollection),
-		usage: db.Collection(usageCollection),
+		jobs:  db.Collection(JobsCollection),
+		usage: db.Collection(UsageCollection),
 		cap:   quota.NewDailyCap(db.Collection(capCollection)),
 	}
 }
@@ -56,7 +57,7 @@ func (s *MongoStore) Insert(ctx context.Context, job Job) error {
 
 func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Job, error) {
 	var job Job
-	err := s.jobs.FindOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: "user_id", Value: userID}}).Decode(&job)
+	err := s.jobs.FindOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: fieldUserID, Value: userID}}).Decode(&job)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return Job{}, ErrNotFound
 	}
@@ -108,10 +109,31 @@ func (s *MongoStore) RefundDaily(ctx context.Context, userID, dayUTC string) err
 	return nil
 }
 
+func (s *MongoStore) RemoveByUserID(ctx context.Context, userID string) error {
+	open := bson.D{
+		{Key: fieldUserID, Value: userID},
+		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{StatusQueued, StatusRunning}}}},
+	}
+	var job Job
+	err := s.jobs.FindOneAndDelete(ctx, open).Decode(&job)
+	switch {
+	case err == nil:
+		if err := s.RefundDaily(ctx, userID, job.DayUTC); err != nil {
+			return err
+		}
+	case !errors.Is(err, mongo.ErrNoDocuments):
+		return fmt.Errorf("remove open level up job: %w", err)
+	}
+	if _, err := s.jobs.DeleteMany(ctx, bson.D{{Key: fieldUserID, Value: userID}}); err != nil {
+		return fmt.Errorf("remove level up jobs: %w", err)
+	}
+	return nil
+}
+
 func (s *MongoStore) ReserveCap(ctx context.Context, dayUTC string, limit int, expiresAt time.Time) (int, bool, error) {
 	return s.cap.Reserve(ctx, dayUTC, limit, expiresAt)
 }
 
 func usageKey(userID, dayUTC string) bson.D {
-	return bson.D{{Key: "user_id", Value: userID}, {Key: "day_utc", Value: dayUTC}}
+	return bson.D{{Key: fieldUserID, Value: userID}, {Key: "day_utc", Value: dayUTC}}
 }

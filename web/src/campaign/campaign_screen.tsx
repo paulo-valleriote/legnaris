@@ -37,7 +37,8 @@ import {
 } from './campaign_view';
 import { useApiClient } from '../app/providers';
 import { CampaignChat } from '../chat/chat_panel';
-import { LinkCharacterForm } from './character_section';
+import { PlayerCharacter } from './player_character';
+import { PartyPanel } from './party_panel';
 import { CreateSheetsSection, type CreateTarget } from './create_sheets_section';
 import { LinkedSheets } from './linked_sheets';
 import { MemberRow, memberName } from './member_list';
@@ -317,81 +318,27 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
         />
       ) : null}
 
-      <div className="lg-campaign__layout">
-        <div className="lg-campaign__main">
-          {canLinkCharacter(campaign) ? (
-            <>
-              <LinkCharacterForm
-                campaign={campaign}
-                onUnlink={() => unlink.mutate()}
-                disabled={deleting}
-                pending={link.isPending || unlink.isPending}
-                error={linkError}
-                onSubmit={(sheetId) => link.mutate(sheetId)}
-              />
-              <CreateSheetsSection
-                campaign={campaign}
-                viewerRole="player"
-                onOpen={setCreateTarget}
-              />
-              {notice ? (
-                <Notice tone="success" live="polite">
-                  {notice}
-                </Notice>
-              ) : null}
-            </>
+      {canLinkCharacter(campaign) ? (
+        <>
+          <PlayerCharacter
+            campaign={campaign}
+            disabled={deleting}
+            pending={link.isPending || unlink.isPending}
+            error={linkError}
+            onOpenChooser={() => setLinkError(undefined)}
+            onLink={(sheetId, done) =>
+              link.mutate(sheetId, done === undefined ? {} : { onSuccess: done })
+            }
+            onUnlink={(done) => unlink.mutate(undefined, { onSuccess: done })}
+            onCreate={setCreateTarget}
+          />
+          {notice ? (
+            <Notice tone="success" live="polite">
+              {notice}
+            </Notice>
           ) : null}
-
-          {gm ? (
-            <section className="lg-campaign__section" aria-labelledby="campaign-sheets-heading">
-              <SectionHeading
-                id="campaign-sheets-heading"
-                label={message('campaign.sheetsHeading')}
-                count={sheetCount}
-              />
-              <LinkedSheets campaign={campaign} />
-            </section>
-          ) : null}
-
-          {gm ? (
-            <CreateSheetsSection campaign={campaign} viewerRole="gm" onOpen={setCreateTarget} />
-          ) : null}
-
-          {gm ? (
-            <section className="lg-campaign__section" aria-labelledby="campaign-npcs-heading">
-              <SectionHeading
-                id="campaign-npcs-heading"
-                label={message('campaign.npcsHeading')}
-                count={npcCount}
-              />
-              <LinkNpcForm
-                campaign={campaign}
-                disabled={deleting}
-                pending={linkNpc.isPending || unlinkNpc.isPending}
-                error={npcError}
-                onSubmit={(sheetId) => linkNpc.mutate(sheetId)}
-              />
-              {npcNotice ? (
-                <Notice tone="success" live="polite">
-                  {npcNotice}
-                </Notice>
-              ) : null}
-              <NpcLinks
-                campaignId={campaign.id}
-                mode="gm"
-                pending={unlinkNpc.isPending || setRevealed.isPending}
-                onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
-                onToggle={(link) => {
-                  setNpcError(undefined);
-                  setNpcNotice(undefined);
-                  setRevealed.mutate({ sheetId: link.sheetId, currentlyRevealed: link.revealed });
-                }}
-              />
-            </section>
-          ) : null}
-
-          {campaign.viewerRole === 'player' ? (
-            <section className="lg-campaign__section" aria-labelledby="campaign-revealed-heading">
+          <div className="lg-campaign__columns">
+            <section className="lg-campaign__box" aria-labelledby="campaign-revealed-heading">
               <SectionHeading
                 id="campaign-revealed-heading"
                 label={message('campaign.npcsHeading')}
@@ -399,30 +346,81 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
               />
               <NpcLinks campaignId={campaign.id} mode="player" pending={false} />
             </section>
-          ) : null}
-        </div>
+            <PartyPanel campaign={campaign} />
+          </div>
+        </>
+      ) : (
+        <div className="lg-campaign__layout">
+          <div className="lg-campaign__main">
+            {gm ? (
+              <section className="lg-campaign__section" aria-labelledby="campaign-sheets-heading">
+                <SectionHeading
+                  id="campaign-sheets-heading"
+                  label={message('campaign.sheetsHeading')}
+                  count={sheetCount}
+                />
+                <LinkedSheets campaign={campaign} />
+              </section>
+            ) : null}
 
-        <section
-          className="lg-campaign__section lg-campaign__members"
-          aria-labelledby="campaign-members-heading"
-        >
-          <SectionHeading
-            id="campaign-members-heading"
-            label={message('campaign.membersHeading')}
-            count={campaign.members.length}
-          />
-          <ul className="lg-campaign__list">
-            {campaign.members.map((member) => (
-              <MemberRow
-                key={member.userId}
-                campaign={campaign}
-                member={member}
-                onAction={(action) => onMemberAction(member, action)}
-              />
-            ))}
-          </ul>
-        </section>
-      </div>
+            {gm ? <CreateSheetsSection campaign={campaign} onOpen={setCreateTarget} /> : null}
+
+            {gm ? (
+              <section className="lg-campaign__section" aria-labelledby="campaign-npcs-heading">
+                <SectionHeading
+                  id="campaign-npcs-heading"
+                  label={message('campaign.npcsHeading')}
+                  count={npcCount}
+                />
+                <LinkNpcForm
+                  campaign={campaign}
+                  disabled={deleting}
+                  pending={linkNpc.isPending || unlinkNpc.isPending}
+                  error={npcError}
+                  onSubmit={(sheetId) => linkNpc.mutate(sheetId)}
+                />
+                {npcNotice ? (
+                  <Notice tone="success" live="polite">
+                    {npcNotice}
+                  </Notice>
+                ) : null}
+                <NpcLinks
+                  campaignId={campaign.id}
+                  mode="gm"
+                  pending={unlinkNpc.isPending || setRevealed.isPending}
+                  onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
+                  onToggle={(link) => {
+                    setNpcError(undefined);
+                    setNpcNotice(undefined);
+                    setRevealed.mutate({ sheetId: link.sheetId, currentlyRevealed: link.revealed });
+                  }}
+                />
+              </section>
+            ) : null}
+          </div>
+
+          <section
+            className="lg-campaign__section lg-campaign__members"
+            aria-labelledby="campaign-members-heading"
+          >
+            <SectionHeading
+              id="campaign-members-heading"
+              label={message('campaign.membersHeading')}
+              count={campaign.members.length}
+            />
+            <ul className="lg-campaign__list">
+              {campaign.members.map((member) => (
+                <MemberRow
+                  key={member.userId}
+                  campaign={campaign}
+                  member={member}
+                  onAction={(action) => onMemberAction(member, action)}
+                />
+              ))}
+            </ul>
+          </section>
+        </div>
+      )}
 
       <Dialog
         open={pending !== null}

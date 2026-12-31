@@ -421,7 +421,13 @@ describe('campaign screen: create and link a new sheet (LGN-403)', () => {
           new URL(request.url).searchParams.get('kind') === 'character' ? [ownedSheet()] : [],
       }),
     );
-    const { dialog } = await openCreateDialog(script, newCharacter());
+    const user = userEvent.setup();
+    renderApp(DETAIL, { client: clientFor(script.transport) });
+    await user.click(
+      await screen.findByRole('button', { name: message('campaign.changeCharacter') }),
+    );
+    await user.click(await screen.findByRole('button', newCharacter()));
+    const dialog = await screen.findByRole('dialog');
 
     expect(within(dialog).getByText(message('campaign.createReplaceWarning'))).toBeInTheDocument();
     expect(script.calls('POST', CREATE)).toHaveLength(0);
