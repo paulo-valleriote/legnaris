@@ -35,7 +35,8 @@ no display-scale heading.
   at `--lg-type-display-xl` on the wide hero, clamped to `6.75rem` with a line height of `1` and
   `--lg-tracking-display` (never tighter than `-0.04em`, `text-wrap: balance`); the stacked hero
   drops to `--lg-type-display-md`, and the closing title and section titles use
-  `--lg-type-display-sm`. The auth surface's main heading takes the same family and weight. The
+  `--lg-type-display-sm`. The auth surface's main heading takes the same family and weight, as do the
+  feedback page's headline (`--lg-type-display-sm`) and its type cards (`--lg-type-24`). The
   hero sheet's ability scores, derived values and hit-point total use it too, at
   `--lg-type-30` and `--lg-type-display-sm`, as do the campaign table's sheet and NPC names, at
   `--lg-type-18` below `80rem` and `--lg-type-30` from `80rem`. Section leads sit at

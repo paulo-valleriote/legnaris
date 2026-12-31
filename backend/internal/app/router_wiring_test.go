@@ -106,6 +106,7 @@ func TestRouterWiring_ActiveGateGuardsProtectedRoutes(t *testing.T) {
 		{http.MethodGet, "/templates"},
 		{http.MethodPost, "/generations"},
 		{http.MethodPost, "/realtime/ticket"},
+		{http.MethodPost, "/feedback"},
 		{http.MethodGet, "/me/plan"},
 		{http.MethodPut, "/me/llm-consent"},
 	}
@@ -217,6 +218,7 @@ func TestRouterWiring_RequireAuthGuardsProtectedRoutes(t *testing.T) {
 		{name: "Edge: GET /campaigns without token", method: http.MethodGet, path: "/campaigns"},
 		{name: "Edge: POST /campaigns without token", method: http.MethodPost, path: "/campaigns", body: `{"name":"x","template_id":"dnd5e"}`},
 		{name: "Edge: POST /campaigns/:id/leave without token", method: http.MethodPost, path: "/campaigns/" + missingSheetID + "/leave"},
+		{name: "Edge: POST /feedback without token", method: http.MethodPost, path: "/feedback", body: `{"category":"bug","message":"x"}`},
 		{name: "Edge: GET /templates without token", method: http.MethodGet, path: "/templates"},
 		{name: "Edge: GET /templates/:id without token", method: http.MethodGet, path: "/templates/fantasy_v1"},
 		{name: "Edge: POST /templates/:id/preview without token", method: http.MethodPost, path: "/templates/fantasy_v1/preview", body: `{"data":{"stats":{"dexterity":12}}}`},

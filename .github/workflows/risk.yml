@@ -1,7 +1,7 @@
-# Labels each pull request `risk:high` or `risk:low`. `pull_request_target` runs
-# this file and the classifier as they are on the base branch, so a pull request
-# cannot loosen them. It holds a write token: never check out or run anything
-# from the pull request here.
+# Labels each pull request `risk:high`, `risk:medium` or `risk:low` and comments
+# the reasons. `pull_request_target` runs this file and the classifier as they are
+# on the base branch, so a pull request cannot loosen them. It holds a write
+# token: never check out or run anything from the pull request here.
 name: Risk label
 
 on:
@@ -26,13 +26,22 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       LABELS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/labels
+      COMMENTS: repos/${{ github.repository }}/issues/${{ github.event.pull_request.number }}/comments
+      REPO: repos/${{ github.repository }}
     steps:
       - name: Assume high until classified
         run: |
           gh api --method POST "$LABELS" -f "labels[]=risk:high" --silent
           present=$(gh api "$LABELS" --jq '.[].name')
-          if grep -qx 'risk:low' <<< "$present"; then
-            gh api --method DELETE "$LABELS/risk:low" --silent
+          for level in risk:medium risk:low; do
+            if grep -qx "$level" <<< "$present"; then
+              gh api --method DELETE "$LABELS/$level" --silent
+            fi
+          done
+          gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- risk-label -->"))) | .id' > "$RUNNER_TEMP/ids"
+          id=$(head -n 1 "$RUNNER_TEMP/ids")
+          if [[ -n "$id" ]]; then
+            gh api --method PATCH "$REPO/issues/comments/$id" -f $'body=<!-- risk-label -->\n**risk:high**\n\nNot classified yet.' --silent
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -41,14 +50,23 @@ jobs:
         with:
           go-version-file: go.mod
           cache: false
-      - name: Label from the changed files
+      - name: Label from the changed files and comment the reasons
         env:
           FILES: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files
         run: |
           gh api --paginate "$FILES" --jq '.[] | {filename, previous_filename, status, deletions} | @json' > "$RUNNER_TEMP/files"
           go run ./scripts/ci/cmd/risk-label < "$RUNNER_TEMP/files" > "$RUNNER_TEMP/risk"
-          cat "$RUNNER_TEMP/risk" >> "$GITHUB_STEP_SUMMARY"
-          if [[ "$(head -n 1 "$RUNNER_TEMP/risk")" == "risk:low" ]]; then
-            gh api --method POST "$LABELS" -f "labels[]=risk:low" --silent
+          tail -n +2 "$RUNNER_TEMP/risk" > "$RUNNER_TEMP/comment"
+          cat "$RUNNER_TEMP/comment" >> "$GITHUB_STEP_SUMMARY"
+          level=$(head -n 1 "$RUNNER_TEMP/risk")
+          gh api --paginate "$COMMENTS" --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- risk-label -->"))) | .id' > "$RUNNER_TEMP/ids"
+          id=$(head -n 1 "$RUNNER_TEMP/ids")
+          if [[ -n "$id" ]]; then
+            gh api --method PATCH "$REPO/issues/comments/$id" -F "body=@$RUNNER_TEMP/comment" --silent
+          else
+            gh api --method POST "$COMMENTS" -F "body=@$RUNNER_TEMP/comment" --silent
+          fi
+          if [[ "$level" == "risk:low" || "$level" == "risk:medium" ]]; then
+            gh api --method POST "$LABELS" -f "labels[]=$level" --silent
             gh api --method DELETE "$LABELS/risk:high" --silent
           fi

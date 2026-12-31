@@ -4,12 +4,12 @@
   As cópias web em web/src/legal/ devem permanecer idênticas byte a byte a estes arquivos.
   O texto de consentimento de IA é docs/legal/llm-consent.json (versão "4"); a seção 6 deve permanecer consistente com ele.
   Suba a versão do consentimento apenas quando os operadores de IA, o modelo, a região, a retenção ou o caminho de revogação mudarem.
-  Status: FINAL (versão 4, 16/11/2026).
+  Status: FINAL (versão 5, 31/12/2026).
 -->
 
 # Política de privacidade
 
-Última atualização: 16/11/2026. Versão da política: 4.
+Última atualização: 31/12/2026. Versão da política: 5.
 
 Esta política descreve como a Legnaris trata seus dados pessoais quando você cria uma conta, mantém Fichas de personagem, assina o Plano pago e usa o recurso opcional de geração de personagem com IA.
 
@@ -23,6 +23,7 @@ O controlador dos seus dados pessoais é Paulo Valleriote, pessoa física, que p
 - **Fichas:** os personagens e o conteúdo que você cria. Nós os armazenamos para prestar o serviço. Base legal: execução do contrato (LGPD art. 7º, V).
 - **Login e segurança:** tokens de sessão, códigos de verificação por e-mail de curta duração e logs técnicos de requisições, que incluem seu endereço IP, o user agent do navegador e o endereço acessado. Usamos esses dados para manter sua conta segura, evitar abusos e corrigir erros. Base legal: legítimo interesse (LGPD art. 7º, IX).
 - **Plano pago:** o status da sua assinatura, os identificadores de cliente e de assinatura na Stripe, o período de cobrança, o status de reembolso e as notificações de pagamento que a Stripe nos envia. Usamos esses dados para liberar o Plano pago, tratar cancelamentos e reembolsos e manter registros contábeis. Base legal: execução do contrato e cumprimento de obrigação legal (LGPD art. 7º, V e II).
+- **Feedback (opcional):** o tipo e o texto que você envia, a tela de onde você veio, a versão do app, o user agent do seu navegador e o seu identificador de usuário. Enviamos o texto por e-mail ao operador da Legnaris com seu endereço de e-mail e nome de usuário, para lermos e respondermos. Usamos esses dados para corrigir problemas e melhorar o serviço. Base legal: legítimo interesse (LGPD art. 7º, IX).
 - **Geração de personagem com IA (opcional):** o texto do conceito que você digita e o resultado gerado (seção 6). Base legal: seu consentimento (LGPD art. 7º, I).
 
 ## 3. Pagamentos
@@ -36,7 +37,7 @@ A Stripe envia à Legnaris notificações sobre a sua assinatura. Mantemos as no
 Compartilhamos dados pessoais apenas com os operadores de que precisamos para prestar o serviço:
 
 - **Stripe**, processamento de pagamentos do Plano pago (seção 3).
-- **Resend**, serviço de envio de e-mails nos Estados Unidos, que envia códigos de verificação e e-mails da conta para o seu endereço de e-mail.
+- **Resend**, serviço de envio de e-mails nos Estados Unidos, que envia códigos de verificação e e-mails da conta para o seu endereço de e-mail e entrega ao operador o feedback que você envia.
 - **OpenRouter** e os **provedores do modelo** que ela seleciona, apenas se você usar a geração de personagem com IA e der seu consentimento (seção 6).
 
 Não vendemos seus dados pessoais e não usamos cookies de publicidade ou de análise.
@@ -75,6 +76,7 @@ A retirada não apaga o conteúdo já presente na sua Ficha. Você pode apagar e
 - **Códigos de verificação por e-mail:** apagados automaticamente depois que expiram.
 - **Registros dos e-mails enviados a você:** 7 dias.
 - **Logs técnicos de requisições:** até 31 dias.
+- **Feedback:** mantido depois que você exclui sua conta. A cópia do aviso fica na caixa de e-mail do operador até ser apagada manualmente. Nossos registros de e-mail também guardam uma cópia do aviso, com seu endereço de e-mail e nome de usuário, por 7 dias, ou até ser removida manualmente se o envio falhar.
 - **Notificações de pagamento da Stripe:** 90 dias.
 - **Registros de assinatura:** enquanto sua conta existir e por 5 anos após você excluí-la, para cumprir obrigações fiscais e contábeis.
 - **Dados de geração com IA:** até 24 horas. O conteúdo gerado que você mantém na sua própria Ficha permanece lá até você apagá-lo.
@@ -82,7 +84,7 @@ A retirada não apaga o conteúdo já presente na sua Ficha. Você pode apagar e
 
 ## 8. Exclusão da conta
 
-Você pode excluir sua conta pela API em DELETE /me ou escrevendo para paulovalleriotedev@gmail.com. A exclusão remove da Legnaris sua conta, suas Fichas, seus dados de geração e as notificações de pagamento. Cancelamos qualquer assinatura ativa na Stripe e removemos seu nome, endereço de e-mail e telefone do seu cadastro de cliente na Stripe. Mantemos o registro da assinatura, que não contém e-mail nem nome, por 5 anos para cumprir obrigações fiscais e contábeis. A Stripe pode manter os registros de pagamento que a lei a obriga a manter.
+Você pode excluir sua conta pela API em DELETE /me ou escrevendo para paulovalleriotedev@gmail.com. O feedback que você enviou não é apagado junto com a conta; ele mantém seu identificador de usuário e o que você escreveu, o que pode identificar você. Você pode nos pedir para apagá-lo. A exclusão remove da Legnaris sua conta, suas Fichas, seus dados de geração e as notificações de pagamento. Cancelamos qualquer assinatura ativa na Stripe e removemos seu nome, endereço de e-mail e telefone do seu cadastro de cliente na Stripe. Mantemos o registro da assinatura, que não contém e-mail nem nome, por 5 anos para cumprir obrigações fiscais e contábeis. A Stripe pode manter os registros de pagamento que a lei a obriga a manter.
 
 ## 9. Cookies
 

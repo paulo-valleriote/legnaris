@@ -78,6 +78,7 @@ export const commonMessages = {
   'nav.markMenu': 'Workspace menu',
 
   'nav.plans': 'Plans',
+  'nav.feedback': 'Send feedback',
   'nav.campaigns': 'Campaigns',
   'nav.sheetLevel': 'Sheet',
   'trail.backTo': 'Back to {name}',

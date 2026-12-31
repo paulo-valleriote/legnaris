@@ -11,10 +11,11 @@ const (
 	PurposeDeleteAccount Purpose = "delete_account"
 	PurposePasswordReset Purpose = "password_reset"
 	PurposeStepUp        Purpose = "step_up"
+	PurposeFeedback      Purpose = "feedback_received"
 )
 
 func (p Purpose) CarriesCode() bool {
-	return p != PurposeAccountExists
+	return p != PurposeAccountExists && p != PurposeFeedback
 }
 
 const TypeOTP = "email.otp"
@@ -30,7 +31,15 @@ type Message struct {
 }
 
 type Data struct {
-	Code             string  `json:"code"`
-	ExpiresInMinutes int     `json:"expires_in_minutes"`
-	Purpose          Purpose `json:"purpose"`
+	Code             string    `json:"code"`
+	ExpiresInMinutes int       `json:"expires_in_minutes"`
+	Purpose          Purpose   `json:"purpose"`
+	Feedback         *Feedback `json:"feedback,omitempty"`
+}
+
+type Feedback struct {
+	Category       string `bson:"category" json:"category"`
+	Message        string `bson:"message" json:"message"`
+	SenderEmail    string `bson:"sender_email" json:"sender_email"`
+	SenderUsername string `bson:"sender_username" json:"sender_username"`
 }

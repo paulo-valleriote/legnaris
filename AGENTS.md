@@ -2,26 +2,26 @@
 
 ## Work flow
 
-1. **Card** — every change starts from a Jira card in project `LGN`; with none, offer to create it. Move it to In Progress when work starts.
+1. **Card** — every change starts from an `LGN` Jira card. Read the code, write it with `jira-assistant`, ask everything, show screen mockups (phone, desktop) at once. No work before the owner's "ok", dated on the card; then set In Progress.
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
-5. **Review** — commit, save `git diff origin/main...HEAD` to a file, and give the `reviewer` agent the card text and that path, nothing of your own reasoning. Fix what it finds and repeat this step, for at most three fix rounds; what is left open or unreviewed goes to the owner.
-6. **Pull request** — into `main`, filling every field of `.github/pull_request_template.md`, then stop: merging is the owner's decision, and a merge deploys to production.
+5. **Review** — commit, save `git diff origin/main...HEAD` to a file, and give the `reviewer` agent the card text and that path, nothing of your own reasoning. Fix and repeat, at most three fix rounds; what stays open or unreviewed goes to the owner.
+6. **Pull request** — into `main`, filling every field of `.github/pull_request_template.md`, then stop: only the owner merges, and a merge deploys to production.
 
 ## Stop and ask
 
-Ask the owner and wait for the answer before editing when the change needs any of these. A card or request that names one is not yet the approval: say what will change.
+The "ok" approves only what the card's **Decisions** list on that date. Naming one elsewhere is not approval; list what changes:
 
 - a new dependency
-- a change to persisted data
-- a change to authentication or billing
-- a change to deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
+- persisted data, including accepted values (range, length, allowed set) without shape change or migration
+- authentication or billing
+- deployment (`deploy/`, `.github/workflows/`, `make deploy-*`)
 
-Ask too when the card does not say what is wanted or how it will be proved (`Want` and `Proof`; Objective and Acceptance Criteria on older cards), and when the same failure happens twice.
+After the "ok", do not ask the owner. On an unanswered question, an unlisted change or label, or repeated failure, stop: save work, add the question to **Decisions** as pending, label the card `blocked` until a new "ok", and report.
 
-- Fix a red check in the code it checks. Change a test, lint rule or allow-list only when the intended behaviour changes, never to get a pass, and say so in the pull request.
-- The `no-tests:refactor` and `no-context-change` labels are the owner's to apply: say why one fits and ask.
+- Fix a red check in the code it checks. Change a test, lint rule or allow-list only when intended behaviour changes, never to get a pass, and say so in the pull request.
+- Only the owner applies `no-tests:refactor` and `no-context-change`: say why one fits, in **Decisions**.
 - End every report with what was not verified: checks not run, behaviour not exercised.
 
 ## Scorecard
