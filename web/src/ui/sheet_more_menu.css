@@ -46,6 +46,10 @@
   cursor: pointer;
 }
 
+.lg-sheet__more-item--danger {
+  color: var(--lg-color-danger);
+}
+
 .lg-sheet__more-item:hover,
 .lg-sheet__more-item:focus-visible {
   background-color: var(--lg-color-surface-hover);

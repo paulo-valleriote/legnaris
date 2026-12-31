@@ -128,17 +128,15 @@ no display-scale heading.
   gear named `Campaign settings` that shows the name as a tooltip and sits on the raised layer while
   open. Their panels open full width below. On a phone the actions wrap to a second row only when
   they do not fit, and the chat button is a quiet icon at the end of the navigation bar.
-  For a GM, below it the page is two columns from a `48rem` container (a single column under it, Members
-  last): the Sheets lead, Members follow as a `15rem` sticky column of hairline-divided rows (name
-  semibold, meta in `--lg-type-13` muted, actions wrapping under). Linked character sheets and
-  NPCs/enemies are the second sanctioned card use, because each is a bounded Sheet: an auto-fill
-  grid of `12rem` minimum, surface layer, hairline border, `--lg-radius-lg`, `--lg-shadow-1`; the
-  name (`--lg-type-18` semibold) is the card's one link, stretched over the whole card, with the
-  trailing accent arrow on hover and focus only; meta ("Played by …", kind and owner) is muted and
-  the update date sits at the foot in `--lg-type-12` subtle tabular figures. An NPC card shows its
-  visibility to players as a dot (success fill when visible, an outline when hidden) plus text,
-  and its actions fill the card's foot. Section headings are `--lg-type-20`
-  with a muted tabular count beside them (Members included); the NPC link form is one inline row capped at `32rem`.
+  For a GM the page is one column: `Party` first, a card per member (players with a character, then
+  without, then GMs), a grid from a `48rem` container and a sideways-scrolling row below it. A player
+  card has an accent top edge, a GM card a neutral one, and a card without a character is dashed; the
+  name is the card's one link and `⋯` holds Promote, Demote and Remove, the last in danger text.
+  Below it one bordered board of two halves, `Hidden` and `Players can see` (success edge and surface
+  layer), side by side from `48rem` and stacked below: a tile per NPC or enemy with `Reveal` primary
+  or `Hide` outlined and `⋯` for Unlink on the viewer's own, and a dashed `New NPC/enemy` button
+  that opens one dialog to create or link. Section headings are `--lg-type-20` with a muted tabular
+  count beside them.
   For a player the page is one column: `Your character` first, a bordered surface block with an
   accent top edge holding either the link form and create button, or the name at `--lg-type-30`
   with `Open sheet` primary and `Change character` outlined; then two bordered boxes, side by side

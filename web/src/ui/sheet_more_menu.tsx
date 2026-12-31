@@ -9,6 +9,7 @@ export interface SheetMenuAction {
   readonly id: string;
   readonly label: string;
   readonly disabled: boolean;
+  readonly danger?: boolean;
   readonly onSelect: () => void;
 }
 
@@ -151,7 +152,11 @@ export function SheetMoreMenu({ actions, busy, extraItems, label }: SheetMoreMen
               ref={(element) => {
                 itemRefs.current[index] = element;
               }}
-              className="lg-sheet__more-item"
+              className={
+                action.danger === true
+                  ? 'lg-sheet__more-item lg-sheet__more-item--danger'
+                  : 'lg-sheet__more-item'
+              }
               type="button"
               role="menuitem"
               disabled={action.disabled}

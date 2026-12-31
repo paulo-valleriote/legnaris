@@ -90,7 +90,11 @@ test.describe('the phone chat button on the campaign screen', () => {
         expect(await coveredControls(page)).toEqual([]);
 
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await expect(page.getByText('caio', { exact: true })).toBeInViewport();
+        const last =
+          role === 'player'
+            ? page.getByText('caio', { exact: true })
+            : page.getByRole('heading', { name: 'Players can see' });
+        await expect(last).toBeInViewport();
         expect(await coveredControls(page)).toEqual([]);
 
         const overflow = await page.evaluate(

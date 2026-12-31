@@ -10,8 +10,8 @@ import { useOwnedCharacterSheets } from './campaign_queries';
 import { linkableSheetIds, linkedCharacterSheet } from './campaign_view';
 import { updatedText } from './campaigns_screen';
 import { ChangeCharacterDialog } from './change_character_dialog';
-import { useEligibleTemplates } from './create_sheets_section';
-import type { CreateTarget } from './create_sheets_section';
+import { useEligibleTemplates } from './eligible_templates';
+import type { CreateTarget } from './eligible_templates';
 import { NewCharacterButtons } from './new_character_buttons';
 
 const HEADING_ID = 'campaign-character-heading';

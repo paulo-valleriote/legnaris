@@ -113,7 +113,7 @@ function newCharacter() {
 }
 
 function newNpc() {
-  return { name: messageWith('campaign.newNpcFor', { name: TEMPLATE_NAME }) };
+  return { name: `${message('campaign.newNpc')} ${message('campaign.newNpcHint')}` };
 }
 
 function appQueryClient() {
@@ -255,16 +255,19 @@ describe('campaign screen: create and link a new sheet (LGN-403)', () => {
     expect(screen.queryByRole('button', { name: /New character/ })).toBeNull();
   });
 
-  it('Edge: a GM gets no button when no Template accepts an NPC or Enemy', async () => {
+  it('Edge: a GM with no Template for an NPC or Enemy is offered only linking', async () => {
     const script = scripted(
       campaignRoutes(gmView(), [], { detail: templateDetail({ kinds: ['character'] }) }),
     );
     renderCampaign(script);
+    const user = userEvent.setup();
 
-    await screen.findByText('tomas');
+    await user.click(await screen.findByRole('button', newNpc()));
+    const dialog = await screen.findByRole('dialog', { name: message('campaign.newNpc') });
+
     await waitFor(() => expect(script.calls('GET', `/templates/${TEMPLATE_ID}`)).toHaveLength(1));
-    expect(screen.queryByRole('button', newNpc())).toBeNull();
-    expect(screen.queryByRole('button', { name: /New NPC/ })).toBeNull();
+    expect(within(dialog).getByText(message('campaign.orLinkExisting'))).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText(message('sheet.nameLabel'))).not.toBeInTheDocument();
   });
 
   it('Edge: a Campaign with no Templates offers no create button', async () => {

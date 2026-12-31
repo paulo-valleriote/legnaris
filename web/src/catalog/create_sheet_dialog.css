@@ -1,0 +1,17 @@
+.lg-create-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+}
+
+.lg-create-sheet p {
+  margin: 0;
+}
+
+.lg-create-sheet__eyebrow,
+.lg-create-sheet__code,
+.lg-create-sheet__license,
+.lg-create-sheet__compatibility {
+  font-size: var(--lg-type-13);
+  color: var(--lg-color-text-muted);
+}

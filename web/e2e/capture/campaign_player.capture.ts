@@ -127,4 +127,8 @@ test('a player sees their character, the party and changes character', async ({ 
   await page.reload();
   await page.getByRole('button', { name: 'Change character' }).click();
   await step('No other sheet to link');
+
+  await page.getByRole('button', { name: 'New character for 5E Character' }).click();
+  await expect(page.getByLabel('Sheet name')).toBeVisible();
+  await step('New character sheet');
 });
