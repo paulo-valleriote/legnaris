@@ -171,6 +171,14 @@ func TestService_Revoke(t *testing.T) {
 				},
 			).Once()
 			consents.EXPECT().Clear(mock.Anything, "user-1").Return(tc.clearErr).Once()
+			if !tc.wantErr {
+				tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(
+					func(ctx context.Context, fn func(context.Context) error) error {
+						return fn(context.WithValue(ctx, inTransaction{}, true))
+					},
+				).Once()
+				levelUps.EXPECT().RemoveByUserID(mock.MatchedBy(func(ctx context.Context) bool { return ctx.Value(inTransaction{}) == true }), "user-1").Return(nil).Once()
+			}
 			if tc.clearErr == nil {
 				generations.EXPECT().ListOpenByUserID(mock.Anything, "user-1").Return(tc.open, tc.listErr).Once()
 			}
@@ -289,5 +297,24 @@ func TestService_GateLevelUpReadsTheAccountAgain(t *testing.T) {
 
 		require.NoError(t, svc.GateLevelUp(ctx, "user-1"))
 		_ = requireAppCode(t, svc.GateLevelUp(ctx, "user-1"), apperr.CodeLLMConsentRequired)
+	})
+}
+
+func TestService_RevokeRemovesLevelUpsAgain(t *testing.T) {
+	run := func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
+	t.Run("Error: a job created during the revoke that cannot be removed fails it", func(t *testing.T) {
+		consents := mocks.NewMockConsentStore(t)
+		generations := mocks.NewMockGenerationStore(t)
+		levelUps := mocks.NewMockLevelUpRemover(t)
+		tx := mocks.NewMockTransactor(t)
+		tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(run).Twice()
+		consents.EXPECT().Clear(mock.Anything, "user-1").Return(nil).Once()
+		generations.EXPECT().ListOpenByUserID(mock.Anything, "user-1").Return(nil, nil).Once()
+		generations.EXPECT().DeleteByUserID(mock.Anything, "user-1").Return(0, nil).Once()
+		levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(nil).Once()
+		levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(errStore).Once()
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), generations, mocks.NewMockQuotaRefunder(t), levelUps, tx, time.Now)
+
+		require.ErrorIs(t, svc.Revoke(context.Background(), "user-1"), errStore)
 	})
 }

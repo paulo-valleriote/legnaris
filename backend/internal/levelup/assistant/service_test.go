@@ -34,6 +34,12 @@ var (
 	lateNight = time.Date(2026, 11, 14, 23, 0, 0, 0, time.UTC)
 )
 
+type inTransaction struct{}
+
+func transactional() any {
+	return mock.MatchedBy(func(ctx context.Context) bool { return ctx.Value(inTransaction{}) == true })
+}
+
 type rig struct {
 	cfg     assistant.Config
 	store   *mocks.MockStore
@@ -78,15 +84,17 @@ func (r *rig) noOpenJob() {
 
 func (r *rig) transaction() {
 	r.tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(context.WithValue(ctx, inTransaction{}, true))
+		}).Once()
 }
 
 func (r *rig) capOpen() {
-	r.store.EXPECT().ReserveCap(mock.Anything, today, 100, mock.Anything).Return(1, true, nil).Once()
+	r.store.EXPECT().ReserveCap(transactional(), today, 100, mock.Anything).Return(1, true, nil).Once()
 }
 
 func (r *rig) dailyOpen() {
-	r.store.EXPECT().ReserveDaily(mock.Anything, player, today, mock.Anything).Return(assistant.Allowed, nil).Once()
+	r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.Allowed, nil).Once()
 }
 
 func (r *rig) ready() {
@@ -163,38 +171,38 @@ func TestService_CreateRefusals(t *testing.T) {
 		}, code: apperr.CodeInternal},
 		{name: "Error: a cap store failure is internal", given: func(r *rig) {
 			r.ready()
-			r.store.EXPECT().ReserveCap(mock.Anything, today, 100, mock.Anything).Return(0, false, errBroken).Once()
+			r.store.EXPECT().ReserveCap(transactional(), today, 100, mock.Anything).Return(0, false, errBroken).Once()
 		}, code: apperr.CodeInternal},
 		{name: "Edge: a reached global cap refuses until the next day", given: func(r *rig) {
 			r.ready()
-			r.store.EXPECT().ReserveCap(mock.Anything, today, 100, mock.Anything).Return(100, false, nil).Once()
+			r.store.EXPECT().ReserveCap(transactional(), today, 100, mock.Anything).Return(100, false, nil).Once()
 		}, code: apperr.CodeGenerationCapReached, retry: time.Hour},
 		{name: "Error: a quota store failure is internal", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
-			r.store.EXPECT().ReserveDaily(mock.Anything, player, today, mock.Anything).Return(assistant.Allowed, errBroken).Once()
+			r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.Allowed, errBroken).Once()
 		}, code: apperr.CodeInternal},
 		{name: "Edge: exhausted requests refuse until the next day", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
-			r.store.EXPECT().ReserveDaily(mock.Anything, player, today, mock.Anything).Return(assistant.RequestsExhausted, nil).Once()
+			r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.RequestsExhausted, nil).Once()
 		}, code: apperr.CodeQuotaExceeded, retry: time.Hour},
 		{name: "Edge: exhausted starts refuse the same way", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
-			r.store.EXPECT().ReserveDaily(mock.Anything, player, today, mock.Anything).Return(assistant.StartsExhausted, nil).Once()
+			r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.StartsExhausted, nil).Once()
 		}, code: apperr.CodeQuotaExceeded, retry: time.Hour},
 		{name: "Edge: a job opened meanwhile is refused", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
 			r.dailyOpen()
-			r.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(assistant.ErrActiveExists).Once()
+			r.store.EXPECT().Insert(transactional(), mock.Anything).Return(assistant.ErrActiveExists).Once()
 		}, code: apperr.CodeGenerationInProgress},
 		{name: "Error: a failed insert is internal", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
 			r.dailyOpen()
-			r.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(errBroken).Once()
+			r.store.EXPECT().Insert(transactional(), mock.Anything).Return(errBroken).Once()
 		}, code: apperr.CodeInternal},
 	}
 	for _, tc := range tests {
@@ -222,7 +230,7 @@ func TestService_CreateWithdrawalDuringCreation(t *testing.T) {
 		r.ready()
 		r.capOpen()
 		r.dailyOpen()
-		r.store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Once()
+		r.store.EXPECT().Insert(transactional(), mock.Anything).Return(nil).Once()
 	}
 	tests := []struct {
 		name      string
@@ -243,7 +251,7 @@ func TestService_CreateWithdrawalDuringCreation(t *testing.T) {
 			r.consent.EXPECT().GateLevelUp(mock.Anything, player).Return(tc.recheck).Once()
 			if tc.removed {
 				r.transaction()
-				r.store.EXPECT().RemoveByUserID(mock.Anything, player).Return(tc.removeErr).Once()
+				r.store.EXPECT().RemoveByUserID(transactional(), player).Return(tc.removeErr).Once()
 			}
 
 			created, err := r.service().Create(context.Background(), create())
@@ -264,13 +272,13 @@ func TestService_CreateQueuesTheJob(t *testing.T) {
 	r.ready()
 	r.consented()
 	counters := time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)
-	r.store.EXPECT().ReserveCap(mock.Anything, today, 100, counters).Return(1, true, nil).Once()
-	r.store.EXPECT().ReserveDaily(mock.Anything, player, today, counters).Return(assistant.Allowed, nil).Once()
+	r.store.EXPECT().ReserveCap(transactional(), today, 100, counters).Return(1, true, nil).Once()
+	r.store.EXPECT().ReserveDaily(transactional(), player, today, counters).Return(assistant.Allowed, nil).Once()
 	var inserted assistant.Job
-	r.store.EXPECT().Insert(mock.Anything, mock.Anything).
+	r.store.EXPECT().Insert(transactional(), mock.Anything).
 		RunAndReturn(func(_ context.Context, job assistant.Job) error { inserted = job; return nil }).Once()
 	cmd := create()
-	cmd.Request = "  protect\u200b my allies\x00 " + strings.Repeat("\u00e9", 482) + "  "
+	cmd.Request = "  protect\u200b\r\n\nmy\tallies\x00 " + strings.Repeat("\u00e9", 482) + "  "
 
 	created, err := r.service().Create(context.Background(), cmd)
 

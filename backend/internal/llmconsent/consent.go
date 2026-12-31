@@ -144,6 +144,12 @@ func (s *service) Revoke(ctx context.Context, userID string) error {
 	if err != nil {
 		return fmt.Errorf("revoke llm consent: %w", err)
 	}
+	err = s.tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		return s.levelUps.RemoveByUserID(txCtx, userID)
+	})
+	if err != nil {
+		return fmt.Errorf("remove level ups created during the revoke: %w", err)
+	}
 	return nil
 }
 

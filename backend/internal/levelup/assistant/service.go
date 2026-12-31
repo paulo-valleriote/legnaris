@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -89,7 +90,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (Created, error
 	if !locales[cmd.Locale] {
 		return Created{}, apperr.NewError(apperr.CodeInvalidRequest, MsgInvalidLocale, nil)
 	}
-	request := generation.SanitizeConcept(cmd.Request)
+	request := strings.Join(strings.Fields(generation.SanitizeConcept(cmd.Request)), " ")
 	if utf8.RuneCountInString(request) > MaxRequestRunes {
 		return Created{}, apperr.NewError(apperr.CodeInvalidRequest, MsgRequestTooLong, nil)
 	}
