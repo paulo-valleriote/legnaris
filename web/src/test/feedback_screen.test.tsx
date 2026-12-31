@@ -5,7 +5,12 @@ import { createApiClient } from '../api/client';
 import { browserName } from '../feedback/browser_name';
 import { message } from '../l10n/strings';
 import { forgetOriginPage, routeOf } from '../shell/origin_page';
-import { createFakeTransport, errorOutcome, type FakeOutcome } from './fake_transport';
+import {
+  createDeferredTransport,
+  createFakeTransport,
+  errorOutcome,
+  type FakeOutcome,
+} from './fake_transport';
 import { renderApp } from './render';
 
 const SENT = { status: 204, body: '' };
@@ -55,6 +60,22 @@ describe('feedback screen (LGN-762)', () => {
     expect(box()).toHaveValue('Broken');
     await user.type(box(), '!');
     expect(screen.queryByText(/Your text is still here/)).not.toBeInTheDocument();
+  });
+
+  it('Edge: the text cannot change while a send is in flight', async () => {
+    const user = userEvent.setup();
+    const deferred = createDeferredTransport();
+    renderApp('/feedback', {
+      client: createApiClient({ baseUrl: 'http://api.test', transport: deferred.transport }),
+    });
+
+    await user.type(box(), 'Broken');
+    await user.click(send());
+    await user.type(box(), ' more');
+
+    expect(box()).toHaveValue('Broken');
+    deferred.resolve(SENT);
+    expect(await screen.findByText(message('feedback.sent'))).toBeVisible();
   });
 
   it('Edge: blank text cannot be sent and the field stops at the limit', async () => {

@@ -78,6 +78,7 @@ export function FeedbackScreen() {
           placeholder={message('feedback.placeholder')}
           hint={messageWith('feedback.count', { count: text.length, max: FEEDBACK_MAX_LENGTH })}
           value={text}
+          readOnly={send.isPending}
           onChange={edit}
         />
         <div className="lg-feedback__context">

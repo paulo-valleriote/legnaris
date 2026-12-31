@@ -163,7 +163,8 @@ app_version}`, 204) stores a row in `feedback` and then writes one
 A failed or capped notification is logged and the submission still succeeds. At
 most 20 notifications are written per UTC day, with outbox kind `feedback`, which
 the auth daily send cap does not count; the provider quota is still shared. A
-notification expires after 7 days. Account deletion keeps the feedback (owner's
+notification expires after 7 days. The cap is checked before each
+fan-out, so concurrent submissions can pass it by a few. Account deletion keeps the feedback (owner's
 decision, LGN-762). API, relay and worker must run the same version, since an
 older worker cannot render the purpose.
 

@@ -385,7 +385,7 @@ func NewModules(
 	feedbackService := feedback.NewService(
 		feedback.NewMongoStore(mdb),
 		feedbackNotifier{outbox: outbox.NewRepository(mdb, log), users: userRepository, admins: cfg.Variables.AdminUserIDs, now: time.Now},
-		limiter("feedback", 5, time.Hour),
+		limiter("feedback", feedback.SubmissionsPerHour, time.Hour),
 		log,
 		time.Now,
 	)

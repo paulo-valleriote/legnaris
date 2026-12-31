@@ -86,7 +86,7 @@ func (n feedbackNotifier) Notify(ctx context.Context, entry feedback.Entry) erro
 	if err != nil {
 		return fmt.Errorf("count feedback notifications: %w", err)
 	}
-	if sent >= feedback.DailyNotificationCap {
+	if sent+len(n.admins) > feedback.DailyNotificationCap {
 		return errors.New("daily feedback notification cap reached")
 	}
 

@@ -19,6 +19,7 @@ const (
 	maxBrowserRunes = 300
 
 	DailyNotificationCap = 20
+	SubmissionsPerHour   = 5
 
 	MsgCategory    = "category must be bug, idea or question"
 	MsgMessage     = "message must be between 1 and 2000 characters"

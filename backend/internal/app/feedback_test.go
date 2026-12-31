@@ -43,7 +43,7 @@ func TestFeedbackController_Submit(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			service := feedbackSubmitterFunc(func(_ context.Context, userID string, cmd feedback.Command) error {
 				assert.Equal(t, "user-1", userID)
-				assert.Equal(t, "test-agent", cmd.Browser)
+				assert.Equal(t, feedback.Command{Category: "bug", Message: "broken", Page: "/sheets", AppVersion: "1.0.0", Browser: "test-agent"}, cmd)
 				return tt.serviceErr
 			})
 			e := echo.New()

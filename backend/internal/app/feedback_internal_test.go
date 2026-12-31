@@ -61,6 +61,12 @@ func TestFeedbackNotifier(t *testing.T) {
 		require.Error(t, notifier.Notify(context.Background(), entry))
 	})
 
+	t.Run("Edge: a fan-out that would pass the cap is not started", func(t *testing.T) {
+		notifier, repo, _ := newNotifier(t, "a", "b")
+		repo.EXPECT().CountKindSince(mock.Anything, outbox.KindFeedback, midnight).Return(feedback.DailyNotificationCap-1, nil)
+		require.Error(t, notifier.Notify(context.Background(), entry))
+	})
+
 	t.Run("Error: a missing admin does not stop the others", func(t *testing.T) {
 		notifier, repo, users := newNotifier(t, "gone", "b")
 		repo.EXPECT().CountKindSince(mock.Anything, mock.Anything, mock.Anything).Return(0, nil)

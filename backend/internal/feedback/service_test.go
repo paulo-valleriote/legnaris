@@ -26,7 +26,7 @@ func newService(t *testing.T) (*feedback.Service, *mocks.MockStore, *mocks.MockN
 	t.Helper()
 	store := mocks.NewMockStore(t)
 	notifier := mocks.NewMockNotifier(t)
-	service := feedback.NewService(store, notifier, ratelimit.New(5, time.Hour, fixedNow), logger.NewLogger(slog.LevelError), fixedNow)
+	service := feedback.NewService(store, notifier, ratelimit.New(feedback.SubmissionsPerHour, time.Hour, fixedNow), logger.NewLogger(slog.LevelError), fixedNow)
 	return service, store, notifier
 }
 
@@ -63,7 +63,7 @@ func TestService_SubmitStores(t *testing.T) {
 		cmd      feedback.Command
 		wantPage string
 	}{
-		{name: "Happy path: a plain route", cmd: feedback.Command{Category: "bug", Message: " broken ", Page: "/sheets"}, wantPage: "/sheets"},
+		{name: "Happy path: a plain route", cmd: feedback.Command{Category: "bug", Message: " broken ", Page: "/sheets", AppVersion: "2026-12-31", Browser: "agent"}, wantPage: "/sheets"},
 		{name: "Edge: message at the limit", cmd: feedback.Command{Category: "idea", Message: strings.Repeat("é", 2000)}},
 		{name: "Edge: entity ids and query are dropped", cmd: feedback.Command{Category: "question", Message: "why", Page: "/campaigns/0190b2f4-1111-7000-8000-000000000001/sheets/0190b2f4-1111-7000-8000-000000000002?x=1#y"}, wantPage: "/campaigns/:id/sheets/:id"},
 		{name: "Edge: an invite code is dropped", cmd: feedback.Command{Category: "bug", Message: "x", Page: "/join/SECRET"}, wantPage: "/join/:code"},
@@ -81,6 +81,9 @@ func TestService_SubmitStores(t *testing.T) {
 
 			require.NoError(t, idgen.Validate(stored.ID))
 			assert.Equal(t, "user", stored.UserID)
+			assert.Equal(t, tt.cmd.Category, stored.Category)
+			assert.Equal(t, tt.cmd.AppVersion, stored.AppVersion)
+			assert.Equal(t, tt.cmd.Browser, stored.Browser)
 			assert.Equal(t, strings.TrimSpace(tt.cmd.Message), stored.Message)
 			assert.Equal(t, tt.wantPage, stored.Page)
 			assert.Equal(t, fixedNow(), stored.CreatedAt)
@@ -109,7 +112,8 @@ func TestService_SubmitFailures(t *testing.T) {
 		service, store, notifier := newService(t)
 		store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Times(6)
 		notifier.EXPECT().Notify(mock.Anything, mock.Anything).Return(nil).Times(6)
-		for range 5 {
+		require.Equal(t, 5, feedback.SubmissionsPerHour)
+		for range feedback.SubmissionsPerHour {
 			require.NoError(t, service.Submit(context.Background(), "user", valid))
 		}
 		limited := requireCode(t, service.Submit(context.Background(), "user", valid), apperr.CodeRateLimited)
