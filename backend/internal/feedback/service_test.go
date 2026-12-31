@@ -47,7 +47,7 @@ func TestService_SubmitRefusesInvalidInput(t *testing.T) {
 		{name: "Edge: unknown category", cmd: feedback.Command{Category: "praise", Message: "hi"}},
 		{name: "Edge: empty message", cmd: feedback.Command{Category: "bug"}},
 		{name: "Edge: blank message", cmd: feedback.Command{Category: "bug", Message: " \n\t "}},
-		{name: "Edge: one rune over the limit", cmd: feedback.Command{Category: "bug", Message: strings.Repeat("é", 2001)}},
+		{name: "Edge: one rune over the limit", cmd: feedback.Command{Category: "bug", Message: strings.Repeat("\u00e9", 2001)}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -64,7 +64,7 @@ func TestService_SubmitStores(t *testing.T) {
 		wantPage string
 	}{
 		{name: "Happy path: a plain route", cmd: feedback.Command{Category: "bug", Message: " broken ", Page: "/sheets", AppVersion: "2026-12-31", Browser: "agent"}, wantPage: "/sheets"},
-		{name: "Edge: message at the limit", cmd: feedback.Command{Category: "idea", Message: strings.Repeat("é", 2000)}},
+		{name: "Edge: message at the limit", cmd: feedback.Command{Category: "idea", Message: strings.Repeat("\u00e9", 2000)}},
 		{name: "Edge: entity ids and query are dropped", cmd: feedback.Command{Category: "question", Message: "why", Page: "/campaigns/0190b2f4-1111-7000-8000-000000000001/sheets/0190b2f4-1111-7000-8000-000000000002?x=1#y"}, wantPage: "/campaigns/:id/sheets/:id"},
 		{name: "Edge: an invite code is dropped", cmd: feedback.Command{Category: "bug", Message: "x", Page: "/join/SECRET"}, wantPage: "/join/:code"},
 		{name: "Edge: an external address is dropped", cmd: feedback.Command{Category: "bug", Message: "x", Page: "https://example.com"}},
