@@ -420,11 +420,11 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    const card = (
-      await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' })
-    ).closest('li');
-    expect(card).not.toBeNull();
-    expect((card as HTMLElement).textContent?.trim()).toBe('Goblin');
+    const row = (await screen.findByText('Goblin', { selector: 'span.lg-campaign__name' })).closest(
+      'li',
+    );
+    expect(row).not.toBeNull();
+    expect((row as HTMLElement).textContent?.trim()).toBe('Goblin');
     expect(screen.queryByRole('link', openNpc('Goblin'))).not.toBeInTheDocument();
     expect(
       screen.queryByRole('button', {
@@ -440,8 +440,10 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     expect(script.calls('GET', NPCS)).toHaveLength(1);
   });
 
-  it('Edge: the static player card drops the grid min height', () => {
-    expect(campaignCss).toMatch(/\.lg-campaign__card--static\s*\{[^}]*min-height:\s*auto/);
+  it('Edge: a revealed name carries the success dot that marks it as visible', () => {
+    expect(campaignCss).toMatch(
+      /\.lg-campaign__name--revealed::before\s*\{[^}]*background-color:\s*var\(--lg-color-success\)/,
+    );
   });
 
   it('Edge: a player with nothing revealed sees the player empty state', async () => {
@@ -463,7 +465,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    await screen.findByText('Goblin', { selector: 'span.lg-campaign__card-name' });
+    await screen.findByText('Goblin', { selector: 'span.lg-campaign__name' });
     expect(script.calls('GET', NPCS)).toHaveLength(1);
 
     await act(async () => {

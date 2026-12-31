@@ -105,69 +105,71 @@ export function NpcLinks({
     return <EmptyState message={message(gm ? 'campaign.npcsEmpty' : 'campaign.playerNpcsEmpty')} />;
   }
 
+  if (!gm) {
+    return (
+      <ul className="lg-campaign__list" aria-label={message('campaign.npcsHeading')}>
+        {links.data.map((link) => (
+          <li className="lg-campaign__entry" key={link.id}>
+            <span className="lg-campaign__name lg-campaign__name--revealed">{link.name}</span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
   return (
     <ul className="lg-campaign__cards" aria-label={message('campaign.npcsHeading')}>
       {links.data.map((link) => (
-        <li className={`lg-campaign__card${gm ? '' : ' lg-campaign__card--static'}`} key={link.id}>
-          {gm ? (
-            <Link
-              className="lg-campaign__card-title"
-              to={`/campaigns/${campaignId}/npcs/${link.sheetId}`}
-              aria-label={messageWith('campaign.openNpc', { name: link.name })}
-            >
-              <span className="lg-campaign__card-name">{link.name}</span>
-              <span className="lg-campaign__card-arrow">
-                <ChevronRightIcon />
-              </span>
-            </Link>
-          ) : (
+        <li className="lg-campaign__card" key={link.id}>
+          <Link
+            className="lg-campaign__card-title"
+            to={`/campaigns/${campaignId}/npcs/${link.sheetId}`}
+            aria-label={messageWith('campaign.openNpc', { name: link.name })}
+          >
             <span className="lg-campaign__card-name">{link.name}</span>
-          )}
-          {gm ? (
-            <span className="lg-campaign__meta">
-              {npcKindLabel(link.kind)} ·{' '}
-              {messageWith('campaign.npcOwner', {
-                name: link.ownerName === '' ? message('campaign.unnamed') : link.ownerName,
-              })}
+            <span className="lg-campaign__card-arrow">
+              <ChevronRightIcon />
             </span>
-          ) : null}
-          {gm ? (
-            <span
-              className={`lg-campaign__visibility${link.revealed ? ' lg-campaign__visibility--on' : ''}`}
-            >
-              {message(link.revealed ? 'campaign.npcVisible' : 'campaign.npcHidden')}
-            </span>
-          ) : null}
-          {gm ? (
-            <div className="lg-campaign__card-actions">
+          </Link>
+          <span className="lg-campaign__meta">
+            {npcKindLabel(link.kind)} ·{' '}
+            {messageWith('campaign.npcOwner', {
+              name: link.ownerName === '' ? message('campaign.unnamed') : link.ownerName,
+            })}
+          </span>
+          <span
+            className={`lg-campaign__visibility${link.revealed ? ' lg-campaign__visibility--on' : ''}`}
+          >
+            {message(link.revealed ? 'campaign.npcVisible' : 'campaign.npcHidden')}
+          </span>
+          <div className="lg-campaign__card-actions">
+            <Button
+              variant="outline"
+              size="sm"
+              label={
+                link.revealed
+                  ? message('campaign.hideNpcAction')
+                  : message('campaign.revealNpcAction')
+              }
+              name={messageWith(
+                link.revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
+                { name: link.name },
+              )}
+              ariaPressed={link.revealed}
+              disabled={pending}
+              onClick={() => onToggle?.(link)}
+            />
+            {link.isOwner ? (
               <Button
-                variant="outline"
+                variant="ghost"
                 size="sm"
-                label={
-                  link.revealed
-                    ? message('campaign.hideNpcAction')
-                    : message('campaign.revealNpcAction')
-                }
-                name={messageWith(
-                  link.revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
-                  { name: link.name },
-                )}
-                ariaPressed={link.revealed}
+                label={message('campaign.unlinkAction')}
+                name={messageWith('campaign.unlinkNpc', { name: link.name })}
                 disabled={pending}
-                onClick={() => onToggle?.(link)}
+                onClick={() => onUnlink?.(link)}
               />
-              {link.isOwner ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  label={message('campaign.unlinkAction')}
-                  name={messageWith('campaign.unlinkNpc', { name: link.name })}
-                  disabled={pending}
-                  onClick={() => onUnlink?.(link)}
-                />
-              ) : null}
-            </div>
-          ) : null}
+            ) : null}
+          </div>
         </li>
       ))}
     </ul>

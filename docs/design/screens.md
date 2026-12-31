@@ -128,7 +128,7 @@ no display-scale heading.
   gear named `Campaign settings` that shows the name as a tooltip and sits on the raised layer while
   open. Their panels open full width below. On a phone the actions wrap to a second row only when
   they do not fit, and the chat button is a quiet icon at the end of the navigation bar.
-  Below it the page is two columns from a `48rem` container (a single column under it, Members
+  For a GM, below it the page is two columns from a `48rem` container (a single column under it, Members
   last): the Sheets lead, Members follow as a `15rem` sticky column of hairline-divided rows (name
   semibold, meta in `--lg-type-13` muted, actions wrapping under). Linked character sheets and
   NPCs/enemies are the second sanctioned card use, because each is a bounded Sheet: an auto-fill
@@ -139,6 +139,12 @@ no display-scale heading.
   visibility to players as a dot (success fill when visible, an outline when hidden) plus text,
   and its actions fill the card's foot. Section headings are `--lg-type-20`
   with a muted tabular count beside them (Members included); the NPC link form is one inline row capped at `32rem`.
+  For a player the page is one column: `Your character` first, a bordered surface block with an
+  accent top edge holding either the link form and create button, or the name at `--lg-type-30`
+  with `Open sheet` primary and `Change character` outlined; then two bordered boxes, side by side
+  from `48rem`, of hairline-divided rows: NPCs and enemies (name with a success dot) and Party.
+  `Change character` is the one dialog, a bottom sheet on compact widths, ending in a ghost danger
+  `Unlink my character`.
   Join is the same page title over one form capped at `36rem`. Long names and invite codes wrap
   anywhere, never overflow.
 - **Privacy (`/privacy`).** Public and outside the shell, so it follows the stored or system theme
