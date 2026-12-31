@@ -80,6 +80,15 @@ describe('the fifth-edition sheet identity on a desktop (LGN-759)', () => {
     ).toBeInTheDocument();
   });
 
+  it('Edge: the level field asks for a numeric keyboard', async () => {
+    const user = await open();
+    await startEditing();
+
+    await user.click(screen.getByRole('button', { name: /^Level, 5$/ }));
+
+    expect(screen.getByRole('textbox', { name: 'Level' })).toHaveAttribute('inputmode', 'numeric');
+  });
+
   it('Edge: the name is never editable in the top bar', async () => {
     await open();
     await startEditing();

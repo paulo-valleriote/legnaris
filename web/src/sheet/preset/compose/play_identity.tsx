@@ -50,6 +50,7 @@ function IdentityField({ path, testId }: { readonly path: string; readonly testI
         path={path}
         schema={schema}
         value={text}
+        inputMode={numeric ? 'numeric' : 'text'}
         fallback={message('sheet.play.noValue')}
         invalid={error !== undefined}
         describedBy={error === undefined ? undefined : errorId}
