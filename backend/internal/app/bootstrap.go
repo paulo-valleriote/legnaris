@@ -18,6 +18,7 @@ import (
 	"legnaris/backend/internal/email/outbox"
 	"legnaris/backend/internal/events"
 	eventsoutbox "legnaris/backend/internal/events/outbox"
+	"legnaris/backend/internal/feedback"
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/platform/clientip"
@@ -136,6 +137,7 @@ type Modules struct {
 	Admin          AdminModule
 	License        LicenseModule
 	Plan           *PlanController
+	Feedback       *FeedbackController
 	ClientIP       func(*http.Request) string
 	ActiveAccounts auth.ActiveAccountChecker
 	UserLimiter    ratelimit.Allower
@@ -380,6 +382,14 @@ func NewModules(
 	)
 	adminController := NewAdminController(adminService).WithStepUp(authService)
 
+	feedbackService := feedback.NewService(
+		feedback.NewMongoStore(mdb),
+		feedbackNotifier{outbox: outbox.NewRepository(mdb, log), users: userRepository, admins: cfg.Variables.AdminUserIDs, now: time.Now},
+		limiter("feedback", 5, time.Hour),
+		log,
+		time.Now,
+	)
+
 	return &Modules{
 		Template: TemplateModule{
 			Controller: templateController,
@@ -441,6 +451,7 @@ func NewModules(
 			Controller: NewLicenseController(),
 		},
 		Plan:          planController,
+		Feedback:      NewFeedbackController(feedbackService),
 		ClientIP:      clientIPPolicy.Resolve,
 		UserLimiter:   userLimiter,
 		PublicLimiter: publicLimiter,

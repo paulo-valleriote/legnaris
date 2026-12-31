@@ -3,6 +3,7 @@ import { authMessages } from './domains/auth';
 import { billingMessages } from './domains/billing';
 import { campaignsMessages } from './domains/campaigns';
 import { commonMessages } from './domains/common';
+import { feedbackMessages } from './domains/feedback';
 import { generationMessages } from './domains/generation';
 import { landingMessages } from './domains/landing';
 import { sheetsMessages } from './domains/sheets';
@@ -12,6 +13,7 @@ export const messages = {
   ...authMessages,
   ...sheetsMessages,
   ...campaignsMessages,
+  ...feedbackMessages,
   ...billingMessages,
   ...generationMessages,
   ...landingMessages,

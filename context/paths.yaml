@@ -66,6 +66,9 @@ paths:
   - target: backend/internal/events
     kind: directory
     context: events-and-email
+  - target: backend/internal/feedback
+    kind: directory
+    context: events-and-email
   - target: backend/internal/funnel
     kind: directory
     context: platform
@@ -189,6 +192,9 @@ paths:
   - target: web/src/engine
     kind: directory
     context: sheets
+  - target: web/src/feedback
+    kind: directory
+    context: web-client
   - target: web/src/generate
     kind: directory
     context: generation

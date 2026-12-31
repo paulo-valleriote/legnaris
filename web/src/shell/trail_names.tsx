@@ -36,6 +36,7 @@ export function trailLabels(): TrailLabels {
     npc: message('campaign.npcLinkLabel'),
     generate: message('nav.generateLevel'),
     account: message('account.title'),
+    feedback: message('feedback.level'),
     plans: message('plans.title'),
     join: message('join.title'),
     notFound: message('notFound.title'),

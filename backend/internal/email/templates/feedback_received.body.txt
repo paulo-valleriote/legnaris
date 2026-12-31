@@ -1,0 +1,3 @@
+{{.Feedback.SenderUsername}} <{{.Feedback.SenderEmail}}> sent {{.Feedback.Category}} feedback:
+
+{{.Feedback.Message}}

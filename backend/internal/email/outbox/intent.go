@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"time"
 
+	"legnaris/backend/internal/email"
 	"legnaris/backend/shared/idgen"
 )
 
@@ -19,14 +20,16 @@ const (
 type Kind string
 
 const (
-	KindInitial Kind = "initial"
-	KindResend  Kind = "resend"
+	KindInitial  Kind = "initial"
+	KindResend   Kind = "resend"
+	KindFeedback Kind = "feedback"
 )
 
 type Payload struct {
-	Code             string `bson:"code" json:"code"`
-	ExpiresInMinutes int    `bson:"expires_in_minutes" json:"expires_in_minutes"`
-	Purpose          string `bson:"purpose" json:"purpose"`
+	Code             string          `bson:"code" json:"code"`
+	ExpiresInMinutes int             `bson:"expires_in_minutes" json:"expires_in_minutes"`
+	Purpose          string          `bson:"purpose" json:"purpose"`
+	Feedback         *email.Feedback `bson:"feedback,omitempty" json:"feedback,omitempty"`
 }
 
 type Intent struct {

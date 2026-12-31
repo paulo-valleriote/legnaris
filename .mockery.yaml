@@ -9,6 +9,13 @@ packages:
       outpkg: mocks
     interfaces:
       StructuredLogger: {}
+  legnaris/backend/internal/feedback:
+    config:
+      dir: backend/internal/feedback/mocks
+      outpkg: mocks
+    interfaces:
+      Store: {}
+      Notifier: {}
   legnaris/backend/internal/sheet:
     config:
       dir: backend/internal/sheet/mocks
