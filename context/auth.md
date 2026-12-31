@@ -260,7 +260,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 
 - `backend/internal/auth/` — `service.go` (register, login, refresh, logout, sessions), `challenge*.go` (policy, repository, issuance, verify, resend, notices, observer), `code.go` (HMAC digest and generator), `cookie.go`, `csrf.go`, `token.go`, `refresh_repository.go`, `middleware.go` (bearer and active-account gate), `password.go`, `deletion.go`, `profile.go`, `errors.go`, `events.go`.
 - `backend/internal/user/` — account record and DTO, canonical email, repository and unique-key translation, cached repository, deletion store.
-- `backend/internal/accountdeletion/` — deletion cascade and the `users_deleting` sweeper queue.
+- `backend/internal/accountdeletion/` — the cascade (also level-up data) and its sweeper queue.
 - `backend/internal/app/` — `auth.go` and `auth_challenge.go` (HTTP controllers and cookie handling), `router.go` (route wiring), `ratelimit.go` and `limiters.go`, `origin.go`, `email_intent.go`.
 - `backend/shared/env/env.go` — keys and defaults; `backend/shared/db/indexes.go` — unique and TTL indexes; `backend/internal/platform/ratelimit/`, `clientip/`, `metrics/` — shared limiter, trusted-proxy client address, auth metrics.
 - `backend/internal/email/outbox/` and `backend/cmd/relay` — asynchronous delivery and the deletion sweeper; owned by `events-and-email`.
@@ -288,7 +288,7 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 - No web surface for account deletion or for starting the deletion challenge; only API tests exercise both endpoints.
 - A registration against a verified address leaves the person on a code step that cannot succeed; only the address owner learns of the attempt, and the anti-enumeration design accepts that dead end.
 - Deferred registration leaves an unverified account with no code until a later sign-in after the UTC reset; there is no automatic retry.
-- Deletion is asynchronous and cannot be cancelled. A cascade failure is retried with backoff and can end in `deletion_dead`, requiring operator attention.
+- Deletion is async and cannot be cancelled. A cascade failure is retried with backoff and can end in `deletion_dead`, requiring operator attention.
 - A legitimate concurrent refresh loses the compare-and-set, gets `401` and revokes the family; client single-flight prevents the common case only.
 - A leaked access token stays valid until its expiry (15 minutes by default); logout and rotation only stop renewal. CSRF tokens are stateless and become useless with the refresh family, not on a timer.
 - The registration timing floor is padding, not a constant-time guarantee; the bcrypt comparison dominates but does not fully equalize server-side work.

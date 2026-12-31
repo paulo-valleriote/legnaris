@@ -2,6 +2,7 @@ package assistant_test
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -211,6 +212,57 @@ func TestMongoStoreCountersAreItsOwn(t *testing.T) {
 
 			require.NoError(t, err)
 			assert.Equal(t, tc.rows, rows)
+		})
+	}
+}
+
+func TestMongoStoreRemoveByUserID(t *testing.T) {
+	day := "2026-11-14"
+	expires := time.Date(2026, 11, 16, 0, 0, 0, 0, time.UTC)
+
+	tests := []struct {
+		name         string
+		statuses     []assistant.Status
+		reserve      int
+		wantRequests int
+		wantStarts   int
+	}{
+		{name: "Edge: a user with no job is left untouched", reserve: 1, wantRequests: 1, wantStarts: 1},
+		{name: "Edge: finished jobs are removed without a refund", statuses: []assistant.Status{assistant.StatusSucceeded, assistant.StatusFailed}, reserve: 2, wantRequests: 2, wantStarts: 2},
+		{name: "Edge: a queued job is refunded but its start stays counted", statuses: []assistant.Status{assistant.StatusQueued}, reserve: 1, wantRequests: 0, wantStarts: 1},
+		{name: "Happy path: a running job is refunded once and every job is removed", statuses: []assistant.Status{assistant.StatusRunning, assistant.StatusSucceeded}, reserve: 2, wantRequests: 1, wantStarts: 2},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			mdb := dbtest.Database(t)
+			store := assistant.NewMongoStore(mdb)
+			ctx := context.Background()
+			for range tc.reserve {
+				refusal, err := store.ReserveDaily(ctx, "user-1", day, expires)
+				require.NoError(t, err)
+				require.Equal(t, assistant.Allowed, refusal)
+			}
+			for i, status := range tc.statuses {
+				job := assistant.Job{ID: fmt.Sprintf("job-%d", i), UserID: "user-1", Status: status, DayUTC: day, ExpiresAt: expires}
+				require.NoError(t, store.Insert(ctx, job))
+			}
+			require.NoError(t, store.Insert(ctx, assistant.Job{ID: "other", UserID: "user-2", Status: assistant.StatusQueued, DayUTC: day, ExpiresAt: expires}))
+
+			require.NoError(t, store.RemoveByUserID(ctx, "user-1"))
+			require.NoError(t, store.RemoveByUserID(ctx, "user-1"), "a second removal must be a no-op")
+
+			left, err := mdb.Collection(assistant.JobsCollection).CountDocuments(ctx, bson.D{})
+			require.NoError(t, err)
+			assert.Equal(t, int64(1), left, "only the other user's job stays")
+
+			var usage struct {
+				Requests int `bson:"requests"`
+				Starts   int `bson:"starts"`
+			}
+			require.NoError(t, mdb.Collection(assistant.UsageCollection).FindOne(ctx, bson.D{{Key: "user_id", Value: "user-1"}}).Decode(&usage))
+			assert.Equal(t, tc.wantRequests, usage.Requests)
+			assert.Equal(t, tc.wantStarts, usage.Starts)
 		})
 	}
 }

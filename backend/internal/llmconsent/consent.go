@@ -57,6 +57,10 @@ type QuotaRefunder interface {
 	RefundOpen(ctx context.Context, open OpenGeneration) error
 }
 
+type LevelUpRemover interface {
+	RemoveByUserID(ctx context.Context, userID string) error
+}
+
 type Transactor interface {
 	WithTransaction(ctx context.Context, fn func(ctx context.Context) error) error
 }
@@ -80,12 +84,13 @@ type service struct {
 	plans       PlanSource
 	generations GenerationStore
 	refunder    QuotaRefunder
+	levelUps    LevelUpRemover
 	tx          Transactor
 	now         func() time.Time
 }
 
-func NewService(consents ConsentStore, plans PlanSource, generations GenerationStore, refunder QuotaRefunder, tx Transactor, now func() time.Time) Service {
-	return &service{consents: consents, plans: plans, generations: generations, refunder: refunder, tx: tx, now: now}
+func NewService(consents ConsentStore, plans PlanSource, generations GenerationStore, refunder QuotaRefunder, levelUps LevelUpRemover, tx Transactor, now func() time.Time) Service {
+	return &service{consents: consents, plans: plans, generations: generations, refunder: refunder, levelUps: levelUps, tx: tx, now: now}
 }
 
 func (s *service) Grant(ctx context.Context, userID, version string) error {
@@ -120,8 +125,10 @@ func (s *service) Revoke(ctx context.Context, userID string) error {
 		if err := s.refundOpen(txCtx, userID); err != nil {
 			return err
 		}
-		_, err := s.generations.DeleteByUserID(txCtx, userID)
-		return err
+		if _, err := s.generations.DeleteByUserID(txCtx, userID); err != nil {
+			return err
+		}
+		return s.levelUps.RemoveByUserID(txCtx, userID)
 	})
 	if err != nil {
 		return fmt.Errorf("revoke llm consent: %w", err)

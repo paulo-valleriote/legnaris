@@ -152,8 +152,9 @@ and `failed_total`, labelled by queue, are the operational contract.
 - **Composition root** — each command builds its infrastructure and adapters in
   `main`/`run`: the API through `app.NewModules` and `app.NewRouter`, the relay
   and worker through their own dependency tables. It closes what it opened.
-  There is no package-level singleton and no wiring in `init`. The domain-event
-  publisher passed to `app.NewModules` reaches the Sheet, campaign and
+  No package singleton or `init` wiring. The consent
+  service gets the level-up store, for revokes. The event
+  publisher of `app.NewModules` reaches the Sheet, campaign and
   generation services; the generation worker builds the same `eventsamqp`
   publisher in `cmd/worker`, and the relay reuses its campaign publisher for
   the generation sweeper failures.
@@ -161,8 +162,7 @@ and `failed_total`, labelled by queue, are the operational contract.
   that changes domain behaviour (`APP_ENV` today) is resolved in `cmd/api.go`
   into one registry flag (`template.WithDraftsAllowed`), and `app.NewModules`
   derives the Sheet and generation options from `registry.DraftsAllowed()`
-  (`sheet.WithDraftTemplates`, `generation.Config.DraftTemplates`), so there is
-  a single source of truth. The template, sheet and generation packages never
+  (`sheet.WithDraftTemplates`, `generation.Config.DraftTemplates`). The template, sheet and generation packages never
   read the process environment, and a missing or unknown value takes the closed
   default.
 - **Browser boundary** — CORS uses an explicit origin allowlist with
