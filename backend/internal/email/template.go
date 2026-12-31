@@ -35,8 +35,8 @@ type EmbeddedRenderer struct {
 }
 
 func NewRenderer() (*EmbeddedRenderer, error) {
-	renderer := &EmbeddedRenderer{templates: make(map[Purpose]templateSet, 4)}
-	for _, purpose := range []Purpose{PurposeVerifyEmail, PurposeLoginOTP, PurposeAccountExists, PurposeDeleteAccount, PurposePasswordReset, PurposeStepUp} {
+	renderer := &EmbeddedRenderer{templates: make(map[Purpose]templateSet, 7)}
+	for _, purpose := range []Purpose{PurposeVerifyEmail, PurposeLoginOTP, PurposeAccountExists, PurposeDeleteAccount, PurposePasswordReset, PurposeStepUp, PurposeFeedback} {
 		set, err := parseTemplateSet(purpose)
 		if err != nil {
 			return nil, err

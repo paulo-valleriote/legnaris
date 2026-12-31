@@ -6,6 +6,7 @@ import { authMessages } from '../l10n/domains/auth';
 import { billingMessages } from '../l10n/domains/billing';
 import { campaignsMessages } from '../l10n/domains/campaigns';
 import { commonMessages } from '../l10n/domains/common';
+import { feedbackMessages } from '../l10n/domains/feedback';
 import { generationMessages } from '../l10n/domains/generation';
 import { landingMessages } from '../l10n/domains/landing';
 import { sheetsMessages } from '../l10n/domains/sheets';
@@ -178,6 +179,7 @@ describe('the copy catalog composition', () => {
       authMessages,
       sheetsMessages,
       campaignsMessages,
+      feedbackMessages,
       billingMessages,
       generationMessages,
       landingMessages,
@@ -209,6 +211,8 @@ describe('the parameterized copy resolution', () => {
       expect(
         messageWith(key, {
           email: 'a@b.test',
+          page: '/sheets',
+          reason: 'Try again.',
           minutes: 10,
           excerpt: 'A ranger',
           time: '3 min ago',

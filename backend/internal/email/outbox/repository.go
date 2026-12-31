@@ -28,6 +28,7 @@ const (
 	operandInc            = "$inc"
 	operandLTE            = "$lte"
 	operandGTE            = "$gte"
+	operandNE             = "$ne"
 	operandOr             = "$or"
 )
 
@@ -190,6 +191,7 @@ func (r *RepositoryImpl) Clone(ctx context.Context, id string, now time.Time) (I
 func (r *RepositoryImpl) CountSince(ctx context.Context, since time.Time) (int, error) {
 	count, err := r.collection.CountDocuments(ctx, bson.D{
 		{Key: fieldCreatedAt, Value: bson.D{{Key: operandGTE, Value: since}}},
+		{Key: fieldKind, Value: bson.D{{Key: operandNE, Value: KindFeedback}}},
 	})
 	if err != nil {
 		return 0, fmt.Errorf("count intents since: %w", err)
