@@ -1,5 +1,5 @@
 # Orca runs the setup in every new worktree, once approved for this repository
-# in Orca. The agent waits for it: the local checks need its result.
+# in Orca. A terminal agent waits for it, a chat agent for one minute at most.
 scripts:
   setup: scripts/orca-setup.sh
 setupAgentStartupPolicy: wait-for-setup
