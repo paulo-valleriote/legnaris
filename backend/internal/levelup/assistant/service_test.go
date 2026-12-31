@@ -72,6 +72,10 @@ func (r *rig) consented() {
 	r.consent.EXPECT().GateLevelUp(mock.Anything, player).Return(nil).Once()
 }
 
+func (r *rig) noOpenJob() {
+	r.store.EXPECT().HasOpen(mock.Anything, player).Return(false, nil).Once()
+}
+
 func (r *rig) transaction() {
 	r.tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
@@ -89,6 +93,7 @@ func (r *rig) ready() {
 	r.paid()
 	r.owns(choiceAhead)
 	r.consented()
+	r.noOpenJob()
 	r.transaction()
 }
 
@@ -124,7 +129,7 @@ func TestService_CreateRefusals(t *testing.T) {
 		{name: "Edge: a disabled feature refuses", given: func(r *rig) { r.cfg.Enabled = false }, code: apperr.CodeProviderUnavailable},
 		{name: "Error: a missing locale is refused", cmd: func(c *assistant.CreateCommand) { c.Locale = "" }, code: apperr.CodeInvalidRequest},
 		{name: "Error: an unknown locale is refused", cmd: func(c *assistant.CreateCommand) { c.Locale = "pt" }, code: apperr.CodeInvalidRequest},
-		{name: "Edge: a request of 501 characters is refused", cmd: func(c *assistant.CreateCommand) { c.Request = strings.Repeat("é", 501) }, code: apperr.CodeInvalidRequest},
+		{name: "Edge: a request of 501 characters is refused", cmd: func(c *assistant.CreateCommand) { c.Request = strings.Repeat("\u00e9", 501) }, code: apperr.CodeInvalidRequest},
 		{name: "Error: a failed plan lookup is internal", given: func(r *rig) {
 			r.plans.EXPECT().PlanOf(mock.Anything, player).Return(plan.Plan{}, errBroken).Once()
 		}, code: apperr.CodeInternal},
@@ -144,6 +149,18 @@ func TestService_CreateRefusals(t *testing.T) {
 			r.owns(choiceAhead)
 			r.consent.EXPECT().GateLevelUp(mock.Anything, player).Return(noConsent).Once()
 		}, code: apperr.CodeLLMConsentRequired},
+		{name: "Edge: an open job refuses before any reservation, whatever the allowance", given: func(r *rig) {
+			r.paid()
+			r.owns(choiceAhead)
+			r.consented()
+			r.store.EXPECT().HasOpen(mock.Anything, player).Return(true, nil).Once()
+		}, code: apperr.CodeGenerationInProgress},
+		{name: "Error: a failed open job lookup is internal", given: func(r *rig) {
+			r.paid()
+			r.owns(choiceAhead)
+			r.consented()
+			r.store.EXPECT().HasOpen(mock.Anything, player).Return(false, errBroken).Once()
+		}, code: apperr.CodeInternal},
 		{name: "Error: a cap store failure is internal", given: func(r *rig) {
 			r.ready()
 			r.store.EXPECT().ReserveCap(mock.Anything, today, 100, mock.Anything).Return(0, false, errBroken).Once()
@@ -167,7 +184,7 @@ func TestService_CreateRefusals(t *testing.T) {
 			r.capOpen()
 			r.store.EXPECT().ReserveDaily(mock.Anything, player, today, mock.Anything).Return(assistant.StartsExhausted, nil).Once()
 		}, code: apperr.CodeQuotaExceeded, retry: time.Hour},
-		{name: "Edge: a second open job is refused", given: func(r *rig) {
+		{name: "Edge: a job opened meanwhile is refused", given: func(r *rig) {
 			r.ready()
 			r.capOpen()
 			r.dailyOpen()
@@ -225,6 +242,7 @@ func TestService_CreateWithdrawalDuringCreation(t *testing.T) {
 			queue(r)
 			r.consent.EXPECT().GateLevelUp(mock.Anything, player).Return(tc.recheck).Once()
 			if tc.removed {
+				r.transaction()
 				r.store.EXPECT().RemoveByUserID(mock.Anything, player).Return(tc.removeErr).Once()
 			}
 
@@ -252,7 +270,7 @@ func TestService_CreateQueuesTheJob(t *testing.T) {
 	r.store.EXPECT().Insert(mock.Anything, mock.Anything).
 		RunAndReturn(func(_ context.Context, job assistant.Job) error { inserted = job; return nil }).Once()
 	cmd := create()
-	cmd.Request = "  protect\u200b my allies\x00 " + strings.Repeat("é", 482) + "  "
+	cmd.Request = "  protect\u200b my allies\x00 " + strings.Repeat("\u00e9", 482) + "  "
 
 	created, err := r.service().Create(context.Background(), cmd)
 
@@ -261,7 +279,7 @@ func TestService_CreateQueuesTheJob(t *testing.T) {
 	assert.Nil(t, created.Plan)
 	assert.Equal(t, assistant.Job{
 		ID: created.JobID, UserID: player, SheetID: sheetID, SheetVersion: 7, Locale: "en",
-		Request: "protect my allies " + strings.Repeat("é", 482), Status: assistant.StatusQueued,
+		Request: "protect my allies " + strings.Repeat("\u00e9", 482), Status: assistant.StatusQueued,
 		ActiveUserID: player, DayUTC: today, CreatedAt: lateNight, ExpiresAt: lateNight.Add(24 * time.Hour),
 	}, inserted)
 }

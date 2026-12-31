@@ -24,6 +24,63 @@ func (_m *MockStore) EXPECT() *MockStore_Expecter {
 	return &MockStore_Expecter{mock: &_m.Mock}
 }
 
+// HasOpen provides a mock function with given fields: ctx, userID
+func (_m *MockStore) HasOpen(ctx context.Context, userID string) (bool, error) {
+	ret := _m.Called(ctx, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for HasOpen")
+	}
+
+	var r0 bool
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) (bool, error)); ok {
+		return rf(ctx, userID)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string) bool); ok {
+		r0 = rf(ctx, userID)
+	} else {
+		r0 = ret.Get(0).(bool)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string) error); ok {
+		r1 = rf(ctx, userID)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockStore_HasOpen_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'HasOpen'
+type MockStore_HasOpen_Call struct {
+	*mock.Call
+}
+
+// HasOpen is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+func (_e *MockStore_Expecter) HasOpen(ctx interface{}, userID interface{}) *MockStore_HasOpen_Call {
+	return &MockStore_HasOpen_Call{Call: _e.mock.On("HasOpen", ctx, userID)}
+}
+
+func (_c *MockStore_HasOpen_Call) Run(run func(ctx context.Context, userID string)) *MockStore_HasOpen_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockStore_HasOpen_Call) Return(_a0 bool, _a1 error) *MockStore_HasOpen_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockStore_HasOpen_Call) RunAndReturn(run func(context.Context, string) (bool, error)) *MockStore_HasOpen_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Insert provides a mock function with given fields: ctx, job
 func (_m *MockStore) Insert(ctx context.Context, job assistant.Job) error {
 	ret := _m.Called(ctx, job)

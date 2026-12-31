@@ -32,6 +32,7 @@ const (
 var locales = map[string]bool{"en": true, "pt-BR": true}
 
 type Store interface {
+	HasOpen(ctx context.Context, userID string) (bool, error)
 	Insert(ctx context.Context, job Job) error
 	ReserveDaily(ctx context.Context, userID, dayUTC string, expiresAt time.Time) (Refusal, error)
 	ReserveCap(ctx context.Context, dayUTC string, limit int, expiresAt time.Time) (used int, ok bool, err error)
@@ -108,6 +109,13 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (Created, error
 	}
 	if err := s.deps.Consent.GateLevelUp(ctx, cmd.UserID); err != nil {
 		return Created{}, err
+	}
+	open, err := s.deps.Store.HasOpen(ctx, cmd.UserID)
+	if err != nil {
+		return Created{}, apperr.NewError(apperr.CodeInternal, MsgUnavailable, err)
+	}
+	if open {
+		return Created{}, apperr.NewError(apperr.CodeGenerationInProgress, MsgInProgress, ErrActiveExists)
 	}
 
 	id, err := idgen.New()
@@ -200,7 +208,10 @@ func (s *Service) confirmConsent(ctx context.Context, userID string) error {
 	if !errors.As(refused, &appErr) || (appErr.Code != apperr.CodeLLMConsentRequired && appErr.Code != apperr.CodeNotFound) {
 		return nil
 	}
-	if err := s.deps.Store.RemoveByUserID(ctx, userID); err != nil {
+	err := s.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		return s.deps.Store.RemoveByUserID(txCtx, userID)
+	})
+	if err != nil {
 		return apperr.NewError(apperr.CodeInternal, MsgUnavailable, err)
 	}
 	return appErr

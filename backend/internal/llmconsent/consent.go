@@ -165,6 +165,7 @@ func (s *service) Gate(ctx context.Context, userID string) error {
 }
 
 func (s *service) GateLevelUp(ctx context.Context, userID string) error {
+	user.ForgetAccount(ctx, userID)
 	record, err := s.consents.Fetch(ctx, userID)
 	if err != nil {
 		return translateUserErr(err)

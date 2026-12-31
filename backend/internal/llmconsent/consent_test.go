@@ -11,7 +11,9 @@ import (
 	"legnaris/backend/internal/llmconsent/mocks"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/user"
+	usermocks "legnaris/backend/internal/user/mocks"
 	"legnaris/backend/shared/apperr"
+	"legnaris/backend/shared/requestcache"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -272,4 +274,20 @@ func TestService_GateLevelUp(t *testing.T) {
 			require.ErrorIs(t, err, tc.fetchErr)
 		})
 	}
+}
+
+func TestService_GateLevelUpReadsTheAccountAgain(t *testing.T) {
+	t.Run("Edge: a withdrawal made by another request is seen", func(t *testing.T) {
+		at := time.Now()
+		accounts := usermocks.NewMockRepository(t)
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").
+			Return(&user.User{ID: "user-1", LLMConsentAt: &at, LLMConsentVersion: llmconsent.Version}, nil).Once()
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").Return(&user.User{ID: "user-1"}, nil).Once()
+		consents := llmconsent.NewAccountConsentStore(user.NewCachedRepository(accounts), mocks.NewMockConsentStore(t))
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+		ctx := requestcache.WithScope(context.Background())
+
+		require.NoError(t, svc.GateLevelUp(ctx, "user-1"))
+		_ = requireAppCode(t, svc.GateLevelUp(ctx, "user-1"), apperr.CodeLLMConsentRequired)
+	})
 }
