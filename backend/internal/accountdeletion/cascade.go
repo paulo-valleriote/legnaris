@@ -13,6 +13,7 @@ import (
 	"legnaris/backend/internal/billing"
 	"legnaris/backend/internal/events"
 	"legnaris/backend/internal/events/outbox"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/quota"
 )
 
@@ -65,6 +66,8 @@ func (c *Cascade) Remove(ctx context.Context, userID string) error {
 		{sheetCountsCollection, ownerIDField},
 		{generationsCollection, userIDField},
 		{quota.UsageCollection, userIDField},
+		{assistant.JobsCollection, userIDField},
+		{assistant.UsageCollection, userIDField},
 	}
 	for _, step := range steps {
 		if err := c.deleteOwned(ctx, step.collection, step.field, userID); err != nil {
