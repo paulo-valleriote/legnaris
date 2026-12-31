@@ -30,6 +30,10 @@ export function NewNpcDialog({
   const templates = useEligibleTemplates(campaign.templateIds, 'gm');
   const loading = useTemplatesPending(campaign.templateIds);
   const [choice, setChoice] = useState('');
+  const [ready, setReady] = useState(false);
+  if (!ready && !loading) {
+    setReady(true);
+  }
   const chosen = templates.find((template) => template.templateId === choice) ?? templates[0];
   const placement = compact ? 'bottom' : 'center';
   const link = (creating: boolean) => (
@@ -45,7 +49,7 @@ export function NewNpcDialog({
     </div>
   );
 
-  if (loading) {
+  if (!ready) {
     return null;
   }
 

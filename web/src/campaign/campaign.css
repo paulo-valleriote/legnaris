@@ -283,16 +283,15 @@
 }
 
 .lg-campaign__strip {
+  --lg-campaign-menu-room: calc(2 * var(--lg-size-control) + var(--lg-space-24));
   display: flex;
   gap: var(--lg-space-8);
-  margin: 0;
-  padding: 0;
+  margin: calc(-1 * var(--lg-space-4)) calc(-1 * var(--lg-space-4))
+    calc(-1 * var(--lg-campaign-menu-room));
+  padding: var(--lg-space-4) var(--lg-space-4) var(--lg-campaign-menu-room);
   overflow-x: auto;
   list-style: none;
-}
-
-.lg-campaign__strip:has([role='menu']) {
-  padding-bottom: calc(2 * var(--lg-size-control) + var(--lg-space-24));
+  pointer-events: none;
 }
 
 .lg-campaign__pc,
@@ -308,6 +307,9 @@
 }
 
 .lg-campaign__pc {
+  pointer-events: auto;
+  align-self: flex-start;
+  min-height: 4.5rem;
   flex: 0 0 11.5rem;
   gap: var(--lg-space-4);
   padding-inline: var(--lg-space-12) var(--lg-space-4);
@@ -426,11 +428,13 @@
   .lg-campaign__strip {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    margin: 0;
+    padding: 0;
     overflow: visible;
   }
 
-  .lg-campaign__strip:has([role='menu']) {
-    padding-bottom: 0;
+  .lg-campaign__pc {
+    align-self: stretch;
   }
 
   .lg-campaign__hero-linked,

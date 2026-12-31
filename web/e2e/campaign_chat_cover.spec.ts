@@ -123,8 +123,14 @@ test.describe('the phone chat button on the campaign screen', () => {
 
       for (const name of ['tomas', 'Goblin']) {
         const trigger = page.getByRole('button', { name: `More actions for ${name}` });
+        const reveal = page.getByRole('button', { name: 'Reveal to players: Goblin' });
+        const before = await reveal.boundingBox();
         await trigger.click();
+        expect(await reveal.boundingBox()).toEqual(before);
         const box = await page.getByRole('menu').boundingBox();
+        for (const item of await page.getByRole('menuitem').all()) {
+          await item.click({ trial: true });
+        }
         expect(box?.x).toBeGreaterThanOrEqual(0);
         expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
         await page.keyboard.press('Escape');

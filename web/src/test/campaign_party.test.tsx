@@ -330,6 +330,70 @@ describe('campaign screen: game master view (LGN-760)', () => {
     expect(link).toBeDisabled();
   });
 
+  const npcTemplate = {
+    id: TEMPLATE_ID,
+    name: TEMPLATE_NAME,
+    default: true,
+    kinds: ['npc'],
+    fields: {},
+  };
+  const spare = {
+    id: SHEET_ID,
+    name: 'Spare',
+    template_id: TEMPLATE_ID,
+    kind: 'npc',
+    data: {},
+    created_at: '2026-11-17T10:00:00Z',
+    updated_at: '2026-11-17T10:00:00Z',
+  };
+  const dialogRoutes: Route[] = [
+    { method: 'GET', path: `/templates/${TEMPLATE_ID}`, respond: () => ok(npcTemplate) },
+    { method: 'GET', path: '/sheets/owned', respond: () => ok([spare]) },
+  ];
+
+  it('Edge: a sheet cannot be created while another is being linked', async () => {
+    const user = userEvent.setup();
+    open(view('mara'), [
+      ...dialogRoutes,
+      { method: 'PUT', path: NPCS, respond: () => new Promise<never>(() => {}) },
+    ]);
+
+    await user.click(await screen.findByRole('button', newNpc()));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(await within(dialog).findByLabelText(message('sheet.nameLabel')), 'Ghoul');
+    const create = within(dialog).getByRole('button', { name: message('sheet.create') });
+    expect(create).toBeEnabled();
+    await user.click(
+      await within(dialog).findByRole('button', { name: message('campaign.npcLink') }),
+    );
+
+    expect(create).toBeDisabled();
+  });
+
+  it('Error: a created NPC that fails to link can be retried from the same dialog', async () => {
+    const user = userEvent.setup();
+    const script = open(view('mara'), [
+      ...dialogRoutes,
+      {
+        method: 'POST',
+        path: '/sheets',
+        respond: () => ({ status: 201, body: JSON.stringify({ data: spare }) }),
+      },
+      { method: 'PUT', path: NPCS, respond: () => fail('INTERNAL', 500) },
+    ]);
+
+    await user.click(await screen.findByRole('button', newNpc()));
+    const dialog = await screen.findByRole('dialog');
+    await user.type(await within(dialog).findByLabelText(message('sheet.nameLabel')), 'Spare');
+    await user.click(within(dialog).getByRole('button', { name: message('sheet.create') }));
+    await user.click(
+      await within(dialog).findByRole('button', { name: message('campaign.createLinkRetry') }),
+    );
+
+    await waitFor(() => expect(script.calls('PUT', NPCS)).toHaveLength(2));
+    expect(script.calls('POST', '/sheets')).toHaveLength(1);
+  });
+
   it('Edge: only an own link has a menu, and unlinking it moves focus to the hidden heading', async () => {
     const user = userEvent.setup();
     let unlinked = false;
