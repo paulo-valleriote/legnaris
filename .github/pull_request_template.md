@@ -17,7 +17,8 @@
 ## Risk
 
 <!-- Keep one level and say what breaks, and for whom, if this is wrong.
-High: authentication, billing, stored data or deployment. -->
+High (the owner reads it closely): authentication, billing, quota, consent, stored
+data, deployment, CI, hooks or the checks. Medium: other code. Low: styles and documents. -->
 
 **Low / Medium / High:**
 
