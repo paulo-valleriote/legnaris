@@ -1,26 +1,22 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { failureCopy, failureKind } from '../api/error_mapper';
-import type { Campaign, CampaignMember, NpcLink, NpcKind } from '../api/models/campaign';
+import type { Campaign, CampaignMember } from '../api/models/campaign';
 import type { SheetKind } from '../api/models/plan';
 import type { Sheet } from '../api/models/sheet';
 import type { MemberAction } from '../api/client';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { ChevronRightIcon } from '../ui/icons';
 import { Notice } from '../ui/notice';
-import { PageHeader } from '../ui/page_header';
 import { useTrailName } from '../shell/trail_names';
-import { Select } from '../ui/select';
-import { EmptyState, ErrorState, LoadingState } from '../ui/state';
-import { PLAN_QUERY_KEY, ownedSheetsKey, useTemplateDetails } from '../catalog/queries';
+import { ErrorState, LoadingState } from '../ui/state';
+import { PLAN_QUERY_KEY, ownedSheetsKey } from '../catalog/queries';
 import { CreateSheetDialog } from '../catalog/create_sheet_dialog';
-import { INVITE_PANEL_ID, InvitePanel } from './invite_panel';
-import { CampaignSettings, SETTINGS_PANEL_ID } from './campaign_settings';
-import { useOwnedCharacterSheets, useOwnedSheets } from './campaign_queries';
+import { InvitePanel } from './invite_panel';
+import { CampaignHeader } from './campaign_header';
+import { CampaignSettings } from './campaign_settings';
 import {
   CAMPAIGNS_QUERY_KEY,
   campaignKey,
@@ -30,476 +26,29 @@ import {
   useCampaign,
   useCampaignSheets,
   useNpcLinks,
+  useOwnedCharacterSheets,
 } from './campaign_queries';
 import {
-  allowedKindsFor,
   canDeleteCampaign,
   canLinkCharacter,
   hasLinkedCharacter,
   isDeleting,
   isSelf,
-  linkableSheetIds,
-  linkedCharacterSheet,
-  memberActions,
-  memberUsername,
-  unlinkedNpcSheetIds,
 } from './campaign_view';
-import { roleText, updatedText } from './campaigns_screen';
 import { useApiClient } from '../app/providers';
 import { CampaignChat } from '../chat/chat_panel';
+import { LinkCharacterForm } from './character_section';
+import { CreateSheetsSection, type CreateTarget } from './create_sheets_section';
+import { LinkedSheets } from './linked_sheets';
+import { MemberRow, memberName } from './member_list';
+import { LinkNpcForm, NpcLinks } from './npc_section';
+import { SectionHeading } from './section_heading';
 import './campaign.css';
 
 type Pending =
   { kind: 'remove'; member: CampaignMember } | { kind: 'leave' } | { kind: 'delete' } | null;
 
 type MemberCommand = { userId: string; action: MemberAction | 'remove' };
-
-function memberName(member: CampaignMember): string {
-  return member.username === '' ? message('campaign.unnamed') : member.username;
-}
-
-function MemberRow({
-  campaign,
-  member,
-  onAction,
-}: {
-  campaign: Campaign;
-  member: CampaignMember;
-  onAction: (action: MemberAction | 'remove') => void;
-}) {
-  const name = memberName(member);
-  const actions = memberActions(campaign, member);
-  const labels: Record<MemberAction | 'remove', string> = {
-    promote: message('campaign.promote'),
-    demote: message('campaign.demote'),
-    remove: message('campaign.remove'),
-  };
-
-  return (
-    <li className="lg-campaign__row">
-      <div className="lg-campaign__member">
-        <span className="lg-campaign__name">
-          {name}
-          {isSelf(campaign, member) ? ` (${message('campaign.you')})` : ''}
-        </span>
-        <span className="lg-campaign__meta">
-          {roleText(member.role, member.owner)} ·{' '}
-          {member.characterName === ''
-            ? message('campaign.noCharacter')
-            : messageWith('campaign.characterName', { name: member.characterName })}
-        </span>
-      </div>
-      {actions.length === 0 ? null : (
-        <div className="lg-campaign__actions">
-          {actions.map((action) => (
-            <Button
-              key={action}
-              variant={action === 'remove' ? 'danger' : 'outline'}
-              size="sm"
-              label={labels[action]}
-              name={`${labels[action]} ${name}`}
-              onClick={() => onAction(action)}
-            />
-          ))}
-        </div>
-      )}
-    </li>
-  );
-}
-
-function LinkCharacterForm({
-  campaign,
-  onUnlink,
-  disabled,
-  pending,
-  error,
-  onSubmit,
-}: {
-  campaign: Campaign;
-  onUnlink: () => void;
-  disabled: boolean;
-  pending: boolean;
-  error: string | undefined;
-  onSubmit: (sheetId: string) => void;
-}) {
-  const owned = useOwnedCharacterSheets(true);
-  const [choice, setChoice] = useState('');
-  const sheets = owned.data ?? [];
-  const linked = linkedCharacterSheet(sheets, campaign.id);
-  const eligible = owned.data === undefined ? [] : linkableSheetIds(owned.data, campaign);
-  const selected = eligible.includes(choice) ? choice : '';
-  const names = new Map(sheets.map((sheet) => [sheet.id, sheet.name]));
-  const showLink = eligible.length > 0 || linked === undefined;
-  const updated = linked === undefined ? undefined : updatedText(linked.updatedAt);
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (selected !== '') {
-      onSubmit(selected);
-    }
-  };
-
-  return (
-    <section className="lg-campaign__section" aria-labelledby={`campaign-link-${campaign.id}`}>
-      <SectionHeading id={`campaign-link-${campaign.id}`} label={message('campaign.linkHeading')} />
-      {owned.isError ? <ErrorState message={failureCopy(owned.error)} /> : null}
-      {linked === undefined ? null : (
-        <ul className="lg-campaign__cards" aria-label={message('campaign.linkedCharacter')}>
-          <li className="lg-campaign__card">
-            <Link
-              className="lg-campaign__card-title"
-              to={`/sheets/${encodeURIComponent(linked.id)}`}
-              aria-label={messageWith('campaign.openCharacter', { name: linked.name })}
-            >
-              <span className="lg-campaign__card-name">{linked.name}</span>
-              <span className="lg-campaign__card-arrow">
-                <ChevronRightIcon />
-              </span>
-            </Link>
-            {updated === undefined ? null : (
-              <span className="lg-campaign__card-foot">{updated}</span>
-            )}
-          </li>
-        </ul>
-      )}
-      {owned.data !== undefined && linked === undefined && eligible.length === 0 ? (
-        <EmptyState message={message('campaign.noEligibleSheets')} />
-      ) : null}
-      <form className="lg-campaign__form" onSubmit={submit} noValidate>
-        {eligible.length === 0 ? null : (
-          <Select
-            label={message('campaign.linkLabel')}
-            id="campaign-character-sheet"
-            value={selected}
-            disabled={disabled || pending}
-            hint={linked === undefined ? undefined : message('campaign.linkHint')}
-            options={[
-              { value: '', label: message('campaign.chooseSheet') },
-              ...eligible.map((id) => ({ value: id, label: names.get(id) ?? id })),
-            ]}
-            onChange={setChoice}
-          />
-        )}
-        {error ? <ErrorState message={error} /> : null}
-        <div className="lg-campaign__actions">
-          {showLink ? (
-            <Button
-              type="submit"
-              label={message(linked === undefined ? 'campaign.link' : 'campaign.replace')}
-              loading={pending}
-              disabled={disabled || selected === ''}
-            />
-          ) : null}
-          {linked === undefined ? null : (
-            <Button
-              variant="outline"
-              label={message('campaign.unlink')}
-              disabled={disabled || pending}
-              onClick={onUnlink}
-            />
-          )}
-        </div>
-      </form>
-    </section>
-  );
-}
-
-interface CreateTarget {
-  readonly templateId: string;
-  readonly kinds: readonly SheetKind[];
-}
-
-interface EligibleTemplate {
-  readonly templateId: string;
-  readonly name: string;
-  readonly kinds: readonly SheetKind[];
-}
-
-function useEligibleTemplates(
-  templateIds: readonly string[],
-  role: Campaign['viewerRole'],
-): EligibleTemplate[] {
-  const details = useTemplateDetails(templateIds);
-  return details.flatMap((query, index) => {
-    const templateId = templateIds[index];
-    if (query.data === undefined || templateId === undefined) {
-      return [];
-    }
-    const kinds = allowedKindsFor(query.data.kinds, role);
-    if (kinds.length === 0) {
-      return [];
-    }
-    return [{ templateId, name: query.data.name, kinds }];
-  });
-}
-
-function CreateSheetsSection({
-  campaign,
-  viewerRole,
-  onOpen,
-}: {
-  campaign: Campaign;
-  viewerRole: Campaign['viewerRole'];
-  onOpen: (target: CreateTarget) => void;
-}) {
-  const eligible = useEligibleTemplates(campaign.templateIds, viewerRole);
-  const gm = viewerRole === 'gm';
-  if (eligible.length === 0) {
-    return null;
-  }
-  const headingId = gm ? 'campaign-create-npc-heading' : 'campaign-create-character-heading';
-
-  return (
-    <section className="lg-campaign__section" aria-labelledby={headingId}>
-      <SectionHeading
-        id={headingId}
-        label={message(gm ? 'campaign.createNpcHeading' : 'campaign.createCharacterHeading')}
-      />
-      <ul className="lg-campaign__create-list">
-        {eligible.map((template) => {
-          const name = template.name === '' ? template.templateId : template.name;
-          return (
-            <li className="lg-campaign__create-row" key={template.templateId}>
-              <span className="lg-campaign__create-name">{name}</span>
-              <Button
-                variant="outline"
-                label={message(gm ? 'campaign.newNpc' : 'campaign.newCharacter')}
-                name={messageWith(gm ? 'campaign.newNpcFor' : 'campaign.newCharacterFor', { name })}
-                onClick={() => onOpen({ templateId: template.templateId, kinds: template.kinds })}
-              />
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  );
-}
-
-function SectionHeading({ id, label, count }: { id: string; label: string; count?: number }) {
-  const shown = count !== undefined && count > 0;
-  return (
-    <h2 className="lg-campaign__heading" id={id} aria-label={shown ? `${label} (${count})` : label}>
-      <span aria-hidden="true">{label}</span>
-      {shown ? (
-        <span className="lg-campaign__count" aria-hidden="true">
-          {count}
-        </span>
-      ) : null}
-    </h2>
-  );
-}
-
-function ListLoading() {
-  return <LoadingState label={message('campaign.listLoading')} />;
-}
-
-function LinkedSheets({ campaign }: { campaign: Campaign }) {
-  const campaignId = campaign.id;
-  const sheets = useCampaignSheets(campaignId, true);
-
-  if (sheets.isError) {
-    return <ErrorState message={failureCopy(sheets.error)} />;
-  }
-  if (sheets.data === undefined) {
-    return <ListLoading />;
-  }
-  if (sheets.data.length === 0) {
-    return <EmptyState message={message('campaign.sheetsEmpty')} />;
-  }
-
-  return (
-    <ul className="lg-campaign__cards" aria-label={message('campaign.sheetsHeading')}>
-      {sheets.data.map((sheet) => {
-        const player = memberUsername(campaign, sheet.ownerId);
-        const updated = updatedText(sheet.updatedAt);
-        return (
-          <li className="lg-campaign__card" key={sheet.id}>
-            <Link
-              className="lg-campaign__card-title"
-              to={`/campaigns/${campaignId}/sheets/${sheet.id}`}
-              aria-label={messageWith('campaign.openSheet', { name: sheet.name })}
-            >
-              <span className="lg-campaign__card-name">{sheet.name}</span>
-              <span className="lg-campaign__card-arrow">
-                <ChevronRightIcon />
-              </span>
-            </Link>
-            {player === undefined ? null : (
-              <span className="lg-campaign__meta">
-                {messageWith('campaign.playedBy', { name: player })}
-              </span>
-            )}
-            {updated === undefined ? null : (
-              <span className="lg-campaign__card-foot">{updated}</span>
-            )}
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-
-function npcKindLabel(kind: NpcKind): string {
-  return kind === 'enemy' ? message('kind.enemy') : message('kind.npc');
-}
-
-function LinkNpcForm({
-  campaign,
-  disabled,
-  pending,
-  error,
-  onSubmit,
-}: {
-  campaign: Campaign;
-  disabled: boolean;
-  pending: boolean;
-  error: string | undefined;
-  onSubmit: (sheetId: string) => void;
-}) {
-  const npcs = useOwnedSheets('npc', true);
-  const enemies = useOwnedSheets('enemy', true);
-  const links = useNpcLinks(campaign.id, true);
-  const [choice, setChoice] = useState('');
-  const owned = [...(npcs.data ?? []), ...(enemies.data ?? [])];
-  const linkedSheetIds = (links.data ?? []).map((link) => link.sheetId);
-  const eligible = unlinkedNpcSheetIds(owned, campaign, linkedSheetIds);
-  const selected = eligible.includes(choice) ? choice : (eligible[0] ?? '');
-  const names = new Map(owned.map((sheet) => [sheet.id, sheet.name]));
-  const loadError = npcs.error ?? enemies.error ?? links.error;
-  const loaded = npcs.data !== undefined && enemies.data !== undefined && links.data !== undefined;
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault();
-    if (selected !== '') {
-      onSubmit(selected);
-    }
-  };
-
-  return (
-    <form className="lg-campaign__form lg-campaign__form--inline" onSubmit={submit} noValidate>
-      {loadError ? <ErrorState message={failureCopy(loadError)} /> : null}
-      {loaded && eligible.length === 0 ? (
-        <EmptyState message={message('campaign.noEligibleNpcs')} />
-      ) : null}
-      {eligible.length === 0 ? null : (
-        <Select
-          label={message('campaign.npcLinkLabel')}
-          id="campaign-npc-sheet"
-          value={selected}
-          disabled={disabled || pending}
-          options={eligible.map((id) => ({ value: id, label: names.get(id) ?? id }))}
-          onChange={setChoice}
-        />
-      )}
-      {error ? <ErrorState message={error} /> : null}
-      <div className="lg-campaign__actions">
-        {eligible.length === 0 ? null : (
-          <Button
-            type="submit"
-            label={message('campaign.npcLink')}
-            loading={pending}
-            disabled={disabled || selected === ''}
-          />
-        )}
-      </div>
-    </form>
-  );
-}
-
-function NpcLinks({
-  campaignId,
-  mode,
-  pending,
-  onUnlink,
-  onToggle,
-}: {
-  campaignId: string;
-  mode: 'gm' | 'player';
-  pending: boolean;
-  onUnlink?: (link: NpcLink) => void;
-  onToggle?: (link: NpcLink) => void;
-}) {
-  const links = useNpcLinks(campaignId, true);
-  const gm = mode === 'gm';
-
-  if (links.isError) {
-    return <ErrorState message={failureCopy(links.error)} />;
-  }
-  if (links.data === undefined) {
-    return <ListLoading />;
-  }
-  if (links.data.length === 0) {
-    return <EmptyState message={message(gm ? 'campaign.npcsEmpty' : 'campaign.playerNpcsEmpty')} />;
-  }
-
-  return (
-    <ul className="lg-campaign__cards" aria-label={message('campaign.npcsHeading')}>
-      {links.data.map((link) => (
-        <li className={`lg-campaign__card${gm ? '' : ' lg-campaign__card--static'}`} key={link.id}>
-          {gm ? (
-            <Link
-              className="lg-campaign__card-title"
-              to={`/campaigns/${campaignId}/npcs/${link.sheetId}`}
-              aria-label={messageWith('campaign.openNpc', { name: link.name })}
-            >
-              <span className="lg-campaign__card-name">{link.name}</span>
-              <span className="lg-campaign__card-arrow">
-                <ChevronRightIcon />
-              </span>
-            </Link>
-          ) : (
-            <span className="lg-campaign__card-name">{link.name}</span>
-          )}
-          {gm ? (
-            <span className="lg-campaign__meta">
-              {npcKindLabel(link.kind)} ·{' '}
-              {messageWith('campaign.npcOwner', {
-                name: link.ownerName === '' ? message('campaign.unnamed') : link.ownerName,
-              })}
-            </span>
-          ) : null}
-          {gm ? (
-            <span
-              className={`lg-campaign__visibility${link.revealed ? ' lg-campaign__visibility--on' : ''}`}
-            >
-              {message(link.revealed ? 'campaign.npcVisible' : 'campaign.npcHidden')}
-            </span>
-          ) : null}
-          {gm ? (
-            <div className="lg-campaign__card-actions">
-              <Button
-                variant="outline"
-                size="sm"
-                label={
-                  link.revealed
-                    ? message('campaign.hideNpcAction')
-                    : message('campaign.revealNpcAction')
-                }
-                name={messageWith(
-                  link.revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
-                  { name: link.name },
-                )}
-                ariaPressed={link.revealed}
-                disabled={pending}
-                onClick={() => onToggle?.(link)}
-              />
-              {link.isOwner ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  label={message('campaign.unlinkAction')}
-                  name={messageWith('campaign.unlinkNpc', { name: link.name })}
-                  disabled={pending}
-                  onClick={() => onUnlink?.(link)}
-                />
-              ) : null}
-            </div>
-          ) : null}
-        </li>
-      ))}
-    </ul>
-  );
-}
 
 function CampaignBody({ campaign }: { campaign: Campaign }) {
   const client = useApiClient();
@@ -732,45 +281,14 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <PageHeader
-        title={campaign.name}
-        inTrail
-        meta={
-          <>
-            <span className="lg-campaign__meta" data-testid="campaign-scope">
-              {campaign.scopeName}
-            </span>
-            <span className="lg-campaigns__role">
-              {roleText(campaign.viewerRole, campaign.viewerOwner)}
-            </span>
-          </>
-        }
-        actions={
-          campaign.viewerRole === 'gm' || canDeleteCampaign(campaign) ? (
-            <div className="lg-campaign__toolbar">
-              {campaign.viewerRole === 'gm' ? (
-                <Button
-                  variant="ghost"
-                  size="md"
-                  label={message('invite.heading')}
-                  ariaExpanded={inviteOpen}
-                  ariaControls={INVITE_PANEL_ID}
-                  onClick={() => setInviteOpen((open) => !open)}
-                />
-              ) : null}
-              {canDeleteCampaign(campaign) ? (
-                <Button
-                  variant="ghost"
-                  size="md"
-                  label={message('campaign.settingsHeading')}
-                  ariaExpanded={settingsOpen}
-                  ariaControls={SETTINGS_PANEL_ID}
-                  onClick={() => setSettingsOpen((open) => !open)}
-                />
-              ) : null}
-            </div>
-          ) : undefined
-        }
+      <CampaignHeader
+        campaign={campaign}
+        inviteOpen={inviteOpen}
+        onToggleInvite={() => setInviteOpen((open) => !open)}
+        settingsOpen={settingsOpen}
+        onToggleSettings={() => setSettingsOpen((open) => !open)}
+        leaveDisabled={busy || deleting}
+        onLeave={() => setPending({ kind: 'leave' })}
       />
 
       {joinedName === undefined ? null : (
@@ -903,16 +421,6 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
               />
             ))}
           </ul>
-          {canDeleteCampaign(campaign) ? null : (
-            <div className="lg-campaign__leave">
-              <Button
-                variant="outline"
-                label={message('campaign.leave')}
-                disabled={busy || deleting}
-                onClick={() => setPending({ kind: 'leave' })}
-              />
-            </div>
-          )}
         </section>
       </div>
 

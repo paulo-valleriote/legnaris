@@ -122,9 +122,12 @@ no display-scale heading.
   (primary); on a phone it wraps with 44px targets. The tab band sticks under the bar at every
   width, and the review note sits below the bar.
 - **Campaign and Join.** The Campaign page header pairs a ghost back arrow (a `--lg-size-control`
-  target named "Back to your Campaigns") with the title and the role pill under it; the GM actions
-  (`Invite players`, `Campaign settings`) sit at the trailing edge as the sheet header's hairline
-  group of ghost buttons, the open one on the raised layer, and their panels open full width below.
+  target named "Back to your Campaigns") with the title and the role pill under it; its actions sit
+  at the trailing edge, each `--lg-size-control` high: `Leave campaign` (everyone but the owner,
+  muted text in a hairline border), `Invite players` (GMs, primary) and, for the owner, a square
+  gear named `Campaign settings` that shows the name as a tooltip and sits on the raised layer while
+  open. Their panels open full width below. On a phone the actions wrap to a second row only when
+  they do not fit, and the chat button is a quiet icon at the end of the navigation bar.
   Below it the page is two columns from a `48rem` container (a single column under it, Members
   last): the Sheets lead, Members follow as a `15rem` sticky column of hairline-divided rows (name
   semibold, meta in `--lg-type-13` muted, actions wrapping under). Linked character sheets and

@@ -190,7 +190,7 @@ Every user has exactly one Plan, Free by default.
 ## Code map
 
 - `web/src/landing/`, `web/src/legal/`, `web/src/catalog/` and `web/src/generate/` —
-  the home pitch, the public live-demo page and its sheet (its More actions menu has
+  the home pitch, the public live-demo page and its sheet (its More menu (`ui/`) has
   Export JSON, same envelope and file name as the real one, `web/src/landing/demo_export.ts`;
   Help opens the same panel; the pending card's `Start my sheet` replaces Save,
   with no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest

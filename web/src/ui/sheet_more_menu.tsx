@@ -1,8 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent, ReactNode } from 'react';
 import { message } from '../l10n/strings';
-import { Button } from '../ui/button';
-import { MoreIcon } from '../ui/icons';
+import { Button } from './button';
+import { MoreIcon } from './icons';
 import './sheet_more_menu.css';
 
 export interface SheetMenuAction {

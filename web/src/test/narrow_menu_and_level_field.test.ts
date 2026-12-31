@@ -7,7 +7,7 @@ function css(path: string): string {
 }
 
 describe('More menu on narrow phones (LGN-667)', () => {
-  const menu = css('sheet_more_menu.css');
+  const menu = css('../ui/sheet_more_menu.css');
   const narrow = menu.slice(menu.indexOf('@media (max-width: 23.99rem)'));
 
   it('Edge: the sheet header menu opens from the right edge of its button', () => {
