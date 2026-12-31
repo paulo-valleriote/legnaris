@@ -28,7 +28,7 @@ import { Dialog } from '../ui/dialog';
 import { PageHeader } from '../ui/page_header';
 import { ErrorState, LoadingState } from '../ui/state';
 import { NewSheetDialog } from './new_sheet_dialog';
-import { SheetMoreMenu } from './sheet_more_menu';
+import { SheetMoreMenu } from '../ui/sheet_more_menu';
 import { StartCard } from './start_card';
 import './sheet.css';
 import './sheets.css';

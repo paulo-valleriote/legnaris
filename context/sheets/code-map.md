@@ -65,6 +65,7 @@ Web:
   Record add/remove/move, throttle and restore; `save_retry.ts` — 409 retry;
   `reset_actions.tsx` — the declared Reset action bar of the generic form (per-tap request id,
   refresh-and-retry, cascade merged into the cached Sheet).
+- The sheet header's and the sheet list rows' More menu is the shared primitive `web/src/ui/sheet_more_menu.tsx`, owned by [web-client](../web-client.md).
 - `web/src/sheet/sheet_screen.tsx` — mounted screen, the template line (name plus notice), the
   generic-form footer, the guards and, when the Sheet carries a `campaign_id`, the Campaign chat
   dock;

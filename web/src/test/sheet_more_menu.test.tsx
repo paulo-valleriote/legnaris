@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message } from '../l10n/strings';
-import { SheetMoreMenu } from '../sheet/sheet_more_menu';
+import { SheetMoreMenu } from '../ui/sheet_more_menu';
 
 const EXPORT = message('sheet.export');
 const DUPLICATE = message('sheet.duplicate');

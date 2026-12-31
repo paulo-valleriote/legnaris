@@ -74,7 +74,7 @@ describe('GM invite controls (LGN-200 on the campaign page)', () => {
 
     expect(inviteToggle()).toHaveAttribute('aria-expanded', 'true');
     expect(inviteToggle()).toHaveAttribute('aria-controls', 'campaign-invite-panel');
-    expect(inviteToggle()).toHaveClass('lg-button', 'lg-button--ghost');
+    expect(inviteToggle()).toHaveClass('lg-button', 'lg-button--primary');
     expect(screen.getByText(CODE)).toBeInTheDocument();
     const shareLink = screen.getByLabelText(message('invite.linkLabel'));
     expect(shareLink).toHaveValue(inviteLink(window.location.origin, CODE));
