@@ -39,8 +39,9 @@ through `orca.yaml`, which does both steps before the agent. Approve the script
 for this repository in Orca once; until then Orca skips it. A failed or
 interrupted install leaves no `web/node_modules`. A terminal agent is then not
 started: fix the cause, run the script again and start the agent by hand. A chat
-agent waits for the setup for one minute at most and starts either way; its
-session check reports the missing dependencies.
+agent waits for the setup for one minute at most and then starts anyway; its
+session check does not notice an install still running, so wait for the setup
+terminal before relying on the web checks.
 
 ## Run
 
