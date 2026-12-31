@@ -167,8 +167,8 @@ resolved client address. There is no update or delete path; boot indexes
   `context/size-allowlist.txt`; also the `Write`/`Edit`/`MultiEdit` hook, list
   only). `go-lint` runs the hook tests in `scripts/hooks/`. Path filters list what
   each suite reads, `proof.yml`, `risk.yml`, `DESIGN.md` and `docs/design/`
-  included. The Go test and web suites reuse a pass of the same PR while
-  `scripts/ci/cmd/input-hash` of their filter's files is unchanged.
+  included. The Go test and web jobs reuse a pass of the same PR, saved only on
+  success, while `scripts/ci/cmd/input-hash` of their filter's files matches.
 - `.github/workflows/pr-policy.yml` — the `context docs updated`,
   `PR title carries a Jira key` and `changed code ships tests` jobs, aggregated
   by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
