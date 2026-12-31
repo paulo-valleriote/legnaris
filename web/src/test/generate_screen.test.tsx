@@ -692,7 +692,7 @@ describe('generate consent (LGN-196)', () => {
     await user.click(generateButton());
 
     expect(
-      await screen.findByRole('dialog', { name: 'Send your concept to an AI model?' }),
+      await screen.findByRole('dialog', { name: 'Send data to an AI model?' }),
     ).toBeInTheDocument();
     expect(countOf(fake.requests, 'POST', '/generations')).toBe(0);
 
@@ -700,7 +700,7 @@ describe('generate consent (LGN-196)', () => {
 
     await waitFor(() => expect(countOf(fake.requests, 'POST', '/generations')).toBe(1));
     const consent = fake.requests.find((request) => request.method === 'PUT');
-    expect(JSON.parse(consent?.body ?? '{}')).toEqual({ version: '4' });
+    expect(JSON.parse(consent?.body ?? '{}')).toEqual({ version: '5' });
   });
 
   it('Edge: declining consent sends no request and keeps the concept', async () => {
@@ -730,7 +730,7 @@ describe('generate consent (LGN-196)', () => {
     await user.click(generateButton());
 
     expect(
-      await screen.findByRole('dialog', { name: 'Send your concept to an AI model?' }),
+      await screen.findByRole('dialog', { name: 'Send data to an AI model?' }),
     ).toBeInTheDocument();
   });
 });
@@ -754,7 +754,7 @@ async function openConsentDisclosure() {
   fireEvent.change(conceptField(), { target: { value: VALID_CONCEPT } });
   await user.click(generateButton());
   const consent = await screen.findByRole('dialog', {
-    name: 'Send your concept to an AI model?',
+    name: 'Send data to an AI model?',
   });
   return { user, consent };
 }
@@ -825,15 +825,15 @@ function consentPointsRegion(consent: HTMLElement): HTMLElement {
 }
 
 describe('generate consent summary (LGN-677)', () => {
-  it('Edge: collapsed by default, four summary lines show and the six detail blocks are hidden', async () => {
+  it('Edge: collapsed by default, six summary lines show and the six detail blocks are hidden', async () => {
     const { consent } = await openConsentDisclosure();
 
-    expect(within(consentSummaryList(consent)).getAllByRole('term')).toHaveLength(4);
+    expect(within(consentSummaryList(consent)).getAllByRole('term')).toHaveLength(6);
     expect(consentToggle(consent)).toHaveAttribute('aria-expanded', 'false');
     expect(consentPointsRegion(consent)).toHaveAttribute('hidden');
     expect(within(consentPointsRegion(consent)).queryAllByRole('term')).toHaveLength(0);
     expect(
-      within(consent).queryByText(/Withdrawing deletes the generation data/),
+      within(consent).queryByText(/Withdrawing deletes the generation and level-up data/),
     ).not.toBeVisible();
   });
 
@@ -873,7 +873,7 @@ describe('generate consent summary (LGN-677)', () => {
 
     await user.click(generateButton());
     const reopened = await screen.findByRole('dialog', {
-      name: 'Send your concept to an AI model?',
+      name: 'Send data to an AI model?',
     });
 
     expect(consentToggle(reopened)).toHaveAttribute('aria-expanded', 'false');

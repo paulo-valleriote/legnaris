@@ -1,14 +1,22 @@
 {
-  "_about": "Single source of the LLM consent disclosure (LGN-228). Location: docs/legal/llm-consent.json. Consumers: the backend consent constant (backend/internal/llmconsent/consent.go) must read the same `version`, and the web consent modal renders `locales.<lang>`. The backend embeds the file through //go:embed only from inside its own package, so the copy in backend/internal/llmconsent/llm-consent.json and web/src/generate/llm_consent.json must stay byte-identical to this file. Bump `version` (a string) whenever the disclosure changes: provider, model, region, retention or revocation path. Status: FINAL (version 4, 2026-12-24); all placeholders filled (LGN-228). The summary was added in LGN-677.",
-  "version": "4",
+  "_about": "Single source of the LLM consent disclosure (LGN-228). Location: docs/legal/llm-consent.json. Consumers: the backend consent constant (backend/internal/llmconsent/consent.go) must read the same `version`, and the web consent modal renders `locales.<lang>`. The backend embeds the file through //go:embed only from inside its own package, so the copy in backend/internal/llmconsent/llm-consent.json and web/src/generate/llm_consent.json must stay byte-identical to this file. Bump `version` (a string) whenever the disclosure changes: provider, model, region, retention or revocation path. Status: FINAL (version 5, 2026-12-31); all placeholders filled (LGN-228). The summary was added in LGN-677 and the level-up assistant in LGN-749. Character generation also accepts consent to version 4.",
+  "version": "5",
   "locales": {
     "en": {
-      "title": "Send your concept to an AI model?",
-      "intro": "Character generation sends the concept text you type to an AI model through OpenRouter. The model may run outside Brazil, including in China. Please read this before you continue.",
+      "title": "Send data to an AI model?",
+      "intro": "Character generation and the level-up assistant send data to an AI model through OpenRouter. The model may run outside Brazil, including in China. Please read this before you continue.",
       "summary": [
         {
-          "heading": "What is sent",
-          "body": "The concept you type, plus fixed instructions from Legnaris."
+          "heading": "When you generate a character",
+          "body": "The concept you type."
+        },
+        {
+          "heading": "When you level up",
+          "body": "Your request, class, level, subclass, species, numbers, the options you can pick and the rules text about them."
+        },
+        {
+          "heading": "Never sent",
+          "body": "Your character name, notes, other free text, Campaigns or chat. Do not type personal data."
         },
         {
           "heading": "Who receives it",
@@ -26,7 +34,7 @@
       "points": [
         {
           "heading": "What is sent",
-          "body": "The concept text you enter for a generation, together with the fixed instructions Legnaris adds to every request."
+          "body": "For a generation, the concept text you enter. For a level-up, your request and, from the Sheet, the class, level, subclass, species, numbers, the names of the options you can pick and the rules text about them. Both go with the fixed instructions Legnaris adds. The character name, notes, other free text, Campaigns and chat are not sent. Do not type personal data."
         },
         {
           "heading": "Who receives it",
@@ -38,15 +46,15 @@
         },
         {
           "heading": "How long it is kept",
-          "body": "Legnaris keeps the concept and the generated output for up to 24 hours and then deletes them. Retention at OpenRouter and at the model provider follows their own terms, which Legnaris does not control."
+          "body": "Legnaris keeps the concept or level-up request and the generated output for up to 24 hours and then deletes them. Retention at OpenRouter and at the model provider follows their own terms, which Legnaris does not control."
         },
         {
           "heading": "Where the result goes",
-          "body": "The generated content is saved only to your own Sheet. Review it before you use it, because AI output can be inaccurate."
+          "body": "Generated content and level-up suggestions are only for your own Sheet. Review them before you use them, because AI output can be inaccurate."
         },
         {
           "heading": "How to revoke",
-          "body": "You can withdraw consent at any time in the Account screen. Withdrawing deletes the generation data Legnaris still holds for you. Content already on your Sheet is not deleted by withdrawing; you can remove it from the Sheet."
+          "body": "You can withdraw consent at any time in the Account screen. Withdrawing deletes the generation and level-up data Legnaris still holds for you. Content already on your Sheet is not deleted by withdrawing; you can remove it from the Sheet."
         }
       ],
       "details_link_text": "Read the privacy policy",
@@ -55,12 +63,20 @@
       "decline_label": "Not now"
     },
     "pt-BR": {
-      "title": "Enviar seu conceito para um modelo de IA?",
-      "intro": "A geração de personagem envia o texto do conceito que você digita para um modelo de IA, por meio da OpenRouter. O modelo pode ser executado fora do Brasil, inclusive na China. Leia com atenção antes de continuar.",
+      "title": "Enviar dados para um modelo de IA?",
+      "intro": "A geração de personagem e o assistente de nível enviam dados para um modelo de IA, por meio da OpenRouter. O modelo pode ser executado fora do Brasil, inclusive na China. Leia com atenção antes de continuar.",
       "summary": [
         {
-          "heading": "O que é enviado",
-          "body": "O conceito que você digita, mais as instruções fixas da Legnaris."
+          "heading": "Quando você gera um personagem",
+          "body": "O conceito que você digita."
+        },
+        {
+          "heading": "Quando você sobe de nível",
+          "body": "Seu pedido, classe, nível, subclasse, espécie, números, as opções que você pode escolher e o texto das regras sobre elas."
+        },
+        {
+          "heading": "Nunca é enviado",
+          "body": "O nome do personagem, notas, outros textos livres, Campanhas ou chat. Não digite dados pessoais."
         },
         {
           "heading": "Quem recebe",
@@ -78,7 +94,7 @@
       "points": [
         {
           "heading": "O que é enviado",
-          "body": "O texto do conceito que você informa para a geração, junto com as instruções fixas que a Legnaris acrescenta a cada requisição."
+          "body": "Na geração, o texto do conceito que você informa. Ao subir de nível, o seu pedido e, da Ficha, classe, nível, subclasse, espécie, números, os nomes das opções que você pode escolher e o texto das regras sobre elas. Ambos vão com as instruções fixas que a Legnaris acrescenta. O nome do personagem, notas, outros textos livres, Campanhas e chat não são enviados. Não digite dados pessoais."
         },
         {
           "heading": "Quem recebe",
@@ -90,15 +106,15 @@
         },
         {
           "heading": "Por quanto tempo é mantido",
-          "body": "A Legnaris mantém o conceito e o resultado gerado por até 24 horas e depois os apaga. A retenção na OpenRouter e no provedor do modelo segue os termos próprios deles, que a Legnaris não controla."
+          "body": "A Legnaris mantém o conceito ou o pedido de nível e o resultado gerado por até 24 horas e depois os apaga. A retenção na OpenRouter e no provedor do modelo segue os termos próprios deles, que a Legnaris não controla."
         },
         {
           "heading": "Para onde vai o resultado",
-          "body": "O conteúdo gerado é salvo somente na sua própria Ficha. Revise-o antes de usar, pois a saída de IA pode conter imprecisões."
+          "body": "O conteúdo gerado e as sugestões de nível são somente para a sua própria Ficha. Revise antes de usar, pois a saída de IA pode conter imprecisões."
         },
         {
           "heading": "Como revogar",
-          "body": "Você pode retirar o consentimento a qualquer momento na tela Conta. A retirada apaga os dados de geração que a Legnaris ainda mantém sobre você. O conteúdo já presente na sua Ficha não é apagado pela retirada; você pode removê-lo na própria Ficha."
+          "body": "Você pode retirar o consentimento a qualquer momento na tela Conta. A retirada apaga os dados de geração e de nível que a Legnaris ainda mantém sobre você. O conteúdo já presente na sua Ficha não é apagado pela retirada; você pode removê-lo na própria Ficha."
         }
       ],
       "details_link_text": "Leia a política de privacidade",
