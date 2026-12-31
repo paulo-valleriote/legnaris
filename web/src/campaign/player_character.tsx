@@ -47,6 +47,9 @@ export function PlayerCharacter({
   const selected = eligible.includes(choice) ? choice : '';
   const updated = linked === undefined ? undefined : updatedText(linked.updatedAt);
   const close = () => setChanging(false);
+  if (changing && linked === undefined) {
+    setChanging(false);
+  }
   const changeRef = useRef<HTMLButtonElement>(null);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
@@ -125,7 +128,7 @@ export function PlayerCharacter({
       )}
       {owned.isError ? <ErrorState message={failureCopy(owned.error)} /> : null}
       {error && !changing ? <ErrorState message={error} /> : null}
-      {changing && linked !== undefined ? (
+      {changing ? (
         <ChangeCharacterDialog
           options={options}
           templates={templates}

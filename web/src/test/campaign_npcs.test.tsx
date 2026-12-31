@@ -420,6 +420,9 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
+    expect(await screen.findByText('Goblin', { selector: 'span.lg-campaign__name' })).toHaveClass(
+      'lg-campaign__name--revealed',
+    );
     const row = (await screen.findByText('Goblin', { selector: 'span.lg-campaign__name' })).closest(
       'li',
     );

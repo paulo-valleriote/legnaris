@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { focusManager } from '@tanstack/react-query';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { message, messageWith } from '../l10n/strings';
@@ -48,8 +49,9 @@ const MEMBERS = [
   member(4, 'iris', 'player', 'Corvin'),
 ];
 
-function view() {
+function view(status: 'active' | 'deleting' = 'active') {
   return campaignView({
+    status,
     viewer_role: 'player',
     viewer_owner: false,
     viewer_user_id: VIEWER,
@@ -106,7 +108,10 @@ async function openChooser(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe('campaign screen: player view (LGN-760)', () => {
-  afterEach(() => setViewportWidth(1280));
+  afterEach(() => {
+    setViewportWidth(1280);
+    focusManager.setFocused(undefined);
+  });
 
   it('Happy path: a linked character offers to open it or change it, and nothing else', async () => {
     open([LINKED, SPARE]);
@@ -335,6 +340,38 @@ describe('campaign screen: player view (LGN-760)', () => {
 
     expect(within(block).getByText(message('campaign.listLoading'))).toBeInTheDocument();
     expect(within(block).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it('Edge: a character unlinked elsewhere closes the chooser for good', async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    open(
+      [],
+      [
+        {
+          method: 'GET',
+          path: '/sheets/owned',
+          respond: () => ok(reads++ === 0 ? [LINKED, SPARE] : [SPARE]),
+        },
+        { method: 'PUT', path: CHARACTER, respond: () => fail('NOT_FOUND', 404) },
+      ],
+    );
+
+    await openChooser(user);
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await user.selectOptions(screen.getByLabelText(message('campaign.linkLabel')), OTHER_SHEET_ID);
+    await user.click(screen.getByRole('button', { name: message('campaign.link') }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(message('api.error.notFound'));
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('Edge: a campaign being deleted does not let the character be changed', async () => {
+    open([LINKED], [{ method: 'GET', path: DETAIL, respond: () => ok(view('deleting')) }]);
+
+    expect(await screen.findByRole('button', change())).toBeDisabled();
   });
 
   it.each([
