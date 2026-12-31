@@ -97,7 +97,7 @@ async function setLevel(user: ReturnType<typeof userEvent.setup>, level: string)
 }
 
 function headerEditor(label: string) {
-  return within(screen.getByTestId('sheet-name')).getByRole('textbox', { name: label });
+  return within(screen.getByTestId('sheet-name-field')).getByRole('textbox', { name: label });
 }
 
 describe('preset and generic sheets', { timeout: 15_000 }, () => {
@@ -143,14 +143,18 @@ describe('the inline edit control', () => {
     const { fake, user } = await openFifth();
 
     await user.click(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     );
     const input = headerEditor('Name');
     await user.clear(input);
     await user.type(input, 'Brenna{Escape}');
 
     expect(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     ).toHaveTextContent('Brenna');
     expect(pendingCard()).not.toBeInTheDocument();
     expect(savedData(fake)).toBeUndefined();
@@ -187,7 +191,9 @@ describe('the inline edit control', () => {
     const { fake, user } = await openFifth();
 
     await user.click(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     );
     const input = headerEditor('Name');
     expect(input).toHaveValue('Brenna');
@@ -195,7 +201,9 @@ describe('the inline edit control', () => {
     await user.type(input, 'Rune{Enter}');
 
     expect(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     ).toHaveTextContent('Rune');
     await save(user);
     await waitFor(() => expect(savedData(fake)).toEqual({ data: { identity: { name: 'Rune' } } }));
@@ -303,7 +311,9 @@ describe('the pending changes card', () => {
     const { user } = await openFifth();
 
     await user.click(
-      within(screen.getByTestId('sheet-name')).getByRole('button', { name: editName('Name') }),
+      within(screen.getByTestId('sheet-name-field')).getByRole('button', {
+        name: editName('Name'),
+      }),
     );
     const input = headerEditor('Name');
     await user.clear(input);

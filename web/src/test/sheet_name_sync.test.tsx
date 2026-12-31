@@ -47,9 +47,11 @@ async function renameSheet(user: ReturnType<typeof userEvent.setup>, name: strin
     await user.click(edit);
   }
   await user.click(
-    within(screen.getByTestId('sheet-name')).getByRole('button', { name: /^Name(, .+)?$/ }),
+    within(screen.getByTestId('sheet-name-field')).getByRole('button', { name: /^Name(, .+)?$/ }),
   );
-  const input = within(screen.getByTestId('sheet-name')).getByRole('textbox', { name: 'Name' });
+  const input = within(screen.getByTestId('sheet-name-field')).getByRole('textbox', {
+    name: 'Name',
+  });
   await user.clear(input);
   await user.type(input, `${name}{Enter}`);
 }
