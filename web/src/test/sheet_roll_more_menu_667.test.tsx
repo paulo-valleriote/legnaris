@@ -8,7 +8,7 @@ import { message } from '../l10n/strings';
 import { presetFromConfig } from '../sheet/preset/compose/adapter';
 import { fifthCharacterConfig } from '../sheet/preset/compose/configs/fifth_character';
 import { RollModeMenuItems } from '../sheet/preset/roll_mode_menu';
-import { SheetMoreMenu } from '../sheet/sheet_more_menu';
+import { SheetMoreMenu } from '../ui/sheet_more_menu';
 import { setViewportWidth } from './match_media';
 import { renderPreset } from './preset_fixtures';
 

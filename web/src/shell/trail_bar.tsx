@@ -122,6 +122,9 @@ function PhoneTrailPath({ levels }: { readonly levels: readonly TrailLevel[] }) 
           destinations={destinations}
         />
       )}
+      {current?.entity?.kind === 'campaign' ? (
+        <span className="lg-trail__chat" data-sheet-chat="" />
+      ) : null}
     </>
   );
 }

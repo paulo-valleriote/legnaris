@@ -6,7 +6,7 @@ import { downloadJson } from '../sheet/export_file';
 import { usePresetContext } from '../sheet/preset/preset_context';
 import { HelpPanel, HelpToggle } from '../sheet/sheet_help';
 import { RollModeMenuItems } from '../sheet/preset/roll_mode_menu';
-import { SheetMoreMenu } from '../sheet/sheet_more_menu';
+import { SheetMoreMenu } from '../ui/sheet_more_menu';
 import { demoExportBody, demoExportFileName } from './demo_export';
 
 interface DemoSheetToolsProps {

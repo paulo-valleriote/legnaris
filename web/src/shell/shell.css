@@ -434,6 +434,19 @@ html:has(.lg-shell) {
     height: var(--lg-space-24);
   }
 
+  .lg-trail__chat {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .lg-trail__chat:empty {
+    display: none;
+  }
+
+  .lg-trail__chat .lg-chat-launcher {
+    color: var(--lg-color-text);
+  }
+
   .lg-trail__title--phone {
     flex: 1 1 auto;
     padding-inline-start: 0;
