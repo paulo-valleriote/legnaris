@@ -49,7 +49,18 @@ async function openCampaign(page: Page, viewer: Viewer): Promise<void> {
   await api('**/sheets/owned*', []);
   await api('**/campaigns/*', campaign(viewer));
   await api('**/campaigns/*/sheets', []);
-  await api('**/campaigns/*/npcs', []);
+  const npcs = [false, true].map((revealed, index) => ({
+    id: `0190c5a0-0000-7000-8000-00000000e00${index}`,
+    sheet_id: `0190c5a0-0000-7000-8000-00000000e00${index}`,
+    name: revealed ? 'Harbor warden of the northern islands' : 'Goblin',
+    kind: 'npc',
+    owner_id: VIEWER_ID,
+    owner_name: 'mara',
+    revealed,
+    linked_at: '2026-11-17T10:00:00Z',
+    is_owner: true,
+  }));
+  await api('**/campaigns/*/npcs', viewer === 'player' ? [] : npcs);
   await api('**/realtime/ticket', { ticket: 't', expires_at: '2099-01-01T00:00:00Z' });
   await api('**/campaigns/*/chat/messages*', { messages: [], has_more: false });
   await page.goto(`/campaigns/${CAMPAIGN_ID}`);
@@ -90,13 +101,46 @@ test.describe('the phone chat button on the campaign screen', () => {
         expect(await coveredControls(page)).toEqual([]);
 
         await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-        await expect(page.getByText('caio', { exact: true })).toBeInViewport();
+        const last =
+          role === 'player'
+            ? page.getByText('caio', { exact: true })
+            : page.getByRole('heading', { name: 'Players can see' });
+        await expect(last).toBeInViewport();
         expect(await coveredControls(page)).toEqual([]);
 
         const overflow = await page.evaluate(
           () => document.documentElement.scrollWidth - window.innerWidth,
         );
         expect(overflow).toBeLessThanOrEqual(0);
+      });
+    }
+  }
+
+  for (const width of [375, 320]) {
+    for (const hasTouch of [true, false]) {
+      test.describe(`${hasTouch ? 'by touch' : 'by mouse'} at ${width} px`, () => {
+        test.use({ hasTouch, isMobile: hasTouch });
+
+        test('the member and NPC menus stay on screen', async ({ page }) => {
+          await page.setViewportSize({ width, height: 640 });
+          await openCampaign(page, 'owner');
+
+          for (const name of ['tomas', 'Goblin']) {
+            const trigger = page.getByRole('button', { name: `More actions for ${name}` });
+            const reveal = page.getByRole('button', { name: 'Reveal to players: Goblin' });
+            await trigger.scrollIntoViewIfNeeded();
+            const before = await reveal.boundingBox();
+            await trigger.click();
+            expect(await reveal.boundingBox()).toEqual(before);
+            const box = await page.getByRole('menu').boundingBox();
+            for (const item of await page.getByRole('menuitem').all()) {
+              await item.click({ trial: true });
+            }
+            expect(box?.x).toBeGreaterThanOrEqual(0);
+            expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+            await page.keyboard.press('Escape');
+          }
+        });
       });
     }
   }

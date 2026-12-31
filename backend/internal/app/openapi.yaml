@@ -1151,6 +1151,54 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /feedback:
+    post:
+      tags: [me]
+      summary: Send a bug report, idea or question to the operators
+      operationId: submitFeedback
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/FeedbackRequest"
+      responses:
+        "204":
+          description: Stored
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /billing/cancel:
     post:
       tags: [billing]
@@ -5427,6 +5475,22 @@ components:
       properties:
         sheet_name: {type: string}
         values: {type: object, additionalProperties: true}
+    FeedbackRequest:
+      type: object
+      additionalProperties: false
+      required: [category, message]
+      properties:
+        category:
+          type: string
+          enum: [bug, idea, question]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        page:
+          type: string
+        app_version:
+          type: string
     LLMConsentRequest:
       type: object
       required: [version]

@@ -149,10 +149,24 @@ drop reasons are `buffer_full`, `broker_unavailable`, `publish_failed`,
 {"id":"<uuidv7>","type":"email.otp","to":"player@example.com","template":"verify_email","data":{"code":"123456","expires_in_minutes":10,"purpose":"verify_email"},"created_at":"2026-11-18T12:00:00Z","attempt":0}
 ```
 
-Purposes are `verify_email`, `login_otp`, `account_exists`, `delete_account`, `password_reset` and `step_up`;
-`account_exists` carries no code. The id is the provider idempotency key. The
+Purposes are `verify_email`, `login_otp`, `account_exists`, `delete_account`, `password_reset`, `step_up` and `feedback_received`;
+`account_exists` and `feedback_received` carry no code, and the latter carries a
+`feedback` object (category, message, sender email and username). The id is the provider idempotency key. The
 worker rejects a body that is not JSON, has a non-UUID id, is not `email.otp`, or
 lacks a code for a code-carrying purpose.
+
+**User feedback.** `POST /v1/feedback` (session, `{category, message, page,
+app_version}`, 204) stores a row in `feedback` and then writes one
+`feedback_received` intent per `ADMIN_USER_IDS` account. The category is `bug`,
+`idea` or `question`, the message 1 to 2000 characters, and each account may send
+5 an hour. `page` is kept as a route, without query, entity ids or invite code.
+A failed or capped notification is logged and the submission still succeeds. At
+most 20 notifications are written per UTC day, with outbox kind `feedback`, which
+the auth daily send cap does not count; the provider quota is still shared. A
+notification expires after 7 days. The cap is checked before each
+fan-out without a lock, so concurrent submissions can pass it. Account deletion keeps the feedback (owner's
+decision, LGN-762). API, relay and worker must run the same version, since an
+older worker cannot render the purpose.
 
 **Email broker topology.** `legnaris.email` and `legnaris.email.retry` are durable
 direct exchanges. `email.otp` is a quorum work queue capped at 10000 with
@@ -221,6 +235,7 @@ rate-limit and quota outcomes are neutral.
 | `backend/internal/email/amqp/` | email topology, confirmed mandatory publishing, consumer, broker supervision |
 | `backend/internal/email/worker/` | delivery loop, expiry, render, send, retry, dead-letter, drain |
 | `backend/internal/email/factory/`, `resend/`, `templates/`, `disposable/`, `emailtest/` | provider selection, Resend adapter, quota gate, embedded templates, domain check and test senders |
+| `backend/internal/feedback/`, `backend/internal/app/feedback.go` | feedback validation, limit, storage and operator notification |
 | `backend/internal/sweeper/` | queue definition, lease, reschedule/dead transitions, run loop |
 | `backend/cmd/api.go`, `backend/cmd/relay/main.go`, `backend/cmd/worker/main.go` | publishers, both relays, sweeper, reconciler, metrics listeners and the `app/email_intent.go` writer |
 | `backend/internal/platform/metrics/metrics.go` | event, email and sweeper series |

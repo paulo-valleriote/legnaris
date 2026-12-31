@@ -39,6 +39,8 @@ export const PRIVACY_PATH = '/privacy';
 
 export const SRD_PATH = '/srd';
 
+export const FEEDBACK_PATH = '/feedback';
+
 export const LEGAL_PATH = '/legal';
 
 export const NOT_FOUND_PATH = '*';
@@ -70,6 +72,7 @@ export const DECLARED_ROUTES: readonly DeclaredRoute[] = [
     notFound: false,
   },
   { path: PLANS_PATH, label: 'Plans', audience: 'session', deepLink: true, notFound: false },
+  { path: FEEDBACK_PATH, label: 'Feedback', audience: 'session', deepLink: true, notFound: false },
   {
     path: CAMPAIGNS_PATH,
     label: 'Campaigns',

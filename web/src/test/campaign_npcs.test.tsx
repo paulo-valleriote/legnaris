@@ -106,6 +106,24 @@ function hideToggle(name: string) {
   return { name: messageWith('campaign.hideNpcAccessible', { name }) };
 }
 
+function newNpc() {
+  return { name: `${message('campaign.newNpc')} ${message('campaign.newNpcHint')}` };
+}
+
+async function openNewNpc(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', newNpc()));
+  return screen.findByRole('dialog', { name: message('campaign.newNpc') });
+}
+
+function moreFor(name: string) {
+  return { name: messageWith('sheets.moreFor', { name }) };
+}
+
+async function unlink(user: ReturnType<typeof userEvent.setup>, name: string) {
+  await user.click(screen.getByRole('button', moreFor(name)));
+  await user.click(screen.getByRole('menuitem', { name: message('campaign.unlinkAction') }));
+}
+
 function setVisibility(state: 'visible' | 'hidden') {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state });
   document.dispatchEvent(new Event('visibilitychange', { bubbles: true }));
@@ -133,11 +151,13 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    await openNewNpc(user);
 
     expect(await screen.findByLabelText(message('campaign.npcLinkLabel'))).toHaveValue(SHEET_ID);
     await user.click(screen.getByRole('button', { name: message('campaign.npcLink') }));
 
     expect(await screen.findByText(message('campaign.npcLinked'))).toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
     const row = (await screen.findByRole('link', openNpc('Goblin'))).closest('li');
     expect(row).not.toBeNull();
     expect(within(row as HTMLElement).getByRole('button', revealToggle('Goblin'))).toHaveAttribute(
@@ -146,17 +166,14 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     expect(within(row as HTMLElement).getByRole('button', revealToggle('Goblin'))).toHaveClass(
       'lg-button',
-      'lg-button--outline',
-      'lg-button--sm',
+      'lg-button--primary',
     );
-    expect(within(row as HTMLElement).getByText(/Owner: mara/)).toBeInTheDocument();
+    expect(within(row as HTMLElement).getByText(message('kind.npc'))).toBeInTheDocument();
     expect(JSON.parse(script.calls('PUT', NPCS)[0]?.request.body ?? '')).toEqual({
       sheet_id: SHEET_ID,
     });
 
-    await user.click(
-      screen.getByRole('button', { name: messageWith('campaign.unlinkNpc', { name: 'Goblin' }) }),
-    );
+    await unlink(user, 'Goblin');
 
     await waitFor(() =>
       expect(screen.queryByRole('link', openNpc('Goblin'))).not.toBeInTheDocument(),
@@ -174,6 +191,8 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
       }),
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    const user = userEvent.setup();
+    await openNewNpc(user);
 
     const select = await screen.findByLabelText(message('campaign.npcLinkLabel'));
     expect(within(select).queryByRole('option', { name: 'Goblin' })).not.toBeInTheDocument();
@@ -188,6 +207,8 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
       }),
     );
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    const user = userEvent.setup();
+    await openNewNpc(user);
 
     expect(await screen.findByText(message('campaign.noEligibleNpcs'))).toBeInTheDocument();
     expect(
@@ -205,6 +226,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    await openNewNpc(user);
 
     await screen.findByLabelText(message('campaign.npcLinkLabel'));
     await user.click(screen.getByRole('button', { name: message('campaign.npcLink') }));
@@ -223,6 +245,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    await openNewNpc(user);
 
     await screen.findByLabelText(message('campaign.npcLinkLabel'));
     await user.click(screen.getByRole('button', { name: message('campaign.npcLink') }));
@@ -240,6 +263,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    await openNewNpc(user);
 
     await screen.findByLabelText(message('campaign.npcLinkLabel'));
     await user.click(screen.getByRole('button', { name: message('campaign.npcLink') }));
@@ -265,9 +289,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     await screen.findByRole('link', openNpc('Goblin'));
-    await user.click(
-      screen.getByRole('button', { name: messageWith('campaign.unlinkNpc', { name: 'Goblin' }) }),
-    );
+    await unlink(user, 'Goblin');
 
     await waitFor(() =>
       expect(screen.queryByRole('link', openNpc('Goblin'))).not.toBeInTheDocument(),
@@ -296,12 +318,8 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
 
     const toggle = await screen.findByRole('button', revealToggle('Goblin'));
     expect(toggle).toHaveAttribute('aria-pressed', 'false');
-    expect(toggle).toHaveTextContent(message('campaign.revealNpcAction'));
-    expect(
-      screen.queryByRole('button', {
-        name: messageWith('campaign.unlinkNpc', { name: 'Goblin' }),
-      }),
-    ).not.toBeInTheDocument();
+    expect(toggle).toHaveTextContent(message('campaign.revealShort'));
+    expect(screen.queryByRole('button', moreFor('Goblin'))).not.toBeInTheDocument();
 
     await user.click(toggle);
 
@@ -314,7 +332,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     expect(screen.getByText(message('campaign.npcRevealedNotice'))).toBeInTheDocument();
     expect(screen.getByRole('button', hideToggle('Goblin'))).toHaveTextContent(
-      message('campaign.hideNpcAction'),
+      message('campaign.hideShort'),
     );
     await waitFor(() => expect(script.calls('GET', NPCS).length).toBeGreaterThanOrEqual(2));
 
@@ -349,7 +367,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     const reveal = await screen.findByRole('button', revealToggle('Goblin'));
-    const revealVisible = message('campaign.revealNpcAction');
+    const revealVisible = message('campaign.revealShort');
     expect(reveal).toHaveTextContent(revealVisible);
     expect(reveal).toHaveAccessibleName(
       messageWith('campaign.revealNpcAccessible', { name: 'Goblin' }),
@@ -359,7 +377,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     await user.click(reveal);
 
     const hide = await screen.findByRole('button', hideToggle('Goblin'));
-    const hideVisible = message('campaign.hideNpcAction');
+    const hideVisible = message('campaign.hideShort');
     expect(hide).toHaveTextContent(hideVisible);
     expect(hide).toHaveAccessibleName(
       messageWith('campaign.hideNpcAccessible', { name: 'Goblin' }),
@@ -434,12 +452,8 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
         name: messageWith('campaign.revealNpcAccessible', { name: 'Goblin' }),
       }),
     ).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', {
-        name: messageWith('campaign.unlinkNpc', { name: 'Goblin' }),
-      }),
-    ).not.toBeInTheDocument();
-    expect(screen.queryByLabelText(message('campaign.npcLinkLabel'))).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', moreFor('Goblin'))).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', newNpc())).not.toBeInTheDocument();
     expect(script.calls('GET', NPCS)).toHaveLength(1);
   });
 
@@ -492,6 +506,8 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
   ])('Edge: %s leaves nothing to link and says why', async (_label, ownedNpcs, ownedEnemies) => {
     const script = scripted(npcRoutes({ links: () => [], ownedNpcs, ownedEnemies }));
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    const user = userEvent.setup();
+    await openNewNpc(user);
 
     expect(await screen.findByText(message('campaign.noEligibleNpcs'))).toBeInTheDocument();
     expect(
@@ -522,6 +538,7 @@ describe('campaign screen: NPC and Enemy links (LGN-219)', () => {
     );
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
+    await openNewNpc(user);
 
     const select = await screen.findByLabelText(message('campaign.npcLinkLabel'));
     expect(within(select).getByRole('option', { name: 'Owlbear' })).toBeInTheDocument();

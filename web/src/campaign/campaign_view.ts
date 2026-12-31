@@ -162,9 +162,11 @@ export function memberUsername(
 export function partyMembers(
   campaign: Pick<Campaign, 'members' | 'viewerUserId'>,
 ): readonly CampaignMember[] {
+  return partyOrder(campaign.members.filter((member) => !isSelf(campaign, member)));
+}
+
+export function partyOrder(members: readonly CampaignMember[]): readonly CampaignMember[] {
   const rank = (member: CampaignMember) =>
-    member.role === 'gm' ? 2 : member.characterName === '' ? 1 : 0;
-  return campaign.members
-    .filter((member) => !isSelf(campaign, member))
-    .sort((a, b) => rank(a) - rank(b));
+    member.role === 'gm' ? (member.owner ? 2 : 3) : member.characterName === '' ? 1 : 0;
+  return [...members].sort((a, b) => rank(a) - rank(b));
 }

@@ -180,10 +180,10 @@ resolved client address. There is no update or delete path; boot indexes
   `proof-report` runs each changed Go test on the merge base and the branch. One
   that passes on both blocks; `no-tests:refactor` plus a re-run lifts it. A new
   symbol makes its package's tests `inconclusive`, which pass; web tests are not run.
-- `.github/workflows/risk.yml` — labels each pull request `risk:high` or
-  `risk:low` through `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
-  sensitive areas. It runs on `pull_request_target`, so the base branch decides,
-  and it never checks out pull request code. Label only.
+- `.github/workflows/risk.yml` — labels PRs `risk:high`, `medium` or `low` and
+  comments why, via `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
+  rules. It runs the base branch's code (`pull_request_target`) and never checks
+  out the pull request. A stopped run stays `high`.
 - `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
   monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
   refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and

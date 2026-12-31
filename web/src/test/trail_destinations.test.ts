@@ -8,6 +8,7 @@ const copy: PhoneDestinationCopy = {
   sheets: 'Sheets',
   campaigns: 'Campaigns',
   account: 'Account',
+  feedback: 'Send feedback',
 };
 
 const SHEETS: TrailLevel = { label: 'Sheets', to: '/sheets' };
@@ -24,7 +25,12 @@ describe('phone destinations', () => {
       copy,
     );
 
-    expect(rows.map((row) => row.label)).toEqual(['Back to Sheets', 'Campaigns', 'Account']);
+    expect(rows.map((row) => row.label)).toEqual([
+      'Back to Sheets',
+      'Campaigns',
+      'Account',
+      'Send feedback',
+    ]);
     expect(rows[0]?.href).toBe('/sheets');
   });
 
@@ -50,18 +56,29 @@ describe('phone destinations', () => {
       'Sheets',
       'Campaigns',
       'Account',
+      'Send feedback',
     ]);
   });
 
   it('Edge: a single-level screen with no parent still lists Sheets, Campaigns and Account', () => {
-    expect(hrefs([{ label: 'Account' }])).toEqual(['/sheets', '/campaigns', '/account']);
+    expect(hrefs([{ label: 'Account' }])).toEqual([
+      '/sheets',
+      '/campaigns',
+      '/account',
+      '/feedback',
+    ]);
   });
 
   it('Edge: a generate screen lists only the sheets parent once, then Campaigns and Account', () => {
-    expect(hrefs([SHEETS, { label: 'Fighter' }])).toEqual(['/sheets', '/campaigns', '/account']);
+    expect(hrefs([SHEETS, { label: 'Fighter' }])).toEqual([
+      '/sheets',
+      '/campaigns',
+      '/account',
+      '/feedback',
+    ]);
   });
 
   it('Error: an empty level list yields the account and root destinations without a crash', () => {
-    expect(hrefs([])).toEqual(['/sheets', '/campaigns', '/account']);
+    expect(hrefs([])).toEqual(['/sheets', '/campaigns', '/account', '/feedback']);
   });
 });

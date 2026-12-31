@@ -136,6 +136,7 @@ func encode(intent outbox.Intent) email.Message {
 			Code:             intent.Payload.Code,
 			ExpiresInMinutes: intent.Payload.ExpiresInMinutes,
 			Purpose:          email.Purpose(intent.Payload.Purpose),
+			Feedback:         intent.Payload.Feedback,
 		},
 		CreatedAt: intent.CreatedAt,
 		Attempt:   0,
