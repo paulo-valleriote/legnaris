@@ -14,6 +14,7 @@ cat > "$work/bin/npm" <<'STUB'
 #!/usr/bin/env bash
 echo "$*" >> "$NPM_LOG"
 mkdir -p node_modules
+[[ -z ${NPM_SIGNAL:-} ]] || kill -s "$NPM_SIGNAL" "$PPID"
 exit "${NPM_EXIT:-0}"
 STUB
 chmod +x "$work/bin/npm"
@@ -64,6 +65,10 @@ check "Error: a failed install leaves no node_modules" test ! -e "$repo/web/node
 
 run
 check "Edge: the run after a failure installs" installs 4
+
+echo v4 > "$repo/web/package-lock.json"
+NPM_SIGNAL=TERM run
+check "Error: an interrupted install leaves no node_modules" test ! -e "$repo/web/node_modules"
 
 run "$work/nonpm"
 check "Error: a missing npm is reported" reported "npm is not on PATH"

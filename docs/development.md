@@ -35,10 +35,12 @@ environment or from the root `.env` take precedence. Never reuse those
 fallbacks outside development. For the API alone, copy [`.env.example`](../.env.example).
 
 A worktree created by Orca runs [`scripts/orca-setup.sh`](../scripts/orca-setup.sh)
-through `orca.yaml`, which does both steps, and starts the agent after it.
-Approve the script for this repository in Orca once; until then Orca skips it.
-A failed install shows in the setup terminal and leaves no `web/node_modules`,
-so the session check still reports it. Run the script again after fixing it.
+through `orca.yaml`, which does both steps before the agent. Approve the script
+for this repository in Orca once; until then Orca skips it. A failed or
+interrupted install leaves no `web/node_modules`. A terminal agent is then not
+started: fix the cause, run the script again and start the agent by hand. A chat
+agent waits for the setup for one minute at most and starts either way; its
+session check reports the missing dependencies.
 
 ## Run
 

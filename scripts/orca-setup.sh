@@ -27,10 +27,12 @@ if [[ -f $stamp && $(<"$stamp") == "$want" ]]; then
   exit 0
 fi
 
+# A partial node_modules would pass for installed in the session check.
+trap 'rm -rf web/node_modules; exit 1' HUP INT TERM
 if ! (cd web && npm ci); then
-  # A partial node_modules would pass for installed in the session check.
   rm -rf web/node_modules
   fail "npm ci failed in web/"
 fi
 mkdir -p web/node_modules
 printf '%s\n' "$want" > "$stamp"
+trap - HUP INT TERM
