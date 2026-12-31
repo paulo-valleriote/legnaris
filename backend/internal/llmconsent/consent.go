@@ -26,8 +26,9 @@ const (
 var ErrUserNotFound = errors.New("user not found")
 
 type Record struct {
-	At      *time.Time
-	Version string
+	At       *time.Time
+	Version  string
+	Deleting bool
 }
 
 type ConsentStore interface {
@@ -175,6 +176,9 @@ func (s *service) GateLevelUp(ctx context.Context, userID string) error {
 	record, err := s.consents.Fetch(ctx, userID)
 	if err != nil {
 		return translateUserErr(err)
+	}
+	if record.Deleting {
+		return translateUserErr(ErrUserNotFound)
 	}
 	return CheckLevelUpConsent(record)
 }

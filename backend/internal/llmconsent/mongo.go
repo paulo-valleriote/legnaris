@@ -44,7 +44,7 @@ func (s *mongoConsentStore) Fetch(ctx context.Context, userID string) (Record, e
 	if err != nil {
 		return Record{}, fmt.Errorf("fetch llm consent: %w", err)
 	}
-	return Record(doc), nil
+	return Record{At: doc.At, Version: doc.Version}, nil
 }
 
 func (s *mongoConsentStore) Grant(ctx context.Context, userID, version string, at time.Time) error {

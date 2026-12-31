@@ -211,6 +211,9 @@ func TestService_CreateRefusals(t *testing.T) {
 			if tc.given != nil {
 				tc.given(r)
 			}
+			if tc.code == apperr.CodeQuotaExceeded || tc.code == apperr.CodeGenerationCapReached {
+				r.noOpenJob()
+			}
 			cmd := create()
 			if tc.cmd != nil {
 				tc.cmd(&cmd)
@@ -221,6 +224,37 @@ func TestService_CreateRefusals(t *testing.T) {
 			appErr := requireCode(t, err, tc.code)
 			assert.Equal(t, tc.retry, appErr.RetryAfter)
 			assert.Empty(t, created)
+		})
+	}
+}
+
+func TestService_CreateOpenedMeanwhileAtALimit(t *testing.T) {
+	tests := []struct {
+		name  string
+		given func(r *rig)
+	}{
+		{name: "Edge: the other request took the last allowance", given: func(r *rig) {
+			r.capOpen()
+			r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.RequestsExhausted, nil).Once()
+		}},
+		{name: "Edge: the other request took the last of the global cap", given: func(r *rig) {
+			r.store.EXPECT().ReserveCap(transactional(), today, 100, mock.Anything).Return(100, false, nil).Once()
+		}},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			r := newRig(t)
+			r.paid()
+			r.owns(choiceAhead)
+			r.consented()
+			r.transaction()
+			r.store.EXPECT().HasOpen(mock.Anything, player).Return(false, nil).Once()
+			r.store.EXPECT().HasOpen(mock.Anything, player).Return(true, nil).Once()
+			tc.given(r)
+
+			_, err := r.service().Create(context.Background(), create())
+
+			_ = requireCode(t, err, apperr.CodeGenerationInProgress)
 		})
 	}
 }

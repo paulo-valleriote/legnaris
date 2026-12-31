@@ -138,7 +138,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (Created, error
 		ExpiresAt:    now.Add(Retention),
 	}
 	if err := s.reserveAndInsert(ctx, job); err != nil {
-		return Created{}, err
+		return Created{}, s.preferOpenJob(ctx, cmd.UserID, err)
 	}
 	if err := s.confirmConsent(ctx, cmd.UserID); err != nil {
 		return Created{}, err
@@ -201,6 +201,17 @@ func (s *Service) reserveAndInsert(ctx context.Context, job Job) error {
 		return appErr
 	}
 	return apperr.NewError(apperr.CodeInternal, MsgUnavailable, err)
+}
+
+func (s *Service) preferOpenJob(ctx context.Context, userID string, refused error) error {
+	var appErr *apperr.Error
+	if !errors.As(refused, &appErr) || (appErr.Code != apperr.CodeQuotaExceeded && appErr.Code != apperr.CodeGenerationCapReached) {
+		return refused
+	}
+	if open, err := s.deps.Store.HasOpen(ctx, userID); err != nil || !open {
+		return refused
+	}
+	return apperr.NewError(apperr.CodeGenerationInProgress, MsgInProgress, ErrActiveExists)
 }
 
 func (s *Service) confirmConsent(ctx context.Context, userID string) error {

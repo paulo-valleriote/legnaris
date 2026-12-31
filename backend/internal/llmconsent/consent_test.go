@@ -284,6 +284,19 @@ func TestService_GateLevelUp(t *testing.T) {
 	}
 }
 
+func TestService_GateLevelUpRefusesADeletingAccount(t *testing.T) {
+	t.Run("Edge: an account marked for deletion is not found, whatever its consent", func(t *testing.T) {
+		at := time.Now()
+		accounts := usermocks.NewMockRepository(t)
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").
+			Return(&user.User{ID: "user-1", Status: user.StatusDeleting, LLMConsentAt: &at, LLMConsentVersion: llmconsent.Version}, nil).Once()
+		consents := llmconsent.NewAccountConsentStore(accounts, mocks.NewMockConsentStore(t))
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+
+		_ = requireAppCode(t, svc.GateLevelUp(context.Background(), "user-1"), apperr.CodeNotFound)
+	})
+}
+
 func TestService_GateLevelUpReadsTheAccountAgain(t *testing.T) {
 	t.Run("Edge: a withdrawal made by another request is seen", func(t *testing.T) {
 		at := time.Now()
