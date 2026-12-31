@@ -72,11 +72,19 @@ type Service interface {
 	Grant(ctx context.Context, userID, version string) error
 	Revoke(ctx context.Context, userID string) error
 	Gate(ctx context.Context, userID string) error
+	GateLevelUp(ctx context.Context, userID string) error
 	Status(ctx context.Context, userID string) (Record, error)
 }
 
 func CheckConsent(record Record) error {
 	if record.At == nil || (record.Version != Version && record.Version != generationVersion) {
+		return apperr.NewError(apperr.CodeLLMConsentRequired, MsgConsentRequired, nil)
+	}
+	return nil
+}
+
+func CheckLevelUpConsent(record Record) error {
+	if record.At == nil || record.Version != Version {
 		return apperr.NewError(apperr.CodeLLMConsentRequired, MsgConsentRequired, nil)
 	}
 	return nil
@@ -154,6 +162,14 @@ func (s *service) refundOpen(ctx context.Context, userID string) error {
 
 func (s *service) Gate(ctx context.Context, userID string) error {
 	return gate(ctx, s.consents, userID)
+}
+
+func (s *service) GateLevelUp(ctx context.Context, userID string) error {
+	record, err := s.consents.Fetch(ctx, userID)
+	if err != nil {
+		return translateUserErr(err)
+	}
+	return CheckLevelUpConsent(record)
 }
 
 type StoreGate struct {

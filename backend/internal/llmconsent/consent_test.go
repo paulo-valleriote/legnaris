@@ -235,3 +235,41 @@ func TestService_Gate(t *testing.T) {
 		})
 	}
 }
+
+func TestService_GateLevelUp(t *testing.T) {
+	tests := []struct {
+		name     string
+		record   llmconsent.Record
+		fetchErr error
+		wantCode apperr.Code
+		wantErr  bool
+	}{
+		{name: "Edge: user without consent is refused", record: llmconsent.Record{}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Edge: consent to version 4 does not cover level up", record: consentedAt("4"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Edge: a version without a grant time is refused", record: llmconsent.Record{Version: llmconsent.Version}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Error: missing user is not found", fetchErr: llmconsent.ErrUserNotFound, wantErr: true, wantCode: apperr.CodeNotFound},
+		{name: "Error: store failure is not an apperr", fetchErr: errStore, wantErr: true},
+		{name: "Happy path: current consent passes", record: consentedAt(llmconsent.Version)},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			consents := mocks.NewMockConsentStore(t)
+			consents.EXPECT().Fetch(mock.Anything, "user-1").Return(tc.record, tc.fetchErr).Once()
+			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+
+			err := svc.GateLevelUp(context.Background(), "user-1")
+
+			if !tc.wantErr {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			if tc.wantCode != "" {
+				_ = requireAppCode(t, err, tc.wantCode)
+				return
+			}
+			require.ErrorIs(t, err, tc.fetchErr)
+		})
+	}
+}

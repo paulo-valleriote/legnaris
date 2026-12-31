@@ -69,6 +69,53 @@ func (_c *MockService_Gate_Call) RunAndReturn(run func(context.Context, string) 
 	return _c
 }
 
+// GateLevelUp provides a mock function with given fields: ctx, userID
+func (_m *MockService) GateLevelUp(ctx context.Context, userID string) error {
+	ret := _m.Called(ctx, userID)
+
+	if len(ret) == 0 {
+		panic("no return value specified for GateLevelUp")
+	}
+
+	var r0 error
+	if rf, ok := ret.Get(0).(func(context.Context, string) error); ok {
+		r0 = rf(ctx, userID)
+	} else {
+		r0 = ret.Error(0)
+	}
+
+	return r0
+}
+
+// MockService_GateLevelUp_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GateLevelUp'
+type MockService_GateLevelUp_Call struct {
+	*mock.Call
+}
+
+// GateLevelUp is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+func (_e *MockService_Expecter) GateLevelUp(ctx interface{}, userID interface{}) *MockService_GateLevelUp_Call {
+	return &MockService_GateLevelUp_Call{Call: _e.mock.On("GateLevelUp", ctx, userID)}
+}
+
+func (_c *MockService_GateLevelUp_Call) Run(run func(ctx context.Context, userID string)) *MockService_GateLevelUp_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string))
+	})
+	return _c
+}
+
+func (_c *MockService_GateLevelUp_Call) Return(_a0 error) *MockService_GateLevelUp_Call {
+	_c.Call.Return(_a0)
+	return _c
+}
+
+func (_c *MockService_GateLevelUp_Call) RunAndReturn(run func(context.Context, string) error) *MockService_GateLevelUp_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // Grant provides a mock function with given fields: ctx, userID, version
 func (_m *MockService) Grant(ctx context.Context, userID string, version string) error {
 	ret := _m.Called(ctx, userID, version)
