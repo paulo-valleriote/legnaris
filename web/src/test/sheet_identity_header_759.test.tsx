@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createApiClient } from '../api/client';
+import FifthDemoSheet from '../landing/fifth_demo_sheet';
 import { message, messageWith } from '../l10n/strings';
 import { createFakeTransport, successOutcome } from './fake_transport';
 import {
@@ -200,6 +201,32 @@ describe('the grouped panels on a phone (LGN-759)', () => {
         name: messageWith('preset.identity.edit', { summary: 'Level 6 · Human Ranger (Hunter)' }),
       }),
     ).toBeInTheDocument();
+  });
+
+  it('Edge: the demo keeps one editor per score on a phone', async () => {
+    setViewportWidth(PHONE);
+    const user = userEvent.setup();
+    render(<FifthDemoSheet />);
+    await user.click(document.getElementById('sheet-edit-toggle') as HTMLElement);
+
+    await user.click(
+      document.querySelector<HTMLElement>('[data-edit-path="abilities.strength.score"]')!,
+    );
+
+    expect(
+      screen.queryByRole('dialog', { name: message('preset.abilities.panel') }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Edge: an unsaved rename is exposed to assistive technology on a desktop', async () => {
+    const user = await open();
+    await startEditing();
+    await user.click(screen.getByRole('button', { name: /^Name, Brenna$/ }));
+    await user.clear(screen.getByRole('textbox', { name: 'Name' }));
+    await user.type(screen.getByRole('textbox', { name: 'Name' }), 'Strider{Enter}');
+    await user.click(screen.getByRole('button', { name: message('sheet.editDone') }));
+
+    expect(document.querySelector('.lg-compose-identity__name')).not.toHaveAttribute('aria-hidden');
   });
 
   it('Edge: an unsaved name shows in the phone header, since the top bar keeps the saved one', async () => {
