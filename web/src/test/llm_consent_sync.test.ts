@@ -32,12 +32,12 @@ describe('LLM consent disclosure (LGN-228)', () => {
     expect(readJson(webCopyPath)).toEqual(readJson(sourcePath));
   });
 
-  it('Happy path: each locale carries four summary lines and six detail points', () => {
+  it('Happy path: each locale carries six summary lines and six detail points', () => {
     for (const locale of Object.values(rawConsent.locales)) {
-      expect(locale.summary).toHaveLength(4);
+      expect(locale.summary).toHaveLength(6);
       expect(locale.points).toHaveLength(6);
     }
-    expect(consentDisclosure().summary).toHaveLength(4);
+    expect(consentDisclosure().summary).toHaveLength(6);
     expect(consentDisclosure().points).toHaveLength(6);
   });
 });
