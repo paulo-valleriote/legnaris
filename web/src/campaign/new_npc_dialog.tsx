@@ -6,7 +6,7 @@ import { CreateSheetDialog } from '../catalog/create_sheet_dialog';
 import { message } from '../l10n/strings';
 import { useCompactNav } from '../shell/compact_nav';
 import { Dialog } from '../ui/dialog';
-import { useEligibleTemplates } from './eligible_templates';
+import { useEligibleTemplates, useTemplatesPending } from './eligible_templates';
 import { LinkNpcForm } from './npc_section';
 
 export function NewNpcDialog({
@@ -28,21 +28,26 @@ export function NewNpcDialog({
 }) {
   const compact = useCompactNav();
   const templates = useEligibleTemplates(campaign.templateIds, 'gm');
+  const loading = useTemplatesPending(campaign.templateIds);
   const [choice, setChoice] = useState('');
   const chosen = templates.find((template) => template.templateId === choice) ?? templates[0];
   const placement = compact ? 'bottom' : 'center';
-  const link = (
+  const link = (creating: boolean) => (
     <div className="lg-campaign__chooser-more lg-campaign__chooser-group">
       <p className="lg-campaign__meta">{message('campaign.orLinkExisting')}</p>
       <LinkNpcForm
         campaign={campaign}
-        disabled={disabled}
+        disabled={disabled || creating}
         pending={pending}
         error={error}
         onSubmit={onLink}
       />
     </div>
   );
+
+  if (loading) {
+    return null;
+  }
 
   if (chosen === undefined) {
     return (
@@ -53,7 +58,7 @@ export function NewNpcDialog({
         placement={placement}
         onClose={onClose}
       >
-        {link}
+        {link(false)}
       </Dialog>
     );
   }
@@ -78,6 +83,7 @@ export function NewNpcDialog({
       campaignId={campaign.id}
       onClose={onClose}
       onCreated={onCreated}
+      submitBlocked={pending}
       extra={link}
     />
   );

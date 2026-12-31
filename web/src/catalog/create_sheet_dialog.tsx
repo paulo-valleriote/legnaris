@@ -134,7 +134,8 @@ export interface CreateSheetDialogProps {
     readonly options: readonly { readonly value: string; readonly label: string }[];
     readonly onChange: (templateId: string) => void;
   };
-  readonly extra?: ReactNode;
+  readonly extra?: (creating: boolean) => ReactNode;
+  readonly submitBlocked?: boolean;
 }
 
 export function CreateSheetDialog({
@@ -148,6 +149,7 @@ export function CreateSheetDialog({
   placement,
   templateChoice,
   extra,
+  submitBlocked = false,
 }: CreateSheetDialogProps) {
   const query = useTemplateDetail(templateId);
   const plan = usePlanUsage();
@@ -230,7 +232,7 @@ export function CreateSheetDialog({
         variant="primary"
         fullWidth={extra !== undefined}
         label={isSubmitting ? message('sheet.creating') : message('sheet.create')}
-        disabled={!canSubmit || isSubmitting}
+        disabled={!canSubmit || isSubmitting || submitBlocked}
         loading={isSubmitting}
         disabledReason={isSubmitting || limitReached ? undefined : reason}
         ariaDescribedBy={limitReached ? LIMIT_NOTICE_ID : undefined}
@@ -355,7 +357,7 @@ export function CreateSheetDialog({
         {extra === undefined ? null : (
           <>
             {submitButton}
-            {extra}
+            {extra(isSubmitting || createdSheet !== undefined)}
           </>
         )}
       </div>

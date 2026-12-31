@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
+import { focusManager } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import { message, messageWith } from '../l10n/strings';
 import {
@@ -11,6 +12,7 @@ import {
   baseRoutes,
   campaignView,
   clientFor,
+  fail,
   ok,
   scripted,
 } from './campaign_helpers';
@@ -98,7 +100,10 @@ async function party() {
 }
 
 describe('campaign screen: game master view (LGN-760)', () => {
-  afterEach(() => setViewportWidth(1280));
+  afterEach(() => {
+    setViewportWidth(1280);
+    focusManager.setFocused(undefined);
+  });
 
   it('Happy path: cards put characters first and game masters last, the owner before the others', async () => {
     open(view('mara'));
@@ -220,6 +225,109 @@ describe('campaign screen: game master view (LGN-760)', () => {
         }),
       ).toHaveFocus(),
     );
+  });
+
+  it('Edge: a failed reveal does not take focus when the NPC is revealed later', async () => {
+    const user = userEvent.setup();
+    let revealed = false;
+    open(
+      view('mara'),
+      [
+        {
+          method: 'PUT',
+          path: `${NPCS}/${OTHER_SHEET_ID}/reveal`,
+          respond: () => fail('INTERNAL', 500),
+        },
+      ],
+      () => [npc({ revealed })],
+    );
+
+    await user.click(
+      await screen.findByRole('button', {
+        name: messageWith('campaign.revealNpcAccessible', { name: 'Goblin' }),
+      }),
+    );
+    await screen.findByRole('alert');
+    (document.activeElement as HTMLElement).blur();
+    revealed = true;
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+
+    const hide = await screen.findByRole('button', {
+      name: messageWith('campaign.hideNpcAccessible', { name: 'Goblin' }),
+    });
+    expect(hide).not.toHaveFocus();
+  });
+
+  it('Edge: the dialog opened before the template arrives returns focus on close', async () => {
+    const user = userEvent.setup();
+    let release = () => {};
+    const held = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    open(view('mara'), [
+      {
+        method: 'GET',
+        path: `/templates/${TEMPLATE_ID}`,
+        respond: async () => {
+          await held;
+          return ok({
+            id: TEMPLATE_ID,
+            name: TEMPLATE_NAME,
+            default: true,
+            kinds: ['npc'],
+            fields: {},
+          });
+        },
+      },
+    ]);
+
+    const trigger = await screen.findByRole('button', newNpc());
+    await user.click(trigger);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    release();
+    await screen.findByLabelText(message('sheet.nameLabel'));
+    await user.keyboard('{Escape}');
+
+    expect(trigger).toHaveFocus();
+  });
+
+  it('Edge: the link part is disabled while a sheet is being created', async () => {
+    const user = userEvent.setup();
+    open(view('mara'), [
+      {
+        method: 'GET',
+        path: `/templates/${TEMPLATE_ID}`,
+        respond: () =>
+          ok({ id: TEMPLATE_ID, name: TEMPLATE_NAME, default: true, kinds: ['npc'], fields: {} }),
+      },
+      {
+        method: 'GET',
+        path: '/sheets/owned',
+        respond: () =>
+          ok([
+            {
+              id: SHEET_ID,
+              name: 'Spare',
+              template_id: TEMPLATE_ID,
+              kind: 'npc',
+              data: {},
+              created_at: '2026-11-17T10:00:00Z',
+              updated_at: '2026-11-17T10:00:00Z',
+            },
+          ]),
+      },
+      { method: 'POST', path: '/sheets', respond: () => new Promise<never>(() => {}) },
+    ]);
+
+    await user.click(await screen.findByRole('button', newNpc()));
+    const dialog = await screen.findByRole('dialog');
+    const link = await within(dialog).findByRole('button', { name: message('campaign.npcLink') });
+    expect(link).toBeEnabled();
+    await user.type(within(dialog).getByLabelText(message('sheet.nameLabel')), 'Ghoul');
+    await user.click(within(dialog).getByRole('button', { name: message('sheet.create') }));
+
+    expect(link).toBeDisabled();
   });
 
   it('Edge: only an own link has a menu, and unlinking it moves focus to the hidden heading', async () => {

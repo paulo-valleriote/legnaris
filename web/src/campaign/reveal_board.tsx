@@ -17,6 +17,7 @@ export function RevealBoard({
   campaignId,
   pending,
   disabled,
+  failed,
   onToggle,
   onUnlink,
   onNew,
@@ -24,6 +25,7 @@ export function RevealBoard({
   campaignId: string;
   pending: boolean;
   disabled: boolean;
+  failed: boolean;
   onToggle: (link: NpcLink) => void;
   onUnlink: (link: NpcLink) => void;
   onNew: () => void;
@@ -37,10 +39,19 @@ export function RevealBoard({
   const visible = all.filter((link) => link.revealed);
 
   useEffect(() => {
+    if (failed) {
+      movedRef.current = undefined;
+      unlinkingRef.current = undefined;
+    }
+  }, [failed]);
+
+  useEffect(() => {
     const unlinking = unlinkingRef.current;
     if (unlinking !== undefined && !links.data?.some((link) => link.sheetId === unlinking)) {
       unlinkingRef.current = undefined;
-      hiddenHeadingRef.current?.focus();
+      if (document.activeElement === document.body) {
+        hiddenHeadingRef.current?.focus();
+      }
     }
   }, [links.data]);
 
@@ -126,7 +137,9 @@ function Tile({
   useEffect(() => {
     if (movedRef.current === link.sheetId) {
       movedRef.current = undefined;
-      toggleRef.current?.focus();
+      if (document.activeElement === document.body) {
+        toggleRef.current?.focus();
+      }
     }
   }, [movedRef, link.sheetId]);
 
@@ -147,7 +160,7 @@ function Tile({
       <Button
         ref={toggleRef}
         variant={link.revealed ? 'outline' : 'primary'}
-        label={message(link.revealed ? 'campaign.hideNpcAction' : 'campaign.revealNpcAction')}
+        label={message(link.revealed ? 'campaign.hideShort' : 'campaign.revealShort')}
         name={messageWith(
           link.revealed ? 'campaign.hideNpcAccessible' : 'campaign.revealNpcAccessible',
           { name: link.name },

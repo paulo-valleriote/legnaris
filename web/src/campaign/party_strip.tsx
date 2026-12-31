@@ -35,7 +35,9 @@ export function PartyStrip({
     const removing = removingRef.current;
     if (removing !== undefined && !campaign.members.some((member) => member.userId === removing)) {
       removingRef.current = undefined;
-      headingRef.current?.focus();
+      if (document.activeElement === document.body) {
+        headingRef.current?.focus();
+      }
     }
   }, [campaign.members]);
 

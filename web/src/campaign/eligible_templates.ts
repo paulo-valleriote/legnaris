@@ -14,6 +14,10 @@ export interface EligibleTemplate {
   readonly kinds: readonly SheetKind[];
 }
 
+export function useTemplatesPending(templateIds: readonly string[]): boolean {
+  return useTemplateDetails(templateIds).some((query) => query.isPending);
+}
+
 export function useEligibleTemplates(
   templateIds: readonly string[],
   role: Campaign['viewerRole'],

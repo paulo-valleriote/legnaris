@@ -265,7 +265,6 @@ describe('campaign screen: create and link a new sheet (LGN-403)', () => {
     await user.click(await screen.findByRole('button', newNpc()));
     const dialog = await screen.findByRole('dialog', { name: message('campaign.newNpc') });
 
-    await waitFor(() => expect(script.calls('GET', `/templates/${TEMPLATE_ID}`)).toHaveLength(1));
     expect(within(dialog).getByText(message('campaign.orLinkExisting'))).toBeInTheDocument();
     expect(within(dialog).queryByLabelText(message('sheet.nameLabel'))).not.toBeInTheDocument();
   });

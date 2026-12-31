@@ -38,7 +38,7 @@ import { useApiClient } from '../app/providers';
 import { CampaignChat } from '../chat/chat_panel';
 import { PlayerCharacter } from './player_character';
 import { PartyPanel } from './party_panel';
-import type { CreateTarget } from './eligible_templates';
+import { useTemplatesPending, type CreateTarget } from './eligible_templates';
 import { NewNpcDialog } from './new_npc_dialog';
 import { PartyStrip, memberName } from './party_strip';
 import { PlayerNpcList } from './npc_section';
@@ -69,6 +69,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [newNpcOpen, setNewNpcOpen] = useState(false);
   const [createTarget, setCreateTarget] = useState<CreateTarget | undefined>(undefined);
+  useTemplatesPending(campaign.viewerRole === 'gm' ? campaign.templateIds : []);
   const ownedCharacters = useOwnedCharacterSheets(campaign.viewerRole === 'player');
   useEffect(() => {
     if (joinedName !== undefined) {
@@ -366,6 +367,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
             campaignId={campaign.id}
             pending={unlinkNpc.isPending || setRevealed.isPending}
             disabled={deleting}
+            failed={npcError !== undefined}
             onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
             onToggle={(link) => {
               setNpcError(undefined);

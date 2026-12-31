@@ -49,7 +49,18 @@ async function openCampaign(page: Page, viewer: Viewer): Promise<void> {
   await api('**/sheets/owned*', []);
   await api('**/campaigns/*', campaign(viewer));
   await api('**/campaigns/*/sheets', []);
-  await api('**/campaigns/*/npcs', []);
+  const npcs = [false, true].map((revealed, index) => ({
+    id: `0190c5a0-0000-7000-8000-00000000e00${index}`,
+    sheet_id: `0190c5a0-0000-7000-8000-00000000e00${index}`,
+    name: revealed ? 'Harbor warden of the northern islands' : 'Goblin',
+    kind: 'npc',
+    owner_id: VIEWER_ID,
+    owner_name: 'mara',
+    revealed,
+    linked_at: '2026-11-17T10:00:00Z',
+    is_owner: true,
+  }));
+  await api('**/campaigns/*/npcs', viewer === 'player' ? [] : npcs);
   await api('**/realtime/ticket', { ticket: 't', expires_at: '2099-01-01T00:00:00Z' });
   await api('**/campaigns/*/chat/messages*', { messages: [], has_more: false });
   await page.goto(`/campaigns/${CAMPAIGN_ID}`);
@@ -103,6 +114,22 @@ test.describe('the phone chat button on the campaign screen', () => {
         expect(overflow).toBeLessThanOrEqual(0);
       });
     }
+  }
+
+  for (const width of [375, 320]) {
+    test(`at ${width} px the member and NPC menus stay on screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 640 });
+      await openCampaign(page, 'owner');
+
+      for (const name of ['tomas', 'Goblin']) {
+        const trigger = page.getByRole('button', { name: `More actions for ${name}` });
+        await trigger.click();
+        const box = await page.getByRole('menu').boundingBox();
+        expect(box?.x).toBeGreaterThanOrEqual(0);
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(width);
+        await page.keyboard.press('Escape');
+      }
+    });
   }
 
   test('at 320 px the owner opens the settings with the gear by keyboard alone', async ({

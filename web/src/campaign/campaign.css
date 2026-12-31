@@ -349,6 +349,12 @@
   z-index: 2;
 }
 
+.lg-campaign__pc .lg-sheet__more-menu,
+.lg-campaign__tile .lg-sheet__more-menu {
+  right: 0;
+  left: auto;
+}
+
 .lg-campaign__pc-link {
   color: var(--lg-color-text);
   text-decoration: none;
