@@ -187,6 +187,7 @@ function boundPaths(config: PresetConfig): readonly string[] {
   return [
     config.header.name,
     ...(config.header.subtitle === undefined ? [] : [config.header.subtitle]),
+    ...Object.values(config.header.identity ?? {}),
     ...config.pieces.flatMap(piecePaths),
   ];
 }

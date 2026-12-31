@@ -338,7 +338,13 @@ const pieces: readonly PresetPiece[] = [
     temp: 'combat.hp.temp',
     downNotice: 'preset.hitPoints.downSaves',
   },
-  { kind: 'abilityGrid', key: 'abilities', section: 'abilities', abilities: abilityScores },
+  {
+    kind: 'abilityGrid',
+    key: 'abilities',
+    section: 'abilities',
+    abilities: abilityScores,
+    grouped: true,
+  },
   { kind: 'saveList', key: 'saves', section: 'saves', saves: savingThrows },
   { kind: 'skillList', key: 'skills', section: 'skills', max: 2, skills },
   {
@@ -448,6 +454,13 @@ export const fifthCharacterConfig: PresetConfig = {
   header: {
     name: 'identity.name',
     subtitle: 'identity.class',
+    identity: {
+      level: 'identity.level',
+      species: 'identity.species',
+      class: 'identity.class',
+      subclass: 'identity.subclass',
+      background: 'identity.background',
+    },
     trailing: 'rollMode',
     toolbar: 'rests',
   },
@@ -554,11 +567,13 @@ export const fifthCharacterConfig: PresetConfig = {
 export const fifthDemoCharacterConfig: PresetConfig = {
   ...fifthCharacterConfig,
   pieces: fifthCharacterConfig.pieces.map((piece) =>
-    piece.kind === 'fields' && piece.key === 'identity'
-      ? {
-          ...piece,
-          fields: piece.fields.filter((field) => field.path !== 'identity.pendingChoices'),
-        }
-      : piece,
+    piece.kind === 'abilityGrid'
+      ? { ...piece, grouped: undefined }
+      : piece.kind === 'fields' && piece.key === 'identity'
+        ? {
+            ...piece,
+            fields: piece.fields.filter((field) => field.path !== 'identity.pendingChoices'),
+          }
+        : piece,
   ),
 };

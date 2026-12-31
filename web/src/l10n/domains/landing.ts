@@ -61,6 +61,12 @@ export const landingMessages = {
   'preset.pips.clear': 'Clear {label} to {count}',
   'preset.skill.rank': '{label}, rank {count} of {max}, {state}',
   'preset.rollMode.group': 'Roll mode for the next roll',
+  'preset.identity.level': 'Level {level}',
+  'preset.identity.subclass': '({subclass})',
+  'preset.identity.add': 'Add identity',
+  'preset.identity.edit': 'Edit identity: {summary}',
+  'preset.identity.panel': 'Identity',
+  'preset.abilities.panel': 'All ability scores',
   'preset.rollMode.label': 'Roll mode',
   'preset.rollMode.helpLabel': 'What the roll modes do',
   'preset.rollMode.help':

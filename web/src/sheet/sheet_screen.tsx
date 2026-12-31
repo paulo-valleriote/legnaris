@@ -1015,6 +1015,14 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
   );
 
   const PresetToolbar = preset?.Toolbar;
+  const PlayHeader = preset?.PlayHeader;
+  const PlayControls = preset?.PlayControls;
+  const toolbar =
+    PresetToolbar === undefined || arranging ? null : (
+      <div className="lg-sheet__toolbar-start">
+        <PresetToolbar />
+      </div>
+    );
   const resetActions = template.actions ?? [];
   const showResetActions = generic && !arranging && resetActions.length > 0;
 
@@ -1064,12 +1072,18 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
       editing={editing}
       recalculated={recalculated}
     >
-      <header className="lg-sheet__header">
+      <header
+        className={
+          PlayControls === undefined
+            ? 'lg-sheet__header'
+            : 'lg-sheet__header lg-sheet__header--play'
+        }
+      >
         <div className="lg-sheet__heading">
           <div className="lg-sheet__heading-text">
             {preset !== undefined ? (
               <>
-                <preset.Header />
+                {PlayHeader === undefined ? <preset.Header /> : <PlayHeader />}
                 {notice === undefined ? null : templateLine}
               </>
             ) : (
@@ -1093,11 +1107,7 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
                   data-testid="sheet-chat-entry"
                 />
               )}
-              {PresetToolbar === undefined || arranging ? null : (
-                <div className="lg-sheet__toolbar-start">
-                  <PresetToolbar />
-                </div>
-              )}
+              {PlayControls === undefined ? toolbar : null}
               {!generic && (
                 <Button
                   id="sheet-edit-toggle"
@@ -1152,6 +1162,12 @@ function LoadedSheet({ sheet, template }: LoadedSheetProps) {
             </div>
           )}
         </div>
+        {PlayControls === undefined ? null : (
+          <div className="lg-sheet__play-bar">
+            <PlayControls />
+            {toolbar}
+          </div>
+        )}
         {arranging && (
           <p
             className="lg-sheet__hint"

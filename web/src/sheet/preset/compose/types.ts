@@ -1,7 +1,16 @@
 import type { MessageKey } from '../../../l10n/strings';
 import type { PresetHeaderProps, PresetLayoutBlock, PresetTab } from '../types';
 
+export interface PresetHeaderIdentity {
+  readonly level: string;
+  readonly species: string;
+  readonly class: string;
+  readonly subclass: string;
+  readonly background: string;
+}
+
 export interface PresetIdentityHeader {
+  readonly identity?: PresetHeaderIdentity;
   readonly name: string;
   readonly subtitle?: string;
   readonly trailing?: string;
@@ -57,6 +66,7 @@ export interface PresetAbilityGridPiece {
   readonly key: string;
   readonly section: string;
   readonly abilities: readonly PresetAbility[];
+  readonly grouped?: true;
 }
 
 export interface PresetSave {

@@ -211,7 +211,7 @@ test.describe('phone trail: back, current level and full-width switcher (LGN-688
     await expect(page.locator('nav.lg-nav')).toBeInViewport({ ratio: 1 });
     expect(await page.evaluate(() => window.scrollY)).toBe(0);
     const align = await page
-      .locator('.lg-trail__title .lg-inline-edit')
+      .locator('.lg-trail__title')
       .evaluate((node) => getComputedStyle(node).textAlign);
     expect(align).toBe('start');
   });

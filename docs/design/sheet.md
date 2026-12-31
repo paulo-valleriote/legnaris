@@ -132,6 +132,14 @@ and inputs (`web/src/engine/engine.css`, `web/src/sheet/sheet.css`; tokens only,
   Jump button stays outside that hidden phrase. An edit, a Save or a discard clears the summary exactly
   as it clears the marks.
 
+- **Play header (5E Character).** The name (`--lg-type-30` semibold, hidden on a phone, where the
+  top bar shows it) and one muted identity line lead, with `Edit sheet` (outlined), `Help` and `More
+  actions` as ghost buttons at the trailing edge and no bounding group. A play bar between two
+  hairlines holds Roll mode and, at its trailing edge, the rests; its selected `Normal` is raised and
+  not accent, so only `Advantage` or `Disadvantage` draws the accent. In Edit sheet the identity
+  becomes labelled fields in place; on a phone it is one button that opens a bottom panel. Grouped
+  panels (identity, ability scores) confirm with `Done`.
+
 - **Header.** The sheet name is the heading (`--lg-type-30` semibold) with the template name under it
   in `--lg-type-15` muted: no kicker above the heading. The actions sit at the trailing edge as one
   bounded group (hairline border, `--lg-radius-md`) of ghost text buttons divided by hairlines, each

@@ -222,6 +222,8 @@ describe('the parameterized copy resolution', () => {
           hp: 17,
           slotsMax: 4,
           state: 'Proficient',
+          level: 3,
+          subclass: 'Hunter',
           levels: '4–9',
           position: 2,
           count: 5,

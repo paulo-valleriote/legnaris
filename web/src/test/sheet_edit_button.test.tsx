@@ -57,7 +57,7 @@ describe('the sheet edit button', () => {
     expect(level()).toHaveAttribute('readonly');
     expect(level()).toHaveAttribute('aria-readonly', 'true');
     expect(level()).not.toBeDisabled();
-    expect(edited('identity.name').tagName).toBe('SPAN');
+    expect(document.querySelector('[data-edit-path="identity.name"]')).toBeNull();
     expect(edited('abilities.strength.score').tagName).toBe('SPAN');
     for (const control of document.querySelectorAll('.lg-compose-flag, .lg-compose-rank')) {
       expect(control).toBeDisabled();
