@@ -245,10 +245,9 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
 | `deploy/cd/` | Ancestry, image, environment-key and probe helpers. |
 | `deploy/.env.example` | The key contract checked against the production environment. |
 | `Dockerfile`, `web/Dockerfile` | The application image (five binaries, distroless) and the nginx web image. |
-| `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/dev-paid.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/` | Local entry points and the k6 scenarios. |
+| `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/`, `orca.yaml`, `scripts/orca-setup.sh` | Local entry points, k6, Orca worktree setup. |
 | `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
 | `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
-| `orca.yaml`, `scripts/orca-setup.sh` | Setup of a new Orca worktree: git hooks and web dependencies, before the agent starts. |
 | `scripts/capture-flow.sh`, `web/e2e/capture/` | Flow recordings, never in CI. |
 | `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration, health, metrics, HTTP and realtime limits, CORS (allows `X-Step-Up-Token`, exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IPs, Ollama client and background clean-up. |
 | `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
@@ -305,8 +304,8 @@ defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is pr
   monthly. GHCR stores the immutable images and the package is public.
 - **The pre-commit hook** (`.githooks/pre-commit`, enabled by `make setup`)
   scans the staged changes with gitleaks, then formats staged Go and web files
-  and re-stages them. A missing gitleaks fails the commit with the pinned
-  install command instead of skipping the scan.
+  and re-stages them. Without gitleaks the commit fails, printing the
+  pinned install command.
 - **Claude tooling.** The repository commits the Jira skill and the Claude Code
   hooks: the session check that reports missing local tools, the secret guard
   over Bash, Read and Grep, the generated-mock guard, the markdown allow-list
