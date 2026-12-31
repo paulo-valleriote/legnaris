@@ -22,6 +22,7 @@ func TestMatch(t *testing.T) {
 		{name: "Edge: a dot is literal", pattern: "go.mod", file: "goxmod"},
 		{name: "Edge: a file name is not a prefix", pattern: "Makefile", file: "Makefile.bak"},
 		{name: "Edge: a double star reaches a hidden folder", pattern: ".claude/**", file: ".claude/hooks/a.sh", want: true},
+		{name: "Edge: a double star between folders matches no folder", pattern: "a/**/b", file: "a/b", want: true},
 		{name: "Error: braces are refused rather than read literally", pattern: "web/**/*.{ts,tsx}", file: "web/a.ts", wantErr: gate.ErrUnsupportedPattern},
 		{name: "Error: negation is refused rather than read literally", pattern: "!web/**", file: "web/a.ts", wantErr: gate.ErrUnsupportedPattern},
 		{name: "Happy path: a double star covers nested files", pattern: "docs/legal/**", file: "docs/legal/a/b.json", want: true},
