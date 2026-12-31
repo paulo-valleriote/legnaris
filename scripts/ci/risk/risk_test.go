@@ -83,6 +83,8 @@ func TestAssess(t *testing.T) {
 		{"Edge: removed web check", []risk.File{{Filename: "web/src/test/eslint_network_seam.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: removed secret scan of the fixtures", []risk.File{{Filename: "web/src/test/api_fixtures_secrets.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: removed injection check", []risk.File{{Filename: "web/src/test/engine_xss.test.tsx", Deletions: 1}}, risk.High},
+		{"Edge: removed ownership check under another name", []risk.File{{Filename: "backend/internal/sheet/write_owner_test.go", Deletions: 1}}, risk.High},
+		{"Edge: removed deployment script check", []risk.File{{Filename: "web/src/test/runtime_config_script.test.ts", Status: "removed"}}, risk.High},
 		{"Edge: added test lines of a guarded file", []risk.File{{Filename: "backend/internal/sheet/service_test.go", Status: "modified"}}, risk.Medium},
 		{"Edge: removed test lines", []risk.File{{Filename: "backend/internal/dice/a_test.go", Deletions: 1}}, risk.Medium},
 		{"Edge: removed test data", []risk.File{{Filename: "testdata/dice/vectors.json", Deletions: 2}}, risk.Medium},

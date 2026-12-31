@@ -20,6 +20,8 @@ const apiFileLimit = 3000
 const maxSensitive = 30
 
 var guardedTests = []string{
+	"backend/internal/app/client_ip", "backend/internal/app/cookie_scope", "backend/internal/sheet/write_owner",
+	"web/src/test/l10n_copy_guard", "web/src/test/runtime_config",
 	"web/src/test/account_", "web/src/test/api_fixtures_secrets", "web/src/test/api_models_step_up",
 	"web/src/test/api_no_copy", "web/src/test/api_no_logging", "web/src/test/engine_xss", "web/src/test/eslint_",
 	"web/src/test/nginx_conf", "web/src/test/no_inline_assets", "web/src/test/security_headers",
