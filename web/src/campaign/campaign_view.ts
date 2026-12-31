@@ -158,3 +158,13 @@ export function memberUsername(
   const member = campaign.members.find((candidate) => candidate.userId === userId);
   return member === undefined || member.username === '' ? undefined : member.username;
 }
+
+export function partyMembers(
+  campaign: Pick<Campaign, 'members' | 'viewerUserId'>,
+): readonly CampaignMember[] {
+  const rank = (member: CampaignMember) =>
+    member.role === 'gm' ? 2 : member.characterName === '' ? 1 : 0;
+  return campaign.members
+    .filter((member) => !isSelf(campaign, member))
+    .sort((a, b) => rank(a) - rank(b));
+}

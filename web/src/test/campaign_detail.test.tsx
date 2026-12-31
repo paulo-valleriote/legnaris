@@ -43,6 +43,12 @@ function ownedSheet(overrides: Record<string, unknown> = {}) {
   };
 }
 
+async function openChooser(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(
+    await screen.findByRole('button', { name: message('campaign.changeCharacter') }),
+  );
+}
+
 function playerView() {
   return campaignView({ viewer_role: 'player', viewer_owner: false });
 }
@@ -256,12 +262,15 @@ describe('campaign screen: character link (LGN-218)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     await screen.findByText('tomas');
-    await user.click(await screen.findByRole('button', { name: message('campaign.unlink') }));
+    await openChooser(user);
+    await user.click(screen.getByRole('button', { name: message('campaign.unlink') }));
 
     expect(await screen.findByText(message('campaign.unlinked'))).toBeInTheDocument();
     expect(script.calls('DELETE', `${DETAIL}/character`)).toHaveLength(1);
     await waitFor(() =>
-      expect(screen.queryByRole('button', { name: message('campaign.unlink') })).toBeNull(),
+      expect(
+        screen.queryByRole('button', { name: message('campaign.changeCharacter') }),
+      ).toBeNull(),
     );
     expect(
       screen.queryByRole('link', {
@@ -309,7 +318,7 @@ describe('campaign screen: character link (LGN-218)', () => {
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
     expect(await screen.findByText(message('campaign.noEligibleSheets'))).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: message('campaign.link') })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: message('campaign.link') })).toBeNull();
     expect(script.calls('PUT', `${DETAIL}/character`)).toHaveLength(0);
   });
 
@@ -360,9 +369,9 @@ describe("campaign screen: the player's linked character", () => {
       name: messageWith('campaign.openCharacter', { name: 'Brenna' }),
     });
     expect(link).toHaveAttribute('href', `/sheets/${SHEET_ID}`);
-    const card = link.closest('li') as HTMLElement;
-    expect(within(card).getByText(/Updated Nov 17, 2026/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: message('campaign.unlink') })).toBeInTheDocument();
+    const hero = link.closest('section') as HTMLElement;
+    expect(within(hero).getByText(/Updated Nov 17, 2026/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: message('campaign.unlink') })).toBeNull();
     expect(screen.queryByRole('combobox', { name: message('campaign.linkLabel') })).toBeNull();
     expect(screen.queryByRole('button', { name: message('campaign.replace') })).toBeNull();
   });
@@ -396,7 +405,8 @@ describe("campaign screen: the player's linked character", () => {
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    const select = await screen.findByRole('combobox', { name: message('campaign.linkLabel') });
+    await openChooser(user);
+    const select = screen.getByRole('combobox', { name: message('campaign.linkLabel') });
     expect(select).toHaveValue('');
     expect(within(select).queryByRole('option', { name: 'Brenna' })).toBeNull();
     expect(within(select).getByRole('option', { name: 'Rowan' })).toBeInTheDocument();
@@ -437,7 +447,8 @@ describe("campaign screen: the player's linked character", () => {
     const user = userEvent.setup();
     renderApp(DETAIL, { client: clientFor(script.transport) });
 
-    const select = await screen.findByRole('combobox', { name: message('campaign.linkLabel') });
+    await openChooser(user);
+    const select = screen.getByRole('combobox', { name: message('campaign.linkLabel') });
     await user.selectOptions(select, OTHER_SHEET_ID);
     await user.click(screen.getByRole('button', { name: message('campaign.replace') }));
 
