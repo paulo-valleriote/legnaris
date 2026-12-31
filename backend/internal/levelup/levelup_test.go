@@ -676,3 +676,37 @@ func TestFor_AutomaticGainsAndRecords(t *testing.T) {
 		}
 	})
 }
+
+func TestPlanSheet(t *testing.T) {
+	barbarian := func(level int) map[string]any {
+		return map[string]any{"identity": map[string]any{"class": "Barbarian", "level": level, "species": "Human"}}
+	}
+	tests := []struct {
+		name    string
+		stored  *sheet.Sheet
+		picks   levelup.Picks
+		message string
+		cause   error
+	}{
+		{name: "Error: another template is unsupported", stored: &sheet.Sheet{TemplateID: "other"}, message: levelup.MsgUnsupported, cause: levelup.ErrUnsupportedSheet},
+		{name: "Edge: the maximum level is unsupported", stored: stored(barbarian(levelup.MaxLevel)), message: levelup.MsgUnsupported, cause: levelup.ErrMaxLevel},
+		{name: "Error: a pick for no choice is invalid", stored: stored(barbarian(4)), picks: levelup.Picks{"nothing": {"x"}}, message: levelup.MsgInvalidPlan, cause: levelup.ErrIllegalOption},
+		{name: "Happy path: the sheet already read is planned", stored: stored(barbarian(4))},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			plan, err := levelup.PlanSheet(tc.stored, tc.picks)
+
+			if tc.cause == nil {
+				require.NoError(t, err)
+				assert.Equal(t, 5, plan.To)
+				return
+			}
+			var appErr *apperr.Error
+			require.ErrorAs(t, err, &appErr)
+			assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+			assert.Equal(t, tc.message, appErr.Message)
+			require.ErrorIs(t, err, tc.cause)
+		})
+	}
+}
