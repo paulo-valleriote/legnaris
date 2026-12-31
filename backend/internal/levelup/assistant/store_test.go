@@ -60,6 +60,15 @@ func TestMongoStoreJobs(t *testing.T) {
 		require.NoError(t, store.Insert(ctx, queued(jobB, other)))
 	})
 
+	t.Run("Edge: closed jobs of one player do not block each other", func(t *testing.T) {
+		for _, id := range []string{"0190a1b2-0000-7000-8000-0000000000c3", "0190a1b2-0000-7000-8000-0000000000d4"} {
+			closed := queued(id, player)
+			closed.Status, closed.ActiveUserID = assistant.StatusSucceeded, ""
+
+			require.NoError(t, store.Insert(ctx, closed))
+		}
+	})
+
 	t.Run("Happy path: the owner reads the stored job", func(t *testing.T) {
 		job, err := store.FindOwned(ctx, player, jobA)
 
