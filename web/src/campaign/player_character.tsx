@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { failureCopy } from '../api/error_mapper';
 import type { Campaign } from '../api/models/campaign';
@@ -46,11 +46,24 @@ export function PlayerCharacter({
   const options = eligible.map((id) => ({ value: id, label: names.get(id) ?? id }));
   const selected = eligible.includes(choice) ? choice : '';
   const updated = linked === undefined ? undefined : updatedText(linked.updatedAt);
-  const close = () => setChanging(false);
-  if (changing && linked === undefined) {
+  const changeRef = useRef<HTMLButtonElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const openedRef = useRef(false);
+  const unlinked = linked === undefined;
+  const close = () => {
+    openedRef.current = false;
+    setChanging(false);
+  };
+  if (changing && unlinked) {
     setChanging(false);
   }
-  const changeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (unlinked && openedRef.current) {
+      openedRef.current = false;
+      headingRef.current?.focus();
+    }
+  }, [unlinked]);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -63,6 +76,8 @@ export function PlayerCharacter({
     <h2
       className={linked === undefined ? 'lg-campaign__heading' : 'lg-campaign__meta'}
       id={HEADING_ID}
+      ref={headingRef}
+      tabIndex={-1}
     >
       {message('campaign.linkHeading')}
     </h2>
@@ -121,6 +136,7 @@ export function PlayerCharacter({
             disabled={disabled}
             onClick={() => {
               onOpenChooser();
+              openedRef.current = true;
               setChanging(true);
             }}
           />
@@ -136,7 +152,7 @@ export function PlayerCharacter({
           pending={pending}
           error={error}
           onReplace={(sheetId) => onLink(sheetId, close)}
-          onUnlink={() => onUnlink(close)}
+          onUnlink={() => onUnlink(() => setChanging(false))}
           onCreate={(target) => {
             changeRef.current?.focus();
             close();

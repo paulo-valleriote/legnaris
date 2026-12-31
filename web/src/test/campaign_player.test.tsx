@@ -368,6 +368,30 @@ describe('campaign screen: player view (LGN-760)', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
+  it('Edge: after unlinking, focus moves to the block instead of the top of the page', async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    open(
+      [],
+      [
+        {
+          method: 'GET',
+          path: '/sheets/owned',
+          respond: () => ok(reads++ === 0 ? [LINKED] : [sheet(SHEET_ID, 'Brenna')]),
+        },
+        { method: 'DELETE', path: CHARACTER, respond: () => ok(view()) },
+      ],
+    );
+
+    const dialog = await openChooser(user);
+    await user.click(within(dialog).getByRole('button', { name: message('campaign.unlink') }));
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getByRole('heading', { name: message('campaign.linkHeading') })).toHaveFocus(),
+    );
+  });
+
   it('Edge: a campaign being deleted does not let the character be changed', async () => {
     open([LINKED], [{ method: 'GET', path: DETAIL, respond: () => ok(view('deleting')) }]);
 
