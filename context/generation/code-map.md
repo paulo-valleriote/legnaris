@@ -11,7 +11,8 @@ Part of [Generation](../generation.md).
 - `backend/internal/llm/factory` and `backend/internal/llm/openrouter` — adapter selection and the OpenAI-compatible HTTP client, routing and logging. The client sends `tools` with `tool_choice: auto` only when tools are given, and a tool call with arguments that are not JSON is invalid output. `backend/internal/llm/openrouter/testdata/request_without_tools.json` pins the body of a plain request byte for byte.
 - `backend/internal/llm/fake` — scripted `llm.Client` for tests: replays steps in order, records requests, never calls a gateway.
 - `backend/internal/llmconsent` — consent service, Mongo stores, version check and the embedded disclosure.
-- `backend/internal/quota` — paid daily counter, reservation and refund.
+- `backend/internal/quota` — paid daily counter, reservation and refund, and `DailyCap`, the global daily counter.
+- `backend/internal/levelup/assistant` — stored level-up jobs, their per-user allowances and global cap.
 - `backend/internal/sheet` — `create_values.go` (accept) and `limits.go` (limit check and slot reservation).
 - `backend/internal/sheet/template` — generation metadata, name leaf, seeding and the registry.
 - `backend/internal/app` — `generation.go`, `llm_consent.go`, `plan.go`, `router.go` and `bootstrap.go`.

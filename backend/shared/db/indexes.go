@@ -172,6 +172,9 @@ func EnsureIndexesWithRetention(ctx context.Context, database *mongo.Database, r
 	if err := ensureGenerationIndexes(ctx, database); err != nil {
 		return err
 	}
+	if err := ensureLevelUpIndexes(ctx, database); err != nil {
+		return err
+	}
 	if err := ensureBillingIndexes(ctx, database); err != nil {
 		return err
 	}
@@ -358,6 +361,42 @@ func ensureGenerationUsageIndexes(ctx context.Context, database *mongo.Database)
 		},
 	}); err != nil {
 		return fmt.Errorf("create generation_usage indexes: %w", err)
+	}
+	return nil
+}
+
+func ensureLevelUpIndexes(ctx context.Context, database *mongo.Database) error {
+	ttl := func(name string) mongo.IndexModel {
+		return mongo.IndexModel{
+			Keys:    bson.D{{Key: expiresAtField, Value: 1}},
+			Options: options.Index().SetExpireAfterSeconds(0).SetName(name),
+		}
+	}
+	collections := []struct {
+		name    string
+		indexes []mongo.IndexModel
+	}{
+		{"level_ups", []mongo.IndexModel{
+			{
+				Keys:    bson.D{{Key: "active_user_id", Value: 1}},
+				Options: options.Index().SetUnique(true).SetSparse(true).SetName("level_ups_active_user_id_unique"),
+			},
+			{Keys: bson.D{{Key: subscriptionsUserIDField, Value: 1}}, Options: options.Index().SetName("level_ups_user_id")},
+			ttl("level_ups_expires_at_ttl"),
+		}},
+		{"level_up_usage", []mongo.IndexModel{
+			{
+				Keys:    bson.D{{Key: subscriptionsUserIDField, Value: 1}, {Key: "day_utc", Value: 1}},
+				Options: options.Index().SetUnique(true).SetName("level_up_usage_user_day_unique"),
+			},
+			ttl("level_up_usage_expires_at_ttl"),
+		}},
+		{"level_up_cap", []mongo.IndexModel{ttl("level_up_cap_expires_at_ttl")}},
+	}
+	for _, collection := range collections {
+		if _, err := database.Collection(collection.name).Indexes().CreateMany(ctx, collection.indexes); err != nil {
+			return fmt.Errorf("create %s indexes: %w", collection.name, err)
+		}
 	}
 	return nil
 }
