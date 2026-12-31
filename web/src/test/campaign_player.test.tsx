@@ -287,6 +287,86 @@ describe('campaign screen: player view (LGN-760)', () => {
     ).not.toBeInTheDocument();
   });
 
+  it('Edge: closing the create dialog opened from the chooser returns focus', async () => {
+    const user = userEvent.setup();
+    open([LINKED]);
+
+    const chooser = await openChooser(user);
+    await user.click(await within(chooser).findByRole('button', create()));
+    await user.keyboard('{Escape}');
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', change())).toHaveFocus();
+  });
+
+  it('Error: a failed refresh after a change is shown while the character is still linked', async () => {
+    const user = userEvent.setup();
+    let reads = 0;
+    open(
+      [],
+      [
+        {
+          method: 'GET',
+          path: '/sheets/owned',
+          respond: () => (reads++ === 0 ? ok([LINKED, SPARE]) : fail('INTERNAL', 500)),
+        },
+        { method: 'PUT', path: CHARACTER, respond: () => ok(view()) },
+      ],
+    );
+
+    const dialog = await openChooser(user);
+    await user.selectOptions(
+      within(dialog).getByLabelText(message('campaign.linkLabel')),
+      OTHER_SHEET_ID,
+    );
+    await user.click(within(dialog).getByRole('button', { name: message('campaign.replace') }));
+
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('link', openLink())).toBeInTheDocument();
+  });
+
+  it('Edge: the character block says it is loading until the sheets arrive', async () => {
+    open(
+      [],
+      [{ method: 'GET', path: '/sheets/owned', respond: () => new Promise<never>(() => {}) }],
+    );
+
+    const block = await screen.findByRole('region', { name: message('campaign.linkHeading') });
+
+    expect(within(block).getByText(message('campaign.listLoading'))).toBeInTheDocument();
+    expect(within(block).queryByRole('combobox')).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ['Happy path: one template keeps the short visible label', [TEMPLATE_ID]],
+    ['Edge: several templates name each button after its template', [TEMPLATE_ID, 'spare_v1']],
+  ])('%s', async (_name, templateIds) => {
+    const several = templateIds.length > 1;
+    open(
+      [],
+      [
+        {
+          method: 'GET',
+          path: DETAIL,
+          respond: () => ok({ ...view(), template_ids: templateIds }),
+        },
+        {
+          method: 'GET',
+          path: '/templates/spare_v1',
+          respond: () => ok({ ...TEMPLATE, id: 'spare_v1', name: 'Spare' }),
+        },
+      ],
+    );
+
+    const names = several ? [TEMPLATE_NAME, 'Spare'] : [TEMPLATE_NAME];
+    for (const name of names) {
+      const accessible = messageWith('campaign.newCharacterFor', { name });
+      expect(await screen.findByRole('button', { name: accessible })).toHaveTextContent(
+        several ? accessible : message('campaign.newCharacter'),
+      );
+    }
+  });
+
   it.each([
     ['Happy path: on a phone the chooser rises from the bottom', 390, true],
     ['Edge: on a wide screen the chooser is centred', 1280, false],

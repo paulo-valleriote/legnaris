@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { failureCopy } from '../api/error_mapper';
 import type { Campaign } from '../api/models/campaign';
@@ -47,6 +47,7 @@ export function PlayerCharacter({
   const selected = eligible.includes(choice) ? choice : '';
   const updated = linked === undefined ? undefined : updatedText(linked.updatedAt);
   const close = () => setChanging(false);
+  const changeRef = useRef<HTMLButtonElement>(null);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -69,7 +70,6 @@ export function PlayerCharacter({
       {linked === undefined ? (
         <>
           {heading}
-          {owned.isError ? <ErrorState message={failureCopy(owned.error)} /> : null}
           {owned.isPending ? <LoadingState label={message('campaign.listLoading')} /> : null}
           {owned.data !== undefined && eligible.length === 0 ? (
             <EmptyState message={message('campaign.noEligibleSheets')} />
@@ -112,6 +112,7 @@ export function PlayerCharacter({
             name={messageWith('campaign.openCharacter', { name: linked.name })}
           />
           <Button
+            ref={changeRef}
             variant="outline"
             label={message('campaign.changeCharacter')}
             disabled={disabled}
@@ -122,6 +123,7 @@ export function PlayerCharacter({
           />
         </div>
       )}
+      {owned.isError ? <ErrorState message={failureCopy(owned.error)} /> : null}
       {error && !changing ? <ErrorState message={error} /> : null}
       {changing && linked !== undefined ? (
         <ChangeCharacterDialog
@@ -133,6 +135,7 @@ export function PlayerCharacter({
           onReplace={(sheetId) => onLink(sheetId, close)}
           onUnlink={() => onUnlink(close)}
           onCreate={(target) => {
+            changeRef.current?.focus();
             close();
             onCreate(target);
           }}

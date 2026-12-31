@@ -163,5 +163,3 @@ See [code-map](web-client/code-map.md).
 - Installability and the service worker are verified automatically only in Chromium; the other target browsers are checked manually per release.
 
 The 5E Stat Block vitals use short visible labels (`preset.vitals.*` in `web/src/l10n/domains/landing.ts`: Initiative, Speed, Proficiency, CR, Fly, Swim, Climb, Burrow); the Template labels stay on the accessible names (LGN-692, see [sheets](sheets/fifth-edition-2.md)).
-
-The player's Campaign screen keeps short visible labels with the full accessible name (`web/src/l10n/domains/campaigns.ts`): `Open sheet` is named `Open sheet of {name}`, and a single `New character sheet` button is named `New character for {name}` (LGN-760, see [flows](campaigns/flows.md)).
