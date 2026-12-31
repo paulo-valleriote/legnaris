@@ -1,7 +1,7 @@
 # Context and design documents above the 20 KB limit, with their exact size in bytes.
 # Lower a number when its document shrinks; drop the line once it is within the limit.
 context/admin.md 22944
-context/architecture.md 24641
+context/architecture.md 24625
 context/auth.md 25391
 context/platform.md 27372
 context/product.md 24920
