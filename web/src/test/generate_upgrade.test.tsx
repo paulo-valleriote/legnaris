@@ -111,7 +111,7 @@ describe('the generation gate on Free (LGN-343)', () => {
     await user.click(screen.getByRole('button', { name: 'Generate' }));
 
     expect(await screen.findByRole('dialog', { name: UPGRADE_TITLE })).toBeInTheDocument();
-    expect(screen.queryByRole('dialog', { name: 'Send your concept to an AI model?' })).toBeNull();
+    expect(screen.queryByRole('dialog', { name: 'Send data to an AI model?' })).toBeNull();
     expect(countOf(fake.requests, 'POST', '/generations')).toBe(0);
     expect(countOf(fake.requests, 'PUT', '/me/llm-consent')).toBe(0);
   });
