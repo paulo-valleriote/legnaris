@@ -6,6 +6,7 @@ import { AuthGate } from '../auth/auth_gate';
 import { CampaignScreen } from '../campaign/campaign_screen';
 import { CampaignsScreen } from '../campaign/campaigns_screen';
 import { CampaignSheetRoute } from '../campaign/gm_sheet_screen';
+import { FeedbackScreen } from '../feedback/feedback_screen';
 import { GenerateScreen } from '../generate/generate_screen';
 import { AppShell } from '../shell/app_shell';
 import { NotFound } from '../shell/not_found';
@@ -24,6 +25,7 @@ import {
   CATALOG_PATH,
   DECLARED_ROUTES,
   DEMO_PATH,
+  FEEDBACK_PATH,
   JOIN_PATH,
   LEGAL_PATH,
   LANDING_PATH,
@@ -46,6 +48,7 @@ const SCREENS: Record<string, ReactElement> = {
   '/account': <AccountScreen />,
   [JOIN_PATH]: <JoinScreen />,
   [PLANS_PATH]: <PlansScreen />,
+  [FEEDBACK_PATH]: <FeedbackScreen />,
   [CAMPAIGNS_PATH]: <CampaignsScreen />,
   [CAMPAIGN_DETAIL_PATH]: <CampaignScreen />,
   [CAMPAIGN_SHEET_PATH]: <CampaignSheetRoute />,

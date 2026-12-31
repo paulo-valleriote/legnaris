@@ -190,6 +190,7 @@ describe('phone trail: back, current level and chevron', () => {
       expect.stringContaining(BACK_TO_SHEETS),
       expect.stringContaining(message('nav.campaigns')),
       expect.stringContaining(message('nav.account')),
+      expect.stringContaining(message('nav.feedback')),
     ]);
   });
 

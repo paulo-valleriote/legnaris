@@ -1,5 +1,5 @@
 import { useId, useRef } from 'react';
-import { CAMPAIGNS_PATH, PLANS_PATH, SHEETS_PATH } from '../app/routes';
+import { CAMPAIGNS_PATH, FEEDBACK_PATH, PLANS_PATH, SHEETS_PATH } from '../app/routes';
 import { message, messageWith } from '../l10n/strings';
 import { ChevronDownIcon, ChevronLeftIcon } from '../ui/icons';
 import { useDisclosure } from '../ui/disclosure';
@@ -89,6 +89,7 @@ function PhoneTrailPath({ levels }: { readonly levels: readonly TrailLevel[] }) 
     sheets: message('nav.sheets'),
     campaigns: message('nav.campaigns'),
     account: message('nav.account'),
+    feedback: message('nav.feedback'),
   });
   return (
     <>
@@ -240,6 +241,13 @@ function FullTrailBar({ session }: { readonly session: SessionNav }) {
                   onActivate={() => name.close()}
                 >
                   {message('nav.plans')}
+                </NavEntry>
+                <NavEntry
+                  path={FEEDBACK_PATH}
+                  className="lg-trail__item"
+                  onActivate={() => name.close()}
+                >
+                  {message('nav.feedback')}
                 </NavEntry>
                 <button
                   type="button"

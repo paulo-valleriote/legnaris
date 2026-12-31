@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router-dom';
+import { useRememberOriginPage } from './origin_page';
 import { useStageThemeColor } from '../landing/use_stage_theme_color';
 import { TopNav } from './top_nav';
 import { TrailNamesProvider } from './trail_names';
@@ -7,6 +8,7 @@ import './shell.css';
 
 export function AppShell() {
   useStageThemeColor();
+  useRememberOriginPage();
 
   return (
     <TrailNamesProvider>

@@ -387,6 +387,16 @@ func TestRepository_CountSince(t *testing.T) {
 		assert.Equal(t, 3, count)
 	})
 
+	t.Run("Edge: feedback notifications do not spend the auth daily cap", func(t *testing.T) {
+		notice := mustIntent(t, "admin@example.com", now)
+		notice.Kind = outbox.KindFeedback
+		require.NoError(t, repo.Create(ctx, notice))
+
+		count, err := repo.CountSince(ctx, now.Add(-24*time.Hour))
+		require.NoError(t, err)
+		assert.Equal(t, 3, count)
+	})
+
 	t.Run("Happy path: the created_at index exists", func(t *testing.T) {
 		cursor, err := collection.Indexes().List(ctx)
 		require.NoError(t, err)
