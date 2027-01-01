@@ -84,6 +84,10 @@ func (s snapshot) FetchByID(ctx context.Context, id, ownerID string) (*sheet.She
 }
 
 func (s snapshot) Preview(ctx context.Context, cmd sheet.PartialUpdateSheetCommand) (map[string]any, error) {
+	derived, err := s.Sheets.Preview(ctx, cmd)
+	if err != nil {
+		return nil, err
+	}
 	current, err := s.Sheets.FetchByID(ctx, cmd.SheetID, cmd.OwnerID)
 	if err != nil {
 		return nil, err
@@ -91,7 +95,7 @@ func (s snapshot) Preview(ctx context.Context, cmd sheet.PartialUpdateSheetComma
 	if current.Version != s.stored.Version {
 		return nil, errSheetChanged
 	}
-	return s.Sheets.Preview(ctx, cmd)
+	return derived, nil
 }
 
 type conversation struct {
@@ -180,7 +184,7 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 		}
 		if len(problems) > 0 {
 			spent := c.spend.Calls >= MaxProviderCalls
-			if spent && len(reasons) > 0 && !repaired {
+			if spent && len(reasons) > 0 {
 				break
 			}
 			if repaired || spent {

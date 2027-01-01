@@ -240,6 +240,9 @@ func TestAdvisor_Advise(t *testing.T) {
 		assert.Len(t, requests[1].Tools, 4)
 		assert.Empty(t, requests[2].Tools)
 		assert.Contains(t, requests[0].System, "English")
+		for _, request := range requests {
+			assert.Equal(t, 3000, request.MaxTokens)
+		}
 		assert.Contains(t, requests[0].Messages[0].Content, "protect my allies")
 		assert.Contains(t, requests[0].Messages[0].Content, `"subclass":"Life Domain"`)
 		assert.Len(t, requests[1].Messages, 6)
@@ -249,6 +252,17 @@ func TestAdvisor_Advise(t *testing.T) {
 		require.NotNil(t, plan)
 		assert.False(t, stale)
 		assert.ElementsMatch(t, advised.Result.Advice, kept)
+	})
+
+	t.Run("Happy path: reasons are asked in Brazilian Portuguese", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		client := fake.New(answer(t, first), answer(t, second))
+		advisor := assistant.NewAdvisor(client, a.sheets, a.search, a.corpus.Passages)
+
+		_, err := advisor.Advise(context.Background(), assistant.AdviseCommand{UserID: advisedOwner, SheetID: advisedSheet, Locale: "pt-BR"})
+
+		require.NoError(t, err)
+		assert.Contains(t, client.Requests()[0].System, "Write reasons in Brazilian Portuguese.")
 	})
 
 	t.Run("Edge: a level with no choice calls no model", func(t *testing.T) {
@@ -450,6 +464,18 @@ func TestAdvisor_Budget(t *testing.T) {
 		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
 		second[0].Suggested = []string{"invented"}
 		client := fake.New(search, search, answer(t, first), answer(t, second))
+
+		advised, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		assert.Len(t, advised.Result.Advice, len(first))
+		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
+	})
+
+	t.Run("Edge: the first answers are kept when the repair was used and no call is left", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
+		second[0].Suggested = []string{"invented"}
+		client := fake.New(search, answer(t, first[1:]), answer(t, first), answer(t, second))
 
 		advised, err := a.advise(client, "")
 
