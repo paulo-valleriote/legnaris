@@ -135,7 +135,7 @@ func TestDraftSheetRejectionReportsTheAttemptsMade(t *testing.T) {
 					Budget: budget,
 				})
 				require.ErrorIs(t, err, ErrInvalidOutput)
-				assert.EqualError(t, err, testCase.wantError)
+				require.EqualError(t, err, testCase.wantError)
 				assert.Equal(t, testCase.calls, calls)
 			})
 		}
