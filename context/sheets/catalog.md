@@ -110,7 +110,11 @@ level. It reads only stored values and the content catalog, has no HTTP route ye
   `level_up_validate` and `search_rules` (a `rules.Retriever`, at most 5 passages with id and
   page). A `Toolset` is bound to one Sheet and owner, so no argument names a Sheet. Results carry
   catalog names, passage text and numbers: no `changes`, only simulated numbers outside Record
-  lists, and a failure is `{"error": code}` with no message. No model calls them yet.
+  lists, and a failure is `{"error": code}` with no message. `assistant.Advisor` offers them to the
+  model ([level-up assistant](../generation/api.md)).
+- `Cites` says whether a rules entry is about an option of a choice; ability increases, Expertise,
+  skills and Weapon Mastery have no rules entry. `CatalogNames` returns a Sheet's species and
+  subclass only when the catalog has them.
 - Typed errors (all `INVALID_REQUEST`): another Template, level outside 1–19, multiclass (two
   classes in the class text or extra Hit Dice), a class outside the catalog, an illegal option, an
   option already on the Sheet and a missing pick.

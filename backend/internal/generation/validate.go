@@ -212,7 +212,7 @@ func (c *checker) text(path string, schema *template.FieldSchema, raw any) (any,
 		c.add(path, "must be one of the listed options")
 		return nil, false
 	}
-	if term, denied := containsDeniedTerm(value, c.denylist); denied {
+	if term, denied := ContainsDeniedTerm(value, c.denylist); denied {
 		c.add(path, fmt.Sprintf("contains the denied term %q", term))
 		return nil, false
 	}
@@ -352,7 +352,7 @@ func saveProficiencyPath(rule *template.SaveProficiencyRule) string {
 	return strings.Join(rule.Paths[0][:len(rule.Paths[0])-1], ".")
 }
 
-func containsDeniedTerm(text string, denylist []string) (string, bool) {
+func ContainsDeniedTerm(text string, denylist []string) (string, bool) {
 	if text == "" || len(denylist) == 0 {
 		return "", false
 	}
