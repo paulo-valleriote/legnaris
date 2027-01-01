@@ -19,6 +19,9 @@ name: CI
 # into another base cannot report it. Retargeting a base to `main` therefore
 # leaves `gate` missing until a push, or until the pull request is closed and
 # reopened.
+# `go-race`, `go-test-nodb`, `web-quality` and `web-e2e` skip their work and
+# still succeed when this pull request already passed them on the same inputs.
+# The cache is written only by a job that succeeds, so a failure is never reused.
 # A merge to main re-runs nothing, since the PR already passed this exact tree.
 on:
   pull_request:
@@ -42,6 +45,8 @@ jobs:
       go: ${{ steps.filter.outputs.go }}
       web: ${{ steps.filter.outputs.web }}
       images: ${{ steps.filter.outputs.images }}
+      go-inputs: ${{ steps.inputs.outputs.go }}
+      web-inputs: ${{ steps.inputs.outputs.web }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - id: filter
@@ -102,6 +107,14 @@ jobs:
               - 'go.mod'
               - 'go.sum'
               - '.github/workflows/ci.yml'
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      # One hash per area of every tracked file its filter above matches. The
+      # suites that reuse a passing result key it on this.
+      - name: Hash each area's inputs
+        id: inputs
+        run: git ls-files -s -z | go run ./scripts/ci/cmd/input-hash >> "$GITHUB_OUTPUT"
 
   go-lint:
     name: golangci-lint, tidy, mocks, shellcheck, deploy stack config
@@ -184,7 +197,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Look for an earlier pass on the same inputs
+        id: passed
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ci-passed
+          key: passed-go-race-${{ needs.changes.outputs.go-inputs }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           go-version-file: go.mod
       # The Mongo suites and the transaction helper need a replica set with a
@@ -192,10 +212,12 @@ jobs:
       # the same rs0 that `make dev-db` runs locally. Without DATABASE_URI those
       # suites skip silently, hiding regressions.
       - name: Start MongoDB replica set rs0
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
         run: make dev-db
       - name: go test -race
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           DATABASE_URI: mongodb://root:legnaris-ci-only@localhost:27017/?replicaSet=rs0&retryWrites=true&authSource=admin
           DATABASE_PING_TIMEOUT: 30s
@@ -203,7 +225,12 @@ jobs:
           DATABASE_CONNECT_TIMEOUT: 15s
         run: go test -race -timeout 20m -coverprofile=coverage.out ./...
       - name: Backend coverage above 80%
+        if: steps.passed.outputs.cache-hit != 'true'
         run: scripts/coverage-gate.sh coverage.out 80
+      - name: Record the pass
+        if: steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: touch .ci-passed
 
   # The race job mounts a replica set, so a suite that needs no service and one
   # that silently skips without it look identical there. This job runs the whole
@@ -216,15 +243,27 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Look for an earlier pass on the same inputs
+        id: passed
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ci-passed
+          key: passed-go-test-nodb-${{ needs.changes.outputs.go-inputs }}
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           go-version-file: go.mod
       - name: go test with no service addresses
+        if: steps.passed.outputs.cache-hit != 'true'
         env:
           DATABASE_URI: ''
           RABBITMQ_URL: ''
           REDIS_URL: ''
         run: go test -timeout 20m ./...
+      - name: Record the pass
+        if: steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: touch .ci-passed
 
   web-quality:
     name: web format, lint, typecheck, tests, build
@@ -236,12 +275,20 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Look for an earlier pass on the same inputs
+        id: passed
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ci-passed
+          key: passed-web-quality-${{ needs.changes.outputs.web-inputs }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm ci
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
         with:
@@ -250,15 +297,24 @@ jobs:
         working-directory: .
         run: go run ./backend/cmd/nocomments
       - name: Format check
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run format:check
       - name: Lint (ESLint incl. anti-XSS rules)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run lint
       - name: Type-check
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run typecheck
       - name: Unit and rendering tests (coverage thresholds gate a regression)
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run test:coverage
       - name: Production build
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run build
+      - name: Record the pass
+        if: steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: touch .ci-passed
 
   web-e2e:
     name: web browser end-to-end
@@ -270,27 +326,41 @@ jobs:
         working-directory: web
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Look for an earlier pass on the same inputs
+        id: passed
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: .ci-passed
+          key: passed-web-e2e-${{ needs.changes.outputs.web-inputs }}
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        if: steps.passed.outputs.cache-hit != 'true'
         with:
           node-version-file: web/.nvmrc
           cache: npm
           cache-dependency-path: web/package-lock.json
       - name: Install
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm ci
       - name: Install the Chromium engine
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
       # The Playwright webServer builds the client and serves the preview; the
       # specs cover accessibility (axe), PWA installability/offline, document
       # security headers, responsive layout and the auth flows.
       - name: Run the browser suite
+        if: steps.passed.outputs.cache-hit != 'true'
         run: npm run test:e2e
       - name: Upload the Playwright report
-        if: always()
+        if: always() && steps.passed.outputs.cache-hit != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: playwright-report
           path: web/playwright-report
           if-no-files-found: ignore
+      - name: Record the pass
+        if: steps.passed.outputs.cache-hit != 'true'
+        working-directory: ${{ github.workspace }}
+        run: touch .ci-passed
 
   # Builds without pushing, so a broken Dockerfile fails the PR instead of the
   # `Images` run on main after the merge.
