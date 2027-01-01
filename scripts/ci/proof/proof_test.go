@@ -159,3 +159,11 @@ func TestWebMarkdownKeepsTheTableShape(t *testing.T) {
 
 	assert.Contains(t, report, "| `a\\|'b' c` | `f` | did not load | passed | inconclusive |")
 }
+
+func TestChangedWeb(t *testing.T) {
+	kept, moved, edited := proof.WebTest{ID: "kept"}, proof.WebTest{ID: "moved"}, proof.WebTest{ID: "edited"}
+
+	got := proof.ChangedWeb([]proof.WebTest{kept}, []proof.WebTest{moved}, []proof.WebTest{kept, moved, edited})
+
+	assert.Equal(t, []proof.WebTest{edited}, got)
+}

@@ -22,8 +22,28 @@ function list(files) {
       if (ts.isPropertyAccessExpression(node) && MODIFIERS.includes(node.name.text)) return callee(node.expression);
       return '';
     };
+    const declared = new Map();
+    const collect = (node) => {
+      if (ts.isVariableDeclaration(node) && node.initializer) declared.set(node.name.getText(source), node.initializer);
+      ts.forEachChild(node, collect);
+    };
+    collect(source);
+    const referenced = (nodes) => {
+      const found = new Set();
+      const find = (node) => {
+        if (ts.isIdentifier(node) && declared.has(node.text)) found.add(print(declared.get(node.text)));
+        ts.forEachChild(node, find);
+      };
+      nodes.forEach(find);
+      return [...found];
+    };
+    const looped = (node) => {
+      if (ts.isForOfStatement(node)) return node.expression;
+      const each = ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression);
+      return each && node.expression.name.text === 'forEach' ? node.expression.expression : undefined;
+    };
     const tests = (result[file] = []);
-    const visit = (node, suites) => {
+    const visit = (node, suites, tables) => {
       const parent = node.parent;
       const inner = parent && (ts.isCallExpression(parent) || ts.isPropertyAccessExpression(parent)) && parent.expression === node;
       const name = ts.isCallExpression(node) && !inner && node.arguments.length ? callee(node.expression) : '';
@@ -31,7 +51,7 @@ function list(files) {
         const title = node.arguments[0];
         const suite = {
           name: ts.isStringLiteralLike(title) ? title.text : print(title),
-          id: `${print(node.expression)} ${print(title)}`,
+          id: [`${print(node.expression)} ${print(title)}`, ...referenced([node.expression, title, ...tables])].join('\n'),
         };
         const chain = [...suites, suite];
         if (name !== 'describe') {
@@ -44,12 +64,13 @@ function list(files) {
           });
           return;
         }
-        ts.forEachChild(node, (child) => visit(child, chain));
+        ts.forEachChild(node, (child) => visit(child, chain, []));
         return;
       }
-      ts.forEachChild(node, (child) => visit(child, suites));
+      const table = looped(node);
+      ts.forEachChild(node, (child) => visit(child, suites, table ? [...tables, table] : tables));
     };
-    visit(source, []);
+    visit(source, [], []);
   }
   return result;
 }

@@ -38,15 +38,21 @@ func TestRunWebWithVitest(t *testing.T) {
 		t.Skip("web/node_modules is missing: run npm ci in web/")
 	}
 	kept := "it('kept', () => {});\n"
+	tables := func(rows string) string {
+		return spec + "const rows = [" + rows + "];\nit.each(rows)('each %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n" +
+			"const cases = [" + rows + "];\nfor (const n of cases) {\n  it(`loop ${n}`, () => expect(n).toBeLessThanOrEqual(answer));\n}\n"
+	}
 	repo := webRepo(t, map[string]string{
-		"web/src/test/old.test.ts":  spec + kept,
-		"web/src/test/gone.test.ts": spec + "it('gone', () => {});\n",
+		"web/src/test/old.test.ts":   spec + kept,
+		"web/src/test/gone.test.ts":  spec + "it('gone', () => {});\n",
+		"web/src/test/table.test.ts": tables("1"),
 	})
 	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/old.test.ts")))
 	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/gone.test.ts")))
 	commit(t, repo, map[string]string{
-		"web/src/answer.ts": "export const answer = 2;\n",
-		"web/src/added.ts":  "export const added = true;\n",
+		"web/src/answer.ts":          "export const answer = 2;\n",
+		"web/src/added.ts":           "export const added = true;\n",
+		"web/src/test/table.test.ts": tables("1, 2"),
 		"web/src/test/renamed.test.ts": spec + kept + `describe('answer', () => {
   it('proved', () => expect(answer).toBe(2));
   it('green', () => {});
@@ -72,6 +78,8 @@ func TestRunWebWithVitest(t *testing.T) {
 		"| `answer > red` | `web/src/test/renamed.test.ts` | failed | failed | broken test |",
 		"| `answer > skipped` | `web/src/test/renamed.test.ts` | skipped | skipped | not verified |",
 		"| `answer > row %s` | `web/src/test/renamed.test.ts` | failed | passed | proved |",
+		"| `each %s` | `web/src/test/table.test.ts` | failed | passed | proved |",
+		"| `'loop ${n}'` | `web/src/test/table.test.ts` | failed | passed | proved |",
 		"| `loads` | `web/src/test/new.test.ts` | did not load | passed | inconclusive |",
 	} {
 		assert.Contains(t, stdout.String(), row)

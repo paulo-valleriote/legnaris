@@ -53,13 +53,13 @@ func buildWeb(ctx context.Context, repo, base string, tools webTools) ([]proof.R
 	}
 	defer t.remove()
 
+	tests, err := changedWebTests(ctx, t, tools)
+	if err != nil || len(tests) == 0 {
+		return nil, nil, err
+	}
 	var notes []string
 	if slices.ContainsFunc(t.changes, func(c change) bool { return c.path == "web/package-lock.json" }) {
 		notes = append(notes, "web/package-lock.json changed: the base ran with the branch's dependencies.")
-	}
-	tests, err := changedWebTests(ctx, t, tools)
-	if err != nil || len(tests) == 0 {
-		return nil, notes, err
 	}
 
 	if err := overlay(t.base, t.head, t.changes, isWebInput); err != nil {
