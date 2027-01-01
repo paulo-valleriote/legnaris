@@ -74,7 +74,7 @@ flowchart LR
   CH --> L[go-lint and go-race]
   CH --> W[web-quality and web-e2e]
   CH --> I[images-build]
-  PR --> POL[pr-title, context-docs, tests-required] --> PG[policy-gate]
+  PR --> POL[pr-title, context-docs, tests-required, review-covers-head] --> PG[policy-gate]
   L --> GATE[gate]
   W --> GATE
   I --> GATE
@@ -127,8 +127,11 @@ the development container, because generation is paid-only.
   `main`; other bases report `gate (stacked)` and `policy-gate (stacked)`.
   `ci.yml` ignores title, body, label and base edits. After retargeting a pull
   request to `main`, push or close and reopen it, or `gate` stays missing.
-  `policy-gate` covers the title, context and tests-required checks and re-runs
-  on titles, labels and base changes.
+  `policy-gate` covers the title, context, tests-required and review checks and
+  re-runs on titles, bodies, labels and base changes.
+- **Reviewed commit (LGN-767).** `review-covers-head` reads `**Reviewed commit:**`
+  and fails on a missing or foreign commit, or a later change to anything but
+  `context/` and `docs/` Markdown (never `AGENTS.md`), root reference pages or `deploy/README.md`.
 - **Whole-tree checks.** The context map and context files, tracked MongoDB
   URIs, the markdown allow-list, English-only sources and the secret scan run
   inside `gate` for every diff.
