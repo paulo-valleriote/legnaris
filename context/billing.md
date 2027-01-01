@@ -190,6 +190,8 @@ Provider rejections on checkout or portal surface as `500 INTERNAL_ERROR`; timeo
 - A snapshot is written only if its provider read is newer than `provider_synced_at`, so out-of-order events cannot regress status.
 - The Plan change and its `plan.changed` outbox entry commit with the snapshot.
 - A refund is once per user ever, enforced by the eligibility check and a unique partial index on `refund_used_at`.
+- Configuration keys: `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_USD`,
+  `BILLING_SUCCESS_URL` and `BILLING_CANCEL_URL`; deployment passes them to the API and the relay.
 
 ## Known limits
 
