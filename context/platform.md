@@ -130,9 +130,8 @@ the development container, because generation is paid-only.
   `policy-gate` covers the title, context, tests-required and review checks and
   re-runs on titles, bodies, labels and base changes.
 - **Reviewed commit (LGN-767).** `review-covers-head` reads `**Reviewed commit:**`
-  from the Review section and fails on a missing or foreign commit, or when a
-  later commit or merge edit touches anything but `context*`, `docs/`, root
-  reference Markdown or `deploy/README.md`. Dependabot is exempt.
+  and fails on a missing or foreign commit, or a later change to anything but
+  `context/` and `docs/` Markdown (never `AGENTS.md`) or root reference pages.
 - **Whole-tree checks.** The context map and context files, tracked MongoDB
   URIs, the markdown allow-list, English-only sources and the secret scan run
   inside `gate` for every diff.

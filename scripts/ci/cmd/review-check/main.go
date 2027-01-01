@@ -32,8 +32,7 @@ func run(ctx context.Context, dir string, getenv func(string) string, stdout, st
 		return 1
 	}
 	if len(files) > 0 {
-		_, _ = fmt.Fprintf(stderr, "review-check: changed after the reviewed commit:\n  %s\n", strings.Join(files, "\n  "))
-		_, _ = fmt.Fprintln(stderr, "review-check: have these reviewed, then update \"Reviewed commit\" in the pull request")
+		_, _ = fmt.Fprintf(stderr, "review-check: review these, then update \"Reviewed commit\" in the pull request:\n  %s\n", strings.Join(files, "\n  "))
 		return 1
 	}
 	_, _ = fmt.Fprintln(stdout, "review-check: nothing but documents changed after the reviewed commit")

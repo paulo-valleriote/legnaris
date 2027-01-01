@@ -255,6 +255,11 @@ func TestPolicyGate(t *testing.T) {
 				gateStep(t, policy.Jobs["policy-gate"]).Env["SKIPPABLE"])
 			assert.Equal(t, []string{"context-docs", "pr-title", "review-covers-head"}, excluded)
 		}},
+		{name: "Edge: the review check reads the body and the head of the pull request", check: func(t *testing.T) {
+			step := policy.Jobs["review-covers-head"].Steps[2]
+			assert.Contains(t, step.Run, "go run ./scripts/ci/cmd/review-check")
+			assert.Equal(t, map[string]string{"BASE_REF": "${{ github.base_ref }}", "HEAD_SHA": "${{ github.event.pull_request.head.sha }}", "PR_BODY": "${{ github.event.pull_request.body }}"}, step.Env)
+		}},
 		{name: "Edge: the two workflows never share a check name or a concurrency group", check: func(t *testing.T) {
 			for id := range policy.Jobs {
 				assert.NotContainsf(t, slices.Collect(maps.Keys(ci.Jobs)), id, "job %s", id)

@@ -79,8 +79,6 @@ jobs:
           git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
           git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" | go run ./scripts/ci/cmd/tests-required
 
-  # The Review section names the last commit a reviewer saw. Anything but a
-  # document changed after it fails here until it is reviewed and recorded.
   review-covers-head:
     name: review covers the last commit
     if: github.event.pull_request.user.login != 'dependabot[bot]'
