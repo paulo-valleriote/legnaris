@@ -39,17 +39,9 @@ type generationRunner interface {
 
 func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generationRunner, func(), error) {
 	vars := cfg.Variables
-	client, err := llmfactory.New(llmfactory.Config{
-		Provider:        vars.LLMProvider,
-		BaseURL:         vars.LLMBaseURL,
-		APIKey:          vars.LLMAPIKey,
-		Model:           vars.LLMModel,
-		ReasoningEffort: generationReasoningEffort(vars.LLMReasoningEffort),
-		Timeout:         vars.LLMTimeout,
-		Logger:          cfg.Logger,
-	})
+	client, err := newLLMClient(cfg)
 	if err != nil {
-		return nil, nil, fmt.Errorf("build llm client: %w", err)
+		return nil, nil, err
 	}
 
 	database, err := db.InitMongo(cfg)
@@ -94,6 +86,23 @@ func buildGeneration(cfg env.Env, observer generation.WorkerObserver) (generatio
 			return worker.Process(ctx, msg.ID)
 		}, cfg.Logger)
 	return consumer, cleanup, nil
+}
+
+func newLLMClient(cfg env.Env) (llm.Client, error) {
+	vars := cfg.Variables
+	client, err := llmfactory.New(llmfactory.Config{
+		Provider:        vars.LLMProvider,
+		BaseURL:         vars.LLMBaseURL,
+		APIKey:          vars.LLMAPIKey,
+		Model:           vars.LLMModel,
+		ReasoningEffort: generationReasoningEffort(vars.LLMReasoningEffort),
+		Timeout:         vars.LLMTimeout,
+		Logger:          cfg.Logger,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("build llm client: %w", err)
+	}
+	return client, nil
 }
 
 func buildGenerationWorker(

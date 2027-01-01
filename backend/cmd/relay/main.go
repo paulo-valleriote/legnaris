@@ -28,6 +28,7 @@ import (
 	eventsrelay "legnaris/backend/internal/events/relay"
 	"legnaris/backend/internal/generation"
 	generationamqp "legnaris/backend/internal/generation/amqp"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/platform/metrics"
 	"legnaris/backend/internal/quota"
 	"legnaris/backend/internal/sheet"
@@ -58,6 +59,11 @@ type generationBrokerClient interface {
 	Close() error
 }
 
+type levelUpSweep struct {
+	deps  assistant.SweepDeps
+	close func()
+}
+
 type campaignPublisherClient interface {
 	events.Publisher
 	Close() error
@@ -71,6 +77,7 @@ type dependencies struct {
 	newBilling             func(cfg env.Env, database databaseHandle, outboxRepo eventsoutbox.Repository) (billing.ConsumerDeps, error)
 	newCampaignDeletion    func(cfg env.Env, database databaseHandle, publisher events.Publisher) (campaign.DeletionDeps, error)
 	newCampaignPublisher   func(cfg env.Env) campaignPublisherClient
+	newLevelUpSweep        func(cfg env.Env, database databaseHandle) (levelUpSweep, error)
 	openDatabase           func(cfg env.Env) (databaseHandle, error)
 	ensureIndexes          func(ctx context.Context, cfg env.Env, database databaseHandle) error
 	newRepository          func(cfg env.Env, database databaseHandle, log logger.StructuredLogger) (outbox.Repository, error)
@@ -155,7 +162,13 @@ func run(ctx context.Context, cfg env.Env, deps dependencies) error {
 	campaignPublisher := deps.newCampaignPublisher(cfg)
 	defer func() { _ = campaignPublisher.Close() }()
 
-	sweep, err := newSweeper(cfg, deps, database, eventRepository, eventBroker, generationBroker, campaignPublisher, relayMetrics)
+	levelUp, err := deps.newLevelUpSweep(cfg, database)
+	if err != nil {
+		return err
+	}
+	defer levelUp.close()
+
+	sweep, err := newSweeper(cfg, deps, database, eventRepository, eventBroker, generationBroker, campaignPublisher, levelUp.deps, relayMetrics)
 	if err != nil {
 		return err
 	}
@@ -190,7 +203,7 @@ func newReconciler(cfg env.Env, deps dependencies, database databaseHandle, even
 	}), nil
 }
 
-func newSweeper(cfg env.Env, deps dependencies, database databaseHandle, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationBroker generation.Publisher, campaignPublisher events.Publisher, observer sweeper.Observer) (*sweeper.Sweeper, error) {
+func newSweeper(cfg env.Env, deps dependencies, database databaseHandle, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationBroker generation.Publisher, campaignPublisher events.Publisher, levelUpDeps assistant.SweepDeps, observer sweeper.Observer) (*sweeper.Sweeper, error) {
 	generationDeps, err := deps.newGenerationRepublish(cfg, database, generationBroker, campaignPublisher)
 	if err != nil {
 		return nil, err
@@ -211,7 +224,7 @@ func newSweeper(cfg env.Env, deps dependencies, database databaseHandle, eventRe
 	if err != nil {
 		return nil, err
 	}
-	queues, err := sweepQueues(cfg, eventRepository, eventBroker, generationDeps, reapDeps, deletionDeps, billingDeps, campaignDeps)
+	queues, err := sweepQueues(cfg, eventRepository, eventBroker, generationDeps, reapDeps, deletionDeps, billingDeps, campaignDeps, levelUpDeps)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +244,7 @@ func eventOutboxRetryDelay(attempt int) time.Duration {
 	return 30 * time.Minute
 }
 
-func sweepQueues(cfg env.Env, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationDeps generation.RepublishDeps, reapDeps generation.ReapDeps, deletionDeps accountdeletion.Deps, billingDeps billing.ConsumerDeps, campaignDeps campaign.DeletionDeps) ([]sweeper.Queue, error) {
+func sweepQueues(cfg env.Env, eventRepository eventsoutbox.Repository, eventBroker eventsrelay.Publisher, generationDeps generation.RepublishDeps, reapDeps generation.ReapDeps, deletionDeps accountdeletion.Deps, billingDeps billing.ConsumerDeps, campaignDeps campaign.DeletionDeps, levelUpDeps assistant.SweepDeps) ([]sweeper.Queue, error) {
 	vars := cfg.Variables
 	eventQueue, err := eventsrelay.NewQueue(eventRepository, eventBroker, eventsrelay.Config{
 		Interval:       eventsOutboxInterval,
@@ -288,7 +301,15 @@ func sweepQueues(cfg env.Env, eventRepository eventsoutbox.Repository, eventBrok
 	if err != nil {
 		return nil, err
 	}
-	return []sweeper.Queue{eventQueue, generationQueue, reapQueue, deletionQueue, campaignQueue, orphanQueue, billingQueue, refundQueue, compExpiryQueue}, nil
+	levelUpQueue, err := assistant.NewRepublishQueue(levelUpDeps, generationRepublishAttemptCap, vars.EmailRelayBatch)
+	if err != nil {
+		return nil, err
+	}
+	levelUpReapQueue, err := assistant.NewReapQueue(levelUpDeps, generationRepublishAttemptCap, vars.EmailRelayBatch)
+	if err != nil {
+		return nil, err
+	}
+	return []sweeper.Queue{eventQueue, generationQueue, reapQueue, deletionQueue, campaignQueue, orphanQueue, billingQueue, refundQueue, compExpiryQueue, levelUpQueue, levelUpReapQueue}, nil
 }
 
 func validateBrokerURL(raw string) error {
@@ -405,6 +426,25 @@ func defaultDependencies() dependencies {
 				Tx:        db.NewTransactor(mongo.Client, nil),
 				Events:    eventPublisher,
 				Now:       time.Now,
+			}, nil
+		},
+		newLevelUpSweep: func(cfg env.Env, database databaseHandle) (levelUpSweep, error) {
+			mongo, ok := database.(*db.Database)
+			if !ok {
+				return levelUpSweep{}, fmt.Errorf("unexpected database handle type %T", database)
+			}
+			publisher := generationamqp.New(generationamqp.Config{
+				URL:            cfg.Variables.RabbitMQURL,
+				ConfirmTimeout: cfg.Variables.EmailRelayConfirmTimeout,
+				Topology:       generationamqp.LevelUpTopology(),
+			})
+			return levelUpSweep{
+				deps: assistant.SweepDeps{
+					Store:     assistant.NewMongoStore(mongo.Client.Database(cfg.Variables.DatabaseName)),
+					Publisher: publisher,
+					Tx:        db.NewTransactor(mongo.Client, nil),
+				},
+				close: func() { _ = publisher.Close() },
 			}, nil
 		},
 		newCampaignPublisher: func(cfg env.Env) campaignPublisherClient {

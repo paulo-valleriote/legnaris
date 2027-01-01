@@ -195,7 +195,7 @@ republishes a retryable failure to the 30s, 2m, then 5m tier and dead-letters at
 without a send. The worker counts attempts already made, so a delivery arriving
 with `attempt` equal to the cap is dead-lettered without another send. Other
 queues (`generation`, `generation_lease`, `users_deleting`, `campaigns_deleting`,
-`campaigns_orphan_links`, `billing_events`, `billing_refunds`, `billing_comp_expiry`) have their own
+`campaigns_orphan_links`, `billing_events`, `billing_refunds`, `billing_comp_expiry`, `level_up`, `level_up_lease`) have their own
 interval and cap.
 
 **Sweeper.** One process, one queue table. Each entry has an interval, batch,

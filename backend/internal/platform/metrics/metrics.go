@@ -49,6 +49,9 @@ type Metrics struct {
 	generationCapUsed        prometheus.Gauge
 	generationCapLimit       prometheus.Gauge
 	generationCapUsedRatio   prometheus.Gauge
+	levelUpCapUsed           prometheus.Gauge
+	levelUpCapLimit          prometheus.Gauge
+	levelUpCapUsedRatio      prometheus.Gauge
 	genAIOperationDuration   *prometheus.HistogramVec
 	genAITokenUsage          *prometheus.HistogramVec
 	genAICost                *prometheus.CounterVec
@@ -312,6 +315,22 @@ func New() *Metrics {
 		Help:      "Share of the global daily generation cap in use, from 0 to 1; the 80% alert fires above 0.8.",
 	})
 
+	levelUpCapUsed := prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace: metricsNamespace,
+		Name:      "level_up_cap_used",
+		Help:      "Level-up jobs accepted today (UTC) against the global daily cap, as last observed.",
+	})
+	levelUpCapLimit := prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace: metricsNamespace,
+		Name:      "level_up_cap_limit",
+		Help:      "Global daily cap of level-up jobs (LEVEL_UP_DAILY_CAP).",
+	})
+	levelUpCapUsedRatio := prometheus.NewGauge(prometheus.GaugeOpts{
+		Namespace: metricsNamespace,
+		Name:      "level_up_cap_used_ratio",
+		Help:      "Share of the global daily level-up cap in use, from 0 to 1.",
+	})
+
 	genAIOperationDuration := prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Namespace: metricsNamespace,
 		Subsystem: genAISubsystem,
@@ -420,6 +439,7 @@ func New() *Metrics {
 		stepUpIssue, stepUpVerify, stepUpDenied,
 		sweeperOldestPending, sweeperFailed,
 		generationCapUsed, generationCapLimit, generationCapUsedRatio,
+		levelUpCapUsed, levelUpCapLimit, levelUpCapUsedRatio,
 		genAIOperationDuration, genAITokenUsage, genAICost, genAICostUnknown,
 		genAIInvalidOutput, genAISchemaRetry, genAIBreakerOpen, genAIBreakerOpened,
 		billingCorrections,
@@ -461,6 +481,9 @@ func New() *Metrics {
 		generationCapUsed:        generationCapUsed,
 		generationCapLimit:       generationCapLimit,
 		generationCapUsedRatio:   generationCapUsedRatio,
+		levelUpCapUsed:           levelUpCapUsed,
+		levelUpCapLimit:          levelUpCapLimit,
+		levelUpCapUsedRatio:      levelUpCapUsedRatio,
 		genAIOperationDuration:   genAIOperationDuration,
 		genAITokenUsage:          genAITokenUsage,
 		genAICost:                genAICost,
@@ -615,6 +638,16 @@ func (m *Metrics) Corrected(kind string, count int) {
 		return
 	}
 	m.billingCorrections.WithLabelValues(kind).Add(float64(count))
+}
+
+func (m *Metrics) LevelUpCapUsage(used, limit int) {
+	m.levelUpCapUsed.Set(float64(used))
+	m.levelUpCapLimit.Set(float64(limit))
+	ratio := 0.0
+	if limit > 0 {
+		ratio = float64(used) / float64(limit)
+	}
+	m.levelUpCapUsedRatio.Set(ratio)
 }
 
 func (m *Metrics) GenerationCapUsage(used, limit int) {

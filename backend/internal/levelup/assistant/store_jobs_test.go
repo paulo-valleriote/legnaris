@@ -3,6 +3,7 @@ package assistant_test
 import (
 	"context"
 	"testing"
+	"time"
 
 	"legnaris/backend/internal/levelup/assistant"
 
@@ -16,16 +17,18 @@ func TestMongoStoreRun(t *testing.T) {
 	require.NoError(t, store.Insert(ctx, queued(jobA, player)))
 	require.NoError(t, store.Insert(ctx, queued(jobB, other)))
 	cost := 0.002
+	lease := time.Date(2029, 1, 1, 0, 0, 0, 0, time.UTC)
 	spend := assistant.Spend{Calls: 2, PromptTokens: 10, CompletionTokens: 5, TotalTokens: 15, CostUSD: &cost}
 
 	t.Run("Happy path: a queued job is claimed once", func(t *testing.T) {
-		job, claimed, err := store.ClaimQueued(ctx, jobA)
+		job, claimed, err := store.ClaimQueued(ctx, jobA, lease)
 		require.NoError(t, err)
 		require.True(t, claimed)
 		assert.Equal(t, assistant.StatusRunning, job.Status)
 		assert.Equal(t, assistant.StepReadingSheet, job.Step)
+		assert.Equal(t, lease, job.LeaseUntil)
 
-		_, claimed, err = store.ClaimQueued(ctx, jobA)
+		_, claimed, err = store.ClaimQueued(ctx, jobA, lease)
 		require.NoError(t, err)
 		assert.False(t, claimed)
 	})
@@ -52,6 +55,7 @@ func TestMongoStoreRun(t *testing.T) {
 		require.NotNil(t, job.CostUSD)
 		assert.InDelta(t, 0.002, *job.CostUSD, 1e-9)
 		assert.Empty(t, job.ActiveUserID)
+		assert.True(t, job.LeaseUntil.IsZero())
 		require.NotNil(t, job.Result)
 		assert.NotNil(t, job.Result.Advice[0].Options)
 	})
@@ -67,7 +71,7 @@ func TestMongoStoreRun(t *testing.T) {
 	})
 
 	t.Run("Error: a failed job keeps its code and an unknown cost stays unknown", func(t *testing.T) {
-		_, claimed, err := store.ClaimQueued(ctx, jobB)
+		_, claimed, err := store.ClaimQueued(ctx, jobB, lease)
 		require.NoError(t, err)
 		require.True(t, claimed)
 

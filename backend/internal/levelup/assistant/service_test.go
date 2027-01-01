@@ -3,10 +3,12 @@ package assistant_test
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"strings"
 	"testing"
 	"time"
 
+	"legnaris/backend/internal/generation"
 	generationmocks "legnaris/backend/internal/generation/mocks"
 	"legnaris/backend/internal/levelup"
 	"legnaris/backend/internal/levelup/assistant"
@@ -16,6 +18,7 @@ import (
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/idgen"
+	"legnaris/backend/shared/logger"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -375,4 +378,58 @@ func TestService_Preview(t *testing.T) {
 			assert.Equal(t, map[string]any{"proficiency": 3}, simulation.Derived)
 		})
 	}
+}
+
+func TestService_CreatePublishes(t *testing.T) {
+	reserved := func(r *rig) {
+		r.ready()
+		r.capOpen()
+		r.dailyOpen()
+		r.store.EXPECT().Insert(transactional(), mock.Anything).Return(nil).Once()
+		r.consented()
+	}
+	serve := func(r *rig, publisher generation.Publisher, observer assistant.CapObserver) *assistant.Service {
+		deps := assistant.Deps{
+			Store: r.store, Sheets: r.sheets, Plans: r.plans, Consent: r.consent, Tx: r.tx,
+			Publisher: publisher, Observer: observer, Logger: logger.NewLogger(slog.LevelError),
+		}
+		return assistant.NewService(r.cfg, deps, func() time.Time { return lateNight })
+	}
+
+	t.Run("Happy path: the stored job is published and the cap usage reported", func(t *testing.T) {
+		r := newRig(t)
+		reserved(r)
+		publisher, observer := &published{}, mocks.NewMockCapObserver(t)
+		observer.EXPECT().LevelUpCapUsage(1, 100).Once()
+
+		created, err := serve(r, publisher, observer).Create(context.Background(), create())
+
+		require.NoError(t, err)
+		assert.Equal(t, []generation.Message{{ID: created.JobID}}, publisher.sent)
+	})
+
+	t.Run("Error: a refused publish still returns the job for the sweeper", func(t *testing.T) {
+		r := newRig(t)
+		reserved(r)
+		publisher := &published{err: errors.New("broker down")}
+
+		created, err := serve(r, publisher, nil).Create(context.Background(), create())
+
+		require.NoError(t, err)
+		assert.NotEmpty(t, created.JobID)
+	})
+
+	t.Run("Edge: a refused request publishes nothing", func(t *testing.T) {
+		r := newRig(t)
+		r.ready()
+		r.store.EXPECT().ReserveCap(transactional(), today, 100, mock.Anything).Return(100, false, nil).Once()
+		r.store.EXPECT().HasOpen(mock.Anything, player).Return(false, nil).Once()
+		publisher, observer := &published{}, mocks.NewMockCapObserver(t)
+		observer.EXPECT().LevelUpCapUsage(100, 100).Once()
+
+		_, err := serve(r, publisher, observer).Create(context.Background(), create())
+
+		_ = requireCode(t, err, apperr.CodeGenerationCapReached)
+		assert.Empty(t, publisher.sent)
+	})
 }

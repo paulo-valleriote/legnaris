@@ -540,6 +540,16 @@ func TestLevelUpConfigurationReachesTheAPI(t *testing.T) {
 	})
 }
 
+func TestLevelUpConfigurationReachesTheWorker(t *testing.T) {
+	worker := readCompose(t).Services["worker"]
+	require.NotNil(t, worker.Environment)
+
+	t.Run("Happy path: the worker receives the switch, off by default, and the cap", func(t *testing.T) {
+		assert.Equal(t, "${LEVEL_UP_ENABLED:-false}", worker.Environment["LEVEL_UP_ENABLED"])
+		assert.Equal(t, "${LEVEL_UP_DAILY_CAP:-100}", worker.Environment["LEVEL_UP_DAILY_CAP"])
+	})
+}
+
 func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 	doc := readCompose(t)
 	app := doc.Services["app"]

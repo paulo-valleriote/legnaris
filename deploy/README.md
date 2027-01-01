@@ -851,9 +851,9 @@ attempt cap it becomes **dead**: the sweeper never claims it again, and an
 operator decides what happens next. The alerts in `prometheus/rules-f1a.yml`
 carry the queue in their `queue` label; start with that queue.
 
-`LegnarisGenerationCapAt80Percent` is not a dead-item alert: its description
-covers the value that stays stale after UTC midnight until the first generation
-of the new day.
+`LegnarisGenerationCapAt80Percent` and `LegnarisLevelUpCapAt80Percent` are not
+dead-item alerts: their descriptions cover the value that stays stale after UTC
+midnight until the first job of the new day.
 
 ### Shared triage
 
