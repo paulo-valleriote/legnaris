@@ -119,3 +119,41 @@ per-Template code. The fourteen kinds are:
 **Reveal and counts across tabs (LGN-660, LGN-661).** `rowTabIndex` (`web/src/sheet/reveal_row.ts`) maps each drawn row to the tab that shows its first field, using `fieldTabs` and the explicit primaries from LGN-668. `revealThroughTabs` (`web/src/sheet/sheet_view.tsx`) selects that tab, then reveals the row, in one `flushSync`; a reveal with no row or an unknown row keeps the current tab, and a tab change is view state only, never a pending edit. `revealRow` finds a row by `data-row-key` (generic form) or `data-field-path` (preset) and opens any closed `<details>` around it. With a Preview result the tab bar shows a count of recalculated rows per tab (`recalculatedRowCountByTab`); the pending card's "Go to recalculated" button jumps to the first recalculated row in tab order (`firstRecalculatedRowKeyByTab`). Clicking a dotted tab only switches tabs. The read-only GM view and the demo do not show counts or the jump.
 
 **Overview status board (LGN-662).** The 5E Overview tab opens with a status board: a layout block `{ sections, statusBoard: true }` (`web/src/sheet/preset/play_view.tsx`) holds `hitPoints`, `vitals` and a `conditionsSummary` piece; on desktop the vitals strip runs full width above hit points, one line per label. The summary is a read-only list of the active conditions (`web/src/sheet/preset/compose/conditions.tsx`), `aria-hidden` and hidden on desktop; the full `conditions` list moves to the second column under the skills. Field paths are unchanged, so the row-to-tab index and the reveal still work.
+
+**Sheets home and owned list.**
+
+- Each `GET /sheets/owned` item carries a server-computed `summary` (LGN-680), always present and
+  empty when unknown: `<Class> <level>` for a Template with a class leaf and a level leaf
+  (`ClassSubclass`), `CR <value>` for a Template with `identity.challengeRating` (0.125 → `1/8`,
+  0.25 → `1/4`, 0.5 → `1/2`, whole 0..30). Class is trimmed and verbatim (one free-text leaf, no
+  multiclass); a blank or missing class, a level that is missing, fractional or outside 1..20, or
+  a CR outside the SRD values gives `""`, never an error. Templates come from the in-memory
+  registry (retired ones included), an unresolved Template gives `""`, and no sheet costs an extra
+  query. `summary` is not on other SheetDTO responses. The web decodes it as optional
+  (`parseOwnedSheet`, absent is undefined, non-string is drift).
+- `/sheets` lists the owned sheets in three groups, Characters, NPCs and Enemies, from
+  `GET /sheets/owned` per kind, newest first; a person with exactly one sheet still sees the list (no shortcut opens it), and each row opens the sheet and can be deleted behind the existing
+  confirmation. `GET /sheets` still returns the most recently updated owned sheet for legacy
+  callers; both sorts are `updated_at DESC, _id DESC` (UUID v7 breaks a tie by newest id), served by
+  `sheets {owner_id, updated_at, _id}` and `{owner_id, kind, updated_at, _id}`; the campaign
+  sheet picker shares the list and inherits the same order.
+- The Sheets home (LGN-681) renders a group only when it has sheets. The group heading shows the plan
+  count from `GET /me/plan` (`sheets[kind]`) as `used of limit`, and no count while the plan is
+  loading, failed or lacks the kind. The plan has no unlimited value (every limit is an integer, and
+  the free and paid limits are positive), so a non-positive limit shows `N sheets` (`1 sheet`) instead
+  of `of 0`. Each row is a real link to `/sheets/:id` (`Button` with `to`) whose accessible name is the
+  sheet name; the second line reads `<template name> · <summary>`, the separator and summary dropped
+  when the summary is empty. Names come from `useCatalog()`; a Retired template is not listed, so each
+  distinct unknown `template_id` is fetched once with `useTemplateDetails` and falls back to the id
+  when that fails. Deleting a sheet invalidates `['ownedSheets']` and `PLAN_QUERY_KEY`.
+- The Sheets home start and resume blocks (LGN-756). With no owned sheet, `sheet/start_card.tsx`
+  creates a `character` only, from the 5E Character when it is listed and otherwise the first
+  Template that takes characters; `change template` opens the New sheet dialog limited to characters
+  and the Templates that take them, with the typed name. NPCs and enemies are started once the list
+  has a sheet. A blank name sends nothing; a reached character limit disables
+  both actions. `Generate with AI` opens the upgrade dialog on the Free plan and otherwise goes to
+  `/generate/:templateId?kind=character`. With sheets, the first character of the owned list (the
+  most recently updated) is drawn above the groups and left out of the Characters group; when it is
+  the only one, the group is not drawn and the block carries the plan count.
+- After a Preview the pending bar keeps Preview disabled and shows a short line, `sheet.pending.previewed`
+  (`data-testid="sheet-pending-previewed"`), saying the changes are calculated; a new edit re-enables Preview and hides the line, on the real sheet and the demo alike (LGN-636 follow-up).

@@ -188,45 +188,6 @@ Every user has exactly one Plan, Free by default.
   `DESIGN.md`: AA contrast in both themes, a visible focus ring and a keyboard path
   through every surface. No separate voice guide exists.
 
-## Code map
-
-- `web/src/landing/`, `web/src/legal/`, `web/src/catalog/` and `web/src/generate/` —
-  the home pitch, the public live-demo page and its sheet (its More menu (`ui/`) has
-  Export JSON, same envelope and file name as the real one, `web/src/landing/demo_export.ts`;
-  Help opens the same panel; the pending card's `Start my sheet` replaces Save,
-  with no Delete; `web/e2e/demo_sheet_menu_637.spec.ts`; its long and short rest
-  buttons run the template's `actions` locally in `template_derivation.ts`, with no save
-  or account; `web/src/test/demo_rests.test.ts`, `web/e2e/demo_rests_633.spec.ts`),
-  limits from `fifth_character_template.json`,
-  privacy policy, Template list,
-  creation dialog, the reusable sign-up CTA intent and its post-auth 5E Character sheet
-  starter, and the AI draft.
-  The 5E sheet and its demo group the Play view into six tabs (Overview, Actions, Magic, Gear, Bio, Config); the demo opens on Overview in read mode; rests, Export JSON, Help and Start my sheet work on any tab (LGN-659a). On a phone (below 640 px) the Roll mode moves from the header to the More actions menu as three radios (LGN-667).
-- `web/src/sheet/`, `web/src/library/` and `web/src/plans/` — play view, edit, preview,
-  layout, dice, local drafts, Plan display, checkout, cancellation, refund.
-- `web/src/campaign/` and `web/src/join/` — Campaign management, invite and GM view.
-- `backend/internal/generation/` — asynchronous draft pipeline and validation, on the
-  Plans and counters in `backend/internal/plan/` and `backend/internal/quota/`.
-- `backend/internal/sheet/` and `backend/internal/sheet/template/` — Sheets, the code
-  catalog, recalculating saves and per-kind limits.
-- `backend/internal/campaign/`, `backend/internal/billing/` and `backend/internal/auth/`
-  — membership, links and reveal; subscriptions and refunds; accounts and sessions.
-
-## Tools & dependencies
-
-- React, TypeScript and Vite build the installable PWA; a same-origin service worker
-  caches the shell, never authenticated responses.
-- A Go REST API stores users, Sheets, Campaigns and billing state in MongoDB; RabbitMQ
-  carries generation and email work.
-- The Campaign chat adds a WebSocket upgraded by Traefik on the same origin, behind a
-  single-use `POST /realtime/ticket`; the API process fans out in memory and MongoDB
-  stores the messages, with Redis pub/sub deferred to LGN-519.
-- Stripe hosts card payment, the customer portal and refunds (with no keys its endpoints
-  answer unavailable and the app stays Free); OpenRouter routes AI generation to the
-  pinned paid model after versioned consent.
-- Redis, when configured, shares rate limits across replicas; deployment is self-hosted
-  behind Traefik with its own email, metrics and log stack.
-
 ## Known limits
 
 - Legnaris targets fifth-edition players; another Game system joins only through the gate

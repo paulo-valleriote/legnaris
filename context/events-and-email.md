@@ -224,40 +224,7 @@ hour, an old refund, a failed sweep and a non-empty `events.unrouted`. The break
 opens after five consecutive transient outages and probes after 60 seconds;
 rate-limit and quota outcomes are neutral.
 
-## Code map
-
-| Path | Role |
-| --- | --- |
-| `backend/internal/events/event.go` | event and envelope shapes, version, validation, encode/decode |
-| `backend/internal/events/amqp/`, `outbox/`, `relay/` | best-effort publisher, event topology, `event_outbox` repository and sweeper queue |
-| `backend/internal/email/message.go`, `destination.go`, `sender.go` | message contract, retry destinations, sender port |
-| `backend/internal/email/outbox/`, `relay/` | `email_outbox` repository, relay loop, backoff and marking |
-| `backend/internal/email/amqp/` | email topology, confirmed mandatory publishing, consumer, broker supervision |
-| `backend/internal/email/worker/` | delivery loop, expiry, render, send, retry, dead-letter, drain |
-| `backend/internal/email/factory/`, `resend/`, `templates/`, `disposable/`, `emailtest/` | provider selection, Resend adapter, quota gate, embedded templates, domain check and test senders |
-| `backend/internal/feedback/`, `backend/internal/app/feedback.go` | feedback validation, limit, storage and operator notification |
-| `backend/internal/sweeper/` | queue definition, lease, reschedule/dead transitions, run loop |
-| `backend/cmd/api.go`, `backend/cmd/relay/main.go`, `backend/cmd/worker/main.go` | publishers, both relays, sweeper, reconciler, metrics listeners and the `app/email_intent.go` writer |
-| `backend/internal/platform/metrics/metrics.go` | event, email and sweeper series |
-| `backend/shared/db/indexes.go`, `transaction.go` | outbox indexes/TTLs and the transaction helper |
-| `deploy/prometheus/rules.yml`, `rules-f1a.yml`, `deploy/rabbitmq/rabbitmq.conf` | alerts, console prefix and broker metrics |
-
-Event emitters live in `backend/internal/sheet/events.go`,
-`backend/internal/auth/events.go`, `backend/internal/campaign/events.go`,
-`backend/internal/billing/consumer.go` and
-`backend/internal/accountdeletion/cascade.go`; `auth/service.go` writes intents.
-
-## Tools & dependencies
-
-- **RabbitMQ 4.x** with quorum queues, publisher confirms, alternate exchanges
-  and per-message TTL; **`github.com/rabbitmq/amqp091-go`** with recovery on the
-  email broker, while event publishers reconnect on demand.
-- **MongoDB** (replica set) for both outboxes and every sweeper queue; the
-  transaction helper is `backend/shared/db`. **Resend** over HTTPS is the real
-  provider; `log` and `dev` adapters run locally and a recorder runs in tests.
-- **Prometheus and the broker's Prometheus plugin**, read by Grafana and the
-  alert rules; **`zerolog`** through `backend/shared/logger`. The shared env
-  surface requires no relay or worker key for the API to boot.
+- The API boots without any relay or worker key.
 
 ## Known limits
 

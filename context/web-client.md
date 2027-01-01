@@ -15,6 +15,8 @@ The product client: an installable React PWA that serves the public landing, liv
 - **Client-side routing with a host fallback.** `BrowserRouter` plus the host's `try_files` fallback keeps deep links working and makes the route table one declarative list. The leave guard is a small shell registry rather than a router blocker because the app does not mount a data router; the cost is that browser-back and a manual reload are not intercepted, only in-app navigation.
 - **Typed failures and pinned captures.** A refusal becomes a `FailureKind` the interface can render, and real captured responses pin the wire contract with no backend in CI. The cost is maintaining the mapping and regenerating captures deliberately whenever the backend contract changes.
 - **Landing, live demo and legal are public, the product copy is English.** The landing page and the interactive demo market the product before sign-in, and the privacy policy ships as English and Brazilian Portuguese content chosen from the browser's languages. The interface itself has one English copy catalog; a full locale switch is not built.
+- **No runtime package without strict necessity, and never a design-system package.** No UI kit, icon pack, state library (`useSyncExternalStore` instead), HTTP wrapper or i18n runtime is installed. The `@dnd-kit` trio is the one exception, since accessible reordering is not worth hand-rolling; it is mounted only while arranging and needs no CSP relaxation.
+- `idb` is imported only by `idb_sheet_store.ts`.
 
 ## Flows
 
@@ -132,24 +134,8 @@ The contracts live in one file per subject. Read the one that covers the change,
 | [copy-and-ui](web-client/copy-and-ui.md) | English catalog, generation gate, shared primitives, menus on phones, tab bar |
 | [api](web-client/api.md) | Versioning, API surface, realtime chat, decoding, errors, credentials, offline, captures, security |
 
-## Code map
-
-- `web/src/feedback/` is the signed-in `/feedback` screen, reached from the user menu
-  and the phone destinations; `web/src/shell/origin_page.ts` remembers the route the
-  player came from, without ids. The build date (`__APP_BUILD__`) is the app version
-  it reports.
-
-See [code-map](web-client/code-map.md).
-
-## Tools & dependencies
-
-- React 19 and React DOM, Vite 8, TypeScript 6 and React Router 7.
-- TanStack Query for server state; `idb` for IndexedDB; `@dnd-kit` core/sortable/utilities for the Arrange mode drag; `workbox-*` with `vite-plugin-pwa` in `injectManifest` mode for the service worker.
-- Vitest, Testing Library, jsdom, `fake-indexeddb`, Playwright and axe for unit, rendering, contract and browser coverage.
-- ESLint 9 with the TypeScript, React, hooks, accessibility, `no-unsanitized` and security plugins; Prettier; Node 24.
-- nginx as the static host, Traefik as the TLS edge and header emitter, Docker Compose for deployment.
-- Geist (`web/public/fonts/geist/`) and Bricolage Grotesque 800 (`web/public/fonts/bricolage/`) are vendored with their OFL licenses; no font, UI kit, icon pack, state library, HTTP wrapper or i18n runtime is installed.
-- No runtime package is added without strict necessity. The drag trio is the one justified exception, because accessible pointer, touch and keyboard reordering with announcements is not worth hand-rolling; a design-system package never is.
+- The `/feedback` screen remembers the route the player came from without ids.
+- `web/index.html` has no inline script; its `google-adsense-account` meta tag lets AdSense verify the site without loading one.
 
 ## Known limits
 
