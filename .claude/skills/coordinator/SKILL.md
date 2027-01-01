@@ -25,18 +25,19 @@ Read the description and every comment. Refuse, telling the owner why and leavin
 - No pending question under **Decisions**. A `blocked` card needs an "ok" newer than the block.
 - Everything it changes from the **Stop and ask** list in `AGENTS.md` is under **Decisions**, and was there on the date of the "ok": check the card's changelog for later edits. An addition needs a new "ok".
 
-**Order.** A card sized above 400 lines, unless its **Size** says why it cannot be split, becomes ordered pull requests, written in a card comment before the first starts; the next part starts after the owner merges the previous one. If a split needs a decision the card lacks, block the card.
+**Order.** A card sized above 400 lines, unless its **Size** says why it cannot be split, becomes ordered pull requests, each with its own size, written in a card comment before the first starts; the next part starts after the owner merges the previous one. If a split needs a decision the card lacks, block the card.
 
-**Overlap.** A card's area is every file its change would edit plus the `context/` files it would update (`context/paths.yaml`). Of two cards with a common area, the second starts only after the owner merges the first's pull request.
+**Overlap.** A card's area is every file its change would edit plus the `context/` files it would update (`context/paths.yaml`). Of two cards with a common area, the second starts only after the first's pull request is merged or closed, or the first card is dropped. Tell the owner which card is waiting on which.
 
-**Limit.** Three unsettled workers at most. They share 8 GB of RAM, so start fewer when `free -h` is short.
+**Limit.** Three unsettled workers at most, counting one sent back for fixes; a fix waits for a free place. They share 8 GB of RAM, so start fewer when `free -h` is short.
 
 ## 3. Mark it taken, then start it once
 
 `<key>` is the card, or `<card> part <n>`. Check every place a start leaves a trace: card comments starting `Taken:`, a Task titled `<key>` in your Run, `ORCA worktree ps`, `git ls-remote --heads origin '*LGN-<n>-*'`, `gh pr list --state all --search 'LGN-<n> in:title'`.
 
 - The earliest `Taken:` names another Run: leave the card and tell the owner.
-- A Task, worktree, branch or pull request for this `<key>`: continue it; a second start is never the fix. A Task that failed is retried with `worker-start --task <task_id> --retry-of <dispatch_id> --agent claude`.
+- A Task for this `<key>` in your Run: continue it; a second start is never the fix. A Task that failed is retried with `worker-start --task <task_id> --retry-of <dispatch_id> --agent claude`.
+- A worktree, branch or pull request with no such Task: someone else is on it. Leave the card and tell the owner.
 - Only your own `Taken:`, or nothing: start.
 
 Comment `Taken: <key>, <date>, run <run_id>`, and re-read the comments. If another Run's `Taken:` is earlier, edit yours to `Withdrawn:` and leave the card. Otherwise:
@@ -48,14 +49,14 @@ ORCA orchestration worker-start --environment local --run <run_id> --task-title 
 The spec, in a file from `mktemp -d`:
 
 - The card key and link, and the part if split. Follow the root `AGENTS.md`, including the `reviewer` agent and the scorecard. The card is the whole request.
-- The card's **Size** is a stop point: ask before the diff passes it.
+- The **Size** of the card, or of the part, is a stop point: ask before the diff passes it.
 - Ask through orchestration, never the owner.
 - Open the pull request, wait for its checks in the background, fix what is red, then report. Do not merge. After your report the coordinator updates the branch.
 - Report the pull request, head and reviewed commits, each **Proof** item with its evidence or "not proved", review findings, models, tokens and what was not verified.
 
 ## 4. Questions
 
-Answer only with what the card's description or the owner's dated comments say, and cite it. For anything else, including a larger size:
+Answer only with what the description said on the date of the "ok", or a later comment recording the owner's words as in section 2, and cite it. For anything else, including a larger size:
 
 1. Reply that the card does not answer it: commit, push, report `failed`. If it does not settle, `worker-stop`.
 2. Add the question to **Decisions** as pending and label the card `blocked`, keeping its other labels.
