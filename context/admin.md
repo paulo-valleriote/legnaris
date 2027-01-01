@@ -78,7 +78,7 @@ sequenceDiagram
 
 - **Generation breaker keys (LGN-448).** `LLM_BREAKER_THRESHOLD` (default 5) and `LLM_BREAKER_PROBE_INTERVAL` (default 60 s) are optional deploy keys, commented in `deploy/.env.example` and passed only to the worker. The environment check refuses non-positive values; the breaker opens after that many consecutive provider outages, admits one probe after the interval, closes on its success and fails a job fast as `provider_unavailable` while open.
 - **Global e-mail caps (LGN-716).** The load-test and dev overlays lift them.
-- **Generation tools flag (LGN-624).** `GENERATION_TOOLS_ENABLED` (default false) is an optional deploy key: commented in `deploy/.env.example`, so a `PRODUCTION_ENV` without it passes the CD key check, and passed to the worker in `deploy/docker-compose.yml` with default false. It stays off in production; turning it on needs the user's approval.
+- **Feature keys (LGN-624, LGN-749).** `GENERATION_TOOLS_ENABLED` (worker) and `LEVEL_UP_ENABLED`/`LEVEL_UP_DAILY_CAP` (API) are optional, commented in `deploy/.env.example`, so a `PRODUCTION_ENV` without them passes the CD key check. Both switches default to false. Tools need the user's approval; level-up waits for its worker.
 
 - **Default generation model (LGN-556).** `LLM_MODEL` defaults to `deepseek/deepseek-v4.1-flash-1017` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit `LLM_MODEL` in `PRODUCTION_ENV` still wins. Rollback is setting `LLM_MODEL=deepseek/deepseek-v4.1-flash` and redeploying the worker; the app refuses a `:free` variant.
 - **Default reasoning effort (LGN-562).** `LLM_REASONING_EFFORT` defaults to `none` in `backend/shared/env` and `deploy/docker-compose.yml`; an explicit value still wins. The worker reads an empty value as `none`, never the provider's budget.
@@ -137,10 +137,6 @@ Revoke cancels the live comp immediately, and repeating it after a concurrent
 cancel still answers 200 with a fresh audit row. Quota reset deletes today's
 counter (idempotent). `override` skips only the refund window,
 never a second refund, a missing paid subscription or a comp.
-
-**Level-up counters.** The quota reset does not touch the level-up allowance,
-and no admin route reads it. The deploy keys `LEVEL_UP_ENABLED` and
-`LEVEL_UP_DAILY_CAP` configure only the API's level-up gates.
 
 **Audit.** `_id` (UUID v7), `actor_user_id`, `action` (`comp.grant`,
 `comp.revoke`, `quota.reset`, `refund.request`, `user.view`), `target_user_id`,

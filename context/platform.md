@@ -114,8 +114,7 @@ the development container, because generation is paid-only.
 ## Contracts
 
 - **E-mail caps.** Two global keys: see [auth](auth.md).
-- **Generation tools flag (LGN-624).** `shared/env` reads `GENERATION_TOOLS_ENABLED` with default false, next to `GENERATION_ENABLED`; a non-boolean value keeps the default, and the worker alone uses it.
-- **Level-up keys (LGN-749).** `shared/env` reads `LEVEL_UP_ENABLED` (default false) and `LEVEL_UP_DAILY_CAP` (default 100). The cap has its own reader: unlike the other integer keys, `0` is kept and a negative value fails the boot check; only a non-number falls back to the default.
+- **Feature keys.** `GENERATION_TOOLS_ENABLED` (worker only, LGN-624) defaults to false, as does a non-boolean. `LEVEL_UP_DAILY_CAP` (LGN-749) keeps `0` and refuses to boot when negative.
 - **Required checks.** The `main` ruleset must require exactly `gate`
   (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
   suite the diff needs ran and passed; a skip is accepted only for a suite whose
