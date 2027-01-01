@@ -579,3 +579,111 @@ describe('CampaignChat', () => {
     expect(screen.queryByRole('dialog', { name: 'Campaign chat' })).not.toBeInTheDocument();
   });
 });
+
+describe('CampaignChat draft (LGN-775)', () => {
+  const LAYOUTS = [
+    { layout: 'phone', width: 390 },
+    { layout: 'desktop', width: 1280 },
+  ];
+  const field = () => screen.getByRole('textbox', { name: 'Message' });
+  const resize = (width: number) => act(() => setViewportWidth(width));
+
+  async function open(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+  }
+
+  async function close(user: ReturnType<typeof userEvent.setup>) {
+    const phone = screen.queryByRole('dialog') !== null;
+    await user.click(
+      screen.getByRole('button', { name: phone ? 'Close' : 'Collapse campaign chat' }),
+    );
+    expect(screen.queryByRole('textbox')).toBeNull();
+  }
+
+  async function start(width: number) {
+    setViewportWidth(width);
+    const user = userEvent.setup();
+    const view = renderChat();
+    if (width === 390) await open(user);
+    return { user, view };
+  }
+
+  it.each(LAYOUTS)('Edge: on $layout, erased and sent text do not come back', async ({ width }) => {
+    const { user } = await start(width);
+    await user.type(field(), 'Never mind');
+    await user.clear(field());
+    await close(user);
+    await open(user);
+    expect(field()).toHaveValue('');
+
+    await user.type(field(), 'Gone{Enter}');
+    await close(user);
+    await open(user);
+    expect(field()).toHaveValue('');
+  });
+
+  it.each(LAYOUTS)(
+    'Error: on $layout, a message refused while closed is there on reopening',
+    async ({ width }) => {
+      const { user, view } = await start(width);
+      await user.type(field(), 'Keep me{Enter}');
+      await close(user);
+      const error = {
+        code: 'RATE_LIMITED',
+        message: '',
+        clientId: 'client-1',
+        retryAfterSeconds: 7,
+        receivedAt: Date.now(),
+      };
+      rerenderChat(view, { error });
+      rerenderChat(view, { error: null });
+      await open(user);
+      expect(field()).toHaveValue('Keep me');
+
+      await user.clear(field());
+      await close(user);
+      await open(user);
+      expect(field()).toHaveValue('');
+    },
+  );
+
+  it.each([
+    { typed: 'Second', kept: 'Second' },
+    { typed: 'x{Backspace}', kept: 'First' },
+  ])('Edge: typing $typed before a refusal leaves $kept', async ({ typed, kept }) => {
+    const { user, view } = await start(1280);
+    await user.type(field(), 'First{Enter}');
+    await user.type(field(), typed);
+    rerenderChat(view, {
+      error: {
+        code: 'FORBIDDEN',
+        message: '',
+        clientId: 'client-1',
+        retryAfterSeconds: undefined,
+        receivedAt: Date.now(),
+      },
+    });
+    expect(field()).toHaveValue(kept);
+  });
+
+  it('Edge: the draft is kept when the layout changes between phone and desktop', async () => {
+    const { user } = await start(1280);
+    await user.type(field(), 'Half a thought');
+    resize(390);
+    await open(user);
+    expect(field()).toHaveValue('Half a thought');
+    resize(1280);
+    expect(field()).toHaveValue('Half a thought');
+  });
+
+  it.each(LAYOUTS)(
+    'Happy path: on $layout, the draft is kept after reopening',
+    async ({ width }) => {
+      const { user } = await start(width);
+      await user.type(field(), 'Half a thought');
+      await close(user);
+      await open(user);
+      expect(field()).toHaveValue('Half a thought');
+    },
+  );
+});

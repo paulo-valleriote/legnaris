@@ -224,15 +224,40 @@ function ConnectionNotice({ chat }: { readonly chat: CampaignChatHandle }) {
   return null;
 }
 
+interface ChatDraft {
+  readonly text: string;
+  readonly edit: (text: string) => void;
+  readonly sent: (clientId: string, text: string) => void;
+}
+
+function useChatDraft(error: ChatError | null): ChatDraft {
+  const [text, setText] = useState('');
+  const [lastSent, setLastSent] = useState<{ clientId: string; text: string } | null>(null);
+
+  if (lastSent !== null && error?.clientId === lastSent.clientId) {
+    setText(text === '' ? lastSent.text : text);
+    setLastSent(null);
+  }
+
+  return {
+    text,
+    edit: setText,
+    sent: (clientId, sentText) => {
+      setLastSent({ clientId, text: sentText });
+      setText('');
+    },
+  };
+}
+
 function ChatConversation({
   chat,
+  draft,
   active,
 }: {
   readonly chat: CampaignChatHandle;
+  readonly draft: ChatDraft;
   readonly active: boolean;
 }) {
-  const [draft, setDraft] = useState('');
-  const [lastSent, setLastSent] = useState<{ clientId: string; text: string } | null>(null);
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const composerError = chat.connection === 'rate-limited' ? null : chat.error;
@@ -253,9 +278,7 @@ function ChatConversation({
     composerError?.retryAfterSeconds === undefined
       ? rawWait
       : Math.min(rawWait, composerError.retryAfterSeconds);
-  const restoreText =
-    lastSent !== null && composerError?.clientId === lastSent.clientId ? lastSent.text : '';
-  const text = draft === '' ? restoreText : draft;
+  const text = draft.text;
   const overLimit = [...text].length > CHAT_MAX_TEXT_LENGTH;
 
   useEffect(() => {
@@ -315,8 +338,7 @@ function ChatConversation({
     }
     const clientId = chat.send(text);
     if (clientId !== null) {
-      setLastSent({ clientId, text });
-      setDraft('');
+      draft.sent(clientId, text);
       stickToBottom.current = true;
     }
   };
@@ -428,10 +450,7 @@ function ChatConversation({
           placeholder={message('chat.placeholder')}
           aria-describedby={`${messageLabelId}-hint`}
           disabled={!canWrite}
-          onChange={(event) => {
-            setDraft(event.target.value);
-            setLastSent(null);
-          }}
+          onChange={(event) => draft.edit(event.target.value)}
           onKeyDown={onComposerKeyDown}
         />
         <span className="lg-chat__visually-hidden" id={`${messageLabelId}-hint`}>
@@ -551,6 +570,7 @@ function DesktopPanel({
   onOpen,
   onCollapse,
   chat,
+  draft,
   unread,
   capped,
   railRef,
@@ -560,6 +580,7 @@ function DesktopPanel({
   readonly onOpen: () => void;
   readonly onCollapse: () => void;
   readonly chat: CampaignChatHandle;
+  readonly draft: ChatDraft;
   readonly unread: number;
   readonly capped: boolean;
   readonly railRef: RefObject<HTMLButtonElement | null>;
@@ -603,7 +624,7 @@ function DesktopPanel({
           <span className="lg-chat__visually-hidden">{message('chat.collapse')}</span>
         </Button>
       </header>
-      <ChatConversation chat={chat} active />
+      <ChatConversation chat={chat} draft={draft} active />
     </aside>
   );
 }
@@ -616,6 +637,7 @@ export function CampaignChat({
   readonly readStore?: ChatReadStore;
 }) {
   const chat = useCampaignChat(campaignId);
+  const draft = useChatDraft(chat.error);
   const compact = useCompactChat();
   const visible = usePageVisible();
   const [open, setOpen] = useState(true);
@@ -702,7 +724,7 @@ export function CampaignChat({
           className="lg-chat-sheet"
           placement="bottom"
         >
-          <ChatConversation chat={chat} active />
+          <ChatConversation chat={chat} draft={draft} active />
         </Dialog>
       </>
     );
@@ -714,6 +736,7 @@ export function CampaignChat({
       onOpen={() => setOpen(true)}
       onCollapse={() => setOpen(false)}
       chat={chat}
+      draft={draft}
       unread={unread}
       capped={capped}
       railRef={railRef}
