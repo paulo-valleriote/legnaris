@@ -37,7 +37,7 @@ Read the description and every comment. Refuse, telling the owner why and leavin
 
 - The earliest `Taken:` names another Run: leave the card and tell the owner.
 - A Task for this `<key>` in your Run: continue it; a second start is never the fix. A Task that failed is retried with `worker-start --task <task_id> --retry-of <dispatch_id> --agent claude`.
-- A worktree, branch or pull request with no such Task: someone else is on it. Leave the card and tell the owner.
+- A worktree, branch or pull request that no Task of this card in your Run accounts for, earlier parts included: someone else is on it. Leave the card and tell the owner.
 - Only your own `Taken:`, or nothing: start.
 
 Comment `Taken: <key>, <date>, run <run_id>`, and re-read the comments. If another Run's `Taken:` is earlier, edit yours to `Withdrawn:` and leave the card. Otherwise:
