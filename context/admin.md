@@ -138,6 +138,10 @@ cancel still answers 200 with a fresh audit row. Quota reset deletes today's
 counter (idempotent). `override` skips only the refund window,
 never a second refund, a missing paid subscription or a comp.
 
+**Level-up counters.** The quota reset does not touch the level-up allowance,
+and no admin route reads it. The deploy keys `LEVEL_UP_ENABLED` and
+`LEVEL_UP_DAILY_CAP` configure only the API's level-up gates.
+
 **Audit.** `_id` (UUID v7), `actor_user_id`, `action` (`comp.grant`,
 `comp.revoke`, `quota.reset`, `refund.request`, `user.view`), `target_user_id`,
 `payload` (`user.view`: only the lookup, `id` or `email`),

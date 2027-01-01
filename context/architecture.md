@@ -158,6 +158,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   generation services; the generation worker builds the same `eventsamqp`
   publisher in `cmd/worker`, and the relay reuses its campaign publisher for
   the generation sweeper failures.
+- **Level-up routes** — `app.NewModules` also builds the level-up assistant and
+  its two rate limiters, and the router mounts its controller in the `/sheets`
+  group (see [generation](generation.md)).
 - **Environment policy enters at the composition root** — an environment value
   that changes domain behaviour (`APP_ENV` today) is resolved in `cmd/api.go`
   into one registry flag (`template.WithDraftsAllowed`), and `app.NewModules`
