@@ -31,6 +31,8 @@ type webTools struct {
 	run  func(ctx context.Context, webDir string, files []string) (map[string]proof.WebFile, error)
 }
 
+func isChangedWebTest(c change) bool { return !c.deleted && isWebTest(c.path) }
+
 func isWebInput(p string) bool {
 	return strings.HasPrefix(p, webTests) || strings.HasPrefix(p, webFixtures) || isTestInput(p)
 }

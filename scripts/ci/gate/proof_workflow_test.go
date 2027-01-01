@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -20,6 +19,7 @@ type scopedWorkflow struct {
 		ContinueOnError bool              `yaml:"continue-on-error"`
 		Permissions     map[string]string `yaml:"permissions"`
 		Steps           []struct {
+			ID   string            `yaml:"id"`
 			Uses string            `yaml:"uses"`
 			Run  string            `yaml:"run"`
 			With map[string]string `yaml:"with"`
@@ -84,11 +84,21 @@ func TestProofWorkflow(t *testing.T) {
 			assert.True(t, doc.Jobs["comment"].ContinueOnError)
 			var report bool
 			for _, step := range doc.Jobs["prove"].Steps {
-				if strings.Contains(step.Run, "./scripts/ci/cmd/proof-report") {
+				if step.ID == "report" {
+					assert.Contains(t, step.Run, "./scripts/ci/cmd/proof-report")
 					report = step.ContinueOnError
 				}
 			}
 			assert.True(t, report)
+		}},
+		{name: "Edge: a failed web run cannot fail the job", check: func(t *testing.T) {
+			var web bool
+			for _, step := range doc.Jobs["prove"].Steps {
+				if step.ID == "web" {
+					web = step.ContinueOnError
+				}
+			}
+			assert.True(t, web)
 		}},
 		{name: "Edge: the code gate waits for the proof", check: func(t *testing.T) {
 			ci := readWorkflow(t, ciFile)

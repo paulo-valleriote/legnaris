@@ -62,6 +62,8 @@ sequenceDiagram
 
 - **The apex domain is not served here.** `paulovalleriote.io` and `www` point at GitHub Pages, so Traefik defines no router for them and requests no certificate for them. AdSense reads `ads.txt` from the apex, so that file belongs to the apex site and must list the same publisher id as `ADSENSE_CLIENT`; AdSense also reviews whatever the apex serves. A commented `ROOT_DOMAIN` stays in `deploy/.env.example` so an environment that still sets it passes the CD key check.
 
+- **The deploy image check retries (LGN-772).** `deploy/cd/check-images.sh`, run by both deploy workflows, tries each image 5 times, 10 s apart, each try capped at 30 s, then fails with the image name and the registry's last error. Every failed try is printed.
+
 - **Deploy health gate excludes Prometheus.** `deploy/vps/deploy.sh` runs `up --wait --wait-timeout 180` on every service except `prometheus`, then starts `prometheus` without waiting: its WAL replay can outlast the gate, and monitoring must not roll back a healthy release.
 - **Resource ceilings on every service.** Each service in `deploy/docker-compose.yml` declares `mem_limit` and `cpus`, sized from the observed peaks with headroom (Go processes under 60 MB RSS, broker about 170 MB); MongoDB pins `--wiredTigerCacheSizeGB` below its limit and RabbitMQ sets an absolute `vm_memory_high_watermark`, because both size themselves from the host RAM otherwise. `deploy/staging_test.go` fails when a service lacks them.
 - **Staging shares the production VPS.** `deploy/docker-compose.staging.yml` runs the application again (`app` keeps `APP_ENV=production`; the load-test overlay sets `loadtest`) as the compose project `legnaris-staging` (own volumes, internal network, `.env` and checkout) with lower ceilings. Traefik, Prometheus, Loki, Alloy, Grafana, Mongo Express and the exporter are production-only: the production Traefik routes `staging-legnaris` (web, behind staging's own oauth2-proxy and GitHub OAuth App) and `staging-api-legnaris` (API), both `noindex`, and the production Prometheus scrapes staging with `env="staging"`. They meet on the network `legnaris-staging-edge`, which the production compose project creates on `up` and staging declares external (a network created by hand or by a script lacks compose's labels and breaks the production `up`); only app, web, relay, worker and the staging oauth2-proxy join it, never a data store. As staging reuses the short names, production routes and scrape targets use full container names (`legnaris-prod-app-1`).
@@ -184,4 +186,11 @@ race job raises the ping, server-selection and connect timeouts, so a transient 
 runner fails explicitly instead of a flaky package. It and the no-service job pass `-timeout 20m` to `go test`
 because the generation suites can exceed the ten-minute package default on a loaded runner.
 
-- In `proof.yml`, a new symbol makes its package's tests `inconclusive`, which pass, and web tests are not run.
+- In `proof.yml`, a new symbol makes its package's tests `inconclusive`, which pass.
+- The web half of `proof.yml` (Vitest tests under `web/src/test/`) is report only and never blocks. The base runs
+  with the branch's `node_modules`, and a change to a table imported from another file, or to a helper or value
+  used only inside the test body, does not mark a test as changed. Playwright tests are not run.
+- `prove` runs `TestRunWebWithVitest`, which the Go jobs skip, when a change touches the proof code. Its failure
+  is written in the proof comment and does not block.
+- The `proof` job runs for a Go or a web change, so a web-only pull request also runs the Go report, and a Go report
+  that does not finish blocks it.
