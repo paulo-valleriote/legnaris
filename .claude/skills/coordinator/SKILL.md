@@ -23,11 +23,11 @@ Read the description and every comment. Refuse, telling the owner why and leavin
 
 - A dated comment records the owner's "ok". Agents post under the owner's account, so the author proves nothing: the text must say the owner gave it to the session that wrote it. An approval one agent passed to another is not an ok. Record one yourself only when the owner says it in your own chat.
 - No pending question under **Decisions**. A `blocked` card needs an "ok" newer than the block.
-- Everything it changes from the **Stop and ask** list in `AGENTS.md` is under **Decisions**.
+- Everything it changes from the **Stop and ask** list in `AGENTS.md` is under **Decisions**, and was there on the date of the "ok": check the card's changelog for later edits. An addition needs a new "ok".
 
-**Order.** A card sized above 400 lines becomes ordered pull requests, written in a card comment before the first starts; the next part starts after the owner merges the previous one. If a split needs a decision the card lacks, block the card.
+**Order.** A card sized above 400 lines, unless its **Size** says why it cannot be split, becomes ordered pull requests, written in a card comment before the first starts; the next part starts after the owner merges the previous one. If a split needs a decision the card lacks, block the card.
 
-**Overlap.** A card's area is the `context/` files its change would update (`context/paths.yaml`) plus any shared document it edits. Two cards with a common area run one after the other.
+**Overlap.** A card's area is every file its change would edit plus the `context/` files it would update (`context/paths.yaml`). Of two cards with a common area, the second starts only after the owner merges the first's pull request.
 
 **Limit.** Three unsettled workers at most. They share 8 GB of RAM, so start fewer when `free -h` is short.
 
@@ -35,11 +35,11 @@ Read the description and every comment. Refuse, telling the owner why and leavin
 
 `<key>` is the card, or `<card> part <n>`. Check every place a start leaves a trace: card comments starting `Taken:`, a Task titled `<key>` in your Run, `ORCA worktree ps`, `git ls-remote --heads origin '*LGN-<n>-*'`, `gh pr list --state all --search 'LGN-<n> in:title'`.
 
-- A `Taken:` naming another Run: leave the card and tell the owner.
+- The earliest `Taken:` names another Run: leave the card and tell the owner.
 - A Task, worktree, branch or pull request for this `<key>`: continue it; a second start is never the fix. A Task that failed is retried with `worker-start --task <task_id> --retry-of <dispatch_id> --agent claude`.
 - Only your own `Taken:`, or nothing: start.
 
-Comment `Taken: <key>, <date>, run <run_id>`, re-read the comments (an earlier `Taken:` from another Run wins), then:
+Comment `Taken: <key>, <date>, run <run_id>`, and re-read the comments. If another Run's `Taken:` is earlier, edit yours to `Withdrawn:` and leave the card. Otherwise:
 
 ```text
 ORCA orchestration worker-start --environment local --run <run_id> --task-title '<key>' --spec-file <file> --worktree new-child --name <key-with-dashes> --agent claude --setup run
@@ -73,4 +73,4 @@ Fixes go back to the same worker with `send --to dispatch:<dispatch_id>`.
 
 You alone update branches. Each merge to `main` leaves the other pull requests behind, so give the owner a merge order, and after a merge run `gh pr update-branch <pr>` on the next one only, then `gh pr checks <pr> --watch --required` in the background. Send conflicts to its worker.
 
-Tell the owner, per pull request: link; checks; merge allowed or not; each **Proof** item; reviewed commit and head; risk; how to undo; what was not verified; its place in the merge order. Then end your turn: Orca wakes you.
+Tell the owner, per pull request: link; checks; merge allowed or not; each **Proof** item; reviewed commit and head; review findings left open; risk; how to undo; what was not verified; its place in the merge order. Then end your turn: Orca wakes you.
