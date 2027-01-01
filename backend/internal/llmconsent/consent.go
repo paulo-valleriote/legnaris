@@ -172,8 +172,12 @@ func (s *service) Gate(ctx context.Context, userID string) error {
 }
 
 func (s *service) GateLevelUp(ctx context.Context, userID string) error {
+	return gateLevelUp(ctx, s.consents, userID)
+}
+
+func gateLevelUp(ctx context.Context, consents ConsentStore, userID string) error {
 	user.ForgetAccount(ctx, userID)
-	record, err := s.consents.Fetch(ctx, userID)
+	record, err := consents.Fetch(ctx, userID)
 	if err != nil {
 		return translateUserErr(err)
 	}
@@ -193,6 +197,10 @@ func NewStoreGate(consents ConsentStore) StoreGate {
 
 func (g StoreGate) Gate(ctx context.Context, userID string) error {
 	return gate(ctx, g.consents, userID)
+}
+
+func (g StoreGate) GateLevelUp(ctx context.Context, userID string) error {
+	return gateLevelUp(ctx, g.consents, userID)
 }
 
 func gate(ctx context.Context, consents ConsentStore, userID string) error {
