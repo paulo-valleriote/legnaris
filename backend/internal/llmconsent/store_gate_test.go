@@ -43,3 +43,31 @@ func TestStoreGate(t *testing.T) {
 		})
 	}
 }
+
+func TestStoreGate_LevelUp(t *testing.T) {
+	deleting := consentedAt(llmconsent.Version)
+	deleting.Deleting = true
+	for name, tc := range map[string]struct {
+		record   llmconsent.Record
+		storeErr error
+		wantCode apperr.Code
+	}{
+		"Error: a version before the level-up is refused": {record: consentedAt("4"), wantCode: apperr.CodeLLMConsentRequired},
+		"Edge: an account being deleted is not found":     {record: deleting, wantCode: apperr.CodeNotFound},
+		"Error: a missing user is not found":              {storeErr: llmconsent.ErrUserNotFound, wantCode: apperr.CodeNotFound},
+		"Happy path: the current consent passes":          {record: consentedAt(llmconsent.Version)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			store := mocks.NewMockConsentStore(t)
+			store.EXPECT().Fetch(context.Background(), "user-1").Return(tc.record, tc.storeErr).Once()
+
+			err := llmconsent.NewStoreGate(store).GateLevelUp(context.Background(), "user-1")
+
+			if tc.wantCode != "" {
+				_ = requireAppCode(t, err, tc.wantCode)
+				return
+			}
+			require.NoError(t, err)
+		})
+	}
+}

@@ -39,9 +39,31 @@ func (a *Advisor) check(stored *sheet.Sheet, picks levelup.Picks, pending []leve
 	}
 	next, err := levelup.PlanSheet(stored, trial)
 	if err != nil {
-		return nil, levelup.Plan{}, []string{"the suggested ids are not legal together: " + errorCause(err)}
+		problem := "the suggested ids are not legal together: " + errorCause(err)
+		if errors.Is(err, levelup.ErrAlreadyOnSheet) {
+			problem += alreadyGrantedHint
+		}
+		return nil, levelup.Plan{}, []string{problem}
 	}
 	return trial, next, nil
+}
+
+const alreadyGrantedHint = " (a suggested subclass, terrain or feat may already grant a spell or feature you also suggested; suggest a different one)"
+
+func compatible(stored *sheet.Sheet, picks levelup.Picks, pending []levelup.Choice) []levelup.Choice {
+	offered := slices.Clone(pending)
+	for i, choice := range offered {
+		options := slices.DeleteFunc(slices.Clone(choice.Options), func(option levelup.Option) bool {
+			trial := maps.Clone(picks)
+			trial[choice.ID] = []string{option.ID}
+			_, err := levelup.PlanSheet(stored, trial)
+			return err != nil
+		})
+		if len(options) >= choice.Count || (choice.Repeat && len(options) > 0) {
+			offered[i].Options = options
+		}
+	}
+	return offered
 }
 
 func errorCause(err error) string {

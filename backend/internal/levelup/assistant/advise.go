@@ -109,6 +109,12 @@ type conversation struct {
 	onStep    func(Step)
 }
 
+func (a *Advisor) WithClient(client llm.Client) *Advisor {
+	with := *a
+	with.client = client
+	return &with
+}
+
 func (a *Advisor) Advise(ctx context.Context, cmd AdviseCommand) (Advised, error) {
 	stored, err := a.sheets.FetchByID(ctx, cmd.SheetID, cmd.UserID)
 	if err != nil {
@@ -204,6 +210,7 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 		if len(pending) == 0 || MaxProviderCalls-c.spend.Calls < needed {
 			break
 		}
+		pending = compatible(stored, picks, pending)
 		message, err := followUp(pending)
 		if err != nil {
 			return nil, nil, current, fmt.Errorf("render level up follow up: %w", err)
