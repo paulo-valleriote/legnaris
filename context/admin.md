@@ -161,16 +161,14 @@ resolved client address. There is no update or delete path; boot indexes
   `comp_not_refundable`) and `store_refund.go`.
 - `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation`, `product-overview`, `product-questions` and `product-retention` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, `product-overview` is the ADR 0014 Prometheus dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound, and `product-questions`/`product-retention` read the internal aggregates endpoint through the `legnaris-analytics` Infinity datasource.
 - `.github/workflows/ci.yml` — the code suites and the `gate` job, which
-  judges the suite results through `scripts/ci/cmd/gate-check`, runs the
-  whole-tree checks (context map, MongoDB URIs, English, gitleaks) and
-  `backend/cmd/markdown-check`: `context/markdown-allowlist.txt`, and 20 KB per
-  context or design doc (`context/size-allowlist.txt`, exact sizes). It backs the
-  `Write`/`Edit`/`MultiEdit` hook (list only). Its `go-lint` job runs every hook test suite in `scripts/hooks/`,
-  such as the local tools check and the screen recording reminder.
-  Its path filters
-  include the files each suite reads from outside its own tree. That covers `proof.yml`
-  and `risk.yml`, whose permission tests live under `scripts/ci/gate`, and
-  `DESIGN.md` with `docs/design/`, which the web design test reads.
+  judges them through `scripts/ci/cmd/gate-check`, runs the whole-tree checks
+  (context map, MongoDB URIs, English, gitleaks) and `backend/cmd/markdown-check`
+  (`context/markdown-allowlist.txt`, 20 KB per context or design doc,
+  `context/size-allowlist.txt`; also the `Write`/`Edit`/`MultiEdit` hook, list
+  only). `go-lint` runs the hook tests in `scripts/hooks/`. Path filters list what
+  each suite reads, `proof.yml`, `risk.yml`, `DESIGN.md` and `docs/design/`
+  included. The Go test and web jobs reuse a pass of the same PR, saved only on
+  success, while `scripts/ci/cmd/input-hash` of their filter's files matches.
 - `.github/workflows/pr-policy.yml` — the `context docs updated`,
   `PR title carries a Jira key` and `changed code ships tests` jobs, aggregated
   by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
@@ -230,7 +228,7 @@ resolved client address. There is no update or delete path; boot indexes
 
 The CI race job writes `coverage.out` and `scripts/coverage-gate.sh` enforces at least 80% of real
 backend statements, excluding generated `mocks/` packages and `billingtest/` helpers;
-`scripts/coverage_test.sh` covers the gate itself. The same `go-lint` job runs `scripts/local-ai_test.sh`, which covers the local model setup of `make dev-ai` with stubbed hardware probes and a stub Ollama server, plus the `LOCAL_AI=1` wiring of `dev.sh` and `dev-paid.sh` against a stubbed docker. The November 2026 baseline was 87.5% real; after #325/#329 the gate measures 87.1%
+`scripts/coverage_test.sh` covers the gate itself. `go-lint` also runs `scripts/orca-setup_test.sh` (Orca worktree setup, stub npm) and `scripts/local-ai_test.sh`: the `make dev-ai` model setup (stub probes and Ollama) and the `LOCAL_AI=1` wiring of `dev.sh` and `dev-paid.sh` (stub docker). The November 2026 baseline was 87.5% real; after #325/#329 the gate measures 87.1%
 (60.6% counting generated mocks naively in either tree); `make coverage` reproduces it with `DATABASE_URI`.
 Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().isWritablePrimary`; the
 race job raises the ping, server-selection and connect timeouts, so a transient election or a loaded

@@ -134,7 +134,9 @@ describe('GM invite controls (LGN-200 on the campaign page)', () => {
 
     expect(inviteToggle()).toHaveAttribute('aria-expanded', 'true');
     expect(settingsToggle()).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByText(CODE)).toBeInTheDocument();
+    expect(
+      within(screen.getByRole('region', { name: message('invite.heading') })).getByText(CODE),
+    ).toBeInTheDocument();
     expect(
       screen.getByLabelText(message('invite.passwordLabel'), { exact: false }),
     ).toBeInTheDocument();

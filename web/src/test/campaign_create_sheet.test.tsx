@@ -113,7 +113,9 @@ function newCharacter() {
 }
 
 function newNpc() {
-  return { name: `${message('campaign.newNpc')} ${message('campaign.newNpcHint')}` };
+  return {
+    name: new RegExp(`^${message('campaign.newNpc')}( ${message('campaign.newNpcHint')})?$`),
+  };
 }
 
 function appQueryClient() {
