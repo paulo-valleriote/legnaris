@@ -58,6 +58,11 @@ scanner or a new CI job is documented here in the same pull request.
   forced command, the environment file travels on standard input, and the host
   writes it at mode 600. There is no approval gate because there is one
   maintainer; cost: merging to `main` is the production action.
+- **Go (`go.mod`, also the image builder) and Node (`web/.nvmrc`) are pinned** so a local run and CI compile the same code.
+- **shellcheck runs over the deploy, script and hook shell files** because they run as root-equivalent on the host or gate local work.
+- **Web lint blocks** for its anti-XSS and accessibility rules; Prettier removes formatting debate.
+- **Dependency overrides:** `glob` is overridden to clear `glob` and `minimatch` advisories in the `workbox-build` chain (dev only). `minimatch` is not overridden globally because `eslint-plugin-jsx-a11y` needs 3.x as a function. `react-router-dom` is pinned for the GHSA fixes in 7.18.5–7.18.7 (LGN-651).
+- **No screenshot comparison:** baselines failed on noise, not regressions. The k6 image is pinned so results stay comparable.
 
 ## Flows
 
@@ -228,104 +233,10 @@ allow-list is `ADMIN_USER_IDS` (comma-separated canonical user ids); unset disab
 malformed value refuses to boot. `STEPUP_ENABLED`
 defaults to true; `Validate` fails the boot when it is off while `APP_ENV` is production or staging.
 
-## Code map
-
-| Path | What it owns |
-| --- | --- |
-| `.github/workflows/` | The pull-request pipeline and gate, the image publish and the VPS deploy. |
-| `.github/dependabot.yml` | Monthly update pull requests. |
-| `deploy/docker-compose.yml` | The production stack, networks, volumes and health checks. |
-| `deploy/docker-compose.vps.yml` | Override that swaps local builds for SHA-tagged GHCR images. |
-| `deploy/docker-compose.dev-observability.yml`, `deploy/docker-compose.loadtest.yml` | Dev Prometheus and Grafana, plus the throwaway load-test overlay. |
-| `deploy/traefik/` | Static flags, routes, middlewares, headers and the OAuth gate. |
-| `deploy/mongodb/` | Keyfile, `rs0` initiation and user provisioning. |
-| `deploy/rabbitmq/` | Pinned broker image, Prometheus plugin, vhost and accounts. |
-| `deploy/prometheus/`, `deploy/grafana/`, `deploy/loki/`, `deploy/alloy/` | Scrape targets, alerts, dashboards, log store and Docker-log collector. |
-| `deploy/vps/` | Bootstrap, forced-command entry and deploy/rollback scripts. |
-| `deploy/cd/` | Ancestry, image, environment-key and probe helpers. |
-| `deploy/.env.example` | The key contract checked against the production environment. |
-| `Dockerfile`, `web/Dockerfile` | The application image (five binaries, distroless) and the nginx web image. |
-| `Makefile`, `scripts/dev*.sh`, `scripts/local-ai.sh`, `scripts/loadtest-dev.sh`, `loadtest/k6/`, `orca.yaml`, `scripts/orca-setup.sh` | Local entry points, k6, Orca worktree setup. |
-| `.golangci.yml`, `.mockery.yaml`, `.githooks/pre-commit` | Linter set, mock targets and the local format hook. |
-| `web/vite.config.ts`, `web/playwright.config.ts`, `web/e2e/` | Vitest coverage gates and the browser suite. |
-| `scripts/capture-flow.sh`, `web/e2e/capture/` | Flow recordings, never in CI. |
-| `backend/shared/env`, `backend/internal/platform`, `backend/internal/sweeper` | Configuration, health, metrics, HTTP and realtime limits, CORS (allows `X-Step-Up-Token`, exposes `X-Request-ID`, `ETag` and `Content-Disposition`), client IPs, Ollama client and background clean-up. |
-| `backend/internal/funnel` | Mongo milestone store and the 15-minute refresher behind the home funnel gauges. |
-| `.claude/settings.json`, `scripts/hooks/`, `.claude/skills/`, `.claude/agents/` | The dotenv read denials, the authoring hooks, the skills and the read-only `reviewer` agent run before a pull request. |
-
-## Tools & dependencies
-
-- **Go 1.26.12** (`go.mod`, also the image builder) and **Node 24**
-  (`web/.nvmrc`). Both are pinned so a local run and CI compile the same code.
-- **github.com/coder/websocket v1.8.15** for the API-side WebSocket upgrade and
-  control frames; the only runtime dependency added for the Campaign chat.
-- **@tanstack/react-query 5.108.4** for the client data layer, pinned in
-  `web/package.json` and `web/dependency-allowlist.json`; when a screen mounts
-  with an entry it cannot reuse as fresh, it refetches the Template and the
-  Sheet's Campaign list, so the action bar can repaint one fetch later (LGN-569).
-- **golangci-lint v2.13** with the error, vet, static analysis, unused code,
-  complexity (15), duplication (150 tokens) and repeated-literal linters, plus
-  **gofmt** and **`go mod tidy -diff`**. Tests are exempt from the size linters
-  and the module files must stay canonical.
-- **shellcheck** over the deploy, script and hook shell files. They run as
-  root-equivalent on the host or gate local work, where quoting bugs are costly.
-- **mockery v2**, a Go tool in `go.mod` configured by `.mockery.yaml` that
-  generates the `mocks/` packages used with `NewMockX(t)`; hand-written mocks
-  drift, while generated ones fail to compile when the interface changes.
-- **ESLint 9, Prettier 3, TypeScript 6 and Vite 8**, with the React, hooks,
-  accessibility, `no-unsanitized` and security plugins. The anti-XSS and a11y
-  rules are why web lint blocks, and Prettier removes formatting debate. The web
-  tooling pins live in `web/package.json` and `web/dependency-allowlist.json`:
-  Prettier 3.10.2, typescript-eslint 8.74.0, eslint-config-prettier 10.1.9,
-  `@testing-library/user-event` 14.6.13 and `@types/react` 19.3.3 (LGN-567).
-  `react-router-dom` is pinned at 7.18.7 (LGN-651, GHSA fixes in 7.18.5–7.18.7).
-  `web/package.json` also has an `overrides` entry pinning the transitive `glob` to
-  14.0.9 for the PWA build chain (`workbox-build`, dev-only, not in the browser bundle):
-  it clears the `glob` and `minimatch` advisories that the parent ranges could not
-  reach. `minimatch` is not overridden globally because `eslint-plugin-jsx-a11y` needs
-  minimatch 3.x as a function. `cross-spawn` and `terser` moved to their patched
-  non-major versions through the lockfile.
-- **Vitest 5** with jsdom 31, Testing Library and `@vitest/coverage-v8`; coverage
-  thresholds (about 90% of lines and statements) fail on a regression. jsdom 31
-  applies the stylesheets to its accessibility computation, so a unit test that
-  needs the phone-only sticky bar visible sets that width-dependent style itself,
-  and the browser suite proves the real widths.
-- **Playwright 1.65** with Chromium and `@axe-core/playwright`, covering
-  accessibility, PWA, security headers, responsive layout and auth. Screenshot
-  comparison was removed: baselines failed on noise, not regressions.
-- **k6 0.57.0** from the `grafana/k6` image, for the PATCH, capacity, stress,
-  soak, concurrency, onboarding and auth-storm scenarios with optional
-  Prometheus remote write; the pinned image keeps results comparable.
-- **Docker Compose 2.24 or newer**, because the VPS override uses the `!reset`
-  tag. CI also runs `docker compose config` against `deploy/.env.example`,
-  proving every required variable is wired into a service.
-- **GitHub Actions, GHCR and Dependabot.** Actions are pinned by commit with the
-  human version in a comment; Dependabot proposes npm and action updates
-  monthly. GHCR stores the immutable images and the package is public.
-- **The pre-commit hook** (`.githooks/pre-commit`, enabled by `make setup`)
-  scans the staged changes with gitleaks, then formats staged Go and web files
-  and re-stages them. Without gitleaks the commit fails, printing the
-  pinned install command.
-- **Claude tooling.** The repository commits the Jira skill and the Claude Code
-  hooks: the session check that reports missing local tools, the secret guard
-  over Bash, Read and Grep, the generated-mock guard, the markdown allow-list
-  guard, the post-edit formatter and comment check, the stop verification of
-  touched packages with its success cache, and the context reminder. The stop
-  verification blocks up to three times per turn, then lets go and warns the
-  user; the context reminder blocks once per distinct set of missing updates.
-  The secret guard only catches accidents: `permissions.deny` in
-  `.claude/settings.json` blocks file-tool reads of dotenv files, and the Bash
-  sandbox, enabled per machine, extends that to every sandboxed command.
-- **Local security scan.** `make sec-scan` runs `npm audit`, signature and
-  lockfile integrity checks and, when installed, gitleaks. It is a developer
-  command, not CI: the metered plan runs no SCA, SAST, DAST, Lighthouse or image
-  scan.
-- **Pinned runtime images.** Traefik v3.3, oauth2-proxy v7.8.0, MongoDB 7.0,
-  Redis 7.4-alpine, RabbitMQ 4.4.0, Prometheus v3.1.0, Grafana 12.4.16, Loki
-  3.3.2, Alloy v1.17.1 and the Percona MongoDB exporter 0.40.0. Grafana 12.4.16
-  is the fixed version required by the Infinity datasource (>=11.6) and is
-  still in security support; both the production and dev compose use it. The broker tag is
-  bumped in its Dockerfile and nowhere else.
+- Docker Compose 2.24 or newer is required, because the VPS override uses the `!reset` tag. CI runs `docker compose config` against `deploy/.env.example`, proving every required variable is wired into a service.
+- The GHCR package is public. The broker image tag is bumped in its Dockerfile and nowhere else.
+- jsdom applies stylesheets to its accessibility computation: a unit test that needs the phone-only sticky bar visible sets that width-dependent style itself.
+- The pre-commit hook fails without gitleaks. The stop verification blocks at most three times per turn, then warns the user; the context reminder blocks once per distinct set of missing updates.
 
 ## Known limits
 
@@ -388,3 +299,7 @@ The shared sweeper's `QueueSpec` takes an optional `RetryDelay(attempt)` that mo
 `next_attempt_at` forward; nil keeps the immediate next pass. `event_outbox` uses its own
 three-attempt cap with 5 minutes after the first failure and 30 minutes after the second;
 the other queues keep their current immediate retry.
+
+- The secret guard hook only catches accidents: `permissions.deny` in `.claude/settings.json` blocks file-tool reads of dotenv files, and only the per-machine Bash sandbox extends that to commands.
+- `make sec-scan` is a developer command, not CI: the metered plan runs no SCA, SAST, DAST, Lighthouse or image scan.
+- A screen that mounts with a cache entry it cannot reuse as fresh refetches the Template and the Sheet's Campaign list, so the action bar can repaint one fetch later (LGN-569).

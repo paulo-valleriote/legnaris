@@ -90,20 +90,13 @@ The contracts live in one file per subject. Read the one that covers the change,
 | [provider](generation/provider.md) | Tool loop and character tools, delivered-sheet checkers, call budget and recovery, provider metrics, circuit breaker, prompt measurement, shared eval loop, concept gear, card fixes |
 | [evals](generation/evals.md) | Prompt and repetition evals, C7 harness comparison, judge calibration |
 
-## Code map
-
-See [code-map](generation/code-map.md).
-
-## Tools & dependencies
-
-- **OpenRouter** chat completions with strict `json_schema` response format; every request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter. A plain `http.Client` applies `LLM_TIMEOUT`. The eval bridge and production both send temperature 1.0 from `generation.Temperature`.
-- **Ollama** (development only, `make dev-ai`): the `openrouter` adapter pointed at `http://localhost:11434/v1`, whose chat endpoint honours the same strict `json_schema` and `reasoning.effort: none` and ignores the `provider` block. `LLM_TIMEOUT` is 9 m there, so three attempts stay below RabbitMQ's 30 m consumer acknowledgement limit. It reports no cost, so `legnaris_gen_ai_cost_unknown_total` grows. `geneval` accepts the missing cost only for this model (`legnaris-local` on a loopback `LLM_BASE_URL`) and aborts on it for any other.
-- **promptfoo** 0.126.0 via `npx`, only in the manual/monthly eval workflow and the local wrapper.
-- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`), the pinned paid model.
-- **RabbitMQ** topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`, publisher confirms and unroutable detection.
-- **MongoDB** transactions for cap, quota and insert and for terminal failure plus refund; sparse unique and TTL indexes.
-- **Prometheus/Grafana** for `legnaris_generation_cap_used`, `..._cap_limit` and `..._cap_used_ratio`, feeding the 80% alert, and for the `legnaris_gen_ai_*` latency, token, cost, invalid-output, schema-retry and breaker series on the `llm-generation` dashboard.
-- **Web**: React Query for plan invalidation, the shared API client and the Field/Dialog/Notice primitives; consent copy is a bundled JSON import.
+- Every gateway request carries `provider.require_parameters` and `allow_fallbacks`, with no retention or provider filter.
+- Queue topology: topic exchange `generation`, key `generation.<kind>.requested`, quorum queue `generation.requests`, dead-letter queue `generation.dead`.
+- `backend/internal/llm/openrouter/testdata/request_without_tools.json` pins the body of a request without tools byte for byte.
+- With Ollama (`make dev-ai`), `LLM_TIMEOUT` is 9 m so that three attempts stay under RabbitMQ's 30 m consumer acknowledgement limit; the `provider` block is ignored and no cost is reported.
+- The review edits an in-memory draft: it never writes IndexedDB drafts or calls sheet endpoints, and the manual-preview throttle does not apply. A stale preview response is dropped, and a failed one keeps the edits. Save never calls the API with an empty name, and Regenerate asks before discarding edits.
+- Pending notice: Discard asks first; 404 removes the notice, 409 refreshes the plan and another error keeps it. A `failed`, `accepted` or missing job draws nothing, and every settled job refreshes the plan.
+- Waiting and failure: the 120 s give-up clock restarts with `Check again`, and a completion at the limit wins. A transient poll error keeps the concept and offers `Check again`; `NOT_FOUND` returns to the concept step once, and a reload does not reopen that draft. The refund line shows only for the generic failure. The live region announces state changes, never the time.
 
 ## Known limits
 

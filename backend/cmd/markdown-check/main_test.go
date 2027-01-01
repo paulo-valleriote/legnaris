@@ -277,7 +277,10 @@ func TestRunSizeLimit(t *testing.T) {
 		{name: "Edge: exactly the limit", size: limit, wantCode: 0, contains: "versioned allow-list"},
 		{name: "Error: above the limit names the document", size: limit + 1, wantCode: 1, contains: `document "context/dice.md" is`},
 		{name: "Error: malformed exception list", exceptions: "context/dice.md\n", size: 10, wantCode: 2},
-		{name: "Happy path: a listed exception at its size", exceptions: "context/dice.md 20481\n", size: limit + 1, wantCode: 0, contains: "versioned allow-list"},
+		{name: "Happy path: a listed exception at its ceiling", exceptions: "context/dice.md 20481\n", size: limit + 1, wantCode: 0, contains: "versioned allow-list"},
+		{name: "Happy path: a listed exception under its ceiling", exceptions: "context/dice.md 30000\n", size: limit + 1, wantCode: 0, contains: "versioned allow-list"},
+		{name: "Error: above its ceiling", exceptions: "context/dice.md 20481\n", size: limit + 2, wantCode: 1, contains: "above its limit of 20481"},
+		{name: "Error: a listed document now within the limit", exceptions: "context/dice.md 30000\n", size: limit, wantCode: 1, contains: "remove it from"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {

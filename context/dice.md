@@ -14,6 +14,7 @@ Dice expressions attach a roll to a Row or a whole Section. A Template supplies 
 - **Dice saved with the sheet over a dedicated endpoint** because a choice is pending work like a value: reviewed, discarded and saved with the values being edited, under one write and one conflict path. Cost: full-block replacement and a dice-only save that still advances the version.
 - **Template defaults authored in code, resolved specificity-first** because a typo fails boot instead of the first Roll, and a Template Row default was put there on purpose: a Section-wide choice must not silently replace it. Cost: changing a default needs a release, and the player edits that Row instead.
 - **Strict on write, tolerant on read** because a Template can change under a stored block. Cost: readers ignore stale keys, and `GET` returns them until a save rewrites the block.
+- **No dice library on the web:** parsing, fitting and evaluation are plain TypeScript, and no dependency is added for them.
 
 ## Flows
 
@@ -141,26 +142,8 @@ A grammar change starts in the vectors: add or amend the cases (bump `version` f
 
 A `RollPart` for a `field` term also carries its resolved `path`, so a client can name the term from its Template schema; `label` still holds the path for any caller that reads it.
 
-## Code map
-
-- `backend/internal/dice/` — `parse.go` (limits, terms, canonical form), `fit.go` (`Schema`, fit and Section validation), `evaluate.go` (`Roller`, parts, totals), `errors.go` (classes and `ClassOf`).
-- `backend/internal/sheet/template/dice_defaults.go` — boot validation and `ValidateSheetDice`; `not_d20.go` — the not-a-d20-test declaration validator; `row_identity.go` — Record Row keys, Section membership and the shape-aware fit schema; `seeders.go` holds the frozen `fantasy_v1` defaults, while `fifth_character.go` and `fifth_stat_block.go` declare the active 5E defaults beside their fields; `dto.go` emits the template block and the list's `dice`/`not_d20`.
-- `backend/internal/sheet/service.go` — `validatedDice`, `translateDiceErr` and the one compare-and-swap save; `sheet.go` holds the stored block; `dto.go` always serializes it on `GET`.
-- `backend/internal/app/sheet.go` — the `PATCH /sheets/:id` route.
-- `testdata/dice/vectors.json` — the shared vectors.
-- `web/src/dice/` — `parse.ts`, `fit.ts`, `resolve.ts` (precedence, including the list default), `roll.ts` (`performRoll`, `dieFromWords`, crypto source, keep modes), `errors.ts`.
-- `web/src/sheet/dice_view.ts` — schema, pruning, error keys, Roll summary and the Template's not-a-d20-test marking; `web/src/engine/row_identity.ts` — list discovery, Record Row keys and shape Fields; `dice_store.ts` — local check and `setDice`; `sheet_edit.ts` — saved and pending blocks, drafts and the save.
-- `web/src/sheet/dice_row.tsx` — Roll/Edit controls, Section button and editor; `roll_mode.tsx` — the Normal/Advantage/Disadvantage choice and its click and context-key mapping; `dice_panel.tsx` — the floating result with its recent-roll history (`dice_history.ts` keeps the last three, newest first, with each entry's mode); `die_icon.tsx`, `dice.css` — shapes. The panel floats beside the pending card (`data-floating-floor`) on the side with more room, above it or below it when the card sticks to the top, never over its actions; it is capped to that room and scrolls inside itself (LGN-638, `e2e/dice_panel_mobile.spec.ts`). The room is measured against every `data-floating-floor` element together: on the demo, the shown sign-up CTA (`landing-sticky-cta`) is a floor too, so the panel never covers it (`e2e/demo_dice_sticky.spec.ts`), and the panel re-measures on `transitionend` so a sliding floor settles it.
-- `web/src/api/models/dice.ts`, `web/src/api/client.ts` — wire parsing and body.
-- `web/src/test/dice_*.test.ts`, `web/src/test/sheet_dice_*.test.*` — vector, resolution, Roll, store and screen suites.
-
-## Tools & dependencies
-
-- The package uses only the Go standard library (`regexp`, `strconv`, `unicode/utf8`, `math`); its tests use testify like the rest of the repo, and it deliberately uses neither expr-lang nor `apperr`.
-- No dice library on the web either: plain TypeScript for parsing, fitting, resolution, evaluation and the unbiased word-to-die conversion.
-- Web Crypto (`crypto.getRandomValues`) is the only randomness; `dieFromWords` redraws words above the largest multiple of the face count and gives up after 16 attempts.
-- The UI uses React, `createPortal`, the shared `Dialog`/`Button`/icon primitives and the l10n table, and adds no dependency; copy and errors resolve by class through `src/l10n/strings.ts`.
-- MongoDB stores the block on the sheet; both test suites read the vectors file directly.
+- Web Crypto (`crypto.getRandomValues`) is the only randomness of a Roll: a word above the largest multiple of the face count is redrawn, at most 16 attempts.
+- The result panel never covers the pending card's actions or any other element marked `data-floating-floor` (the demo's sign-up CTA is one); a new bottom-floating element needs that mark.
 
 ## Known limits
 
