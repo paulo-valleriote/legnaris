@@ -196,14 +196,13 @@ func (s *Service) reserveAndInsert(ctx context.Context, job Job) error {
 	expiresAt := dayStart.Add(countersRetention)
 	retryAfter := dayStart.Add(24 * time.Hour).Sub(job.CreatedAt)
 
+	used, capRefused := 0, false
 	err := s.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		used, ok, err := s.deps.Store.ReserveCap(txCtx, job.DayUTC, s.cfg.DailyCap, expiresAt)
+		reserved, ok, err := s.deps.Store.ReserveCap(txCtx, job.DayUTC, s.cfg.DailyCap, expiresAt)
 		if err != nil {
 			return fmt.Errorf("reserve level up cap: %w", err)
 		}
-		if s.deps.Observer != nil {
-			s.deps.Observer.LevelUpCapUsage(used, s.cfg.DailyCap)
-		}
+		used, capRefused = reserved, !ok
 		if !ok {
 			return apperr.NewError(apperr.CodeGenerationCapReached, MsgCapReached, nil).WithRetryAfter(retryAfter)
 		}
@@ -216,6 +215,9 @@ func (s *Service) reserveAndInsert(ctx context.Context, job Job) error {
 		}
 		return s.deps.Store.Insert(txCtx, job)
 	})
+	if s.deps.Observer != nil && (err == nil || capRefused) {
+		s.deps.Observer.LevelUpCapUsage(used, s.cfg.DailyCap)
+	}
 	if err == nil {
 		return nil
 	}

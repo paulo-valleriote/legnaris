@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	generationamqp "legnaris/backend/internal/generation/amqp"
 	"legnaris/backend/internal/llm/openrouter"
 	"legnaris/backend/internal/platform/metrics"
 	"legnaris/backend/shared/env"
@@ -83,5 +84,17 @@ func TestBuildLevelUp(t *testing.T) {
 		_, _, err := buildLevelUp(cfg, metrics.New())
 
 		require.ErrorIs(t, err, openrouter.ErrMissingAPIKey)
+	})
+}
+
+func TestLevelUpConsumerConfig(t *testing.T) {
+	t.Run("Happy path: the consumer reads the level-up queue, never generation's", func(t *testing.T) {
+		cfg := levelUpEnv()
+
+		consumer := levelUpConsumerConfig(cfg.Variables)
+
+		assert.Equal(t, cfg.Variables.RabbitMQURL, consumer.URL)
+		assert.Equal(t, generationamqp.QueueLevelUp, consumer.Topology.Queue)
+		assert.Equal(t, generationamqp.QueueLevelUpDead, consumer.Topology.DeadQueue)
 	})
 }

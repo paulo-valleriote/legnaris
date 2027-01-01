@@ -62,9 +62,13 @@ func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, fun
 	}
 
 	consumer := generationamqp.NewConsumer(
-		generationamqp.ConsumerConfig{URL: vars.RabbitMQURL, Topology: generationamqp.LevelUpTopology(), RetryDelay: 5 * time.Second},
+		levelUpConsumerConfig(vars),
 		func(ctx context.Context, msg generation.Message) error {
 			return worker.Process(ctx, msg.ID)
 		}, cfg.Logger)
 	return consumer, cleanup, nil
+}
+
+func levelUpConsumerConfig(vars env.Variables) generationamqp.ConsumerConfig {
+	return generationamqp.ConsumerConfig{URL: vars.RabbitMQURL, Topology: generationamqp.LevelUpTopology(), RetryDelay: 5 * time.Second}
 }

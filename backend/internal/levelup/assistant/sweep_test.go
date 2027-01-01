@@ -114,7 +114,11 @@ func TestRepublishQueue(t *testing.T) {
 		s.publisher.err = errors.New("refused")
 		s.unpublished(2)
 		s.transaction()
-		s.store.EXPECT().FailQueued(mock.Anything, jobA, generation.ErrorCodePublishFailed).Return(spent, true, nil).Once()
+		s.store.EXPECT().FailQueued(mock.Anything, jobA, generation.ErrorCodePublishFailed).
+			RunAndReturn(func(ctx context.Context, _, _ string) (assistant.Job, bool, error) {
+				assert.True(t, inTx(ctx), "the job fails inside the transaction")
+				return spent, true, nil
+			}).Once()
 		count := s.refunds()
 		queue, err := assistant.NewRepublishQueue(s.deps, 3, 5)
 		require.NoError(t, err)
@@ -136,7 +140,10 @@ func TestReapQueue(t *testing.T) {
 		s := newSweeping(t)
 		expired(s)
 		s.store.EXPECT().FailExpired(mock.Anything, jobA, mock.Anything, generation.ErrorCodeLeaseExpired).
-			Return(assistant.Job{UserID: player, DayUTC: today}, true, nil).Once()
+			RunAndReturn(func(ctx context.Context, _ string, _ time.Time, _ string) (assistant.Job, bool, error) {
+				assert.True(t, inTx(ctx), "the job fails inside the transaction")
+				return assistant.Job{UserID: player, DayUTC: today}, true, nil
+			}).Once()
 		count := s.refunds()
 		queue, err := assistant.NewReapQueue(s.deps, 3, 5)
 		require.NoError(t, err)

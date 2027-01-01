@@ -432,4 +432,16 @@ func TestService_CreatePublishes(t *testing.T) {
 		_ = requireCode(t, err, apperr.CodeGenerationCapReached)
 		assert.Empty(t, publisher.sent)
 	})
+
+	t.Run("Edge: a rolled back reservation does not move the cap gauge", func(t *testing.T) {
+		r := newRig(t)
+		r.ready()
+		r.capOpen()
+		r.store.EXPECT().ReserveDaily(transactional(), player, today, mock.Anything).Return(assistant.RequestsExhausted, nil).Once()
+		r.store.EXPECT().HasOpen(mock.Anything, player).Return(false, nil).Once()
+
+		_, err := serve(r, &published{}, mocks.NewMockCapObserver(t)).Create(context.Background(), create())
+
+		_ = requireCode(t, err, apperr.CodeQuotaExceeded)
+	})
 }
