@@ -2,8 +2,8 @@
 
 This document is **the sole written source of the visual values and rules** for every screen under
 `web/src/`. Where `web/AGENTS.md` and this document could disagree, this one wins and the
-disagreement is a defect. `web/AGENTS.md` keeps the development, security and architecture rules
-and points here for anything visual.
+disagreement is a defect. `web/AGENTS.md` keeps the client's working rules and points here for
+anything visual.
 
 The detail lives in the files under `docs/design/`, which are part of this document; each section
 below that moved there names its file.
