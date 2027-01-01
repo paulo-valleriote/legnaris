@@ -153,7 +153,8 @@ and `failed_total`, labelled by queue, are the operational contract.
   `main`/`run`: the API through `app.NewModules` and `app.NewRouter`, the relay
   and worker through their own dependency tables. It closes what it opened.
   No singleton or `init` wiring. The level-up
-  store serves its `/sheets` routes and consent revokes. The event
+  store serves its `/sheets` and `/level-ups` routes, `/me/plan`, quota resets and
+  consent revokes. The event
   publisher of `app.NewModules` reaches the Sheet, campaign and
   generation services; the generation worker builds the same `eventsamqp`
   publisher in `cmd/worker`, and the relay reuses its campaign publisher for

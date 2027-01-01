@@ -24,6 +24,122 @@ func (_m *MockStore) EXPECT() *MockStore_Expecter {
 	return &MockStore_Expecter{mock: &_m.Mock}
 }
 
+// DailyUsage provides a mock function with given fields: ctx, userID, dayUTC
+func (_m *MockStore) DailyUsage(ctx context.Context, userID string, dayUTC string) (assistant.Usage, error) {
+	ret := _m.Called(ctx, userID, dayUTC)
+
+	if len(ret) == 0 {
+		panic("no return value specified for DailyUsage")
+	}
+
+	var r0 assistant.Usage
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) (assistant.Usage, error)); ok {
+		return rf(ctx, userID, dayUTC)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) assistant.Usage); ok {
+		r0 = rf(ctx, userID, dayUTC)
+	} else {
+		r0 = ret.Get(0).(assistant.Usage)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = rf(ctx, userID, dayUTC)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockStore_DailyUsage_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'DailyUsage'
+type MockStore_DailyUsage_Call struct {
+	*mock.Call
+}
+
+// DailyUsage is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - dayUTC string
+func (_e *MockStore_Expecter) DailyUsage(ctx interface{}, userID interface{}, dayUTC interface{}) *MockStore_DailyUsage_Call {
+	return &MockStore_DailyUsage_Call{Call: _e.mock.On("DailyUsage", ctx, userID, dayUTC)}
+}
+
+func (_c *MockStore_DailyUsage_Call) Run(run func(ctx context.Context, userID string, dayUTC string)) *MockStore_DailyUsage_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockStore_DailyUsage_Call) Return(_a0 assistant.Usage, _a1 error) *MockStore_DailyUsage_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockStore_DailyUsage_Call) RunAndReturn(run func(context.Context, string, string) (assistant.Usage, error)) *MockStore_DailyUsage_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// FindOwned provides a mock function with given fields: ctx, userID, id
+func (_m *MockStore) FindOwned(ctx context.Context, userID string, id string) (assistant.Job, error) {
+	ret := _m.Called(ctx, userID, id)
+
+	if len(ret) == 0 {
+		panic("no return value specified for FindOwned")
+	}
+
+	var r0 assistant.Job
+	var r1 error
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) (assistant.Job, error)); ok {
+		return rf(ctx, userID, id)
+	}
+	if rf, ok := ret.Get(0).(func(context.Context, string, string) assistant.Job); ok {
+		r0 = rf(ctx, userID, id)
+	} else {
+		r0 = ret.Get(0).(assistant.Job)
+	}
+
+	if rf, ok := ret.Get(1).(func(context.Context, string, string) error); ok {
+		r1 = rf(ctx, userID, id)
+	} else {
+		r1 = ret.Error(1)
+	}
+
+	return r0, r1
+}
+
+// MockStore_FindOwned_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'FindOwned'
+type MockStore_FindOwned_Call struct {
+	*mock.Call
+}
+
+// FindOwned is a helper method to define mock.On call
+//   - ctx context.Context
+//   - userID string
+//   - id string
+func (_e *MockStore_Expecter) FindOwned(ctx interface{}, userID interface{}, id interface{}) *MockStore_FindOwned_Call {
+	return &MockStore_FindOwned_Call{Call: _e.mock.On("FindOwned", ctx, userID, id)}
+}
+
+func (_c *MockStore_FindOwned_Call) Run(run func(ctx context.Context, userID string, id string)) *MockStore_FindOwned_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(context.Context), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockStore_FindOwned_Call) Return(_a0 assistant.Job, _a1 error) *MockStore_FindOwned_Call {
+	_c.Call.Return(_a0, _a1)
+	return _c
+}
+
+func (_c *MockStore_FindOwned_Call) RunAndReturn(run func(context.Context, string, string) (assistant.Job, error)) *MockStore_FindOwned_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
 // HasOpen provides a mock function with given fields: ctx, userID
 func (_m *MockStore) HasOpen(ctx context.Context, userID string) (bool, error) {
 	ret := _m.Called(ctx, userID)

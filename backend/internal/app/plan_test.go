@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"legnaris/backend/shared/apperr"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -11,6 +12,7 @@ import (
 
 	"legnaris/backend/internal/app"
 	"legnaris/backend/internal/auth"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/quota"
 	"legnaris/backend/internal/quota/mocks"
 
@@ -148,4 +150,54 @@ func TestFreePlanResolver(t *testing.T) {
 		require.NoError(t, err)
 		assert.False(t, paid)
 	})
+}
+
+type levelUpAllowance struct {
+	allowance assistant.Allowance
+	err       error
+}
+
+func (l levelUpAllowance) Allowance(context.Context, string) (assistant.Allowance, error) {
+	return l.allowance, l.err
+}
+
+func TestPlanController_LevelUps(t *testing.T) {
+	resets := time.Date(2026, 11, 15, 0, 0, 0, 0, time.UTC)
+	allowance := assistant.Allowance{Used: 2, Remaining: 3, ResetsAt: resets}
+	tests := []struct {
+		name   string
+		paid   bool
+		source levelUpAllowance
+		status int
+		want   any
+	}{
+		{name: "Happy path: a paid account sees its level-up counter", paid: true, source: levelUpAllowance{allowance: allowance}, status: http.StatusOK,
+			want: map[string]any{"used": float64(2), "remaining": float64(3), "resets_at": "2026-11-15T00:00:00Z"}},
+		{name: "Edge: a Free account has no level-up counter", source: levelUpAllowance{allowance: allowance}, status: http.StatusOK},
+		{name: "Error: a counter failure fails the request", paid: true, source: levelUpAllowance{err: apperr.NewError(apperr.CodeInternal, "x", nil)}, status: http.StatusInternalServerError},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			store := mocks.NewMockStore(t)
+			store.EXPECT().FetchDaily(mock.Anything, planUserID, "2026-11-14").Return(0, nil).Maybe()
+			resolver := func(context.Context, string) (bool, error) { return tc.paid, nil }
+			ctrl := app.NewPlanController(quota.NewService(store, func() time.Time { return planNow }), resolver, app.WithLevelUpAllowance(tc.source))
+			e := echo.New()
+			e.HTTPErrorHandler = app.HTTPErrorHandler
+			ctrl.RegisterRoutes(e.Group("/me", func(next echo.HandlerFunc) echo.HandlerFunc {
+				return func(c *echo.Context) error {
+					c.Set(auth.UserIDContextKey, planUserID)
+					return next(c)
+				}
+			}))
+
+			rec := getPlan(t, e)
+
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+			if tc.status != http.StatusOK {
+				return
+			}
+			assert.Equal(t, tc.want, dataOf(t, rec)["level_ups"])
+		})
+	}
 }
