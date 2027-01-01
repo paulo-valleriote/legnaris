@@ -231,3 +231,46 @@ func TestLevelUpController_Answers(t *testing.T) {
 		}
 	})
 }
+
+func TestRouterWiring_LevelUp(t *testing.T) {
+	create, preview := "/v1"+levelUpPath, "/v1"+levelUpPath+"/preview"
+
+	t.Run("Edge: the switch is its own, not the one of generation", func(t *testing.T) {
+		h, modules := newWiringEcho(t, map[string]string{"GENERATION_ENABLED": "true", "LEVEL_UP_ENABLED": "false"})
+		access, err := modules.Auth.TokenManager.Issue(genUserID)
+		require.NoError(t, err)
+
+		for _, path := range []string{create, preview} {
+			body := levelUpBody
+			if path == preview {
+				body = `{}`
+			}
+			rec := doAuthRequest(t, h, access.Value, http.MethodPost, path, body)
+			require.Equal(t, http.StatusServiceUnavailable, rec.Code, rec.Body.String())
+			assert.Equal(t, string(apperr.CodeProviderUnavailable), decodeErrorBody(t, rec).Error.Code)
+		}
+	})
+
+	limits := []struct {
+		name    string
+		path    string
+		allowed int
+	}{
+		{name: "Edge: create allows 5 requests a minute", path: create, allowed: 5},
+		{name: "Edge: preview allows 30 requests a minute", path: preview, allowed: 30},
+	}
+	for _, tc := range limits {
+		t.Run(tc.name, func(t *testing.T) {
+			h, modules := newWiringEcho(t, nil)
+			access, err := modules.Auth.TokenManager.Issue(genUserID)
+			require.NoError(t, err)
+
+			for range tc.allowed {
+				rec := doAuthRequest(t, h, access.Value, http.MethodPost, tc.path, `{`)
+				require.Equal(t, http.StatusBadRequest, rec.Code, rec.Body.String())
+			}
+			rec := doAuthRequest(t, h, access.Value, http.MethodPost, tc.path, `{`)
+			assert.Equal(t, http.StatusTooManyRequests, rec.Code, rec.Body.String())
+		})
+	}
+}
