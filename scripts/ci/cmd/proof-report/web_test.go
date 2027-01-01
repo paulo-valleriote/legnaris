@@ -216,6 +216,21 @@ func runStep(t *testing.T, dir, script string, env ...string) string {
 	return string(written)
 }
 
+func TestRunInstallsNothingForADeletedWebTest(t *testing.T) {
+	repo := webRepo(t, map[string]string{"web/src/test/a.test.ts": "x\n"})
+	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/a.test.ts")))
+	commit(t, repo, map[string]string{})
+	verdict := filepath.Join(t.TempDir(), "verdict")
+	var stdout, stderr bytes.Buffer
+
+	code := run(context.Background(), repo, "base", verdict, &stdout, &stderr)
+
+	require.Zero(t, code, stderr.String())
+	data, err := os.ReadFile(verdict)
+	require.NoError(t, err)
+	assert.Equal(t, "blocked=false\n", string(data))
+}
+
 func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
 	reported := false
 	for _, s := range proveSteps(t) {
@@ -233,10 +248,12 @@ func TestWorkflowPublishesTheReport(t *testing.T) {
 	tests := []struct {
 		name   string
 		env    []string
+		web    string
 		want   []string
 		absent []string
 	}{
 		{name: "Happy path: no web change", want: []string{"## Test proof"}, absent: []string{"self-test", "web tests did not run"}},
+		{name: "Happy path: the web report reaches the comment", env: []string{"WEB=true"}, web: "web verdicts\n", want: []string{"## Test proof", "web verdicts"}, absent: []string{"did not run"}},
 		{name: "Error: the web run left no report", env: []string{"WEB=true"}, want: []string{"## Test proof", "the web tests did not run"}},
 		{name: "Happy path: the self-test passed", env: []string{"SELFTEST=true", "VITEST=success"}, want: []string{"Vitest: passed"}},
 		{name: "Error: the self-test failed", env: []string{"SELFTEST=true", "VITEST=failure"}, want: []string{"failed or did not run"}},
@@ -247,6 +264,9 @@ func TestWorkflowPublishesTheReport(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			temp := t.TempDir()
 			require.NoError(t, os.WriteFile(filepath.Join(temp, "proof.md"), []byte("## Test proof\n"), 0o600))
+			if tc.web != "" {
+				require.NoError(t, os.WriteFile(filepath.Join(temp, "web.md"), []byte(tc.web), 0o600))
+			}
 			env := append([]string{"WEB=", "SELFTEST=", "VITEST=", "RUNNER_TEMP=" + temp, "GITHUB_STEP_SUMMARY=" + filepath.Join(temp, "summary")}, tc.env...)
 
 			body := runStep(t, temp, publish, env...)

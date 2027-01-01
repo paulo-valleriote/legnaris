@@ -20,6 +20,7 @@ type scopedWorkflow struct {
 		ContinueOnError bool              `yaml:"continue-on-error"`
 		Permissions     map[string]string `yaml:"permissions"`
 		Steps           []struct {
+			ID   string            `yaml:"id"`
 			Uses string            `yaml:"uses"`
 			Run  string            `yaml:"run"`
 			With map[string]string `yaml:"with"`
@@ -84,7 +85,8 @@ func TestProofWorkflow(t *testing.T) {
 			assert.True(t, doc.Jobs["comment"].ContinueOnError)
 			var report bool
 			for _, step := range doc.Jobs["prove"].Steps {
-				if strings.Contains(step.Run, "./scripts/ci/cmd/proof-report") {
+				if step.ID == "report" {
+					assert.True(t, strings.Contains(step.Run, "./scripts/ci/cmd/proof-report"))
 					report = step.ContinueOnError
 				}
 			}
