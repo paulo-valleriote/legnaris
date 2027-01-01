@@ -444,8 +444,9 @@ services:
     # The shared image carries /worker beside /app and /relay. Nothing depends
     # on the worker: a broker or provider outage delays codes and generations
     # and never reaches the site (O2, BRK-01, BRK-03, BRK-20). Email delivery
-    # needs no database; the generation consumer (LGN-230) opens Mongo only
-    # when GENERATION_ENABLED is true.
+    # needs no database; the generation (LGN-230) and level-up (LGN-749)
+    # consumers open Mongo only when GENERATION_ENABLED or LEVEL_UP_ENABLED is
+    # true, and then a worker that cannot reach it at boot sends no email.
     entrypoint: ["/worker"]
     environment:
       # The same delivery vhost as the relay; the broker provisions it on start
