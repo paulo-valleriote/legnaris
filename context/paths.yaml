@@ -400,6 +400,10 @@ env:
     context: auth
   - key: JWT_SECRET
     context: auth
+  - key: LEVEL_UP_DAILY_CAP
+    context: generation
+  - key: LEVEL_UP_ENABLED
+    context: generation
   - key: LLM_API_KEY
     context: generation
   - key: LLM_BASE_URL

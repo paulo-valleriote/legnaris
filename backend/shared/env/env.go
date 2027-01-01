@@ -98,6 +98,8 @@ type Variables struct {
 	GenerationEnabled                    bool
 	GenerationToolsEnabled               bool
 	GenerationDailyCap                   int
+	LevelUpEnabled                       bool
+	LevelUpDailyCap                      int
 	GenerationCreateRateLimitAttempts    int
 	GenerationCreateRateLimitWindow      time.Duration
 	GenerationReadRateLimitAttempts      int
@@ -190,6 +192,9 @@ const (
 	defaultGenerationReadAttempts    = 30
 	defaultGenerationRateLimitWindow = 1 * time.Minute
 
+	defaultLevelUpEnabled  = false
+	defaultLevelUpDailyCap = 100
+
 	defaultAnalyticsMetricsAddr = ":9102"
 	defaultAnalyticsPrefetch    = 10
 )
@@ -271,6 +276,9 @@ func (e Env) Validate() error {
 	}
 	if e.Variables.GenerationDailyCap < 0 {
 		errs = append(errs, errors.New("GENERATION_DAILY_CAP must not be negative"))
+	}
+	if e.Variables.LevelUpDailyCap < 0 {
+		errs = append(errs, errors.New("LEVEL_UP_DAILY_CAP must not be negative"))
 	}
 	return errors.Join(errs...)
 }
@@ -414,6 +422,8 @@ func (e *Env) buildVariables() Variables {
 		GenerationCreateRateLimitWindow:   e.lookupDurationEnv("GENERATION_CREATE_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
 		GenerationReadRateLimitAttempts:   e.lookupIntEnv("GENERATION_READ_RATE_LIMIT_ATTEMPTS", defaultGenerationReadAttempts),
 		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
+		LevelUpEnabled:                    e.lookupBoolEnv("LEVEL_UP_ENABLED", defaultLevelUpEnabled),
+		LevelUpDailyCap:                   e.lookupCapEnv("LEVEL_UP_DAILY_CAP", defaultLevelUpDailyCap),
 		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
 		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
 		AnalyticsAggregatesToken:          e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),
@@ -594,6 +604,26 @@ func (e *Env) lookupRatioEnv(key string, defaultValue float64) float64 {
 			logger.Attribute{Key: attrKey, Value: key},
 			logger.Attribute{Key: attrValue, Value: value},
 			logger.Attribute{Key: attrDefault, Value: strconv.FormatFloat(defaultValue, 'f', -1, 64)},
+		)
+		return defaultValue
+	}
+	return parsed
+}
+
+func (e *Env) lookupCapEnv(key string, defaultValue int) int {
+	value, found := e.lookupEnv(key)
+	if !found {
+		return defaultValue
+	}
+
+	parsed, err := strconv.Atoi(value)
+	if err != nil {
+		e.Logger.Warn(
+			context.Background(),
+			"invalid integer value for environment variable; using default",
+			logger.Attribute{Key: attrKey, Value: key},
+			logger.Attribute{Key: attrValue, Value: value},
+			logger.Attribute{Key: attrDefault, Value: strconv.Itoa(defaultValue)},
 		)
 		return defaultValue
 	}

@@ -105,6 +105,8 @@ func TestRouterWiring_ActiveGateGuardsProtectedRoutes(t *testing.T) {
 		{http.MethodGet, "/campaigns"},
 		{http.MethodGet, "/templates"},
 		{http.MethodPost, "/generations"},
+		{http.MethodPost, "/sheets/abc/level-up"},
+		{http.MethodPost, "/sheets/abc/level-up/preview"},
 		{http.MethodPost, "/realtime/ticket"},
 		{http.MethodPost, "/feedback"},
 		{http.MethodGet, "/me/plan"},
