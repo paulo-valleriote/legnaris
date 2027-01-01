@@ -1,0 +1,153 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+
+	"legnaris/scripts/ci/proof"
+)
+
+const spec = "import { describe, expect, it } from 'vitest';\nimport { answer } from '../answer';\n"
+
+func webRepo(t *testing.T, base map[string]string) string {
+	t.Helper()
+	repo := newRepo(t)
+	base[".gitignore"] = "node_modules\n"
+	base["web/package.json"] = `{"type":"module"}`
+	base["web/src/answer.ts"] = "export const answer = 1;\n"
+	commit(t, repo, base)
+	cmd := exec.CommandContext(context.Background(), "git", "branch", "--force", "base")
+	cmd.Dir = repo
+	cmd.Env = cleanEnv()
+	require.NoError(t, cmd.Run())
+	return repo
+}
+
+func TestRunWebWithVitest(t *testing.T) {
+	modules, err := filepath.Abs("../../../../web/node_modules")
+	require.NoError(t, err)
+	if _, err := os.Stat(filepath.Join(modules, ".bin", "vitest")); err != nil {
+		t.Skip("web/node_modules is missing: run npm ci in web/")
+	}
+	kept := "it('kept', () => {});\n"
+	repo := webRepo(t, map[string]string{
+		"web/src/test/old.test.ts":  spec + kept,
+		"web/src/test/gone.test.ts": spec + "it('gone', () => {});\n",
+	})
+	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/old.test.ts")))
+	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/gone.test.ts")))
+	commit(t, repo, map[string]string{
+		"web/src/answer.ts": "export const answer = 2;\n",
+		"web/src/added.ts":  "export const added = true;\n",
+		"web/src/test/renamed.test.ts": spec + kept + `describe('answer', () => {
+  it('proved', () => expect(answer).toBe(2));
+  it('green', () => {});
+  it('red', () => expect(answer).toBe(3));
+  it.skip('skipped', () => {});
+  it.each([
+    [1],
+    [2],
+  ])('row %s', (n) => expect(n <= answer).toBe(true));
+});
+`,
+		"web/src/test/new.test.ts": "import { expect, it } from 'vitest';\nimport { added } from '../added';\nit('loads', () => expect(added).toBe(true));\n",
+	})
+	require.NoError(t, os.Symlink(modules, filepath.Join(repo, "web", "node_modules")))
+	var stdout, stderr bytes.Buffer
+
+	code := runWeb(context.Background(), repo, "base", nodeTools(filepath.Join(repo, "web")), &stdout, &stderr)
+
+	require.Zero(t, code, stderr.String())
+	for _, row := range []string{
+		"| `answer > proved` | `web/src/test/renamed.test.ts` | failed | passed | proved |",
+		"| `answer > green` | `web/src/test/renamed.test.ts` | passed | passed | does not prove the change |",
+		"| `answer > red` | `web/src/test/renamed.test.ts` | failed | failed | broken test |",
+		"| `answer > skipped` | `web/src/test/renamed.test.ts` | skipped | skipped | not verified |",
+		"| `answer > row %s` | `web/src/test/renamed.test.ts` | failed | passed | proved |",
+		"| `loads` | `web/src/test/new.test.ts` | did not load | passed | inconclusive |",
+	} {
+		assert.Contains(t, stdout.String(), row)
+	}
+	assert.NotContains(t, stdout.String(), "kept")
+	assert.NotContains(t, stdout.String(), "gone")
+}
+
+func TestRunWebIsReportOnly(t *testing.T) {
+	declared := proof.WebTest{Name: "a", ID: "new", Start: 1, End: 1}
+	passed := map[string]proof.WebFile{"src/test/a.test.ts": {Loaded: true, Cases: []proof.WebCase{{Line: 1, Status: "passed"}}}}
+	list := func(_ context.Context, tree string, _ []string) (map[string][]proof.WebTest, error) {
+		if filepath.Base(tree) == "base" {
+			return nil, nil
+		}
+		return map[string][]proof.WebTest{"src/test/a.test.ts": {declared}}, nil
+	}
+	tests := []struct {
+		name  string
+		tools webTools
+		code  int
+		want  []string
+	}{
+		{
+			name: "Edge: a test that passes on both sides is only reported",
+			tools: webTools{list: list, run: func(context.Context, string, []string) (map[string]proof.WebFile, error) {
+				return passed, nil
+			}},
+			want: []string{"never block", "does not prove the change", "web/package-lock.json changed"},
+		},
+		{
+			name: "Error: a run that fails or times out is not verified",
+			tools: webTools{list: list, run: func(context.Context, string, []string) (map[string]proof.WebFile, error) {
+				return nil, context.DeadlineExceeded
+			}},
+			want: []string{"did not run | did not run | not verified", "no report on the base", "no report on the branch"},
+		},
+		{
+			name: "Error: tests that cannot be listed leave no section",
+			tools: webTools{list: func(context.Context, string, []string) (map[string][]proof.WebTest, error) {
+				return nil, errors.New("no typescript")
+			}},
+			code: 2,
+		},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := webRepo(t, map[string]string{})
+			commit(t, repo, map[string]string{"web/src/test/a.test.ts": "x\n", "web/package-lock.json": "{}\n"})
+			var stdout, stderr bytes.Buffer
+
+			code := runWeb(context.Background(), repo, "base", tc.tools, &stdout, &stderr)
+
+			require.Equal(t, tc.code, code, stderr.String())
+			for _, fragment := range tc.want {
+				assert.Contains(t, stdout.String(), fragment)
+			}
+			if tc.code != 0 {
+				assert.Empty(t, stdout.String())
+			}
+		})
+	}
+}
+
+func TestRunIgnoresWebTests(t *testing.T) {
+	repo := webRepo(t, map[string]string{})
+	commit(t, repo, map[string]string{"web/src/test/a.test.ts": "x\n"})
+	verdict := filepath.Join(t.TempDir(), "verdict")
+	var stdout, stderr bytes.Buffer
+
+	code := run(context.Background(), repo, "base", verdict, &stdout, &stderr)
+
+	require.Zero(t, code, stderr.String())
+	data, err := os.ReadFile(verdict)
+	require.NoError(t, err)
+	assert.Equal(t, "blocked=false\n", string(data))
+	assert.Contains(t, stdout.String(), "web changes: only Go tests are run.")
+	assert.NotContains(t, stdout.String(), "report only")
+}

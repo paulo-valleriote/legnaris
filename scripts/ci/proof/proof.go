@@ -22,6 +22,7 @@ const (
 	Failed    Outcome = "failed"
 	Skipped   Outcome = "skipped"
 	NoCompile Outcome = "did not compile"
+	NotLoaded Outcome = "did not load"
 	NotRun    Outcome = "did not run"
 )
 
@@ -52,7 +53,7 @@ func (r Result) Verdict() Verdict {
 		return Proved
 	case r.Base == Passed:
 		return NotProving
-	case r.Base == NoCompile:
+	case r.Base == NoCompile || r.Base == NotLoaded:
 		return Inconclusive
 	default:
 		return NotVerified
@@ -146,20 +147,25 @@ func Markdown(results []Result, uncovered []string) string {
 	if len(results) == 0 {
 		out.WriteString("**Not covered:** no new or changed Go test function.\n")
 	} else {
-		proved := 0
-		for _, r := range results {
-			if r.Verdict() == Proved {
-				proved++
-			}
-		}
-		fmt.Fprintf(&out, "**%d of %d** new or changed tests fail on the base and pass on the branch.\n\n", proved, len(results))
-		out.WriteString("| Test | Package | Base | Branch | Verdict |\n|---|---|---|---|---|\n")
-		for _, r := range results {
-			fmt.Fprintf(&out, "| `%s` | `%s` | %s | %s | %s |\n", r.Test, r.Package, r.Base, r.Head, r.Verdict())
-		}
+		writeTable(&out, "Package", results)
 	}
 	for _, note := range uncovered {
 		fmt.Fprintf(&out, "\n**Not covered:** %s\n", note)
 	}
 	return out.String()
+}
+
+func writeTable(out *strings.Builder, place string, results []Result) {
+	proved := 0
+	for _, r := range results {
+		if r.Verdict() == Proved {
+			proved++
+		}
+	}
+	fmt.Fprintf(out, "**%d of %d** new or changed tests fail on the base and pass on the branch.\n\n", proved, len(results))
+	fmt.Fprintf(out, "| Test | %s | Base | Branch | Verdict |\n|---|---|---|---|---|\n", place)
+	clean := strings.NewReplacer("|", `\|`, "`", "'", "\n", " ", "\r", " ")
+	for _, r := range results {
+		fmt.Fprintf(out, "| `%s` | `%s` | %s | %s | %s |\n", clean.Replace(r.Test), clean.Replace(r.Package), r.Base, r.Head, r.Verdict())
+	}
 }

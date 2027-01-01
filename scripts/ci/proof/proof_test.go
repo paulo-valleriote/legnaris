@@ -124,3 +124,38 @@ func TestBlocks(t *testing.T) {
 		})
 	}
 }
+
+func TestWebOutcome(t *testing.T) {
+	test := proof.WebTest{Start: 2, End: 4}
+	loaded := func(statuses ...string) map[string]proof.WebFile {
+		file := proof.WebFile{Loaded: true, Cases: []proof.WebCase{{Line: 9, Status: "failed"}}}
+		for _, status := range statuses {
+			file.Cases = append(file.Cases, proof.WebCase{Line: 3, Status: status})
+		}
+		return map[string]proof.WebFile{"f": file}
+	}
+	tests := []struct {
+		name  string
+		files map[string]proof.WebFile
+		want  proof.Outcome
+	}{
+		{"Happy path: every row passes", loaded("passed", "passed"), proof.Passed},
+		{"Edge: one row of a table fails", loaded("passed", "failed"), proof.Failed},
+		{"Edge: a skipped row among passing ones", loaded("skipped", "passed"), proof.Passed},
+		{"Edge: only todo rows", loaded("todo"), proof.Skipped},
+		{"Edge: no row in the test's lines", loaded(), proof.NotRun},
+		{"Edge: no report", nil, proof.NotRun},
+		{"Error: the file did not load", map[string]proof.WebFile{"f": {}}, proof.NotLoaded},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			assert.Equal(t, tc.want, proof.WebOutcome(tc.files, "f", test))
+		})
+	}
+}
+
+func TestWebMarkdownKeepsTheTableShape(t *testing.T) {
+	report := proof.WebMarkdown([]proof.Result{{Package: "f", Test: "a|`b`\nc", Base: proof.NotLoaded, Head: proof.Passed}}, nil)
+
+	assert.Contains(t, report, "| `a\\|'b' c` | `f` | did not load | passed | inconclusive |")
+}
