@@ -61,7 +61,7 @@ func (s *MongoStore) Insert(ctx context.Context, job Job) error {
 }
 
 func (s *MongoStore) HasOpen(ctx context.Context, userID string) (bool, error) {
-	count, err := s.jobs.CountDocuments(ctx, bson.D{{Key: "active_user_id", Value: userID}}, options.Count().SetLimit(1))
+	count, err := s.jobs.CountDocuments(ctx, bson.D{{Key: fieldActiveUser, Value: userID}}, options.Count().SetLimit(1))
 	if err != nil {
 		return false, fmt.Errorf("find open level up job: %w", err)
 	}
@@ -70,7 +70,7 @@ func (s *MongoStore) HasOpen(ctx context.Context, userID string) (bool, error) {
 
 func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Job, error) {
 	var job Job
-	err := s.jobs.FindOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: fieldUserID, Value: userID}}).Decode(&job)
+	err := s.jobs.FindOne(ctx, bson.D{{Key: fieldID, Value: id}, {Key: fieldUserID, Value: userID}}).Decode(&job)
 	if errors.Is(err, mongo.ErrNoDocuments) {
 		return Job{}, ErrNotFound
 	}
@@ -141,7 +141,7 @@ func (s *MongoStore) DeleteDaily(ctx context.Context, userID, dayUTC string) err
 func (s *MongoStore) RemoveByUserID(ctx context.Context, userID string) error {
 	open := bson.D{
 		{Key: fieldUserID, Value: userID},
-		{Key: "status", Value: bson.D{{Key: "$in", Value: bson.A{StatusQueued, StatusRunning}}}},
+		{Key: fieldStatus, Value: bson.D{{Key: "$in", Value: bson.A{StatusQueued, StatusRunning}}}},
 	}
 	var job Job
 	err := s.jobs.FindOneAndDelete(ctx, open).Decode(&job)
