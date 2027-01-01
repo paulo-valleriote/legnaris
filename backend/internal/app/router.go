@@ -77,6 +77,10 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 		modules.Generation.Controller.RegisterRoutes(group, modules.Generation.CreateLimiter, modules.Generation.ReadLimiter)
 	})
 
+	versions.register("/level-ups", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
+		modules.LevelUp.Controller.RegisterReadRoutes(group)
+	})
+
 	versions.register("/me/llm-consent", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
 		modules.LLMConsent.Controller.RegisterRoutes(group)
 	})
