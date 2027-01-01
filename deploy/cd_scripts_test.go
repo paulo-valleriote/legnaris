@@ -139,7 +139,7 @@ func TestCheckImagesRejectsMalformedOwner(t *testing.T) {
 func TestCheckImagesManifestsForSHA(t *testing.T) {
 	dockerFake := `
 for missing in ${FAKE_MISSING:-}; do
-  case "$*" in *"legnaris-$missing:"*) exit 1 ;; esac
+  case "$*" in *"legnaris-$missing:"*) echo "manifest unknown: $missing" >&2; exit 1 ;; esac
 done
 exit 0`
 
@@ -160,13 +160,17 @@ exit 0`
 			name:        "Error: rabbitmq image missing is reported by name",
 			missing:     "rabbitmq",
 			wantCode:    1,
-			wantOutputs: []string{"legnaris-rabbitmq:sha-" + validSHA},
+			wantOutputs: []string{"missing image: ghcr.io/paulo-valleriote/legnaris-rabbitmq:sha-" + validSHA + " (last error: manifest unknown: rabbitmq)"},
 		},
 		{
-			name:        "Edge: every image missing lists all three",
-			missing:     "app web rabbitmq",
-			wantCode:    1,
-			wantOutputs: []string{"legnaris-app:", "legnaris-web:", "legnaris-rabbitmq:"},
+			name:     "Edge: every image missing lists all three",
+			missing:  "app web rabbitmq",
+			wantCode: 1,
+			wantOutputs: []string{
+				"legnaris-app:sha-" + validSHA + " (last error: manifest unknown: app)",
+				"legnaris-web:sha-" + validSHA + " (last error: manifest unknown: web)",
+				"legnaris-rabbitmq:sha-" + validSHA + " (last error: manifest unknown: rabbitmq)",
+			},
 		},
 		{
 			name:         "Edge: owner is taken from IMAGE_OWNER",
