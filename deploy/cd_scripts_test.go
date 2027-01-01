@@ -179,7 +179,7 @@ exit 0`
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			logPath := filepath.Join(t.TempDir(), "calls.log")
-			bin := fakeBin(t, map[string]string{"docker": dockerFake})
+			bin := fakeBin(t, map[string]string{"docker": dockerFake, "sleep": `exit 0`})
 			env := []string{fakePATH(bin), "FAKE_LOG=" + logPath, "FAKE_MISSING=" + tc.missing}
 			if tc.owner != "" {
 				env = append(env, "IMAGE_OWNER="+tc.owner)
@@ -195,6 +195,103 @@ exit 0`
 			for _, want := range tc.wantManifest {
 				assert.Contains(t, log, "manifest inspect "+want)
 			}
+		})
+	}
+}
+
+func TestCheckImagesRejectsBadRetrySettings(t *testing.T) {
+	tests := []struct {
+		name    string
+		setting string
+	}{
+		{name: "Edge: zero attempts", setting: "IMAGE_CHECK_ATTEMPTS=0"},
+		{name: "Edge: empty attempts", setting: "IMAGE_CHECK_ATTEMPTS="},
+		{name: "Error: non-numeric attempts", setting: "IMAGE_CHECK_ATTEMPTS=many"},
+		{name: "Error: negative interval", setting: "IMAGE_CHECK_INTERVAL=-1"},
+		{name: "Edge: empty interval", setting: "IMAGE_CHECK_INTERVAL="},
+		{name: "Edge: zero timeout would disable the cap", setting: "IMAGE_CHECK_TIMEOUT=0"},
+		{name: "Error: non-numeric timeout", setting: "IMAGE_CHECK_TIMEOUT=soon"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env, logPath := scriptEnv(t, map[string]string{"docker": `exit 0`})
+			env = append(env, tc.setting)
+
+			res := runScript(t, imagesScript, env, "", validSHA)
+
+			assert.Equal(t, usageExit, res.code, res.output)
+			assert.Empty(t, readLog(t, logPath), "docker must not run with a bad retry setting")
+		})
+	}
+}
+
+func TestCheckImagesRetriesBoundedTimes(t *testing.T) {
+	const dockerFake = `
+case "$*" in *legnaris-app:*) ;; *) exit 0 ;; esac
+n=$(cat "$FAKE_COUNT" 2>/dev/null || echo 0)
+n=$((n + 1))
+echo "$n" >"$FAKE_COUNT"
+if (( n > FAKE_FAILS )); then exit 0; fi
+echo "registry error $n" >&2
+exit 1`
+
+	tests := []struct {
+		name       string
+		fails      string
+		attempts   string
+		wantCode   int
+		wantCalls  int
+		wantSleeps int
+		wantOut    []string
+	}{
+		{name: "Happy path: image appears on a later attempt", fails: "2", attempts: "3", wantCode: 0, wantCalls: 3, wantSleeps: 2, wantOut: []string{"registry error 2", "all images present"}},
+		{name: "Error: image never appears", fails: "99", attempts: "3", wantCode: 1, wantCalls: 3, wantSleeps: 2, wantOut: []string{"missing image: ghcr.io/paulo-valleriote/legnaris-app:sha-" + validSHA + " (last error: registry error 3)"}},
+		{name: "Edge: single attempt does not retry", fails: "1", attempts: "1", wantCode: 1, wantCalls: 1, wantSleeps: 0, wantOut: []string{"last error: registry error 1"}},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			dir := t.TempDir()
+			logPath := filepath.Join(dir, "calls.log")
+			bin := fakeBin(t, map[string]string{"docker": dockerFake, "sleep": `exit 0`})
+			env := []string{
+				fakePATH(bin), "FAKE_LOG=" + logPath, "FAKE_COUNT=" + filepath.Join(dir, "count"), "FAKE_FAILS=" + tc.fails,
+				"IMAGE_CHECK_ATTEMPTS=" + tc.attempts, "IMAGE_CHECK_INTERVAL=7",
+			}
+
+			res := runScript(t, imagesScript, env, "", validSHA)
+
+			assert.Equal(t, tc.wantCode, res.code, res.output)
+			for _, want := range tc.wantOut {
+				assert.Contains(t, res.output, want)
+			}
+			log := readLog(t, logPath)
+			assert.Equal(t, tc.wantCalls, strings.Count(log, "legnaris-app:"), "number of attempts")
+			assert.Equal(t, tc.wantSleeps, strings.Count(log, "sleep 7\n"), "number of waits")
+		})
+	}
+}
+
+func TestCheckImagesExplainsSilentFailures(t *testing.T) {
+	tests := []struct {
+		name    string
+		docker  string
+		wantOut string
+	}{
+		{name: "Edge: failure without output reports the exit status", docker: `exit 3`, wantOut: "last error: docker exited with status 3"},
+		{name: "Error: a hung registry call is cut off", docker: `exec sleep 30`, wantOut: "last error: timed out after 1s"},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			env, _ := scriptEnv(t, map[string]string{"docker": tc.docker})
+			env = append(env, "IMAGE_CHECK_ATTEMPTS=1", "IMAGE_CHECK_TIMEOUT=1")
+
+			res := runScript(t, imagesScript, env, "", validSHA)
+
+			assert.Equal(t, 1, res.code, res.output)
+			assert.Contains(t, res.output, tc.wantOut)
 		})
 	}
 }
