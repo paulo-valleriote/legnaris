@@ -289,7 +289,7 @@ exec "$@"`,
 
 	require.Equal(t, 1, res.code, res.output)
 	log := readLog(t, logPath)
-	assert.Equal(t, 5, strings.Count(log, "legnaris-app:"), "number of attempts")
+	assert.Equal(t, 5, strings.Count(log, "\ndocker manifest inspect ghcr.io/paulo-valleriote/legnaris-app:"), "number of attempts")
 	assert.Equal(t, 4, strings.Count(log, "sleep 10\n"), "number of waits")
 	assert.Equal(t, 5, strings.Count(log, "timeout 30 docker manifest inspect ghcr.io/paulo-valleriote/legnaris-app:"), "capped attempts")
 }
