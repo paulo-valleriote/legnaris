@@ -251,9 +251,9 @@ func TestPolicyGate(t *testing.T) {
 			slices.Sort(excluded)
 			require.NotEmpty(t, excluded)
 			assert.Equal(t,
-				"${{ github.event.pull_request.user.login == 'dependabot[bot]' && '"+strings.Join([]string{"context-docs", "pr-title"}, " ")+"' || '' }}",
+				"${{ github.event.pull_request.user.login == 'dependabot[bot]' && '"+strings.Join([]string{"context-docs", "pr-title", "review-covers-head"}, " ")+"' || '' }}",
 				gateStep(t, policy.Jobs["policy-gate"]).Env["SKIPPABLE"])
-			assert.Equal(t, []string{"context-docs", "pr-title"}, excluded)
+			assert.Equal(t, []string{"context-docs", "pr-title", "review-covers-head"}, excluded)
 		}},
 		{name: "Edge: the two workflows never share a check name or a concurrency group", check: func(t *testing.T) {
 			for id := range policy.Jobs {

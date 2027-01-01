@@ -6,7 +6,7 @@
 2. **Branch** — `<type>/LGN-<n>-<slug>` from a freshly fetched `origin/main`.
 3. **Plan** — when the change crosses layers (persisted data, service, HTTP API, web), write the plan on the card before editing.
 4. **Test** — tests ship in the same commit; run `make lint test-race` before pushing.
-5. **Review** — commit, save `git diff origin/main...HEAD` to a file, and give the `reviewer` agent the card text and that path, nothing of your own reasoning. Fix and repeat, at most three fix rounds; what stays open or unreviewed goes to the owner.
+5. **Review** — commit, save `git diff origin/main...HEAD` to a file, and give the `reviewer` agent the card text and that path, nothing of your own reasoning. Pass the model that did not write the change: `opus` reviews Sonnet, `sonnet` reviews Opus. Fix and repeat, at most three fix rounds; then one last review may only report, with no more fixes. Record both models and the last reviewed commit in the pull request: a later change to anything but documents fails `policy-gate` until reviewed. What stays open or unreviewed goes to the owner.
 6. **Pull request** — into `main`, filling every field of `.github/pull_request_template.md`, then stop: only the owner merges, and a merge deploys to production.
 
 ## Stop and ask
