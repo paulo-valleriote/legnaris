@@ -12,11 +12,13 @@ import (
 
 	"legnaris/backend/internal/generation"
 	generationmocks "legnaris/backend/internal/generation/mocks"
+	"legnaris/backend/internal/levelup"
 	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/levelup/assistant/mocks"
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/llm/fake"
 	"legnaris/backend/internal/sheet"
+	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/logger"
 	"legnaris/backend/shared/maputils"
 
@@ -42,6 +44,7 @@ type working struct {
 	completed []assistant.Completion
 	steps     []assistant.Step
 	outcomes  []string
+	settling  []error
 	failed    []string
 	spent     assistant.Spend
 	refunds   int
@@ -69,7 +72,7 @@ func (w *working) deps() assistant.WorkerDeps {
 }
 
 func (w *working) claims() {
-	w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{
+	w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{
 		ID: runID, UserID: advisedOwner, SheetID: advisedSheet, Locale: "en", DayUTC: runDay,
 		Status: assistant.StatusRunning, Request: "keep my allies alive",
 	}, true, nil).Once()
@@ -96,8 +99,9 @@ func (w *working) fails(stillRunning bool) {
 	w.tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
 	w.jobs.EXPECT().FailRunning(mock.Anything, runID, mock.Anything, mock.Anything).
-		RunAndReturn(func(_ context.Context, _, code string, spend assistant.Spend) (assistant.Job, bool, error) {
+		RunAndReturn(func(ctx context.Context, _, code string, spend assistant.Spend) (assistant.Job, bool, error) {
 			w.failed, w.spent = append(w.failed, code), spend
+			w.settling = append(w.settling, ctx.Err())
 			return assistant.Job{UserID: advisedOwner, DayUTC: runDay}, stillRunning, nil
 		}).Once()
 	if stillRunning {
@@ -171,7 +175,7 @@ func TestWorker_Process(t *testing.T) {
 	t.Run("Edge: a job that is not queued is left alone", func(t *testing.T) {
 		a, _, _ := clericAdvising(t)
 		w := newWorking(t, a)
-		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{}, false, nil).Once()
+		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{}, false, nil).Once()
 
 		require.NoError(t, w.worker.Process(context.Background(), runID))
 
@@ -182,7 +186,7 @@ func TestWorker_Process(t *testing.T) {
 		a, _, _ := clericAdvising(t)
 		w := newWorking(t, a)
 		down := errors.New("down")
-		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{}, false, down).Once()
+		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{}, false, down).Once()
 
 		require.ErrorIs(t, w.worker.Process(context.Background(), runID), down)
 	})
@@ -192,7 +196,8 @@ func TestWorker_Process(t *testing.T) {
 		w := newWorking(t, a, answer(t, first), answer(t, second))
 		w.claims()
 		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil).Once()
-		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(errors.New("withdrawn")).Once()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).
+			Return(apperr.NewError(apperr.CodeNotFound, "account gone", nil)).Once()
 		w.fails(true)
 
 		require.NoError(t, w.worker.Process(context.Background(), runID))
@@ -248,6 +253,42 @@ func TestWorker_Process(t *testing.T) {
 
 		assert.Empty(t, w.client.Requests())
 		assert.Equal(t, []string{generation.ErrorCodeTemplateUnavailable}, w.failed)
+		assert.Equal(t, 1, w.refunds)
+	})
+
+	t.Run("Edge: a worker stopped during a call still settles and refunds", func(t *testing.T) {
+		a, _, _ := clericAdvising(t)
+		w := newWorking(t, a)
+		ctx, stop := context.WithCancel(context.Background())
+		deps := w.deps()
+		deps.Client = stoppingClient(stop)
+		worker, err := assistant.NewWorker(deps)
+		require.NoError(t, err)
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.fails(true)
+
+		require.NoError(t, worker.Process(ctx, runID))
+
+		assert.Equal(t, []string{generation.ErrorCodeProviderFailed}, w.failed)
+		assert.Equal(t, []error{nil}, w.settling)
+		assert.Equal(t, 1, w.refunds)
+	})
+
+	t.Run("Error: a sheet that cannot be read again is not blamed on the sheet", func(t *testing.T) {
+		a, first, second := clericAdvising(t)
+		w := newWorking(t, a, answer(t, first), answer(t, second))
+		deps := w.deps()
+		deps.Sheets = unreadableSheets{Sheets: a.sheets}
+		worker, err := assistant.NewWorker(deps)
+		require.NoError(t, err)
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.fails(true)
+
+		require.NoError(t, worker.Process(context.Background(), runID))
+
+		assert.Equal(t, []string{generation.ErrorCodeProviderFailed}, w.failed)
 		assert.Equal(t, 1, w.refunds)
 	})
 
@@ -319,4 +360,19 @@ func (a *advising) with(t *testing.T, path string, value any) *sheet.Sheet {
 	require.NoError(t, json.Unmarshal(raw, &saved.Data))
 	require.NoError(t, maputils.Set(saved.Data, strings.Split(path, "."), value))
 	return &saved
+}
+
+type stoppingClient context.CancelFunc
+
+func (stop stoppingClient) Generate(ctx context.Context, _ llm.Request) (llm.Response, error) {
+	stop()
+	return llm.Response{}, ctx.Err()
+}
+
+type unreadableSheets struct {
+	levelup.Sheets
+}
+
+func (unreadableSheets) FetchByID(context.Context, string, string) (*sheet.Sheet, error) {
+	return nil, apperr.NewError(apperr.CodeInternal, "read failed", errors.New("down"))
 }

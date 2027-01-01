@@ -9,6 +9,7 @@ import (
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/levelup"
 	"legnaris/backend/internal/llm"
+	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/logger"
 )
 
@@ -30,7 +31,7 @@ var (
 )
 
 type JobStore interface {
-	ClaimQueued(ctx context.Context, id string, leaseUntil time.Time) (Job, bool, error)
+	ClaimQueued(ctx context.Context, id string) (Job, bool, error)
 	SetStep(ctx context.Context, id string, step Step) error
 	Complete(ctx context.Context, id string, done Completion) (bool, error)
 	FailRunning(ctx context.Context, id, code string, spend Spend) (Job, bool, error)
@@ -51,13 +52,11 @@ type WorkerDeps struct {
 	Observer   CallObserver
 	Logger     logger.StructuredLogger
 	LLMTimeout time.Duration
-	Now        func() time.Time
 }
 
 type Worker struct {
 	deps   WorkerDeps
 	budget time.Duration
-	now    func() time.Time
 }
 
 func NewWorker(deps WorkerDeps) (*Worker, error) {
@@ -81,15 +80,11 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 	case deps.LLMTimeout <= 0:
 		return nil, errors.New("level up worker: non-positive LLM timeout")
 	}
-	now := deps.Now
-	if now == nil {
-		now = time.Now
-	}
-	return &Worker{deps: deps, budget: MaxProviderCalls*deps.LLMTimeout + workerMargin, now: now}, nil
+	return &Worker{deps: deps, budget: MaxProviderCalls*deps.LLMTimeout + workerMargin}, nil
 }
 
 func (w *Worker) Process(ctx context.Context, id string) error {
-	job, claimed, err := w.deps.Jobs.ClaimQueued(ctx, id, w.now().Add(w.budget+workerMargin))
+	job, claimed, err := w.deps.Jobs.ClaimQueued(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -179,16 +174,19 @@ func (w *Worker) fail(ctx context.Context, job Job, cause error, spend Spend) er
 const maxLoggedError = 500
 
 func failureCode(err error) string {
+	var appErr *apperr.Error
 	switch {
 	case errors.Is(err, llm.ErrInvalidOutput):
 		return generation.ErrorCodeInvalidOutput
 	case errors.Is(err, llm.ErrProviderUnavailable):
 		return generation.ErrorCodeProviderUnavailable
-	case errors.Is(err, llm.ErrTransient), errors.Is(err, llm.ErrPermanent),
-		errors.Is(err, errConsentRefused), errors.Is(err, context.DeadlineExceeded), errors.Is(err, context.Canceled):
+	case errors.Is(err, errConsentRefused):
 		return generation.ErrorCodeProviderFailed
-	default:
+	case errors.Is(err, errNothingToDo), errors.Is(err, errOutdated),
+		errors.As(err, &appErr) && (appErr.Code == apperr.CodeNotFound || appErr.Code == apperr.CodeInvalidRequest):
 		return generation.ErrorCodeTemplateUnavailable
+	default:
+		return generation.ErrorCodeProviderFailed
 	}
 }
 

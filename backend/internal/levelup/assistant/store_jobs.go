@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"go.mongodb.org/mongo-driver/v2/bson"
 	"go.mongodb.org/mongo-driver/v2/mongo"
@@ -16,7 +15,6 @@ const (
 	fieldStatus     = "status"
 	fieldStep       = "step"
 	fieldActiveUser = "active_user_id"
-	fieldLeaseUntil = "lease_until"
 
 	operatorSet   = "$set"
 	operatorUnset = "$unset"
@@ -28,12 +26,11 @@ type Completion struct {
 	Spend        Spend
 }
 
-func (s *MongoStore) ClaimQueued(ctx context.Context, id string, leaseUntil time.Time) (Job, bool, error) {
+func (s *MongoStore) ClaimQueued(ctx context.Context, id string) (Job, bool, error) {
 	filter := bson.D{{Key: fieldID, Value: id}, {Key: fieldStatus, Value: StatusQueued}}
 	update := bson.D{{Key: operatorSet, Value: bson.D{
 		{Key: fieldStatus, Value: StatusRunning},
 		{Key: fieldStep, Value: StepReadingSheet},
-		{Key: fieldLeaseUntil, Value: leaseUntil},
 	}}}
 	var job Job
 	err := s.jobs.FindOneAndUpdate(ctx, filter, update,
@@ -91,7 +88,7 @@ func running(id string) bson.D {
 func closing(set bson.D) bson.D {
 	return bson.D{
 		{Key: operatorSet, Value: set},
-		{Key: operatorUnset, Value: bson.D{{Key: fieldActiveUser, Value: ""}, {Key: fieldLeaseUntil, Value: ""}}},
+		{Key: operatorUnset, Value: bson.D{{Key: fieldActiveUser, Value: ""}}},
 	}
 }
 

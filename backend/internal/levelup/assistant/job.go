@@ -69,9 +69,8 @@ type Job struct {
 	CreatedAt    time.Time `bson:"created_at"`
 	ExpiresAt    time.Time `bson:"expires_at"`
 
-	LeaseUntil       time.Time `bson:"lease_until,omitempty"`
-	PromptTokens     int       `bson:"prompt_tokens,omitempty"`
-	CompletionTokens int       `bson:"completion_tokens,omitempty"`
-	TotalTokens      int       `bson:"total_tokens,omitempty"`
-	CostUSD          *float64  `bson:"cost_usd,omitempty"`
+	PromptTokens     int      `bson:"prompt_tokens,omitempty"`
+	CompletionTokens int      `bson:"completion_tokens,omitempty"`
+	TotalTokens      int      `bson:"total_tokens,omitempty"`
+	CostUSD          *float64 `bson:"cost_usd,omitempty"`
 }
