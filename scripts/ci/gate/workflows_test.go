@@ -100,7 +100,15 @@ func assertAggregates(t *testing.T, w workflow, aggregate string) {
 
 func TestCodeGate(t *testing.T) {
 	ci := readWorkflow(t, ciFile)
-	filterIf := regexp.MustCompile(`^needs\.changes\.outputs\.(\w+) == 'true'$`)
+	filterIf := regexp.MustCompile(`^needs\.changes\.outputs\.\w+ == 'true'( \|\| needs\.changes\.outputs\.\w+ == 'true')*$`)
+	filterName := regexp.MustCompile(`needs\.changes\.outputs\.(\w+) ==`)
+	filtersOf := func(expression string) string {
+		var names []string
+		for _, match := range filterName.FindAllStringSubmatch(expression, -1) {
+			names = append(names, match[1])
+		}
+		return strings.Join(names, " ")
+	}
 
 	tests := []struct {
 		name  string
@@ -144,19 +152,22 @@ func TestCodeGate(t *testing.T) {
 				assert.Equalf(t, []string{"changes"}, strs(job.Needs), "job %s", id)
 			}
 		}},
-		{name: "Edge: a suite is skippable only when its own filter is false", check: func(t *testing.T) {
+		{name: "Edge: the proof runs for Go and for web changes", check: func(t *testing.T) {
+			assert.Equal(t, "needs.changes.outputs.go == 'true' || needs.changes.outputs.web == 'true'", ci.Jobs["proof"].If)
+		}},
+		{name: "Edge: a suite is skippable only when every filter it runs for is false", check: func(t *testing.T) {
 			wanted := map[string][]string{}
 			for id, job := range ci.Jobs {
-				if match := filterIf.FindStringSubmatch(job.If); match != nil {
-					wanted[match[1]] = append(wanted[match[1]], id)
+				if filterIf.MatchString(job.If) {
+					wanted[filtersOf(job.If)] = append(wanted[filtersOf(job.If)], id)
 				}
 			}
 			require.NotEmpty(t, wanted)
 			expression := gateStep(t, ci.Jobs["gate"]).Env["SKIPPABLE"]
-			clause := regexp.MustCompile(`needs\.changes\.outputs\.(\w+) == 'false' && '([^']*)'`)
+			clause := regexp.MustCompile(`\$\{\{ ((?:needs\.changes\.outputs\.\w+ == 'false' && )+)'([^']*)' \|\| '' \}\}`)
 			got := map[string][]string{}
 			for _, match := range clause.FindAllStringSubmatch(expression, -1) {
-				got[match[1]] = strings.Fields(match[2])
+				got[filtersOf(match[1])] = strings.Fields(match[2])
 			}
 			assert.ElementsMatch(t, slices.Collect(maps.Keys(wanted)), slices.Collect(maps.Keys(got)))
 			for filter, ids := range wanted {

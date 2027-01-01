@@ -189,3 +189,5 @@ because the generation suites can exceed the ten-minute package default on a loa
   used only inside the test body, does not mark a test as changed. Playwright tests are not run.
 - `prove` runs `TestRunWebWithVitest`, which the Go jobs skip, when a change touches the proof code. Its failure
   is written in the proof comment and does not block.
+- The `proof` job runs for a Go or a web change, so a web-only pull request also runs the Go report, and a Go report
+  that does not finish blocks it.
