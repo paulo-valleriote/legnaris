@@ -11,7 +11,10 @@ import (
 	"legnaris/backend/shared/apperr"
 )
 
-const Version = "4"
+const (
+	Version           = "5"
+	generationVersion = "4"
+)
 
 const (
 	MsgConsentRequired     = "llm consent is required"
@@ -73,7 +76,7 @@ type Service interface {
 }
 
 func CheckConsent(record Record) error {
-	if record.At == nil || record.Version != Version {
+	if record.At == nil || (record.Version != Version && record.Version != generationVersion) {
 		return apperr.NewError(apperr.CodeLLMConsentRequired, MsgConsentRequired, nil)
 	}
 	return nil
