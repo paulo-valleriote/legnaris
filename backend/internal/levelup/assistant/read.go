@@ -70,7 +70,9 @@ func (s *Service) Fetch(ctx context.Context, userID, id string) (View, error) {
 	if err != nil {
 		return View{}, err
 	}
-	view.Plan, view.Advice, view.Stale = revalidate(stored, *job.Result)
+	plan, advice, dropped := revalidate(stored, *job.Result)
+	view.Plan, view.Advice = plan, advice
+	view.Stale = plan == nil || (dropped && int(stored.Version) != job.SheetVersion)
 	return view, nil
 }
 

@@ -26,7 +26,7 @@ func advice(choice string, suggested []string, options ...string) assistant.Advi
 
 func succeeded(result assistant.Result) assistant.Job {
 	return assistant.Job{
-		ID: jobID, UserID: player, SheetID: sheetID, Status: assistant.StatusSucceeded, Step: assistant.StepChecking,
+		ID: jobID, UserID: player, SheetID: sheetID, Status: assistant.StatusSucceeded, Step: assistant.StepChecking, SheetVersion: 7,
 		CreatedAt: lateNight.Add(-time.Hour), ExpiresAt: lateNight.Add(time.Hour), Result: &result,
 	}
 }
@@ -119,6 +119,7 @@ func TestService_FetchRevalidates(t *testing.T) {
 	tests := []struct {
 		name      string
 		level     int
+		edited    bool
 		change    func(s *sheet.Sheet)
 		result    assistant.Result
 		stale     bool
@@ -131,7 +132,7 @@ func TestService_FetchRevalidates(t *testing.T) {
 		{name: "Happy path: changed hit points drop nothing", level: 2, result: atThree,
 			change:    func(s *sheet.Sheet) { s.Data["combat"] = map[string]any{"hp": map[string]any{"current": 1}} },
 			suggested: map[string][]string{"subclass": {berserker}, "skills": {"athletics"}}, reasons: map[string]int{"subclass": 1, "skills": 2}},
-		{name: "Edge: a suggestion now on the sheet is dropped", level: 2, result: atThree, change: withSkill, stale: true,
+		{name: "Edge: a suggestion now on the sheet is dropped", level: 2, edited: true, result: atThree, change: withSkill, stale: true,
 			suggested: map[string][]string{"subclass": {berserker}, "skills": {}}, reasons: map[string]int{"subclass": 1, "skills": 1}},
 		{name: "Happy path: a choice opened by a pick is advised even when stored first", level: 3, result: atFour,
 			suggested: map[string][]string{"feat": {"ability_score_improvement"}, "ability_increase": {"strength", "strength"}},
@@ -141,7 +142,7 @@ func TestService_FetchRevalidates(t *testing.T) {
 				advice("eldritch_invocations", []string{"thirsting_blade", "pact_of_the_blade"}, "thirsting_blade", "pact_of_the_blade")}},
 			suggested: map[string][]string{"eldritch_invocations": {"pact_of_the_blade", "thirsting_blade"}},
 			reasons:   map[string]int{"eldritch_invocations": 2}},
-		{name: "Edge: an alternative a later pick takes away is dropped", level: 2, change: classed("Druid"), stale: true,
+		{name: "Edge: an alternative a later pick takes away is dropped without blaming the sheet", level: 2, change: classed("Druid"),
 			result: assistant.Result{Class: "Druid", From: 2, Advice: []assistant.Advice{
 				advice("subclass", []string{"druid_circle_of_the_land"}, "druid_circle_of_the_land"),
 				advice("prepared_spells", []string{}, "fog_cloud", "augury"),
@@ -154,10 +155,10 @@ func TestService_FetchRevalidates(t *testing.T) {
 				advice("spellbook", []string{"acid_arrow"}, "acid_arrow")}},
 			suggested: map[string][]string{"prepared_spells": {"acid_arrow"}, "spellbook": {"acid_arrow"}},
 			reasons:   map[string]int{"prepared_spells": 1, "spellbook": 1}},
-		{name: "Edge: a choice that no longer exists makes the plan stale", level: 2, stale: true,
+		{name: "Edge: a choice that no longer exists makes the plan stale", level: 2, edited: true, stale: true,
 			result:    assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{advice("gone", []string{"x"}, "x")}},
 			suggested: map[string][]string{}, reasons: map[string]int{}},
-		{name: "Edge: picks beyond the count are dropped", level: 2, stale: true,
+		{name: "Edge: picks beyond the count are dropped", level: 2, edited: true, stale: true,
 			result:    assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{advice("skills", []string{"athletics", "nature"}, "athletics")}},
 			suggested: map[string][]string{"skills": {"athletics"}}, reasons: map[string]int{"skills": 1}},
 		{name: "Edge: a changed level makes the whole result stale", level: 3, result: atThree, stale: true, whole: true},
@@ -170,6 +171,9 @@ func TestService_FetchRevalidates(t *testing.T) {
 			r := newRig(t)
 			r.finds(succeeded(tc.result), nil)
 			stored := barbarian(tc.level)
+			if tc.edited {
+				stored.Version++
+			}
 			if tc.change != nil {
 				tc.change(stored)
 			}
