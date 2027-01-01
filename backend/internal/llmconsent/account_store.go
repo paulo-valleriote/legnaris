@@ -30,7 +30,7 @@ func (s accountConsentStore) Fetch(ctx context.Context, userID string) (Record, 
 	if err != nil {
 		return Record{}, fmt.Errorf("fetch llm consent: %w", err)
 	}
-	return Record{At: account.LLMConsentAt, Version: account.LLMConsentVersion}, nil
+	return Record{At: account.LLMConsentAt, Version: account.LLMConsentVersion, Deleting: account.IsDeleting()}, nil
 }
 
 func (s accountConsentStore) Grant(ctx context.Context, userID, version string, at time.Time) error {

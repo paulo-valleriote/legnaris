@@ -31,6 +31,7 @@ import {
   canDeleteCampaign,
   canLinkCharacter,
   hasLinkedCharacter,
+  hasNoPlayers,
   isDeleting,
   isSelf,
 } from './campaign_view';
@@ -67,8 +68,12 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
   const [npcNotice, setNpcNotice] = useState<string | undefined>(undefined);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
+  if (inviteOpen && hasNoPlayers(campaign)) {
+    setInviteOpen(false);
+  }
   const [newNpcOpen, setNewNpcOpen] = useState(false);
   const newNpcSession = useRef(0);
+  const npcLinkedRef = useRef(false);
   const [createTarget, setCreateTarget] = useState<CreateTarget | undefined>(undefined);
   useTemplatesPending(campaign.viewerRole === 'gm' ? campaign.templateIds : []);
   const ownedCharacters = useOwnedCharacterSheets(campaign.viewerRole === 'player');
@@ -189,6 +194,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
     mutationFn: (sheetId: string) => client.linkNpc(campaign.id, sheetId),
     onMutate: () => newNpcSession.current,
     onSuccess: (link, _sheetId, session) => {
+      npcLinkedRef.current = true;
       setNpcError(undefined);
       if (session === newNpcSession.current) {
         setNewNpcOpen(false);
@@ -356,7 +362,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
           </div>
         </>
       ) : (
-        <>
+        <div className="lg-campaign__gm">
           <PartyStrip
             campaign={campaign}
             pending={memberCommand.isPending}
@@ -373,6 +379,8 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
             pending={unlinkNpc.isPending || setRevealed.isPending}
             disabled={deleting}
             failed={npcError !== undefined}
+            alone={hasNoPlayers(campaign)}
+            linkedRef={npcLinkedRef}
             onUnlink={(link) => unlinkNpc.mutate(link.sheetId)}
             onToggle={(link) => {
               setNpcError(undefined);
@@ -396,7 +404,7 @@ function CampaignBody({ campaign }: { campaign: Campaign }) {
               onClose={() => setNewNpcOpen(false)}
             />
           ) : null}
-        </>
+        </div>
       )}
 
       <Dialog

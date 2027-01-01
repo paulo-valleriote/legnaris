@@ -6,18 +6,21 @@ import type { NpcLink } from '../api/models/campaign';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { SheetMoreMenu } from '../ui/sheet_more_menu';
-import { EmptyState, ErrorState } from '../ui/state';
+import { ErrorState } from '../ui/state';
 import { useNpcLinks } from './campaign_queries';
 import { ListLoading, SectionHeading } from './section_heading';
 
 const HIDDEN_ID = 'campaign-hidden-heading';
 const VISIBLE_ID = 'campaign-visible-heading';
+const EMPTY_ID = 'campaign-first-npc-heading';
 
 export function RevealBoard({
   campaignId,
   pending,
   disabled,
   failed,
+  alone,
+  linkedRef,
   onToggle,
   onUnlink,
   onNew,
@@ -26,15 +29,19 @@ export function RevealBoard({
   pending: boolean;
   disabled: boolean;
   failed: boolean;
+  alone: boolean;
+  linkedRef: RefObject<boolean>;
   onToggle: (link: NpcLink) => void;
   onUnlink: (link: NpcLink) => void;
   onNew: () => void;
 }) {
   const links = useNpcLinks(campaignId, true);
   const hiddenHeadingRef = useRef<HTMLDivElement>(null);
+  const emptyHeadingRef = useRef<HTMLHeadingElement>(null);
   const movedRef = useRef<string | undefined>(undefined);
   const unlinkingRef = useRef<string | undefined>(undefined);
   const all = links.data ?? [];
+  const empty = !links.isError && links.data?.length === 0;
   const hidden = all.filter((link) => !link.revealed);
   const visible = all.filter((link) => link.revealed);
 
@@ -50,10 +57,19 @@ export function RevealBoard({
     if (unlinking !== undefined && !links.data?.some((link) => link.sheetId === unlinking)) {
       unlinkingRef.current = undefined;
       if (document.activeElement === document.body) {
-        hiddenHeadingRef.current?.focus();
+        (hiddenHeadingRef.current ?? emptyHeadingRef.current)?.focus();
       }
     }
   }, [links.data]);
+
+  useEffect(() => {
+    if (!empty && linkedRef.current) {
+      linkedRef.current = false;
+      if (document.activeElement === document.body) {
+        hiddenHeadingRef.current?.focus();
+      }
+    }
+  }, [empty, links.data, linkedRef]);
 
   const tile = (link: NpcLink) => (
     <Tile
@@ -73,6 +89,31 @@ export function RevealBoard({
     />
   );
 
+  if (empty) {
+    return (
+      <section
+        className={`lg-campaign__first lg-campaign__first--npc${
+          alone ? '' : ' lg-campaign__first--accent lg-campaign__first--row'
+        }`}
+        data-first-step="npc"
+        aria-labelledby={EMPTY_ID}
+      >
+        <div className="lg-campaign__first-text">
+          <h2 ref={emptyHeadingRef} tabIndex={-1} className="lg-campaign__heading" id={EMPTY_ID}>
+            {message('campaign.firstNpcHeading')}
+          </h2>
+          <p className="lg-campaign__meta">{message('campaign.firstNpcNote')}</p>
+        </div>
+        <Button
+          variant={alone ? 'outline' : 'primary'}
+          label={message('campaign.newNpc')}
+          disabled={disabled}
+          onClick={onNew}
+        />
+      </section>
+    );
+  }
+
   return (
     <div className="lg-campaign__stage">
       <section className="lg-campaign__side" aria-labelledby={HIDDEN_ID}>
@@ -85,18 +126,22 @@ export function RevealBoard({
         </div>
         {links.isError ? <ErrorState message={failureCopy(links.error)} /> : null}
         {links.isPending ? <ListLoading /> : null}
-        {links.data !== undefined && all.length === 0 ? (
-          <EmptyState message={message('campaign.npcsEmpty')} />
-        ) : null}
         {hidden.length === 0 ? null : (
           <ul className="lg-campaign__tiles" aria-labelledby={HIDDEN_ID}>
             {hidden.map(tile)}
           </ul>
         )}
-        <Button variant="outline" className="lg-campaign__new" disabled={disabled} onClick={onNew}>
-          <span>{message('campaign.newNpc')}</span>{' '}
-          <span className="lg-campaign__meta">{message('campaign.newNpcHint')}</span>
-        </Button>
+        {links.isPending ? null : (
+          <Button
+            variant="outline"
+            className="lg-campaign__new"
+            disabled={disabled}
+            onClick={onNew}
+          >
+            <span>{message('campaign.newNpc')}</span>{' '}
+            <span className="lg-campaign__meta">{message('campaign.newNpcHint')}</span>
+          </Button>
+        )}
       </section>
       <section
         className="lg-campaign__side lg-campaign__side--visible"

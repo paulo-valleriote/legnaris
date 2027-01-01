@@ -7,8 +7,9 @@ import { message, messageWith } from '../l10n/strings';
 import { ErrorState } from '../ui/state';
 import { SheetMoreMenu } from '../ui/sheet_more_menu';
 import { useCampaignSheets } from './campaign_queries';
-import { isSelf, memberActions, partyOrder } from './campaign_view';
+import { hasNoPlayers, isSelf, memberActions, partyOrder } from './campaign_view';
 import { roleText } from './campaigns_screen';
+import { InviteCard } from './invite_panel';
 import { SectionHeading } from './section_heading';
 
 const HEADING_ID = 'campaign-party-heading';
@@ -28,6 +29,7 @@ export function PartyStrip({
 }) {
   const sheets = useCampaignSheets(campaign.id, true);
   const headingRef = useRef<HTMLDivElement>(null);
+  const inviteHeadingRef = useRef<HTMLHeadingElement>(null);
   const removingRef = useRef<string | undefined>(undefined);
   const members = partyOrder(campaign.members);
 
@@ -36,7 +38,7 @@ export function PartyStrip({
     if (removing !== undefined && !campaign.members.some((member) => member.userId === removing)) {
       removingRef.current = undefined;
       if (document.activeElement === document.body) {
-        headingRef.current?.focus();
+        (headingRef.current ?? inviteHeadingRef.current)?.focus();
       }
     }
   }, [campaign.members]);
@@ -46,6 +48,10 @@ export function PartyStrip({
     demote: message('campaign.demote'),
     remove: message('campaign.remove'),
   };
+
+  if (hasNoPlayers(campaign)) {
+    return <InviteCard campaign={campaign} headingRef={inviteHeadingRef} />;
+  }
 
   return (
     <section className="lg-campaign__section" aria-labelledby={HEADING_ID}>

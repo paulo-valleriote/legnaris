@@ -26,8 +26,9 @@ const (
 var ErrUserNotFound = errors.New("user not found")
 
 type Record struct {
-	At      *time.Time
-	Version string
+	At       *time.Time
+	Version  string
+	Deleting bool
 }
 
 type ConsentStore interface {
@@ -72,11 +73,19 @@ type Service interface {
 	Grant(ctx context.Context, userID, version string) error
 	Revoke(ctx context.Context, userID string) error
 	Gate(ctx context.Context, userID string) error
+	GateLevelUp(ctx context.Context, userID string) error
 	Status(ctx context.Context, userID string) (Record, error)
 }
 
 func CheckConsent(record Record) error {
 	if record.At == nil || (record.Version != Version && record.Version != generationVersion) {
+		return apperr.NewError(apperr.CodeLLMConsentRequired, MsgConsentRequired, nil)
+	}
+	return nil
+}
+
+func CheckLevelUpConsent(record Record) error {
+	if record.At == nil || record.Version != Version {
 		return apperr.NewError(apperr.CodeLLMConsentRequired, MsgConsentRequired, nil)
 	}
 	return nil
@@ -136,6 +145,12 @@ func (s *service) Revoke(ctx context.Context, userID string) error {
 	if err != nil {
 		return fmt.Errorf("revoke llm consent: %w", err)
 	}
+	err = s.tx.WithTransaction(ctx, func(txCtx context.Context) error {
+		return s.levelUps.RemoveByUserID(txCtx, userID)
+	})
+	if err != nil {
+		return fmt.Errorf("remove level ups created during the revoke: %w", err)
+	}
 	return nil
 }
 
@@ -154,6 +169,18 @@ func (s *service) refundOpen(ctx context.Context, userID string) error {
 
 func (s *service) Gate(ctx context.Context, userID string) error {
 	return gate(ctx, s.consents, userID)
+}
+
+func (s *service) GateLevelUp(ctx context.Context, userID string) error {
+	user.ForgetAccount(ctx, userID)
+	record, err := s.consents.Fetch(ctx, userID)
+	if err != nil {
+		return translateUserErr(err)
+	}
+	if record.Deleting {
+		return translateUserErr(ErrUserNotFound)
+	}
+	return CheckLevelUpConsent(record)
 }
 
 type StoreGate struct {

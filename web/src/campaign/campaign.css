@@ -74,6 +74,63 @@
   line-height: var(--lg-line-tight);
 }
 
+.lg-campaign__gm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-32);
+}
+
+.lg-campaign__gm:has(> [data-first-step='invite']):has(> [data-first-step='npc']) {
+  gap: var(--lg-space-16);
+}
+
+.lg-campaign__gm:has(> [data-first-step='invite']):has(> [data-first-step='npc'])
+  > :not([data-first-step]) {
+  order: -1;
+}
+
+.lg-campaign__first {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-12);
+  padding: var(--lg-space-24);
+  border: var(--lg-size-hairline) solid var(--lg-color-border);
+  border-radius: var(--lg-radius-lg);
+  background-color: var(--lg-color-surface);
+}
+
+.lg-campaign__first--accent {
+  border-top: var(--lg-size-border-accent) solid var(--lg-color-accent);
+}
+
+.lg-campaign__first .lg-button {
+  min-height: var(--lg-size-control);
+}
+
+.lg-campaign__first .lg-campaign__invite-row .lg-button {
+  flex: 1 0 auto;
+}
+
+.lg-campaign__first .lg-campaign__invite-field {
+  flex: 999 1 12rem;
+}
+
+@media (max-width: 40rem) {
+  .lg-campaign__first .lg-campaign__invite-field {
+    flex-basis: 100%;
+  }
+}
+
+.lg-campaign__first--npc > .lg-button {
+  margin-top: auto;
+}
+
+.lg-campaign__first-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lg-space-8);
+}
+
 .lg-campaign__section,
 .lg-campaign__group,
 .lg-campaign__settings-group,
@@ -426,6 +483,27 @@
 }
 
 @container (min-width: 48rem) {
+  .lg-campaign__gm:has(> [data-first-step='invite']):has(> [data-first-step='npc']) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .lg-campaign__gm:has(> [data-first-step='invite']):has(> [data-first-step='npc'])
+    > :not([data-first-step]) {
+    grid-column: 1 / -1;
+  }
+
+  .lg-campaign__first--row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .lg-campaign__first--npc.lg-campaign__first--row > .lg-button {
+    flex: none;
+    margin-top: 0;
+  }
+
   .lg-campaign__columns,
   .lg-campaign__stage {
     grid-template-columns: repeat(2, minmax(0, 1fr));

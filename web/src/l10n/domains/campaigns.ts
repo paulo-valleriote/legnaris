@@ -96,7 +96,9 @@ export const campaignsMessages = {
   'campaign.npcLinkedRevealed':
     'The sheet is linked to this campaign and is already visible to players.',
   'campaign.npcUnlinked': 'The sheet is no longer linked to this campaign.',
-  'campaign.npcsEmpty': 'No NPCs or enemies are linked yet.',
+  'campaign.firstInviteNote': 'Share the link so they can join with their sheets.',
+  'campaign.firstNpcHeading': 'Add an NPC or enemy',
+  'campaign.firstNpcNote': 'It starts hidden. Reveal it when the players should see it.',
   'campaign.openNpc': 'Open the read-only NPC sheet of {name}',
   'campaign.unlinkAction': 'Unlink',
   'campaign.revealNpcAccessible': 'Reveal to players: {name}',

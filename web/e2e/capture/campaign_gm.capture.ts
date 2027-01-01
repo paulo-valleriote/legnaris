@@ -98,10 +98,16 @@ test('the game master runs the party and reveals an NPC', async ({ page, step })
   await api(page, '**/campaigns/*', () => CAMPAIGN);
   await api(page, '**/campaigns/*/sheets', () => [sheet(1, 'Brenna'), sheet(2, 'Corvin')]);
   await api(page, '**/campaigns/*/npcs', () => links);
-  await api(page, '**/campaigns/*/npcs/*/reveal', () => {
-    links[0] = npc(1, 'Goblin', 'enemy', true);
+  await api(page, '**/campaigns/*/npcs/*/reveal', (route) => {
+    links[0] = npc(1, 'Goblin', 'enemy', route.request().method() === 'PUT');
     return links[0];
   });
+  await api(page, '**/campaigns/*/sheets/*', () => ({
+    ...sheet(1, 'Brenna'),
+    data: {},
+    schema_version: 1,
+    created_at: '2026-11-17T10:00:00Z',
+  }));
   await api(page, '**/realtime/ticket', () => ({
     ticket: 't',
     expires_at: '2099-01-01T00:00:00Z',
@@ -120,6 +126,15 @@ test('the game master runs the party and reveals an NPC', async ({ page, step })
   await expect(page.getByRole('button', { name: 'Hide from players: Goblin' })).toBeVisible();
   await step('Goblin revealed');
 
+  await page.getByRole('button', { name: 'Hide from players: Goblin' }).click();
+  await expect(page.getByRole('button', { name: 'Reveal to players: Goblin' })).toBeVisible();
+  await step('Goblin hidden again');
+
+  await page.getByRole('button', { name: 'Invite players' }).click();
+  await expect(page.getByRole('button', { name: 'Copy link' })).toBeVisible();
+  await step('Invite players');
+  await page.getByRole('button', { name: 'Invite players' }).click();
+
   await page.getByRole('button', { name: 'More actions for Old Ness' }).click();
   await step('NPC menu');
   await page.keyboard.press('Escape');
@@ -127,4 +142,9 @@ test('the game master runs the party and reveals an NPC', async ({ page, step })
   await page.getByRole('button', { name: /New NPC\/enemy/ }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
   await step('New NPC or enemy');
+  await page.keyboard.press('Escape');
+
+  await page.getByRole('link', { name: /sheet of Brenna/ }).click();
+  await expect(page.getByRole('heading', { name: 'Brenna', level: 1 })).toBeVisible();
+  await step('Character sheet');
 });

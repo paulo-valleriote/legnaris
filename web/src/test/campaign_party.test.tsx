@@ -91,7 +91,9 @@ function open(current: unknown, extra: Route[] = [], links: () => unknown[] = ()
 }
 
 const more = (name: string) => ({ name: messageWith('sheets.moreFor', { name }) });
-const newNpc = () => ({ name: `${message('campaign.newNpc')} ${message('campaign.newNpcHint')}` });
+const newNpc = () => ({
+  name: new RegExp(`^${message('campaign.newNpc')}( ${message('campaign.newNpcHint')})?$`),
+});
 const partyHeading = () => ({ name: new RegExp(`^${message('campaign.partyHeading')}`) });
 
 async function party() {

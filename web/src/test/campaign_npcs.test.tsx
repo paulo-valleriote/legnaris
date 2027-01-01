@@ -107,7 +107,9 @@ function hideToggle(name: string) {
 }
 
 function newNpc() {
-  return { name: `${message('campaign.newNpc')} ${message('campaign.newNpcHint')}` };
+  return {
+    name: new RegExp(`^${message('campaign.newNpc')}( ${message('campaign.newNpcHint')})?$`),
+  };
 }
 
 async function openNewNpc(user: ReturnType<typeof userEvent.setup>) {
