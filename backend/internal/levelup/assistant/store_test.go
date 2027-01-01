@@ -53,6 +53,16 @@ func TestMongoStoreJobs(t *testing.T) {
 	store := newStore(t)
 	require.NoError(t, store.Insert(ctx, queued(jobA, player)))
 
+	t.Run("Happy path: an open job is found for its player only", func(t *testing.T) {
+		open, err := store.HasOpen(ctx, player)
+		require.NoError(t, err)
+		assert.True(t, open)
+
+		open, err = store.HasOpen(ctx, other)
+		require.NoError(t, err)
+		assert.False(t, open)
+	})
+
 	t.Run("Edge: a second open job of the same player is refused", func(t *testing.T) {
 		require.ErrorIs(t, store.Insert(ctx, queued(jobB, player)), assistant.ErrActiveExists)
 	})

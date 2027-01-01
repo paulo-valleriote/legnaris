@@ -42,7 +42,11 @@ func (s *Service) Plan(ctx context.Context, cmd Command) (Plan, error) {
 	if err != nil {
 		return Plan{}, err
 	}
-	plan, err := For(stored.TemplateID, stored.Data, cmd.Picks)
+	return PlanSheet(stored, cmd.Picks)
+}
+
+func PlanSheet(stored *sheet.Sheet, picks Picks) (Plan, error) {
+	plan, err := For(stored.TemplateID, stored.Data, picks)
 	if err != nil {
 		return Plan{}, translate(err)
 	}

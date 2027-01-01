@@ -55,6 +55,14 @@ func (s *MongoStore) Insert(ctx context.Context, job Job) error {
 	return nil
 }
 
+func (s *MongoStore) HasOpen(ctx context.Context, userID string) (bool, error) {
+	count, err := s.jobs.CountDocuments(ctx, bson.D{{Key: "active_user_id", Value: userID}}, options.Count().SetLimit(1))
+	if err != nil {
+		return false, fmt.Errorf("find open level up job: %w", err)
+	}
+	return count > 0, nil
+}
+
 func (s *MongoStore) FindOwned(ctx context.Context, userID, id string) (Job, error) {
 	var job Job
 	err := s.jobs.FindOne(ctx, bson.D{{Key: "_id", Value: id}, {Key: fieldUserID, Value: userID}}).Decode(&job)

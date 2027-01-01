@@ -83,6 +83,19 @@ packages:
       AccountReader: {}
       Transactor: {}
       Service: {}
+  legnaris/backend/internal/levelup/assistant:
+    config:
+      dir: backend/internal/levelup/assistant/mocks
+      outpkg: mocks
+    interfaces:
+      Store: {}
+      ConsentGate: {}
+  legnaris/backend/internal/levelup:
+    config:
+      dir: backend/internal/levelup/mocks
+      outpkg: mocks
+    interfaces:
+      Sheets: {}
   legnaris/backend/internal/auth:
     config:
       dir: backend/internal/auth/mocks

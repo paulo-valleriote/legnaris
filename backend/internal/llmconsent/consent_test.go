@@ -11,7 +11,9 @@ import (
 	"legnaris/backend/internal/llmconsent/mocks"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/user"
+	usermocks "legnaris/backend/internal/user/mocks"
 	"legnaris/backend/shared/apperr"
+	"legnaris/backend/shared/requestcache"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -169,6 +171,14 @@ func TestService_Revoke(t *testing.T) {
 				},
 			).Once()
 			consents.EXPECT().Clear(mock.Anything, "user-1").Return(tc.clearErr).Once()
+			if !tc.wantErr {
+				tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(
+					func(ctx context.Context, fn func(context.Context) error) error {
+						return fn(context.WithValue(ctx, inTransaction{}, true))
+					},
+				).Once()
+				levelUps.EXPECT().RemoveByUserID(mock.MatchedBy(func(ctx context.Context) bool { return ctx.Value(inTransaction{}) == true }), "user-1").Return(nil).Once()
+			}
 			if tc.clearErr == nil {
 				generations.EXPECT().ListOpenByUserID(mock.Anything, "user-1").Return(tc.open, tc.listErr).Once()
 			}
@@ -234,4 +244,90 @@ func TestService_Gate(t *testing.T) {
 			require.ErrorIs(t, err, tc.fetchErr)
 		})
 	}
+}
+
+func TestService_GateLevelUp(t *testing.T) {
+	tests := []struct {
+		name     string
+		record   llmconsent.Record
+		fetchErr error
+		wantCode apperr.Code
+		wantErr  bool
+	}{
+		{name: "Edge: user without consent is refused", record: llmconsent.Record{}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Edge: consent to version 4 does not cover level up", record: consentedAt("4"), wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Edge: a version without a grant time is refused", record: llmconsent.Record{Version: llmconsent.Version}, wantErr: true, wantCode: apperr.CodeLLMConsentRequired},
+		{name: "Error: missing user is not found", fetchErr: llmconsent.ErrUserNotFound, wantErr: true, wantCode: apperr.CodeNotFound},
+		{name: "Error: store failure is not an apperr", fetchErr: errStore, wantErr: true},
+		{name: "Happy path: current consent passes", record: consentedAt(llmconsent.Version)},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			consents := mocks.NewMockConsentStore(t)
+			consents.EXPECT().Fetch(mock.Anything, "user-1").Return(tc.record, tc.fetchErr).Once()
+			svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+
+			err := svc.GateLevelUp(context.Background(), "user-1")
+
+			if !tc.wantErr {
+				require.NoError(t, err)
+				return
+			}
+			require.Error(t, err)
+			if tc.wantCode != "" {
+				_ = requireAppCode(t, err, tc.wantCode)
+				return
+			}
+			require.ErrorIs(t, err, tc.fetchErr)
+		})
+	}
+}
+
+func TestService_GateLevelUpRefusesADeletingAccount(t *testing.T) {
+	t.Run("Edge: an account marked for deletion is not found, whatever its consent", func(t *testing.T) {
+		at := time.Now()
+		accounts := usermocks.NewMockRepository(t)
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").
+			Return(&user.User{ID: "user-1", Status: user.StatusDeleting, LLMConsentAt: &at, LLMConsentVersion: llmconsent.Version}, nil).Once()
+		consents := llmconsent.NewAccountConsentStore(accounts, mocks.NewMockConsentStore(t))
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+
+		_ = requireAppCode(t, svc.GateLevelUp(context.Background(), "user-1"), apperr.CodeNotFound)
+	})
+}
+
+func TestService_GateLevelUpReadsTheAccountAgain(t *testing.T) {
+	t.Run("Edge: a withdrawal made by another request is seen", func(t *testing.T) {
+		at := time.Now()
+		accounts := usermocks.NewMockRepository(t)
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").
+			Return(&user.User{ID: "user-1", LLMConsentAt: &at, LLMConsentVersion: llmconsent.Version}, nil).Once()
+		accounts.EXPECT().FetchByID(mock.Anything, "user-1").Return(&user.User{ID: "user-1"}, nil).Once()
+		consents := llmconsent.NewAccountConsentStore(user.NewCachedRepository(accounts), mocks.NewMockConsentStore(t))
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), mocks.NewMockGenerationStore(t), mocks.NewMockQuotaRefunder(t), mocks.NewMockLevelUpRemover(t), mocks.NewMockTransactor(t), time.Now)
+		ctx := requestcache.WithScope(context.Background())
+
+		require.NoError(t, svc.GateLevelUp(ctx, "user-1"))
+		_ = requireAppCode(t, svc.GateLevelUp(ctx, "user-1"), apperr.CodeLLMConsentRequired)
+	})
+}
+
+func TestService_RevokeRemovesLevelUpsAgain(t *testing.T) {
+	run := func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }
+	t.Run("Error: a job created during the revoke that cannot be removed fails it", func(t *testing.T) {
+		consents := mocks.NewMockConsentStore(t)
+		generations := mocks.NewMockGenerationStore(t)
+		levelUps := mocks.NewMockLevelUpRemover(t)
+		tx := mocks.NewMockTransactor(t)
+		tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).RunAndReturn(run).Twice()
+		consents.EXPECT().Clear(mock.Anything, "user-1").Return(nil).Once()
+		generations.EXPECT().ListOpenByUserID(mock.Anything, "user-1").Return(nil, nil).Once()
+		generations.EXPECT().DeleteByUserID(mock.Anything, "user-1").Return(0, nil).Once()
+		levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(nil).Once()
+		levelUps.EXPECT().RemoveByUserID(mock.Anything, "user-1").Return(errStore).Once()
+		svc := llmconsent.NewService(consents, mocks.NewMockPlanSource(t), generations, mocks.NewMockQuotaRefunder(t), levelUps, tx, time.Now)
+
+		require.ErrorIs(t, svc.Revoke(context.Background(), "user-1"), errStore)
+	})
 }
