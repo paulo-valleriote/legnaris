@@ -82,6 +82,10 @@ export function canDeleteCampaign(campaign: Pick<Campaign, 'viewerOwner'>): bool
   return campaign.viewerOwner;
 }
 
+export function hasNoPlayers(campaign: Pick<Campaign, 'viewerOwner' | 'members'>): boolean {
+  return campaign.viewerOwner && campaign.members.length === 1;
+}
+
 export function isSelf(
   viewer: Pick<Campaign, 'viewerUserId'>,
   member: Pick<CampaignMember, 'userId'>,

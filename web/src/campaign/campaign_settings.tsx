@@ -9,6 +9,7 @@ import { Button } from '../ui/button';
 import { Field } from '../ui/field';
 import { ErrorState } from '../ui/state';
 import { CAMPAIGNS_QUERY_KEY, seedCampaign } from './campaign_queries';
+import { CurrentInviteCode, RotateInvite } from './invite_panel';
 
 export const SETTINGS_PANEL_ID = 'campaign-settings-panel';
 
@@ -73,6 +74,11 @@ export function CampaignSettings({
       <h2 className="lg-campaign__heading" id="campaign-settings-heading">
         {message('campaign.settingsHeading')}
       </h2>
+
+      <div className="lg-campaign__settings-group">
+        <CurrentInviteCode campaign={campaign} />
+        <RotateInvite campaign={campaign} />
+      </div>
 
       <div className="lg-campaign__settings-group">
         <h3 className="lg-campaign__subheading">{message('invite.passwordHeading')}</h3>

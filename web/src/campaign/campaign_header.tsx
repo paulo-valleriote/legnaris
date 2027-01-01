@@ -3,7 +3,7 @@ import { message } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { SettingsIcon } from '../ui/icons';
 import { PageHeader } from '../ui/page_header';
-import { canDeleteCampaign } from './campaign_view';
+import { canDeleteCampaign, hasNoPlayers } from './campaign_view';
 import { roleText } from './campaigns_screen';
 import { SETTINGS_PANEL_ID } from './campaign_settings';
 import { INVITE_PANEL_ID } from './invite_panel';
@@ -52,7 +52,7 @@ export function CampaignHeader({
               onClick={onLeave}
             />
           )}
-          {campaign.viewerRole === 'gm' ? (
+          {campaign.viewerRole === 'gm' && !hasNoPlayers(campaign) ? (
             <Button
               label={message('invite.heading')}
               ariaExpanded={inviteOpen}
