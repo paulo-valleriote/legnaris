@@ -83,6 +83,8 @@ var openAPIExpectedErrors = map[string][]string{
 	"post /sheets/{id}/duplicate":                   {"400", "401", "403", "404", "422", "429", "500"},
 	"get /sheets/{id}/export":                       {"400", "401", "403", "404", "429", "500"},
 	"put /sheets/{id}/layout":                       {"400", "401", "403", "404", "429", "500"},
+	"post /sheets/{id}/level-up":                    {"400", "401", "403", "404", "409", "429", "500", "503"},
+	"post /sheets/{id}/level-up/preview":            {"400", "401", "403", "404", "429", "500", "503"},
 	"post /sheets/{id}/preview":                     {"400", "401", "403", "404", "429", "500"},
 	"post /sheets/{id}/resets/{actionId}":           {"400", "401", "403", "404", "409", "429", "500"},
 	"get /templates":                                {"401", "403", "429", "500"},
