@@ -125,6 +125,41 @@ func (_c *MockWorkerObserver_GenerationBreakerState_Call) RunAndReturn(run func(
 	return _c
 }
 
+// GenerationCharacterBuild provides a mock function with given fields: model, promptVersion, result
+func (_m *MockWorkerObserver) GenerationCharacterBuild(model string, promptVersion string, result string) {
+	_m.Called(model, promptVersion, result)
+}
+
+// MockWorkerObserver_GenerationCharacterBuild_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'GenerationCharacterBuild'
+type MockWorkerObserver_GenerationCharacterBuild_Call struct {
+	*mock.Call
+}
+
+// GenerationCharacterBuild is a helper method to define mock.On call
+//   - model string
+//   - promptVersion string
+//   - result string
+func (_e *MockWorkerObserver_Expecter) GenerationCharacterBuild(model interface{}, promptVersion interface{}, result interface{}) *MockWorkerObserver_GenerationCharacterBuild_Call {
+	return &MockWorkerObserver_GenerationCharacterBuild_Call{Call: _e.mock.On("GenerationCharacterBuild", model, promptVersion, result)}
+}
+
+func (_c *MockWorkerObserver_GenerationCharacterBuild_Call) Run(run func(model string, promptVersion string, result string)) *MockWorkerObserver_GenerationCharacterBuild_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		run(args[0].(string), args[1].(string), args[2].(string))
+	})
+	return _c
+}
+
+func (_c *MockWorkerObserver_GenerationCharacterBuild_Call) Return() *MockWorkerObserver_GenerationCharacterBuild_Call {
+	_c.Call.Return()
+	return _c
+}
+
+func (_c *MockWorkerObserver_GenerationCharacterBuild_Call) RunAndReturn(run func(string, string, string)) *MockWorkerObserver_GenerationCharacterBuild_Call {
+	_c.Run(run)
+	return _c
+}
+
 // GenerationInvalidOutput provides a mock function with given fields: model, promptVersion
 func (_m *MockWorkerObserver) GenerationInvalidOutput(model string, promptVersion string) {
 	_m.Called(model, promptVersion)

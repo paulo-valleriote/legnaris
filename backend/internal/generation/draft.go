@@ -57,6 +57,8 @@ type Attempt struct {
 	Problems   []string
 	Violations int
 	Err        error
+
+	CorrectionFailed bool
 }
 
 type Draft struct {
@@ -66,11 +68,16 @@ type Draft struct {
 }
 
 type OutputRejectedError struct {
+	Attempts int
 	Problems []string
 }
 
 func (e *OutputRejectedError) Error() string {
-	return fmt.Sprintf("output rejected after %d attempts: %s", MaxSchemaRetries+1, strings.Join(e.Problems, "; "))
+	noun := "attempts"
+	if e.Attempts == 1 {
+		noun = "attempt"
+	}
+	return fmt.Sprintf("output rejected after %d %s: %s", e.Attempts, noun, strings.Join(e.Problems, "; "))
 }
 
 func (e *OutputRejectedError) Is(target error) bool {
@@ -105,6 +112,7 @@ type SheetInput struct {
 func DraftCharacter(ctx context.Context, in CharacterInput) (Draft, error) {
 	temperature := Temperature
 	var problems []string
+	attempts := 0
 	for attempt := 0; attempt <= MaxSchemaRetries && !in.Budget.Exhausted(); attempt++ {
 		req := llm.Request{
 			System:      in.System,
@@ -117,7 +125,8 @@ func DraftCharacter(ctx context.Context, in CharacterInput) (Draft, error) {
 		if err != nil {
 			return Draft{}, err
 		}
-		report := Attempt{Number: attempt + 1, Kind: plan.KindCharacter, Response: resp}
+		attempts = attempt + 1
+		report := Attempt{Number: attempts, Kind: plan.KindCharacter, Response: resp}
 		order, orderErr := ParseCharacterBuild(resp.Output)
 		if orderErr == nil {
 			values, violations, buildErr := BuildCharacterWithChoices(in.Selection, order)
@@ -146,7 +155,7 @@ func DraftCharacter(ctx context.Context, in CharacterInput) (Draft, error) {
 		}
 		reportAttempt(in.Report, report)
 	}
-	return Draft{}, &OutputRejectedError{Problems: problems}
+	return Draft{}, &OutputRejectedError{Attempts: attempts, Problems: problems}
 }
 
 func assembleCharacter(in CharacterInput, report Attempt, values map[string]any, model string, violations int) (Draft, error) {
@@ -167,10 +176,11 @@ func correctCharacter(in CharacterInput, report Attempt, order CharacterOrder, m
 	values, violations, err := buildCharacterWithChoices(in.Selection, order, true)
 	if err != nil {
 		report.Outcome = AttemptRejected
+		report.CorrectionFailed = true
 		report.Err = err
 		report.Problems = []string{err.Error()}
 		reportAttempt(in.Report, report)
-		return Draft{}, &OutputRejectedError{Problems: report.Problems}
+		return Draft{}, &OutputRejectedError{Attempts: report.Number, Problems: report.Problems}
 	}
 	assembled, err := AssembleCharacter(in.Template, in.DAG, plan.KindCharacter, values)
 	if err != nil {
@@ -188,6 +198,7 @@ func correctCharacter(in CharacterInput, report Attempt, order CharacterOrder, m
 func DraftSheet(ctx context.Context, in SheetInput) (Draft, error) {
 	temperature := Temperature
 	var problems []string
+	attempts := 0
 	for attempt := 0; attempt <= MaxSchemaRetries && !in.Budget.Exhausted(); attempt++ {
 		req := llm.Request{
 			System:      in.System,
@@ -200,7 +211,8 @@ func DraftSheet(ctx context.Context, in SheetInput) (Draft, error) {
 		if err != nil {
 			return Draft{}, err
 		}
-		report := Attempt{Number: attempt + 1, Kind: in.Kind, Response: resp}
+		attempts = attempt + 1
+		report := Attempt{Number: attempts, Kind: in.Kind, Response: resp}
 		values, parseErr := in.Parse(resp.Output)
 		if parseErr == nil {
 			report.Outcome = AttemptAccepted
@@ -224,7 +236,7 @@ func DraftSheet(ctx context.Context, in SheetInput) (Draft, error) {
 		}
 		reportAttempt(in.Report, report)
 	}
-	return Draft{}, &OutputRejectedError{Problems: problems}
+	return Draft{}, &OutputRejectedError{Attempts: attempts, Problems: problems}
 }
 
 func callWithTools(ctx context.Context, call ProviderCall, tools *ToolSession, attempt int, req llm.Request, budget *CallBudget) (llm.Response, error) {

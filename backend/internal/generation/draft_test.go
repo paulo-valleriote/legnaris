@@ -109,3 +109,62 @@ func TestDraftSheetStopsWhenTheBudgetIsSpentOnTransport(t *testing.T) {
 	assert.Equal(t, 1, calls)
 	assert.True(t, budget.Exhausted())
 }
+
+func TestDraftSheetRejectionReportsTheAttemptsMade(t *testing.T) {
+	parse := func([]byte) (map[string]any, error) {
+		return nil, &OutputError{Problems: []string{"not valid"}}
+	}
+	cases := []struct {
+		name      string
+		calls     int
+		wantError string
+	}{
+		{name: "Error: one call says 1 attempt", calls: 1, wantError: "output rejected after 1 attempt: not valid"},
+		{name: "Error: three calls say 3 attempts", calls: 3, wantError: "output rejected after 3 attempts: not valid"},
+	}
+	for _, kind := range []plan.SheetKind{plan.KindNPC, plan.KindEnemy} {
+		for _, testCase := range cases {
+			t.Run(string(kind)+" "+testCase.name, func(t *testing.T) {
+				calls := 0
+				budget := NewCallBudget()
+				budget.left = testCase.calls
+				_, err := DraftSheet(context.Background(), SheetInput{
+					Kind:   kind,
+					Parse:  parse,
+					Call:   scriptedCalls([]string{"bad", "bad", "bad"}, &calls),
+					Budget: budget,
+				})
+				require.ErrorIs(t, err, ErrInvalidOutput)
+				assert.EqualError(t, err, testCase.wantError)
+				assert.Equal(t, testCase.calls, calls)
+			})
+		}
+	}
+}
+
+func TestDraftCharacterRejectionReportsTheAttemptsMade(t *testing.T) {
+	cases := []struct {
+		name      string
+		calls     int
+		wantError string
+	}{
+		{name: "Error: one call says 1 attempt", calls: 1, wantError: "output rejected after 1 attempt: "},
+		{name: "Error: three calls say 3 attempts", calls: 3, wantError: "output rejected after 3 attempts: "},
+	}
+	for _, testCase := range cases {
+		t.Run(testCase.name, func(t *testing.T) {
+			calls := 0
+			budget := NewCallBudget()
+			budget.left = testCase.calls
+			_, err := DraftCharacter(context.Background(), CharacterInput{
+				Concept:   "a veteran city guard",
+				Selection: ReadSelection("a veteran city guard", 0),
+				Call:      scriptedCalls([]string{"not json", "not json", "not json"}, &calls),
+				Budget:    budget,
+			})
+			require.ErrorIs(t, err, ErrInvalidOutput)
+			assert.Contains(t, err.Error(), testCase.wantError)
+			assert.Equal(t, testCase.calls, calls)
+		})
+	}
+}

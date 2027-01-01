@@ -42,13 +42,25 @@ Part of [Generation](../generation.md).
 - A failure write with empty metadata (the lease reaper, `FailExpired`) no longer clears the prompt version, catalog version or model already on the document.
 - Tests: `worker_budget_test.go`, `store_fail_fields_test.go`; the character tests `CorrectsIncompleteBuildWithoutRetry`, `DeliversCorrectedBuildOnFirstCall` and `DeliversCorrectedBuildWithoutAskingAgain` replace the repair-call expectations.
 
+### Output metrics and character build results (LGN-630)
+
+Three worker counters, all labelled by response model and prompt version:
+
+- `legnaris_gen_ai_invalid_output_total`: one per rejected reply, for all three kinds. A failed correction counts here too.
+- `legnaris_gen_ai_schema_retry_total`: one per rejected reply that was not the last schema attempt. A failed correction never retries.
+- `legnaris_gen_ai_character_builds_total{result}`: one per 5E Character build that reached a result. `accepted` is delivered as the model chose it, `corrected` is delivered with corrected choices, `correction_failed` ends the job as `invalid_output`. A rejected reply and an assembly error have no result, and NPC and enemy jobs never count. With today's correction rules `correction_failed` is not expected to occur.
+
+The share of corrected characters is `result="corrected"` over the sum of all results.
+
+`mechanical_violations` in the worker log and the eval trace is the count for the build the model chose. `Metadata.MechanicalViolations` is not stored: after a successful correction it holds the count left on the corrected build, and after a failed one the model's count.
+
 ### Eval harness shares the worker's loop (LGN-631)
 
 `geneval` no longer has its own generation loop. `generation.DraftCharacter` (character build) and `generation.DraftSheet` (NPC and enemy) hold the schema-attempt loop, the repair rules and the call budget that the worker uses; `geneval` (`draftCharacter`, `draft`) supplies only the provider transport (`evalDraft.call`, with transport retries spending the same `generation.CallBudget`) and the trace (`evalDraft.record`). Each schema attempt is reported once to the caller as `generation.Attempt`, with its outcome.
 
 - A character build with mechanical violations is corrected on the same provider call and delivered (`AttemptCorrected`). It is no longer sent back to the model, so a violating generation costs one call, as in the worker.
 - Each generation spends at most `MaxProviderCalls` (3) provider requests, transport retries included, for all three kinds.
-- Trace attempts: `success` for an accepted or corrected sheet (`mechanical_violations` is the count of the build the model chose), `repair` for a rejected reply, `failed` for a non-output error, and the final `failed` entry with `output rejected after 3 attempts` when the budget ends. The character tests compare calls and sheet between `draftCharacter` and `DraftCharacter`, the same function the worker calls.
+- Trace attempts: `success` for an accepted or corrected sheet (`mechanical_violations` is the count of the build the model chose), `repair` for a rejected reply, `failed` for a non-output error, and the final `failed` entry with `output rejected after N attempts` when the schema attempts or the budget end. `N` counts schema attempts (replies that were checked) for all three kinds, so a transport retry or a tool round spends a call without adding one. The character tests compare calls and sheet between `draftCharacter` and `DraftCharacter`, the same function the worker calls.
 - The control of a C7 round is `origin/main` built in its own worktree: `evals/generation/c7.sh` copies `run.sh` from the control tree (`run.sh.c7`) and `repetition.sh` builds `geneval` from the tree it runs in, so the control keeps measuring `main`'s own harness and loop. The judge and the report are shared by both passes (they run from the candidate tree).
 
 ### Concept gear in the deterministic build (LGN-641)

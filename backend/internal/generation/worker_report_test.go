@@ -33,6 +33,8 @@ func (o *reportObserver) GenerationInvalidOutput(string, string) {}
 
 func (o *reportObserver) GenerationSchemaRetry(string, string) {}
 
+func (o *reportObserver) GenerationCharacterBuild(string, string, string) {}
+
 func (o *reportObserver) GenerationBreakerState(open bool) {
 	o.states = append(o.states, open)
 }
