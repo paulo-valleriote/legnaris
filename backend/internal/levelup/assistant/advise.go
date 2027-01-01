@@ -29,6 +29,8 @@ const (
 
 var ErrAdviceRejected = fmt.Errorf("%w: level up advice rejected", llm.ErrInvalidOutput)
 
+var errSheetChanged = errors.New("sheet changed while the level up was advised")
+
 type AdviseCommand struct {
 	UserID  string
 	SheetID string
@@ -79,6 +81,17 @@ func (s snapshot) FetchByID(ctx context.Context, id, ownerID string) (*sheet.She
 		return s.stored, nil
 	}
 	return s.Sheets.FetchByID(ctx, id, ownerID)
+}
+
+func (s snapshot) Preview(ctx context.Context, cmd sheet.PartialUpdateSheetCommand) (map[string]any, error) {
+	current, err := s.Sheets.FetchByID(ctx, cmd.SheetID, cmd.OwnerID)
+	if err != nil {
+		return nil, err
+	}
+	if current.Version != s.stored.Version {
+		return nil, errSheetChanged
+	}
+	return s.Sheets.Preview(ctx, cmd)
 }
 
 type conversation struct {
@@ -163,10 +176,14 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 		var trial levelup.Picks
 		var next levelup.Plan
 		if len(problems) == 0 {
-			trial, next, problems = check(stored, picks, pending, answer)
+			trial, next, problems = c.advisor.check(stored, picks, pending, answer)
 		}
 		if len(problems) > 0 {
-			if repaired || c.spend.Calls >= MaxProviderCalls {
+			spent := c.spend.Calls >= MaxProviderCalls
+			if spent && len(reasons) > 0 && !repaired {
+				break
+			}
+			if repaired || spent {
 				return nil, nil, current, fmt.Errorf("%w: %v", ErrAdviceRejected, problems)
 			}
 			repaired = true
@@ -178,8 +195,7 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 			reasons[choice.ID] = answer[choice.ID].Options
 		}
 		pending = slices.DeleteFunc(slices.Clone(current.Choices), func(choice levelup.Choice) bool {
-			_, answered := reasons[choice.ID]
-			return answered
+			return len(picks[choice.ID]) >= choice.Count
 		})
 		if len(pending) == 0 || c.spend.Calls >= MaxProviderCalls {
 			break
@@ -262,7 +278,7 @@ func (c *conversation) count(usage llm.Usage, err error) {
 	c.spend.ReasoningTokens += usage.ReasoningTokens
 	cost, priced := usage.Cost()
 	if !priced {
-		c.unpriced = c.unpriced || err == nil || usage.TotalTokens > 0
+		c.unpriced = c.unpriced || err == nil || errors.Is(err, llm.ErrInvalidOutput) || usage.TotalTokens > 0
 	}
 	if c.unpriced {
 		c.spend.CostUSD = nil

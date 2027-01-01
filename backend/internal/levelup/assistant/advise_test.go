@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -39,6 +40,7 @@ const (
 type advising struct {
 	t        *testing.T
 	stored   *sheet.Sheet
+	reads    *reads
 	sheets   sheet.Service
 	corpus   *rules.Corpus
 	search   rules.Retriever
@@ -67,7 +69,8 @@ func newAdvising(t *testing.T, class string, level int, updates map[string]any) 
 	}
 	stored := &sheet.Sheet{ID: advisedSheet, OwnerID: advisedOwner, TemplateID: levelup.TemplateID, Data: data, Version: 7}
 	repo := mocks.NewMockRepository(t)
-	repo.EXPECT().FetchByID(mock.Anything, advisedSheet).Return(stored, nil).Maybe()
+	read := &reads{first: stored}
+	repo.EXPECT().FetchByID(mock.Anything, advisedSheet).RunAndReturn(read.fetch).Maybe()
 	corpus, err := rules.Load()
 	require.NoError(t, err)
 	passages := map[string]string{}
@@ -75,10 +78,27 @@ func newAdvising(t *testing.T, class string, level int, updates map[string]any) 
 		passages[passage.EntryID] = passage.ID
 	}
 	return &advising{
-		t: t, stored: stored, corpus: corpus, passages: passages,
+		t: t, stored: stored, reads: read, corpus: corpus, passages: passages,
 		sheets: sheet.NewService(repo, nil, registry, logger.NewLogger(slog.LevelError), events.NoOp{}),
 		search: rules.Retriever{Text: rules.NewIndex(corpus.Passages)},
 	}
+}
+
+type reads struct {
+	first, later *sheet.Sheet
+	count        int
+}
+
+func (r *reads) fetch(context.Context, string) (*sheet.Sheet, error) {
+	r.count++
+	if r.later != nil && r.count > 1 {
+		return r.later, nil
+	}
+	return r.first, nil
+}
+
+func (a *advising) saveAfterFirstRead(saved *sheet.Sheet) {
+	a.reads.later, a.reads.count = saved, 0
 }
 
 func (a *advising) advise(client llm.Client, request string) (assistant.Advised, error) {
@@ -104,18 +124,27 @@ type choiceAnswer struct {
 
 func suggest(choices []levelup.Choice) []choiceAnswer {
 	answers := []choiceAnswer{}
+	used := map[string]bool{}
 	for _, choice := range choices {
 		suggested := []string{}
 		if slices.ContainsFunc(choice.Options, func(o levelup.Option) bool { return o.ID == improvement }) {
 			suggested = append(suggested, improvement)
 		}
 		for i := 0; len(suggested) < choice.Count; i++ {
-			suggested = append(suggested, choice.Options[i%len(choice.Options)].ID)
+			id := choice.Options[i%len(choice.Options)].ID
+			if used[id] && i < len(choice.Options) {
+				continue
+			}
+			suggested = append(suggested, id)
 		}
-		answers = append(answers, choiceAnswer{
-			ChoiceID: choice.ID, Suggested: suggested,
-			Options: []assistant.Reason{{OptionID: suggested[0], Text: "It fits."}},
-		})
+		for _, id := range suggested {
+			used[id] = true
+		}
+		reasons := []assistant.Reason{}
+		for _, id := range slices.Compact(slices.Clone(suggested)) {
+			reasons = append(reasons, assistant.Reason{OptionID: id, Text: "It fits."})
+		}
+		answers = append(answers, choiceAnswer{ChoiceID: choice.ID, Suggested: suggested, Options: reasons})
 	}
 	return answers
 }
@@ -258,29 +287,47 @@ func TestAdvisor_SendsNoSheetText(t *testing.T) {
 		"inventory.items.r00000000000000000000000000000004": map[string]any{"name": marker + " locket"},
 	}
 
-	t.Run("Happy path: no request carries a name, a note, free text or a custom record", func(t *testing.T) {
-		a := newAdvising(t, "Cleric", 3, private)
-		a.stored.Name = marker + " hero"
-		_, first, second := a.cleric()
-		client := fake.New(
-			calls(levelup.ToolPlan, levelup.ToolSimulate, levelup.ToolValidate, levelup.ToolSearchRules),
-			answer(t, first),
-			answer(t, second),
-		)
+	typed := maps.Clone(private)
+	typed["identity.subclass"], typed["identity.species"] = marker+" order", marker+" folk"
 
-		_, err := a.advise(client, "heal more")
+	for name, updates := range map[string]map[string]any{
+		"Happy path: no request carries a name, a note, free text or a custom record": private,
+		"Edge: a subclass and species typed by the player are not sent":               typed,
+	} {
+		t.Run(name, func(t *testing.T) {
+			sendsNothingPrivate(t, updates)
+		})
+	}
+}
 
+func sendsNothingPrivate(t *testing.T, updates map[string]any) {
+	t.Helper()
+	a := newAdvising(t, "Cleric", 3, updates)
+	a.stored.Name = marker + " hero"
+	_, first, second := a.cleric()
+	client := fake.New(
+		calls(levelup.ToolPlan, levelup.ToolSimulate, levelup.ToolValidate, levelup.ToolSearchRules),
+		answer(t, first),
+		answer(t, second),
+	)
+
+	_, err := a.advise(client, "heal more")
+
+	require.NoError(t, err)
+	requests := client.Requests()
+	require.Len(t, requests, 3)
+	for _, request := range requests {
+		sent, err := json.Marshal(request)
 		require.NoError(t, err)
-		requests := client.Requests()
-		require.Len(t, requests, 3)
-		for _, request := range requests {
-			sent, err := json.Marshal(request)
-			require.NoError(t, err)
-			assert.NotContains(t, strings.ToLower(string(sent)), marker)
-			assert.NotContains(t, string(sent), advisedSheet)
-			assert.NotContains(t, string(sent), advisedOwner)
-		}
-	})
+		assert.NotContains(t, strings.ToLower(string(sent)), marker)
+		assert.NotContains(t, string(sent), advisedSheet)
+		assert.NotContains(t, string(sent), advisedOwner)
+	}
+	results := requests[1].Messages[2:6]
+	assert.Contains(t, results[0].Content, `"choices"`)
+	assert.Contains(t, results[1].Content, `"values"`)
+	assert.JSONEq(t, `{"error":"incomplete_plan"}`, results[2].Content)
+	assert.Contains(t, results[3].Content, `"passages"`)
 }
 
 func TestAdvisor_Filters(t *testing.T) {
@@ -304,7 +351,7 @@ func TestAdvisor_Filters(t *testing.T) {
 			{OptionID: options[2].ID, Text: "Unknown passage.", PassageID: "spell/nothing"},
 			{OptionID: options[3].ID, Text: "Like the Forgotten Realms."},
 			{OptionID: options[4].ID, Text: "   "},
-			{OptionID: options[3].ID, Text: strings.Repeat("é", 400)},
+			{OptionID: options[3].ID, Text: strings.Repeat("→", 400)},
 			{OptionID: options[5].ID, Text: "A fourth alternative."},
 		}
 
@@ -316,7 +363,7 @@ func TestAdvisor_Filters(t *testing.T) {
 			{OptionID: options[0].ID, Text: "Strong pick.", PassageID: own},
 			{OptionID: options[1].ID, Text: "Wrong passage."},
 			{OptionID: options[2].ID, Text: "Unknown passage."},
-			{OptionID: options[3].ID, Text: strings.Repeat("é", 300)},
+			{OptionID: options[3].ID, Text: strings.Repeat("→", 300)},
 		}, got.Options)
 	})
 }
@@ -337,6 +384,14 @@ func TestAdvisor_Repairs(t *testing.T) {
 		}},
 		{"Error: the wrong number of suggestions", func(t *testing.T, first []choiceAnswer) fake.Step {
 			return answer(t, edit(first, func(c *choiceAnswer) { c.Suggested = nil }))
+		}},
+		{"Error: a suggestion with no reason", func(t *testing.T, first []choiceAnswer) fake.Step {
+			return answer(t, edit(first, func(c *choiceAnswer) { c.Options = nil }))
+		}},
+		{"Error: a suggestion whose reason names product identity", func(t *testing.T, first []choiceAnswer) fake.Step {
+			return answer(t, edit(first, func(c *choiceAnswer) {
+				c.Options = []assistant.Reason{{OptionID: c.Suggested[0], Text: "Like the Forgotten Realms."}}
+			}))
 		}},
 		{"Error: a choice left out", func(t *testing.T, first []choiceAnswer) fake.Step {
 			return answer(t, first[1:])
@@ -391,6 +446,47 @@ func TestAdvisor_Budget(t *testing.T) {
 		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
 	})
 
+	t.Run("Edge: a refused answer for the opened choices with no call left keeps the first ones", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
+		second[0].Suggested = []string{"invented"}
+		client := fake.New(search, search, answer(t, first), answer(t, second))
+
+		advised, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		assert.Len(t, advised.Result.Advice, len(first))
+		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
+	})
+
+	t.Run("Happy path: a choice whose count grows with the picks is asked again", func(t *testing.T) {
+		a := newAdvising(t, "Wizard", 4, map[string]any{
+			"identity.subclass":                             "Evoker",
+			"spells.list.r00000000000000000000000000000001": map[string]any{"name": "Magic Missile", "level": 1},
+		})
+		first, _ := a.rounds()
+		at := slices.IndexFunc(first, func(c choiceAnswer) bool { return c.ChoiceID == "prepared_spells" })
+		require.GreaterOrEqual(t, at, 0)
+		require.Len(t, first[at].Suggested, 1)
+		var grown []levelup.Choice
+		var opened []levelup.Choice
+		for _, choice := range a.plan(picksOf(first)).Choices {
+			index := slices.IndexFunc(first, func(c choiceAnswer) bool { return c.ChoiceID == choice.ID })
+			switch {
+			case index < 0:
+				opened = append(opened, choice)
+			case len(first[index].Suggested) < choice.Count:
+				grown = append(grown, choice)
+			}
+		}
+		require.Len(t, grown, 1)
+		second := suggest(append(grown, opened...))
+
+		advised, err := a.advise(fake.New(answer(t, first), answer(t, second)), "")
+
+		require.NoError(t, err)
+		assert.Len(t, choiceNamed(t, advised.Result.Advice, "prepared_spells").Suggested, 2)
+	})
+
 	t.Run("Error: tool calls cannot spend past the limit", func(t *testing.T) {
 		a := newAdvising(t, "Cleric", 3, life)
 		client := fake.New(search, search, search, search, search)
@@ -429,6 +525,30 @@ func TestAdvisor_Errors(t *testing.T) {
 		assert.Equal(t, 2, advised.Spend.Calls)
 		assert.Equal(t, 10, advised.Spend.TotalTokens)
 		require.NotNil(t, advised.Spend.CostUSD)
+	})
+
+	t.Run("Edge: output the provider rejects has an unknown cost", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		rejected := fake.Step{Err: llm.ErrInvalidOutput}
+
+		advised, err := a.advise(fake.New(rejected, answer(t, first), answer(t, second)), "")
+
+		require.NoError(t, err)
+		assert.Nil(t, advised.Spend.CostUSD)
+	})
+
+	t.Run("Edge: a sheet saved during the job gives no simulated numbers", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		client := fake.New(calls(levelup.ToolSimulate), answer(t, first), answer(t, second))
+		saved := *a.stored
+		saved.Version++
+		a.saveAfterFirstRead(&saved)
+
+		advised, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		assert.Equal(t, 7, advised.SheetVersion)
+		assert.JSONEq(t, `{"error":"unavailable"}`, client.Requests()[1].Messages[2].Content)
 	})
 
 	t.Run("Error: a sheet that cannot level up is refused before any call", func(t *testing.T) {
