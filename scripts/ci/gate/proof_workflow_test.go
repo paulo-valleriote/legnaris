@@ -91,6 +91,15 @@ func TestProofWorkflow(t *testing.T) {
 			}
 			assert.True(t, report)
 		}},
+		{name: "Edge: a failed web run cannot fail the job", check: func(t *testing.T) {
+			var web bool
+			for _, step := range doc.Jobs["prove"].Steps {
+				if step.ID == "web" {
+					web = step.ContinueOnError
+				}
+			}
+			assert.True(t, web)
+		}},
 		{name: "Edge: the code gate waits for the proof", check: func(t *testing.T) {
 			ci := readWorkflow(t, ciFile)
 			assert.Contains(t, strs(ci.Jobs["gate"].Needs), "proof")

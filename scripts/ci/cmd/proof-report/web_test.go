@@ -229,6 +229,7 @@ func TestRunInstallsNothingForADeletedWebTest(t *testing.T) {
 	data, err := os.ReadFile(verdict)
 	require.NoError(t, err)
 	assert.Equal(t, "blocked=false\n", string(data))
+	assert.Contains(t, stdout.String(), "web changes: no new or changed web test.")
 }
 
 func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
@@ -242,6 +243,9 @@ func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
 		reported = reported || s.ID == "report"
 	}
 	require.True(t, reported)
+	web := stepByID(t, "web")
+	assert.Contains(t, web.Run, `./scripts/ci/cmd/proof-report -web -base "origin/$BASE_REF" > "$RUNNER_TEMP/web.md"`)
+	assert.Equal(t, "steps.install.outcome == 'success' && steps.report.outputs.web == 'true'", web.If)
 }
 
 func TestWorkflowPublishesTheReport(t *testing.T) {

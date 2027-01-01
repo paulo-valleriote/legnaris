@@ -79,6 +79,7 @@ jobs:
         working-directory: web
         run: npm ci
       - name: Run the changed web tests on the base and on the branch
+        id: web
         if: steps.install.outcome == 'success' && steps.report.outputs.web == 'true'
         continue-on-error: true
         timeout-minutes: 10
