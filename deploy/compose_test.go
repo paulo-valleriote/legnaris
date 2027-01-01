@@ -520,6 +520,26 @@ func TestWorkerEnvironmentIsSeparatedFromTheApp(t *testing.T) {
 	})
 }
 
+func TestLevelUpConfigurationReachesTheAPI(t *testing.T) {
+	doc := readCompose(t)
+	app := doc.Services["app"]
+	require.NotNil(t, app.Environment)
+
+	t.Run("Happy path: the app receives the switch, off by default, and the cap", func(t *testing.T) {
+		assert.Equal(t, "${LEVEL_UP_ENABLED:-false}", app.Environment["LEVEL_UP_ENABLED"])
+		assert.Equal(t, "${LEVEL_UP_DAILY_CAP:-100}", app.Environment["LEVEL_UP_DAILY_CAP"])
+	})
+
+	t.Run("Edge: .env.example documents both as optional, so an older deploy env still passes", func(t *testing.T) {
+		raw, err := os.ReadFile(envExampleFile)
+		require.NoError(t, err)
+		for _, key := range []string{"LEVEL_UP_ENABLED", "LEVEL_UP_DAILY_CAP"} {
+			assert.Containsf(t, string(raw), "\n# "+key+"=", "%s must be documented as optional", key)
+			assert.NotContainsf(t, string(raw), "\n"+key+"=", "%s must not be required", key)
+		}
+	})
+}
+
 func TestGenerationConfigurationReachesEachProcess(t *testing.T) {
 	doc := readCompose(t)
 	app := doc.Services["app"]

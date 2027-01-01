@@ -62,6 +62,13 @@ type GenerationModule struct {
 	ReadLimiter   ratelimit.Allower
 }
 
+type LevelUpModule struct {
+	Controller     *LevelUpController
+	Service        *assistant.Service
+	CreateLimiter  ratelimit.Allower
+	PreviewLimiter ratelimit.Allower
+}
+
 type moduleOptions struct {
 	generationPublisher generation.Publisher
 	capObserver         generation.CapObserver
@@ -132,6 +139,7 @@ type Modules struct {
 	LLMConsent     LLMConsentModule
 	Auth           AuthModule
 	Generation     GenerationModule
+	LevelUp        LevelUpModule
 	Billing        BillingModule
 	Realtime       RealtimeModule
 	Chat           ChatModule
@@ -301,6 +309,16 @@ func NewModules(
 		Tx:        db.NewTransactor(database.Client, nil),
 		Logger:    log,
 	})
+	levelUpService := assistant.NewService(assistant.Config{
+		Enabled:  cfg.Variables.LevelUpEnabled,
+		DailyCap: cfg.Variables.LevelUpDailyCap,
+	}, assistant.Deps{
+		Store:   assistant.NewMongoStore(mdb),
+		Sheets:  sheetService,
+		Plans:   user.NewPlanSource(userRepository),
+		Consent: llmConsentService,
+		Tx:      db.NewTransactor(database.Client, nil),
+	}, time.Now)
 	billingProvider, err := newBillingProvider(cfg.Variables)
 	if err != nil {
 		return nil, fmt.Errorf("build billing provider: %w", err)
@@ -322,6 +340,8 @@ func NewModules(
 	userLimiter := limiter("user", cfg.Variables.UserRateLimitAttempts, cfg.Variables.UserRateLimitWindow)
 	generationCreateLimiter := limiter("generation_create", cfg.Variables.GenerationCreateRateLimitAttempts, cfg.Variables.GenerationCreateRateLimitWindow)
 	generationReadLimiter := limiter("generation_read", cfg.Variables.GenerationReadRateLimitAttempts, cfg.Variables.GenerationReadRateLimitWindow)
+	levelUpCreateLimiter := limiter("level_up_create", levelUpCreatePerMinute, time.Minute)
+	levelUpPreviewLimiter := limiter("level_up_preview", levelUpPreviewPerMinute, time.Minute)
 	publicLimiter := limiter("public", cfg.Variables.CSPReportRateLimitAttempts, cfg.Variables.CSPReportRateLimitWindow)
 	registerIPLimiter := limiter("register_ip", cfg.Variables.RegisterIPRateLimitAttempts, cfg.Variables.RegisterIPRateLimitWindow)
 	registerEmailLimiter := limiter("register_email", cfg.Variables.RegisterEmailRateLimitAttempts, cfg.Variables.RegisterEmailRateLimitWindow)
@@ -430,6 +450,12 @@ func NewModules(
 			Service:       generationService,
 			CreateLimiter: generationCreateLimiter,
 			ReadLimiter:   generationReadLimiter,
+		},
+		LevelUp: LevelUpModule{
+			Controller:     NewLevelUpController(levelUpService),
+			Service:        levelUpService,
+			CreateLimiter:  levelUpCreateLimiter,
+			PreviewLimiter: levelUpPreviewLimiter,
 		},
 		Billing: BillingModule{
 			Controller: NewBillingController(billingService).
