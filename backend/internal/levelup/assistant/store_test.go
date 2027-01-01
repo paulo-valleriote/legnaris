@@ -318,3 +318,22 @@ func TestMongoStoreDailyUsage(t *testing.T) {
 		require.ErrorIs(t, store.DeleteDaily(cancelled, player, today), context.Canceled)
 	})
 }
+
+func TestMongoStoreResultRoundTrip(t *testing.T) {
+	ctx := context.Background()
+	store := newStore(t)
+	job := queued(jobA, player)
+	job.Status, job.Step, job.ErrorCode, job.ActiveUserID = assistant.StatusSucceeded, assistant.StepChecking, "SOME_CODE", ""
+	job.Result = &assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{{
+		ChoiceID: "skills", Suggested: []string{"athletics"},
+		Options: []assistant.Reason{{OptionID: "athletics", Text: "because", PassageID: "p1"}},
+	}}}
+	require.NoError(t, store.Insert(ctx, job))
+
+	stored, err := store.FindOwned(ctx, player, jobA)
+
+	require.NoError(t, err)
+	assert.Equal(t, job.Step, stored.Step)
+	assert.Equal(t, job.ErrorCode, stored.ErrorCode)
+	assert.Equal(t, job.Result, stored.Result)
+}

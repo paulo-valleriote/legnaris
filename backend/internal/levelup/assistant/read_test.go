@@ -112,6 +112,8 @@ func TestService_FetchRevalidates(t *testing.T) {
 		s.Data["skills"] = map[string]any{"athletics": map[string]any{"rank": 1}}
 	}
 
+	asWarlock := func(s *sheet.Sheet) { s.Data["identity"].(map[string]any)["class"] = "Warlock" }
+
 	tests := []struct {
 		name      string
 		level     int
@@ -132,12 +134,17 @@ func TestService_FetchRevalidates(t *testing.T) {
 		{name: "Happy path: a choice opened by a pick is advised even when stored first", level: 3, result: atFour,
 			suggested: map[string][]string{"feat": {"ability_score_improvement"}, "ability_increase": {"strength", "strength"}},
 			reasons:   map[string]int{"feat": 2, "ability_increase": 1}},
+		{name: "Happy path: suggestions of one choice that depend on each other are all kept", level: 4, change: asWarlock,
+			result: assistant.Result{Class: "Warlock", From: 4, Advice: []assistant.Advice{
+				advice("eldritch_invocations", []string{"thirsting_blade", "pact_of_the_blade"}, "thirsting_blade", "pact_of_the_blade")}},
+			suggested: map[string][]string{"eldritch_invocations": {"pact_of_the_blade", "thirsting_blade"}},
+			reasons:   map[string]int{"eldritch_invocations": 2}},
 		{name: "Edge: a choice that no longer exists makes the plan stale", level: 2, stale: true,
 			result:    assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{advice("gone", []string{"x"}, "x")}},
 			suggested: map[string][]string{}, reasons: map[string]int{}},
-		{name: "Edge: a pick the rules now refuse is cleared", level: 2, stale: true,
+		{name: "Edge: picks beyond the count are dropped", level: 2, stale: true,
 			result:    assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{advice("skills", []string{"athletics", "nature"}, "athletics")}},
-			suggested: map[string][]string{"skills": {}}, reasons: map[string]int{"skills": 1}},
+			suggested: map[string][]string{"skills": {"athletics"}}, reasons: map[string]int{"skills": 1}},
 		{name: "Edge: a changed level makes the whole result stale", level: 3, result: atThree, stale: true, whole: true},
 		{name: "Edge: a changed class makes the whole result stale", level: 2, result: atThree, stale: true, whole: true,
 			change: func(s *sheet.Sheet) { s.Data["identity"].(map[string]any)["class"] = "Fighter" }},
