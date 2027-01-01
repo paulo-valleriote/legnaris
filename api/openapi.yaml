@@ -4136,6 +4136,178 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /sheets/{id}/level-up:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: Ask for a level-up plan of an owned sheet on a paid account
+      operationId: createLevelUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LevelUpCreateRequest"
+      responses:
+        "200":
+          description: The level has no choice; the plan comes from code and nothing is queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/LevelUpPlanned"
+        "202":
+          description: Level-up job queued
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/LevelUpQueued"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "409":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited or daily limit reached
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Feature off or at capacity
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+  /sheets/{id}/level-up/preview:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    post:
+      tags: [sheets]
+      summary: Preview a level-up with picked options without saving
+      operationId: previewLevelUp
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LevelUpPreviewRequest"
+      responses:
+        "200":
+          description: Plan and recalculated fields
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/LevelUpSimulation"
+        "400":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited or daily limit reached
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Feature off or at capacity
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /sheets/{id}/resets/{actionId}:
     parameters:
       - name: id
@@ -5144,6 +5316,73 @@ components:
           items:
             $ref: "#/components/schemas/ChatMessage"
         has_more: {type: boolean}
+    LevelUpCreateRequest:
+      type: object
+      required: [locale]
+      properties:
+        locale: {type: string, enum: [en, pt-BR]}
+        request: {type: string, maxLength: 500, description: Optional wish for the level. Control characters are removed and spaces collapsed.}
+    LevelUpPreviewRequest:
+      type: object
+      properties:
+        picks: {type: object, additionalProperties: {type: array, items: {type: string}}, description: Option ids picked for each choice id.}
+    LevelUpQueued:
+      type: object
+      required: [id]
+      properties:
+        id: {type: string}
+    LevelUpPlanned:
+      type: object
+      required: [plan]
+      properties:
+        plan:
+          $ref: "#/components/schemas/LevelUpPlan"
+    LevelUpSimulation:
+      type: object
+      required: [plan, derived]
+      properties:
+        plan:
+          $ref: "#/components/schemas/LevelUpPlan"
+        derived:
+          $ref: "#/components/schemas/SheetEffects"
+    LevelUpPlan:
+      type: object
+      required: [class, from, to, gains, choices, changes]
+      properties:
+        class: {type: string}
+        from: {type: integer}
+        to: {type: integer}
+        gains:
+          type: array
+          items:
+            type: object
+            required: [kind]
+            properties:
+              kind: {type: string}
+              name: {type: string}
+              from: {type: integer}
+              to: {type: integer}
+              value: {type: string}
+        choices:
+          type: array
+          items:
+            type: object
+            required: [id, count, options]
+            properties:
+              id: {type: string}
+              count: {type: integer}
+              repeat: {type: boolean}
+              options:
+                type: array
+                items:
+                  type: object
+                  required: [id, name]
+                  properties:
+                    id: {type: string}
+                    name: {type: string}
+        manual: {type: array, items: {type: string}}
+        unsupported: {type: array, items: {type: string}}
+        changes: {type: object, additionalProperties: true}
     GenerationCreated:
       type: object
       required: [id]

@@ -60,6 +60,7 @@ func NewRouter(deps env.Env, modules *Modules, httpMetrics *metrics.Metrics) *ec
 	versions.register("/sheets", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
 		modules.Sheet.Controller.RegisterRoutes(group)
 		modules.Campaign.Controller.RegisterSheetRoutes(group)
+		modules.LevelUp.Controller.RegisterRoutes(group, modules.LevelUp.CreateLimiter, modules.LevelUp.PreviewLimiter)
 	})
 
 	versions.register("/campaigns", []echo.MiddlewareFunc{requireAuth, requireActive, limitUser}, func(group *echo.Group) {
