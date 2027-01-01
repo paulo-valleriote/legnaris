@@ -1,5 +1,5 @@
-# Says whether each new or changed Go test fails on the base and passes on the
-# branch, and fails when one passes without the change. ci.yml calls it, so the
+# Says whether each new or changed Go or Vitest test fails on the base and passes
+# on the branch, and fails when a Go one passes without the change. ci.yml calls it, so the
 # verdict feeds `gate`. `prove` runs pull request code with read access;
 # `comment` holds the only write permission; neither it nor `verdict` checks out
 # anything. The `no-tests:refactor` label lifts the block: add it, then re-run
@@ -15,11 +15,11 @@ jobs:
   prove:
     name: new tests prove the change
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 50
     permissions:
       contents: read
     outputs:
-      report: ${{ steps.report.outputs.body }}
+      report: ${{ steps.body.outputs.body }}
       blocked: ${{ steps.report.outputs.blocked }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -47,6 +47,44 @@ jobs:
           DATABASE_CONNECT_TIMEOUT: 15s
         run: |
           go run ./scripts/ci/cmd/proof-report -base "origin/$BASE_REF" -verdict "$GITHUB_OUTPUT" > "$RUNNER_TEMP/proof.md"
+      # The web tests are report only: their steps run after the Go verdict is
+      # out, never fail the job and never pass `-verdict`.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        id: node
+        if: steps.report.outputs.web == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the web dependencies
+        id: install
+        if: steps.node.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 5
+        working-directory: web
+        run: npm ci
+      - name: Run the changed web tests on the base and on the branch
+        if: steps.install.outcome == 'success'
+        continue-on-error: true
+        timeout-minutes: 10
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: go run ./scripts/ci/cmd/proof-report -web -base "origin/$BASE_REF" > "$RUNNER_TEMP/web.md"
+      - name: Publish the report
+        id: body
+        if: steps.report.outcome == 'success'
+        env:
+          WEB: ${{ steps.report.outputs.web }}
+        run: |
+          if [[ "$WEB" == "true" ]]; then
+            if [[ -s "$RUNNER_TEMP/web.md" ]]; then
+              cat "$RUNNER_TEMP/web.md" >> "$RUNNER_TEMP/proof.md"
+            else
+              printf '\n**Not covered:** the web tests did not run; see the prove job. They never block the merge.\n' >> "$RUNNER_TEMP/proof.md"
+            fi
+          fi
           cat "$RUNNER_TEMP/proof.md" >> "$GITHUB_STEP_SUMMARY"
           delimiter="proof-$(openssl rand -hex 16)"
           {

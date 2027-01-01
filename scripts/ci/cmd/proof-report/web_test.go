@@ -12,6 +12,7 @@ import (
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
+	"gopkg.in/yaml.v3"
 
 	"legnaris/scripts/ci/proof"
 )
@@ -157,7 +158,7 @@ func TestRunWebIsReportOnly(t *testing.T) {
 	}
 }
 
-func TestRunIgnoresWebTests(t *testing.T) {
+func TestRunAsksForTheWebRunOnlyWithAWebTest(t *testing.T) {
 	repo := webRepo(t, map[string]string{})
 	commit(t, repo, map[string]string{"web/src/test/a.test.ts": "x\n"})
 	verdict := filepath.Join(t.TempDir(), "verdict")
@@ -168,7 +169,48 @@ func TestRunIgnoresWebTests(t *testing.T) {
 	require.Zero(t, code, stderr.String())
 	data, err := os.ReadFile(verdict)
 	require.NoError(t, err)
-	assert.Equal(t, "blocked=false\n", string(data))
-	assert.Contains(t, stdout.String(), "web changes: only Go tests are run.")
-	assert.NotContains(t, stdout.String(), "report only")
+	assert.Equal(t, "blocked=false\nweb=true\n", string(data))
+	assert.NotContains(t, stdout.String(), "web changes")
+}
+
+func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
+	type step struct {
+		ID       string `yaml:"id"`
+		Continue bool   `yaml:"continue-on-error"`
+		Run      string `yaml:"run"`
+	}
+	var workflow struct {
+		Jobs map[string]struct {
+			Steps []step `yaml:"steps"`
+		} `yaml:"jobs"`
+	}
+	source, err := os.ReadFile("../../../../.github/workflows/proof.yml")
+	require.NoError(t, err)
+	require.NoError(t, yaml.Unmarshal(source, &workflow))
+	var publish string
+	reported := false
+	for _, s := range workflow.Jobs["prove"].Steps {
+		switch {
+		case s.ID == "report":
+			reported = true
+		case s.ID == "body":
+			publish = s.Run
+		case reported:
+			assert.True(t, s.Continue, "a web step may not fail the job")
+			assert.NotContains(t, s.Run, "-verdict")
+		}
+	}
+	require.NotEmpty(t, publish)
+
+	temp := t.TempDir()
+	require.NoError(t, os.WriteFile(filepath.Join(temp, "proof.md"), []byte("## Test proof\n"), 0o600))
+	output := filepath.Join(temp, "output")
+	cmd := exec.CommandContext(context.Background(), "bash", "-eo", "pipefail", "-c", publish)
+	cmd.Env = append(os.Environ(), "WEB=true", "RUNNER_TEMP="+temp, "GITHUB_OUTPUT="+output, "GITHUB_STEP_SUMMARY="+filepath.Join(temp, "summary"))
+	combined, err := cmd.CombinedOutput()
+	require.NoError(t, err, string(combined))
+	body, err := os.ReadFile(output)
+	require.NoError(t, err)
+	assert.Contains(t, string(body), "## Test proof")
+	assert.Contains(t, string(body), "the web tests did not run")
 }

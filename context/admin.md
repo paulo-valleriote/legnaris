@@ -183,4 +183,7 @@ race job raises the ping, server-selection and connect timeouts, so a transient 
 runner fails explicitly instead of a flaky package. It and the no-service job pass `-timeout 20m` to `go test`
 because the generation suites can exceed the ten-minute package default on a loaded runner.
 
-- In `proof.yml`, a new symbol makes its package's tests `inconclusive`, which pass, and web tests are not run.
+- In `proof.yml`, a new symbol makes its package's tests `inconclusive`, which pass.
+- The web half of `proof.yml` (Vitest tests under `web/src/test/`) is report only and never blocks. The base runs
+  with the branch's `node_modules`, and a change to a table declared outside the test or to a shared helper does
+  not mark a test as changed. Playwright tests are not run.
