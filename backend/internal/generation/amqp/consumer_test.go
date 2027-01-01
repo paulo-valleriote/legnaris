@@ -157,3 +157,12 @@ func TestConstructorsKeepTheirTopology(t *testing.T) {
 		})
 	}
 }
+
+func TestNewLevelUp(t *testing.T) {
+	t.Run("Happy path: the level-up publisher ignores any other topology", func(t *testing.T) {
+		publisher := NewLevelUp(Config{Topology: GenerationTopology()})
+
+		assert.Equal(t, QueueLevelUp, publisher.topology.Queue)
+		assert.Equal(t, QueueLevelUp, publisher.topology.Exchange)
+	})
+}

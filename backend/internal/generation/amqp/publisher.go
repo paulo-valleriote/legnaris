@@ -92,6 +92,11 @@ func New(cfg Config) *Publisher {
 	return &Publisher{url: cfg.URL, confirmTimeout: timeout, topology: cfg.Topology.orGeneration(), dial: defaultDialer}
 }
 
+func NewLevelUp(cfg Config) *Publisher {
+	cfg.Topology = LevelUpTopology()
+	return New(cfg)
+}
+
 func (p *Publisher) Publish(ctx context.Context, msg generation.Message) error {
 	body, err := json.Marshal(msg)
 	if err != nil {

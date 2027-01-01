@@ -131,7 +131,7 @@ func run(ctx context.Context, log logger.StructuredLogger, cfg env.Env) error {
 	generationPublisher := generationamqp.New(generationamqp.Config{URL: cfg.Variables.RabbitMQURL})
 	defer closePublisher(ctx, log, generationPublisher, "error while closing the generation publisher")
 
-	levelUpPublisher := generationamqp.New(generationamqp.Config{URL: cfg.Variables.RabbitMQURL, Topology: generationamqp.LevelUpTopology()})
+	levelUpPublisher := generationamqp.NewLevelUp(generationamqp.Config{URL: cfg.Variables.RabbitMQURL})
 	defer closePublisher(ctx, log, levelUpPublisher, "error while closing the level up publisher")
 
 	modules, err := app.NewModules(database, registry, cfg, httpMetrics, httpMetrics, eventPublisher,

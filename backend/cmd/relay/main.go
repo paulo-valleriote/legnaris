@@ -433,11 +433,9 @@ func defaultDependencies() dependencies {
 			if !ok {
 				return levelUpSweep{}, fmt.Errorf("unexpected database handle type %T", database)
 			}
-			publisher := generationamqp.New(generationamqp.Config{
+			publisher := generationamqp.NewLevelUp(generationamqp.Config{
 				URL:            cfg.Variables.RabbitMQURL,
-				ConfirmTimeout: cfg.Variables.EmailRelayConfirmTimeout,
-				Topology:       generationamqp.LevelUpTopology(),
-			})
+				ConfirmTimeout: cfg.Variables.EmailRelayConfirmTimeout})
 			return levelUpSweep{
 				deps: assistant.SweepDeps{
 					Store:     assistant.NewMongoStore(mongo.Client.Database(cfg.Variables.DatabaseName)),

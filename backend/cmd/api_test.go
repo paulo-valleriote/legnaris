@@ -3,7 +3,6 @@ package main
 import (
 	"context"
 	"errors"
-	"log/slog"
 	"net"
 	"net/http"
 	"sync"
@@ -221,6 +220,15 @@ func TestServe(t *testing.T) {
 	})
 }
 
+type errorRecorder struct {
+	logger.StructuredLogger
+	messages []string
+}
+
+func (r *errorRecorder) Error(_ context.Context, msg string, _ ...logger.Attribute) {
+	r.messages = append(r.messages, msg)
+}
+
 type fakeCloser struct {
 	closed int
 	err    error
@@ -233,18 +241,22 @@ func (f *fakeCloser) Close() error {
 
 func TestClosePublisher(t *testing.T) {
 	for _, tc := range []struct {
-		name string
-		err  error
+		name   string
+		err    error
+		logged []string
 	}{
 		{name: "Happy path: the publisher is closed once"},
-		{name: "Error: a close failure is logged, not returned", err: errors.New("down")},
+		{name: "Error: a close failure is logged, not returned", err: errors.New("down"), logged: []string{"close"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			publisher := &fakeCloser{err: tc.err}
 
-			closePublisher(context.Background(), logger.NewLogger(slog.LevelError), publisher, "close")
+			log := &errorRecorder{}
+
+			closePublisher(context.Background(), log, publisher, "close")
 
 			assert.Equal(t, 1, publisher.closed)
+			assert.Equal(t, tc.logged, log.messages)
 		})
 	}
 }
