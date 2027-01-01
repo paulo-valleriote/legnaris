@@ -28,9 +28,9 @@ func main() {
 }
 
 func run(ctx context.Context, repo, base, verdict string, stdout, stderr io.Writer) int {
-	results, notes, err := build(ctx, repo, base)
+	results, notes, web, err := build(ctx, repo, base)
 	if err == nil && verdict != "" {
-		err = writeVerdict(verdict, proof.Blocks(results))
+		err = writeVerdict(verdict, proof.Blocks(results), web)
 	}
 	if err != nil {
 		_, _ = fmt.Fprintln(stderr, "proof-report:", err)
@@ -40,12 +40,15 @@ func run(ctx context.Context, repo, base, verdict string, stdout, stderr io.Writ
 	return 0
 }
 
-func writeVerdict(file string, blocked bool) error {
+func writeVerdict(file string, blocked, web bool) error {
 	out, err := os.OpenFile(file, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o600)
 	if err != nil {
 		return err
 	}
 	_, err = fmt.Fprintf(out, "blocked=%t\n", blocked)
+	if err == nil && web {
+		_, err = io.WriteString(out, "web=true\n")
+	}
 	return errors.Join(err, out.Close())
 }
 
@@ -88,20 +91,20 @@ func prepare(ctx context.Context, repo, base string) (trees, error) {
 	return t, err
 }
 
-func build(ctx context.Context, repo, base string) ([]proof.Result, []string, error) {
+func build(ctx context.Context, repo, base string) ([]proof.Result, []string, bool, error) {
 	t, err := prepare(ctx, repo, base)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 	defer t.remove()
 	baseDir, headDir, changes := t.base, t.head, t.changes
 
 	tests, err := changedTests(baseDir, headDir, changes)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 	if err := overlay(baseDir, headDir, changes, isTestInput); err != nil {
-		return nil, nil, err
+		return nil, nil, false, err
 	}
 
 	var results []proof.Result
@@ -114,7 +117,7 @@ func build(ctx context.Context, repo, base string) ([]proof.Result, []string, er
 			results = append(results, proof.Result{Package: dir, Test: name, Base: before[name], Head: after[name]})
 		}
 	}
-	return results, uncovered(changes), nil
+	return results, uncovered(changes), slices.ContainsFunc(changes, isChangedWebTest), nil
 }
 
 func git(ctx context.Context, dir string, args ...string) ([]byte, error) {
@@ -258,9 +261,12 @@ func rerunMissing(ctx context.Context, root, dir string, outcomes map[string]pro
 }
 
 func uncovered(changes []change) []string {
+	if slices.ContainsFunc(changes, isChangedWebTest) {
+		return nil
+	}
 	for _, c := range changes {
 		if strings.HasPrefix(c.path, "web/src/") {
-			return []string{"web changes: only Go tests are run."}
+			return []string{"web changes: no new or changed web test."}
 		}
 	}
 	return nil
