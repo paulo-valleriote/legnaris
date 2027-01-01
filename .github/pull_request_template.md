@@ -12,7 +12,12 @@
 
 ## Review
 
-<!-- The reviewer agent's result: rounds, what was fixed, what is left open. -->
+<!-- The reviewer agent's result: rounds, what was fixed, what is left open.
+The check fails when anything but a document changes after the reviewed commit. -->
+
+- **Author model:**
+- **Reviewer model:**
+- **Reviewed commit:**
 
 ## Risk
 
