@@ -2,7 +2,7 @@
 # apart from the code suites in ci.yml so that editing them re-runs only these
 # cheap jobs. The ruleset on `main` must require `policy-gate` (here) and `gate`
 # (ci.yml). `policy-gate` always runs and passes only when every job passed;
-# `dependabot[bot]` alone may skip the context and title jobs. As in ci.yml, the
+# `dependabot[bot]` alone may skip the context, title and review jobs. As in ci.yml, the
 # required name is reported only for a pull request into `main`.
 name: PR policy
 
@@ -79,9 +79,27 @@ jobs:
           git fetch --no-tags origin "+refs/heads/$BASE_REF:refs/remotes/origin/$BASE_REF"
           git diff --name-only --diff-filter=ACMR "origin/$BASE_REF...HEAD" | go run ./scripts/ci/cmd/tests-required
 
+  review-covers-head:
+    name: review covers the last commit
+    if: github.event.pull_request.user.login != 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+      - name: Only documents changed after the reviewed commit
+        env:
+          BASE_REF: ${{ github.base_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: go run ./scripts/ci/cmd/review-check
+
   policy-gate:
     name: ${{ github.base_ref == 'main' && 'policy-gate' || 'policy-gate (stacked)' }}
-    needs: [context-docs, pr-title, tests-required]
+    needs: [context-docs, pr-title, tests-required, review-covers-head]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -92,5 +110,5 @@ jobs:
       - name: Every policy check passed
         env:
           NEEDS: ${{ toJSON(needs) }}
-          SKIPPABLE: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'context-docs pr-title' || '' }}
+          SKIPPABLE: ${{ github.event.pull_request.user.login == 'dependabot[bot]' && 'context-docs pr-title review-covers-head' || '' }}
         run: go run ./scripts/ci/cmd/gate-check

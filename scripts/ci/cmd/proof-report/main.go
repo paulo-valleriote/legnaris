@@ -19,7 +19,11 @@ import (
 func main() {
 	base := flag.String("base", "origin/main", "ref the branch is compared with")
 	verdict := flag.String("verdict", "", "file that receives blocked=true or blocked=false")
+	web := flag.Bool("web", false, "report the web tests; never writes a verdict")
 	flag.Parse()
+	if *web {
+		os.Exit(runWeb(context.Background(), ".", *base, nodeTools("web"), os.Stdout, os.Stderr))
+	}
 	os.Exit(run(context.Background(), ".", *base, *verdict, os.Stdout, os.Stderr))
 }
 
@@ -50,39 +54,53 @@ type change struct {
 	path    string
 }
 
-func build(ctx context.Context, repo, base string) ([]proof.Result, []string, error) {
-	root, err := filepath.Abs(repo)
-	if err != nil {
-		return nil, nil, err
+type trees struct {
+	root, work, base, head string
+	changes                []change
+}
+
+func (t trees) remove() { _ = os.RemoveAll(t.work) }
+
+func prepare(ctx context.Context, repo, base string) (trees, error) {
+	var t trees
+	var err error
+	if t.root, err = filepath.Abs(repo); err != nil {
+		return t, err
 	}
-	mergeBase, err := git(ctx, root, "merge-base", base, "HEAD")
+	mergeBase, err := git(ctx, t.root, "merge-base", base, "HEAD")
 	if err != nil {
-		return nil, nil, err
+		return t, err
 	}
 	commit := strings.TrimSpace(string(mergeBase))
-	changes, err := diff(ctx, root, commit)
-	if err != nil {
-		return nil, nil, err
+	if t.changes, err = diff(ctx, t.root, commit); err != nil {
+		return t, err
 	}
+	if t.work, err = os.MkdirTemp("", "proof-"); err != nil {
+		return t, err
+	}
+	t.base, t.head = filepath.Join(t.work, "base"), filepath.Join(t.work, "head")
+	if err = checkout(ctx, t.root, t.base, commit); err == nil {
+		err = checkout(ctx, t.root, t.head, "HEAD")
+	}
+	if err != nil {
+		t.remove()
+	}
+	return t, err
+}
 
-	work, err := os.MkdirTemp("", "proof-")
+func build(ctx context.Context, repo, base string) ([]proof.Result, []string, error) {
+	t, err := prepare(ctx, repo, base)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer func() { _ = os.RemoveAll(work) }()
-	baseDir, headDir := filepath.Join(work, "base"), filepath.Join(work, "head")
-	if err := checkout(ctx, root, baseDir, commit); err != nil {
-		return nil, nil, err
-	}
-	if err := checkout(ctx, root, headDir, "HEAD"); err != nil {
-		return nil, nil, err
-	}
+	defer t.remove()
+	baseDir, headDir, changes := t.base, t.head, t.changes
 
 	tests, err := changedTests(baseDir, headDir, changes)
 	if err != nil {
 		return nil, nil, err
 	}
-	if err := overlay(baseDir, headDir, changes); err != nil {
+	if err := overlay(baseDir, headDir, changes, isTestInput); err != nil {
 		return nil, nil, err
 	}
 
@@ -196,9 +214,9 @@ func collect(into map[string]map[string]string, dir, file string) error {
 	return nil
 }
 
-func overlay(baseDir, headDir string, changes []change) error {
+func overlay(baseDir, headDir string, changes []change, input func(string) bool) error {
 	for _, c := range changes {
-		if !isTestInput(c.path) {
+		if !input(c.path) {
 			continue
 		}
 		target := filepath.Join(baseDir, c.path)

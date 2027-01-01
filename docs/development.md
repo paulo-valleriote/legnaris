@@ -247,13 +247,14 @@ and [`.github/workflows/pr-policy.yml`](../.github/workflows/pr-policy.yml):
 | `context-docs` | Fails a mapped change that does not update its `context/*.md` file |
 | `pr-title` | Fails a title without an `LGN-<number>` key |
 | `tests-required` | Fails a changed package or web source without a test change |
+| `review-covers-head` | Fails a change to anything but documents after the reviewed commit the pull request names |
 | `go-lint` | golangci-lint, `go mod tidy -diff`, `docker compose config`, shellcheck |
 | `go-race` | `go test -race` against a MongoDB replica set |
 | `web-quality` | Format check, ESLint, type-check, Vitest with coverage gates, build |
 | `web-e2e` | Playwright/Chromium browser suite |
 | `images-build` | Builds the app, web and broker images without pushing |
 | `gate` | Required; fails unless every suite the diff needs ran and passed |
-| `policy-gate` | Required; aggregates `context-docs`, `pr-title` and `tests-required` |
+| `policy-gate` | Required; aggregates `context-docs`, `pr-title`, `tests-required` and `review-covers-head` |
 
 The ruleset on `main` must require `gate` and `policy-gate`. Both always run, so
 a skipped suite never leaves a required check pending. They carry those names
