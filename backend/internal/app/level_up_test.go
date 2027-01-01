@@ -43,6 +43,7 @@ type levelUpWorld struct {
 	open     bool
 	capFull  bool
 	refusal  assistant.Refusal
+	inserted *assistant.Job
 }
 
 func paidWorld() levelUpWorld {
@@ -78,7 +79,13 @@ func (w levelUpWorld) service(t *testing.T) *assistant.Service {
 	store.EXPECT().HasOpen(mock.Anything, genUserID).Return(w.open, nil).Maybe()
 	store.EXPECT().ReserveCap(mock.Anything, mock.Anything, mock.Anything, mock.Anything).Return(1, !w.capFull, nil).Maybe()
 	store.EXPECT().ReserveDaily(mock.Anything, genUserID, mock.Anything, mock.Anything).Return(w.refusal, nil).Maybe()
-	store.EXPECT().Insert(mock.Anything, mock.Anything).Return(nil).Maybe()
+	store.EXPECT().Insert(mock.Anything, mock.Anything).
+		RunAndReturn(func(_ context.Context, job assistant.Job) error {
+			if w.inserted != nil {
+				*w.inserted = job
+			}
+			return nil
+		}).Maybe()
 	tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Maybe()
 
@@ -160,7 +167,10 @@ func TestLevelUpController_Gates(t *testing.T) {
 
 func TestLevelUpController_Answers(t *testing.T) {
 	t.Run("Happy path: a level with choices is queued with 202", func(t *testing.T) {
-		e := levelUpEngine(paidWorld().service(t), genUserID, unlimited(), unlimited())
+		world := paidWorld()
+		var job assistant.Job
+		world.inserted = &job
+		e := levelUpEngine(world.service(t), genUserID, unlimited(), unlimited())
 
 		rec := doJSON(t, e, http.MethodPost, levelUpPath, levelUpBody)
 
@@ -168,6 +178,11 @@ func TestLevelUpController_Answers(t *testing.T) {
 		data := dataOf(t, rec)
 		assert.NotEmpty(t, data["id"])
 		assert.NotContains(t, data, "plan")
+		assert.Equal(t, data["id"], job.ID)
+		assert.Equal(t, genUserID, job.UserID)
+		assert.Equal(t, levelUpSheetID, job.SheetID)
+		assert.Equal(t, "en", job.Locale)
+		assert.Equal(t, "protect my allies", job.Request)
 	})
 
 	t.Run("Edge: a level with no choice answers 200 with the plan and no consent", func(t *testing.T) {
@@ -249,6 +264,16 @@ func TestRouterWiring_LevelUp(t *testing.T) {
 			require.Equal(t, http.StatusServiceUnavailable, rec.Code, rec.Body.String())
 			assert.Equal(t, string(apperr.CodeProviderUnavailable), decodeErrorBody(t, rec).Error.Code)
 		}
+	})
+
+	t.Run("Edge: with the switch on, a request goes past it to the plan lookup", func(t *testing.T) {
+		h, modules := newWiringEcho(t, map[string]string{"LEVEL_UP_ENABLED": "true"})
+		access, err := modules.Auth.TokenManager.Issue(genUserID)
+		require.NoError(t, err)
+
+		rec := doAuthRequest(t, h, access.Value, http.MethodPost, create, levelUpBody)
+
+		require.Equal(t, http.StatusInternalServerError, rec.Code, rec.Body.String())
 	})
 
 	limits := []struct {
