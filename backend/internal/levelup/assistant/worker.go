@@ -102,11 +102,14 @@ func (w *Worker) Process(ctx context.Context, id string) error {
 	defer cancel()
 	advised, cause := w.advise(jobCtx, job)
 
+	if cause == nil {
+		readCtx, done := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
+		advised.Result, cause = w.current(readCtx, job, advised)
+		done()
+	}
+
 	settleCtx, settle := context.WithTimeout(context.WithoutCancel(ctx), settleTimeout)
 	defer settle()
-	if cause == nil {
-		advised.Result, cause = w.current(settleCtx, job, advised)
-	}
 	if cause != nil {
 		return w.fail(settleCtx, job, cause, advised.Spend)
 	}
@@ -145,6 +148,9 @@ func (w *Worker) current(ctx context.Context, job Job, advised Advised) (Result,
 	plan, advice, _ := revalidate(stored, advised.Result)
 	if plan == nil {
 		return Result{}, errOutdated
+	}
+	if int(stored.Version) != advised.SheetVersion {
+		return advised.Result, nil
 	}
 	result := advised.Result
 	result.Advice = advice

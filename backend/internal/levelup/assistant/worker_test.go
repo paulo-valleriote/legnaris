@@ -2,9 +2,11 @@ package assistant_test
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -14,7 +16,9 @@ import (
 	"legnaris/backend/internal/levelup/assistant/mocks"
 	"legnaris/backend/internal/llm"
 	"legnaris/backend/internal/llm/fake"
+	"legnaris/backend/internal/sheet"
 	"legnaris/backend/shared/logger"
+	"legnaris/backend/shared/maputils"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/mock"
@@ -36,6 +40,8 @@ type working struct {
 	worker   *assistant.Worker
 
 	completed []assistant.Completion
+	steps     []assistant.Step
+	outcomes  []string
 	failed    []string
 	spent     assistant.Spend
 	refunds   int
@@ -65,10 +71,17 @@ func (w *working) deps() assistant.WorkerDeps {
 func (w *working) claims() {
 	w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{
 		ID: runID, UserID: advisedOwner, SheetID: advisedSheet, Locale: "en", DayUTC: runDay,
-		Status: assistant.StatusRunning,
+		Status: assistant.StatusRunning, Request: "keep my allies alive",
 	}, true, nil).Once()
-	w.jobs.EXPECT().SetStep(mock.Anything, runID, mock.Anything).Return(nil).Maybe()
-	w.observer.EXPECT().GenerationAttempt(mock.Anything, assistant.PromptVersion, mock.Anything, mock.Anything, mock.Anything).Maybe()
+	w.jobs.EXPECT().SetStep(mock.Anything, runID, mock.Anything).
+		RunAndReturn(func(_ context.Context, _ string, step assistant.Step) error {
+			w.steps = append(w.steps, step)
+			return nil
+		}).Maybe()
+	w.observer.EXPECT().GenerationAttempt(mock.Anything, assistant.PromptVersion, mock.Anything, mock.Anything, mock.Anything).
+		Run(func(_, _ string, _ time.Duration, _ llm.Usage, outcome string) {
+			w.outcomes = append(w.outcomes, outcome)
+		}).Maybe()
 }
 
 func (w *working) completes(err error) {
@@ -114,6 +127,45 @@ func TestWorker_Process(t *testing.T) {
 		assert.Equal(t, 240, done.Spend.TotalTokens)
 		require.NotNil(t, done.Spend.CostUSD)
 		assert.Len(t, done.Result.Advice, len(first)+len(second))
+		assert.Equal(t, []assistant.Step{
+			assistant.StepChoosing, assistant.StepChecking, assistant.StepChoosing, assistant.StepChecking,
+		}, w.steps)
+		assert.Equal(t, []string{generation.AttemptResultSuccess, generation.AttemptResultSuccess}, w.outcomes)
+		assert.Contains(t, w.client.Requests()[0].Messages[0].Content, "keep my allies alive")
+	})
+
+	t.Run("Edge: a sheet saved during the job keeps the advice and version it was made on", func(t *testing.T) {
+		a, first, second := clericAdvising(t)
+		w := newWorking(t, a, answer(t, first), answer(t, second))
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.completes(nil)
+		cantrip := choiceNamed(t, adviceOf(first), "cantrips").Suggested[0]
+		name := a.spellName(cantrip)
+		a.saveAfterFirstRead(a.with(t, "spells.list.r00000000000000000000000000000009", map[string]any{"name": name, "level": 0}))
+
+		require.NoError(t, w.worker.Process(context.Background(), runID))
+
+		require.Len(t, w.completed, 1)
+		assert.Equal(t, 7, w.completed[0].SheetVersion)
+		assert.Contains(t, choiceNamed(t, w.completed[0].Result.Advice, "cantrips").Suggested, cantrip)
+		_, _, stale := assistant.Revalidate(a.reads.later, w.completed[0].Result)
+		assert.True(t, stale)
+	})
+
+	t.Run("Error: a level changed during the job fails it and refunds", func(t *testing.T) {
+		a, first, second := clericAdvising(t)
+		w := newWorking(t, a, answer(t, first), answer(t, second))
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.fails(true)
+		a.saveAfterFirstRead(a.with(t, "identity.level", 4))
+
+		require.NoError(t, w.worker.Process(context.Background(), runID))
+
+		assert.Equal(t, []string{generation.ErrorCodeTemplateUnavailable}, w.failed)
+		assert.Equal(t, 1, w.refunds)
+		assert.Empty(t, w.completed)
 	})
 
 	t.Run("Edge: a job that is not queued is left alone", func(t *testing.T) {
@@ -170,6 +222,7 @@ func TestWorker_Process(t *testing.T) {
 			require.NoError(t, w.worker.Process(context.Background(), runID))
 
 			assert.Equal(t, []string{tc.code}, w.failed)
+			require.NotEmpty(t, w.outcomes)
 			assert.Equal(t, 1, w.refunds)
 		})
 	}
@@ -233,4 +286,37 @@ func TestNewWorker_RefusesMissingDependencies(t *testing.T) {
 			require.Error(t, err)
 		})
 	}
+}
+
+func adviceOf(choices []choiceAnswer) []assistant.Advice {
+	advice := []assistant.Advice{}
+	for _, choice := range choices {
+		advice = append(advice, assistant.Advice{ChoiceID: choice.ChoiceID, Suggested: choice.Suggested})
+	}
+	return advice
+}
+
+func (a *advising) spellName(id string) string {
+	a.t.Helper()
+	for _, choice := range a.plan(nil).Choices {
+		for _, option := range choice.Options {
+			if option.ID == id {
+				return option.Name
+			}
+		}
+	}
+	a.t.Fatalf("no option %s", id)
+	return ""
+}
+
+func (a *advising) with(t *testing.T, path string, value any) *sheet.Sheet {
+	t.Helper()
+	saved := *a.stored
+	saved.Version++
+	raw, err := json.Marshal(a.stored.Data)
+	require.NoError(t, err)
+	saved.Data = map[string]any{}
+	require.NoError(t, json.Unmarshal(raw, &saved.Data))
+	require.NoError(t, maputils.Set(saved.Data, strings.Split(path, "."), value))
+	return &saved
 }
