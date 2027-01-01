@@ -22,9 +22,9 @@ type WebFile struct {
 	Cases  []WebCase `json:"cases"`
 }
 
-func ChangedWeb(base, moved, head []WebTest) []WebTest {
+func ChangedWeb(base, head []WebTest) []WebTest {
 	known := map[string]bool{}
-	for _, test := range slices.Concat(base, moved) {
+	for _, test := range base {
 		known[test.ID] = true
 	}
 	return slices.DeleteFunc(slices.Clone(head), func(test WebTest) bool { return known[test.ID] })

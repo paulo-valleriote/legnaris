@@ -18,8 +18,9 @@ import (
 )
 
 const (
-	webTests   = "web/src/test/"
-	runTimeout = 4 * time.Minute
+	webTests    = "web/src/test/"
+	webFixtures = "web/src/api/fixtures/"
+	runTimeout  = 4 * time.Minute
 )
 
 //go:embed web_tests.cjs
@@ -30,7 +31,9 @@ type webTools struct {
 	run  func(ctx context.Context, webDir string, files []string) (map[string]proof.WebFile, error)
 }
 
-func isWebInput(p string) bool { return strings.HasPrefix(p, webTests) || isTestInput(p) }
+func isWebInput(p string) bool {
+	return strings.HasPrefix(p, webTests) || strings.HasPrefix(p, webFixtures) || isTestInput(p)
+}
 
 func isWebTest(p string) bool {
 	return strings.HasPrefix(p, webTests) && (strings.HasSuffix(p, ".test.ts") || strings.HasSuffix(p, ".test.tsx"))
@@ -167,13 +170,13 @@ func changedWebTests(ctx context.Context, t trees, tools webTools) (map[string][
 	if err != nil {
 		return nil, err
 	}
-	var moved []proof.WebTest
-	for _, file := range deleted {
-		moved = append(moved, before[file]...)
+	var known []proof.WebTest
+	for _, file := range slices.Concat(files, deleted) {
+		known = append(known, before[file]...)
 	}
 	tests := map[string][]proof.WebTest{}
 	for _, file := range files {
-		if changed := proof.ChangedWeb(before[file], moved, after[file]); len(changed) > 0 {
+		if changed := proof.ChangedWeb(known, after[file]); len(changed) > 0 {
 			tests[file] = changed
 		}
 	}

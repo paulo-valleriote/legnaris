@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -40,19 +41,26 @@ func TestRunWebWithVitest(t *testing.T) {
 	kept := "it('kept', () => {});\n"
 	tables := func(rows string) string {
 		return spec + "const rows = [" + rows + "];\nit.each(rows)('each %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n" +
-			"const cases = [" + rows + "];\nfor (const n of cases) {\n  it(`loop ${n}`, () => expect(n).toBeLessThanOrEqual(answer));\n}\n"
+			"for (const n of [" + rows + "]) {\n  it(`loop ${n}`, () => expect(n).toBeLessThanOrEqual(answer));\n}\n" +
+			"describe('one', () => {\n  const same = [" + rows + "];\n  it.each(same)('scoped %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n});\n" +
+			"describe('two', () => {\n  const same = [1];\n  it.each(same)('untouched %s', (n) => expect(n).toBe(1));\n});\n" +
+			"it('split', () => {});\n"
 	}
 	repo := webRepo(t, map[string]string{
 		"web/src/test/old.test.ts":   spec + kept,
 		"web/src/test/gone.test.ts":  spec + "it('gone', () => {});\n",
 		"web/src/test/table.test.ts": tables("1"),
+		"web/src/test/reads.test.ts": spec,
 	})
 	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/old.test.ts")))
 	require.NoError(t, os.Remove(filepath.Join(repo, "web/src/test/gone.test.ts")))
 	commit(t, repo, map[string]string{
-		"web/src/answer.ts":          "export const answer = 2;\n",
-		"web/src/added.ts":           "export const added = true;\n",
-		"web/src/test/table.test.ts": tables("1, 2"),
+		"web/src/answer.ts":             "export const answer = 2;\n",
+		"web/src/added.ts":              "export const added = true;\n",
+		"web/src/test/table.test.ts":    strings.Replace(tables("1, 2"), "it('split', () => {});\n", "", 1),
+		"web/src/test/split.test.ts":    spec + "it('split', () => {});\n",
+		"web/src/api/fixtures/two.json": "2",
+		"web/src/test/reads.test.ts":    spec + "import two from '../api/fixtures/two.json';\nit('fixture', () => expect(two).toBe(2));\n",
 		"web/src/test/renamed.test.ts": spec + kept + `describe('answer', () => {
   it('proved', () => expect(answer).toBe(2));
   it('green', () => {});
@@ -80,12 +88,16 @@ func TestRunWebWithVitest(t *testing.T) {
 		"| `answer > row %s` | `web/src/test/renamed.test.ts` | failed | passed | proved |",
 		"| `each %s` | `web/src/test/table.test.ts` | failed | passed | proved |",
 		"| `'loop ${n}'` | `web/src/test/table.test.ts` | failed | passed | proved |",
+		"| `one > scoped %s` | `web/src/test/table.test.ts` | failed | passed | proved |",
+		"| `fixture` | `web/src/test/reads.test.ts` | passed | passed | does not prove the change |",
 		"| `loads` | `web/src/test/new.test.ts` | did not load | passed | inconclusive |",
 	} {
 		assert.Contains(t, stdout.String(), row)
 	}
 	assert.NotContains(t, stdout.String(), "kept")
 	assert.NotContains(t, stdout.String(), "gone")
+	assert.NotContains(t, stdout.String(), "split")
+	assert.NotContains(t, stdout.String(), "untouched")
 }
 
 func TestRunWebIsReportOnly(t *testing.T) {

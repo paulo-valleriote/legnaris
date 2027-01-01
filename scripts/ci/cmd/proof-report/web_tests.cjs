@@ -22,16 +22,21 @@ function list(files) {
       if (ts.isPropertyAccessExpression(node) && MODIFIERS.includes(node.name.text)) return callee(node.expression);
       return '';
     };
-    const declared = new Map();
-    const collect = (node) => {
-      if (ts.isVariableDeclaration(node) && node.initializer) declared.set(node.name.getText(source), node.initializer);
-      ts.forEachChild(node, collect);
+    const lookup = (identifier) => {
+      for (let scope = identifier.parent; scope; scope = scope.parent) {
+        for (const statement of scope.statements ?? []) {
+          if (!ts.isVariableStatement(statement)) continue;
+          const found = statement.declarationList.declarations.find((d) => d.name.getText(source) === identifier.text);
+          if (found?.initializer) return found.initializer;
+        }
+      }
+      return undefined;
     };
-    collect(source);
     const referenced = (nodes) => {
       const found = new Set();
       const find = (node) => {
-        if (ts.isIdentifier(node) && declared.has(node.text)) found.add(print(declared.get(node.text)));
+        const value = ts.isIdentifier(node) ? lookup(node) : undefined;
+        if (value) found.add(print(value));
         ts.forEachChild(node, find);
       };
       nodes.forEach(find);
@@ -51,7 +56,9 @@ function list(files) {
         const title = node.arguments[0];
         const suite = {
           name: ts.isStringLiteralLike(title) ? title.text : print(title),
-          id: [`${print(node.expression)} ${print(title)}`, ...referenced([node.expression, title, ...tables])].join('\n'),
+          id: [`${print(node.expression)} ${print(title)}`, ...tables.map(print), ...referenced([node.expression, title, ...tables])].join(
+            '\n',
+          ),
         };
         const chain = [...suites, suite];
         if (name !== 'describe') {
