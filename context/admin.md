@@ -187,3 +187,5 @@ because the generation suites can exceed the ten-minute package default on a loa
 - The web half of `proof.yml` (Vitest tests under `web/src/test/`) is report only and never blocks. The base runs
   with the branch's `node_modules`, and a change to a table declared outside the test or to a shared helper does
   not mark a test as changed. Playwright tests are not run.
+- `prove` runs `TestRunWebWithVitest`, which the Go jobs skip, when a change touches the proof code. Its failure
+  is written in the proof comment and does not block.

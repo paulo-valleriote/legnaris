@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -173,44 +174,114 @@ func TestRunAsksForTheWebRunOnlyWithAWebTest(t *testing.T) {
 	assert.NotContains(t, stdout.String(), "web changes")
 }
 
-func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
-	type step struct {
-		ID       string `yaml:"id"`
-		Continue bool   `yaml:"continue-on-error"`
-		Run      string `yaml:"run"`
-	}
+type workflowStep struct {
+	ID       string `yaml:"id"`
+	If       string `yaml:"if"`
+	Continue bool   `yaml:"continue-on-error"`
+	Run      string `yaml:"run"`
+}
+
+func proveSteps(t *testing.T) []workflowStep {
+	t.Helper()
 	var workflow struct {
 		Jobs map[string]struct {
-			Steps []step `yaml:"steps"`
+			Steps []workflowStep `yaml:"steps"`
 		} `yaml:"jobs"`
 	}
 	source, err := os.ReadFile("../../../../.github/workflows/proof.yml")
 	require.NoError(t, err)
 	require.NoError(t, yaml.Unmarshal(source, &workflow))
-	var publish string
-	reported := false
-	for _, s := range workflow.Jobs["prove"].Steps {
-		switch {
-		case s.ID == "report":
-			reported = true
-		case s.ID == "body":
-			publish = s.Run
-		case reported:
-			assert.True(t, s.Continue, "a web step may not fail the job")
-			assert.NotContains(t, s.Run, "-verdict")
-		}
-	}
-	require.NotEmpty(t, publish)
+	return workflow.Jobs["prove"].Steps
+}
 
-	temp := t.TempDir()
-	require.NoError(t, os.WriteFile(filepath.Join(temp, "proof.md"), []byte("## Test proof\n"), 0o600))
-	output := filepath.Join(temp, "output")
-	cmd := exec.CommandContext(context.Background(), "bash", "-eo", "pipefail", "-c", publish)
-	cmd.Env = append(os.Environ(), "WEB=true", "RUNNER_TEMP="+temp, "GITHUB_OUTPUT="+output, "GITHUB_STEP_SUMMARY="+filepath.Join(temp, "summary"))
+func stepByID(t *testing.T, id string) workflowStep {
+	t.Helper()
+	steps := proveSteps(t)
+	at := slices.IndexFunc(steps, func(s workflowStep) bool { return s.ID == id })
+	require.GreaterOrEqual(t, at, 0, id)
+	return steps[at]
+}
+
+func runStep(t *testing.T, dir, script string, env ...string) string {
+	t.Helper()
+	output := filepath.Join(t.TempDir(), "output")
+	require.NoError(t, os.WriteFile(output, nil, 0o600))
+	cmd := exec.CommandContext(context.Background(), "bash", "-e", "-c", script)
+	cmd.Dir = dir
+	cmd.Env = append(cleanEnv(), append(env, "GITHUB_OUTPUT="+output)...)
 	combined, err := cmd.CombinedOutput()
 	require.NoError(t, err, string(combined))
-	body, err := os.ReadFile(output)
+	written, err := os.ReadFile(output)
 	require.NoError(t, err)
-	assert.Contains(t, string(body), "## Test proof")
-	assert.Contains(t, string(body), "the web tests did not run")
+	return string(written)
+}
+
+func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
+	reported := false
+	for _, s := range proveSteps(t) {
+		if reported && s.ID != "body" {
+			assert.True(t, s.Continue, "a web step may not fail the job")
+			assert.NotContains(t, s.Run, "-verdict")
+			assert.NotEmpty(t, s.If, "nothing is installed or run unconditionally")
+		}
+		reported = reported || s.ID == "report"
+	}
+	require.True(t, reported)
+}
+
+func TestWorkflowPublishesTheReport(t *testing.T) {
+	tests := []struct {
+		name   string
+		env    []string
+		want   []string
+		absent []string
+	}{
+		{name: "Happy path: no web change", want: []string{"## Test proof"}, absent: []string{"self-test", "web tests did not run"}},
+		{name: "Error: the web run left no report", env: []string{"WEB=true"}, want: []string{"## Test proof", "the web tests did not run"}},
+		{name: "Happy path: the self-test passed", env: []string{"SELFTEST=true", "VITEST=success"}, want: []string{"Vitest: passed"}},
+		{name: "Error: the self-test failed", env: []string{"SELFTEST=true", "VITEST=failure"}, want: []string{"failed or did not run"}},
+		{name: "Error: the install left the self-test skipped", env: []string{"SELFTEST=true", "VITEST=skipped"}, want: []string{"failed or did not run"}},
+	}
+	publish := stepByID(t, "body").Run
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			temp := t.TempDir()
+			require.NoError(t, os.WriteFile(filepath.Join(temp, "proof.md"), []byte("## Test proof\n"), 0o600))
+			env := append([]string{"WEB=", "SELFTEST=", "VITEST=", "RUNNER_TEMP=" + temp, "GITHUB_STEP_SUMMARY=" + filepath.Join(temp, "summary")}, tc.env...)
+
+			body := runStep(t, temp, publish, env...)
+
+			for _, fragment := range tc.want {
+				assert.Contains(t, body, fragment)
+			}
+			for _, fragment := range tc.absent {
+				assert.NotContains(t, body, fragment)
+			}
+		})
+	}
+}
+
+func TestWorkflowSelfTestsOnlyAChangedWebProof(t *testing.T) {
+	tests := []struct {
+		name string
+		file string
+		want string
+	}{
+		{name: "Happy path: the command changed", file: "scripts/ci/cmd/proof-report/x.cjs", want: "needed=true\n"},
+		{name: "Happy path: the package changed", file: "scripts/ci/proof/x.go", want: "needed=true\n"},
+		{name: "Edge: another change installs nothing", file: "scripts/ci/gate/x.go"},
+	}
+	script := stepByID(t, "selftest").Run
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			repo := newRepo(t)
+			cmd := exec.CommandContext(context.Background(), "git", "update-ref", "refs/remotes/origin/main", "HEAD")
+			cmd.Dir = repo
+			cmd.Env = cleanEnv()
+			require.NoError(t, cmd.Run())
+			commit(t, repo, map[string]string{tc.file: "x\n"})
+
+			assert.Equal(t, tc.want, runStep(t, repo, script, "BASE_REF=main"))
+		})
+	}
 }

@@ -15,7 +15,7 @@ jobs:
   prove:
     name: new tests prove the change
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
     permissions:
       contents: read
     outputs:
@@ -48,10 +48,23 @@ jobs:
         run: |
           go run ./scripts/ci/cmd/proof-report -base "origin/$BASE_REF" -verdict "$GITHUB_OUTPUT" > "$RUNNER_TEMP/proof.md"
       # The web tests are report only: their steps run after the Go verdict is
-      # out, never fail the job and never pass `-verdict`.
+      # out, never fail the job and never pass `-verdict`. The same holds for the
+      # self-test of the web proof, which needs the web dependencies and so is
+      # skipped by the Go jobs of ci.yml.
+      - name: Say whether the change touches the web proof
+        id: selftest
+        if: steps.report.outcome == 'success'
+        continue-on-error: true
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          changed=$(git diff --name-only "origin/$BASE_REF...HEAD" -- scripts/ci/cmd/proof-report scripts/ci/proof)
+          if [[ -n "$changed" ]]; then
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+          fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         id: node
-        if: steps.report.outputs.web == 'true'
+        if: steps.report.outputs.web == 'true' || steps.selftest.outputs.needed == 'true'
         continue-on-error: true
         timeout-minutes: 3
         with:
@@ -66,18 +79,37 @@ jobs:
         working-directory: web
         run: npm ci
       - name: Run the changed web tests on the base and on the branch
-        if: steps.install.outcome == 'success'
+        if: steps.install.outcome == 'success' && steps.report.outputs.web == 'true'
         continue-on-error: true
         timeout-minutes: 10
         env:
           BASE_REF: ${{ github.base_ref }}
         run: go run ./scripts/ci/cmd/proof-report -web -base "origin/$BASE_REF" > "$RUNNER_TEMP/web.md"
+      # A skip exits zero, so only a reported pass counts.
+      - name: Test the web proof with Vitest
+        id: vitest
+        if: steps.install.outcome == 'success' && steps.selftest.outputs.needed == 'true'
+        continue-on-error: true
+        timeout-minutes: 5
+        run: |
+          go test -v -count=1 -run '^TestRunWebWithVitest$' ./scripts/ci/cmd/proof-report | tee "$RUNNER_TEMP/selftest.log"
+          grep -q -e '--- PASS: TestRunWebWithVitest' "$RUNNER_TEMP/selftest.log"
       - name: Publish the report
         id: body
         if: steps.report.outcome == 'success'
         env:
           WEB: ${{ steps.report.outputs.web }}
+          SELFTEST: ${{ steps.selftest.outputs.needed }}
+          VITEST: ${{ steps.vitest.outcome }}
         run: |
+          if [[ "$SELFTEST" == "true" ]]; then
+            if [[ "$VITEST" == "success" ]]; then
+              printf '\nWeb proof self-test with Vitest: passed.\n' >> "$RUNNER_TEMP/proof.md"
+            else
+              echo "::error::The web proof self-test failed or did not run; see the prove job."
+              printf '\n**Web proof self-test with Vitest failed or did not run**; see the prove job.\n' >> "$RUNNER_TEMP/proof.md"
+            fi
+          fi
           if [[ "$WEB" == "true" ]]; then
             if [[ -s "$RUNNER_TEMP/web.md" ]]; then
               cat "$RUNNER_TEMP/web.md" >> "$RUNNER_TEMP/proof.md"
