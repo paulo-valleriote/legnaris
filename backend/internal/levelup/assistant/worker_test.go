@@ -210,12 +210,13 @@ func TestWorker_Process(t *testing.T) {
 	})
 
 	for name, tc := range map[string]struct {
-		cause error
-		code  string
+		cause   error
+		code    string
+		outcome string
 	}{
-		"Error: a transient provider failure": {llm.ErrTransient, generation.ErrorCodeProviderFailed},
-		"Error: no provider available":        {llm.ErrProviderUnavailable, generation.ErrorCodeProviderUnavailable},
-		"Error: output the provider rejects":  {fmt.Errorf("%w: bad", llm.ErrInvalidOutput), generation.ErrorCodeInvalidOutput},
+		"Error: a transient provider failure": {llm.ErrTransient, generation.ErrorCodeProviderFailed, generation.AttemptResultError},
+		"Error: no provider available":        {llm.ErrProviderUnavailable, generation.ErrorCodeProviderUnavailable, generation.AttemptResultError},
+		"Error: output the provider rejects":  {fmt.Errorf("%w: bad", llm.ErrInvalidOutput), generation.ErrorCodeInvalidOutput, generation.AttemptResultSuccess},
 	} {
 		t.Run(name+" fails the job and refunds once", func(t *testing.T) {
 			a, _, _ := clericAdvising(t)
@@ -228,6 +229,9 @@ func TestWorker_Process(t *testing.T) {
 
 			assert.Equal(t, []string{tc.code}, w.failed)
 			require.NotEmpty(t, w.outcomes)
+			for _, outcome := range w.outcomes {
+				assert.Equal(t, tc.outcome, outcome)
+			}
 			assert.Equal(t, 1, w.refunds)
 		})
 	}
@@ -272,6 +276,27 @@ func TestWorker_Process(t *testing.T) {
 
 		assert.Equal(t, []string{generation.ErrorCodeProviderFailed}, w.failed)
 		assert.Equal(t, []error{nil}, w.settling)
+		assert.Equal(t, 1, w.refunds)
+	})
+
+	t.Run("Error: a call past the job deadline fails the job and refunds", func(t *testing.T) {
+		a, _, _ := clericAdvising(t)
+		w := newWorking(t, a)
+		late := &lateClient{}
+		deps := w.deps()
+		deps.Client = late
+		worker, err := assistant.NewWorker(deps)
+		require.NoError(t, err)
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.fails(true)
+		started := time.Now()
+
+		require.NoError(t, worker.Process(context.Background(), runID))
+
+		require.True(t, late.bounded)
+		assert.WithinDuration(t, started.Add(4*time.Minute+30*time.Second), late.deadline, 5*time.Second)
+		assert.Equal(t, []string{generation.ErrorCodeProviderFailed}, w.failed)
 		assert.Equal(t, 1, w.refunds)
 	})
 
@@ -367,6 +392,16 @@ type stoppingClient context.CancelFunc
 func (stop stoppingClient) Generate(ctx context.Context, _ llm.Request) (llm.Response, error) {
 	stop()
 	return llm.Response{}, ctx.Err()
+}
+
+type lateClient struct {
+	deadline time.Time
+	bounded  bool
+}
+
+func (c *lateClient) Generate(ctx context.Context, _ llm.Request) (llm.Response, error) {
+	c.deadline, c.bounded = ctx.Deadline()
+	return llm.Response{}, context.DeadlineExceeded
 }
 
 type unreadableSheets struct {
