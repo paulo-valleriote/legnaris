@@ -149,7 +149,6 @@ resolved client address. There is no update or delete path; boot indexes
 - `risk.yml` runs the base branch's code (`pull_request_target`) and never checks out the pull request. A stopped run stays `risk:high`.
 - The Go test and web jobs reuse a pass of the same pull request, saved only on success, while `scripts/ci/cmd/input-hash` of their filter's files matches.
 - `context/size-allowlist.txt` holds a ceiling for each document above 20 KB: at or under it passes, and the line goes once the document is within 20 KB.
-
 - **Review covers the head (LGN-767).** The `policy-gate` job `review-covers-head` in `pr-policy.yml` holds a pull request whose later commits change anything but documents; the rule is in [platform](platform.md).
 
 ## Known limits

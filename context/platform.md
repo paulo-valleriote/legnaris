@@ -131,7 +131,7 @@ the development container, because generation is paid-only.
   re-runs on titles, bodies, labels and base changes.
 - **Reviewed commit (LGN-767).** `review-covers-head` reads `**Reviewed commit:**`
   and fails on a missing or foreign commit, or a later change to anything but
-  `context/` and `docs/` Markdown (never `AGENTS.md`) or root reference pages.
+  `context/` and `docs/` Markdown (never `AGENTS.md`), root reference pages or `deploy/README.md`.
 - **Whole-tree checks.** The context map and context files, tracked MongoDB
   URIs, the markdown allow-list, English-only sources and the secret scan run
   inside `gate` for every diff.

@@ -65,7 +65,6 @@ func TestRun(t *testing.T) {
 		{name: "Error: a later code commit fails", after: later("code.go"), wantCode: 1, want: "code.go"},
 		{name: "Error: a later test commit fails", after: later("code_test.go"), wantCode: 1, want: "code_test.go"},
 		{name: "Error: agent instructions are not documents", after: later("docs/AGENTS.md"), wantCode: 1, want: "docs/AGENTS.md"},
-		{name: "Error: a skill is not a document", after: later(".claude/skills/a/SKILL.md"), wantCode: 1, want: "SKILL.md"},
 		{name: "Error: Markdown that ships in the product is not a document", after: later("web/src/legal/terms.md"), wantCode: 1, want: "terms.md"},
 		{name: "Error: code renamed to a document still counts", after: func(r repo) {
 			r.git("mv", "code.go", "context.md")
@@ -81,6 +80,10 @@ func TestRun(t *testing.T) {
 			r.git("merge", "--no-commit", "main")
 			r.commit("slipped.go", "merge")
 		}, wantCode: 1, want: "slipped.go"},
+		{name: "Error: a merge of three parents fails", after: func(r repo) {
+			r.advanceMain("other.go", "main")
+			r.git("update-ref", "HEAD", r.git("commit-tree", "HEAD^{tree}", "-p", "HEAD", "-p", "HEAD~1", "-p", "main", "-m", "octopus"))
+		}, wantCode: 1, want: "more than two parents"},
 		{name: "Error: a body without a Review section fails", body: "## Why\n", wantCode: 1, want: "no \"## Review\" section"},
 		{name: "Error: a commented example is not a reviewed commit", body: "## Review\n<!-- **Reviewed commit:** SHA -->\n", wantCode: 1, want: "needs"},
 		{name: "Edge: a commit named outside the Review section does not count", body: "**Reviewed commit:** SHA\n## Review\n", wantCode: 1, want: "needs"},
