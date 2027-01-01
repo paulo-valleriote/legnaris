@@ -23,6 +23,11 @@ const (
 	fieldStarts   = "starts"
 )
 
+type Usage struct {
+	Requests int `bson:"requests"`
+	Starts   int `bson:"starts"`
+}
+
 type Refusal string
 
 const (
@@ -113,6 +118,22 @@ func (s *MongoStore) RefundDaily(ctx context.Context, userID, dayUTC string) err
 	filter := append(usageKey(userID, dayUTC), bson.E{Key: fieldRequests, Value: bson.D{{Key: "$gt", Value: 0}}})
 	if _, err := s.usage.UpdateOne(ctx, filter, bson.D{{Key: "$inc", Value: bson.D{{Key: fieldRequests, Value: -1}}}}); err != nil {
 		return fmt.Errorf("refund level up usage: %w", err)
+	}
+	return nil
+}
+
+func (s *MongoStore) DailyUsage(ctx context.Context, userID, dayUTC string) (Usage, error) {
+	var usage Usage
+	err := s.usage.FindOne(ctx, usageKey(userID, dayUTC)).Decode(&usage)
+	if err != nil && !errors.Is(err, mongo.ErrNoDocuments) {
+		return Usage{}, fmt.Errorf("read level up usage: %w", err)
+	}
+	return usage, nil
+}
+
+func (s *MongoStore) DeleteDaily(ctx context.Context, userID, dayUTC string) error {
+	if _, err := s.usage.DeleteOne(ctx, usageKey(userID, dayUTC)); err != nil {
+		return fmt.Errorf("delete level up usage: %w", err)
 	}
 	return nil
 }

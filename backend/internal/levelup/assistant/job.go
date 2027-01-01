@@ -14,6 +14,34 @@ const (
 	StatusFailed    Status = "failed"
 )
 
+type Step string
+
+const (
+	StepQueued         Step = "queued"
+	StepReadingSheet   Step = "reading_sheet"
+	StepSearchingRules Step = "searching_rules"
+	StepChoosing       Step = "choosing"
+	StepChecking       Step = "checking"
+)
+
+type Result struct {
+	Class  string   `bson:"class"`
+	From   int      `bson:"from"`
+	Advice []Advice `bson:"advice"`
+}
+
+type Advice struct {
+	ChoiceID  string   `bson:"choice_id" json:"choice_id"`
+	Suggested []string `bson:"suggested" json:"suggested"`
+	Options   []Reason `bson:"options" json:"options"`
+}
+
+type Reason struct {
+	OptionID  string `bson:"option_id" json:"option_id"`
+	Text      string `bson:"reason" json:"reason"`
+	PassageID string `bson:"passage_id" json:"passage_id"`
+}
+
 const (
 	DailyRequests = 5
 	DailyStarts   = 10
@@ -33,6 +61,9 @@ type Job struct {
 	Locale       string    `bson:"locale"`
 	Request      string    `bson:"request,omitempty"`
 	Status       Status    `bson:"status"`
+	Step         Step      `bson:"step"`
+	ErrorCode    string    `bson:"error_code,omitempty"`
+	Result       *Result   `bson:"result,omitempty"`
 	ActiveUserID string    `bson:"active_user_id,omitempty"`
 	DayUTC       string    `bson:"day_utc"`
 	CreatedAt    time.Time `bson:"created_at"`

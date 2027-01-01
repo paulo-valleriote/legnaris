@@ -321,7 +321,7 @@ func TestService_CreateQueuesTheJob(t *testing.T) {
 	assert.Nil(t, created.Plan)
 	assert.Equal(t, assistant.Job{
 		ID: created.JobID, UserID: player, SheetID: sheetID, SheetVersion: 7, Locale: "en",
-		Request: "protect my allies " + strings.Repeat("\u00e9", 482), Status: assistant.StatusQueued,
+		Request: "protect my allies " + strings.Repeat("\u00e9", 482), Status: assistant.StatusQueued, Step: assistant.StepQueued,
 		ActiveUserID: player, DayUTC: today, CreatedAt: lateNight, ExpiresAt: lateNight.Add(24 * time.Hour),
 	}, inserted)
 }

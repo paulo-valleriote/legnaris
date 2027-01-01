@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"net/http"
+	"time"
 
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/levelup"
@@ -23,6 +24,7 @@ const (
 type LevelUpService interface {
 	Create(ctx context.Context, cmd assistant.CreateCommand) (assistant.Created, error)
 	Preview(ctx context.Context, cmd levelup.Command) (levelup.Simulation, error)
+	Fetch(ctx context.Context, userID, id string) (assistant.View, error)
 }
 
 type LevelUpController struct {
@@ -50,6 +52,34 @@ type createLevelUpResponse struct {
 
 type previewLevelUpRequest struct {
 	Picks levelup.Picks `json:"picks"`
+}
+
+func (lc *LevelUpController) RegisterReadRoutes(group *echo.Group) {
+	group.GET("/:id", lc.Get)
+}
+
+type levelUpView struct {
+	ID        string             `json:"id"`
+	SheetID   string             `json:"sheet_id"`
+	Status    assistant.Status   `json:"status"`
+	Step      assistant.Step     `json:"step"`
+	ErrorCode string             `json:"error_code,omitempty"`
+	CreatedAt time.Time          `json:"created_at"`
+	Stale     bool               `json:"stale"`
+	Plan      *levelup.Plan      `json:"plan,omitempty"`
+	Advice    []assistant.Advice `json:"advice,omitempty"`
+}
+
+func (lc *LevelUpController) Get(c *echo.Context) error {
+	userID, ok := auth.UserID(c)
+	if !ok {
+		return apperr.NewError(apperr.CodeUnauthorized, auth.MsgAuthorizationRequired, nil)
+	}
+	view, err := lc.service.Fetch(c.Request().Context(), userID, c.Param("id"))
+	if err != nil {
+		return err
+	}
+	return response.OK(c, levelUpView(view))
 }
 
 func (lc *LevelUpController) Create(c *echo.Context) error {
@@ -95,4 +125,25 @@ func (lc *LevelUpController) Preview(c *echo.Context) error {
 		return err
 	}
 	return response.OK(c, simulation)
+}
+
+type dailyResetter interface {
+	ResetDaily(ctx context.Context, userID string) error
+}
+
+type levelUpUsageDeleter interface {
+	DeleteDaily(ctx context.Context, userID, dayUTC string) error
+}
+
+type quotaAndLevelUpResetter struct {
+	quota   dailyResetter
+	levelUp levelUpUsageDeleter
+	now     func() time.Time
+}
+
+func (r quotaAndLevelUpResetter) ResetDaily(ctx context.Context, userID string) error {
+	if err := r.quota.ResetDaily(ctx, userID); err != nil {
+		return err
+	}
+	return r.levelUp.DeleteDaily(ctx, userID, r.now().UTC().Format(time.DateOnly))
 }

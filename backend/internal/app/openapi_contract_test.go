@@ -66,6 +66,7 @@ var openAPIExpectedErrors = map[string][]string{
 	"get /generations/{id}":                         {"400", "401", "403", "404", "429", "500"},
 	"post /generations/{id}/accept":                 {"400", "401", "403", "404", "409", "422", "429", "500"},
 	"delete /generations/{id}":                      {"400", "401", "403", "404", "409", "429", "500"},
+	"get /level-ups/{id}":                           {"401", "403", "404", "429", "500", "503"},
 	"get /licenses":                                 {"500"},
 	"delete /me/llm-consent":                        {"401", "403", "429", "500"},
 	"put /me/llm-consent":                           {"400", "401", "403", "404", "429", "500"},
