@@ -43,8 +43,12 @@ func (r repo) advanceMain(name, content string) {
 
 func TestRun(t *testing.T) {
 	const section = "## Review\r\n\r\n- **Reviewed commit:** `SHA`\r\n\r\n## Risk\r\n"
-	later := func(name string) func(repo) {
-		return func(r repo) { r.commit(name, "later") }
+	later := func(names ...string) func(repo) {
+		return func(r repo) {
+			for _, name := range names {
+				r.commit(name, "later")
+			}
+		}
 	}
 	tests := []struct {
 		name     string
@@ -54,10 +58,7 @@ func TestRun(t *testing.T) {
 		want     string
 	}{
 		{name: "Happy path: the reviewed commit is the head"},
-		{name: "Happy path: a later commit that changes only documents passes", after: func(r repo) {
-			r.commit("docs/development.md", "later")
-			r.commit("context/sheets/records.md", "later")
-		}},
+		{name: "Happy path: a later commit that changes only documents passes", after: later("README.md", "PRODUCT.md", "GLOSSARY.md", "DESIGN.md", "context.md", "deploy/README.md", "docs/development.md", "context/sheets/records.md")},
 		{name: "Edge: a branch updated from main with no change of its own passes", after: func(r repo) {
 			r.advanceMain("other.go", "main")
 			r.git("merge", "--no-edit", "main")
