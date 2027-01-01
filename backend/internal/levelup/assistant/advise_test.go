@@ -1,0 +1,458 @@
+package assistant_test
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"log/slog"
+	"slices"
+	"strings"
+	"testing"
+
+	"legnaris/backend/internal/engine"
+	"legnaris/backend/internal/events"
+	"legnaris/backend/internal/levelup"
+	"legnaris/backend/internal/levelup/assistant"
+	"legnaris/backend/internal/llm"
+	"legnaris/backend/internal/llm/fake"
+	"legnaris/backend/internal/rules"
+	"legnaris/backend/internal/sheet"
+	"legnaris/backend/internal/sheet/mocks"
+	"legnaris/backend/internal/sheet/sheettest"
+	"legnaris/backend/internal/sheet/template"
+	"legnaris/backend/shared/apperr"
+	"legnaris/backend/shared/logger"
+	"legnaris/backend/shared/maputils"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/mock"
+	"github.com/stretchr/testify/require"
+)
+
+const (
+	advisedOwner = "01900000-0000-7000-8000-0000000000aa"
+	advisedSheet = "01900000-0000-7000-8000-000000000001"
+	marker       = "zzprivate"
+	improvement  = "ability_score_improvement"
+)
+
+type advising struct {
+	t        *testing.T
+	stored   *sheet.Sheet
+	sheets   sheet.Service
+	corpus   *rules.Corpus
+	search   rules.Retriever
+	steps    []assistant.Step
+	passages map[string]string
+}
+
+func newAdvising(t *testing.T, class string, level int, updates map[string]any) *advising {
+	t.Helper()
+	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
+	require.NoError(t, err)
+	tmpl, ok := registry.FetchByID(levelup.TemplateID)
+	require.True(t, ok)
+	base := map[string]any{
+		"identity.class": class, "identity.level": level, "identity.species": "Human",
+		"combat.hp.base": 8, "combat.hp.perLevel": 5,
+	}
+	for _, ability := range []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"} {
+		base["abilities."+ability+".score"] = 14
+	}
+	data := sheettest.SeedTemplateData(tmpl.Fields)
+	for _, group := range []map[string]any{base, updates} {
+		for path, value := range group {
+			require.NoError(t, maputils.Set(data, strings.Split(path, "."), value))
+		}
+	}
+	stored := &sheet.Sheet{ID: advisedSheet, OwnerID: advisedOwner, TemplateID: levelup.TemplateID, Data: data, Version: 7}
+	repo := mocks.NewMockRepository(t)
+	repo.EXPECT().FetchByID(mock.Anything, advisedSheet).Return(stored, nil).Maybe()
+	corpus, err := rules.Load()
+	require.NoError(t, err)
+	passages := map[string]string{}
+	for _, passage := range corpus.Passages {
+		passages[passage.EntryID] = passage.ID
+	}
+	return &advising{
+		t: t, stored: stored, corpus: corpus, passages: passages,
+		sheets: sheet.NewService(repo, nil, registry, logger.NewLogger(slog.LevelError), events.NoOp{}),
+		search: rules.Retriever{Text: rules.NewIndex(corpus.Passages)},
+	}
+}
+
+func (a *advising) advise(client llm.Client, request string) (assistant.Advised, error) {
+	advisor := assistant.NewAdvisor(client, a.sheets, a.search, a.corpus.Passages)
+	return advisor.Advise(context.Background(), assistant.AdviseCommand{
+		UserID: advisedOwner, SheetID: advisedSheet, Locale: "en", Request: request,
+		OnStep: func(step assistant.Step) { a.steps = append(a.steps, step) },
+	})
+}
+
+func (a *advising) plan(picks levelup.Picks) levelup.Plan {
+	a.t.Helper()
+	plan, err := levelup.For(levelup.TemplateID, a.stored.Data, picks)
+	require.NoError(a.t, err)
+	return plan
+}
+
+type choiceAnswer struct {
+	ChoiceID  string             `json:"choice_id"`
+	Suggested []string           `json:"suggested"`
+	Options   []assistant.Reason `json:"options"`
+}
+
+func suggest(choices []levelup.Choice) []choiceAnswer {
+	answers := []choiceAnswer{}
+	for _, choice := range choices {
+		suggested := []string{}
+		if slices.ContainsFunc(choice.Options, func(o levelup.Option) bool { return o.ID == improvement }) {
+			suggested = append(suggested, improvement)
+		}
+		for i := 0; len(suggested) < choice.Count; i++ {
+			suggested = append(suggested, choice.Options[i%len(choice.Options)].ID)
+		}
+		answers = append(answers, choiceAnswer{
+			ChoiceID: choice.ID, Suggested: suggested,
+			Options: []assistant.Reason{{OptionID: suggested[0], Text: "It fits."}},
+		})
+	}
+	return answers
+}
+
+func picksOf(answers []choiceAnswer) levelup.Picks {
+	picks := levelup.Picks{}
+	for _, answer := range answers {
+		picks[answer.ChoiceID] = answer.Suggested
+	}
+	return picks
+}
+
+func (a *advising) rounds() ([]choiceAnswer, []choiceAnswer) {
+	a.t.Helper()
+	first := suggest(a.plan(nil).Choices)
+	var opened []levelup.Choice
+	for _, choice := range a.plan(picksOf(first)).Choices {
+		if !slices.ContainsFunc(first, func(c choiceAnswer) bool { return c.ChoiceID == choice.ID }) {
+			opened = append(opened, choice)
+		}
+	}
+	return first, suggest(opened)
+}
+
+func (a *advising) cleric() (*advising, []choiceAnswer, []choiceAnswer) {
+	first, second := a.rounds()
+	require.NotEmpty(a.t, second, "the feat opens the ability increase")
+	return a, first, second
+}
+
+func answer(t *testing.T, choices []choiceAnswer) fake.Step {
+	t.Helper()
+	cost := 0.001
+	output, err := json.Marshal(map[string]any{"choices": choices})
+	require.NoError(t, err)
+	return fake.Step{Response: llm.Response{
+		Output: output, FinishReason: "stop",
+		Usage: llm.Usage{PromptTokens: 100, CompletionTokens: 20, TotalTokens: 120, CostUSD: &cost},
+	}}
+}
+
+func calls(names ...string) fake.Step {
+	cost := 0.001
+	response := llm.Response{FinishReason: "tool_calls", Usage: llm.Usage{TotalTokens: 10, CostUSD: &cost}}
+	for i, name := range names {
+		arguments := json.RawMessage(`{"picks":{}}`)
+		if name == levelup.ToolSearchRules {
+			arguments = json.RawMessage(`{"question":"healing spell"}`)
+		}
+		response.ToolCalls = append(response.ToolCalls, llm.ToolCall{ID: fmt.Sprintf("call_%d", i), Name: name, Arguments: arguments})
+	}
+	return fake.Step{Response: response}
+}
+
+func choiceNamed(t *testing.T, advice []assistant.Advice, id string) assistant.Advice {
+	t.Helper()
+	at := slices.IndexFunc(advice, func(a assistant.Advice) bool { return a.ChoiceID == id })
+	require.GreaterOrEqual(t, at, 0, id)
+	return advice[at]
+}
+
+func TestAdvisor_Advise(t *testing.T) {
+	t.Run("Happy path: tools run, the opened choices are asked next and the result reads back whole", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		client := fake.New(
+			calls(levelup.ToolPlan, levelup.ToolSearchRules, levelup.ToolSimulate, levelup.ToolValidate),
+			answer(t, first),
+			answer(t, second),
+		)
+
+		advised, err := a.advise(client, "I want to protect my allies")
+
+		require.NoError(t, err)
+		assert.Equal(t, "Cleric", advised.Result.Class)
+		assert.Equal(t, 3, advised.Result.From)
+		assert.Equal(t, 7, advised.SheetVersion)
+		require.Len(t, advised.Result.Advice, len(first)+len(second))
+		for _, given := range append(slices.Clone(first), second...) {
+			assert.Equal(t, given.Suggested, choiceNamed(t, advised.Result.Advice, given.ChoiceID).Suggested)
+		}
+		assert.Equal(t, 3, advised.Spend.Calls)
+		assert.Equal(t, 250, advised.Spend.TotalTokens)
+		require.NotNil(t, advised.Spend.CostUSD)
+		assert.InDelta(t, 0.003, *advised.Spend.CostUSD, 1e-9)
+		assert.Equal(t, []assistant.Step{
+			assistant.StepChoosing, assistant.StepSearchingRules, assistant.StepChoosing,
+			assistant.StepChecking, assistant.StepChoosing, assistant.StepChecking,
+		}, a.steps)
+
+		requests := client.Requests()
+		require.Len(t, requests, 3)
+		assert.Len(t, requests[0].Tools, 4)
+		assert.Len(t, requests[1].Tools, 4)
+		assert.Empty(t, requests[2].Tools)
+		assert.Contains(t, requests[0].System, "English")
+		assert.Contains(t, requests[0].Messages[0].Content, "protect my allies")
+		assert.Contains(t, requests[0].Messages[0].Content, `"subclass":"Life Domain"`)
+		assert.Len(t, requests[1].Messages, 6)
+		assert.Contains(t, requests[2].Messages[len(requests[2].Messages)-1].Content, second[0].ChoiceID)
+
+		plan, kept, stale := assistant.Revalidate(a.stored, advised.Result)
+		require.NotNil(t, plan)
+		assert.False(t, stale)
+		assert.ElementsMatch(t, advised.Result.Advice, kept)
+	})
+
+	t.Run("Edge: a level with no choice calls no model", func(t *testing.T) {
+		a := newAdvising(t, "Fighter", 1, nil)
+		client := fake.New()
+
+		advised, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		assert.NotNil(t, advised.Result.Advice)
+		assert.Empty(t, advised.Result.Advice)
+		assert.Empty(t, client.Requests())
+	})
+
+	t.Run("Edge: a response without a cost leaves the total unknown", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		unpriced := answer(t, first)
+		unpriced.Response.Usage.CostUSD = nil
+
+		advised, err := a.advise(fake.New(unpriced, answer(t, second)), "")
+
+		require.NoError(t, err)
+		assert.Nil(t, advised.Spend.CostUSD)
+		assert.Equal(t, 240, advised.Spend.TotalTokens)
+	})
+}
+
+func TestAdvisor_SendsNoSheetText(t *testing.T) {
+	private := map[string]any{
+		"identity.subclass": "Life Domain",
+		"bio.notes":         marker + " notes",
+		"bio.backstory":     marker + " backstory",
+		"features.list.r00000000000000000000000000000001":   map[string]any{"name": marker + " pact", "source": marker, "text": marker},
+		"spells.list.r00000000000000000000000000000002":     map[string]any{"name": marker + " spell", "level": 1, "notes": marker},
+		"resources.list.r00000000000000000000000000000003":  map[string]any{"name": marker + " luck", "max": 3},
+		"inventory.items.r00000000000000000000000000000004": map[string]any{"name": marker + " locket"},
+	}
+
+	t.Run("Happy path: no request carries a name, a note, free text or a custom record", func(t *testing.T) {
+		a := newAdvising(t, "Cleric", 3, private)
+		a.stored.Name = marker + " hero"
+		_, first, second := a.cleric()
+		client := fake.New(
+			calls(levelup.ToolPlan, levelup.ToolSimulate, levelup.ToolValidate, levelup.ToolSearchRules),
+			answer(t, first),
+			answer(t, second),
+		)
+
+		_, err := a.advise(client, "heal more")
+
+		require.NoError(t, err)
+		requests := client.Requests()
+		require.Len(t, requests, 3)
+		for _, request := range requests {
+			sent, err := json.Marshal(request)
+			require.NoError(t, err)
+			assert.NotContains(t, strings.ToLower(string(sent)), marker)
+			assert.NotContains(t, string(sent), advisedSheet)
+			assert.NotContains(t, string(sent), advisedOwner)
+		}
+	})
+}
+
+func TestAdvisor_Filters(t *testing.T) {
+	t.Run("Error: illegal options and citations that are not about the option never reach the result", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"}).cleric()
+		choices := a.plan(nil).Choices
+		at := slices.IndexFunc(choices, func(c levelup.Choice) bool { return c.ID == "cantrips" })
+		require.GreaterOrEqual(t, at, 0)
+		options := choices[at].Options
+		require.GreaterOrEqual(t, len(options), 6)
+		own := a.passages["spell/"+options[0].ID]
+		require.NotEmpty(t, own)
+		index := slices.IndexFunc(first, func(c choiceAnswer) bool { return c.ChoiceID == "cantrips" })
+		first[index].Suggested = []string{options[0].ID}
+		first[index].Options = []assistant.Reason{
+			{OptionID: options[0].ID, Text: "  Strong\u200b\n pick. ", PassageID: own},
+			{OptionID: "invented_spell", Text: "Not real."},
+			{OptionID: "wish", Text: "Not at this level."},
+			{OptionID: options[1].ID, Text: "Wrong passage.", PassageID: own},
+			{OptionID: options[1].ID, Text: "Twice."},
+			{OptionID: options[2].ID, Text: "Unknown passage.", PassageID: "spell/nothing"},
+			{OptionID: options[3].ID, Text: "Like the Forgotten Realms."},
+			{OptionID: options[4].ID, Text: "   "},
+			{OptionID: options[3].ID, Text: strings.Repeat("é", 400)},
+			{OptionID: options[5].ID, Text: "A fourth alternative."},
+		}
+
+		advised, err := a.advise(fake.New(answer(t, first), answer(t, second)), "")
+
+		require.NoError(t, err)
+		got := choiceNamed(t, advised.Result.Advice, "cantrips")
+		assert.Equal(t, []assistant.Reason{
+			{OptionID: options[0].ID, Text: "Strong pick.", PassageID: own},
+			{OptionID: options[1].ID, Text: "Wrong passage."},
+			{OptionID: options[2].ID, Text: "Unknown passage."},
+			{OptionID: options[3].ID, Text: strings.Repeat("é", 300)},
+		}, got.Options)
+	})
+}
+
+func TestAdvisor_Repairs(t *testing.T) {
+	life := map[string]any{"identity.subclass": "Life Domain"}
+	edit := func(choices []choiceAnswer, change func(*choiceAnswer)) []choiceAnswer {
+		out := slices.Clone(choices)
+		change(&out[0])
+		return out
+	}
+	broken := []struct {
+		name string
+		step func(t *testing.T, first []choiceAnswer) fake.Step
+	}{
+		{"Error: an illegal suggestion", func(t *testing.T, first []choiceAnswer) fake.Step {
+			return answer(t, edit(first, func(c *choiceAnswer) { c.Suggested = []string{"invented"} }))
+		}},
+		{"Error: the wrong number of suggestions", func(t *testing.T, first []choiceAnswer) fake.Step {
+			return answer(t, edit(first, func(c *choiceAnswer) { c.Suggested = nil }))
+		}},
+		{"Error: a choice left out", func(t *testing.T, first []choiceAnswer) fake.Step {
+			return answer(t, first[1:])
+		}},
+		{"Error: a field outside the schema", func(t *testing.T, _ []choiceAnswer) fake.Step {
+			return fake.Step{Response: llm.Response{Output: json.RawMessage(`{"choices":[],"note":"x"}`)}}
+		}},
+		{"Error: output the provider rejects", func(t *testing.T, _ []choiceAnswer) fake.Step {
+			return fake.Step{Err: fmt.Errorf("%w: output is not valid JSON", llm.ErrInvalidOutput)}
+		}},
+	}
+	for _, tc := range broken {
+		t.Run(tc.name+" is repaired once", func(t *testing.T) {
+			a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
+			client := fake.New(tc.step(t, first), answer(t, first), answer(t, second))
+
+			advised, err := a.advise(client, "")
+
+			require.NoError(t, err)
+			assert.Len(t, advised.Result.Advice, len(first)+len(second))
+			requests := client.Requests()
+			require.Len(t, requests, 3)
+			assert.Contains(t, requests[1].Messages[len(requests[1].Messages)-1].Content, "refused")
+		})
+
+		t.Run(tc.name+" twice fails the job", func(t *testing.T) {
+			a, first, _ := newAdvising(t, "Cleric", 3, life).cleric()
+			client := fake.New(tc.step(t, first), tc.step(t, first), answer(t, first))
+
+			advised, err := a.advise(client, "")
+
+			require.ErrorIs(t, err, assistant.ErrAdviceRejected)
+			require.ErrorIs(t, err, llm.ErrPermanent)
+			assert.Equal(t, 2, advised.Spend.Calls)
+			assert.Len(t, client.Requests(), 2)
+		})
+	}
+}
+
+func TestAdvisor_Budget(t *testing.T) {
+	life := map[string]any{"identity.subclass": "Life Domain"}
+	search := calls(levelup.ToolSearchRules)
+
+	t.Run("Edge: opened choices are left without reasons when no call is left", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
+		client := fake.New(search, search, answer(t, first[1:]), answer(t, first), answer(t, second))
+
+		advised, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		assert.Len(t, advised.Result.Advice, len(first))
+		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
+	})
+
+	t.Run("Error: tool calls cannot spend past the limit", func(t *testing.T) {
+		a := newAdvising(t, "Cleric", 3, life)
+		client := fake.New(search, search, search, search, search)
+
+		_, err := a.advise(client, "")
+
+		require.ErrorIs(t, err, assistant.ErrAdviceRejected)
+		requests := client.Requests()
+		require.Len(t, requests, assistant.MaxProviderCalls)
+		assert.Empty(t, requests[2].Tools)
+		assert.Empty(t, requests[3].Tools)
+	})
+
+	t.Run("Edge: a ninth tool call in one job runs nothing", func(t *testing.T) {
+		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
+		names := slices.Repeat([]string{levelup.ToolPlan}, 9)
+		client := fake.New(calls(names...), answer(t, first), answer(t, second))
+
+		_, err := a.advise(client, "")
+
+		require.NoError(t, err)
+		sent := client.Requests()[1].Messages
+		assert.NotContains(t, sent[len(sent)-2].Content, "error")
+		assert.JSONEq(t, `{"error":"tool_budget_exhausted"}`, sent[len(sent)-1].Content)
+	})
+}
+
+func TestAdvisor_Errors(t *testing.T) {
+	t.Run("Error: a provider failure is returned with what was spent", func(t *testing.T) {
+		a := newAdvising(t, "Cleric", 3, map[string]any{"identity.subclass": "Life Domain"})
+		client := fake.New(calls(levelup.ToolPlan), fake.Step{Err: llm.ErrTransient})
+
+		advised, err := a.advise(client, "")
+
+		require.ErrorIs(t, err, llm.ErrTransient)
+		assert.Equal(t, 2, advised.Spend.Calls)
+		assert.Equal(t, 10, advised.Spend.TotalTokens)
+		require.NotNil(t, advised.Spend.CostUSD)
+	})
+
+	t.Run("Error: a sheet that cannot level up is refused before any call", func(t *testing.T) {
+		a := newAdvising(t, "Cleric", 20, nil)
+		client := fake.New()
+
+		_, err := a.advise(client, "")
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeInvalidRequest, appErr.Code)
+		assert.Empty(t, client.Requests())
+	})
+
+	t.Run("Error: another player's sheet is not found", func(t *testing.T) {
+		a := newAdvising(t, "Cleric", 3, nil)
+		a.stored.OwnerID = "01900000-0000-7000-8000-0000000000bb"
+		client := fake.New()
+
+		_, err := a.advise(client, "")
+
+		var appErr *apperr.Error
+		require.ErrorAs(t, err, &appErr)
+		assert.Equal(t, apperr.CodeNotFound, appErr.Code)
+		assert.Empty(t, client.Requests())
+	})
+}
