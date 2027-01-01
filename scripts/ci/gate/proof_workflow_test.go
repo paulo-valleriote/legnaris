@@ -5,7 +5,6 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/assert"
@@ -86,7 +85,7 @@ func TestProofWorkflow(t *testing.T) {
 			var report bool
 			for _, step := range doc.Jobs["prove"].Steps {
 				if step.ID == "report" {
-					assert.True(t, strings.Contains(step.Run, "./scripts/ci/cmd/proof-report"))
+					assert.Contains(t, step.Run, "./scripts/ci/cmd/proof-report")
 					report = step.ContinueOnError
 				}
 			}
