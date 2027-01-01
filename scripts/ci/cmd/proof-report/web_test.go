@@ -175,23 +175,33 @@ func TestRunAsksForTheWebRunOnlyWithAWebTest(t *testing.T) {
 }
 
 type workflowStep struct {
-	ID       string `yaml:"id"`
-	If       string `yaml:"if"`
-	Continue bool   `yaml:"continue-on-error"`
-	Run      string `yaml:"run"`
+	ID       string            `yaml:"id"`
+	If       string            `yaml:"if"`
+	Continue bool              `yaml:"continue-on-error"`
+	Run      string            `yaml:"run"`
+	Env      map[string]string `yaml:"env"`
+	With     map[string]string `yaml:"with"`
+}
+
+type workflowJobs struct {
+	Jobs map[string]struct {
+		Outputs map[string]string `yaml:"outputs"`
+		Steps   []workflowStep    `yaml:"steps"`
+	} `yaml:"jobs"`
+}
+
+func proofWorkflow(t *testing.T) workflowJobs {
+	t.Helper()
+	var workflow workflowJobs
+	source, err := os.ReadFile("../../../../.github/workflows/proof.yml")
+	require.NoError(t, err)
+	require.NoError(t, yaml.Unmarshal(source, &workflow))
+	return workflow
 }
 
 func proveSteps(t *testing.T) []workflowStep {
 	t.Helper()
-	var workflow struct {
-		Jobs map[string]struct {
-			Steps []workflowStep `yaml:"steps"`
-		} `yaml:"jobs"`
-	}
-	source, err := os.ReadFile("../../../../.github/workflows/proof.yml")
-	require.NoError(t, err)
-	require.NoError(t, yaml.Unmarshal(source, &workflow))
-	return workflow.Jobs["prove"].Steps
+	return proofWorkflow(t).Jobs["prove"].Steps
 }
 
 func stepByID(t *testing.T, id string) workflowStep {
@@ -246,6 +256,21 @@ func TestWorkflowKeepsTheWebReportOnly(t *testing.T) {
 	web := stepByID(t, "web")
 	assert.Contains(t, web.Run, `./scripts/ci/cmd/proof-report -web -base "origin/$BASE_REF" > "$RUNNER_TEMP/web.md"`)
 	assert.Equal(t, "steps.install.outcome == 'success' && steps.report.outputs.web == 'true'", web.If)
+	assert.Equal(t, "${{ steps.body.outputs.body }}", proofWorkflow(t).Jobs["prove"].Outputs["report"])
+	assert.Equal(t, map[string]string{
+		"WEB":      "${{ steps.report.outputs.web }}",
+		"SELFTEST": "${{ steps.selftest.outputs.needed }}",
+		"VITEST":   "${{ steps.vitest.outcome }}",
+	}, stepByID(t, "body").Env)
+	needed := "steps.report.outputs.web == 'true' || steps.selftest.outputs.needed == 'true'"
+	assert.Equal(t, needed, stepByID(t, "node").If)
+	assert.Equal(t, "false", stepByID(t, "node").With["package-manager-cache"])
+	assert.Equal(t, "steps.node.outcome == 'success'", stepByID(t, "install").If)
+	assert.Equal(t, "npm ci", stepByID(t, "install").Run)
+	vitest := stepByID(t, "vitest")
+	assert.Equal(t, "steps.install.outcome == 'success' && steps.selftest.outputs.needed == 'true'", vitest.If)
+	assert.Contains(t, vitest.Run, "-run '^TestRunWebWithVitest$' ./scripts/ci/cmd/proof-report")
+	assert.Contains(t, vitest.Run, "grep -q -e '--- PASS: TestRunWebWithVitest'")
 }
 
 func TestWorkflowPublishesTheReport(t *testing.T) {

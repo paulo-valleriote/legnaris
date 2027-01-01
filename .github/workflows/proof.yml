@@ -69,8 +69,7 @@ jobs:
         timeout-minutes: 3
         with:
           node-version-file: web/.nvmrc
-          cache: npm
-          cache-dependency-path: web/package-lock.json
+          package-manager-cache: false
       - name: Install the web dependencies
         id: install
         if: steps.node.outcome == 'success'
