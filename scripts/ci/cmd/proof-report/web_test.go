@@ -42,9 +42,9 @@ func TestRunWebWithVitest(t *testing.T) {
 	tables := func(rows string) string {
 		return spec + "const rows = [" + rows + "];\nit.each(rows)('each %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n" +
 			"for (const n of [" + rows + "]) {\n  it(`loop ${n}`, () => expect(n).toBeLessThanOrEqual(answer));\n}\n" +
-			"describe('one', () => {\n  const same = [" + rows + "];\n  it.each(same)('scoped %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n});\n" +
+			"describe('one', () => {\n  const inner = [" + rows + "];\n  const same = inner.map((n) => n);\n  it.each(same)('scoped %s', (n) => expect(n).toBeLessThanOrEqual(answer));\n});\n" +
 			"describe('two', () => {\n  const same = [1];\n  it.each(same)('untouched %s', (n) => expect(n).toBe(1));\n});\n" +
-			"it('split', () => {});\n"
+			"it('split', () => {});\nit('copied', () => {});\n"
 	}
 	repo := webRepo(t, map[string]string{
 		"web/src/test/old.test.ts":   spec + kept,
@@ -58,7 +58,7 @@ func TestRunWebWithVitest(t *testing.T) {
 		"web/src/answer.ts":             "export const answer = 2;\n",
 		"web/src/added.ts":              "export const added = true;\n",
 		"web/src/test/table.test.ts":    strings.Replace(tables("1, 2"), "it('split', () => {});\n", "", 1),
-		"web/src/test/split.test.ts":    spec + "it('split', () => {});\n",
+		"web/src/test/split.test.ts":    spec + "it('split', () => {});\nit('copied', () => {});\n",
 		"web/src/api/fixtures/two.json": "2",
 		"web/src/test/reads.test.ts":    spec + "import two from '../api/fixtures/two.json';\nit('fixture', () => expect(two).toBe(2));\n",
 		"web/src/test/renamed.test.ts": spec + kept + `describe('answer', () => {
@@ -89,6 +89,7 @@ func TestRunWebWithVitest(t *testing.T) {
 		"| `each %s` | `web/src/test/table.test.ts` | failed | passed | proved |",
 		"| `'loop ${n}'` | `web/src/test/table.test.ts` | failed | passed | proved |",
 		"| `one > scoped %s` | `web/src/test/table.test.ts` | failed | passed | proved |",
+		"| `copied` | `web/src/test/split.test.ts` | passed | passed | does not prove the change |",
 		"| `fixture` | `web/src/test/reads.test.ts` | passed | passed | does not prove the change |",
 		"| `loads` | `web/src/test/new.test.ts` | did not load | passed | inconclusive |",
 	} {
@@ -96,7 +97,7 @@ func TestRunWebWithVitest(t *testing.T) {
 	}
 	assert.NotContains(t, stdout.String(), "kept")
 	assert.NotContains(t, stdout.String(), "gone")
-	assert.NotContains(t, stdout.String(), "split")
+	assert.NotContains(t, stdout.String(), "| `split` |")
 	assert.NotContains(t, stdout.String(), "untouched")
 }
 
