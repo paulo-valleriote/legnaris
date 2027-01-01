@@ -460,29 +460,51 @@ func TestAdvisor_Budget(t *testing.T) {
 		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
 	})
 
-	t.Run("Edge: a refused answer for the opened choices with no call left keeps the first ones", func(t *testing.T) {
+	t.Run("Edge: opened choices are not asked when no call would be left to repair them", func(t *testing.T) {
 		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
-		second[0].Suggested = []string{"invented"}
 		client := fake.New(search, search, answer(t, first), answer(t, second))
 
 		advised, err := a.advise(client, "")
 
 		require.NoError(t, err)
 		assert.Len(t, advised.Result.Advice, len(first))
-		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
+		assert.Len(t, client.Requests(), 3)
 	})
 
-	t.Run("Edge: the first answers are kept when the repair was used and no call is left", func(t *testing.T) {
+	t.Run("Happy path: a refused answer for the opened choices is repaired", func(t *testing.T) {
 		a, first, second := newAdvising(t, "Cleric", 3, life).cleric()
-		second[0].Suggested = []string{"invented"}
-		client := fake.New(search, answer(t, first[1:]), answer(t, first), answer(t, second))
+		client := fake.New(answer(t, first), answer(t, first[:1]), answer(t, second))
 
 		advised, err := a.advise(client, "")
 
 		require.NoError(t, err)
-		assert.Len(t, advised.Result.Advice, len(first))
-		assert.Len(t, client.Requests(), assistant.MaxProviderCalls)
+		assert.Len(t, advised.Result.Advice, len(first)+len(second))
 	})
+
+	refusedAfterRepair := map[string]func(refused, first, opened fake.Step) []fake.Step{
+		"Error: the repair went to the first answer": func(refused, first, opened fake.Step) []fake.Step {
+			return []fake.Step{refused, first, opened}
+		},
+		"Error: the repair went to the opened choices": func(refused, first, _ fake.Step) []fake.Step {
+			return []fake.Step{first, refused, refused}
+		},
+		"Error: tool calls and the repair came before the opened choices": func(refused, first, opened fake.Step) []fake.Step {
+			return []fake.Step{search, refused, first, opened}
+		},
+	}
+	for name, script := range refusedAfterRepair {
+		t.Run(name, func(t *testing.T) {
+			a, first, _ := newAdvising(t, "Cleric", 3, life).cleric()
+			wrong := fake.Step{Response: llm.Response{Output: json.RawMessage(`{}`)}}
+			steps := script(wrong, answer(t, first), wrong)
+			client := fake.New(steps...)
+
+			_, err := a.advise(client, "")
+
+			require.ErrorIs(t, err, assistant.ErrAdviceRejected)
+			assert.Len(t, client.Requests(), len(steps))
+		})
+	}
 
 	t.Run("Happy path: a choice whose count grows with the picks is asked again", func(t *testing.T) {
 		a := newAdvising(t, "Wizard", 4, map[string]any{

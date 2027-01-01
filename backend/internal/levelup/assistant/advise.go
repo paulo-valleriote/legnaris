@@ -183,11 +183,7 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 			trial, next, problems = c.advisor.check(stored, picks, pending, answer)
 		}
 		if len(problems) > 0 {
-			spent := c.spend.Calls >= MaxProviderCalls
-			if spent && len(reasons) > 0 {
-				break
-			}
-			if repaired || spent {
+			if repaired || c.spend.Calls >= MaxProviderCalls {
 				return nil, nil, current, fmt.Errorf("%w: %v", ErrAdviceRejected, problems)
 			}
 			repaired = true
@@ -201,7 +197,11 @@ func (c *conversation) settle(ctx context.Context, stored *sheet.Sheet, planned 
 		pending = slices.DeleteFunc(slices.Clone(current.Choices), func(choice levelup.Choice) bool {
 			return len(picks[choice.ID]) >= choice.Count
 		})
-		if len(pending) == 0 || c.spend.Calls >= MaxProviderCalls {
+		needed := 2
+		if repaired {
+			needed = 1
+		}
+		if len(pending) == 0 || MaxProviderCalls-c.spend.Calls < needed {
 			break
 		}
 		message, err := followUp(pending)
