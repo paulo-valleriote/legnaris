@@ -44,6 +44,8 @@ type levelUpWorld struct {
 	capFull  bool
 	refusal  assistant.Refusal
 	inserted *assistant.Job
+	job      assistant.Job
+	jobErr   error
 }
 
 func paidWorld() levelUpWorld {
@@ -86,6 +88,7 @@ func (w levelUpWorld) service(t *testing.T) *assistant.Service {
 			}
 			return nil
 		}).Maybe()
+	store.EXPECT().FindOwned(mock.Anything, genUserID, mock.Anything).Return(w.job, w.jobErr).Maybe()
 	tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Maybe()
 
@@ -109,7 +112,9 @@ func levelUpEngine(svc app.LevelUpService, userID string, create, preview rateli
 			return next(c)
 		}
 	}
-	app.NewLevelUpController(svc).RegisterRoutes(e.Group("/sheets", inject), create, preview)
+	controller := app.NewLevelUpController(svc)
+	controller.RegisterRoutes(e.Group("/sheets", inject), create, preview)
+	controller.RegisterReadRoutes(e.Group("/level-ups", inject))
 	return e
 }
 
@@ -244,6 +249,65 @@ func TestLevelUpController_Answers(t *testing.T) {
 			assert.Equal(t, http.StatusTooManyRequests, rec.Code, path)
 			assert.NotEmpty(t, rec.Header().Get("Retry-After"))
 		}
+	})
+}
+
+func TestLevelUpController_Get(t *testing.T) {
+	const jobID = "0196e4f2-6a1b-7c3d-8e4f-5a6b7c8d9e22"
+	path := "/level-ups/" + jobID
+	succeeded := assistant.Job{
+		ID: jobID, SheetID: levelUpSheetID, Status: assistant.StatusSucceeded, Step: assistant.StepChecking,
+		ExpiresAt: time.Now().Add(time.Hour),
+		Result: &assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{{
+			ChoiceID:  "subclass",
+			Suggested: []string{"barbarian_path_of_the_berserker"},
+			Options:   []assistant.Reason{{OptionID: "barbarian_path_of_the_berserker", Text: "because", PassageID: "p1"}},
+		}}},
+	}
+
+	t.Run("Happy path: a finished job answers its plan and advice", func(t *testing.T) {
+		world := paidWorld()
+		world.job = succeeded
+		e := levelUpEngine(world.service(t), genUserID, unlimited(), unlimited())
+
+		rec := doJSON(t, e, http.MethodGet, path, "")
+
+		require.Equal(t, http.StatusOK, rec.Code, rec.Body.String())
+		data := dataOf(t, rec)
+		assert.Equal(t, "succeeded", data["status"])
+		assert.Equal(t, false, data["stale"])
+		assert.Contains(t, data, "plan")
+		assert.Contains(t, rec.Body.String(), `"choice_id":"subclass"`)
+		assert.Contains(t, rec.Body.String(), `"passage_id":"p1"`)
+	})
+
+	tests := []struct {
+		name   string
+		given  func(w *levelUpWorld)
+		status int
+		code   apperr.Code
+	}{
+		{name: "Edge: a disabled feature", given: func(w *levelUpWorld) { w.enabled = false }, status: http.StatusServiceUnavailable, code: apperr.CodeProviderUnavailable},
+		{name: "Error: a Free account", given: func(w *levelUpWorld) { w.plan = plan.IDFree }, status: http.StatusForbidden, code: apperr.CodePlanUpgradeRequired},
+		{name: "Error: a job of another user", given: func(w *levelUpWorld) { w.jobErr = assistant.ErrNotFound }, status: http.StatusNotFound, code: apperr.CodeNotFound},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			world := paidWorld()
+			tc.given(&world)
+			e := levelUpEngine(world.service(t), genUserID, unlimited(), unlimited())
+
+			rec := doJSON(t, e, http.MethodGet, path, "")
+
+			require.Equal(t, tc.status, rec.Code, rec.Body.String())
+			assert.Equal(t, string(tc.code), decodeErrorBody(t, rec).Error.Code)
+		})
+	}
+
+	t.Run("Error: a request without a user is unauthorized", func(t *testing.T) {
+		rec := doJSON(t, levelUpEngine(nil, "", unlimited(), unlimited()), http.MethodGet, path, "")
+
+		assert.Equal(t, http.StatusUnauthorized, rec.Code)
 	})
 }
 

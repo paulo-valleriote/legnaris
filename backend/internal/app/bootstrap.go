@@ -331,6 +331,7 @@ func NewModules(
 		WithOwnedCampaigns(ownedCampaigns),
 		WithBillingSummary(billing.NewStatusReader(billingStore)),
 		WithGenerationStatus(llmConsentService, generationService),
+		WithLevelUpAllowance(levelUpService),
 	)
 
 	authLimiter := limiter("auth", cfg.Variables.AuthRateLimitAttempts, cfg.Variables.AuthRateLimitWindow)
@@ -395,7 +396,7 @@ func NewModules(
 		userRepository,
 		billingStore,
 		quotaService,
-		quotaService,
+		quotaAndLevelUpResetter{quota: quotaService, levelUp: assistant.NewMongoStore(mdb), now: time.Now},
 		admin.NewMongoAuditStore(mdb),
 		billingStore,
 		planSync,

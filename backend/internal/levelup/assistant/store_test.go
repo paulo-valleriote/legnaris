@@ -276,3 +276,45 @@ func TestMongoStoreRemoveByUserID(t *testing.T) {
 		})
 	}
 }
+
+func TestMongoStoreDailyUsage(t *testing.T) {
+	ctx := context.Background()
+	store := newStore(t)
+
+	t.Run("Edge: a day without a row reads as unused", func(t *testing.T) {
+		usage, err := store.DailyUsage(ctx, player, today)
+		require.NoError(t, err)
+		assert.Equal(t, assistant.Usage{}, usage)
+	})
+
+	require.Equal(t, assistant.Allowed, reserve(t, store, player))
+	require.Equal(t, assistant.Allowed, reserve(t, store, other))
+
+	t.Run("Happy path: a reservation is read back", func(t *testing.T) {
+		usage, err := store.DailyUsage(ctx, player, today)
+		require.NoError(t, err)
+		assert.Equal(t, assistant.Usage{Requests: 1, Starts: 1}, usage)
+	})
+
+	t.Run("Happy path: deleting the day resets only that player, and again is a no-op", func(t *testing.T) {
+		require.NoError(t, store.DeleteDaily(ctx, player, today))
+		require.NoError(t, store.DeleteDaily(ctx, player, today))
+
+		usage, err := store.DailyUsage(ctx, player, today)
+		require.NoError(t, err)
+		assert.Equal(t, assistant.Usage{}, usage)
+
+		usage, err = store.DailyUsage(ctx, other, today)
+		require.NoError(t, err)
+		assert.Equal(t, assistant.Usage{Requests: 1, Starts: 1}, usage)
+	})
+
+	t.Run("Error: a cancelled context reports the failure", func(t *testing.T) {
+		cancelled, cancel := context.WithCancel(ctx)
+		cancel()
+
+		_, err := store.DailyUsage(cancelled, player, today)
+		require.ErrorIs(t, err, context.Canceled)
+		require.ErrorIs(t, store.DeleteDaily(cancelled, player, today), context.Canceled)
+	})
+}

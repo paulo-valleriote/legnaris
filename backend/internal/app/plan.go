@@ -8,6 +8,7 @@ import (
 	"legnaris/backend/internal/auth"
 	"legnaris/backend/internal/billing"
 	"legnaris/backend/internal/campaign"
+	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/internal/quota"
@@ -44,9 +45,20 @@ type planGenerationsView struct {
 	ResetsAt  time.Time `json:"resets_at"`
 }
 
+type LevelUpAllowanceReader interface {
+	Allowance(ctx context.Context, userID string) (assistant.Allowance, error)
+}
+
+func WithLevelUpAllowance(levelUps LevelUpAllowanceReader) PlanOption {
+	return func(pc *PlanController) {
+		pc.levelUps = levelUps
+	}
+}
+
 type planView struct {
 	Plan                string                   `json:"plan"`
 	Generations         *planGenerationsView     `json:"generations,omitempty"`
+	LevelUps            *planGenerationsView     `json:"level_ups,omitempty"`
 	Sheets              map[string]planSheetView `json:"sheets,omitempty"`
 	OwnedCampaigns      *planOwnedCampaignsView  `json:"owned_campaigns,omitempty"`
 	LLMConsentRequired  bool                     `json:"llm_consent_required"`
@@ -140,6 +152,7 @@ type PlanController struct {
 	consent   ConsentChecker
 	active    ActiveGenerationReader
 	billing   BillingSummarizer
+	levelUps  LevelUpAllowanceReader
 }
 
 func NewPlanController(allowance *quota.Service, resolver PlanResolver, opts ...PlanOption) *PlanController {
@@ -267,8 +280,17 @@ func (pc *PlanController) paidView(c *echo.Context, userID string) error {
 	if err != nil {
 		return err
 	}
+	var levelUps *planGenerationsView
+	if pc.levelUps != nil {
+		allowance, err := pc.levelUps.Allowance(c.Request().Context(), userID)
+		if err != nil {
+			return err
+		}
+		levelUps = &planGenerationsView{Used: allowance.Used, Remaining: allowance.Remaining, ResetsAt: allowance.ResetsAt}
+	}
 	return pc.respond(c, userID, planView{
-		Plan: "paid",
+		LevelUps: levelUps,
+		Plan:     "paid",
 		Generations: &planGenerationsView{
 			Used:      status.Used,
 			Remaining: status.Remaining,

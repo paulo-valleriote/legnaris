@@ -38,6 +38,8 @@ type Store interface {
 	ReserveDaily(ctx context.Context, userID, dayUTC string, expiresAt time.Time) (Refusal, error)
 	ReserveCap(ctx context.Context, dayUTC string, limit int, expiresAt time.Time) (used int, ok bool, err error)
 	RemoveByUserID(ctx context.Context, userID string) error
+	FindOwned(ctx context.Context, userID, id string) (Job, error)
+	DailyUsage(ctx context.Context, userID, dayUTC string) (Usage, error)
 }
 
 type ConsentGate interface {
@@ -132,6 +134,7 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (Created, error
 		Locale:       cmd.Locale,
 		Request:      request,
 		Status:       StatusQueued,
+		Step:         StepQueued,
 		ActiveUserID: cmd.UserID,
 		DayUTC:       now.Format(time.DateOnly),
 		CreatedAt:    now,

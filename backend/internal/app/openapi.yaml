@@ -3432,6 +3432,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Error"
+  /level-ups/{id}:
+    parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      tags: [sheets]
+      summary: Read one level-up job of the signed-in paid account, revalidated against the sheet
+      operationId: getLevelUp
+      responses:
+        "200":
+          description: Level-up job
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    $ref: "#/components/schemas/LevelUpView"
+        "401":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "403":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "404":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "429":
+          description: Rate limited
+          headers:
+            Retry-After:
+              description: Seconds until the next attempt
+              schema: {type: integer}
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "500":
+          description: Error
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
+        "503":
+          description: Feature off
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Error"
   /licenses:
     get:
       tags: [licenses]
@@ -5383,6 +5445,36 @@ components:
         manual: {type: array, items: {type: string}}
         unsupported: {type: array, items: {type: string}}
         changes: {type: object, additionalProperties: true}
+    LevelUpView:
+      type: object
+      required: [id, sheet_id, status, step, created_at, stale]
+      properties:
+        id: {type: string}
+        sheet_id: {type: string}
+        status: {type: string, enum: [queued, running, succeeded, failed]}
+        step: {type: string, enum: [queued, reading_sheet, searching_rules, choosing, checking]}
+        error_code: {type: string}
+        created_at: {type: string, format: date-time}
+        stale: {type: boolean, description: "The sheet changed and something was dropped. Without a plan, the whole result no longer applies."}
+        plan:
+          $ref: "#/components/schemas/LevelUpPlan"
+        advice:
+          type: array
+          items:
+            type: object
+            required: [choice_id, suggested, options]
+            properties:
+              choice_id: {type: string}
+              suggested: {type: array, items: {type: string}}
+              options:
+                type: array
+                items:
+                  type: object
+                  required: [option_id, reason, passage_id]
+                  properties:
+                    option_id: {type: string}
+                    reason: {type: string}
+                    passage_id: {type: string}
     GenerationCreated:
       type: object
       required: [id]
@@ -5458,6 +5550,8 @@ components:
       properties:
         plan: {type: string, enum: [free, paid]}
         generations:
+          $ref: "#/components/schemas/PlanGenerations"
+        level_ups:
           $ref: "#/components/schemas/PlanGenerations"
         sheets:
           type: object
