@@ -8,6 +8,7 @@ import (
 
 	"legnaris/backend/shared/logger"
 
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
@@ -848,6 +849,41 @@ func TestDatabasePoolSettings(t *testing.T) {
 			require.NoError(t, err)
 			require.Equal(t, tc.wantMax, e.Variables.DatabaseMaxPoolSize)
 			require.Equal(t, tc.wantMin, e.Variables.DatabaseMinPoolSize)
+		})
+	}
+}
+
+func TestLevelUpSettings(t *testing.T) {
+	tests := []struct {
+		name        string
+		enabled     string
+		dailyCap    string
+		wantEnabled bool
+		wantCap     int
+		wantErr     bool
+	}{
+		{name: "Edge: unset keeps the feature off with the default cap", wantCap: 100},
+		{name: "Happy path: the switch and the cap are read", enabled: "true", dailyCap: "7", wantEnabled: true, wantCap: 7},
+		{name: "Edge: a zero cap is accepted", dailyCap: "0", wantCap: 0},
+		{name: "Edge: invalid values fall back to the defaults", enabled: "maybe", dailyCap: "many", wantCap: 100},
+		{name: "Error: a negative cap stops the boot", dailyCap: "-1", wantCap: -1, wantErr: true},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("LEVEL_UP_ENABLED", tc.enabled)
+			t.Setenv("LEVEL_UP_DAILY_CAP", tc.dailyCap)
+
+			e := newTestEnv()
+			err := e.Validate()
+
+			assert.Equal(t, tc.wantEnabled, e.Variables.LevelUpEnabled)
+			assert.Equal(t, tc.wantCap, e.Variables.LevelUpDailyCap)
+			if tc.wantErr {
+				require.ErrorContains(t, err, "LEVEL_UP_DAILY_CAP")
+				return
+			}
+			require.NoError(t, err)
 		})
 	}
 }
