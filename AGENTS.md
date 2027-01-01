@@ -9,6 +9,8 @@
 5. **Review** — commit, save `git diff origin/main...HEAD` to a file, and give the `reviewer` agent the card text and that path, nothing of your own reasoning. Pass the model that did not write the change: `opus` reviews Sonnet, `sonnet` reviews Opus. Fix and repeat, at most three fix rounds; then one last review may only report, with no more fixes. Record both models and the last reviewed commit in the pull request: a later change to anything but documents fails `policy-gate` until reviewed. What stays open or unreviewed goes to the owner.
 6. **Pull request** — into `main`, filling every field of `.github/pull_request_template.md`, then stop: only the owner merges, and a merge deploys to production.
 
+In Orca, open the `coordinator` skill when asked to carry approved cards to pull requests.
+
 Open the `scorecard` skill when opening a pull request, when the owner intervenes or reports a merge or a closure, and before starting a new card.
 
 ## Proof
