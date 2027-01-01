@@ -47,6 +47,10 @@ endpoint (`/internal/analytics/<question>`, see
 `analytics_events`, `campaigns` and `campaign_chat_messages` with the
 application MongoDB user. No Grafana datasource or Mongo role is added.
 
+Grafana reads that endpoint through the `legnaris-analytics` Infinity datasource:
+`product-questions` covers Q1, Q1b, Q2, Q3, Q4 and Q6, and `product-retention`
+covers Q5.
+
 ## Contracts
 
 ### Common definitions
@@ -195,32 +199,6 @@ application MongoDB user. No Grafana datasource or Mongo role is added.
 - **Exclusions**: deleted campaigns and deleted messages are excluded; no
   message text, username or campaign name is read, only ids and counts.
 - **Panel**: 460 `Campaign and chat usage weekly`.
-
-## Code map
-
-| Path | Role |
-| --- | --- |
-| `context/product-metrics.md` | this ADR and the catalog |
-| `deploy/grafana/dashboards/product-overview.json` | the 457 Prometheus dashboard |
-| `deploy/grafana/provisioning/datasources/datasources.yml` | the `prometheus` datasource uid used by the panels |
-| `deploy/grafana/provisioning/dashboards/dashboards.yml` | loads every JSON in `deploy/grafana/dashboards/` |
-| `deploy/grafana/dashboards/legnaris-funnel.json` | existing activation series reviewed against Q1 |
-| `deploy/grafana/dashboards/f1a-generation.json` | existing cap series reviewed against the generation question |
-| `deploy/grafana/dashboards/llm-generation.json` | existing LLM outcome series used by the 457 proxy panel |
-
-## Tools & dependencies
-
-Prometheus scrapes the app (`legnaris-app`), the worker (`legnaris-worker`) and
-the relay; Grafana provisions the `prometheus` datasource, the
-`legnaris-analytics` Infinity datasource and every dashboard in
-`deploy/grafana/dashboards/`. The questions above are exposed by
-`backend/internal/analytics/aggregates` on the analytics process listener;
-Grafana reads Prometheus and that endpoint through Infinity, and no raw
-collection. `product-questions` covers Q1, Q1b, Q2, Q3, Q4 and Q6;
-`product-retention` covers Q5. The Infinity plugin is installed from the
-catalog at `4.1.8` and sends `X-Analytics-Token` from
-`ANALYTICS_AGGREGATES_TOKEN`. The ADR itself is a Markdown context file checked
-by `backend/internal/contextdocs`.
 
 ## Known limits
 

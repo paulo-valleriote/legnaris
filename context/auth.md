@@ -256,29 +256,8 @@ The bearer subject is the only identity: controllers copy `auth.UserID(c)` into 
 | `AUTH_REGISTER_IP_RATE_LIMIT_*`, `AUTH_REGISTER_EMAIL_RATE_LIMIT_*` | 5/1h, 3/1h | registration buckets |
 | `AUTH_ACCOUNT_GLOBAL_RATE_LIMIT_ATTEMPTS`, `AUTH_REGISTER_EMAIL_GLOBAL_RATE_LIMIT_ATTEMPTS` | 50, 15 | global e-mail buckets |
 
-## Code map
-
-- `backend/internal/auth/` — `service.go` (register, login, refresh, logout, sessions), `challenge*.go` (policy, repository, issuance, verify, resend, notices, observer), `code.go` (HMAC digest and generator), `cookie.go`, `csrf.go`, `token.go`, `refresh_repository.go`, `middleware.go` (bearer and active-account gate), `password.go`, `deletion.go`, `profile.go`, `errors.go`, `events.go`.
-- `backend/internal/user/` — account record and DTO, canonical email, repository and unique-key translation, cached repository, deletion store.
-- `backend/internal/accountdeletion/` — the cascade (also level-up data) and its sweeper queue.
-- `backend/internal/app/` — `auth.go` and `auth_challenge.go` (HTTP controllers and cookie handling), `router.go` (route wiring), `ratelimit.go` and `limiters.go`, `origin.go`, `email_intent.go`.
-- `backend/shared/env/env.go` — keys and defaults; `backend/shared/db/indexes.go` — unique and TTL indexes; `backend/internal/platform/ratelimit/`, `clientip/`, `metrics/` — shared limiter, trusted-proxy client address, auth metrics.
-- `backend/internal/email/outbox/` and `backend/cmd/relay` — asynchronous delivery and the deletion sweeper; owned by `events-and-email`.
-- `web/src/auth/` — `auth_session.ts` (state machine, single-flight refresh/logout, pending code step), `auth_gate.tsx` (including the home start intent), `auth_screen.tsx`, `auth_code_screen.tsx`, `auth_stage.tsx`, `auth_busy.tsx`, `next_path.ts`.
-- `web/src/api/` — `auth_api.ts` (auth operations and CSRF header), `csrf.ts`, `authenticated_transport.ts` (Bearer, one refresh and replay on `401`), `error_mapper.ts` (auth codes to failure kinds).
-- `web/src/app/providers.tsx` — session and transport wiring; `web/src/library/session_data.ts` — session-local data sweep, and `clearUserQueries`, which cancels and empties the query cache whenever the session changes user (sign-in, sign-out, expiry), so no cached name or list reaches the next account; `web/src/account/account_queries.ts` — the username read (once, only while authenticated, no retry; a missing or blank name shows "Account", never the email); `web/src/account/account_screen.tsx` — account surface (plan, consent, privacy; no deletion controls), its title in the top bar.
-- Sign out in the top bar goes through the leave guard, so unsaved work is confirmed before `POST /auth/logout`.
-
-## Tools & dependencies
-
-- `github.com/golang-jwt/jwt/v5` for HS256 access tokens; `golang.org/x/crypto/bcrypt` for passwords.
-- MongoDB collections `users`, `refresh_tokens`, `auth_challenges`, `email_notices`: unique email and username, unique active challenge per user/purpose, TTL indexes on refresh expiry, challenge expiry and notice claims.
-- `backend/shared/idgen` for every server-generated id (UUID v7); no ad-hoc UUIDs.
-- Resend behind the email outbox and RabbitMQ relay/worker; the API only records an intent. See `events-and-email`.
-- Redis-backed shared rate limiter (or the in-process fallback) and the trusted-proxy client-address policy from `platform`.
-- Prometheus counters for login failures, refresh-token reuse, codes issued/verified/resent, send-cap blocks and rate-limit blocks.
+- The name menu shows `Account` for a missing or blank username, never the email.
 - Captured API fixtures in `web/src/api/fixtures/` are real responses with any access token redacted (`redacted-access-token`).
-- React `useSyncExternalStore` for the session snapshot and the typed fetch transport; no state library.
 
 ## Known limits
 

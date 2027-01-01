@@ -191,30 +191,6 @@ Provider rejections on checkout or portal surface as `500 INTERNAL_ERROR`; timeo
 - The Plan change and its `plan.changed` outbox entry commit with the snapshot.
 - A refund is once per user ever, enforced by the eligibility check and a unique partial index on `refund_used_at`.
 
-## Code map
-
-- `backend/internal/billing` — service, inbox, consumer, queues, reconciliation, deletion settlement, summaries, status derivation and Mongo stores.
-- `backend/internal/billing/stripe` — Stripe adapter: customers, Checkout, status mapping, webhook parsing, portal, cancel, refund and customer scrubbing.
-- `backend/internal/billing/billingtest` — fake provider and ledger.
-- `backend/internal/plan` — Plan IDs and sheet and campaign limits.
-- `backend/internal/quota` — paid daily quota, reserve and refund.
-- `backend/internal/user/plan_source.go` — reads `users.plan`.
-- `backend/internal/app/billing.go`, `billing_portal.go` — `/billing/*` and webhook controllers; `plan.go` — `/me/plan` billing fields; `router.go`, `bootstrap.go` — wiring and provider selection.
-- `backend/internal/accountdeletion` — deletion queue that calls billing settlement.
-- `backend/shared/db/indexes.go` — live-subscription, provider-ID, refund, event and TTL indexes.
-- `web/src/plans` — Plan cards, checkout, return-from-checkout confirmation and polling, portal, cancellation notice, refund dialog and polling; `web/src/billing/redirect.ts` — provider redirect. The screen title is the current level of the top bar, not a heading in the page.
-- `web/src/api/models/billing.ts`, `plan.ts` — parsing; `client.ts`, `error_mapper.ts` — calls and error copy; `web/src/shell/payment_banner.tsx` — payment-issue banner.
-
-## Tools & dependencies
-
-- **Stripe** through `stripe-go` v87: hosted Checkout and portal, signed webhooks, subscription retrieval, refunds and customer updates.
-- **MongoDB** collections `subscriptions`, `billing_events`, `billing_user_locks`, `event_outbox`, `users`, `generation_usage`.
-- **The relay process** — billing consumer, refund queue, daily reconciler and deletion settlement.
-- **The event outbox and AMQP** — `plan.changed` to downstream consumers.
-- **Prometheus** — reconciliation corrections by kind.
-- **Environment keys** — `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_ID_USD`, `BILLING_SUCCESS_URL`, `BILLING_CANCEL_URL`; deployment passes them to the API and the relay.
-- **Web** — React, TanStack Query, `Intl.DateTimeFormat`, shared localization and error mapping.
-
 ## Known limits
 
 - Go-live is blocked until the charging entity, taxes and fiscal invoice handling are settled; automatic tax stays disabled until then.

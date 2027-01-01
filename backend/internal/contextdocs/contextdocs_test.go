@@ -36,7 +36,7 @@ var expectedFiles = []struct {
 }
 
 func TestParseDocument(t *testing.T) {
-	full := "## Purpose\n## Why\n## Flows\n## Contracts\n## Code map\n## Tools & dependencies\n## Known limits\n"
+	full := "## Purpose\n## Why\n## Flows\n## Contracts\n## Known limits\n"
 	tests := []struct {
 		name     string
 		markdown string
@@ -107,7 +107,7 @@ func TestDocumentValidate(t *testing.T) {
 		},
 		{
 			name:     "Error: missing a heading",
-			document: contextdocs.Document{Title: "Auth", Sections: valid[:6]},
+			document: contextdocs.Document{Title: "Auth", Sections: valid[:len(valid)-1]},
 			wantErr:  true,
 		},
 		{
@@ -117,12 +117,32 @@ func TestDocumentValidate(t *testing.T) {
 		},
 		{
 			name:     "Error: out of order",
-			document: contextdocs.Document{Title: "Auth", Sections: []string{"Why", "Purpose", "Flows", "Contracts", "Code map", "Tools & dependencies", "Known limits"}},
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Why", "Purpose", "Flows", "Contracts", "Known limits"}},
 			wantErr:  true,
 		},
 		{
 			name:     "Error: duplicate heading",
-			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Contracts", "Code map", "Known limits", "Known limits"}},
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Known limits", "Known limits"}},
+			wantErr:  true,
+		},
+		{
+			name:     "Error: both removed headings in their old places",
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Contracts", "Code map", "Tools & dependencies", "Known limits"}},
+			wantErr:  true,
+		},
+		{
+			name:     "Error: Code map left in the document",
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Contracts", "Code map", "Known limits"}},
+			wantErr:  true,
+		},
+		{
+			name:     "Error: Tools & dependencies left in the document",
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Contracts", "Tools & dependencies", "Known limits"}},
+			wantErr:  true,
+		},
+		{
+			name:     "Error: a removed heading in place of a current one",
+			document: contextdocs.Document{Title: "Auth", Sections: []string{"Purpose", "Why", "Flows", "Code map", "Known limits"}},
 			wantErr:  true,
 		},
 	}

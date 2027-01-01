@@ -253,33 +253,6 @@ user id was cleared). The listener is `ANALYTICS_METRICS_ADDR` (`:9102`). The
 consumer never logs the payload; a dead letter is counted in
 `analytics_dead_total` and the raw body stays in `analytics.dead`.
 
-## Code map
-
-| Path | Role |
-| --- | --- |
-| `backend/internal/generation/events.go` | event names, payload structs and the publish helpers |
-| `backend/internal/generation/service.go` | `generation.accepted` after the accept commit and `quota.exhausted` after the quota rollback |
-| `backend/internal/generation/worker.go` | `generation.succeeded` / `generation.failed` at settlement; retries are not events |
-| `backend/internal/generation/reaper.go` | `generation.failed` with `lease_expired` after the reaper transaction |
-| `backend/internal/generation/republish.go` | `generation.failed` with `publish_failed` after the republish transaction |
-| `backend/cmd/worker/generation.go` | builds the `eventsamqp.Publisher` for the worker |
-| `backend/cmd/relay/main.go` | reuses the campaign publisher for the reaper and the republisher |
-| `backend/internal/analytics/` | envelope validation, sink store, indexes, span metrics and the `user.deleted` transaction |
-| `backend/internal/analytics/aggregates/` | fixed Q1-Q6 Mongo aggregates, token check, rate limit, 60 s cache and the `/internal/analytics/` handler |
-| `backend/internal/analytics/amqp/` | `analytics.events` and `analytics.dead` topology, consumer, retry and dead-letter |
-| `backend/cmd/analytics/` | process boot, index setup, metrics and aggregate listener and graceful shutdown |
-
-## Tools & dependencies
-
-The shared `events` package and its `eventsamqp.Publisher` (RabbitMQ exchange
-`legnaris.events`), the durable `analytics.events` and `analytics.dead` quorum
-queues, MongoDB (`analytics_events`, plus `users`, `sheets`, `campaigns` and
-`campaign_chat_messages` for the aggregates), the `cmd/analytics` process in the
-shared image, and Prometheus for the consumer counters. The exchange and
-publisher are the existing ones; the consumer adds no exchange. The aggregate
-endpoint uses the application Mongo connection and existing indexes; it adds no
-Grafana datasource, no Mongo role and no raw-collection access.
-
 ## Known limits
 
 - The publisher is buffered and best effort: a broker outage or full buffer

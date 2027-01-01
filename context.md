@@ -1,9 +1,9 @@
 # Legnaris context
 
 The context files explain how each part of Legnaris works: its purpose, the
-reasoning behind it, its flows and contracts, where the code lives, what it
-depends on, and what it cannot do yet. They are written for a person (or an
-agent) about to change that area, not as API documentation.
+reasoning behind it, its flows and contracts, and what it cannot do yet. They
+are written for a person (or an agent) about to change that area, not as API
+documentation.
 
 Read the owning file before changing code, and update it in the same pull
 request when behaviour, contracts, boundaries or dependencies move. A context
@@ -43,7 +43,7 @@ operations in `deploy/README.md`; developer setup in `docs/development.md`.
 
 ## File template
 
-Every feature file carries the same seven second-level headings, in this order.
+Every feature file carries the same five second-level headings, in this order.
 There is one template, described here; the files themselves contain only the
 headings. Do not add, remove, rename or reorder them.
 
@@ -53,8 +53,6 @@ headings. Do not add, remove, rename or reorder them.
 | `## Why` | The decisions and constraints that shaped it; link to ADRs or specs instead of retelling them. |
 | `## Flows` | The end-to-end paths a user or a job can take, named by entry point. |
 | `## Contracts` | Boundaries other code depends on: requests, responses, invariants, errors, events, persisted shapes and env keys. State the rule, not the implementation. |
-| `## Code map` | The packages, folders and entry points that own this area and what each one does. |
-| `## Tools & dependencies` | Libraries, services, external APIs and operational tooling this area relies on. |
 | `## Known limits` | What is deliberately out of scope, what is unfinished, and the failure modes that still exist. |
 
 ## Update rules

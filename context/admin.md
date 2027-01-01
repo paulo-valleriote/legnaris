@@ -146,61 +146,9 @@ server-generated `X-Request-ID` (a client value is ignored) and `client_ip` the
 resolved client address. There is no update or delete path; boot indexes
 `created_at`, target plus `created_at` and actor plus `created_at`.
 
-## Code map
-
-- `backend/internal/admin` — types, ports and messages in `admin.go`, reads and
-  `quota/reset` in `service.go`, the insert-only audit store in `store.go`.
-- `backend/internal/app` — `admin.go` routes, `router.go` group and 404 masks,
-  `bootstrap.go` assembly; `backend/internal/auth/admin.go` the gate and the
-  step-up middleware.
-- `backend/shared/env/env.go` for `ADMIN_USER_IDS`, `backend/shared/db/indexes.go`
-  for the `admin_audit` indexes.
-- `backend/internal/billing` — `comp.go` (comp store and expiry claim/cancel),
-  `comp_expiry.go` (hourly queue and handler), `plan_sync.go` (shared Free/Paid
-  sync and `plan.changed`), `refund.go` (`RefundDenial`, the queue and
-  `comp_not_refundable`) and `store_refund.go`.
-- `deploy/grafana/dashboards/` — the provisioned API, load-test, email, funnel, `llm-generation`, `product-overview`, `product-questions` and `product-retention` dashboards; the funnel one covers home visits, hero CTA clicks and the 24-hour first-Sheet activation baseline, `llm-generation` covers provider latency, tokens, cost, invalid output, schema retries and the breaker, `product-overview` is the ADR 0014 Prometheus dashboard for activation, the daily cap, LLM outcome mix and the 429 refusal upper bound, and `product-questions`/`product-retention` read the internal aggregates endpoint through the `legnaris-analytics` Infinity datasource.
-- `.github/workflows/ci.yml` — the code suites and the `gate` job, which
-  judges them through `scripts/ci/cmd/gate-check`, runs the whole-tree checks
-  (context map, MongoDB URIs, English, gitleaks) and `backend/cmd/markdown-check`
-  (`context/markdown-allowlist.txt`, 20 KB per context or design doc,
-  `context/size-allowlist.txt`; also the `Write`/`Edit`/`MultiEdit` hook, list
-  only). `go-lint` runs the hook tests in `scripts/hooks/`. Path filters list what
-  each suite reads, `proof.yml`, `risk.yml`, `DESIGN.md` and `docs/design/`
-  included. The Go test and web jobs reuse a pass of the same PR, saved only on
-  success, while `scripts/ci/cmd/input-hash` of their filter's files matches.
-- `.github/workflows/pr-policy.yml` — the `context docs updated`,
-  `PR title carries a Jira key` and `changed code ships tests` jobs, aggregated
-  by `policy-gate`. Pull requests authored by `dependabot[bot]` skip only the
-  first two; both gates still run, and a human PR missing either check still
-  fails.
-- `.github/workflows/proof.yml` — called by `ci.yml` for Go changes, feeds `gate`:
-  `proof-report` runs each changed Go test on the merge base and the branch. One
-  that passes on both blocks; `no-tests:refactor` plus a re-run lifts it. A new
-  symbol makes its package's tests `inconclusive`, which pass; web tests are not run.
-- `.github/workflows/risk.yml` — labels PRs `risk:high`, `medium` or `low` and
-  comments why, via `scripts/ci/cmd/risk-label`; `scripts/ci/risk` holds the
-  rules. It runs the base branch's code (`pull_request_target`) and never checks
-  out the pull request. A stopped run stays `high`.
-- `.github/workflows/prompt-evals.yml` — the generation prompt eval, manual and
-  monthly only, never on a pull request; it pins `LLM_REASONING_EFFORT=none`,
-  refuses an empty `LLM_EVAL_MODEL`, reads the `OPENROUTER_API_KEY` secret, and
-  fails when a suite misses the 90% gate or the US$ 1.00 per-suite cost cap.
-  The workflow uploads the suite results, traces and reports from
-  `evals/generation/.artifacts/` as the `generation-eval-<run_id>` artifact.
-- `.github/workflows/repetition-evals.yml` — the on-demand repetition eval,
-  `workflow_dispatch` only and never scheduled or triggered by a pull request;
-  it pins `LLM_REASONING_EFFORT=none`, refuses an empty `LLM_EVAL_MODEL`, reads
-  the `OPENROUTER_API_KEY` secret, caps each block at US$ 1.00 and uploads
-  `evals/generation/.artifacts` as `repetition-evals-<run_id>`.
-
-## Tools & dependencies
-
-- MongoDB with replica-set transactions; one `db.Transactor` guards the entity
-  write, the plan sync and the audit row.
-- The billing ledger and plan sync, quota store, plan source, events outbox, the
-  relay queues `billing_refunds` and `billing_comp_expiry`, `idgen`, `apperr`,
-  `json` and the per-user limiter; no admin UI or external backoffice SDK.
+- `risk.yml` runs the base branch's code (`pull_request_target`) and never checks out the pull request. A stopped run stays `risk:high`.
+- The Go test and web jobs reuse a pass of the same pull request, saved only on success, while `scripts/ci/cmd/input-hash` of their filter's files matches.
+- `context/size-allowlist.txt` holds a ceiling for each document above 20 KB: at or under it passes, and the line goes once the document is within 20 KB.
 
 ## Known limits
 
@@ -234,3 +182,5 @@ Before a suite touches MongoDB, `dbtest.Client` waits up to 60 s for `hello().is
 race job raises the ping, server-selection and connect timeouts, so a transient election or a loaded
 runner fails explicitly instead of a flaky package. It and the no-service job pass `-timeout 20m` to `go test`
 because the generation suites can exceed the ten-minute package default on a loaded runner.
+
+- In `proof.yml`, a new symbol makes its package's tests `inconclusive`, which pass, and web tests are not run.

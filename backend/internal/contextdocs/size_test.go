@@ -11,8 +11,8 @@ import (
 
 func TestCheckSizes(t *testing.T) {
 	limit := contextdocs.DocumentSizeLimit
-	recorded := limit + 100
-	exceptions := map[string]int64{"context/admin.md": recorded}
+	ceiling := limit + 100
+	exceptions := map[string]int64{"context/admin.md": ceiling}
 
 	tests := []struct {
 		name    string
@@ -43,23 +43,25 @@ func TestCheckSizes(t *testing.T) {
 			},
 		},
 		{name: "Edge: other documents and files are not limited", sizes: map[string]int64{"README.md": limit * 4, "context/paths.yaml": limit * 4}},
-		{name: "Happy path: an exception at its recorded size passes", sizes: map[string]int64{"context/admin.md": recorded}},
+		{name: "Happy path: a document at its ceiling passes", sizes: map[string]int64{"context/admin.md": ceiling}},
 		{
-			name:    "Error: an exception that grew",
-			sizes:   map[string]int64{"context/admin.md": recorded + 1},
-			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: recorded + 1, Limit: recorded}},
+			name:    "Error: one byte above its ceiling",
+			sizes:   map[string]int64{"context/admin.md": ceiling + 1},
+			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: ceiling + 1, Limit: ceiling}},
 			message: "above its limit",
 		},
+		{name: "Happy path: a document under its ceiling passes", sizes: map[string]int64{"context/admin.md": ceiling - 1}},
+		{name: "Edge: one byte above the common limit still passes under a ceiling", sizes: map[string]int64{"context/admin.md": limit + 1}},
 		{
-			name:    "Error: an exception that shrank keeps no room to grow back",
-			sizes:   map[string]int64{"context/admin.md": recorded - 1},
-			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: recorded - 1, Limit: recorded}},
-			message: "lower its number",
+			name:    "Error: a listed document well within the common limit",
+			sizes:   map[string]int64{"context/admin.md": 0},
+			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: 0, Limit: ceiling}},
+			message: "remove it from",
 		},
 		{
-			name:    "Error: an exception that no longer needs one",
+			name:    "Error: a listed document now within the common limit",
 			sizes:   map[string]int64{"context/admin.md": limit},
-			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: limit, Limit: recorded}},
+			want:    []contextdocs.SizeViolation{{Path: "context/admin.md", Size: limit, Limit: ceiling}},
 			message: "remove it from",
 		},
 	}

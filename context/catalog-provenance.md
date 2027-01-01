@@ -103,26 +103,7 @@ and 25 tools), and tags are in `tags.txt` (vocabulary, coverage and 25 examples)
 same catalog version, and an incompatible change starts `N+1`. Attribution is
 served by `GET /licenses` and `/srd`; the shipped catalog avoids the product-identity denylist.
 
-## Code map
-
-- `backend/internal/sheet/template/game_system.go` — `fifthEditionDenylist`, the game-system registry, its notice and allowed names.
-- `backend/internal/sheet/template/seeders.go` — the shipped default templates and their catalog copy.
-- `backend/internal/sheet/template/fifth_shared.go` — the shipped template ids.
-- `backend/internal/sheet/template/registry.go`, `service.go` — id resolution, state checks and the retired read path.
-- `backend/internal/license` — the closed license ids and the single Go source of the CC-BY-4.0 and ORC sections.
-- `backend/internal/app/licenses.go` — the public `GET /licenses` controller.
-- `backend/internal/sheet/template/catalog_policy_test.go` — the ID, provenance, denylist, l10n and fixture checks.
-- `backend/internal/rules` — the rules passages, their loader and the catalog entry list they cover.
-- `backend/cmd/retrievaleval`, `evals/retrieval` — the retrieval eval and its intents.
-- `backend/internal/platform/ollama` — the embedding model client, shared by the eval and the server.
-- `backend/cmd/srdpassages` — the offline parser from the extracted SRD text to the passages.
-- `backend/internal/generation/validate.go` — the same denylist applied to generated content.
-- `web/src/l10n/strings.ts` — `srd.attribution` and `srd.adaptation`.
-- `context/sheets/templates.md` — the shipped-template ID table and the lifecycle contract.
-
-## Tools & dependencies
-
-Go tests and `golang.org/x/text/unicode/norm` for accent-insensitive matching; the standard `regexp` package for whole-word matching; the CI `go test ./...` gate. No runtime dependency is added.
+- The shipped-template ID table and the lifecycle contract are in [templates](sheets/templates.md).
 
 ## Known limits
 

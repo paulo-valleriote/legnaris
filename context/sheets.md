@@ -230,25 +230,47 @@ The contracts live in one file per subject. Read the one that covers the change,
 | [presentation-2](sheets/presentation-2.md) | Sheet presentation: preset configs, editing, demo, tab layouts, toolbar and review |
 | [web-local](sheets/web-local.md) | Web local records |
 
-## Code map
-
-See [code-map](sheets/code-map.md).
-
-## Tools & dependencies
-
-- **expr-lang/expr** evaluates formulas; the engine exposes `floor`, `max`, `min` and `lookup` and
-  coerces numeric types. Formulas compile once per template at boot.
-- **MongoDB** stores `sheets` and the `sheet_counts` plan counters; a conditional
-  `FindOneAndUpdate` is the only concurrency control for values.
-- **React, TanStack Query and React Router** drive the Sheets and sheet screens; query keys are
-  `['templates']`, `['template', id]` and `['sheet', id]`.
-- **idb** is the only IndexedDB dependency (imported only by `idb_sheet_store.ts`);
-  **@dnd-kit core, sortable and utilities** are the only drag dependency, mounted only while
-  arranging. They touch the DOM through React props and CSSOM, so the production CSP needs no
-  relaxation.
-- **No state library** (per-path subscriptions use `useSyncExternalStore`), **no template
-  database** and no template mutation endpoint.
+- `CreateWithValues` (generation accept) drops derived leaves sent back from the preview and recalculates them; unknown keys are still refused.
+- The New sheet modal disables AI only when the Template accepts no kind, because the list does not expose per-kind generatability; an unknown plan does not block a Blank sheet.
 
 ## Known limits
 
-See [code-map](sheets/code-map.md).
+- `GET /sheets/:id/export` and `POST /sheets/import` move a sheet as JSON; the database remains the only full backup.
+- Users cannot create or edit templates; the registry is frozen at boot. The two fifth-edition
+  Templates are `active` and `fifth_character_v1` is the default, `fantasy_v1` is retired, and
+  only the `fifth` Game system ships. Both 5E Templates draw through their composable presets and
+  read their declared generation metadata (see Fifth-edition Templates in [fifth-edition-2](sheets/fifth-edition-2.md)); a Template without a
+  config keeps the generic form and its footer. A template change
+  requires a deploy and, if incompatible, a new ID, and a Template bound to a Game system keeps it
+  for the life of its slug.
+- No offline open: the IndexedDB sheet copy is written and evicted but never read as a fallback,
+  so a failed `GET /sheets/:id` fails the screen. A draft can be restored only after a successful
+  open.
+- No live sync between tabs or devices. `version` is internal and the owner sheet endpoints send no
+  ETag, so a stale tab discovers a conflict only when it saves.
+- Preview marks are ephemeral: a new edit, a save or a discard clears them, and a dice-only change
+  cannot be previewed. Preview and save are each limited to three requests per rolling minute on
+  the client.
+- The relative epsilon and `float64` formulas make the engine unsuitable for exact currency or
+  experience arithmetic; values above 2^53 lose precision.
+- The ranges on 5E entries — `status.deathSaves.successes|failures` 0..3, a skill `rank` 0..2,
+  `exhaustion.level` 0..6 and `identity.level` 1..20 — are generation metadata only and are not
+  enforced on PATCH: an entered value outside its range is stored as entered.
+- A layout is seeded at open, so a template refresh that changes Sections within the same session
+  does not reseed it. Row order inside a Section is template-defined; only pins lift a Row, and
+  there is no pin cap.
+- A Reset action only assigns numeric leaves and list Fields, evaluates no text expression and
+  stores only the last applied request id: replaying an older id after a newer rest applies again.
+  The generic form cannot preview a rest; the 5E Character preset draws its own Reset bar.
+- Collapsed Sections and the pinned filter are local to one browser profile and one sheet; they
+  are not part of the layout and are not exported.
+- The landing demo's cascade is local to `web/src/landing/demo_store.ts` and
+  `template_derivation.ts`; it evaluates the demo Template's own formulas but is not the server
+  engine, and it is not a second template registry.
+- A preset sheet has no Arrange mode, pins, section collapse or pinned filter, and ignores a stored
+  layout. Collapsed `fields` disclosures hide their controls but not the pending bar.
+- Character sheets cannot be duplicated; only NPCs and enemies can. Campaign-linked sheets are
+  read through the campaign routes and rendered read-only there; see [campaigns](campaigns/contracts.md).
+- Template state is code with no admin surface, so moving a Template between `draft`, `active` and
+  `retired` is a deploy. A Retired Template's Sheet is creatable only from inside an active Campaign
+  that includes it, and that request stores no link.

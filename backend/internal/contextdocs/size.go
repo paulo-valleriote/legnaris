@@ -20,14 +20,10 @@ type SizeViolation struct {
 }
 
 func (v SizeViolation) String() string {
-	switch {
-	case v.Size > v.Limit:
+	if v.Size > v.Limit {
 		return fmt.Sprintf("document %q is %d bytes, above its limit of %d: shorten it or split it by subject.", v.Path, v.Size, v.Limit)
-	case v.Size <= DocumentSizeLimit:
-		return fmt.Sprintf("document %q is %d bytes, within the %d limit: remove it from %s.", v.Path, v.Size, DocumentSizeLimit, SizeAllowlistPath)
-	default:
-		return fmt.Sprintf("document %q shrank to %d bytes: lower its number in %s from %d.", v.Path, v.Size, SizeAllowlistPath, v.Limit)
 	}
+	return fmt.Sprintf("document %q is %d bytes, within the %d limit: remove it from %s.", v.Path, v.Size, DocumentSizeLimit, SizeAllowlistPath)
 }
 
 func IsSizedDocument(file string) bool {
@@ -75,7 +71,7 @@ func CheckSizes(sizes, exceptions map[string]int64) []SizeViolation {
 		if !excepted {
 			limit = DocumentSizeLimit
 		}
-		if size > limit || (excepted && size < limit) {
+		if size > limit || (excepted && size <= DocumentSizeLimit) {
 			violations = append(violations, SizeViolation{Path: path, Size: size, Limit: limit})
 		}
 	}
