@@ -187,8 +187,7 @@ touched if any check fails:
    manual redeploy cannot reach production with an unreviewed commit.
 2. The `app`, `web` and `rabbitmq` images for the SHA must exist in GHCR
    (`deploy/cd/check-images.sh`). The packages are public, so the VPS needs no
-   registry login. A failed lookup is retried (5 tries per image, 10 s apart,
-   30 s each at most) and the registry's error is printed.
+   registry login.
 3. The `PRODUCTION_ENV` secret must have the same keys as `deploy/.env.example`
    (`deploy/cd/check-env-keys.sh`). Missing or unknown keys fail the run.
 4. The job runs `deploy <sha> env` over SSH with the file on stdin. The CI key

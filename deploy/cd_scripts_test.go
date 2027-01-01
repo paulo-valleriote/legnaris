@@ -273,6 +273,20 @@ exit 1`
 	}
 }
 
+func TestCheckImagesDefaultRetrySettings(t *testing.T) {
+	env, logPath := scriptEnv(t, map[string]string{
+		"docker": `case "$*" in *legnaris-app:*) exit 1 ;; esac`,
+		"sleep":  `exit 0`,
+	})
+
+	res := runScript(t, imagesScript, env, "", validSHA)
+
+	require.Equal(t, 1, res.code, res.output)
+	log := readLog(t, logPath)
+	assert.Equal(t, 5, strings.Count(log, "legnaris-app:"), "number of attempts")
+	assert.Equal(t, 4, strings.Count(log, "sleep 10\n"), "number of waits")
+}
+
 func TestCheckImagesExplainsSilentFailures(t *testing.T) {
 	tests := []struct {
 		name    string
