@@ -170,13 +170,13 @@ func changedWebTests(ctx context.Context, t trees, tools webTools) (map[string][
 	if err != nil {
 		return nil, err
 	}
-	var known []proof.WebTest
+	var moved []proof.WebTest
 	for _, file := range slices.Concat(files, deleted) {
-		known = append(known, before[file]...)
+		moved = append(moved, proof.ChangedWeb(after[file], before[file])...)
 	}
 	tests := map[string][]proof.WebTest{}
 	for _, file := range files {
-		if changed := proof.ChangedWeb(known, after[file]); len(changed) > 0 {
+		if changed := proof.ChangedWeb(slices.Concat(before[file], moved), after[file]); len(changed) > 0 {
 			tests[file] = changed
 		}
 	}

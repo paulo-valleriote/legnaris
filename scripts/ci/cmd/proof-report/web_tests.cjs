@@ -36,7 +36,10 @@ function list(files) {
       const found = new Set();
       const find = (node) => {
         const value = ts.isIdentifier(node) ? lookup(node) : undefined;
-        if (value) found.add(print(value));
+        if (value && !found.has(print(value))) {
+          found.add(print(value));
+          find(value);
+        }
         ts.forEachChild(node, find);
       };
       nodes.forEach(find);
