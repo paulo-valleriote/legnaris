@@ -235,16 +235,13 @@ function useChatDraft(error: ChatError | null): ChatDraft {
   const [lastSent, setLastSent] = useState<{ clientId: string; text: string } | null>(null);
 
   if (lastSent !== null && error?.clientId === lastSent.clientId) {
-    setText(lastSent.text);
+    setText(text === '' ? lastSent.text : text);
     setLastSent(null);
   }
 
   return {
     text,
-    edit: (next) => {
-      setText(next);
-      setLastSent(null);
-    },
+    edit: setText,
     sent: (clientId, sentText) => {
       setLastSent({ clientId, text: sentText });
       setText('');

@@ -647,10 +647,13 @@ describe('CampaignChat draft (LGN-775)', () => {
     },
   );
 
-  it('Edge: text typed after sending is not replaced by the refused message', async () => {
+  it.each([
+    { typed: 'Second', kept: 'Second' },
+    { typed: 'x{Backspace}', kept: 'First' },
+  ])('Edge: typing $typed before a refusal leaves $kept', async ({ typed, kept }) => {
     const { user, view } = await start(1280);
     await user.type(field(), 'First{Enter}');
-    await user.type(field(), 'Second');
+    await user.type(field(), typed);
     rerenderChat(view, {
       error: {
         code: 'FORBIDDEN',
@@ -660,7 +663,7 @@ describe('CampaignChat draft (LGN-775)', () => {
         receivedAt: Date.now(),
       },
     });
-    expect(field()).toHaveValue('Second');
+    expect(field()).toHaveValue(kept);
   });
 
   it('Edge: the draft is kept when the layout changes between phone and desktop', async () => {
