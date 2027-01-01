@@ -93,30 +93,23 @@ func revalidate(stored *sheet.Sheet, result Result) (*levelup.Plan, []Advice, bo
 	if err != nil || current.Class != result.Class || current.From != result.From {
 		return nil, nil, true
 	}
-	picks := levelup.Picks{}
-	pending := slices.Clone(result.Advice)
+	picks, refused := applySuggested(stored, &current, result.Advice)
 	kept := []Advice{}
-	stale := false
-	for progressed := true; progressed; {
-		progressed = false
-		for i := 0; i < len(pending); i++ {
-			advice := pending[i]
-			if _, ok := choiceOf(current, advice.ChoiceID); !ok {
-				continue
-			}
-			suggested, refused := applySuggested(stored, picks, &current, advice)
-			choice, _ := choiceOf(current, advice.ChoiceID)
-			options := slices.DeleteFunc(slices.Clone(advice.Options), func(r Reason) bool {
-				return !slices.ContainsFunc(choice.Options, func(o levelup.Option) bool { return o.ID == r.OptionID })
-			})
-			stale = stale || refused || len(options) != len(advice.Options)
-			kept = append(kept, Advice{ChoiceID: advice.ChoiceID, Suggested: suggested, Options: options})
-			pending = slices.Delete(pending, i, i+1)
-			i--
-			progressed = true
+	stale := refused
+	for _, advice := range result.Advice {
+		choice, ok := choiceOf(current, advice.ChoiceID)
+		if !ok {
+			stale = true
+			continue
 		}
+		options := slices.DeleteFunc(slices.Clone(advice.Options), func(r Reason) bool {
+			return !slices.ContainsFunc(choice.Options, func(o levelup.Option) bool { return o.ID == r.OptionID })
+		})
+		stale = stale || len(options) != len(advice.Options)
+		suggested := append([]string{}, picks[advice.ChoiceID]...)
+		kept = append(kept, Advice{ChoiceID: advice.ChoiceID, Suggested: suggested, Options: options})
 	}
-	return &current, kept, stale || len(pending) > 0
+	return &current, kept, stale
 }
 
 func choiceOf(plan levelup.Plan, id string) (levelup.Choice, bool) {
@@ -127,24 +120,29 @@ func choiceOf(plan levelup.Plan, id string) (levelup.Choice, bool) {
 	return plan.Choices[at], true
 }
 
-func applySuggested(stored *sheet.Sheet, picks levelup.Picks, current *levelup.Plan, advice Advice) ([]string, bool) {
-	taken := []string{}
-	left := slices.Clone(advice.Suggested)
+func applySuggested(stored *sheet.Sheet, current *levelup.Plan, advice []Advice) (levelup.Picks, bool) {
+	picks := levelup.Picks{}
+	left := make([][]string, len(advice))
+	for i := range advice {
+		left[i] = slices.Clone(advice[i].Suggested)
+	}
 	for progressed := true; progressed; {
 		progressed = false
-		for i := 0; i < len(left); i++ {
-			trial := maps.Clone(picks)
-			trial[advice.ChoiceID] = append(slices.Clone(taken), left[i])
-			next, err := levelup.PlanSheet(stored, trial)
-			if err != nil {
-				continue
+		for i := range advice {
+			id := advice[i].ChoiceID
+			for j := 0; j < len(left[i]); j++ {
+				trial := maps.Clone(picks)
+				trial[id] = append(slices.Clone(picks[id]), left[i][j])
+				next, err := levelup.PlanSheet(stored, trial)
+				if err != nil {
+					continue
+				}
+				picks, *current = trial, next
+				left[i] = slices.Delete(left[i], j, j+1)
+				j--
+				progressed = true
 			}
-			taken, *current = trial[advice.ChoiceID], next
-			picks[advice.ChoiceID] = taken
-			left = slices.Delete(left, i, i+1)
-			i--
-			progressed = true
 		}
 	}
-	return taken, len(left) > 0
+	return picks, slices.ContainsFunc(left, func(refused []string) bool { return len(refused) > 0 })
 }

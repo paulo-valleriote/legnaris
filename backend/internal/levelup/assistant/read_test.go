@@ -112,7 +112,9 @@ func TestService_FetchRevalidates(t *testing.T) {
 		s.Data["skills"] = map[string]any{"athletics": map[string]any{"rank": 1}}
 	}
 
-	asWarlock := func(s *sheet.Sheet) { s.Data["identity"].(map[string]any)["class"] = "Warlock" }
+	classed := func(class string) func(s *sheet.Sheet) {
+		return func(s *sheet.Sheet) { s.Data["identity"].(map[string]any)["class"] = class }
+	}
 
 	tests := []struct {
 		name      string
@@ -134,11 +136,24 @@ func TestService_FetchRevalidates(t *testing.T) {
 		{name: "Happy path: a choice opened by a pick is advised even when stored first", level: 3, result: atFour,
 			suggested: map[string][]string{"feat": {"ability_score_improvement"}, "ability_increase": {"strength", "strength"}},
 			reasons:   map[string]int{"feat": 2, "ability_increase": 1}},
-		{name: "Happy path: suggestions of one choice that depend on each other are all kept", level: 4, change: asWarlock,
+		{name: "Happy path: suggestions of one choice that depend on each other are all kept", level: 4, change: classed("Warlock"),
 			result: assistant.Result{Class: "Warlock", From: 4, Advice: []assistant.Advice{
 				advice("eldritch_invocations", []string{"thirsting_blade", "pact_of_the_blade"}, "thirsting_blade", "pact_of_the_blade")}},
 			suggested: map[string][]string{"eldritch_invocations": {"pact_of_the_blade", "thirsting_blade"}},
 			reasons:   map[string]int{"eldritch_invocations": 2}},
+		{name: "Edge: an alternative a later pick takes away is dropped", level: 2, change: classed("Druid"), stale: true,
+			result: assistant.Result{Class: "Druid", From: 2, Advice: []assistant.Advice{
+				advice("subclass", []string{"druid_circle_of_the_land"}, "druid_circle_of_the_land"),
+				advice("prepared_spells", []string{}, "fog_cloud", "augury"),
+				advice("land", []string{"polar"}, "polar")}},
+			suggested: map[string][]string{"subclass": {"druid_circle_of_the_land"}, "prepared_spells": {}, "land": {"polar"}},
+			reasons:   map[string]int{"subclass": 1, "prepared_spells": 1, "land": 1}},
+		{name: "Happy path: a suggestion made legal by a later stored pick is kept", level: 2, change: classed("Wizard"),
+			result: assistant.Result{Class: "Wizard", From: 2, Advice: []assistant.Advice{
+				advice("prepared_spells", []string{"acid_arrow"}, "acid_arrow"),
+				advice("spellbook", []string{"acid_arrow"}, "acid_arrow")}},
+			suggested: map[string][]string{"prepared_spells": {"acid_arrow"}, "spellbook": {"acid_arrow"}},
+			reasons:   map[string]int{"prepared_spells": 1, "spellbook": 1}},
 		{name: "Edge: a choice that no longer exists makes the plan stale", level: 2, stale: true,
 			result:    assistant.Result{Class: "Barbarian", From: 2, Advice: []assistant.Advice{advice("gone", []string{"x"}, "x")}},
 			suggested: map[string][]string{}, reasons: map[string]int{}},
