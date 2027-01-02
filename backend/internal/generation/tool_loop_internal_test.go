@@ -183,6 +183,7 @@ func TestToolSessionComplete(t *testing.T) {
 
 		require.Error(t, err)
 		require.ErrorIs(t, err, ErrInvalidOutput)
+		require.EqualError(t, err, "output rejected after 1 attempt: tool round exceeds the call budget")
 		assert.Len(t, provider.requests, 1)
 	})
 

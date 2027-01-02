@@ -101,6 +101,33 @@ func TestGenerationAttemptMetrics(t *testing.T) {
 	})
 }
 
+func TestGenerationCharacterBuildMetrics(t *testing.T) {
+	t.Run("Edge: a missing model is reported as unknown", func(t *testing.T) {
+		e := echo.New()
+		m := New()
+		m.Register(e)
+		m.GenerationCharacterBuild("", testPrompt, generation.CharacterBuildCorrectionFailed)
+
+		body := scrapeMetrics(t, e)
+
+		assert.Contains(t, body, `legnaris_gen_ai_character_builds_total{gen_ai_response_model="unknown",prompt_version="v1+0123456789ab",result="correction_failed"} 1`)
+	})
+
+	t.Run("Happy path: builds are exported by result", func(t *testing.T) {
+		e := echo.New()
+		m := New()
+		m.Register(e)
+		m.GenerationCharacterBuild(testGenAIModel, testPrompt, generation.CharacterBuildAccepted)
+		m.GenerationCharacterBuild(testGenAIModel, testPrompt, generation.CharacterBuildCorrected)
+		m.GenerationCharacterBuild(testGenAIModel, testPrompt, generation.CharacterBuildCorrected)
+
+		body := scrapeMetrics(t, e)
+
+		assert.Contains(t, body, `legnaris_gen_ai_character_builds_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab",result="accepted"} 1`)
+		assert.Contains(t, body, `legnaris_gen_ai_character_builds_total{gen_ai_response_model="deepseek/deepseek-v4.1-flash-1017",prompt_version="v1+0123456789ab",result="corrected"} 2`)
+	})
+}
+
 func TestGenerationOutputMetrics(t *testing.T) {
 	t.Run("Happy path: invalid outputs and schema retries are exported by model and prompt version", func(t *testing.T) {
 		e := echo.New()

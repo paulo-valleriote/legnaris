@@ -267,13 +267,19 @@ func (w *Worker) reportAttempt(ctx context.Context, doc Document, meta *Metadata
 		switch a.Outcome {
 		case AttemptAccepted:
 			if build {
+				w.observer.GenerationCharacterBuild(a.Response.Model, meta.PromptVersion, CharacterBuildAccepted)
 				w.logger.Info(ctx, "character build assembled", id,
 					logger.Attribute{Key: attrViolations, Value: strconv.Itoa(a.Violations)})
 			}
 		case AttemptCorrected:
+			w.observer.GenerationCharacterBuild(a.Response.Model, meta.PromptVersion, CharacterBuildCorrected)
 			w.logger.Info(ctx, "character build assembled with corrected choices", id,
 				logger.Attribute{Key: attrViolations, Value: strconv.Itoa(a.Violations)})
 		case AttemptRepair, AttemptRejected:
+			if a.CorrectionFailed {
+				meta.MechanicalViolations = a.Violations
+				w.observer.GenerationCharacterBuild(a.Response.Model, meta.PromptVersion, CharacterBuildCorrectionFailed)
+			}
 			w.observer.GenerationInvalidOutput(a.Response.Model, meta.PromptVersion)
 			if a.Outcome == AttemptRepair {
 				w.observer.GenerationSchemaRetry(a.Response.Model, meta.PromptVersion)
@@ -516,6 +522,8 @@ func (noopWorkerObserver) GenerationAttempt(string, string, time.Duration, llm.U
 func (noopWorkerObserver) GenerationInvalidOutput(string, string) {}
 
 func (noopWorkerObserver) GenerationSchemaRetry(string, string) {}
+
+func (noopWorkerObserver) GenerationCharacterBuild(string, string, string) {}
 
 func (noopWorkerObserver) GenerationBreakerState(bool) {}
 
