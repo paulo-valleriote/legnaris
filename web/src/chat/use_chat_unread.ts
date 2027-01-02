@@ -28,6 +28,7 @@ export function useChatUnread(
   campaignId: string,
   chat: CampaignChatHandle,
   open: boolean,
+  backlog: boolean,
   providedStore?: ChatReadStore,
 ): ChatUnread {
   const browserStore = useMemo(() => createBrowserChatReadStore(), []);
@@ -40,6 +41,7 @@ export function useChatUnread(
   const state = useSyncExternalStore(subscribe, read, read);
   const processedId = useRef<string | undefined>(state.lastReadId ?? undefined);
   const initialized = useRef(false);
+  const loading = chat.loadingHistory;
 
   useEffect(() => {
     const latest = chat.messages[chat.messages.length - 1];
@@ -55,6 +57,7 @@ export function useChatUnread(
     }
 
     if (!initialized.current) {
+      if (loading) return;
       initialized.current = true;
       processedId.current = latest.id;
       if (state.lastReadId !== null) {
@@ -72,6 +75,14 @@ export function useChatUnread(
           lastReadId < oldest.id &&
           chat.messages.length > 0;
         const count = beyondPage ? Math.max(unseen, chat.messages.length) : unseen;
+        if (count > state.unread) {
+          store.setUnread(campaignId, count);
+        }
+      } else if (backlog) {
+        const unseen = chat.messages.filter(
+          (source) => source.author.userId !== chat.member?.userId && !source.deleted,
+        ).length;
+        const count = chat.hasMore ? Math.max(unseen, chat.messages.length) : unseen;
         if (count > state.unread) {
           store.setUnread(campaignId, count);
         }
@@ -97,7 +108,7 @@ export function useChatUnread(
     if (count > 0) {
       store.setUnread(campaignId, state.unread + count);
     }
-  }, [campaignId, chat.hasMore, chat.member, chat.messages, open, state, store]);
+  }, [campaignId, chat.hasMore, chat.member, chat.messages, open, state, store, backlog, loading]);
 
   const oldest = chat.messages[0];
   const capped = unreadCapped(
