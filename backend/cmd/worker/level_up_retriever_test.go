@@ -102,3 +102,48 @@ func TestLevelUpRetriever(t *testing.T) {
 		assert.Equal(t, 1, observer.n)
 	})
 }
+
+func TestWarmUpRetriesUntilTheModelAnswers(t *testing.T) {
+	corpus, err := rules.Load()
+	require.NoError(t, err)
+	var attempts atomic.Int32
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/api/tags":
+			_ = json.NewEncoder(w).Encode(map[string]any{"models": []map[string]string{{"name": rules.EmbeddingModel, "digest": shippedEmbeddingDigest}}})
+		case "/api/embed":
+			if attempts.Add(1) == 1 {
+				http.Error(w, "loading", http.StatusServiceUnavailable)
+				return
+			}
+			_ = json.NewEncoder(w).Encode(map[string]any{"embeddings": [][]float32{make([]float32, 768)}})
+		default:
+			http.NotFound(w, r)
+		}
+	}))
+	t.Cleanup(server.Close)
+
+	levelUpRetriever(corpus, server.URL, &fallbackCount{}, testLogger())
+
+	require.Eventually(t, func() bool { return attempts.Load() >= 2 }, 15*time.Second, 50*time.Millisecond, "the warm-up retries after a failed call")
+}
+
+func TestLevelUpRetrieverDoesNotWaitForTheWarmUp(t *testing.T) {
+	corpus, err := rules.Load()
+	require.NoError(t, err)
+	release := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/api/embed" {
+			<-release
+			return
+		}
+		_ = json.NewEncoder(w).Encode(map[string]any{"models": []map[string]string{{"name": rules.EmbeddingModel, "digest": shippedEmbeddingDigest}}})
+	}))
+	t.Cleanup(server.Close)
+	t.Cleanup(func() { close(release) })
+
+	start := time.Now()
+	levelUpRetriever(corpus, server.URL, &fallbackCount{}, testLogger())
+
+	assert.Less(t, time.Since(start), time.Second, "a model that is still loading must not delay the worker's boot")
+}
