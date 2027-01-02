@@ -6,6 +6,10 @@ import { CampaignChat } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatReadStore } from '../chat/chat_read_store';
 import { createChatReadStore } from '../chat/chat_read_store';
+import {
+  createBrowserChatCollapsedStore,
+  createChatCollapsedStore,
+} from '../chat/chat_collapsed_store';
 import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message } from '../l10n/strings';
 import { setViewportWidth } from './match_media';
@@ -76,17 +80,31 @@ function seedUnread(store: ChatReadStore, unread: number, lastReadId: string) {
 function renderChat(
   overrides: Partial<CampaignChatHandle> = {},
   readStore: ChatReadStore = createChatReadStore(memoryStorage()),
+  collapsedStore = createChatCollapsedStore(memoryStorage()),
 ) {
   chatState = handle(overrides);
   return {
-    ...render(<CampaignChat campaignId={CAMPAIGN_ID} readStore={readStore} />),
+    ...render(
+      <CampaignChat
+        campaignId={CAMPAIGN_ID}
+        readStore={readStore}
+        collapsedStore={collapsedStore}
+      />,
+    ),
     readStore,
+    collapsedStore,
   };
 }
 
 function rerenderChat(view: ReturnType<typeof renderChat>, overrides: Partial<CampaignChatHandle>) {
   chatState = { ...chatState, ...overrides };
-  view.rerender(<CampaignChat campaignId={CAMPAIGN_ID} readStore={view.readStore} />);
+  view.rerender(
+    <CampaignChat
+      campaignId={CAMPAIGN_ID}
+      readStore={view.readStore}
+      collapsedStore={view.collapsedStore}
+    />,
+  );
 }
 
 beforeEach(() => {
@@ -616,7 +634,8 @@ describe('CampaignChat draft (LGN-775)', () => {
     await open(user);
     expect(field()).toHaveValue('');
 
-    await user.type(field(), 'Gone{Enter}');
+    await user.type(field(), 'Gone');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
     await close(user);
     await open(user);
     expect(field()).toHaveValue('');
@@ -626,7 +645,8 @@ describe('CampaignChat draft (LGN-775)', () => {
     'Error: on $layout, a message refused while closed is there on reopening',
     async ({ width }) => {
       const { user, view } = await start(width);
-      await user.type(field(), 'Keep me{Enter}');
+      await user.type(field(), 'Keep me');
+      await user.click(screen.getByRole('button', { name: 'Send' }));
       await close(user);
       const error = {
         code: 'RATE_LIMITED',
@@ -686,4 +706,60 @@ describe('CampaignChat draft (LGN-775)', () => {
       expect(field()).toHaveValue('Half a thought');
     },
   );
+});
+
+describe('CampaignChat (LGN-761 part 1)', () => {
+  it('Happy path: on a phone Enter adds a line and the Send button sends both', async () => {
+    setViewportWidth(390);
+    const user = userEvent.setup();
+    const send = vi.fn(() => 'client-1');
+    renderChat({ send });
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+
+    await user.type(composer, 'First line');
+    await user.keyboard('{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    expect(composer).toHaveValue('First line\n');
+
+    await user.type(composer, 'Second line');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+
+    expect(send).toHaveBeenCalledWith('First line\nSecond line');
+    expect(composer).toHaveValue('');
+  });
+
+  it('Happy path: a restored collapsed desktop chat does not take focus and reopens persistently', async () => {
+    const user = userEvent.setup();
+    const store = createBrowserChatCollapsedStore();
+    store.setCollapsed(CAMPAIGN_ID, false);
+    chatState = handle();
+    const first = render(
+      <CampaignChat campaignId={CAMPAIGN_ID} readStore={createChatReadStore(memoryStorage())} />,
+    );
+    await user.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+    expect(store.read(CAMPAIGN_ID)).toBe(true);
+    expect(store.read('other-campaign')).toBe(false);
+    first.unmount();
+
+    const away = document.createElement('button');
+    away.textContent = 'Away';
+    document.body.append(away);
+    away.focus();
+
+    chatState = handle();
+    render(
+      <CampaignChat campaignId={CAMPAIGN_ID} readStore={createChatReadStore(memoryStorage())} />,
+    );
+
+    expect(screen.queryByRole('heading', { name: 'Campaign chat' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Open campaign chat' })).not.toHaveFocus();
+    expect(away).toHaveFocus();
+    expect(document.body).toHaveClass('lg-chat-collapsed');
+
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toHaveFocus();
+    expect(store.read(CAMPAIGN_ID)).toBe(false);
+    away.remove();
+  });
 });
