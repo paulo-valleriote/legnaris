@@ -428,7 +428,7 @@ func TestAdvisor_Repairs(t *testing.T) {
 			assert.Len(t, advised.Result.Advice, len(first)+len(second))
 			requests := client.Requests()
 			require.Len(t, requests, 3)
-			assert.Contains(t, requests[1].Messages[len(requests[1].Messages)-1].Content, "refused")
+			assert.True(t, strings.HasPrefix(requests[1].Messages[len(requests[1].Messages)-1].Content, assistant.RepairPrefix))
 		})
 
 		t.Run(tc.name+" twice fails the job", func(t *testing.T) {
