@@ -9,6 +9,8 @@ import (
 )
 
 const (
+	RepairPrefix = "That answer was refused: "
+
 	maxAlternatives = 3
 	maxReasonRunes  = 300
 )
@@ -58,5 +60,5 @@ func followUp(choices []levelup.Choice) (string, error) {
 }
 
 func repair(problems []string) string {
-	return "That answer was refused: " + strings.Join(problems, "; ") + ". Send the corrected answer for the same choices."
+	return RepairPrefix + strings.Join(problems, "; ") + ". Send the corrected answer for the same choices."
 }

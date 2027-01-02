@@ -187,3 +187,7 @@ reports are under `evals/generation/baselines/judge/calibration/`.
 
 **Level-up eval.** `evals/levelup/cases.json` holds 48 level-ups, four per class in `en` and `pt-BR`, whose sheets ask every kind of choice that
 needs no earlier pick; `land` and `ability_increase` are asked only when a pick opens them.
+`eval.Meter` wraps the provider client: one run at a time holds the ledger file and each call books a reservation before it is sent, for a
+cap of at most US$ 1.00 across runs. A call without a price keeps its reservation. The reservation assumes the provider bills at most
+US$ 1 per million input tokens and US$ 4 per million output tokens; nothing in the request enforces that price, and a call billed above
+its reservation stops the run. Its raw counts are ids not offered, passage ids no search returned, unreadable and refused answers.
