@@ -186,7 +186,7 @@ empty. `run.mjs --rubric` and `--prompt` select a candidate; the plan, raw notes
 reports are under `evals/generation/baselines/judge/calibration/`.
 
 **Level-up eval.** `evals/levelup/cases.json` holds 48 level-ups, four per class in `en` and `pt-BR`, whose sheets ask every kind of choice that
-needs no earlier pick; `land` and `ability_increase` are asked only when a pick opens them.
+needs no earlier pick; `land` and `ability_increase` are asked only when a pick opens them. Each case sheet is seeded and recalculated through the 5E Character DAG, carries its class and level inputs and starts at full hit points, so derived values such as ability modifiers, saves, armor class, speed, hit point maximums and spell save DC are calculated when `level_up_simulate` reads the sheet.
 `eval.Meter` wraps the provider client: one run at a time holds the ledger file and each call books a reservation before it is sent, for a
 cap of at most US$ 1.00 across runs. A call without a price keeps its reservation. The reservation assumes the provider bills at most
 US$ 1 per million input tokens and US$ 4 per million output tokens; nothing in the request enforces that price, and a call billed above
