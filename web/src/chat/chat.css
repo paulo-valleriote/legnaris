@@ -386,7 +386,7 @@
   border-block-end: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
-.lg-chat-sheet .lg-dialog__body {
+.lg-chat-sheet > .lg-dialog__body {
   display: flex;
   flex-direction: column;
   overflow: hidden;

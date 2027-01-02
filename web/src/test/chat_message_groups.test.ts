@@ -110,5 +110,7 @@ describe('the chat message grouping', () => {
     expect(chatCss).toMatch(
       /\.lg-chat__message\s*\+\s*\.lg-chat__message:not\(\.lg-chat__message--grouped\)[\s\S]*\.lg-chat__message--pending\)\s*\+\s*\.lg-chat__message--pending/,
     );
+    expect(chatCss).not.toMatch(/\.lg-chat__message\s*\{[^}]*border-block-end/);
+    expect(chatCss).toMatch(/\.lg-chat-sheet\s*>\s*\.lg-dialog__body/);
   });
 });

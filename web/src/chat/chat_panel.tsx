@@ -406,7 +406,7 @@ function ChatConversation({
     if (list !== null && stickToBottom.current) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [totalMessages, chat.loadingHistory]);
+  }, [totalMessages, chat.loadingHistory, chat.pending]);
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
