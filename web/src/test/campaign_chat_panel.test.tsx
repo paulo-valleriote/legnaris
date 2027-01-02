@@ -12,7 +12,7 @@ import {
 } from '../chat/chat_collapsed_store';
 import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message } from '../l10n/strings';
-import { setViewportWidth } from './match_media';
+import { setPointerCoarse, setViewportWidth } from './match_media';
 
 let chatState: CampaignChatHandle;
 
@@ -634,8 +634,7 @@ describe('CampaignChat draft (LGN-775)', () => {
     await open(user);
     expect(field()).toHaveValue('');
 
-    await user.type(field(), 'Gone');
-    await user.click(screen.getByRole('button', { name: 'Send' }));
+    await user.type(field(), 'Gone{Enter}');
     await close(user);
     await open(user);
     expect(field()).toHaveValue('');
@@ -645,8 +644,7 @@ describe('CampaignChat draft (LGN-775)', () => {
     'Error: on $layout, a message refused while closed is there on reopening',
     async ({ width }) => {
       const { user, view } = await start(width);
-      await user.type(field(), 'Keep me');
-      await user.click(screen.getByRole('button', { name: 'Send' }));
+      await user.type(field(), 'Keep me{Enter}');
       await close(user);
       const error = {
         code: 'RATE_LIMITED',
@@ -709,24 +707,46 @@ describe('CampaignChat draft (LGN-775)', () => {
 });
 
 describe('CampaignChat (LGN-761 part 1)', () => {
-  it('Happy path: on a phone Enter adds a line and the Send button sends both', async () => {
+  it.each([
+    { layout: 'phone', width: 390 },
+    { layout: 'desktop', width: 1280 },
+  ])(
+    'Happy path: a touch pointer on $layout makes Enter add a line and Send send both',
+    async ({ width }) => {
+      setViewportWidth(width);
+      setPointerCoarse(true);
+      const user = userEvent.setup();
+      const send = vi.fn(() => 'client-1');
+      renderChat({ send });
+      if (width === 390) {
+        await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+      }
+      const composer = screen.getByRole('textbox', { name: 'Message' });
+
+      await user.type(composer, 'First line{Enter}Second line');
+      expect(send).not.toHaveBeenCalled();
+      expect(composer).toHaveValue('First line\nSecond line');
+
+      await user.click(screen.getByRole('button', { name: 'Send' }));
+      expect(send).toHaveBeenCalledWith('First line\nSecond line');
+      expect(composer).toHaveValue('');
+    },
+  );
+
+  it('Happy path: a mouse in a narrow window keeps the phone layout and sends on Enter', async () => {
     setViewportWidth(390);
+    setPointerCoarse(false);
     const user = userEvent.setup();
     const send = vi.fn(() => 'client-1');
     renderChat({ send });
     await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
     const composer = screen.getByRole('textbox', { name: 'Message' });
 
-    await user.type(composer, 'First line');
-    await user.keyboard('{Enter}');
-    expect(send).not.toHaveBeenCalled();
-    expect(composer).toHaveValue('First line\n');
+    await user.type(composer, 'Send me{Enter}');
 
-    await user.type(composer, 'Second line');
-    await user.click(screen.getByRole('button', { name: 'Send' }));
-
-    expect(send).toHaveBeenCalledWith('First line\nSecond line');
+    expect(send).toHaveBeenCalledWith('Send me');
     expect(composer).toHaveValue('');
+    expect(screen.getByRole('dialog', { name: 'Campaign chat' })).toBeInTheDocument();
   });
 
   it('Happy path: a restored collapsed desktop chat does not take focus and reopens persistently', async () => {

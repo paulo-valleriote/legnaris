@@ -14,6 +14,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { ChatIcon, ChevronRightIcon, TrashIcon } from '../ui/icons';
 import { useCompactChat } from './use_compact_chat';
+import { useTouchPointer } from './use_touch_pointer';
 import { useChatUnread } from './use_chat_unread';
 import { usePageVisible } from './use_page_visible';
 import './chat.css';
@@ -255,13 +256,12 @@ function ChatConversation({
   chat,
   draft,
   active,
-  compact,
 }: {
   readonly chat: CampaignChatHandle;
   readonly draft: ChatDraft;
   readonly active: boolean;
-  readonly compact: boolean;
 }) {
+  const touch = useTouchPointer();
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const composerError = chat.connection === 'rate-limited' ? null : chat.error;
@@ -348,7 +348,7 @@ function ChatConversation({
   };
 
   const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (!compact && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (!touch && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -628,7 +628,7 @@ function DesktopPanel({
           <span className="lg-chat__visually-hidden">{message('chat.collapse')}</span>
         </Button>
       </header>
-      <ChatConversation chat={chat} draft={draft} active compact={false} />
+      <ChatConversation chat={chat} draft={draft} active />
     </aside>
   );
 }
@@ -738,7 +738,7 @@ export function CampaignChat({
           className="lg-chat-sheet"
           placement="bottom"
         >
-          <ChatConversation chat={chat} draft={draft} active compact />
+          <ChatConversation chat={chat} draft={draft} active />
         </Dialog>
       </>
     );
