@@ -16,12 +16,56 @@ import (
 	"legnaris/backend/internal/levelup/eval"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/shared/logger"
+	"legnaris/backend/shared/maputils"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 const casesPath = "../../../../evals/levelup/cases.json"
+
+func TestBuildSheet_DerivedValues(t *testing.T) {
+	cases, err := eval.LoadCases(casesPath)
+	require.NoError(t, err)
+	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
+	require.NoError(t, err)
+
+	t.Run("Edge: a registry without the level-up template is refused", func(t *testing.T) {
+		_, err := eval.BuildSheet(&template.Registry{}, cases[0])
+		assert.Error(t, err)
+	})
+	t.Run("Happy path: every case carries the modifiers and hit points its inputs derive", func(t *testing.T) {
+		for _, c := range cases {
+			stored, err := eval.BuildSheet(registry, c)
+			require.NoError(t, err, c.ID)
+			for _, ability := range []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"} {
+				modifier, ok := maputils.Get(stored.Data, []string{"abilities", ability, "mod"})
+				require.True(t, ok, "%s %s", c.ID, ability)
+				assert.EqualValues(t, 2, modifier, "%s %s", c.ID, ability)
+			}
+			maximum, ok := maputils.Get(stored.Data, []string{"combat", "hp", "max"})
+			require.True(t, ok, c.ID)
+			assert.EqualValues(t, 8+2*c.Level+5*(c.Level-1), maximum, c.ID)
+			proficiency, ok := maputils.Get(stored.Data, []string{"identity", "proficiencyBonus"})
+			require.True(t, ok, c.ID)
+			assert.EqualValues(t, 2+(c.Level-1)/4, proficiency, c.ID)
+		}
+	})
+	t.Run("Happy path: the level 7 Monk simulation reports 59 hit points, not 43", func(t *testing.T) {
+		index := slices.IndexFunc(cases, func(c eval.Case) bool { return c.ID == "monk-7-pt-BR" })
+		require.GreaterOrEqual(t, index, 0)
+		stored, err := eval.BuildSheet(registry, cases[index])
+		require.NoError(t, err)
+		sheets := eval.NewSheets(registry, stored, logger.NewLogger(100))
+		simulation, err := levelup.NewService(sheets).Simulate(context.Background(), levelup.Command{
+			SheetID: eval.SheetID, OwnerID: eval.OwnerID,
+		})
+		require.NoError(t, err)
+		maximum, ok := maputils.Get(simulation.Derived, []string{"combat", "hp", "max"})
+		require.True(t, ok)
+		assert.EqualValues(t, 59, maximum)
+	})
+}
 
 func TestCases(t *testing.T) {
 	t.Run("Error: a missing file, an unknown field or no case", func(t *testing.T) {

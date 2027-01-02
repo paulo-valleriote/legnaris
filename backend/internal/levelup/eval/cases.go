@@ -21,6 +21,8 @@ import (
 const (
 	SheetID = "01900000-0000-7000-8000-000000000001"
 	OwnerID = "01900000-0000-7000-8000-000000000002"
+
+	landRecordID = "r00000000000000000000000000000001"
 )
 
 type Case struct {
@@ -64,6 +66,22 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 	if !ok {
 		return nil, errors.New("no level-up template")
 	}
+	dag, ok := registry.DAG(levelup.TemplateID)
+	if !ok {
+		return nil, errors.New("no level-up template DAG")
+	}
+	data, err := seedSheet(tmpl, dag)
+	if err != nil {
+		return nil, err
+	}
+	data, err = applyValues(dag, data, caseValues(c))
+	if err != nil {
+		return nil, err
+	}
+	return &sheet.Sheet{ID: SheetID, OwnerID: OwnerID, TemplateID: levelup.TemplateID, Data: data, Version: 1}, nil
+}
+
+func caseValues(c Case) map[string]any {
 	values := map[string]any{
 		"identity.class": c.Class, "identity.level": c.Level, "identity.species": "Human",
 		"combat.hp.base": 8, "combat.hp.perLevel": 5,
@@ -76,7 +94,7 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 			if strings.EqualFold(subclass.ClassID, c.Class) {
 				values["identity.subclass"] = subclass.Name
 				if len(subclass.SpellOptions) > 0 {
-					values["features.list.land.name"] = subclass.SpellOptions[0]
+					values["features.list."+landRecordID+".name"] = subclass.SpellOptions[0]
 				}
 				break
 			}
@@ -86,16 +104,65 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 		values["skills."+skill+".rank"] = 1
 	}
 	if strings.EqualFold(c.Class, "Wizard") {
-		for key, name := range map[string]string{"a": "Magic Missile", "b": "Burning Hands", "c": "Invisibility", "d": "Web",
-			"e": "Fireball", "f": "Fly", "g": "Lightning Bolt"} {
-			values["spells.list."+key+".name"] = name
+		for i, name := range []string{"Magic Missile", "Burning Hands", "Invisibility", "Web", "Fireball", "Fly", "Lightning Bolt"} {
+			values[fmt.Sprintf("spells.list.r%032x.name", i+1)] = name
 		}
 	}
+	return values
+}
+
+func applyValues(dag *template.DAG, seed map[string]any, values map[string]any) (map[string]any, error) {
+	flat, err := maputils.FlattenPathKeys(values)
+	if err != nil {
+		return nil, err
+	}
+	flat = dag.DropDerivedRecordValues(flat)
+	static, records, err := dag.SplitRecordUpdates(flat)
+	if err != nil {
+		return nil, err
+	}
+	updates := editableStatic(dag, static)
+	if err := dag.ValidateNumberRanges(updates); err != nil {
+		return nil, err
+	}
+	if err := dag.ValidateRecordNumberRanges(records); err != nil {
+		return nil, err
+	}
+	calculation, err := dag.NormalizeAndRecalculateWithRecords(seed, updates, records)
+	if err != nil {
+		return nil, err
+	}
+	return calculation.Merged, nil
+}
+
+func seedSheet(tmpl *template.Template, dag *template.DAG) (map[string]any, error) {
 	data := sheettest.SeedTemplateData(tmpl.Fields)
-	for path, value := range values {
-		if err := maputils.Set(data, strings.Split(path, "."), value); err != nil {
-			return nil, err
+	flat, err := maputils.FlattenPathKeys(data)
+	if err != nil {
+		return nil, err
+	}
+	for key, value := range flat {
+		if _, ok := value.(map[string]any); ok {
+			delete(flat, key)
 		}
 	}
-	return &sheet.Sheet{ID: SheetID, OwnerID: OwnerID, TemplateID: levelup.TemplateID, Data: data, Version: 1}, nil
+	derived, err := dag.Recalculate(map[string]any{}, flat)
+	if err != nil {
+		return nil, err
+	}
+	if err := maputils.ApplyUpdates(data, derived); err != nil {
+		return nil, err
+	}
+	return data, nil
+}
+
+func editableStatic(dag *template.DAG, static map[string]any) map[string]any {
+	kept := make(map[string]any, len(static))
+	for key, value := range static {
+		if node, ok := dag.GetNode(key); ok && !node.IsEditable {
+			continue
+		}
+		kept[key] = value
+	}
+	return kept
 }
