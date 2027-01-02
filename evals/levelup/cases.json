@@ -6,7 +6,7 @@
  {"id": "bard-2-pt-BR", "class": "Bard", "level": 2, "locale": "pt-BR", "request": ""},
  {"id": "bard-3-en", "class": "Bard", "level": 3, "locale": "en", "request": ""},
  {"id": "bard-5-pt-BR", "class": "Bard", "level": 5, "locale": "pt-BR", "request": "Quero causar mais dano"},
- {"id": "bard-7-en", "class": "Bard", "level": 7, "locale": "en", "request": "I want to hit harder in melee"},
+ {"id": "bard-18-en", "class": "Bard", "level": 18, "locale": "en", "request": "I play the support of the party and I want this level to help my friends survive. We fight in narrow caves, often against many weak enemies and one strong leader, and our wizard already covers area damage. I would like something to heal at range, something to stop an enemy from acting, and one option that is useful when we talk to people in town. Avoid choices that need me to stand in front, because my armor is poor and I lose concentration easily. If two options look alike, prefer the one that."},
  {"id": "cleric-2-en", "class": "Cleric", "level": 2, "locale": "en", "request": "I want to hit harder in melee"},
  {"id": "cleric-3-pt-BR", "class": "Cleric", "level": 3, "locale": "pt-BR", "request": "Quero causar mais dano"},
  {"id": "cleric-7-en", "class": "Cleric", "level": 7, "locale": "en", "request": "I prefer control over damage"},

@@ -86,7 +86,8 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 		values["skills."+skill+".rank"] = 1
 	}
 	if strings.EqualFold(c.Class, "Wizard") {
-		for key, name := range map[string]string{"a": "Magic Missile", "b": "Invisibility", "c": "Fireball", "d": "Fly"} {
+		for key, name := range map[string]string{"a": "Magic Missile", "b": "Burning Hands", "c": "Invisibility", "d": "Web",
+			"e": "Fireball", "f": "Fly", "g": "Lightning Bolt"} {
 			values["spells.list."+key+".name"] = name
 		}
 	}
