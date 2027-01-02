@@ -35,7 +35,7 @@ describe('ESLint storage seam (LGN-290)', () => {
     }
   });
 
-  it('Happy path: the theme, view-state and chat-read seams may read and write storage', async () => {
+  it('Happy path: the theme, view-state and chat seams may read and write storage', async () => {
     const code = [
       "export const read = window.localStorage.getItem('k');",
       "export const write = sessionStorage.setItem('k', 'v');",
@@ -45,6 +45,7 @@ describe('ESLint storage seam (LGN-290)', () => {
       'src/theme/use_theme.ts',
       'src/sheet/view_store.ts',
       'src/chat/chat_read_store.ts',
+      'src/chat/chat_collapsed_store.ts',
       'src/generate/party_level_store.ts',
     ]) {
       expect(restricted(await messagesAt(file, code))).toEqual([]);
