@@ -999,3 +999,22 @@ func TestLoad_GlobalEmailRateLimits(t *testing.T) {
 		})
 	}
 }
+
+func TestOllamaURLIsReadAsText(t *testing.T) {
+	for _, tc := range []struct {
+		name  string
+		value string
+		want  string
+	}{
+		{name: "Happy path: the embedding server address is read", value: "http://ollama:11434", want: "http://ollama:11434"},
+		{name: "Edge: unset means text search only", want: ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("OLLAMA_URL", tc.value)
+
+			e := newTestEnv()
+
+			assert.Equal(t, tc.want, e.Variables.OllamaURL)
+		})
+	}
+}
