@@ -9,6 +9,7 @@ interface Entry {
 const entries = new Set<Entry>();
 let viewportWidth = 1280;
 let prefersDark = false;
+let pointerCoarse = false;
 
 function lengthToPx(value: string, unit: string): number {
   const size = Number(value);
@@ -23,6 +24,9 @@ function evaluate(media: string, width: number): boolean {
   const min = /min-width:\s*([\d.]+)(px|rem|em)/.exec(media);
   if (min) {
     return width >= lengthToPx(min[1], min[2]);
+  }
+  if (/pointer:\s*coarse/.test(media)) {
+    return pointerCoarse;
   }
   if (/prefers-color-scheme:\s*dark/.test(media)) {
     return prefersDark;
@@ -53,9 +57,15 @@ export function setPrefersDark(value: boolean): void {
   notify();
 }
 
+export function setPointerCoarse(value: boolean): void {
+  pointerCoarse = value;
+  notify();
+}
+
 export function installMatchMedia(): void {
   viewportWidth = 1280;
   prefersDark = false;
+  pointerCoarse = false;
   entries.clear();
   window.matchMedia = ((media: string): MediaQueryList => {
     const listeners = new Set<ChangeListener>();
