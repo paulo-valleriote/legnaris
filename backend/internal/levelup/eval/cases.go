@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"slices"
 	"strconv"
@@ -27,16 +28,7 @@ const (
 	landRecordID = "r00000000000000000000000000000001"
 )
 
-var caseAbilities = []struct {
-	id, spellKey string
-}{
-	{"strength", "abilityStrength"},
-	{"dexterity", "abilityDexterity"},
-	{"constitution", "abilityConstitution"},
-	{"intelligence", "abilityIntelligence"},
-	{"wisdom", "abilityWisdom"},
-	{"charisma", "abilityCharisma"},
-}
+var caseAbilities = []string{"strength", "dexterity", "constitution", "intelligence", "wisdom", "charisma"}
 
 type Case struct {
 	ID      string `json:"id"`
@@ -84,11 +76,15 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 		return nil, errors.New("no level-up template DAG")
 	}
 	class, hasClass := findCaseClass(c.Class)
+	values, err := caseValues(tmpl, c, class, hasClass)
+	if err != nil {
+		return nil, err
+	}
 	data, err := seedSheet(tmpl, dag)
 	if err != nil {
 		return nil, err
 	}
-	data, err = applyValues(dag, data, caseValues(c, class, hasClass))
+	data, err = applyValues(dag, data, values)
 	if err != nil {
 		return nil, err
 	}
@@ -119,12 +115,12 @@ func findCaseSubclass(classID string, level int) (catalog.Subclass, bool) {
 	return catalog.Subclass{}, false
 }
 
-func caseValues(c Case, class catalog.Class, hasClass bool) map[string]any {
+func caseValues(tmpl *template.Template, c Case, class catalog.Class, hasClass bool) (map[string]any, error) {
 	values := map[string]any{
 		"identity.class": c.Class, "identity.level": c.Level, "identity.species": "Human",
 	}
 	for _, ability := range caseAbilities {
-		values["abilities."+ability.id+".score"] = 14
+		values["abilities."+ability+".score"] = 14
 	}
 	if hasClass {
 		applyClassValues(values, class, c.Level)
@@ -133,9 +129,6 @@ func caseValues(c Case, class catalog.Class, hasClass bool) map[string]any {
 		values["identity.subclass"] = subclass.Name
 		if len(subclass.SpellOptions) > 0 {
 			values["features.list."+landRecordID+".name"] = subclass.SpellOptions[0]
-		}
-		if hasClass {
-			applySubclassValues(values, subclass, c.Level)
 		}
 	}
 	for _, skill := range []string{"arcana", "perception", "stealth"} {
@@ -146,24 +139,68 @@ func caseValues(c Case, class catalog.Class, hasClass bool) map[string]any {
 			values[fmt.Sprintf("spells.list.r%032x.name", i+1)] = name
 		}
 	}
-	return values
+	if hasClass && c.Level > 1 {
+		planned, err := plannedValues(tmpl, values, c.Level)
+		if err != nil {
+			return nil, err
+		}
+		maps.Copy(values, planned)
+	}
+	return values, nil
+}
+
+func plannedValues(tmpl *template.Template, base map[string]any, level int) (map[string]any, error) {
+	working := sheettest.SeedTemplateData(tmpl.Fields)
+	if err := maputils.ApplyUpdates(working, base); err != nil {
+		return nil, err
+	}
+	if err := maputils.Set(working, []string{"identity", "level"}, 1); err != nil {
+		return nil, err
+	}
+	for current := 1; current < level; current++ {
+		plan, err := levelup.For(levelup.TemplateID, working, nil)
+		if err != nil {
+			return nil, err
+		}
+		flat, err := maputils.FlattenPathKeys(plan.Changes)
+		if err != nil {
+			return nil, err
+		}
+		if err := maputils.ApplyUpdates(working, flat); err != nil {
+			return nil, err
+		}
+	}
+	planned := map[string]any{}
+	for _, ability := range caseAbilities {
+		key := "saves." + ability + ".prof"
+		if value, ok := maputils.GetFlat(working, key); ok {
+			planned[key] = value
+		}
+	}
+	for _, key := range []string{"identity.jackOfAllTrades", "combat.speed.base", "combat.hp.misc", "armor.misc"} {
+		if value, ok := maputils.GetFlat(working, key); ok {
+			planned[key] = value
+		}
+	}
+	return planned, nil
 }
 
 func applyClassValues(values map[string]any, class catalog.Class, level int) {
 	values["hitDice.primary.size"] = class.HitDie
 	values["combat.hp.base"] = class.HitDie
 	values["combat.hp.perLevel"] = class.HitDie/2 + 1
+	values["combat.hp.misc"] = 0
 	for _, ability := range caseAbilities {
 		prof := 0
-		if slices.Contains(class.Saves, ability.id) {
+		if slices.Contains(class.Saves, ability) {
 			prof = 1
 		}
-		values["saves."+ability.id+".prof"] = prof
+		values["saves."+ability+".prof"] = prof
 		flag := 0
-		if ability.id == class.SpellcastingAbility {
+		if ability == class.SpellcastingAbility {
 			flag = 1
 		}
-		values["spellcasting."+ability.spellKey] = flag
+		values["spellcasting.ability"+strings.ToUpper(ability[:1])+ability[1:]] = flag
 	}
 	row, _ := class.AtLevel(level)
 	values["spellcasting.preparedLimit"] = row.PreparedSpells
@@ -172,18 +209,10 @@ func applyClassValues(values map[string]any, class catalog.Class, level int) {
 	for slot := 1; slot <= 9; slot++ {
 		values[fmt.Sprintf("spellcasting.slot%d.total", slot)] = row.SpellSlots[strconv.Itoa(slot)]
 	}
-	applyArmorValues(values, class, level)
+	applyArmorValues(values, class)
 }
 
-func applySubclassValues(values map[string]any, subclass catalog.Subclass, level int) {
-	if subclass.Name != "Draconic Sorcery" {
-		return
-	}
-	values["combat.hp.misc"] = level
-	values["armor.misc"] = 2
-}
-
-func applyArmorValues(values map[string]any, class catalog.Class, level int) {
+func applyArmorValues(values map[string]any, class catalog.Class) {
 	choiceNone, choiceBarbarian, choiceMonk := 1, 0, 0
 	switch class.ID {
 	case "barbarian":
@@ -191,19 +220,13 @@ func applyArmorValues(values map[string]any, class catalog.Class, level int) {
 	case "monk":
 		choiceNone, choiceMonk = 0, 1
 	}
-	values["armor.choiceNone"] = choiceNone
-	values["armor.choiceLight"] = 0
-	values["armor.choiceMedium"] = 0
-	values["armor.choiceHeavy"] = 0
-	values["armor.choiceBarbarian"] = choiceBarbarian
-	values["armor.choiceMonk"] = choiceMonk
-	values["armor.base"] = 0
-	values["armor.shield"] = 0
-	values["armor.misc"] = 0
-	bonus := catalog.SpeedBonus(class.ID, catalog.WornArmor{
-		Unarmored: choiceNone != 0 || choiceMonk != 0,
-	}, level)
-	values["combat.speed.base"] = 30 + bonus
+	for key, value := range map[string]any{
+		"choiceNone": choiceNone, "choiceLight": 0, "choiceMedium": 0, "choiceHeavy": 0,
+		"choiceBarbarian": choiceBarbarian, "choiceMonk": choiceMonk, "base": 0, "shield": 0, "misc": 0,
+	} {
+		values["armor."+key] = value
+	}
+	values["combat.speed.base"] = 30
 }
 
 func finishCaseSheet(data map[string]any, class catalog.Class, hasClass bool) error {
@@ -264,27 +287,15 @@ func applyValues(dag *template.DAG, seed map[string]any, values map[string]any) 
 	if err != nil {
 		return nil, err
 	}
-	updates := editableStatic(dag, static)
-	if err := dag.ValidateNumberRanges(updates); err != nil {
+	if err := dag.ValidateNumberRanges(static); err != nil {
 		return nil, err
 	}
 	if err := dag.ValidateRecordNumberRanges(records); err != nil {
 		return nil, err
 	}
-	calculation, err := dag.NormalizeAndRecalculateWithRecords(seed, updates, records)
+	calculation, err := dag.NormalizeAndRecalculateWithRecords(seed, static, records)
 	if err != nil {
 		return nil, err
 	}
 	return calculation.Merged, nil
-}
-
-func editableStatic(dag *template.DAG, static map[string]any) map[string]any {
-	kept := make(map[string]any, len(static))
-	for key, value := range static {
-		if node, ok := dag.GetNode(key); ok && !node.IsEditable {
-			continue
-		}
-		kept[key] = value
-	}
-	return kept
 }
