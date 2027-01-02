@@ -31,3 +31,6 @@ services:
   rabbitmq:
     build: !reset null
     image: ghcr.io/${IMAGE_OWNER:-paulo-valleriote}/legnaris-rabbitmq:${IMAGE_TAG:?IMAGE_TAG is required}
+  ollama:
+    build: !reset null
+    image: ghcr.io/${IMAGE_OWNER:-paulo-valleriote}/legnaris-ollama:${IMAGE_TAG:?IMAGE_TAG is required}
