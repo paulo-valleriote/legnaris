@@ -15,7 +15,7 @@ export $(APP_ENV_KEYS)
 # origin. `env -u` on every key leaves deploy/.env authoritative.
 COMPOSE_ENV_UNSET = $(foreach k,$(APP_ENV_KEYS),-u $(k))
 
-.PHONY: setup dev dev-ai local-ai local-ai-test dev-paid run relay worker build test test-race eval-generation eval-retrieval eval-embeddings vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
+.PHONY: setup dev dev-ai local-ai local-ai-test dev-paid run relay worker build test test-race eval-generation eval-level-up eval-retrieval eval-embeddings vet lint fmt mod-check mocks dev-db deploy-up deploy-down lint-web test-web sec-scan migrate-emails bench-dag loadtest loadtest-seed dev-observability dev-observability-down loadtest-dev apperr-codes testnames nocomments mocks-check english hooks-test
 
 ## --- Development ------------------------------------------------------------
 
@@ -65,6 +65,14 @@ test-race:      ## Run tests with the race detector
 
 eval-generation: ## Run the generation prompt evals (needs LLM_API_KEY; costs up to US$ 1.00)
 	@./evals/generation/run.sh
+
+eval-level-up: export LLM_API_KEY := $(subst ",,$(LLM_API_KEY))
+eval-level-up: export LLM_BASE_URL := $(subst ",,$(LLM_BASE_URL))
+eval-level-up: export LLM_MODEL := $(subst ",,$(LLM_MODEL))
+eval-level-up: export LLM_REASONING_EFFORT := $(subst ",,$(LLM_REASONING_EFFORT))
+eval-level-up: export LLM_TIMEOUT := $(subst ",,$(LLM_TIMEOUT))
+eval-level-up:  ## Run the level-up eval (needs LLM_API_KEY; costs up to US$ 1.00; OLLAMA=<url> for embeddings)
+	@go run ./backend/cmd/levelupeval -ollama "$(OLLAMA)"
 
 eval-retrieval: ## Print how often the rules search finds the expected entry (no model call, no cost)
 	@go run ./backend/cmd/retrievaleval

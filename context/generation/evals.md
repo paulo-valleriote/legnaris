@@ -195,3 +195,5 @@ its reservation stops the run. Its raw counts are ids not offered, passage ids n
 counts in the worst case), and passes only a
 complete run with every delivered job priced, with no illegal option or invalid
 citation, at most 10% of jobs failed, and a monthly worst case (the costliest job, 310 times) of at most 15% of US$ 6.79.
+`make eval-level-up` takes the `LLM_*` settings of `.env` or the shell, runs the cases through `assistant.Advisor` on the default model
+only and stops at the cap; `OLLAMA=<url>` searches rules with embeddings, as in production, and without it the search is text only.
