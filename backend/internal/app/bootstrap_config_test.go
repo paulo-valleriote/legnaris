@@ -40,3 +40,28 @@ func TestUnconfiguredPublisher_ReturnsTheGenerationSentinel(t *testing.T) {
 
 	assert.ErrorIs(t, err, generation.ErrPublisherNotConfigured)
 }
+
+type silentLevelUpObserver struct{}
+
+func (silentLevelUpObserver) LevelUpCapUsage(int, int) {}
+
+func TestLevelUpModuleOptions(t *testing.T) {
+	t.Run("Edge: no option leaves the publisher and observer unset", func(t *testing.T) {
+		var options moduleOptions
+
+		assert.Nil(t, options.levelUpPublisher)
+		assert.Nil(t, options.levelUpObserver)
+	})
+
+	t.Run("Happy path: the level-up publisher and observer are kept apart from generation's", func(t *testing.T) {
+		var options moduleOptions
+
+		WithLevelUpPublisher(unconfiguredPublisher{})(&options)
+		WithLevelUpObserver(silentLevelUpObserver{})(&options)
+
+		assert.Equal(t, unconfiguredPublisher{}, options.levelUpPublisher)
+		assert.Equal(t, silentLevelUpObserver{}, options.levelUpObserver)
+		assert.Nil(t, options.generationPublisher)
+		assert.Nil(t, options.capObserver)
+	})
+}

@@ -153,7 +153,7 @@ func dialScript(t *testing.T, conns ...*fakeConnection) (dialer, *int) {
 }
 
 func newTestPublisher(dial dialer, timeout time.Duration) *Publisher {
-	return &Publisher{url: "amqp://test", confirmTimeout: timeout, dial: dial}
+	return &Publisher{url: "amqp://test", confirmTimeout: timeout, topology: GenerationTopology(), dial: dial}
 }
 
 func TestRoutingKey(t *testing.T) {
@@ -482,4 +482,42 @@ func TestPublisher_RedialsAfterFailure(t *testing.T) {
 			assert.Len(t, second.published, 1, "the publish after a failure goes out on the fresh channel")
 		})
 	}
+}
+
+func TestPublisher_LevelUpTopology(t *testing.T) {
+	declare := func(t *testing.T) (*fakeChannel, *Publisher) {
+		t.Helper()
+		ch := newFakeChannel()
+		dial, _ := dialScript(t, &fakeConnection{ch: ch})
+		publisher := newTestPublisher(dial, time.Second)
+		publisher.topology = LevelUpTopology()
+		return ch, publisher
+	}
+
+	t.Run("Happy path: level-up has its own quorum queue and dead-letter queue", func(t *testing.T) {
+		ch, publisher := declare(t)
+
+		require.NoError(t, publisher.DeclareTopology())
+
+		assert.Equal(t, QueueLevelUpDead, ch.queues[QueueLevelUp][argDeadLetterExch])
+		assert.Equal(t, queueTypeQuorum, ch.queues[QueueLevelUp][argQueueType])
+		assert.Contains(t, ch.bindings, QueueLevelUp+"|level_up.requested|"+QueueLevelUp)
+		assert.Contains(t, ch.bindings, QueueLevelUpDead+"|"+QueueLevelUpDead+"|"+QueueLevelUpDead)
+		assert.NotContains(t, ch.queues, QueueRequests)
+	})
+
+	t.Run("Happy path: a message goes to the level-up exchange, whatever its kind", func(t *testing.T) {
+		ch, publisher := declare(t)
+
+		require.NoError(t, publisher.Publish(context.Background(), generation.Message{ID: jobID}))
+
+		require.Len(t, ch.published, 1)
+		assert.Equal(t, QueueLevelUp, ch.published[0].exchange)
+		assert.Equal(t, "level_up.requested", ch.published[0].key)
+	})
+
+	t.Run("Edge: a consumer with no topology keeps the generation queue", func(t *testing.T) {
+		assert.Equal(t, QueueRequests, Topology{}.orGeneration().Queue)
+		assert.Equal(t, QueueLevelUp, LevelUpTopology().orGeneration().Queue)
+	})
 }

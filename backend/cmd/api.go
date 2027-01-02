@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -57,6 +58,12 @@ func main() {
 }
 
 const logErrorKey = "error"
+
+func closePublisher(ctx context.Context, log logger.StructuredLogger, publisher io.Closer, message string) {
+	if err := publisher.Close(); err != nil {
+		log.Error(ctx, message, logger.Attribute{Key: logErrorKey, Value: err.Error()})
+	}
+}
 
 func startFunnelRefresher(ctx context.Context, refresher *funnel.Refresher, log logger.StructuredLogger) func() {
 	var wg sync.WaitGroup
@@ -122,15 +129,16 @@ func run(ctx context.Context, log logger.StructuredLogger, cfg env.Env) error {
 	}()
 
 	generationPublisher := generationamqp.New(generationamqp.Config{URL: cfg.Variables.RabbitMQURL})
-	defer func() {
-		if err := generationPublisher.Close(); err != nil {
-			log.Error(ctx, "error while closing the generation publisher", logger.Attribute{Key: logErrorKey, Value: err.Error()})
-		}
-	}()
+	defer closePublisher(ctx, log, generationPublisher, "error while closing the generation publisher")
+
+	levelUpPublisher := generationamqp.NewLevelUp(generationamqp.Config{URL: cfg.Variables.RabbitMQURL})
+	defer closePublisher(ctx, log, levelUpPublisher, "error while closing the level up publisher")
 
 	modules, err := app.NewModules(database, registry, cfg, httpMetrics, httpMetrics, eventPublisher,
 		app.WithGenerationPublisher(generationPublisher),
 		app.WithGenerationObserver(httpMetrics),
+		app.WithLevelUpPublisher(levelUpPublisher),
+		app.WithLevelUpObserver(httpMetrics),
 	)
 	if err != nil {
 		return fmt.Errorf("build modules: %w", err)

@@ -138,3 +138,31 @@ func TestProcessDelivery(t *testing.T) {
 	})
 
 }
+
+func TestConstructorsKeepTheirTopology(t *testing.T) {
+	for _, tc := range []struct {
+		name     string
+		topology Topology
+		want     string
+	}{
+		{name: "Edge: no topology means the generation queue", want: QueueRequests},
+		{name: "Happy path: the level-up topology reaches the publisher and the consumer", topology: LevelUpTopology(), want: QueueLevelUp},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			publisher := New(Config{Topology: tc.topology})
+			consumer := NewConsumer(ConsumerConfig{Topology: tc.topology}, nil, logger.NewLogger(slog.LevelError))
+
+			assert.Equal(t, tc.want, publisher.topology.Queue)
+			assert.Equal(t, tc.want, consumer.topology.Queue)
+		})
+	}
+}
+
+func TestNewLevelUp(t *testing.T) {
+	t.Run("Happy path: the level-up publisher ignores any other topology", func(t *testing.T) {
+		publisher := NewLevelUp(Config{Topology: GenerationTopology()})
+
+		assert.Equal(t, QueueLevelUp, publisher.topology.Queue)
+		assert.Equal(t, QueueLevelUp, publisher.topology.Exchange)
+	})
+}

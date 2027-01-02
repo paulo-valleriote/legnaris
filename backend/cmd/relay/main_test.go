@@ -160,6 +160,9 @@ func TestRun_CancelledContextDrainsAndReturns(t *testing.T) {
 			return eventRepository, nil
 		},
 		serveMetrics: noopServeMetrics,
+		newLevelUpSweep: func(env.Env, databaseHandle) (levelUpSweep, error) {
+			return levelUpSweep{deps: idleLevelUpDeps(t), close: func() {}}, nil
+		},
 		dialGenerationBroker: func(env.Env) (generationBrokerClient, error) {
 			return &fakeGenerationBroker{}, nil
 		},

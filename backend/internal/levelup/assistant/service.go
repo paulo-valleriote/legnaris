@@ -13,6 +13,7 @@ import (
 	"legnaris/backend/internal/plan"
 	"legnaris/backend/shared/apperr"
 	"legnaris/backend/shared/idgen"
+	"legnaris/backend/shared/logger"
 )
 
 const (
@@ -52,11 +53,18 @@ type Config struct {
 }
 
 type Deps struct {
-	Store   Store
-	Sheets  levelup.Sheets
-	Plans   generation.PlanSource
-	Consent ConsentGate
-	Tx      generation.Transactor
+	Store     Store
+	Sheets    levelup.Sheets
+	Plans     generation.PlanSource
+	Consent   ConsentGate
+	Tx        generation.Transactor
+	Publisher generation.Publisher
+	Observer  CapObserver
+	Logger    logger.StructuredLogger
+}
+
+type CapObserver interface {
+	LevelUpCapUsage(used, limit int)
 }
 
 type CreateCommand struct {
@@ -146,7 +154,19 @@ func (s *Service) Create(ctx context.Context, cmd CreateCommand) (Created, error
 	if err := s.confirmConsent(ctx, cmd.UserID); err != nil {
 		return Created{}, err
 	}
+	s.publish(ctx, id)
 	return Created{JobID: id}, nil
+}
+
+func (s *Service) publish(ctx context.Context, id string) {
+	if s.deps.Publisher == nil {
+		return
+	}
+	if err := s.deps.Publisher.Publish(ctx, generation.Message{ID: id}); err != nil && s.deps.Logger != nil {
+		s.deps.Logger.Warn(ctx, "level up publish failed; the sweeper will republish",
+			logger.Attribute{Key: attrJobID, Value: id},
+			logger.Attribute{Key: attrError, Value: err.Error()})
+	}
 }
 
 func (s *Service) Preview(ctx context.Context, cmd levelup.Command) (levelup.Simulation, error) {
@@ -176,11 +196,13 @@ func (s *Service) reserveAndInsert(ctx context.Context, job Job) error {
 	expiresAt := dayStart.Add(countersRetention)
 	retryAfter := dayStart.Add(24 * time.Hour).Sub(job.CreatedAt)
 
+	used, capRefused := 0, false
 	err := s.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		_, ok, err := s.deps.Store.ReserveCap(txCtx, job.DayUTC, s.cfg.DailyCap, expiresAt)
+		reserved, ok, err := s.deps.Store.ReserveCap(txCtx, job.DayUTC, s.cfg.DailyCap, expiresAt)
 		if err != nil {
 			return fmt.Errorf("reserve level up cap: %w", err)
 		}
+		used, capRefused = reserved, !ok
 		if !ok {
 			return apperr.NewError(apperr.CodeGenerationCapReached, MsgCapReached, nil).WithRetryAfter(retryAfter)
 		}
@@ -193,6 +215,9 @@ func (s *Service) reserveAndInsert(ctx context.Context, job Job) error {
 		}
 		return s.deps.Store.Insert(txCtx, job)
 	})
+	if s.deps.Observer != nil && (err == nil || capRefused) {
+		s.deps.Observer.LevelUpCapUsage(used, s.cfg.DailyCap)
+	}
 	if err == nil {
 		return nil
 	}

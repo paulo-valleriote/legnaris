@@ -38,11 +38,13 @@ func RoutingKey(kind string) string {
 type Config struct {
 	URL            string
 	ConfirmTimeout time.Duration
+	Topology       Topology
 }
 
 type Publisher struct {
 	url            string
 	confirmTimeout time.Duration
+	topology       Topology
 	dial           dialer
 
 	mu      sync.Mutex
@@ -87,7 +89,12 @@ func New(cfg Config) *Publisher {
 	if timeout <= 0 {
 		timeout = DefaultConfirmTimeout
 	}
-	return &Publisher{url: cfg.URL, confirmTimeout: timeout, dial: defaultDialer}
+	return &Publisher{url: cfg.URL, confirmTimeout: timeout, topology: cfg.Topology.orGeneration(), dial: defaultDialer}
+}
+
+func NewLevelUp(cfg Config) *Publisher {
+	cfg.Topology = LevelUpTopology()
+	return New(cfg)
 }
 
 func (p *Publisher) Publish(ctx context.Context, msg generation.Message) error {
@@ -100,7 +107,7 @@ func (p *Publisher) Publish(ctx context.Context, msg generation.Message) error {
 	if err != nil {
 		return err
 	}
-	pending, err := ch.PublishWithDeferredConfirmWithContext(ctx, ExchangeGeneration, RoutingKey(msg.Kind), true, false, amqp091.Publishing{
+	pending, err := ch.PublishWithDeferredConfirmWithContext(ctx, p.topology.Exchange, p.topology.Key(msg.Kind), true, false, amqp091.Publishing{
 		ContentType:  "application/json",
 		DeliveryMode: amqp091.Persistent,
 		MessageId:    msg.ID,
@@ -153,7 +160,7 @@ func (p *Publisher) dialLocked() error {
 		_ = conn.Close()
 		return fmt.Errorf("open channel: %w", err)
 	}
-	if err := declareTopology(ch); err != nil {
+	if err := declareTopology(ch, p.topology); err != nil {
 		_ = ch.Close()
 		_ = conn.Close()
 		return err
@@ -210,29 +217,29 @@ func (p *Publisher) Close() error {
 	return err
 }
 
-func declareTopology(ch channel) error {
-	if err := ch.ExchangeDeclare(ExchangeGeneration, "topic", true, false, false, false, nil); err != nil {
-		return fmt.Errorf("declare exchange %s: %w", ExchangeGeneration, err)
+func declareTopology(ch channel, t Topology) error {
+	if err := ch.ExchangeDeclare(t.Exchange, "topic", true, false, false, false, nil); err != nil {
+		return fmt.Errorf("declare exchange %s: %w", t.Exchange, err)
 	}
-	if err := ch.ExchangeDeclare(ExchangeDead, "direct", true, false, false, false, nil); err != nil {
-		return fmt.Errorf("declare exchange %s: %w", ExchangeDead, err)
+	if err := ch.ExchangeDeclare(t.DeadExchange, "direct", true, false, false, false, nil); err != nil {
+		return fmt.Errorf("declare exchange %s: %w", t.DeadExchange, err)
 	}
-	if _, err := ch.QueueDeclare(QueueDead, true, false, false, false, amqp091.Table{argQueueType: queueTypeQuorum}); err != nil {
-		return fmt.Errorf("declare queue %s: %w", QueueDead, err)
+	if _, err := ch.QueueDeclare(t.DeadQueue, true, false, false, false, amqp091.Table{argQueueType: queueTypeQuorum}); err != nil {
+		return fmt.Errorf("declare queue %s: %w", t.DeadQueue, err)
 	}
-	if err := ch.QueueBind(QueueDead, KeyDead, ExchangeDead, false, nil); err != nil {
-		return fmt.Errorf("bind queue %s: %w", QueueDead, err)
+	if err := ch.QueueBind(t.DeadQueue, t.DeadKey, t.DeadExchange, false, nil); err != nil {
+		return fmt.Errorf("bind queue %s: %w", t.DeadQueue, err)
 	}
 	requests := amqp091.Table{
 		argQueueType:      queueTypeQuorum,
-		argDeadLetterExch: ExchangeDead,
-		argDeadLetterKey:  KeyDead,
+		argDeadLetterExch: t.DeadExchange,
+		argDeadLetterKey:  t.DeadKey,
 	}
-	if _, err := ch.QueueDeclare(QueueRequests, true, false, false, false, requests); err != nil {
-		return fmt.Errorf("declare queue %s: %w", QueueRequests, err)
+	if _, err := ch.QueueDeclare(t.Queue, true, false, false, false, requests); err != nil {
+		return fmt.Errorf("declare queue %s: %w", t.Queue, err)
 	}
-	if err := ch.QueueBind(QueueRequests, bindingPattern, ExchangeGeneration, false, nil); err != nil {
-		return fmt.Errorf("bind queue %s: %w", QueueRequests, err)
+	if err := ch.QueueBind(t.Queue, t.Binding, t.Exchange, false, nil); err != nil {
+		return fmt.Errorf("bind queue %s: %w", t.Queue, err)
 	}
 	return nil
 }

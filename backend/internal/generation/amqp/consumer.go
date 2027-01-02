@@ -27,6 +27,7 @@ type ConsumerConfig struct {
 	URL        string
 	Prefetch   int
 	RetryDelay time.Duration
+	Topology   Topology
 }
 
 type Acknowledger interface {
@@ -39,6 +40,7 @@ type Consumer struct {
 	url        string
 	prefetch   int
 	retryDelay time.Duration
+	topology   Topology
 	handler    Handler
 	logger     logger.StructuredLogger
 }
@@ -52,7 +54,7 @@ func NewConsumer(cfg ConsumerConfig, handler Handler, log logger.StructuredLogge
 	if retryDelay <= 0 {
 		retryDelay = DefaultRetryDelay
 	}
-	return &Consumer{url: cfg.URL, prefetch: prefetch, retryDelay: retryDelay, handler: handler, logger: log}
+	return &Consumer{url: cfg.URL, prefetch: prefetch, retryDelay: retryDelay, topology: cfg.Topology.orGeneration(), handler: handler, logger: log}
 }
 
 func (c *Consumer) Run(ctx context.Context) error {
@@ -62,6 +64,7 @@ func (c *Consumer) Run(ctx context.Context) error {
 			return nil
 		}
 		c.logger.Error(ctx, "generation consumer stopped; reconnecting",
+			logger.Attribute{Key: "queue", Value: c.topology.Queue},
 			logger.Attribute{Key: attrError, Value: err.Error()})
 		if !pause(ctx, c.retryDelay) {
 			return nil
@@ -83,15 +86,15 @@ func (c *Consumer) session(ctx context.Context) error {
 	}
 	defer func() { _ = ch.Close() }()
 
-	if err := declareTopology(amqpChannel{ch: ch}); err != nil {
+	if err := declareTopology(amqpChannel{ch: ch}, c.topology); err != nil {
 		return err
 	}
 	if err := ch.Qos(c.prefetch, 0, false); err != nil {
 		return fmt.Errorf("set prefetch: %w", err)
 	}
-	deliveries, err := ch.Consume(QueueRequests, "", false, false, false, false, nil)
+	deliveries, err := ch.Consume(c.topology.Queue, "", false, false, false, false, nil)
 	if err != nil {
-		return fmt.Errorf("consume %s: %w", QueueRequests, err)
+		return fmt.Errorf("consume %s: %w", c.topology.Queue, err)
 	}
 
 	var inflight sync.WaitGroup

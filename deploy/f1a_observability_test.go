@@ -59,6 +59,11 @@ var f1aAlerts = []f1aAlert{
 		series: []string{"legnaris_generation_cap_used", "legnaris_generation_cap_limit"},
 		reads:  []string{`job="legnaris-app"`, f1aCapThreshold, "> 0"},
 	},
+	{
+		name: "LegnarisLevelUpCapAt80Percent", severity: "high",
+		series: []string{"legnaris_level_up_cap_used", "legnaris_level_up_cap_limit"},
+		reads:  []string{`job="legnaris-app"`, f1aCapThreshold, `legnaris_level_up_cap_limit{job="legnaris-app"} > 0`},
+	},
 }
 
 type f1aRulesDoc struct {

@@ -87,3 +87,18 @@ groups:
           summary: The global daily generation cap is above 80 percent
           description: "The daily generation jobs are at or above 80 percent of the global cap. The value is set on each reservation attempt and can be stale after UTC midnight until the first generation of the day; confirm with the cap gauges before acting. Raise GENERATION_DAILY_CAP only after checking spend."
           runbook: deploy/README.md#dead-sweeper-items
+
+      - alert: LegnarisLevelUpCapAt80Percent
+        expr: |
+          (
+            legnaris_level_up_cap_used{job="legnaris-app"}
+            / legnaris_level_up_cap_limit{job="legnaris-app"}
+          ) > on() group_left() legnaris:f1a:threshold_generation_cap_ratio
+          and legnaris_level_up_cap_limit{job="legnaris-app"} > 0
+        for: 5m
+        labels:
+          severity: high
+        annotations:
+          summary: The global daily level-up cap is above 80 percent
+          description: "The daily level-up jobs are at or above 80 percent of the global cap. The value is set on each reservation attempt and can be stale after UTC midnight until the first level-up of the day; confirm with the cap gauges before acting. Raise LEVEL_UP_DAILY_CAP only after checking spend."
+          runbook: deploy/README.md#dead-sweeper-items

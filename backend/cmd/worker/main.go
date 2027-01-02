@@ -35,6 +35,7 @@ type dependencies struct {
 	dialBroker    func(cfg env.Env) (brokerClient, error)
 	serveMetrics  func(addr string, handler http.Handler) (func(ctx context.Context) error, error)
 	newGeneration func(cfg env.Env, observer generation.WorkerObserver) (generationRunner, func(), error)
+	newLevelUp    func(cfg env.Env, observer *metrics.Metrics) (generationRunner, func(), error)
 }
 
 func main() {
@@ -72,6 +73,16 @@ func run(ctx context.Context, cfg env.Env, deps dependencies) error {
 		generation = runner
 	}
 
+	var levelUp generationRunner
+	if cfg.Variables.LevelUpEnabled {
+		runner, cleanup, err := deps.newLevelUp(cfg, workerMetrics)
+		if err != nil {
+			return err
+		}
+		defer cleanup()
+		levelUp = runner
+	}
+
 	renderer, err := email.NewRenderer()
 	if err != nil {
 		return fmt.Errorf("build email renderer: %w", err)
@@ -98,10 +109,13 @@ func run(ctx context.Context, cfg env.Env, deps dependencies) error {
 	}()
 
 	delivery := worker.New(broker, broker, sender, renderer, workerMetrics, workerConfig(cfg), cfg.Logger)
-	if generation == nil {
-		return delivery.Run(ctx)
+	runners := []func(context.Context) error{delivery.Run}
+	for _, extra := range []generationRunner{generation, levelUp} {
+		if extra != nil {
+			runners = append(runners, extra.Run)
+		}
 	}
-	return runConcurrently(ctx, delivery.Run, generation.Run)
+	return runConcurrently(ctx, runners...)
 }
 
 func workerConfig(cfg env.Env) worker.Config {
@@ -160,5 +174,6 @@ func defaultDependencies() dependencies {
 		},
 		serveMetrics:  serveMetrics,
 		newGeneration: buildGeneration,
+		newLevelUp:    buildLevelUp,
 	}
 }

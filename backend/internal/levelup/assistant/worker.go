@@ -18,6 +18,7 @@ const (
 
 	workerMargin  = 30 * time.Second
 	settleTimeout = 10 * time.Second
+	leaseSlack    = 2*settleTimeout + workerMargin
 
 	attrJobID     = "level_up_id"
 	attrErrorCode = "error_code"
@@ -31,7 +32,7 @@ var (
 )
 
 type JobStore interface {
-	ClaimQueued(ctx context.Context, id string) (Job, bool, error)
+	ClaimQueued(ctx context.Context, id string, leaseUntil time.Time) (Job, bool, error)
 	SetStep(ctx context.Context, id string, step Step) error
 	Complete(ctx context.Context, id string, done Completion) (bool, error)
 	FailRunning(ctx context.Context, id, code string, spend Spend) (Job, bool, error)
@@ -84,7 +85,7 @@ func NewWorker(deps WorkerDeps) (*Worker, error) {
 }
 
 func (w *Worker) Process(ctx context.Context, id string) error {
-	job, claimed, err := w.deps.Jobs.ClaimQueued(ctx, id)
+	job, claimed, err := w.deps.Jobs.ClaimQueued(ctx, id, time.Now().Add(w.budget+leaseSlack))
 	if err != nil {
 		return err
 	}
@@ -154,12 +155,8 @@ func (w *Worker) current(ctx context.Context, job Job, advised Advised) (Result,
 
 func (w *Worker) fail(ctx context.Context, job Job, cause error, spend Spend) error {
 	code := failureCode(cause)
-	err := w.deps.Tx.WithTransaction(ctx, func(txCtx context.Context) error {
-		before, failed, err := w.deps.Jobs.FailRunning(txCtx, job.ID, code, spend)
-		if err != nil || !failed {
-			return err
-		}
-		return w.deps.Jobs.RefundDaily(txCtx, before.UserID, before.DayUTC)
+	err := refundFailed(ctx, w.deps.Tx, w.deps.Jobs, func(txCtx context.Context) (Job, bool, error) {
+		return w.deps.Jobs.FailRunning(txCtx, job.ID, code, spend)
 	})
 	if err != nil {
 		return fmt.Errorf("fail level up %s: %w", job.ID, err)
