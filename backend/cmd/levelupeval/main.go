@@ -66,6 +66,7 @@ func evaluate(ctx context.Context, o options, getenv func(string) string, out io
 	if err != nil {
 		return false, err
 	}
+	total := len(cases)
 	if o.limit > 0 {
 		cases = cases[:min(o.limit, len(cases))]
 	}
@@ -110,7 +111,7 @@ func evaluate(ctx context.Context, o options, getenv func(string) string, out io
 			UserID: eval.OwnerID, SheetID: eval.SheetID, Locale: c.Locale, Request: c.Request,
 		})
 		report.Add(out, c.ID, stored, advised.Result, meter.TakeJob(), time.Since(started), err)
-		if errors.Is(err, eval.ErrSpendCap) {
+		if stops(err) {
 			break
 		}
 	}
@@ -119,7 +120,11 @@ func evaluate(ctx context.Context, o options, getenv func(string) string, out io
 		mode = fmt.Sprintf("embeddings, %d fallbacks to text", *fallbacks)
 	}
 	setup := fmt.Sprintf("model %s, reasoning %s, search: %s", config.Model, config.ReasoningEffort, mode)
-	return report.Write(out, len(cases), setup, meter.Spent()), nil
+	return report.Write(out, total, setup, meter.Spent()), nil
+}
+
+func stops(err error) bool {
+	return errors.Is(err, eval.ErrSpendCap) || errors.Is(err, llm.ErrPermanent) && !errors.Is(err, llm.ErrInvalidOutput)
 }
 
 func clientConfig(getenv func(string) string, log logger.StructuredLogger) (llmfactory.Config, error) {
@@ -158,6 +163,10 @@ func retriever(ctx context.Context, corpus *rules.Corpus, url string) (rules.Ret
 	if _, err := model.Embed(ctx, rules.QuestionInput("warm up")); err != nil {
 		return search, count, fmt.Errorf("load the embedding model: %w", err)
 	}
-	search.Vectors, search.Embed, search.Digest, search.Observer = vectors, model.Embed, model.Digest, count
+	search.Vectors, search.Embed, search.Digest = vectors, model.Embed, model.Digest
+	if found := search.Retrieve(ctx, "warm up", 1); found.Fallback != nil {
+		return search, count, fmt.Errorf("the embedding search falls back to text: %w", found.Fallback)
+	}
+	search.Observer = count
 	return search, count, nil
 }

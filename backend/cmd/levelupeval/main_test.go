@@ -3,10 +3,13 @@ package main
 import (
 	"context"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"legnaris/backend/internal/levelup"
 	"legnaris/backend/internal/llm"
@@ -61,6 +64,18 @@ func (s *scripted) Generate(_ context.Context, req llm.Request) (llm.Response, e
 
 func TestRun(t *testing.T) {
 	cheap, dear := 0.001, 0.02
+	one, two := filepath.Join(t.TempDir(), "one.json"), filepath.Join(t.TempDir(), "two.json")
+	barbarian := `{"id":"barbarian-2-en","class":"Barbarian","level":2,"locale":"en","request":""}`
+	require.NoError(t, os.WriteFile(one, []byte("["+barbarian+"]"), 0o600))
+	require.NoError(t, os.WriteFile(two, []byte("["+barbarian+","+barbarian+"]"), 0o600))
+	otherBuild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		body := `{"embeddings":[[1,0]]}`
+		if r.URL.Path == "/api/tags" {
+			body = `{"models":[{"name":"embeddinggemma:300m","digest":"another"}]}`
+		}
+		_, _ = w.Write([]byte(body))
+	}))
+	t.Cleanup(otherBuild.Close)
 	cases := []struct {
 		name   string
 		client *scripted
@@ -75,10 +90,15 @@ func TestRun(t *testing.T) {
 		{name: "Error: a cap that is not a number calls nothing", client: &scripted{cost: &cheap}, args: []string{"-max-cost", "NaN"}, code: 1},
 		{name: "Error: a model whose price the cap does not assume", client: &scripted{cost: &cheap}, model: "other/model", code: 1},
 		{name: "Error: an embedding model that does not answer spends nothing", client: &scripted{cost: &cheap}, args: []string{"-ollama", "http://127.0.0.1:1"}, code: 1},
+		{name: "Error: another build of the embedding model spends nothing", client: &scripted{cost: &cheap}, args: []string{"-ollama", otherBuild.URL}, code: 1},
+		{name: "Error: a refused key stops at the first call", client: &scripted{failure: llm.ErrPermanent}, args: []string{"-cases", two}, code: 1, calls: 1,
+			want: []string{"1 of 2 run"}},
+		{name: "Error: a limited run is not a pass", client: &scripted{cost: &cheap}, args: []string{"-cases", two, "-limit", "1"}, code: 1, calls: 1,
+			want: []string{"1 of 2 run"}},
 		{name: "Error: a broken ledger calls nothing", client: &scripted{cost: &cheap}, ledger: "unknown\n", code: 1},
 		{name: "Edge: earlier runs used the cap", client: &scripted{cost: &cheap}, ledger: "0.995\n", code: 1, want: []string{"0 of 1 run", "STOPPED at the spend cap"}},
 		{name: "Error: a provider failure books the reserve", client: &scripted{failure: llm.ErrTransient}, code: 1, calls: 1,
-			want: []string{"1 failed", "1 jobs with a call booked"}},
+			want: []string{"1 failed", "1 jobs with a call without a price left out"}},
 		{name: "Error: invented options are counted raw and never delivered", client: &scripted{cost: &cheap, invent: true}, code: 1, calls: 2,
 			want: []string{"Delivered options: 0", "4 of 4 option ids not offered", "4 of 4 passage ids not searched", "1 refused and repaired, 1 jobs rejected"}},
 		{name: "Error: a costly job breaks the ceiling", client: &scripted{cost: &dear}, code: 1, calls: 1,
@@ -93,7 +113,7 @@ func TestRun(t *testing.T) {
 				require.NoError(t, os.WriteFile(ledger, []byte(tc.ledger), 0o600))
 			}
 			var out, errOut strings.Builder
-			args := append([]string{"-cases", casesPath, "-ledger", ledger, "-limit", "1"}, tc.args...)
+			args := append([]string{"-cases", one, "-ledger", ledger}, tc.args...)
 			code := run(context.Background(), args, func(key string) string { return map[string]string{"LLM_MODEL": tc.model}[key] }, &out, &errOut,
 				func(llmfactory.Config) (llm.Client, error) { return tc.client, nil })
 			assert.Equal(t, tc.code, code, out.String()+errOut.String())
@@ -103,6 +123,21 @@ func TestRun(t *testing.T) {
 			}
 		})
 	}
+	t.Run("Happy path: the LLM settings reach the client", func(t *testing.T) {
+		settings := map[string]string{"LLM_API_KEY": "key", "LLM_BASE_URL": "http://llm.test", "LLM_REASONING_EFFORT": "low", "LLM_TIMEOUT": "7s"}
+		var built llmfactory.Config
+		var out strings.Builder
+		run(context.Background(), []string{"-cases", one, "-ledger", filepath.Join(t.TempDir(), "ledger")}, func(key string) string { return settings[key] }, &out, &out,
+			func(config llmfactory.Config) (llm.Client, error) {
+				built = config
+				return &scripted{cost: &cheap}, nil
+			})
+		assert.Equal(t, []any{"key", "http://llm.test", "low", 7 * time.Second}, []any{built.APIKey, built.BaseURL, built.ReasoningEffort, built.Timeout})
+		assert.Contains(t, out.String(), "reasoning low, search: text only")
+		settings["LLM_TIMEOUT"] = "soon"
+		assert.Equal(t, 1, run(context.Background(), []string{"-cases", one}, func(key string) string { return settings[key] }, &out, &out, nil))
+		assert.Contains(t, out.String(), "LLM_TIMEOUT")
+	})
 	t.Run("Error: a client that cannot be built", func(t *testing.T) {
 		var errOut strings.Builder
 		code := run(context.Background(), []string{"-cases", casesPath}, func(string) string { return "" }, &errOut, &errOut,
