@@ -153,6 +153,9 @@ paths:
   - target: backend/cmd/geneval
     kind: directory
     context: generation
+  - target: backend/cmd/levelupeval
+    kind: directory
+    context: generation
   - target: backend/cmd/analytics
     kind: directory
     context: analytics
