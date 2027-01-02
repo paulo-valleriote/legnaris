@@ -100,6 +100,7 @@ type Variables struct {
 	GenerationDailyCap                   int
 	LevelUpEnabled                       bool
 	LevelUpDailyCap                      int
+	OllamaURL                            string
 	GenerationCreateRateLimitAttempts    int
 	GenerationCreateRateLimitWindow      time.Duration
 	GenerationReadRateLimitAttempts      int
@@ -424,6 +425,7 @@ func (e *Env) buildVariables() Variables {
 		GenerationReadRateLimitWindow:     e.lookupDurationEnv("GENERATION_READ_RATE_LIMIT_WINDOW", defaultGenerationRateLimitWindow),
 		LevelUpEnabled:                    e.lookupBoolEnv("LEVEL_UP_ENABLED", defaultLevelUpEnabled),
 		LevelUpDailyCap:                   e.lookupCapEnv("LEVEL_UP_DAILY_CAP", defaultLevelUpDailyCap),
+		OllamaURL:                         e.lookupStringEnv("OLLAMA_URL", ""),
 		AnalyticsMetricsAddr:              e.lookupStringEnv("ANALYTICS_METRICS_ADDR", defaultAnalyticsMetricsAddr),
 		AnalyticsPrefetch:                 e.lookupIntEnv("ANALYTICS_PREFETCH", defaultAnalyticsPrefetch),
 		AnalyticsAggregatesToken:          e.lookupStringEnv("ANALYTICS_AGGREGATES_TOKEN", ""),

@@ -38,3 +38,14 @@ func TestLevelUpCapMetrics(t *testing.T) {
 		})
 	}
 }
+
+func TestLevelUpSearchFallbackMetric(t *testing.T) {
+	e := echo.New()
+	m := New()
+	m.Register(e)
+
+	m.SearchFallback()
+	m.SearchFallback()
+
+	assert.Contains(t, scrapeMetrics(t, e), "legnaris_level_up_search_fallback_total 2")
+}

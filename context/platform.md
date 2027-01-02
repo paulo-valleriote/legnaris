@@ -84,9 +84,8 @@ flowchart LR
   CD -->|startup fails| R[Rollback previous sha]
 ```
 
-A pull request runs only the suites its diff needs, plus the two gates; the merge runs
-no new tests because the tree already passed it. The merge publishes the images,
-and that is what triggers the deploy.
+A pull request runs only the suites its diff needs, plus the two gates; the merge
+runs no new tests.
 
 A failed deploy rolls back to the SHA recorded on the VPS and exits non-zero. A
 manual redeploy or forward rollback is a `Deploy VPS` run with a SHA already on
@@ -119,7 +118,7 @@ the development container, because generation is paid-only.
 ## Contracts
 
 - **E-mail caps.** Two global keys: see [auth](auth.md).
-- **Feature keys.** `GENERATION_TOOLS_ENABLED` (worker only, LGN-624) defaults to false, as does a non-boolean. `LEVEL_UP_DAILY_CAP` (LGN-749) keeps `0` and refuses to boot when negative.
+- **Feature keys.** `GENERATION_TOOLS_ENABLED` (worker only, LGN-624) defaults to false, as does a non-boolean. `LEVEL_UP_DAILY_CAP` (LGN-749) keeps `0` and refuses to boot when negative. `OLLAMA_URL` (worker, LGN-752) enables embedding search; empty means text only.
 - **Required checks.** The `main` ruleset must require exactly `gate`
   (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
   suite the diff needs ran and passed; a skip is accepted only for a suite whose
@@ -222,7 +221,7 @@ the development container, because generation is paid-only.
   is the registered route pattern, never the raw path. The request also carries
   `Deprecation: true` and `Sunset: Sun, 28 Feb 2027 00:00:00 GMT`, and the
   alias/`/v1` pair shares the existing path-independent limiter key.
-- **Generation metrics (LGN-448).** `backend/internal/platform/metrics` implements `generation.WorkerObserver`: each `llm.Client.Generate` call records `legnaris_gen_ai_client_operation_duration_seconds` and, on success, `legnaris_gen_ai_client_token_usage`; the provider-reported cost feeds `legnaris_gen_ai_cost_usd_total`, and a missing or negative cost increments `legnaris_gen_ai_cost_unknown_total` instead of adding zero. Invalid outputs, scheduled schema retries and 5E build results (`generation/provider.md`) have their own counters, and the worker's breaker exports `legnaris_gen_ai_breaker_open` and `..._breaker_opened_total`. Labels are the response model, prompt version, result and token type only, never a sheet or user id. `level_up_cap_*`: LGN-749. The worker serves them on its own listener; the dashboard is `deploy/grafana/dashboards/llm-generation.json`, and the dev Prometheus scrapes the local worker on port 9101.
+- **Generation metrics (LGN-448).** `backend/internal/platform/metrics` implements `generation.WorkerObserver`: each `llm.Client.Generate` call records `legnaris_gen_ai_client_operation_duration_seconds` and, on success, `legnaris_gen_ai_client_token_usage`; the provider-reported cost feeds `legnaris_gen_ai_cost_usd_total`, and a missing or negative cost increments `legnaris_gen_ai_cost_unknown_total` instead of adding zero. Invalid outputs, schema retries and 5E build results (`generation/provider.md`) have their own counters, and the worker's breaker exports `legnaris_gen_ai_breaker_open` and `..._breaker_opened_total`. Labels are the response model, prompt version, result and token type only, never a sheet or user id. `level_up_cap_*`: LGN-749. The worker serves them on its own listener; the dashboard is `deploy/grafana/dashboards/llm-generation.json`, and the dev Prometheus scrapes the local worker on port 9101.
 - **No credential in the repository.** The only repository secret is none: the
   pipeline uses the automatic `GITHUB_TOKEN` (`packages: write` on the image
   job, push events only) plus the deploy environment secrets above, and a job
@@ -292,9 +291,8 @@ November 2026 baseline was 87.5% of real statements; after #325/#329 the gate me
 (60.6% if generated mocks are naively counted in either tree); `make coverage` reproduces it with `DATABASE_URI`.
 Before a suite touches MongoDB, `dbtest.Client` establishes one client and waits up to 60 s for
 `hello().isWritablePrimary` per test process; every later `Client`/`Database` reuses that client.
-A real failure is memoized, so later tests fail fast with the same message; a caller cancellation
-(for example `t.Context()` ending) interrupts the establishment without poisoning the process, and
-the next caller retries. `Adopt` and the cleanup drop keep `context.Background()` with their own
+A real failure is memoized, so later tests fail fast with the same message; a cancelled caller
+(for example `t.Context()` ending) interrupts the wait without poisoning the process, so the next caller retries. `Adopt` and the cleanup drop keep `context.Background()` with their own
 timeout. The race job also raises the ping, server-selection and connect timeouts, so a transient
 election or a loaded runner fails with an explicit error instead of a flaky package.
 

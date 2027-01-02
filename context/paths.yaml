@@ -420,6 +420,8 @@ env:
     context: generation
   - key: LLM_TIMEOUT
     context: generation
+  - key: OLLAMA_URL
+    context: catalog-provenance
   - key: PORT
     context: platform
   - key: RABBITMQ_URL
