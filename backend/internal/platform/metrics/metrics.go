@@ -60,6 +60,7 @@ type Metrics struct {
 	genAICostUnknown         *prometheus.CounterVec
 	genAIInvalidOutput       *prometheus.CounterVec
 	genAISchemaRetry         *prometheus.CounterVec
+	genAICharacterBuilds     *prometheus.CounterVec
 	genAIBreakerOpen         prometheus.Gauge
 	genAIBreakerOpened       prometheus.Counter
 	billingCorrections       *prometheus.CounterVec
@@ -382,6 +383,13 @@ func New() *Metrics {
 		Help:      "Schema retries scheduled after an invalid output, by model and prompt version.",
 	}, []string{genAIModelLabel, genAIPromptVersionLabel})
 
+	genAICharacterBuilds := prometheus.NewCounterVec(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Subsystem: genAISubsystem,
+		Name:      "character_builds_total",
+		Help:      "5E Character builds that reached a result (accepted, corrected, correction_failed), by model and prompt version.",
+	}, []string{genAIModelLabel, genAIPromptVersionLabel, resultLabel})
+
 	genAIBreakerOpen := prometheus.NewGauge(prometheus.GaugeOpts{
 		Namespace: metricsNamespace,
 		Subsystem: genAISubsystem,
@@ -448,7 +456,7 @@ func New() *Metrics {
 		generationCapUsed, generationCapLimit, generationCapUsedRatio,
 		levelUpCapUsed, levelUpCapLimit, levelUpCapUsedRatio, levelUpSearchFallback,
 		genAIOperationDuration, genAITokenUsage, genAICost, genAICostUnknown,
-		genAIInvalidOutput, genAISchemaRetry, genAIBreakerOpen, genAIBreakerOpened,
+		genAIInvalidOutput, genAISchemaRetry, genAICharacterBuilds, genAIBreakerOpen, genAIBreakerOpened,
 		billingCorrections,
 		funnelHomeVisits, funnelHomeCTAClicks, funnelAccounts, funnelFirstSheetWithin24h, funnelFirstSheetRatio)
 
@@ -498,6 +506,7 @@ func New() *Metrics {
 		genAICostUnknown:         genAICostUnknown,
 		genAIInvalidOutput:       genAIInvalidOutput,
 		genAISchemaRetry:         genAISchemaRetry,
+		genAICharacterBuilds:     genAICharacterBuilds,
 		genAIBreakerOpen:         genAIBreakerOpen,
 		genAIBreakerOpened:       genAIBreakerOpened,
 		billingCorrections:       billingCorrections,
@@ -701,6 +710,10 @@ func (m *Metrics) GenerationInvalidOutput(model, promptVersion string) {
 
 func (m *Metrics) GenerationSchemaRetry(model, promptVersion string) {
 	m.genAISchemaRetry.WithLabelValues(genAIModel(model), promptVersion).Inc()
+}
+
+func (m *Metrics) GenerationCharacterBuild(model, promptVersion, result string) {
+	m.genAICharacterBuilds.WithLabelValues(genAIModel(model), promptVersion, result).Inc()
 }
 
 func (m *Metrics) GenerationBreakerState(open bool) {
