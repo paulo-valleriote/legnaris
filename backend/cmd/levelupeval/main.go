@@ -25,6 +25,8 @@ import (
 	"legnaris/backend/shared/logger"
 )
 
+const maxRefusals = 3
+
 type options struct {
 	cases, ledger, ollamaURL string
 	maxCost                  float64
@@ -100,6 +102,7 @@ func evaluate(ctx context.Context, o options, getenv func(string) string, out io
 	}
 	defer func() { _ = meter.Close() }()
 	report := eval.NewReport(corpus.Passages)
+	var refusals streak
 	for _, c := range cases {
 		stored, err := eval.BuildSheet(registry, c)
 		if err != nil {
@@ -111,20 +114,38 @@ func evaluate(ctx context.Context, o options, getenv func(string) string, out io
 			UserID: eval.OwnerID, SheetID: eval.SheetID, Locale: c.Locale, Request: c.Request,
 		})
 		report.Add(out, c.ID, stored, advised.Result, meter.TakeJob(), time.Since(started), err)
-		if stops(err) {
+		if refusals.stop(err) {
 			break
 		}
 	}
-	mode := "text only"
-	if o.ollamaURL != "" {
-		mode = fmt.Sprintf("embeddings, %d fallbacks to text", *fallbacks)
-	}
-	setup := fmt.Sprintf("model %s, reasoning %s, search: %s", config.Model, config.ReasoningEffort, mode)
-	return report.Write(out, total, setup, meter.Spent()), nil
+	setup := fmt.Sprintf("model %s, reasoning %s, search: %s", config.Model, config.ReasoningEffort, searchMode(o.ollamaURL, *fallbacks))
+	passed := report.Write(out, total, setup, meter.Spent())
+	return asProduction(out, o.ollamaURL != "" && *fallbacks == 0) && passed, nil
 }
 
-func stops(err error) bool {
-	return errors.Is(err, eval.ErrSpendCap) || errors.Is(err, llm.ErrPermanent) && !errors.Is(err, llm.ErrInvalidOutput)
+type streak int
+
+func (s *streak) stop(err error) bool {
+	if errors.Is(err, llm.ErrPermanent) && !errors.Is(err, llm.ErrInvalidOutput) {
+		*s++
+	} else {
+		*s = 0
+	}
+	return *s == maxRefusals || errors.Is(err, eval.ErrSpendCap)
+}
+
+func searchMode(ollamaURL string, fallbacks fallbackCount) string {
+	if ollamaURL == "" {
+		return "text only"
+	}
+	return fmt.Sprintf("embeddings, %d fallbacks to text", fallbacks)
+}
+
+func asProduction(out io.Writer, embedded bool) bool {
+	if !embedded {
+		_, _ = fmt.Fprintln(out, "- Not a pass: production searches with embeddings, and this run did not for every question")
+	}
+	return embedded
 }
 
 func clientConfig(getenv func(string) string, log logger.StructuredLogger) (llmfactory.Config, error) {

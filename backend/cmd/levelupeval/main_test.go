@@ -27,6 +27,7 @@ type scripted struct {
 	invent  bool
 	failure error
 	calls   int
+	search  bool
 }
 
 func (s *scripted) Generate(_ context.Context, req llm.Request) (llm.Response, error) {
@@ -35,11 +36,15 @@ func (s *scripted) Generate(_ context.Context, req llm.Request) (llm.Response, e
 	if s.failure != nil {
 		return response, s.failure
 	}
+	if s.search && len(req.Tools) > 0 && len(req.Messages) == 1 {
+		response.ToolCalls = []llm.ToolCall{{ID: "1", Name: levelup.ToolSearchRules, Arguments: []byte(`{"question":"fire"}`)}}
+		return response, nil
+	}
 	var asked struct {
 		Choices []levelup.Choice `json:"choices"`
 	}
 	content := req.Messages[len(req.Messages)-1].Content
-	if err := sharedjson.DecodeBytes([]byte(content[max(strings.Index(content, "{"), 0):]), &asked); err != nil {
+	if err := sharedjson.DecodeBytes([]byte(content[max(strings.Index(content, "{"), 0):]), &asked); err != nil || len(asked.Choices) == 0 {
 		content = req.Messages[0].Content
 		if err := sharedjson.DecodeBytes([]byte(content), &asked); err != nil {
 			return response, err
@@ -64,10 +69,32 @@ func (s *scripted) Generate(_ context.Context, req llm.Request) (llm.Response, e
 
 func TestRun(t *testing.T) {
 	cheap, dear := 0.001, 0.02
-	one, two := filepath.Join(t.TempDir(), "one.json"), filepath.Join(t.TempDir(), "two.json")
+	one, two, four := filepath.Join(t.TempDir(), "one.json"), filepath.Join(t.TempDir(), "two.json"), filepath.Join(t.TempDir(), "four.json")
 	barbarian := `{"id":"barbarian-2-en","class":"Barbarian","level":2,"locale":"en","request":""}`
 	require.NoError(t, os.WriteFile(one, []byte("["+barbarian+"]"), 0o600))
 	require.NoError(t, os.WriteFile(two, []byte("["+barbarian+","+barbarian+"]"), 0o600))
+	header, err := os.ReadFile("../../internal/rules/data/vectors.bin")
+	require.NoError(t, err)
+	var vectors struct {
+		Digest string `json:"digest"`
+	}
+	line, _, _ := strings.Cut(string(header), "\n")
+	require.NoError(t, sharedjson.DecodeBytes([]byte(line), &vectors))
+	embeddings := func(digest string, answers int) string {
+		embedded := 0
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			body := `{"embeddings":[[1` + strings.Repeat(",0", 767) + `]]}`
+			if r.URL.Path == "/api/tags" {
+				body = `{"models":[{"name":"embeddinggemma:300m","digest":"` + digest + `"}]}`
+			} else if embedded++; embedded > answers {
+				w.WriteHeader(http.StatusInternalServerError)
+			}
+			_, _ = w.Write([]byte(body))
+		}))
+		t.Cleanup(server.Close)
+		return server.URL
+	}
+	require.NoError(t, os.WriteFile(four, []byte("["+strings.Repeat(barbarian+",", 3)+barbarian+"]"), 0o600))
 	otherBuild := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body := `{"embeddings":[[1,0]]}`
 		if r.URL.Path == "/api/tags" {
@@ -77,34 +104,39 @@ func TestRun(t *testing.T) {
 	}))
 	t.Cleanup(otherBuild.Close)
 	cases := []struct {
-		name   string
-		client *scripted
-		model  string
-		ledger string
-		args   []string
-		code   int
-		calls  int
-		want   []string
+		name     string
+		client   *scripted
+		model    string
+		fallback bool
+		ledger   string
+		args     []string
+		code     int
+		calls    int
+		want     []string
 	}{
 		{name: "Error: a cap above the authorized dollar calls nothing", client: &scripted{cost: &cheap}, args: []string{"-max-cost", "1.01"}, code: 1},
 		{name: "Error: a cap that is not a number calls nothing", client: &scripted{cost: &cheap}, args: []string{"-max-cost", "NaN"}, code: 1},
 		{name: "Error: a model whose price the cap does not assume", client: &scripted{cost: &cheap}, model: "other/model", code: 1},
 		{name: "Error: an embedding model that does not answer spends nothing", client: &scripted{cost: &cheap}, args: []string{"-ollama", "http://127.0.0.1:1"}, code: 1},
 		{name: "Error: another build of the embedding model spends nothing", client: &scripted{cost: &cheap}, args: []string{"-ollama", otherBuild.URL}, code: 1},
-		{name: "Error: a refused key stops at the first call", client: &scripted{failure: llm.ErrPermanent}, args: []string{"-cases", two}, code: 1, calls: 1,
-			want: []string{"1 of 2 run"}},
+		{name: "Error: a refused key stops at the first call", client: &scripted{failure: llm.ErrPermanent}, args: []string{"-cases", four}, code: 1, calls: 3,
+			want: []string{"3 of 4 run"}},
 		{name: "Error: a limited run is not a pass", client: &scripted{cost: &cheap}, args: []string{"-cases", two, "-limit", "1"}, code: 1, calls: 1,
 			want: []string{"1 of 2 run"}},
 		{name: "Error: a broken ledger calls nothing", client: &scripted{cost: &cheap}, ledger: "unknown\n", code: 1},
 		{name: "Edge: earlier runs used the cap", client: &scripted{cost: &cheap}, ledger: "0.995\n", code: 1, want: []string{"0 of 1 run", "STOPPED at the spend cap"}},
 		{name: "Error: a provider failure books the reserve", client: &scripted{failure: llm.ErrTransient}, code: 1, calls: 1,
 			want: []string{"1 failed", "1 jobs with a call without a price left out"}},
-		{name: "Error: invented options are counted raw and never delivered", client: &scripted{cost: &cheap, invent: true}, code: 1, calls: 2,
-			want: []string{"Delivered options: 0", "4 of 4 option ids not offered", "4 of 4 passage ids not searched", "1 refused and repaired, 1 jobs rejected"}},
+		{name: "Error: invented options are counted raw and never delivered", client: &scripted{cost: &cheap, invent: true}, args: []string{"-cases", two}, code: 1, calls: 4,
+			want: []string{"Delivered options: 0", "8 of 8 option ids not offered", "8 of 8 passage ids not searched", "2 refused and repaired, 2 jobs rejected", "2 of 2 run"}},
 		{name: "Error: a costly job breaks the ceiling", client: &scripted{cost: &dear}, code: 1, calls: 1,
 			want: []string{"US$ 6.2000 (310 jobs)", "illegal 0"}},
+		{name: "Error: a question that falls back to text is not a pass", client: &scripted{cost: &cheap, search: true}, fallback: true, code: 1, calls: 2,
+			want: []string{"1 fallbacks to text", "Not a pass"}},
+		{name: "Error: a text-only run is not a pass", client: &scripted{cost: &cheap}, args: []string{"-ollama", ""}, code: 1, calls: 1,
+			want: []string{"search: text only", "Not a pass"}},
 		{name: "Happy path: a legal answer passes", client: &scripted{cost: &cheap}, calls: 1,
-			want: []string{"1 of 1 run, 0 failed", "illegal 0", "invalid 0", "0 of 2 option ids", "US$ 0.3100 (310 jobs), 4.6%"}},
+			want: []string{"search: embeddings, 0 fallbacks", "1 of 1 run, 0 failed", "illegal 0", "invalid 0", "0 of 2 option ids", "US$ 0.3100 (310 jobs), 4.6%"}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -113,7 +145,11 @@ func TestRun(t *testing.T) {
 				require.NoError(t, os.WriteFile(ledger, []byte(tc.ledger), 0o600))
 			}
 			var out, errOut strings.Builder
-			args := append([]string{"-cases", one, "-ledger", ledger}, tc.args...)
+			answers := 100
+			if tc.fallback {
+				answers = 2
+			}
+			args := append([]string{"-cases", one, "-ledger", ledger, "-ollama", embeddings(vectors.Digest, answers)}, tc.args...)
 			code := run(context.Background(), args, func(key string) string { return map[string]string{"LLM_MODEL": tc.model}[key] }, &out, &errOut,
 				func(llmfactory.Config) (llm.Client, error) { return tc.client, nil })
 			assert.Equal(t, tc.code, code, out.String()+errOut.String())
