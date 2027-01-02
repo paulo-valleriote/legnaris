@@ -44,6 +44,7 @@ type working struct {
 	completed []assistant.Completion
 	steps     []assistant.Step
 	outcomes  []string
+	leases    []time.Duration
 	settling  []error
 	failed    []string
 	spent     assistant.Spend
@@ -72,10 +73,12 @@ func (w *working) deps() assistant.WorkerDeps {
 }
 
 func (w *working) claims() {
-	w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{
-		ID: runID, UserID: advisedOwner, SheetID: advisedSheet, Locale: "en", DayUTC: runDay,
-		Status: assistant.StatusRunning, Request: "keep my allies alive",
-	}, true, nil).Once()
+	w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).
+		Run(func(_ context.Context, _ string, lease time.Time) { w.leases = append(w.leases, time.Until(lease)) }).
+		Return(assistant.Job{
+			ID: runID, UserID: advisedOwner, SheetID: advisedSheet, Locale: "en", DayUTC: runDay,
+			Status: assistant.StatusRunning, Request: "keep my allies alive",
+		}, true, nil).Once()
 	w.jobs.EXPECT().SetStep(mock.Anything, runID, mock.Anything).
 		RunAndReturn(func(_ context.Context, _ string, step assistant.Step) error {
 			w.steps = append(w.steps, step)
@@ -95,18 +98,36 @@ func (w *working) completes(err error) {
 		}).Once()
 }
 
-func (w *working) fails(stillRunning bool) {
+type txKey struct{}
+
+func inTx(ctx context.Context) bool {
+	marked, _ := ctx.Value(txKey{}).(bool)
+	return marked
+}
+
+func (w *working) transaction() {
 	w.tx.EXPECT().WithTransaction(mock.Anything, mock.Anything).
-		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error { return fn(ctx) }).Once()
+		RunAndReturn(func(ctx context.Context, fn func(context.Context) error) error {
+			return fn(context.WithValue(ctx, txKey{}, true))
+		}).Once()
+}
+
+func (w *working) fails(stillRunning bool) {
+	w.transaction()
 	w.jobs.EXPECT().FailRunning(mock.Anything, runID, mock.Anything, mock.Anything).
 		RunAndReturn(func(ctx context.Context, _, code string, spend assistant.Spend) (assistant.Job, bool, error) {
 			w.failed, w.spent = append(w.failed, code), spend
 			w.settling = append(w.settling, ctx.Err())
+			assert.True(w.a.t, inTx(ctx), "the job is failed inside the transaction")
 			return assistant.Job{UserID: advisedOwner, DayUTC: runDay}, stillRunning, nil
 		}).Once()
 	if stillRunning {
 		w.jobs.EXPECT().RefundDaily(mock.Anything, advisedOwner, runDay).
-			RunAndReturn(func(context.Context, string, string) error { w.refunds++; return nil }).Once()
+			RunAndReturn(func(ctx context.Context, _, _ string) error {
+				assert.True(w.a.t, inTx(ctx), "the refund shares the transaction")
+				w.refunds++
+				return nil
+			}).Once()
 	}
 }
 
@@ -127,6 +148,8 @@ func TestWorker_Process(t *testing.T) {
 
 		require.Len(t, w.completed, 1)
 		done := w.completed[0]
+		require.Len(t, w.leases, 1)
+		assert.InDelta(t, (4*time.Minute + 80*time.Second).Seconds(), w.leases[0].Seconds(), 5)
 		assert.Equal(t, 7, done.SheetVersion)
 		assert.Equal(t, 240, done.Spend.TotalTokens)
 		require.NotNil(t, done.Spend.CostUSD)
@@ -175,7 +198,7 @@ func TestWorker_Process(t *testing.T) {
 	t.Run("Edge: a job that is not queued is left alone", func(t *testing.T) {
 		a, _, _ := clericAdvising(t)
 		w := newWorking(t, a)
-		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{}, false, nil).Once()
+		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{}, false, nil).Once()
 
 		require.NoError(t, w.worker.Process(context.Background(), runID))
 
@@ -186,7 +209,7 @@ func TestWorker_Process(t *testing.T) {
 		a, _, _ := clericAdvising(t)
 		w := newWorking(t, a)
 		down := errors.New("down")
-		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID).Return(assistant.Job{}, false, down).Once()
+		w.jobs.EXPECT().ClaimQueued(mock.Anything, runID, mock.Anything).Return(assistant.Job{}, false, down).Once()
 
 		require.ErrorIs(t, w.worker.Process(context.Background(), runID), down)
 	})
@@ -317,6 +340,36 @@ func TestWorker_Process(t *testing.T) {
 		assert.Equal(t, 1, w.refunds)
 	})
 
+	t.Run("Error: a sheet deleted before the job ran is reported as the sheet's fault", func(t *testing.T) {
+		a, _, _ := clericAdvising(t)
+		w := newWorking(t, a)
+		deps := w.deps()
+		deps.Advisor = assistant.NewAdvisor(nil, goneSheets{Sheets: a.sheets}, a.search, a.corpus.Passages)
+		worker, err := assistant.NewWorker(deps)
+		require.NoError(t, err)
+		w.claims()
+		w.fails(true)
+
+		require.NoError(t, worker.Process(context.Background(), runID))
+
+		assert.Equal(t, []string{generation.ErrorCodeTemplateUnavailable}, w.failed)
+		assert.Equal(t, 1, w.refunds)
+	})
+
+	t.Run("Error: a refund that fails is returned, so the transaction is not committed", func(t *testing.T) {
+		a, _, _ := clericAdvising(t)
+		w := newWorking(t, a, fake.Step{Err: llm.ErrTransient})
+		w.claims()
+		w.consent.EXPECT().GateLevelUp(mock.Anything, advisedOwner).Return(nil)
+		w.transaction()
+		down := errors.New("down")
+		w.jobs.EXPECT().FailRunning(mock.Anything, runID, mock.Anything, mock.Anything).
+			Return(assistant.Job{UserID: advisedOwner, DayUTC: runDay}, true, nil).Once()
+		w.jobs.EXPECT().RefundDaily(mock.Anything, advisedOwner, runDay).Return(down).Once()
+
+		require.ErrorIs(t, w.worker.Process(context.Background(), runID), down)
+	})
+
 	t.Run("Error: a result that cannot be stored is returned", func(t *testing.T) {
 		a, first, second := clericAdvising(t)
 		w := newWorking(t, a, answer(t, first), answer(t, second))
@@ -410,4 +463,12 @@ type unreadableSheets struct {
 
 func (unreadableSheets) FetchByID(context.Context, string, string) (*sheet.Sheet, error) {
 	return nil, apperr.NewError(apperr.CodeInternal, "read failed", errors.New("down"))
+}
+
+type goneSheets struct {
+	levelup.Sheets
+}
+
+func (goneSheets) FetchByID(context.Context, string, string) (*sheet.Sheet, error) {
+	return nil, apperr.NewError(apperr.CodeNotFound, "sheet not found", errors.New("gone"))
 }

@@ -444,8 +444,9 @@ services:
     # The shared image carries /worker beside /app and /relay. Nothing depends
     # on the worker: a broker or provider outage delays codes and generations
     # and never reaches the site (O2, BRK-01, BRK-03, BRK-20). Email delivery
-    # needs no database; the generation consumer (LGN-230) opens Mongo only
-    # when GENERATION_ENABLED is true.
+    # needs no database; the generation (LGN-230) and level-up (LGN-749)
+    # consumers open Mongo only when GENERATION_ENABLED or LEVEL_UP_ENABLED is
+    # true, and then a worker that cannot reach it at boot sends no email.
     entrypoint: ["/worker"]
     environment:
       # The same delivery vhost as the relay; the broker provisions it on start
@@ -461,6 +462,8 @@ services:
       DATABASE_MIN_POOL_SIZE: ${DATABASE_MIN_POOL_SIZE:-0}
       GENERATION_ENABLED: ${GENERATION_ENABLED:-false}
       GENERATION_TOOLS_ENABLED: ${GENERATION_TOOLS_ENABLED:-false}
+      LEVEL_UP_ENABLED: ${LEVEL_UP_ENABLED:-false}
+      LEVEL_UP_DAILY_CAP: ${LEVEL_UP_DAILY_CAP:-100}
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}

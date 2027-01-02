@@ -92,6 +92,8 @@ packages:
       ConsentGate: {}
       JobStore: {}
       CallObserver: {}
+      SweepStore: {}
+      CapObserver: {}
   legnaris/backend/internal/levelup:
     config:
       dir: backend/internal/levelup/mocks

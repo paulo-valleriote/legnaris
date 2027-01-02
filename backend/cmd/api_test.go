@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"net"
 	"net/http"
 	"sync"
@@ -217,4 +218,45 @@ func TestServe(t *testing.T) {
 
 		assert.Error(t, serve(context.Background(), http.NotFoundHandler(), ln, testWait))
 	})
+}
+
+type errorRecorder struct {
+	logger.StructuredLogger
+	messages []string
+}
+
+func (r *errorRecorder) Error(_ context.Context, msg string, _ ...logger.Attribute) {
+	r.messages = append(r.messages, msg)
+}
+
+type fakeCloser struct {
+	closed int
+	err    error
+}
+
+func (f *fakeCloser) Close() error {
+	f.closed++
+	return f.err
+}
+
+func TestClosePublisher(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		err    error
+		logged []string
+	}{
+		{name: "Happy path: the publisher is closed once"},
+		{name: "Error: a close failure is logged, not returned", err: errors.New("down"), logged: []string{"close"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			publisher := &fakeCloser{err: tc.err}
+
+			log := &errorRecorder{}
+
+			closePublisher(context.Background(), log, publisher, "close")
+
+			assert.Equal(t, 1, publisher.closed)
+			assert.Equal(t, tc.logged, log.messages)
+		})
+	}
 }

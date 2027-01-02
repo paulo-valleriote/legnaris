@@ -72,6 +72,8 @@ type LevelUpModule struct {
 type moduleOptions struct {
 	generationPublisher generation.Publisher
 	capObserver         generation.CapObserver
+	levelUpPublisher    generation.Publisher
+	levelUpObserver     assistant.CapObserver
 }
 
 type ModuleOption func(*moduleOptions)
@@ -85,6 +87,18 @@ func WithGenerationPublisher(publisher generation.Publisher) ModuleOption {
 func WithGenerationObserver(observer generation.CapObserver) ModuleOption {
 	return func(o *moduleOptions) {
 		o.capObserver = observer
+	}
+}
+
+func WithLevelUpPublisher(publisher generation.Publisher) ModuleOption {
+	return func(o *moduleOptions) {
+		o.levelUpPublisher = publisher
+	}
+}
+
+func WithLevelUpObserver(observer assistant.CapObserver) ModuleOption {
+	return func(o *moduleOptions) {
+		o.levelUpObserver = observer
 	}
 }
 
@@ -318,6 +332,10 @@ func NewModules(
 		Plans:   user.NewPlanSource(userRepository),
 		Consent: llmConsentService,
 		Tx:      db.NewTransactor(database.Client, nil),
+
+		Publisher: options.levelUpPublisher,
+		Observer:  options.levelUpObserver,
+		Logger:    log,
 	}, time.Now)
 	billingProvider, err := newBillingProvider(cfg.Variables)
 	if err != nil {

@@ -158,7 +158,9 @@ and `failed_total`, labelled by queue, are the operational contract.
   publisher of `app.NewModules` reaches the Sheet, campaign and
   generation services; the generation worker builds the same `eventsamqp`
   publisher in `cmd/worker`, and the relay reuses its campaign publisher for
-  generation sweeper failures.
+  generation sweeper failures. Level-up jobs have their own publisher
+  (`generationamqp.NewLevelUp`), passed to `app.NewModules` and built again by
+  the relay for its sweepers.
 - **Environment policy enters at the composition root** — an environment value
   that changes domain behaviour (`APP_ENV` today) is resolved in `cmd/api.go`
   into one registry flag (`template.WithDraftsAllowed`), and `app.NewModules`
