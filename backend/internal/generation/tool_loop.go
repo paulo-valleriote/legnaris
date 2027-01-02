@@ -80,7 +80,7 @@ func (s *ToolSession) Complete(ctx context.Context, call ProviderCall, attempt i
 			return resp, nil
 		}
 		if budget.Exhausted() {
-			return llm.Response{}, &OutputRejectedError{Problems: []string{"tool round exceeds the call budget"}}
+			return llm.Response{}, &OutputRejectedError{Attempts: attempt + 1, Problems: []string{"tool round exceeds the call budget"}}
 		}
 		s.rounds++
 		history = append(history, llm.Message{Role: roleAssistant, ToolCalls: resp.ToolCalls})

@@ -131,7 +131,7 @@ func TestDraftSheetSpendsTheSharedBudget(t *testing.T) {
 				assert.Len(t, client.requests, testCase.wantCalls, "provider calls")
 				if testCase.wantErr {
 					require.Error(t, err)
-					assert.Contains(t, err.Error(), "output rejected after 3 attempts")
+					assert.Contains(t, err.Error(), "output rejected after 2 attempts")
 					return
 				}
 				require.NoError(t, err)

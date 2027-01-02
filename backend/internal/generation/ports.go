@@ -68,6 +68,7 @@ type WorkerObserver interface {
 	GenerationAttempt(model, promptVersion string, duration time.Duration, usage llm.Usage, result string)
 	GenerationInvalidOutput(model, promptVersion string)
 	GenerationSchemaRetry(model, promptVersion string)
+	GenerationCharacterBuild(model, promptVersion, result string)
 	GenerationBreakerState(open bool)
 	GenerationBreakerOpened()
 }
@@ -75,6 +76,12 @@ type WorkerObserver interface {
 const (
 	AttemptResultSuccess = "success"
 	AttemptResultError   = "error"
+)
+
+const (
+	CharacterBuildAccepted         = "accepted"
+	CharacterBuildCorrected        = "corrected"
+	CharacterBuildCorrectionFailed = "correction_failed"
 )
 
 type JobStore interface {
