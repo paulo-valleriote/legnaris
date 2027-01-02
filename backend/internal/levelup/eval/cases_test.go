@@ -46,6 +46,9 @@ func TestBuildSheet_DerivedValues(t *testing.T) {
 			maximum, ok := maputils.Get(stored.Data, []string{"combat", "hp", "max"})
 			require.True(t, ok, c.ID)
 			assert.EqualValues(t, 8+2*c.Level+5*(c.Level-1), maximum, c.ID)
+			current, ok := maputils.Get(stored.Data, []string{"combat", "hp", "current"})
+			require.True(t, ok, c.ID)
+			assert.EqualValues(t, maximum, current, c.ID)
 			proficiency, ok := maputils.Get(stored.Data, []string{"identity", "proficiencyBonus"})
 			require.True(t, ok, c.ID)
 			assert.EqualValues(t, 2+(c.Level-1)/4, proficiency, c.ID)
@@ -64,6 +67,9 @@ func TestBuildSheet_DerivedValues(t *testing.T) {
 		maximum, ok := maputils.Get(simulation.Derived, []string{"combat", "hp", "max"})
 		require.True(t, ok)
 		assert.EqualValues(t, 59, maximum)
+		current, ok := maputils.Get(simulation.Derived, []string{"combat", "hp", "current"})
+		require.True(t, ok)
+		assert.EqualValues(t, 59, current)
 	})
 }
 

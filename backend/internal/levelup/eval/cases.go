@@ -78,7 +78,22 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 	if err != nil {
 		return nil, err
 	}
+	if err := setFullHitPoints(data); err != nil {
+		return nil, err
+	}
 	return &sheet.Sheet{ID: SheetID, OwnerID: OwnerID, TemplateID: levelup.TemplateID, Data: data, Version: 1}, nil
+}
+
+func setFullHitPoints(data map[string]any) error {
+	maximum, ok := maputils.Get(data, []string{"combat", "hp", "max"})
+	if !ok {
+		return nil
+	}
+	value, ok := maputils.ToFloat64(maximum)
+	if !ok || value <= 0 {
+		return nil
+	}
+	return maputils.Set(data, []string{"combat", "hp", "current"}, value)
 }
 
 func caseValues(c Case) map[string]any {
