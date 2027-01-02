@@ -12,11 +12,13 @@ import (
 	"legnaris/backend/internal/levelup/assistant"
 	"legnaris/backend/internal/llmconsent"
 	"legnaris/backend/internal/platform/metrics"
+	"legnaris/backend/internal/platform/ollama"
 	"legnaris/backend/internal/rules"
 	"legnaris/backend/internal/sheet"
 	"legnaris/backend/internal/sheet/template"
 	"legnaris/backend/shared/db"
 	"legnaris/backend/shared/env"
+	"legnaris/backend/shared/logger"
 )
 
 func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, func(), error) {
@@ -29,6 +31,7 @@ func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, fun
 	if err != nil {
 		return nil, nil, fmt.Errorf("load rules: %w", err)
 	}
+	retriever := levelUpRetriever(corpus, vars.OllamaURL, observer, cfg.Logger)
 	registry, err := template.BuildRegistry(engine.NewFormulaEngine())
 	if err != nil {
 		return nil, nil, fmt.Errorf("build template registry: %w", err)
@@ -47,7 +50,7 @@ func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, fun
 	sheets := sheet.NewService(sheet.NewRepository(mdb, cfg.Logger), nil, registry, cfg.Logger, events.NoOp{})
 	worker, err := assistant.NewWorker(assistant.WorkerDeps{
 		Jobs:       assistant.NewMongoStore(mdb),
-		Advisor:    assistant.NewAdvisor(client, sheets, rules.Retriever{Text: rules.NewIndex(corpus.Passages)}, corpus.Passages),
+		Advisor:    assistant.NewAdvisor(client, sheets, retriever, corpus.Passages),
 		Client:     client,
 		Sheets:     sheets,
 		Consent:    llmconsent.NewStoreGate(llmconsent.NewConsentStore(mdb)),
@@ -67,6 +70,44 @@ func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, fun
 			return worker.Process(ctx, msg.ID)
 		}, cfg.Logger)
 	return consumer, cleanup, nil
+}
+
+const (
+	levelUpEmbedTimeout  = 60 * time.Second
+	levelUpWarmUpTimeout = 60 * time.Second
+)
+
+func levelUpRetriever(corpus *rules.Corpus, ollamaURL string, observer rules.FallbackObserver, log logger.StructuredLogger) rules.Retriever {
+	ctx := context.Background()
+	retriever := rules.Retriever{Text: rules.NewIndex(corpus.Passages), Observer: observer}
+	if ollamaURL == "" {
+		return retriever
+	}
+	vectors, err := rules.LoadVectors(corpus)
+	if err != nil {
+		log.Warn(ctx, "rule search uses text only: shipped embeddings cannot be read", errorAttribute(err))
+		return retriever
+	}
+	client := ollama.New(ollamaURL, rules.EmbeddingModel, levelUpEmbedTimeout)
+	retriever.Vectors = vectors
+	retriever.Embed = client.Embed
+	retriever.Digest = client.Digest
+	warmUpEmbeddings(ctx, client, log)
+	return retriever
+}
+
+func warmUpEmbeddings(ctx context.Context, client *ollama.Client, log logger.StructuredLogger) {
+	ctx, cancel := context.WithTimeout(ctx, levelUpWarmUpTimeout)
+	defer cancel()
+	if _, err := client.Embed(ctx, rules.QuestionInput("warm up")); err != nil {
+		log.Warn(ctx, "embedding model did not load at start: questions use text search until it answers", errorAttribute(err))
+		return
+	}
+	log.Info(ctx, "embedding model loaded")
+}
+
+func errorAttribute(err error) logger.Attribute {
+	return logger.Attribute{Key: "error", Value: err.Error()}
 }
 
 func levelUpConsumerConfig(vars env.Variables) generationamqp.ConsumerConfig {

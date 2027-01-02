@@ -11,11 +11,16 @@ const QuestionTimeout = 2 * time.Second
 
 var errNoEmbeddings = errors.New("no embedding model or vectors")
 
+type FallbackObserver interface {
+	SearchFallback()
+}
+
 type Retriever struct {
-	Text    *Index
-	Vectors *VectorIndex
-	Embed   func(ctx context.Context, question string) ([]float32, error)
-	Digest  func(ctx context.Context) (string, error)
+	Text     *Index
+	Vectors  *VectorIndex
+	Embed    func(ctx context.Context, question string) ([]float32, error)
+	Digest   func(ctx context.Context) (string, error)
+	Observer FallbackObserver
 }
 
 type Retrieval struct {
@@ -30,6 +35,9 @@ func (retriever Retriever) Retrieve(ctx context.Context, question string, limit 
 	}
 	hits, err := retriever.semantic(ctx, read, limit)
 	if err != nil {
+		if retriever.Observer != nil {
+			retriever.Observer.SearchFallback()
+		}
 		return Retrieval{Hits: retriever.Text.Search(question, limit), Fallback: err}
 	}
 	return Retrieval{Hits: hits}

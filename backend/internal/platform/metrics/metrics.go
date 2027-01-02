@@ -10,6 +10,7 @@ import (
 	"legnaris/backend/internal/funnel"
 	"legnaris/backend/internal/generation"
 	"legnaris/backend/internal/llm"
+	"legnaris/backend/internal/rules"
 	"legnaris/backend/internal/sweeper"
 
 	"github.com/labstack/echo/v5"
@@ -52,6 +53,7 @@ type Metrics struct {
 	levelUpCapUsed           prometheus.Gauge
 	levelUpCapLimit          prometheus.Gauge
 	levelUpCapUsedRatio      prometheus.Gauge
+	levelUpSearchFallback    prometheus.Counter
 	genAIOperationDuration   *prometheus.HistogramVec
 	genAITokenUsage          *prometheus.HistogramVec
 	genAICost                *prometheus.CounterVec
@@ -330,6 +332,11 @@ func New() *Metrics {
 		Name:      "level_up_cap_used_ratio",
 		Help:      "Share of the global daily level-up cap in use, from 0 to 1.",
 	})
+	levelUpSearchFallback := prometheus.NewCounter(prometheus.CounterOpts{
+		Namespace: metricsNamespace,
+		Name:      "level_up_search_fallback_total",
+		Help:      "Level-up rule searches answered by text search because the embedding model or its vectors failed.",
+	})
 
 	genAIOperationDuration := prometheus.NewHistogramVec(prometheus.HistogramOpts{
 		Namespace: metricsNamespace,
@@ -439,7 +446,7 @@ func New() *Metrics {
 		stepUpIssue, stepUpVerify, stepUpDenied,
 		sweeperOldestPending, sweeperFailed,
 		generationCapUsed, generationCapLimit, generationCapUsedRatio,
-		levelUpCapUsed, levelUpCapLimit, levelUpCapUsedRatio,
+		levelUpCapUsed, levelUpCapLimit, levelUpCapUsedRatio, levelUpSearchFallback,
 		genAIOperationDuration, genAITokenUsage, genAICost, genAICostUnknown,
 		genAIInvalidOutput, genAISchemaRetry, genAIBreakerOpen, genAIBreakerOpened,
 		billingCorrections,
@@ -484,6 +491,7 @@ func New() *Metrics {
 		levelUpCapUsed:           levelUpCapUsed,
 		levelUpCapLimit:          levelUpCapLimit,
 		levelUpCapUsedRatio:      levelUpCapUsedRatio,
+		levelUpSearchFallback:    levelUpSearchFallback,
 		genAIOperationDuration:   genAIOperationDuration,
 		genAITokenUsage:          genAITokenUsage,
 		genAICost:                genAICost,
@@ -648,6 +656,12 @@ func (m *Metrics) LevelUpCapUsage(used, limit int) {
 		ratio = float64(used) / float64(limit)
 	}
 	m.levelUpCapUsedRatio.Set(ratio)
+}
+
+var _ rules.FallbackObserver = (*Metrics)(nil)
+
+func (m *Metrics) SearchFallback() {
+	m.levelUpSearchFallback.Inc()
 }
 
 func (m *Metrics) GenerationCapUsage(used, limit int) {

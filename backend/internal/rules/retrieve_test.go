@@ -114,3 +114,37 @@ func TestShippedVectors(t *testing.T) {
 	assert.Equal(t, "embeddinggemma:300m", header.Model)
 	assert.Equal(t, 768, header.Size)
 }
+
+type countingObserver struct{ count int }
+
+func (o *countingObserver) SearchFallback() { o.count++ }
+
+func TestRetrieveCountsFallbacks(t *testing.T) {
+	vectors, err := rules.DecodeVectors(encoded(t), "model", "digest", vectorPassages)
+	require.NoError(t, err)
+	text := rules.NewIndex(vectorPassages)
+	embed := func(context.Context, string) ([]float32, error) { return []float32{1, 0}, nil }
+	digest := func(context.Context) (string, error) { return "digest", nil }
+	down := func(context.Context, string) ([]float32, error) { return nil, errors.New("model down") }
+
+	for _, test := range []struct {
+		name      string
+		retriever rules.Retriever
+		question  string
+		want      int
+	}{
+		{"Happy path: embeddings answer without a fallback", rules.Retriever{Text: text, Vectors: vectors, Embed: embed, Digest: digest}, "frost", 0},
+		{"Error: a failing model counts one fallback", rules.Retriever{Text: text, Vectors: vectors, Embed: down, Digest: digest}, "frost", 1},
+		{"Edge: no vectors count one fallback", rules.Retriever{Text: text, Embed: embed, Digest: digest}, "frost", 1},
+		{"Edge: a question with no word counts nothing", rules.Retriever{Text: text, Vectors: vectors, Embed: down, Digest: digest}, " ?! ", 0},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			observer := &countingObserver{}
+			test.retriever.Observer = observer
+
+			test.retriever.Retrieve(context.Background(), test.question, 2)
+
+			assert.Equal(t, test.want, observer.count)
+		})
+	}
+}

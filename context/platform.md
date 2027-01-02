@@ -119,7 +119,7 @@ the development container, because generation is paid-only.
 ## Contracts
 
 - **E-mail caps.** Two global keys: see [auth](auth.md).
-- **Feature keys.** `GENERATION_TOOLS_ENABLED` (worker only, LGN-624) defaults to false, as does a non-boolean. `LEVEL_UP_DAILY_CAP` (LGN-749) keeps `0` and refuses to boot when negative.
+- **Feature keys.** `GENERATION_TOOLS_ENABLED` (worker only, LGN-624) defaults to false, as does a non-boolean. `LEVEL_UP_DAILY_CAP` (LGN-749) keeps `0` and refuses to boot when negative. `OLLAMA_URL` (worker only, LGN-752) is the embedding server for rule search; empty means text search only.
 - **Required checks.** The `main` ruleset must require exactly `gate`
   (`ci.yml`) and `policy-gate` (`pr-policy.yml`). `gate` passes only when every
   suite the diff needs ran and passed; a skip is accepted only for a suite whose
