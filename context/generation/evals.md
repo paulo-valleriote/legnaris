@@ -184,3 +184,6 @@ four criteria, so the acceptance is recorded in the calibration README. `rubric-
 `run.mjs` allows 4000 completion tokens and records the finish and token counts when content is
 empty. `run.mjs --rubric` and `--prompt` select a candidate; the plan, raw notes, ledgers and
 reports are under `evals/generation/baselines/judge/calibration/`.
+
+**Level-up eval.** `evals/levelup/cases.json` holds 48 level-ups, four per class in `en` and `pt-BR`, whose sheets ask every kind of choice that
+needs no earlier pick; `land` and `ability_increase` are asked only when a pick opens them.
