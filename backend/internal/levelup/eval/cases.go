@@ -82,6 +82,14 @@ func BuildSheet(registry *template.Registry, c Case) (*sheet.Sheet, error) {
 			}
 		}
 	}
+	for _, skill := range []string{"arcana", "perception", "stealth"} {
+		values["skills."+skill+".rank"] = 1
+	}
+	if strings.EqualFold(c.Class, "Wizard") {
+		for key, name := range map[string]string{"a": "Magic Missile", "b": "Invisibility", "c": "Fireball", "d": "Fly"} {
+			values["spells.list."+key+".name"] = name
+		}
+	}
 	data := sheettest.SeedTemplateData(tmpl.Fields)
 	for path, value := range values {
 		if err := maputils.Set(data, strings.Split(path, "."), value); err != nil {

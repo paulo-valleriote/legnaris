@@ -2,8 +2,10 @@ package eval_test
 
 import (
 	"context"
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"testing"
 
 	"legnaris/backend/internal/engine"
@@ -29,12 +31,13 @@ func TestCases(t *testing.T) {
 			assert.Error(t, err, content)
 		}
 	})
-	t.Run("Happy path: every case has choices, across the 12 classes and both locales", func(t *testing.T) {
+	t.Run("Happy path: the cases ask every kind of choice, across the 12 classes and both locales", func(t *testing.T) {
 		cases, err := eval.LoadCases(casesPath)
 		require.NoError(t, err)
 		registry, err := template.BuildRegistry(engine.NewFormulaEngine())
 		require.NoError(t, err)
 		classes, locales, ids := map[string]bool{}, map[string]bool{}, map[string]bool{}
+		asked := map[string]bool{}
 		for _, c := range cases {
 			stored, err := eval.BuildSheet(registry, c)
 			require.NoError(t, err, c.ID)
@@ -43,8 +46,14 @@ func TestCases(t *testing.T) {
 			require.NoError(t, err, c.ID)
 			assert.NotEmpty(t, plan.Plan.Choices, c.ID)
 			assert.Empty(t, plan.Plan.Unsupported, c.ID)
+			for _, choice := range plan.Plan.Choices {
+				asked[choice.ID] = true
+			}
 			classes[c.Class], locales[c.Locale], ids[c.ID] = true, true, true
 		}
+		assert.ElementsMatch(t, []string{"cantrips", "eldritch_invocations", "evocation_savant", "expertise", "feat", "feature_option",
+			"fighting_style", "magical_discoveries", "mastery_level1", "mastery_level2", "metamagic", "mystic_arcanum", "prepared_spells",
+			"signature", "skills", "spellbook", "subclass", "weapon_mastery"}, slices.Collect(maps.Keys(asked)))
 		assert.Len(t, cases, 48)
 		assert.Len(t, ids, 48)
 		assert.Len(t, classes, 12)
