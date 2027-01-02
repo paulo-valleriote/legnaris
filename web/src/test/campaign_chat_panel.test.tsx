@@ -842,6 +842,7 @@ describe('CampaignChat (LGN-761 part 2)', () => {
         chatMessage('2', 'Same day', { createdAt: at(28, 10, 2) }),
         chatMessage('3', 'Next day', { createdAt: at(29, 0, 1) }),
         chatMessage('4', 'Unreadable', { createdAt: 'not a date' }),
+        chatMessage('5', 'Back', { createdAt: at(29, 0, 2) }),
       ],
     });
     expect(Array.from(document.querySelectorAll('.lg-chat__day'), (e) => e.textContent)).toEqual([
@@ -924,10 +925,8 @@ describe('CampaignChat (LGN-761 part 2)', () => {
 
   it('Edge: an acknowledged message scrolls to the bottom even when the total stays the same', async () => {
     const { view, list } = await startChat(1280);
-    const own = chatMessage('m1', 'Mine', {
-      createdAt: new Date().toISOString(),
-      author: { userId: 'u1', username: 'me', role: 'player', deleted: false },
-    });
+    const author = { userId: 'u1', username: 'me', role: 'player' as const, deleted: false };
+    const own = chatMessage('m9', 'Mine', { createdAt: at(28, 10), author });
     rerenderChat(view, {
       messages: [own],
       pending: [{ clientId: 'c1', text: 'Next' }],
@@ -935,21 +934,36 @@ describe('CampaignChat (LGN-761 part 2)', () => {
     expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
       'lg-chat__message--grouped',
     );
+    const ahead = chatMessage('m10', 'Ahead', {
+      createdAt: new Date(Date.now() + 3_600_000).toISOString(),
+      author,
+    });
+    rerenderChat(view, {
+      messages: [ahead],
+      pending: [{ clientId: 'c2', text: 'Later' }],
+    });
+    expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
+      'lg-chat__message--grouped',
+    );
     setScroll(list, 700);
     fireEvent.scroll(list);
-    const next = chatMessage('m2', 'Next', { createdAt: new Date().toISOString() });
+    const next = chatMessage('m11', 'Next', { createdAt: at(28, 10, 1) });
     rerenderChat(view, { messages: [own, next], pending: [] });
     expect(list.scrollTop).toBe(1000);
   });
 
-  it('Edge: a day label turns from Today to Yesterday at midnight and after waking', () => {
+  it('Edge: a day label turns from Today to Yesterday at midnight', () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28, 23, 59) });
     renderChat({ messages: [chatMessage('1', 'One', { createdAt: at(28, 10) })] });
     expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Today');
     act(() => vi.advanceTimersByTime(61_000));
     expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Yesterday');
+  });
+
+  it('Edge: a day label turns to Yesterday after waking on a new day', () => {
     vi.useFakeTimers({ now: new Date(2026, 10, 28, 23, 59) });
     renderChat({ messages: [chatMessage('1', 'One', { createdAt: at(28, 10) })] });
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Today');
     vi.setSystemTime(new Date(2026, 10, 29, 8, 0));
     act(() => {
       document.dispatchEvent(new Event('visibilitychange'));

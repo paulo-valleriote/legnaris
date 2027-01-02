@@ -91,21 +91,13 @@ function continuesOwnGroup(
   previous: ChatMessage | undefined,
   member: CampaignChatHandle['member'],
 ): boolean {
-  if (previous === undefined || member === null) {
-    return false;
-  }
-  return !startsMessageGroup(previous, {
-    ...previous,
-    id: '',
-    author: {
-      userId: member.userId,
-      username: previous.author.username,
-      role: member.role,
-      deleted: false,
-    },
-    text: '',
-    createdAt: new Date().toISOString(),
-  });
+  return (
+    previous !== undefined &&
+    member !== null &&
+    !previous.deleted &&
+    !previous.author.deleted &&
+    previous.author.userId === member.userId
+  );
 }
 
 export const CHAT_GROUP_WINDOW_MS = 5 * 60 * 1000;
@@ -526,9 +518,13 @@ function ChatConversation({
           {chat.messages.map((source, index) => {
             const previous = chat.messages[index - 1];
             const dayLabel = chatDayLabel(source.createdAt, day);
+            const lastReadable = chat.messages
+              .slice(0, index)
+              .reverse()
+              .find((candidate) => chatDayKey(candidate.createdAt) !== null);
             const dayChanged =
               dayLabel !== null &&
-              chatDayKey(source.createdAt) !== chatDayKey(previous?.createdAt ?? '');
+              chatDayKey(source.createdAt) !== chatDayKey(lastReadable?.createdAt ?? '');
             return (
               <Fragment key={source.id}>
                 {dayChanged ? (
