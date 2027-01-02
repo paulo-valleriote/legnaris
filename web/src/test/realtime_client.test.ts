@@ -252,7 +252,8 @@ describe('CampaignChat', () => {
       client_id: 'client-fixed',
       text: 'hi there',
     });
-    expect(h.chat.getSnapshot().pending).toEqual([{ clientId: 'client-fixed', text: 'hi there' }]);
+    const pending = h.chat.getSnapshot().pending;
+    expect(pending[0]).toMatchObject({ clientId: 'client-fixed', text: 'hi there' });
 
     const sent = message('2', 'hi there');
     socket.emit({
@@ -337,12 +338,16 @@ describe('CampaignChat', () => {
     if (second === undefined) throw new Error('no second socket');
     second.open();
     second.emit({ type: 'ready', user_id: 'u1', session_expires_at: '2026-11-28T11:00:00Z' });
+    const now = vi.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-11-28T10:00:00Z'));
     second.emit({
       type: 'subscribed',
       campaign_id: CAMPAIGN_ID,
       member: { user_id: 'u1', role: 'gm', joined_at: '2026-11-28T09:00:00Z' },
       synced_at: '2026-11-28T10:05:00Z',
     });
+    h.chat.send('skewed');
+    now.mockRestore();
+    expect(h.chat.getSnapshot().pending[0]?.createdAt).toBe('2026-11-28T10:05:00.000Z');
 
     expect(second.frames()).toContainEqual({
       type: 'resume',

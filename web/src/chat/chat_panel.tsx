@@ -90,13 +90,17 @@ function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
 function continuesOwnGroup(
   previous: ChatMessage | undefined,
   member: CampaignChatHandle['member'],
+  createdAt: string,
 ): boolean {
   return (
     previous !== undefined &&
     member !== null &&
-    !previous.deleted &&
-    !previous.author.deleted &&
-    previous.author.userId === member.userId
+    !startsMessageGroup(previous, {
+      ...previous,
+      author: { ...previous.author, userId: member.userId, deleted: false },
+      createdAt:
+        Date.parse(createdAt) < Date.parse(previous.createdAt) ? previous.createdAt : createdAt,
+    })
   );
 }
 
@@ -421,6 +425,8 @@ function ChatConversation({
 
   const lastMessage = chat.messages[chat.messages.length - 1];
   const totalMessages = chat.messages.length + chat.pending.length;
+  const lastReadable = chat.messages.findLast((m) => chatDayKey(m.createdAt) !== null);
+  const lastDay = chatDayKey(lastReadable?.createdAt ?? '');
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -541,9 +547,23 @@ function ChatConversation({
               </Fragment>
             );
           })}
-          {chat.pending.map((pending, index) => {
-            const grouped = index > 0 || continuesOwnGroup(lastMessage, chat.member);
-            return (
+          {chat.pending.flatMap((pending, index) => {
+            const previous = chat.pending[index - 1];
+            const previousDay = index === 0 ? lastDay : chatDayKey(previous?.createdAt ?? '');
+            const dayChanged = chatDayKey(pending.createdAt) !== previousDay;
+            const gap = Date.parse(pending.createdAt) - Date.parse(previous?.createdAt ?? '');
+            const grouped =
+              index === 0
+                ? continuesOwnGroup(lastMessage, chat.member, pending.createdAt)
+                : !dayChanged && gap >= 0 && gap <= CHAT_GROUP_WINDOW_MS;
+            const label = dayChanged ? chatDayLabel(pending.createdAt, day) : null;
+            const dayRow = label ? (
+              <li className="lg-chat__day" key={index}>
+                {label}
+              </li>
+            ) : null;
+            return [
+              ...(dayRow ? [dayRow] : []),
               <li
                 className={`lg-chat__message lg-chat__message--pending${grouped ? ' lg-chat__message--grouped' : ''}`}
                 key={pending.clientId}
@@ -558,8 +578,8 @@ function ChatConversation({
                   </div>
                 )}
                 <p className="lg-chat__text">{pending.text}</p>
-              </li>
-            );
+              </li>,
+            ];
           })}
         </ol>
         {newCount > 0 ? (

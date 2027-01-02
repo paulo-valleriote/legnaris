@@ -929,18 +929,15 @@ describe('CampaignChat (LGN-761 part 2)', () => {
     const own = chatMessage('m9', 'Mine', { createdAt: at(28, 10), author });
     rerenderChat(view, {
       messages: [own],
-      pending: [{ clientId: 'c1', text: 'Next' }],
+      pending: [{ clientId: 'c1', text: 'Next', createdAt: at(28, 10, 2) }],
     });
     expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
       'lg-chat__message--grouped',
     );
-    const ahead = chatMessage('m10', 'Ahead', {
-      createdAt: new Date(Date.now() + 3_600_000).toISOString(),
-      author,
-    });
+    const ahead = chatMessage('m10', 'Ahead', { createdAt: at(28, 10, 1), author });
     rerenderChat(view, {
       messages: [ahead],
-      pending: [{ clientId: 'c2', text: 'Later' }],
+      pending: [{ clientId: 'c2', text: 'Later', createdAt: at(28, 10, 2) }],
     });
     expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
       'lg-chat__message--grouped',
@@ -969,5 +966,27 @@ describe('CampaignChat (LGN-761 part 2)', () => {
       document.dispatchEvent(new Event('visibilitychange'));
     });
     expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Yesterday');
+  });
+  const own = { userId: 'u1', username: 'me', role: 'player' as const, deleted: false };
+  const mine = (createdAt: string, deleted = false) =>
+    chatMessage('m1', deleted ? '' : 'Mine', { createdAt, author: own, deleted });
+  const theirs = chatMessage('m1', 'Theirs', { createdAt: at(28, 10) });
+  const row = (createdAt: string, id = 'c1') => ({ clientId: id, text: 'Mine', createdAt });
+  const grouped = (i = 0) =>
+    document.querySelectorAll('.lg-chat__message--pending')[i]?.className.includes('--grouped');
+  it.each<[string, CampaignChatHandle['messages'], CampaignChatHandle['pending'], boolean]>([
+    ['a gap', [mine(at(28, 10))], [row(at(28, 10, 6))], false],
+    ['a day change', [mine(at(27, 23, 59))], [row(at(28, 0, 1))], false],
+    ['another author', [theirs], [row(at(28, 10))], false],
+    ['a removal', [mine(at(28, 10), true)], [row(at(28, 10))], false],
+    ['an empty chat', [], [row(at(28, 10))], false],
+    ['a skewed estimate', [mine(at(28, 10))], [row(at(28, 9, 59))], true],
+    ['two pending', [mine(at(28, 10))], [row(at(28, 10)), row(at(28, 10, 1))], true],
+    ['a stale pending', [mine(at(28, 10))], [row(at(28, 10)), row(at(28, 10, 20))], false],
+  ])('Edge: pending grouping after %s', (name, messages, pending, expected) => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 28, 10, 20) });
+    renderChat({ messages, pending });
+    expect(grouped(pending.length - 1)).toBe(expected);
+    if (name === 'a day change') expect(screen.getByText('Today')).toBeInTheDocument();
   });
 });

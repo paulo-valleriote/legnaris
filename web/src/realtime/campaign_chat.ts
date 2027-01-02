@@ -28,6 +28,7 @@ export interface ChatMember {
 export interface PendingChatMessage {
   readonly clientId: string;
   readonly text: string;
+  readonly createdAt: string;
 }
 
 export interface ChatError {
@@ -195,6 +196,7 @@ export class CampaignChat {
   private subscribed = false;
   private lastMessageId: string | undefined;
   private deletedAfter: string | undefined;
+  private serverTimeOffsetMs = 0;
 
   constructor(options: CampaignChatOptions) {
     this.campaignId = options.campaignId;
@@ -295,7 +297,9 @@ export class CampaignChat {
     }
 
     const clientId = this.newClientId();
-    this.update({ pending: [...this.snapshot.pending, { clientId, text }], error: null });
+    const createdAt = new Date(Date.now() + this.serverTimeOffsetMs).toISOString();
+    const pending = [...this.snapshot.pending, { clientId, text, createdAt }];
+    this.update({ pending, error: null });
     this.sendEnvelope({ type: 'send', campaign_id: this.campaignId, client_id: clientId, text });
     return clientId;
   }
@@ -443,6 +447,11 @@ export class CampaignChat {
     };
   }
 
+  private updateServerOffset(syncedAt: string | undefined): void {
+    const server = syncedAt === undefined ? NaN : Date.parse(syncedAt);
+    if (Number.isFinite(server)) this.serverTimeOffsetMs = server - Date.now();
+  }
+
   private receive(data: unknown): void {
     if (this.stopped) {
       return;
@@ -466,6 +475,7 @@ export class CampaignChat {
         if (this.deletedAfter === undefined && event.syncedAt !== undefined) {
           this.deletedAfter = event.syncedAt;
         }
+        this.updateServerOffset(event.syncedAt);
         this.update({ member: event.member });
         if (!this.historyLoaded) {
           void this.loadHistory();
