@@ -105,4 +105,10 @@ describe('the chat message grouping', () => {
     expect(chatDayLabel(new Date(2026, 10, 20, 9, 0).toISOString(), now)).toBe('Nov 20, 2026');
     expect(chatDayLabel('not a date')).toBeNull();
   });
+
+  it('Edge: dividers sit only between groups and before the first pending row', () => {
+    expect(chatCss).toMatch(
+      /\.lg-chat__message\s*\+\s*\.lg-chat__message:not\(\.lg-chat__message--grouped\)[\s\S]*\.lg-chat__message--pending\)\s*\+\s*\.lg-chat__message--pending/,
+    );
+  });
 });

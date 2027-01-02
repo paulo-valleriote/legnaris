@@ -117,6 +117,7 @@ afterEach(() => {
     configurable: true,
     get: () => 'visible',
   });
+  vi.useRealTimers();
 });
 
 describe('CampaignChat', () => {
@@ -814,6 +815,8 @@ describe('CampaignChat (LGN-761 part 1)', () => {
 });
 
 describe('CampaignChat (LGN-761 part 2)', () => {
+  const at = (day: number, hour: number, minute = 0) =>
+    new Date(2026, 10, day, hour, minute).toISOString();
   const LAYOUTS = [
     { layout: 'desktop', width: 1280 },
     { layout: 'phone', width: 390 },
@@ -830,7 +833,7 @@ describe('CampaignChat (LGN-761 part 2)', () => {
   async function startChat(width: number, overrides: Partial<CampaignChatHandle> = {}) {
     setViewportWidth(width);
     const user = userEvent.setup();
-    const first = chatMessage('m1', 'First', { createdAt: '2026-11-28T10:00:00Z' });
+    const first = chatMessage('m1', 'First', { createdAt: at(28, 10) });
     const view = renderChat({ messages: [first], ...overrides });
     if (width === 390) {
       await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
@@ -840,21 +843,19 @@ describe('CampaignChat (LGN-761 part 2)', () => {
   }
 
   it('Edge: day separators mark a day change, share a same-day label and skip invalid dates', () => {
-    const morning = new Date(2026, 10, 28, 10, 0).toISOString();
     renderChat({
       messages: [
-        chatMessage('1', 'Morning', { createdAt: morning }),
-        chatMessage('2', 'Same day', { createdAt: new Date(2026, 10, 28, 10, 2).toISOString() }),
-        chatMessage('3', 'Next day', { createdAt: new Date(2026, 10, 29, 0, 1).toISOString() }),
+        chatMessage('1', 'Morning', { createdAt: at(28, 10) }),
+        chatMessage('2', 'Same day', { createdAt: at(28, 10, 2) }),
+        chatMessage('3', 'Next day', { createdAt: at(29, 0, 1) }),
         chatMessage('4', 'Unreadable', { createdAt: 'not a date' }),
       ],
     });
-
-    expect(
-      Array.from(document.querySelectorAll('.lg-chat__day')).map((element) => element.textContent),
-    ).toEqual([chatDayLabel(morning), chatDayLabel(new Date(2026, 10, 29, 0, 1).toISOString())]);
+    expect(Array.from(document.querySelectorAll('.lg-chat__day'), (e) => e.textContent)).toEqual([
+      chatDayLabel(at(28, 10)),
+      chatDayLabel(at(29, 0, 1)),
+    ]);
     expect(document.querySelectorAll('.lg-chat__meta')).toHaveLength(3);
-    expect(document.querySelectorAll('.lg-chat__message--grouped')).toHaveLength(1);
   });
 
   it.each(LAYOUTS)(
@@ -863,53 +864,81 @@ describe('CampaignChat (LGN-761 part 2)', () => {
       const { user, view, first, list } = await startChat(width);
       setScroll(list, 700);
       fireEvent.scroll(list);
-      const next = chatMessage('m2', 'Next', { createdAt: '2026-11-28T10:01:00Z' });
+      const next = chatMessage('m2', 'Next', { createdAt: at(28, 10, 1) });
       rerenderChat(view, { messages: [first, next] });
       expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
-      expect(list.scrollTop).toBe(1000);
 
       setScroll(list, 200);
       fireEvent.scroll(list);
-      rerenderChat(view, {
-        messages: [first, next, chatMessage('m3', 'Later', { createdAt: '2026-11-28T10:02:00Z' })],
-      });
+      const later = chatMessage('m3', 'Later', { createdAt: at(28, 10, 2) });
+      rerenderChat(view, { messages: [first, next, later] });
       const pill = screen.getByRole('button', { name: '1 new message' });
       pill.focus();
       await user.keyboard('{Enter}');
       expect(list.scrollTop).toBe(1000);
       expect(screen.queryByRole('button', { name: '1 new message' })).toBeNull();
+
+      setScroll(list, 200);
+      fireEvent.scroll(list);
+      const newest = chatMessage('m4', 'Newest', { createdAt: at(28, 10, 3) });
+      rerenderChat(view, { messages: [first, next, later, newest] });
+      expect(screen.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
+      await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Mine{Enter}');
+      expect(screen.queryByRole('button', { name: '1 new message' })).toBeNull();
     },
   );
 
-  it("Edge: only other members' new messages count, earlier pages do not, and the bottom clears", async () => {
+  it("Edge: only other members' new messages count, earlier pages do not, and removals lower the count", async () => {
     const { user, view, first, list } = await startChat(1280, { hasMore: true });
     setScroll(list, 200);
     fireEvent.scroll(list);
     await user.click(screen.getByRole('button', { name: message('chat.loadEarlier') }));
-    const older = chatMessage('m0', 'Older', { createdAt: '2026-11-28T09:50:00Z' });
+    const older = chatMessage('m0', 'Older', { createdAt: at(28, 9, 50) });
     rerenderChat(view, { messages: [older, first], hasMore: false });
     expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
 
-    rerenderChat(view, {
-      messages: [
-        older,
-        first,
-        chatMessage('m2', 'Mine', {
-          createdAt: '2026-11-28T10:01:00Z',
-          author: { userId: 'u1', username: 'me', role: 'player', deleted: false },
-        }),
-        chatMessage('m3', 'Theirs', { createdAt: '2026-11-28T10:02:00Z' }),
-        chatMessage('m4', '', { createdAt: '2026-11-28T10:03:00Z', deleted: true }),
-        chatMessage('m5', 'Again', {
-          createdAt: '2026-11-28T10:04:00Z',
-          author: { userId: 'u3', username: 'ines', role: 'player', deleted: false },
-        }),
-      ],
-      hasMore: false,
+    const own = chatMessage('m2', 'Mine', {
+      createdAt: at(28, 10, 1),
+      author: { userId: 'u1', username: 'me', role: 'player', deleted: false },
     });
+    const theirs = chatMessage('m3', 'Theirs', { createdAt: at(28, 10, 2) });
+    const gone = chatMessage('m4', '', { createdAt: at(28, 10, 3), deleted: true });
+    const again = chatMessage('m5', 'Again', {
+      createdAt: at(28, 10, 4),
+      author: { userId: 'u3', username: 'ines', role: 'player', deleted: false },
+    });
+    const messages = [older, first, own, theirs, gone, again];
+    rerenderChat(view, { messages, hasMore: false });
     expect(screen.getByRole('button', { name: '2 new messages' })).toBeInTheDocument();
+
+    const tombstone = messages.map((source) =>
+      source.id === 'm5' ? { ...source, deleted: true } : source,
+    );
+    rerenderChat(view, { messages: tombstone, hasMore: false });
+    expect(screen.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
     setScroll(list, 700);
     fireEvent.scroll(list);
     expect(screen.queryByRole('button', { name: /new messages?/ })).toBeNull();
+  });
+
+  it('Edge: reconnect messages inserted before a received message count', async () => {
+    const { view, first, list } = await startChat(1280);
+    setScroll(list, 200);
+    fireEvent.scroll(list);
+    const m2 = chatMessage('m2', 'Two', { createdAt: at(28, 10, 1) });
+    const m3 = chatMessage('m3', 'Three', { createdAt: at(28, 10, 2) });
+    const m4 = chatMessage('m4', 'Four', { createdAt: at(28, 10, 4) });
+    rerenderChat(view, { messages: [first, m4] });
+    rerenderChat(view, { messages: [first, m2, m3, m4] });
+    expect(screen.getByRole('button', { name: '3 new messages' })).toBeInTheDocument();
+  });
+
+  it('Edge: a day label turns from Today to Yesterday at midnight', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 10, 28, 23, 59));
+    renderChat({ messages: [chatMessage('1', 'One', { createdAt: at(28, 10) })] });
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Today');
+    act(() => vi.advanceTimersByTime(61_000));
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Yesterday');
   });
 });

@@ -308,8 +308,9 @@ function ChatConversation({
   const messageLabelId = useId();
   const [announcement, setAnnouncement] = useState('');
   const announcedId = useRef<string | undefined>(undefined);
-  const [newCount, setNewCount] = useState(0);
-  const processedId = useRef<string | undefined>(undefined);
+  const [newIds, setNewIds] = useState<readonly string[]>([]);
+  const knownMessages = useRef<Map<string, ChatMessage> | null>(null);
+  const [day, setDay] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)));
 
   const rawWait = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
   const waitSeconds =
@@ -326,6 +327,14 @@ function ChatConversation({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [retryUntil]);
+
+  useEffect(() => {
+    const current = new Date(day);
+    const next = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+    const delay = Math.max(1000, next.getTime() - Date.now());
+    const timer = window.setTimeout(() => setDay(next), delay);
+    return () => window.clearTimeout(timer);
+  }, [day]);
 
   useEffect(() => {
     const latest = chat.messages[chat.messages.length - 1];
@@ -361,24 +370,34 @@ function ChatConversation({
   }, [active, chat.member, chat.messages]);
 
   useEffect(() => {
-    const latest = chat.messages[chat.messages.length - 1];
-    if (latest === undefined) {
+    const previous = knownMessages.current;
+    knownMessages.current = new Map(chat.messages.map((source) => [source.id, source]));
+    if (previous === null) {
       return;
     }
-    const previous = processedId.current;
-    processedId.current = latest.id;
-    if (previous === undefined || previous === latest.id || stickToBottom.current) {
+    const oldest = previous.values().next().value;
+    const fresh = chat.messages.filter((source) => !previous.has(source.id));
+    const olderOnly =
+      oldest !== undefined &&
+      fresh.every(
+        (source) =>
+          source.createdAt < oldest.createdAt ||
+          (source.createdAt === oldest.createdAt && source.id < oldest.id),
+      );
+    if (stickToBottom.current || olderOnly) {
       return;
     }
-    const index = chat.messages.findIndex((source) => source.id === previous);
-    const fresh = index === -1 ? [] : chat.messages.slice(index + 1);
-    const count = fresh.filter(
-      (source) => source.author.userId !== chat.member?.userId && !source.deleted,
-    ).length;
-    if (count > 0) {
-      setNewCount((current) => current + count);
+    const added = fresh
+      .filter((source) => source.author.userId !== chat.member?.userId && !source.deleted)
+      .map((source) => source.id);
+    if (added.length > 0) {
+      setNewIds((current) => [...current, ...added.filter((id) => !current.includes(id))]);
     }
   }, [chat.member?.userId, chat.messages]);
+
+  const newCount = newIds.filter((id) =>
+    chat.messages.some((source) => source.id === id && !source.deleted),
+  ).length;
 
   const totalMessages = chat.messages.length + chat.pending.length;
 
@@ -398,7 +417,7 @@ function ChatConversation({
     if (clientId !== null) {
       draft.sent(clientId, text);
       stickToBottom.current = true;
-      setNewCount(0);
+      setNewIds([]);
     }
   };
 
@@ -417,7 +436,7 @@ function ChatConversation({
     const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
     stickToBottom.current = atBottom;
     if (atBottom) {
-      setNewCount(0);
+      setNewIds([]);
     }
     if (list.scrollTop <= 0 && chat.hasMore && !chat.loadingOlder) {
       stickToBottom.current = false;
@@ -428,7 +447,7 @@ function ChatConversation({
   const jumpToLatest = () => {
     const list = listRef.current;
     stickToBottom.current = true;
-    setNewCount(0);
+    setNewIds([]);
     if (list !== null) {
       list.scrollTop = list.scrollHeight;
       list.focus({ preventScroll: true });
@@ -477,7 +496,7 @@ function ChatConversation({
           ) : null}
           {chat.messages.map((source, index) => {
             const previous = chat.messages[index - 1];
-            const dayLabel = chatDayLabel(source.createdAt);
+            const dayLabel = chatDayLabel(source.createdAt, day);
             const dayChanged =
               dayLabel !== null &&
               chatDayKey(source.createdAt) !== chatDayKey(previous?.createdAt ?? '');
