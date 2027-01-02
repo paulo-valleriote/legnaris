@@ -6,9 +6,13 @@ import { CampaignChat } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatReadStore } from '../chat/chat_read_store';
 import { createChatReadStore } from '../chat/chat_read_store';
+import {
+  createBrowserChatCollapsedStore,
+  createChatCollapsedStore,
+} from '../chat/chat_collapsed_store';
 import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message } from '../l10n/strings';
-import { setViewportWidth } from './match_media';
+import { setPointerCoarse, setViewportWidth } from './match_media';
 
 let chatState: CampaignChatHandle;
 
@@ -76,17 +80,31 @@ function seedUnread(store: ChatReadStore, unread: number, lastReadId: string) {
 function renderChat(
   overrides: Partial<CampaignChatHandle> = {},
   readStore: ChatReadStore = createChatReadStore(memoryStorage()),
+  collapsedStore = createChatCollapsedStore(memoryStorage()),
 ) {
   chatState = handle(overrides);
   return {
-    ...render(<CampaignChat campaignId={CAMPAIGN_ID} readStore={readStore} />),
+    ...render(
+      <CampaignChat
+        campaignId={CAMPAIGN_ID}
+        readStore={readStore}
+        collapsedStore={collapsedStore}
+      />,
+    ),
     readStore,
+    collapsedStore,
   };
 }
 
 function rerenderChat(view: ReturnType<typeof renderChat>, overrides: Partial<CampaignChatHandle>) {
   chatState = { ...chatState, ...overrides };
-  view.rerender(<CampaignChat campaignId={CAMPAIGN_ID} readStore={view.readStore} />);
+  view.rerender(
+    <CampaignChat
+      campaignId={CAMPAIGN_ID}
+      readStore={view.readStore}
+      collapsedStore={view.collapsedStore}
+    />,
+  );
 }
 
 beforeEach(() => {
@@ -686,4 +704,111 @@ describe('CampaignChat draft (LGN-775)', () => {
       expect(field()).toHaveValue('Half a thought');
     },
   );
+});
+
+describe('CampaignChat (LGN-761 part 1)', () => {
+  it.each([390, 1280])('Happy path: touch at %i px adds a line on Enter', async (width) => {
+    setViewportWidth(width);
+    setPointerCoarse(true);
+    const user = userEvent.setup();
+    const send = vi.fn(() => 'client-1');
+    renderChat({ send });
+    if (width === 390) {
+      await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    }
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    await user.type(composer, 'First line{Enter}Second line');
+    expect(send).not.toHaveBeenCalled();
+    expect(composer).toHaveValue('First line\nSecond line');
+    await user.click(screen.getByRole('button', { name: 'Send' }));
+    expect(send).toHaveBeenCalledWith('First line\nSecond line');
+    expect(composer).toHaveValue('');
+  });
+
+  it('Happy path: a mouse in a narrow window keeps the phone layout and sends on Enter', async () => {
+    setViewportWidth(390);
+    setPointerCoarse(false);
+    const user = userEvent.setup();
+    const send = vi.fn(() => 'client-1');
+    renderChat({ send });
+    await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    const composer = screen.getByRole('textbox', { name: 'Message' });
+    await user.type(composer, 'Send me{Enter}');
+    expect(send).toHaveBeenCalledWith('Send me');
+    expect(composer).toHaveValue('');
+    expect(screen.getByRole('dialog', { name: 'Campaign chat' })).toBeInTheDocument();
+  });
+
+  it('Happy path: a restored collapsed chat waits for history and counts its backlog', () => {
+    const readStore = createChatReadStore(memoryStorage());
+    const collapsedStore = createChatCollapsedStore(memoryStorage());
+    const first = renderChat({}, readStore, collapsedStore);
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+    expect(readStore.read(CAMPAIGN_ID).lastReadId).toBeNull();
+    first.unmount();
+    const later = chatMessage('m2', 'Later');
+    const view = renderChat({ messages: [later], loadingHistory: true }, readStore, collapsedStore);
+    rerenderChat(view, { messages: [chatMessage('m1', 'Old'), later], loadingHistory: false });
+    expect(
+      screen.getByRole('button', { name: 'Open campaign chat, 2 unread messages' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Edge: a collapsed backlog with own messages caps a partial page', () => {
+    const readStore = createChatReadStore(memoryStorage());
+    const collapsedStore = createChatCollapsedStore(memoryStorage());
+    collapsedStore.setCollapsed(CAMPAIGN_ID, true);
+    const own = chatMessage('m0', 'Mine', {
+      author: { userId: 'u1', username: 'me', role: 'player', deleted: false },
+    });
+    renderChat(
+      { messages: [own, chatMessage('m1', 'Theirs')], hasMore: true },
+      readStore,
+      collapsedStore,
+    );
+    expect(
+      screen.getByRole('button', { name: 'Open campaign chat, 2+ unread messages' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Edge: a phone closed sheet counts a live message without a read marker', () => {
+    setViewportWidth(390);
+    const readStore = createChatReadStore(memoryStorage());
+    const view = renderChat({ messages: [chatMessage('m1', 'First')] }, readStore);
+    expect(screen.getByRole('button', { name: 'Open campaign chat' })).toBeInTheDocument();
+    rerenderChat(view, { messages: [chatMessage('m1', 'First'), chatMessage('m2', 'Next')] });
+    expect(screen.getByRole('button', { name: /1 unread message/ })).toBeInTheDocument();
+  });
+
+  it('Happy path: a first visit opens the panel and marks its history read', () => {
+    const { readStore } = renderChat({ messages: [chatMessage('m1', 'First')] });
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toBeInTheDocument();
+    expect(readStore.read(CAMPAIGN_ID)).toMatchObject({ lastReadId: 'm1', unread: 0 });
+  });
+
+  it('Happy path: a restored collapsed desktop chat does not take focus and reopens persistently', () => {
+    const store = createBrowserChatCollapsedStore();
+    chatState = handle();
+    const first = render(
+      <CampaignChat campaignId={CAMPAIGN_ID} readStore={createChatReadStore(memoryStorage())} />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse campaign chat' }));
+    expect(store.read(CAMPAIGN_ID)).toBe(true);
+    expect(store.read('other-campaign')).toBe(false);
+    first.unmount();
+    const away = document.createElement('button');
+    document.body.append(away);
+    away.focus();
+    chatState = handle();
+    render(
+      <CampaignChat campaignId={CAMPAIGN_ID} readStore={createChatReadStore(memoryStorage())} />,
+    );
+    expect(screen.queryByRole('heading', { name: 'Campaign chat' })).not.toBeInTheDocument();
+    expect(away).toHaveFocus();
+    expect(document.body).toHaveClass('lg-chat-collapsed');
+    fireEvent.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    expect(screen.getByRole('heading', { name: 'Campaign chat' })).toHaveFocus();
+    expect(store.read(CAMPAIGN_ID)).toBe(false);
+    away.remove();
+  });
 });

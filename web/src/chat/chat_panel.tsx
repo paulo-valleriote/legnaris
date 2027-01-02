@@ -4,6 +4,8 @@ import { createPortal } from 'react-dom';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatError } from '../realtime/campaign_chat';
+import type { ChatCollapsedStore } from './chat_collapsed_store';
+import { createBrowserChatCollapsedStore } from './chat_collapsed_store';
 import type { ChatReadStore } from './chat_read_store';
 import type { ChatMessage } from '../api/models/chat';
 import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
@@ -12,6 +14,7 @@ import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
 import { ChatIcon, ChevronRightIcon, TrashIcon } from '../ui/icons';
 import { useCompactChat } from './use_compact_chat';
+import { useTouchPointer } from './use_touch_pointer';
 import { useChatUnread } from './use_chat_unread';
 import { usePageVisible } from './use_page_visible';
 import './chat.css';
@@ -258,6 +261,7 @@ function ChatConversation({
   readonly draft: ChatDraft;
   readonly active: boolean;
 }) {
+  const touch = useTouchPointer();
   const [pendingDelete, setPendingDelete] = useState<ChatMessage | null>(null);
   const [now, setNow] = useState(() => Date.now());
   const composerError = chat.connection === 'rate-limited' ? null : chat.error;
@@ -344,7 +348,7 @@ function ChatConversation({
   };
 
   const onComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+    if (!touch && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
       event.preventDefault();
       formRef.current?.requestSubmit();
     }
@@ -632,40 +636,51 @@ function DesktopPanel({
 export function CampaignChat({
   campaignId,
   readStore,
+  collapsedStore: providedCollapsedStore,
 }: {
   readonly campaignId: string;
   readonly readStore?: ChatReadStore;
+  readonly collapsedStore?: ChatCollapsedStore;
 }) {
   const chat = useCampaignChat(campaignId);
   const draft = useChatDraft(chat.error);
   const compact = useCompactChat();
   const visible = usePageVisible();
-  const [open, setOpen] = useState(true);
+  const collapsedStore = providedCollapsedStore ?? createBrowserChatCollapsedStore();
+  const [open, setOpen] = useState(() => !collapsedStore.read(campaignId));
   const [sheetOpen, setSheetOpen] = useState(false);
   const railRef = useRef<HTMLButtonElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
-  const wasCollapsed = useRef(false);
+  const previousOpen = useRef<boolean | null>(null);
   const { unread, capped } = useChatUnread(
     campaignId,
     chat,
     (compact ? sheetOpen : open) && visible,
+    !compact && !open,
     readStore,
   );
 
   useEffect(() => {
     if (compact) {
+      previousOpen.current = null;
+      return;
+    }
+    const wasOpen = previousOpen.current;
+    previousOpen.current = open;
+    if (wasOpen === null || wasOpen === open) {
       return;
     }
     if (open) {
-      if (wasCollapsed.current) {
-        wasCollapsed.current = false;
-        headingRef.current?.focus();
-      }
-      return;
+      headingRef.current?.focus();
+    } else {
+      railRef.current?.focus();
     }
-    wasCollapsed.current = true;
-    railRef.current?.focus();
   }, [compact, open]);
+
+  const setDesktopOpen = (next: boolean) => {
+    collapsedStore.setCollapsed(campaignId, !next);
+    setOpen(next);
+  };
 
   useEffect(() => {
     const body = document.body;
@@ -733,8 +748,8 @@ export function CampaignChat({
   return (
     <DesktopPanel
       open={open}
-      onOpen={() => setOpen(true)}
-      onCollapse={() => setOpen(false)}
+      onOpen={() => setDesktopOpen(true)}
+      onCollapse={() => setDesktopOpen(false)}
       chat={chat}
       draft={draft}
       unread={unread}
