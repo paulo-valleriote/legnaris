@@ -1,6 +1,6 @@
 name: Images
 
-# Builds the `app`, `web` and `rabbitmq` images and publishes them to GHCR on
+# Builds the `app`, `web`, `rabbitmq` and `ollama` images and publishes them to GHCR on
 # pushes to main and `v*` tags only; pull requests do not build images (the
 # repository is on a metered free plan, and Deploy VPS only runs after a
 # successful publish from main). The commit-SHA tag is the immutable
@@ -34,6 +34,8 @@ jobs:
             context: web
           - name: rabbitmq
             context: deploy/rabbitmq
+          - name: ollama
+            context: deploy/ollama
     env:
       IMAGE: ghcr.io/${{ github.repository_owner }}/legnaris-${{ matrix.name }}
     steps:
@@ -54,8 +56,28 @@ jobs:
         with:
           context: ${{ matrix.context }}
           tags: ${{ env.IMAGE }}:ci
+          load: ${{ matrix.name == 'ollama' }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+      - name: Check the embedding model digest
+        if: matrix.name == 'ollama'
+        run: |
+          expected="$(head -n 1 backend/internal/rules/data/vectors.bin | jq -r '.digest')"
+          container="$(docker run -d -p 127.0.0.1:11434:11434 "${IMAGE}:ci")"
+          actual=""
+          for _ in $(seq 1 30); do
+            actual="$(curl -fsS http://127.0.0.1:11434/api/tags | jq -r '.models[] | select(.name == "embeddinggemma:300m") | .digest' || true)"
+            if [ -n "$actual" ]; then
+              break
+            fi
+            sleep 2
+          done
+          docker rm -f "$container" >/dev/null
+          if [ -z "$expected" ] || [ "$actual" != "$expected" ]; then
+            echo "model digest ${actual:-none} differs from vectors.bin ${expected:-none}" >&2
+            exit 1
+          fi
 
       - name: Log in to GHCR
         uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3

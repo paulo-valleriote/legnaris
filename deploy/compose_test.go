@@ -1204,6 +1204,7 @@ func TestVPSOverrideRunsPrebuiltPinnedImages(t *testing.T) {
 		{"Happy path: analytics shares the app image", "analytics", "legnaris-app"},
 		{"Happy path: web uses the web image", "web", "legnaris-web"},
 		{"Happy path: rabbitmq uses the derived broker image", "rabbitmq", "legnaris-rabbitmq"},
+		{"Happy path: ollama uses the derived model image", "ollama", "legnaris-ollama"},
 	}
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
