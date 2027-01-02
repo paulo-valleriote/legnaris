@@ -62,6 +62,7 @@ sequenceDiagram
 
 - **The apex domain is not served here.** `paulovalleriote.io` and `www` point at GitHub Pages, so Traefik defines no router for them and requests no certificate for them. AdSense reads `ads.txt` from the apex, so that file belongs to the apex site and must list the same publisher id as `ADSENSE_CLIENT`; AdSense also reviews whatever the apex serves. A commented `ROOT_DOMAIN` stays in `deploy/.env.example` so an environment that still sets it passes the CD key check.
 
+- **Embedding runtime, production only (LGN-752).** `check-images.sh` skips `legnaris-ollama`: a missing image fails `compose pull` before up, so production keeps running ([details](catalog-provenance.md)).
 - **The deploy image check retries (LGN-772).** `deploy/cd/check-images.sh`, run by both deploy workflows, tries each image 5 times, 10 s apart, each try capped at 30 s, then fails with the image name and the registry's last error. Every failed try is printed.
 
 - **Deploy health gate excludes Prometheus.** `deploy/vps/deploy.sh` runs `up --wait --wait-timeout 180` on every service except `prometheus`, then starts `prometheus` without waiting: its WAL replay can outlast the gate, and monitoring must not roll back a healthy release.

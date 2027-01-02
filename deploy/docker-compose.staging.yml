@@ -40,6 +40,8 @@ services:
     profiles: [production-only]
   mongodb-exporter:
     profiles: [production-only]
+  ollama:
+    profiles: [production-only]
 
   oauth2-proxy:
     mem_limit: 64m
@@ -71,6 +73,10 @@ services:
   worker:
     mem_limit: 256m
     cpus: 0.5
+    # Compose merges environment by key, so the production OLLAMA_URL would
+    # reach this worker. Empty keeps staging on text search (LGN-752).
+    environment:
+      OLLAMA_URL: ""
     networks:
       - staging-edge
 

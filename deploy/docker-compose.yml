@@ -390,6 +390,24 @@ services:
       retries: 10
       start_period: 40s
 
+  # ---- Embeddings for the level-up rule search (LGN-752) ----------------------
+  # Serves embeddinggemma:300m to the worker. The model is baked into the image
+  # (deploy/ollama), so nothing is downloaded at run time. Internal network only,
+  # never published. Staging has no such service and keeps text search only.
+  ollama:
+    build:
+      context: ./ollama
+    image: legnaris-ollama:local
+    restart: unless-stopped
+    mem_limit: 1g
+    cpus: 1.0
+    environment:
+      # Keeps the model resident: a cold load takes longer than the 2 s question
+      # deadline, so the first question after a load would fall back to text.
+      OLLAMA_KEEP_ALIVE: "-1"
+    networks:
+      - internal
+
   # ---- Email relay (publication process) --------------------------------------
   relay:
     build:
@@ -464,6 +482,9 @@ services:
       GENERATION_TOOLS_ENABLED: ${GENERATION_TOOLS_ENABLED:-false}
       LEVEL_UP_ENABLED: ${LEVEL_UP_ENABLED:-false}
       LEVEL_UP_DAILY_CAP: ${LEVEL_UP_DAILY_CAP:-100}
+      # Rule search embeds questions with the model in the ollama service; the
+      # worker falls back to text search when it does not answer (LGN-752).
+      OLLAMA_URL: http://ollama:11434
       LLM_PROVIDER: ${LLM_PROVIDER:-openrouter}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://openrouter.ai/api/v1}
       LLM_API_KEY: ${LLM_API_KEY:-}
