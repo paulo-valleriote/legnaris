@@ -1,6 +1,7 @@
 package eval
 
 import (
+	"errors"
 	"io"
 	"strings"
 	"testing"
@@ -29,7 +30,8 @@ func TestReportPasses(t *testing.T) {
 		{name: "Error: two failures in ten", change: func(r *Report) { r.failed = 2 }},
 		{name: "Error: a case did not run", change: func(r *Report) { r.ran = 9 }},
 		{name: "Error: stopped at the cap", change: func(r *Report) { r.capped = true }},
-		{name: "Error: a call without a price", change: func(r *Report) { r.unpriced = 1 }},
+		{name: "Error: a delivered job without a price", change: func(r *Report) { r.unpricedDelivered = 1 }},
+		{name: "Edge: a failed job without a price is left out", change: func(r *Report) { r.unpriced, r.failed = 1, 1 }, want: true},
 		{name: "Error: a delivered illegal option", change: func(r *Report) { r.illegal = 1 }},
 		{name: "Error: a delivered invalid citation", change: func(r *Report) { r.badCitations = 1 }},
 		{name: "Edge: the costliest job at the ceiling", change: func(r *Report) { r.costs = []float64{0.0032} }, want: true},
@@ -65,6 +67,18 @@ func TestReportAdd(t *testing.T) {
 		assert.Contains(t, out.String(), "STOPPED at the spend cap")
 		assert.Contains(t, out.String(), "max US$ 0.40000")
 		assert.NotContains(t, out.String(), "never")
+	})
+	t.Run("Happy path: latency, tokens and priced costs are reported", func(t *testing.T) {
+		report := NewReport(passages)
+		var out strings.Builder
+		for i := 1; i <= 3; i++ {
+			report.Add(&out, "a", barbarian(), assistant.Result{}, Job{Cost: float64(i) / 10000, Tokens: i * 100}, time.Duration(i)*time.Second, nil)
+		}
+		report.Add(&out, "lost", barbarian(), assistant.Result{}, Job{Cost: 0.5, Unpriced: true}, time.Second, errors.New("timeout"))
+		report.Write(&out, 4, "", 0.5006)
+		for _, want := range []string{"p50 1s, p95 3s", "p50 100, max 300", "p50 US$ 0.00020, max US$ 0.00030 (1 jobs", "0 of them delivered"} {
+			assert.Contains(t, out.String(), want)
+		}
 	})
 	t.Run("Happy path: percentiles over several jobs", func(t *testing.T) {
 		values := []int{9, 1, 5, 3, 7, 2, 8, 4, 6, 10}

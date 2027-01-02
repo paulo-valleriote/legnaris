@@ -191,5 +191,6 @@ needs no earlier pick; `land` and `ability_increase` are asked only when a pick 
 cap of at most US$ 1.00 across runs. A call without a price keeps its reservation. The reservation assumes the provider bills at most
 US$ 1 per million input tokens and US$ 4 per million output tokens; nothing in the request enforces that price, and a call billed above
 its reservation stops the run. Its raw counts are ids not offered, passage ids no search returned, unreadable and refused answers.
-`eval.Report` checks the delivered advice against the sheet again and passes only a complete, priced run with no illegal option or invalid
+`eval.Report` checks the delivered advice against the sheet again, leaves jobs with an unpriced call out of the costs, and passes only a
+complete run with every delivered job priced, with no illegal option or invalid
 citation, at most 10% of jobs failed, and a monthly worst case (the costliest job, 310 times) of at most 15% of US$ 6.79.

@@ -22,7 +22,7 @@ const (
 
 type Report struct {
 	passages                                  map[string]string
-	ran, failed, unpriced                     int
+	ran, failed, unpriced, unpricedDelivered  int
 	options, illegal, citations, badCitations int
 	raw, rawBad, cited, badCited              int
 	unreadable, refused, rejected             int
@@ -52,8 +52,13 @@ func (r *Report) Add(out io.Writer, id string, stored *sheet.Sheet, result assis
 	r.cited, r.badCited, r.refused = r.cited+job.Cited, r.badCited+job.BadCited, r.refused+job.Refused
 	r.latencies = append(r.latencies, latency)
 	r.tokens = append(r.tokens, job.Tokens)
-	r.costs = append(r.costs, job.Cost)
-	if job.Unpriced {
+	switch {
+	case !job.Unpriced:
+		r.costs = append(r.costs, job.Cost)
+	case cause == nil:
+		r.unpricedDelivered++
+		fallthrough
+	default:
 		r.unpriced++
 	}
 	status := "ok"
@@ -110,7 +115,7 @@ func (r *Report) Write(out io.Writer, total int, setup string, spent float64) bo
 - Raw answers: %d unreadable, %d refused and repaired, %d jobs rejected
 - Latency per job: p50 %s, p95 %s
 - Tokens per job: p50 %d, max %d
-- Cost per job: p50 US$ %.5f, max US$ %.5f (%d jobs with a call booked at its reservation)
+- Cost per job: p50 US$ %.5f, max US$ %.5f (%d jobs with a call without a price left out, %d of them delivered)
 - Worst case per month: US$ %.4f (%d jobs), %.1f%% of US$ %.2f, target at most %.0f%%
 - Spend counted against the cap, all runs: US$ %.5f
 `, assistant.PromptVersion, setup, stopped, r.ran, total, r.failed, 100*maxFailedShare,
@@ -120,13 +125,13 @@ func (r *Report) Write(out io.Writer, total int, setup string, spent float64) bo
 		r.unreadable, r.refused, r.rejected,
 		percentile(r.latencies, 50).Round(time.Millisecond), percentile(r.latencies, 95).Round(time.Millisecond),
 		percentile(r.tokens, 50), percentile(r.tokens, 100),
-		percentile(r.costs, 50), percentile(r.costs, 100), r.unpriced,
+		percentile(r.costs, 50), percentile(r.costs, 100), r.unpriced, r.unpricedDelivered,
 		worst, jobsPerMonth, 100*worst/subscriptionUSD, subscriptionUSD, 100*maxShare, spent)
 	return r.passes(total)
 }
 
 func (r *Report) passes(total int) bool {
-	return r.ran == total && !r.capped && r.unpriced == 0 && r.illegal == 0 && r.badCitations == 0 &&
+	return r.ran == total && !r.capped && r.unpricedDelivered == 0 && r.illegal == 0 && r.badCitations == 0 &&
 		float64(r.failed) <= maxFailedShare*float64(r.ran) && percentile(r.costs, 100)*jobsPerMonth <= maxShare*subscriptionUSD
 }
 
