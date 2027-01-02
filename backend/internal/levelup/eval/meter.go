@@ -29,7 +29,7 @@ const (
 var ErrSpendCap = errors.New("spend cap reached")
 
 type Job struct {
-	Cost                             float64
+	Cost, Reserved                   float64
 	Tokens                           int
 	Unpriced                         bool
 	Raw, RawBad, Unreadable, Refused int
@@ -114,6 +114,7 @@ func (m *Meter) Generate(ctx context.Context, req llm.Request) (llm.Response, er
 	cost, priced := response.Usage.Cost()
 	if !priced {
 		cost, m.job.Unpriced = reserve, true
+		m.job.Reserved += reserve
 	}
 	m.overBilled = cost > reserve
 	if last := len(req.Messages) - 1; last >= 0 && strings.HasPrefix(req.Messages[last].Content, assistant.RepairPrefix) {

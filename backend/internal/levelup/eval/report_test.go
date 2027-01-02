@@ -80,6 +80,22 @@ func TestReportAdd(t *testing.T) {
 			assert.Contains(t, out.String(), want)
 		}
 	})
+	t.Run("Error: a delivered job without a price fails the run", func(t *testing.T) {
+		report := NewReport(passages)
+		report.Add(io.Discard, "a", barbarian(), assistant.Result{}, Job{Cost: 0.01, Reserved: 0.01, Unpriced: true}, time.Second, nil)
+		assert.False(t, report.Write(io.Discard, 1, "", 0.01))
+	})
+	t.Run("Error: the known spend of a failed unpriced job counts in the worst case", func(t *testing.T) {
+		report := NewReport(passages)
+		var out strings.Builder
+		for range 10 {
+			report.Add(&out, "a", barbarian(), assistant.Result{}, Job{Cost: 0.001}, time.Second, nil)
+		}
+		report.Add(&out, "lost", barbarian(), assistant.Result{}, Job{Cost: 0.016, Reserved: 0.01, Unpriced: true}, time.Second, errors.New("timeout"))
+		assert.False(t, report.Write(&out, 11, "", 0.026))
+		assert.Contains(t, out.String(), "11 of 11 run, 1 failed")
+		assert.Contains(t, out.String(), "US$ 1.8600 (310 jobs)")
+	})
 	t.Run("Happy path: percentiles over several jobs", func(t *testing.T) {
 		values := []int{9, 1, 5, 3, 7, 2, 8, 4, 6, 10}
 		assert.Equal(t, []int{5, 10, 10, 0}, []int{percentile(values, 50), percentile(values, 95), percentile(values, 100), percentile([]int{}, 50)})

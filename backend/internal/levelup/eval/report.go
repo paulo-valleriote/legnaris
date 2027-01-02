@@ -27,6 +27,7 @@ type Report struct {
 	raw, rawBad, cited, badCited              int
 	unreadable, refused, rejected             int
 	capped                                    bool
+	floor                                     float64
 	latencies                                 []time.Duration
 	costs                                     []float64
 	tokens                                    []int
@@ -55,11 +56,12 @@ func (r *Report) Add(out io.Writer, id string, stored *sheet.Sheet, result assis
 	switch {
 	case !job.Unpriced:
 		r.costs = append(r.costs, job.Cost)
-	case cause == nil:
-		r.unpricedDelivered++
-		fallthrough
 	default:
 		r.unpriced++
+		r.floor = max(r.floor, job.Cost-job.Reserved)
+		if cause == nil {
+			r.unpricedDelivered++
+		}
 	}
 	status := "ok"
 	if cause != nil {
@@ -101,7 +103,7 @@ func (r *Report) check(stored *sheet.Sheet, result assistant.Result) {
 
 func (r *Report) Write(out io.Writer, total int, setup string, spent float64) bool {
 	share := func(part, whole int) float64 { return 100 * float64(part) / float64(max(whole, 1)) }
-	worst := percentile(r.costs, 100) * jobsPerMonth
+	worst := r.worst()
 	stopped := ""
 	if r.capped {
 		stopped = "\n- STOPPED at the spend cap: the run is incomplete"
@@ -132,7 +134,11 @@ func (r *Report) Write(out io.Writer, total int, setup string, spent float64) bo
 
 func (r *Report) passes(total int) bool {
 	return r.ran == total && !r.capped && r.unpricedDelivered == 0 && r.illegal == 0 && r.badCitations == 0 &&
-		float64(r.failed) <= maxFailedShare*float64(r.ran) && percentile(r.costs, 100)*jobsPerMonth <= maxShare*subscriptionUSD
+		float64(r.failed) <= maxFailedShare*float64(r.ran) && r.worst() <= maxShare*subscriptionUSD
+}
+
+func (r *Report) worst() float64 {
+	return max(percentile(r.costs, 100), r.floor) * jobsPerMonth
 }
 
 func percentile[T interface {
