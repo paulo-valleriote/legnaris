@@ -184,3 +184,17 @@ four criteria, so the acceptance is recorded in the calibration README. `rubric-
 `run.mjs` allows 4000 completion tokens and records the finish and token counts when content is
 empty. `run.mjs --rubric` and `--prompt` select a candidate; the plan, raw notes, ledgers and
 reports are under `evals/generation/baselines/judge/calibration/`.
+
+**Level-up eval.** `evals/levelup/cases.json` holds 48 level-ups, four per class in `en` and `pt-BR`, whose sheets ask every kind of choice that
+needs no earlier pick; `land` and `ability_increase` are asked only when a pick opens them.
+`eval.Meter` wraps the provider client: one run at a time holds the ledger file and each call books a reservation before it is sent, for a
+cap of at most US$ 1.00 across runs. A call without a price keeps its reservation. The reservation assumes the provider bills at most
+US$ 1 per million input tokens and US$ 4 per million output tokens; nothing in the request enforces that price, and a call billed above
+its reservation stops the run. Its raw counts are ids not offered, passage ids no search returned, unreadable and refused answers.
+`eval.Report` checks the delivered advice against the sheet again, leaves jobs with an unpriced call out of the p50 and max (their known spend still
+counts in the worst case), and passes only a
+complete run with every delivered job priced, with no illegal option or invalid
+citation, at most 10% of jobs failed, and a monthly worst case (the costliest job, 310 times) of at most 15% of US$ 6.79.
+`make eval-level-up` takes the `LLM_*` settings of `.env` or the shell, runs the cases through `assistant.Advisor` on the default model
+only and stops at the cap; three provider refusals in a
+row stop it too. `OLLAMA=<url>` searches rules with embeddings, as in production; a run with text search, even for one question, never passes.

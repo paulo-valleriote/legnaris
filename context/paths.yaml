@@ -81,6 +81,12 @@ paths:
   - target: backend/internal/levelup/assistant
     kind: directory
     context: generation
+  - target: backend/internal/levelup/eval
+    kind: directory
+    context: generation
+  - target: evals/levelup
+    kind: directory
+    context: generation
   - target: backend/internal/license
     kind: directory
     context: catalog-provenance
@@ -145,6 +151,9 @@ paths:
     kind: directory
     context: catalog-provenance
   - target: backend/cmd/geneval
+    kind: directory
+    context: generation
+  - target: backend/cmd/levelupeval
     kind: directory
     context: generation
   - target: backend/cmd/analytics
