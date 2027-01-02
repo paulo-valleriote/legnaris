@@ -28,6 +28,10 @@ function timeText(iso: string): string {
   return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(date);
 }
 
+function localDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
 function chatDayKey(iso: string): string | null {
   const date = new Date(iso);
   return Number.isNaN(date.getTime())
@@ -41,10 +45,9 @@ export function chatDayLabel(iso: string, now: Date = new Date()): string | null
     return null;
   }
   const reference = Number.isNaN(now.getTime()) ? new Date() : now;
-  const today = new Date(reference.getFullYear(), reference.getMonth(), reference.getDate());
-  const yesterday = new Date(today);
-  yesterday.setDate(today.getDate() - 1);
-  const day = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+  const today = localDay(reference);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const day = localDay(date);
   if (day.getTime() === today.getTime()) {
     return message('chat.dayToday');
   }
@@ -82,6 +85,27 @@ function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
     default:
       return message('chat.genericError');
   }
+}
+
+function continuesOwnGroup(
+  previous: ChatMessage | undefined,
+  member: CampaignChatHandle['member'],
+): boolean {
+  if (previous === undefined || member === null) {
+    return false;
+  }
+  return !startsMessageGroup(previous, {
+    ...previous,
+    id: '',
+    author: {
+      userId: member.userId,
+      username: previous.author.username,
+      role: member.role,
+      deleted: false,
+    },
+    text: '',
+    createdAt: new Date().toISOString(),
+  });
 }
 
 export const CHAT_GROUP_WINDOW_MS = 5 * 60 * 1000;
@@ -310,7 +334,7 @@ function ChatConversation({
   const announcedId = useRef<string | undefined>(undefined);
   const [newIds, setNewIds] = useState<readonly string[]>([]);
   const knownMessages = useRef<Map<string, ChatMessage> | null>(null);
-  const [day, setDay] = useState(() => new Date(new Date().setHours(0, 0, 0, 0)));
+  const [day, setDay] = useState(() => localDay(new Date()));
 
   const rawWait = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
   const waitSeconds =
@@ -329,11 +353,15 @@ function ChatConversation({
   }, [retryUntil]);
 
   useEffect(() => {
-    const current = new Date(day);
-    const next = new Date(current.getFullYear(), current.getMonth(), current.getDate() + 1);
+    const refresh = () => setDay(localDay(new Date()));
+    const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
     const delay = Math.max(1000, next.getTime() - Date.now());
-    const timer = window.setTimeout(() => setDay(next), delay);
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(refresh, delay);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
   }, [day]);
 
   useEffect(() => {
@@ -399,6 +427,7 @@ function ChatConversation({
     chat.messages.some((source) => source.id === id && !source.deleted),
   ).length;
 
+  const lastMessage = chat.messages[chat.messages.length - 1];
   const totalMessages = chat.messages.length + chat.pending.length;
 
   useLayoutEffect(() => {
@@ -516,14 +545,26 @@ function ChatConversation({
               </Fragment>
             );
           })}
-          {chat.pending.map((pending) => (
-            <li className="lg-chat__message lg-chat__message--pending" key={pending.clientId}>
-              <div className="lg-chat__meta">
-                <span className="lg-chat__author">{message('chat.you')}</span>
-              </div>
-              <p className="lg-chat__text">{pending.text}</p>
-            </li>
-          ))}
+          {chat.pending.map((pending, index) => {
+            const grouped = index > 0 || continuesOwnGroup(lastMessage, chat.member);
+            return (
+              <li
+                className={`lg-chat__message lg-chat__message--pending${grouped ? ' lg-chat__message--grouped' : ''}`}
+                key={pending.clientId}
+              >
+                {grouped ? (
+                  <div className="lg-chat__visually-hidden">
+                    <span>{message('chat.you')}</span>
+                  </div>
+                ) : (
+                  <div className="lg-chat__meta">
+                    <span className="lg-chat__author">{message('chat.you')}</span>
+                  </div>
+                )}
+                <p className="lg-chat__text">{pending.text}</p>
+              </li>
+            );
+          })}
         </ol>
         {newCount > 0 ? (
           <Button

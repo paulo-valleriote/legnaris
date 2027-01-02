@@ -169,7 +169,8 @@
   border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
-.lg-chat__message:not(.lg-chat__message--pending) + .lg-chat__message--pending {
+.lg-chat__message:not(.lg-chat__message--pending)
+  + .lg-chat__message--pending:not(.lg-chat__message--grouped) {
   border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
@@ -195,6 +196,8 @@
   inset-block-end: var(--lg-space-8);
   inset-inline-start: 50%;
   z-index: 1;
+  inline-size: max-content;
+  max-inline-size: calc(100% - var(--lg-space-32));
   translate: -50% 0;
   border-radius: var(--lg-radius-pill);
   box-shadow: var(--lg-shadow-2);

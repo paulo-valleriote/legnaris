@@ -108,9 +108,9 @@ describe('the chat message grouping', () => {
 
   it('Edge: dividers sit only between groups and before the first pending row', () => {
     expect(chatCss).toMatch(
-      /\.lg-chat__message\s*\+\s*\.lg-chat__message:not\(\.lg-chat__message--grouped\)[\s\S]*\.lg-chat__message--pending\)\s*\+\s*\.lg-chat__message--pending/,
+      /\.lg-chat__message\s*\+\s*\.lg-chat__message:not\(\.lg-chat__message--grouped\)[\s\S]*\.lg-chat__message--pending:not\(\.lg-chat__message--grouped\)/,
     );
     expect(chatCss).not.toMatch(/\.lg-chat__message\s*\{[^}]*border-block-end/);
-    expect(chatCss).toMatch(/\.lg-chat-sheet\s*>\s*\.lg-dialog__body/);
+    expect(chatCss).toMatch(/\.lg-chat-sheet\s*>\s*\.lg-dialog__body\s*\{[^}]*overflow:\s*hidden/);
   });
 });
