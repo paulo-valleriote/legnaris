@@ -3,7 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import type { ChatMessage } from '../api/models/chat';
-import { CHAT_GROUP_WINDOW_MS, startsMessageGroup } from '../chat/chat_panel';
+import { CHAT_GROUP_WINDOW_MS, chatDayLabel, startsMessageGroup } from '../chat/chat_panel';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const chatCss = readFileSync(path.resolve(here, '../chat/chat.css'), 'utf8');
@@ -81,7 +81,9 @@ describe('the chat message grouping', () => {
     );
   });
 
-  it('Edge: an out-of-order or unreadable time starts a new group', () => {
+  it('Edge: an out-of-order time, day change or unreadable time starts a new group', () => {
+    const beforeMidnight = new Date(2026, 10, 28, 23, 59).toISOString();
+    const afterMidnight = new Date(2026, 10, 29, 0, 1).toISOString();
     expect(
       startsMessageGroup(
         message('1', '2026-11-28T10:00:00Z'),
@@ -91,5 +93,16 @@ describe('the chat message grouping', () => {
     expect(
       startsMessageGroup(message('1', 'not a date'), message('2', '2026-11-28T10:01:00Z')),
     ).toBe(true);
+    expect(startsMessageGroup(message('1', beforeMidnight), message('2', afterMidnight))).toBe(
+      true,
+    );
+  });
+
+  it('Happy path: a day label reads Today, Yesterday, the date or nothing', () => {
+    const now = new Date(2026, 10, 28, 12, 0);
+    expect(chatDayLabel(new Date(2026, 10, 28, 9, 0).toISOString(), now)).toBe('Today');
+    expect(chatDayLabel(new Date(2026, 10, 27, 23, 59).toISOString(), now)).toBe('Yesterday');
+    expect(chatDayLabel(new Date(2026, 10, 20, 9, 0).toISOString(), now)).toBe('Nov 20, 2026');
+    expect(chatDayLabel('not a date')).toBeNull();
   });
 });

@@ -45,6 +45,14 @@ export function ChevronDownIcon({ className, size }: IconProps) {
   );
 }
 
+export function ArrowDownIcon({ className, size }: IconProps) {
+  return (
+    <svg className={className} {...BASE} {...dimensions(size)}>
+      <path d="M12 5v14M6 13l6 6 6-6" />
+    </svg>
+  );
+}
+
 export function MinusIcon({ className, size }: IconProps) {
   return (
     <svg className={className} {...BASE} {...dimensions(size)}>
