@@ -656,6 +656,7 @@ export function CampaignChat({
     campaignId,
     chat,
     (compact ? sheetOpen : open) && visible,
+    !compact && !open,
     readStore,
   );
 
