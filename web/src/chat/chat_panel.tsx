@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { Fragment } from 'react';
 import type { FormEvent, KeyboardEvent, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useCampaignChat } from '../realtime/use_campaign_chat';
@@ -12,7 +13,7 @@ import { CHAT_MAX_TEXT_LENGTH } from '../realtime/campaign_chat';
 import { message, messageWith } from '../l10n/strings';
 import { Button } from '../ui/button';
 import { Dialog } from '../ui/dialog';
-import { ChatIcon, ChevronRightIcon, TrashIcon } from '../ui/icons';
+import { ArrowDownIcon, ChatIcon, ChevronRightIcon, TrashIcon } from '../ui/icons';
 import { useCompactChat } from './use_compact_chat';
 import { useTouchPointer } from './use_touch_pointer';
 import { useChatUnread } from './use_chat_unread';
@@ -25,6 +26,37 @@ function timeText(iso: string): string {
     return '';
   }
   return new Intl.DateTimeFormat('en', { hour: 'numeric', minute: '2-digit' }).format(date);
+}
+
+function localDay(date: Date): Date {
+  return new Date(date.getFullYear(), date.getMonth(), date.getDate());
+}
+
+function chatDayKey(iso: string): string | null {
+  const date = new Date(iso);
+  return Number.isNaN(date.getTime())
+    ? null
+    : `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+export function chatDayLabel(iso: string, now: Date = new Date()): string | null {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) {
+    return null;
+  }
+  const reference = Number.isNaN(now.getTime()) ? new Date() : now;
+  const today = localDay(reference);
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const day = localDay(date);
+  if (day.getTime() === today.getTime()) {
+    return message('chat.dayToday');
+  }
+  if (day.getTime() === yesterday.getTime()) {
+    return message('chat.dayYesterday');
+  }
+  return new Intl.DateTimeFormat('en', { day: 'numeric', month: 'short', year: 'numeric' }).format(
+    date,
+  );
 }
 
 function authorName(source: ChatMessage): string {
@@ -55,6 +87,19 @@ function errorCopy(error: ChatError, waitSeconds: number): string | undefined {
   }
 }
 
+function continuesOwnGroup(
+  previous: ChatMessage | undefined,
+  member: CampaignChatHandle['member'],
+): boolean {
+  return (
+    previous !== undefined &&
+    member !== null &&
+    !previous.deleted &&
+    !previous.author.deleted &&
+    previous.author.userId === member.userId
+  );
+}
+
 export const CHAT_GROUP_WINDOW_MS = 5 * 60 * 1000;
 
 export function startsMessageGroup(
@@ -76,6 +121,9 @@ export function startsMessageGroup(
   const before = Date.parse(previous.createdAt);
   const after = Date.parse(current.createdAt);
   if (!Number.isFinite(before) || !Number.isFinite(after)) {
+    return true;
+  }
+  if (chatDayKey(previous.createdAt) !== chatDayKey(current.createdAt)) {
     return true;
   }
   return after < before || after - before > CHAT_GROUP_WINDOW_MS;
@@ -276,6 +324,9 @@ function ChatConversation({
   const messageLabelId = useId();
   const [announcement, setAnnouncement] = useState('');
   const announcedId = useRef<string | undefined>(undefined);
+  const [newIds, setNewIds] = useState<readonly string[]>([]);
+  const knownMessages = useRef<Map<string, ChatMessage> | null>(null);
+  const [day, setDay] = useState(() => localDay(new Date()));
 
   const rawWait = retryUntil > now ? Math.max(1, Math.ceil((retryUntil - now) / 1000)) : 0;
   const waitSeconds =
@@ -292,6 +343,18 @@ function ChatConversation({
     const timer = window.setInterval(() => setNow(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [retryUntil]);
+
+  useEffect(() => {
+    const refresh = () => setDay(localDay(new Date()));
+    const next = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1);
+    const delay = Math.max(1000, next.getTime() - Date.now());
+    const timer = window.setTimeout(refresh, delay);
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener('visibilitychange', refresh);
+    };
+  }, [day]);
 
   useEffect(() => {
     const latest = chat.messages[chat.messages.length - 1];
@@ -326,6 +389,37 @@ function ChatConversation({
     );
   }, [active, chat.member, chat.messages]);
 
+  useEffect(() => {
+    const previous = knownMessages.current;
+    knownMessages.current = new Map(chat.messages.map((source) => [source.id, source]));
+    if (previous === null) {
+      return;
+    }
+    const oldest = previous.values().next().value;
+    const fresh = chat.messages.filter((source) => !previous.has(source.id));
+    const olderOnly =
+      oldest !== undefined &&
+      fresh.every(
+        (source) =>
+          source.createdAt < oldest.createdAt ||
+          (source.createdAt === oldest.createdAt && source.id < oldest.id),
+      );
+    if (stickToBottom.current || olderOnly) {
+      return;
+    }
+    const added = fresh
+      .filter((source) => source.author.userId !== chat.member?.userId && !source.deleted)
+      .map((source) => source.id);
+    if (added.length > 0) {
+      setNewIds((current) => [...current, ...added.filter((id) => !current.includes(id))]);
+    }
+  }, [chat.member?.userId, chat.messages]);
+
+  const newCount = newIds.filter((id) =>
+    chat.messages.some((source) => source.id === id && !source.deleted),
+  ).length;
+
+  const lastMessage = chat.messages[chat.messages.length - 1];
   const totalMessages = chat.messages.length + chat.pending.length;
 
   useLayoutEffect(() => {
@@ -333,7 +427,7 @@ function ChatConversation({
     if (list !== null && stickToBottom.current) {
       list.scrollTop = list.scrollHeight;
     }
-  }, [totalMessages, chat.loadingHistory]);
+  }, [totalMessages, chat.loadingHistory, chat.pending]);
 
   const send = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -344,6 +438,7 @@ function ChatConversation({
     if (clientId !== null) {
       draft.sent(clientId, text);
       stickToBottom.current = true;
+      setNewIds([]);
     }
   };
 
@@ -359,10 +454,24 @@ function ChatConversation({
     if (list === null) {
       return;
     }
-    stickToBottom.current = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+    const atBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 32;
+    stickToBottom.current = atBottom;
+    if (atBottom) {
+      setNewIds([]);
+    }
     if (list.scrollTop <= 0 && chat.hasMore && !chat.loadingOlder) {
       stickToBottom.current = false;
       void chat.loadOlder();
+    }
+  };
+
+  const jumpToLatest = () => {
+    const list = listRef.current;
+    stickToBottom.current = true;
+    setNewIds([]);
+    if (list !== null) {
+      list.scrollTop = list.scrollHeight;
+      list.focus({ preventScroll: true });
     }
   };
 
@@ -375,54 +484,99 @@ function ChatConversation({
       <p className="lg-chat__visually-hidden" aria-live="polite" aria-atomic="true">
         {announcement}
       </p>
-      <ol
-        ref={listRef}
-        className="lg-chat__messages"
-        aria-label={message('chat.messagesLabel')}
-        aria-busy={chat.loadingHistory || chat.loadingOlder}
-        tabIndex={0}
-        onScroll={onScroll}
-      >
-        {chat.hasMore ? (
-          <li className="lg-chat__older">
-            <Button
-              variant="ghost"
-              size="sm"
-              label={
-                chat.loadingOlder ? message('chat.loadingEarlier') : message('chat.loadEarlier')
-              }
-              loading={chat.loadingOlder}
-              onClick={() => void chat.loadOlder()}
-            />
-          </li>
-        ) : null}
-        {chat.loadingHistory && chat.messages.length === 0 ? (
-          <li className="lg-chat__empty">{message('chat.loading')}</li>
-        ) : null}
-        {!chat.loadingHistory &&
-        totalMessages === 0 &&
-        chat.member !== null &&
-        chat.error?.code !== 'HISTORY_FAILED' ? (
-          <li className="lg-chat__empty">{message('chat.empty')}</li>
-        ) : null}
-        {chat.messages.map((source, index) => (
-          <MessageRow
-            key={source.id}
-            source={source}
-            chat={chat}
-            grouped={!startsMessageGroup(chat.messages[index - 1], source)}
-            onDelete={setPendingDelete}
+      <div className="lg-chat__thread">
+        <ol
+          ref={listRef}
+          className="lg-chat__messages"
+          aria-label={message('chat.messagesLabel')}
+          aria-busy={chat.loadingHistory || chat.loadingOlder}
+          tabIndex={0}
+          onScroll={onScroll}
+        >
+          {chat.hasMore ? (
+            <li className="lg-chat__older">
+              <Button
+                variant="ghost"
+                size="sm"
+                label={
+                  chat.loadingOlder ? message('chat.loadingEarlier') : message('chat.loadEarlier')
+                }
+                loading={chat.loadingOlder}
+                onClick={() => void chat.loadOlder()}
+              />
+            </li>
+          ) : null}
+          {chat.loadingHistory && chat.messages.length === 0 ? (
+            <li className="lg-chat__empty">{message('chat.loading')}</li>
+          ) : null}
+          {!chat.loadingHistory &&
+          totalMessages === 0 &&
+          chat.member !== null &&
+          chat.error?.code !== 'HISTORY_FAILED' ? (
+            <li className="lg-chat__empty">{message('chat.empty')}</li>
+          ) : null}
+          {chat.messages.map((source, index) => {
+            const previous = chat.messages[index - 1];
+            const dayLabel = chatDayLabel(source.createdAt, day);
+            const lastReadable = chat.messages
+              .slice(0, index)
+              .reverse()
+              .find((candidate) => chatDayKey(candidate.createdAt) !== null);
+            const dayChanged =
+              dayLabel !== null &&
+              chatDayKey(source.createdAt) !== chatDayKey(lastReadable?.createdAt ?? '');
+            return (
+              <Fragment key={source.id}>
+                {dayChanged ? (
+                  <li className="lg-chat__day">
+                    <span>{dayLabel}</span>
+                  </li>
+                ) : null}
+                <MessageRow
+                  source={source}
+                  chat={chat}
+                  grouped={!startsMessageGroup(previous, source)}
+                  onDelete={setPendingDelete}
+                />
+              </Fragment>
+            );
+          })}
+          {chat.pending.map((pending, index) => {
+            const grouped = index > 0 || continuesOwnGroup(lastMessage, chat.member);
+            return (
+              <li
+                className={`lg-chat__message lg-chat__message--pending${grouped ? ' lg-chat__message--grouped' : ''}`}
+                key={pending.clientId}
+              >
+                {grouped ? (
+                  <div className="lg-chat__visually-hidden">
+                    <span>{message('chat.you')}</span>
+                  </div>
+                ) : (
+                  <div className="lg-chat__meta">
+                    <span className="lg-chat__author">{message('chat.you')}</span>
+                  </div>
+                )}
+                <p className="lg-chat__text">{pending.text}</p>
+              </li>
+            );
+          })}
+        </ol>
+        {newCount > 0 ? (
+          <Button
+            variant="primary"
+            size="sm"
+            className="lg-chat__new-pill"
+            icon={<ArrowDownIcon />}
+            label={
+              newCount === 1
+                ? message('chat.newMessageOne')
+                : messageWith('chat.newMessages', { count: newCount })
+            }
+            onClick={jumpToLatest}
           />
-        ))}
-        {chat.pending.map((pending) => (
-          <li className="lg-chat__message lg-chat__message--pending" key={pending.clientId}>
-            <div className="lg-chat__meta">
-              <span className="lg-chat__author">{message('chat.you')}</span>
-            </div>
-            <p className="lg-chat__text">{pending.text}</p>
-          </li>
-        ))}
-      </ol>
+        ) : null}
+      </div>
       {visibleError === undefined ? null : (
         <p className="lg-chat__error" role="alert">
           {visibleError}{' '}

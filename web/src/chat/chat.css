@@ -121,6 +121,13 @@
   color: var(--lg-color-danger);
 }
 
+.lg-chat__thread {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
 .lg-chat__messages {
   flex: 1;
   min-block-size: 0;
@@ -131,11 +138,40 @@
   list-style: none;
 }
 
+.lg-chat__day {
+  display: flex;
+  align-items: center;
+  gap: var(--lg-space-12);
+  padding-block: var(--lg-space-8);
+  color: var(--lg-color-text-muted);
+  font-size: var(--lg-type-11);
+  font-weight: var(--lg-font-weight-semibold);
+  letter-spacing: var(--lg-tracking-caps);
+  text-transform: uppercase;
+}
+
+.lg-chat__day::before,
+.lg-chat__day::after {
+  content: '';
+  flex: 1;
+  block-size: var(--lg-size-hairline);
+  background: var(--lg-color-border);
+}
+
 .lg-chat__message {
   position: relative;
   padding-block: var(--lg-space-12);
-  border-block-end: var(--lg-size-hairline) solid var(--lg-color-border);
   overflow-wrap: anywhere;
+}
+
+.lg-chat__message
+  + .lg-chat__message:not(.lg-chat__message--grouped):not(.lg-chat__message--pending) {
+  border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-chat__message:not(.lg-chat__message--pending)
+  + .lg-chat__message--pending:not(.lg-chat__message--grouped) {
+  border-block-start: var(--lg-size-hairline) solid var(--lg-color-border);
 }
 
 .lg-chat__message--grouped {
@@ -155,8 +191,16 @@
   translate: 0 -50%;
 }
 
-.lg-chat__message:last-child {
-  border-block-end: 0;
+.lg-chat__new-pill {
+  position: absolute;
+  inset-block-end: var(--lg-space-8);
+  inset-inline-start: 50%;
+  z-index: 1;
+  inline-size: max-content;
+  max-inline-size: calc(100% - var(--lg-space-32));
+  translate: -50% 0;
+  border-radius: var(--lg-radius-pill);
+  box-shadow: var(--lg-shadow-2);
 }
 
 .lg-chat__message--pending {
@@ -335,10 +379,20 @@
   border-radius: var(--lg-radius-lg) var(--lg-radius-lg) 0 0;
 }
 
+.lg-dialog__scrim--bottom .lg-dialog__panel.lg-chat-sheet {
+  max-block-size: min(85dvh, 44rem);
+}
+
 .lg-chat-sheet .lg-dialog__header {
   margin: 0;
   padding: var(--lg-space-16);
   border-block-end: var(--lg-size-hairline) solid var(--lg-color-border);
+}
+
+.lg-chat-sheet > .lg-dialog__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
 }
 
 .lg-chat-sheet .lg-chat__body {

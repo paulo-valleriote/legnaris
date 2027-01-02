@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ChatMessage } from '../api/models/chat';
-import { CampaignChat } from '../chat/chat_panel';
+import { CampaignChat, chatDayLabel } from '../chat/chat_panel';
 import type { CampaignChatHandle } from '../realtime/use_campaign_chat';
 import type { ChatReadStore } from '../chat/chat_read_store';
 import { createChatReadStore } from '../chat/chat_read_store';
@@ -117,6 +117,7 @@ afterEach(() => {
     configurable: true,
     get: () => 'visible',
   });
+  vi.useRealTimers();
 });
 
 describe('CampaignChat', () => {
@@ -810,5 +811,163 @@ describe('CampaignChat (LGN-761 part 1)', () => {
     expect(screen.getByRole('heading', { name: 'Campaign chat' })).toHaveFocus();
     expect(store.read(CAMPAIGN_ID)).toBe(false);
     away.remove();
+  });
+});
+
+describe('CampaignChat (LGN-761 part 2)', () => {
+  const at = (day: number, hour: number, minute = 0) =>
+    new Date(2026, 10, day, hour, minute).toISOString();
+  function setScroll(list: HTMLElement, scrollTop: number) {
+    Object.defineProperties(list, {
+      scrollHeight: { configurable: true, value: 1000 },
+      clientHeight: { configurable: true, value: 300 },
+      scrollTop: { configurable: true, writable: true, value: scrollTop },
+    });
+  }
+
+  async function startChat(width: number, overrides: Partial<CampaignChatHandle> = {}) {
+    setViewportWidth(width);
+    const user = userEvent.setup();
+    const first = chatMessage('m1', 'First', { createdAt: at(28, 10) });
+    const view = renderChat({ messages: [first], ...overrides });
+    if (width === 390) await user.click(screen.getByRole('button', { name: 'Open campaign chat' }));
+    const list = screen.getByRole('list', { name: message('chat.messagesLabel') });
+    return { user, view, first, list };
+  }
+
+  it('Edge: day separators mark a day change, share a same-day label and skip invalid dates', () => {
+    renderChat({
+      messages: [
+        chatMessage('1', 'Morning', { createdAt: at(28, 10) }),
+        chatMessage('2', 'Same day', { createdAt: at(28, 10, 2) }),
+        chatMessage('3', 'Next day', { createdAt: at(29, 0, 1) }),
+        chatMessage('4', 'Unreadable', { createdAt: 'not a date' }),
+        chatMessage('5', 'Back', { createdAt: at(29, 0, 2) }),
+      ],
+    });
+    expect(Array.from(document.querySelectorAll('.lg-chat__day'), (e) => e.textContent)).toEqual([
+      chatDayLabel(at(28, 10)),
+      chatDayLabel(at(29, 0, 1)),
+    ]);
+  });
+
+  it.each([1280, 390])(
+    'Happy path: at %i px the control appears only while scrolled up and jumps to the latest',
+    async (width) => {
+      const { user, view, first, list } = await startChat(width);
+      setScroll(list, 700);
+      fireEvent.scroll(list);
+      const next = chatMessage('m2', 'Next', { createdAt: at(28, 10, 1) });
+      rerenderChat(view, { messages: [first, next] });
+      expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
+
+      setScroll(list, 200);
+      fireEvent.scroll(list);
+      const later = chatMessage('m3', 'Later', { createdAt: at(28, 10, 2) });
+      rerenderChat(view, { messages: [first, next, later] });
+      const pill = screen.getByRole('button', { name: '1 new message' });
+      pill.focus();
+      await user.keyboard('{Enter}');
+      expect(list.scrollTop).toBe(1000);
+      expect(list).toHaveFocus();
+      expect(screen.queryByRole('button', { name: '1 new message' })).toBeNull();
+
+      setScroll(list, 200);
+      fireEvent.scroll(list);
+      const newest = chatMessage('m4', 'Newest', { createdAt: at(28, 10, 3) });
+      rerenderChat(view, { messages: [first, next, later, newest] });
+      expect(screen.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
+      await user.type(screen.getByRole('textbox', { name: 'Message' }), 'Mine{Enter}');
+      expect(screen.queryByRole('button', { name: '1 new message' })).toBeNull();
+    },
+  );
+
+  it("Edge: only other members' new messages count, earlier pages do not, and removals lower the count", async () => {
+    const { user, view, first, list } = await startChat(1280, { hasMore: true });
+    setScroll(list, 200);
+    fireEvent.scroll(list);
+    await user.click(screen.getByRole('button', { name: message('chat.loadEarlier') }));
+    const older = chatMessage('m0', 'Older', { createdAt: at(28, 9, 50) });
+    rerenderChat(view, { messages: [older, first], hasMore: false });
+    expect(screen.queryByRole('button', { name: /new message/ })).toBeNull();
+
+    const me = { userId: 'u1', username: 'me', role: 'player' as const, deleted: false };
+    const ines = { userId: 'u3', username: 'ines', role: 'player' as const, deleted: false };
+    const own = chatMessage('m2', 'Mine', { createdAt: at(28, 10, 1), author: me });
+    const theirs = chatMessage('m3', 'Theirs', { createdAt: at(28, 10, 2) });
+    const gone = chatMessage('m4', '', { createdAt: at(28, 10, 3), deleted: true });
+    const again = chatMessage('m5', 'Again', { createdAt: at(28, 10, 4), author: ines });
+    const messages = [older, first, own, theirs, gone, again];
+    rerenderChat(view, { messages, hasMore: false });
+    expect(screen.getByRole('button', { name: '2 new messages' })).toBeInTheDocument();
+
+    const tombstone = messages.map((source) =>
+      source.id === 'm5' ? { ...source, deleted: true } : source,
+    );
+    rerenderChat(view, { messages: tombstone, hasMore: false });
+    expect(screen.getByRole('button', { name: '1 new message' })).toBeInTheDocument();
+    setScroll(list, 700);
+    fireEvent.scroll(list);
+    expect(screen.queryByRole('button', { name: /new messages?/ })).toBeNull();
+  });
+
+  it('Edge: reconnect messages inserted before a received message count', async () => {
+    const { view, first, list } = await startChat(1280);
+    setScroll(list, 200);
+    fireEvent.scroll(list);
+    const m2 = chatMessage('m2', 'Two', { createdAt: at(28, 10, 1) });
+    const m3 = chatMessage('m3', 'Three', { createdAt: at(28, 10, 2) });
+    const m4 = chatMessage('m4', 'Four', { createdAt: at(28, 10, 4) });
+    rerenderChat(view, { messages: [first, m4] });
+    rerenderChat(view, { messages: [first, m2, m3, m4] });
+    expect(screen.getByRole('button', { name: '3 new messages' })).toBeInTheDocument();
+  });
+
+  it('Edge: an acknowledged message scrolls to the bottom even when the total stays the same', async () => {
+    const { view, list } = await startChat(1280);
+    const author = { userId: 'u1', username: 'me', role: 'player' as const, deleted: false };
+    const own = chatMessage('m9', 'Mine', { createdAt: at(28, 10), author });
+    rerenderChat(view, {
+      messages: [own],
+      pending: [{ clientId: 'c1', text: 'Next' }],
+    });
+    expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
+      'lg-chat__message--grouped',
+    );
+    const ahead = chatMessage('m10', 'Ahead', {
+      createdAt: new Date(Date.now() + 3_600_000).toISOString(),
+      author,
+    });
+    rerenderChat(view, {
+      messages: [ahead],
+      pending: [{ clientId: 'c2', text: 'Later' }],
+    });
+    expect(document.querySelector('.lg-chat__message--pending')).toHaveClass(
+      'lg-chat__message--grouped',
+    );
+    setScroll(list, 700);
+    fireEvent.scroll(list);
+    const next = chatMessage('m11', 'Next', { createdAt: at(28, 10, 1) });
+    rerenderChat(view, { messages: [own, next], pending: [] });
+    expect(list.scrollTop).toBe(1000);
+  });
+
+  it('Edge: a day label turns from Today to Yesterday at midnight', () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 28, 23, 59) });
+    renderChat({ messages: [chatMessage('1', 'One', { createdAt: at(28, 10) })] });
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Today');
+    act(() => vi.advanceTimersByTime(61_000));
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Yesterday');
+  });
+
+  it('Edge: a day label turns to Yesterday after waking on a new day', () => {
+    vi.useFakeTimers({ now: new Date(2026, 10, 28, 23, 59) });
+    renderChat({ messages: [chatMessage('1', 'One', { createdAt: at(28, 10) })] });
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Today');
+    vi.setSystemTime(new Date(2026, 10, 29, 8, 0));
+    act(() => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(document.querySelector('.lg-chat__day')?.textContent).toBe('Yesterday');
   });
 });
