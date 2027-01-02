@@ -73,16 +73,19 @@ func buildLevelUp(cfg env.Env, observer *metrics.Metrics) (generationRunner, fun
 }
 
 const (
-	levelUpEmbedTimeout  = 60 * time.Second
-	levelUpWarmUpTimeout = 60 * time.Second
+	levelUpEmbedTimeout   = 60 * time.Second
+	levelUpWarmUpTimeout  = 60 * time.Second
+	levelUpWarmUpAttempts = 12
+	levelUpWarmUpInterval = 5 * time.Second
 )
 
 func levelUpRetriever(corpus *rules.Corpus, ollamaURL string, observer rules.FallbackObserver, log logger.StructuredLogger) rules.Retriever {
 	ctx := context.Background()
-	retriever := rules.Retriever{Text: rules.NewIndex(corpus.Passages), Observer: observer}
+	retriever := rules.Retriever{Text: rules.NewIndex(corpus.Passages)}
 	if ollamaURL == "" {
 		return retriever
 	}
+	retriever.Observer = observer
 	vectors, err := rules.LoadVectors(corpus)
 	if err != nil {
 		log.Warn(ctx, "rule search uses text only: shipped embeddings cannot be read", errorAttribute(err))
@@ -92,18 +95,23 @@ func levelUpRetriever(corpus *rules.Corpus, ollamaURL string, observer rules.Fal
 	retriever.Vectors = vectors
 	retriever.Embed = client.Embed
 	retriever.Digest = client.Digest
-	warmUpEmbeddings(ctx, client, log)
+	go warmUpEmbeddings(ctx, client, log)
 	return retriever
 }
 
 func warmUpEmbeddings(ctx context.Context, client *ollama.Client, log logger.StructuredLogger) {
-	ctx, cancel := context.WithTimeout(ctx, levelUpWarmUpTimeout)
-	defer cancel()
-	if _, err := client.Embed(ctx, rules.QuestionInput("warm up")); err != nil {
-		log.Warn(ctx, "embedding model did not load at start: questions use text search until it answers", errorAttribute(err))
-		return
+	for attempt := 1; attempt <= levelUpWarmUpAttempts; attempt++ {
+		callCtx, cancel := context.WithTimeout(ctx, levelUpWarmUpTimeout)
+		_, err := client.Embed(callCtx, rules.QuestionInput("warm up"))
+		cancel()
+		if err == nil {
+			log.Info(ctx, "embedding model loaded")
+			return
+		}
+		log.Warn(ctx, "embedding model did not load yet", errorAttribute(err))
+		time.Sleep(levelUpWarmUpInterval)
 	}
-	log.Info(ctx, "embedding model loaded")
+	log.Warn(ctx, "embedding model did not load: questions use text search until it answers")
 }
 
 func errorAttribute(err error) logger.Attribute {

@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -51,10 +52,12 @@ func TestLevelUpRetriever(t *testing.T) {
 		observer := &fallbackCount{}
 
 		retriever := levelUpRetriever(corpus, "", observer, testLogger())
+		got := retriever.Retrieve(context.Background(), "protect my allies", 3)
 
 		assert.Nil(t, retriever.Vectors)
 		assert.Nil(t, retriever.Embed)
 		assert.Nil(t, retriever.Digest)
+		assert.Len(t, got.Hits, 3, "text search still answers")
 		assert.Equal(t, 0, observer.n, "staging asks for no embeddings, so nothing falls back")
 	})
 
@@ -68,7 +71,7 @@ func TestLevelUpRetriever(t *testing.T) {
 
 		require.NoError(t, got.Fallback)
 		assert.Len(t, got.Hits, 3)
-		assert.Equal(t, int32(2), embeds.Load(), "one warm-up call at start and one for the question")
+		require.Eventually(t, func() bool { return embeds.Load() == 2 }, 5*time.Second, 10*time.Millisecond, "one warm-up call at start and one for the question")
 		assert.Equal(t, 0, observer.n)
 	})
 
